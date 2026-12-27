@@ -82,6 +82,7 @@ import '../../companion/companion_hub.dart';
 import '../application/saved_options.dart';
 import '../domain/follow_up_router.dart';
 import '../domain/search_readiness.dart';
+import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../domain/shopping_mode.dart';
 import '../domain/reply_links.dart';
 import 'reply_link_chips.dart';
@@ -3173,6 +3174,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     final chips = aiUsable ? askodoxSuggestionChips(decision!.suggestions) : const <String>[];
     if (chips.isNotEmpty) _suggestionsByTurn[userTurnIndex] = chips;
+    // A bill was just made by talk, on this phone: where the shop stands is learned from it (owner 2026-12-27).
+    unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${decision?.entities['billed_shop'] ?? ''}'));
     // APK 1305: the deterministic conversation-relation layer (backend)
     // classifies this turn against the ACTIVE need. A replaced subject or a
     // genuine new topic retires the previous active result deck NOW: those

@@ -233,6 +233,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.pos_returns import erase_in as erase_return_places
 
         erase_return_places(conn, user_id)  # where their returned things were to be picked up
+        from app.services.shop_follows import erase_in as erase_shop_places
+
+        erase_shop_places(conn, user_id)  # where their shops stand on the map (often a home)
         from app.services.workforce import erase_in as erase_workforce
 
         waiting = erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired

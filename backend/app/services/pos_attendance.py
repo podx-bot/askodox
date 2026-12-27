@@ -218,8 +218,9 @@ class PosAttendance:
                     base[k] = bool(row[k])
         return base
 
-    def _shop_pin(self, conn, business_id: str) -> Optional[tuple]:
-        """The attendance pin the owner set (owner 2026-11-23), else the shop profile's map pin."""
+    @staticmethod
+    def _own_pin(conn, business_id: str) -> Optional[tuple]:
+        """The attendance pin the owner set (owner 2026-11-23)."""
         try:
             row = conn.execute("SELECT pin_lat, pin_lng FROM pos_att_settings WHERE business_id = ?",
                                (business_id,)).fetchone()
@@ -227,10 +228,21 @@ class PosAttendance:
                 return float(row["pin_lat"]), float(row["pin_lng"])
         except Exception:
             pass
+        return None
+
+    def _shop_pin(self, conn, business_id: str) -> Optional[tuple]:
+        """Its own pin, else the shop's place on the map -- never one the phone found that he has not looked at yet: his
+        staff would be "far from the shop" while standing in it (owner 2026-12-27)."""
+        own = self._own_pin(conn, business_id)
+        if own:
+            return own
         try:
             row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
             data = json.loads(row["data"]) if row else {}
-            return float(data["lat"]), float(data["lng"])
+            if data.get("lat") and data.get("place_by") != "work":
+                return float(data["lat"]), float(data["lng"])
+            lat, lng = str(data["staff_pin"]).split(",")  # off the public map: the team still checks in there
+            return float(lat), float(lng)
         except Exception:
             return None
 
@@ -255,12 +267,12 @@ class PosAttendance:
             self.store._require(conn, business_id, user, "members")
             cur = self.settings(conn, business_id)
             cur.update({k: v for k, v in data.items() if k in cur and v is not None})
-            pin = self._shop_pin(conn, business_id)
+            own = self._own_pin(conn, business_id)  # the shop's place is read, never copied here: it may move or go
             lat, lng = data.get("pin_lat"), data.get("pin_lng")
             if lat is not None and lng is not None:
                 if not (-90 <= float(lat) <= 90 and -180 <= float(lng) <= 180):
                     raise PosError(400, "pin", "The shop location is not valid.")
-                pin = (float(lat), float(lng))
+                own = (float(lat), float(lng))
             conn.execute(
                 "INSERT INTO pos_att_settings (business_id, start_time, end_time, grace_min, radius_m, own_phone, kiosk,"
                 " require_location, require_live_face, outside_needs_ok, pin_lat, pin_lng,"
@@ -274,7 +286,8 @@ class PosAttendance:
                  max(0, min(int(cur["grace_min"]), 180)), max(30, min(int(cur["radius_m"]), 5000)),
                  int(bool(cur["own_phone"])), int(bool(cur["kiosk"])), int(bool(cur["require_location"])),
                  int(bool(cur["require_live_face"])), int(bool(cur["outside_needs_ok"])),
-                 pin[0] if pin else None, pin[1] if pin else None, self.clock().isoformat()))
+                 own[0] if own else None, own[1] if own else None, self.clock().isoformat()))
+            pin = self._shop_pin(conn, business_id)
             out = self.settings(conn, business_id)
             out["shop_pin"] = pin is not None
             out["pin"] = {"lat": pin[0], "lng": pin[1]} if pin else None

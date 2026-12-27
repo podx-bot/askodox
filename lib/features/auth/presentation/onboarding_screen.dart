@@ -403,9 +403,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       'locAuto': {'en': 'Taken automatically', 'te': 'ఆటోమేటిక్‌గా తీసుకున్నాం', 'hi': 'अपने-आप ले ली गई'},
       'locWaiting': {'en': 'Allow location when the phone asks', 'te': 'ఫోన్ అడిగినప్పుడు లొకేషన్ అనుమతించండి', 'hi': 'फोन पूछे तो लोकेशन की अनुमति दें'},
       'locKept': {
-        'en': 'Your place stays on your phone. You can change it later by hand.',
-        'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది. తర్వాత చేత్తో మార్చుకోవచ్చు.',
-        'hi': 'आपकी जगह आपके फोन में ही रहती है। बाद में हाथ से बदल सकते हैं।',
+        'en': 'Your place stays on your phone (your shop’s place, if you have one, is for customers). You can change it later by hand.',
+        'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది (షాప్ ఉంటే, షాప్ చోటు మాత్రం కస్టమర్లకు). తర్వాత చేత్తో మార్చుకోవచ్చు.',
+        'hi': 'आपकी जगह आपके फोन में ही रहती है (दुकान हो तो दुकान की जगह ग्राहकों को दिखती है)। बाद में हाथ से बदल सकते हैं।',
       },
       'locAllow': {'en': 'Allow location', 'te': 'లొకేషన్ అనుమతించండి', 'hi': 'लोकेशन की अनुमति दें'},
       'introHello': {'en': 'Hello', 'te': 'నమస్కారం', 'hi': 'नमस्ते'},

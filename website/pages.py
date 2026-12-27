@@ -199,7 +199,7 @@ def home(cfg: dict) -> Page:
         <h2 id="nearby-title">{e(t('home.fallback.title'))}</h2>
         <p>Often the best option is around the corner. Sometimes it's online. ASKODOX looks close by first, widens the search if it needs to, and tells you which is which.</p>
         <ul class="ticks">
-          <li><span>Uses your location only when you allow it, and never shows your exact location to others.</span></li>
+          <li><span>Uses your location only when you allow it, and never shows your exact location to others, except the place of your own shop.</span></li>
           <li><span>Asks only the questions it still needs, like size, date or budget. {fbadge(cfg, 'location_aware')}</span></li>
           <li><span>Works by neighbourhood, city or country. {fbadge(cfg, 'nearby')}</span></li>
         </ul>
@@ -296,7 +296,7 @@ def home(cfg: dict) -> Page:
     </div>
     <ul class="trust">
       <li><h3>You control your contact details</h3><p>Shared only after a request is accepted.</p></li>
-      <li><h3>Your location stays yours</h3><p>Used when you allow it. Others see your area, never your exact spot.</p></li>
+      <li><h3>Your location stays yours</h3><p>Used when you allow it. Others see your area, never your exact spot. Only the place of your own shop is shown, to its customers.</p></li>
       <li><h3>Honest labels</h3><p>Unverified prices, Online, Used, Offer and Affiliate are always marked. When ASKODOX isn't sure, it says so.</p></li>
       <li><h3>Paid links are labelled</h3><p>Partner or affiliate links are always disclosed. <a href="/affiliate-disclosure/">How it works</a></p></li>
       <li><h3>Your data, your choice</h3><p>Download or delete your data from the app, or ask us by email.</p></li>
@@ -665,7 +665,7 @@ FAQ = [
         ("How do I get paid?", "<p>Customers pay you directly, to your own UPI ID, QR code or bank account. ASKODOX never holds your money and takes no commission.</p>"),
     ]),
     ("Privacy and safety", [
-        ("Does ASKODOX track my location?", "<p>Only when you allow it, and only while you're using the app. Others see your area, never your exact location.</p>"),
+        ("Does ASKODOX track my location?", "<p>Only when you allow it, and only while you're using the app. Others see your area, never your exact location. If you run a shop, its place is shown to customers, and you can take it off the map any time.</p>"),
         ("How do I delete my account or data?", "<p>In the Android app, open Your privacy (under Settings) to download or delete your data. You can also email <a href='mailto:{privacy}'>{privacy}</a>.</p>"),
         ("Are recommendations paid for?", "<p>No. Commission never decides what ASKODOX recommends. Some items carry a commission link; these are shown as reference items. See the <a href='/affiliate-disclosure/'>affiliate disclosure</a>.</p>"),
         ("How do I report someone?", "<p>Use <a href='/report-a-problem/'>Report a problem</a> or email us. Include what happened and when.</p>"),
@@ -856,7 +856,7 @@ def trust(cfg: dict) -> Page:
   <h2 class="visually-hidden">Our commitments</h2>
   <ul class="trust">
     <li><h3>Consent before contact</h3><p>Phone numbers are shared only after a request is accepted. Until then, others see the request and your general area. {fbadge(cfg, 'consent_connect')}</p></li>
-    <li><h3>Location on your terms</h3><p>Location is used only when you allow it, and others never see your exact location.</p></li>
+    <li><h3>Location on your terms</h3><p>Location is used only when you allow it, and others never see your exact location, except the place of your own shop.</p></li>
     <li><h3>Sign-in you can trust</h3><p>Accounts are verified with a one-time code sent to your phone.</p></li>
     <li><h3>Your data, your choice</h3><p>Download or delete your data in the app's Privacy screen. {fbadge(cfg, 'privacy_tools')}</p></li>
     <li><h3>Honest labels</h3><p>Unverified prices are labelled, partner links are disclosed and features show Live, Beta or Coming soon.</p></li>
@@ -945,7 +945,7 @@ def privacy(cfg: dict) -> Page:
 <p>In the app we show one short line where we ask for each of these; the full details are below and in the app's <strong>Your privacy</strong> screen.</p>
 <ul>
 <li><strong>Mobile number:</strong> only for sign-in; never shown to others without your OK.</li>
-<li><strong>Location:</strong> only to find shops near you; your exact spot is never shown.</li>
+<li><strong>Location:</strong> to find shops near you, and where your own shop stands; your exact spot is never shown, except the place of your shop.</li>
 <li><strong>Voice:</strong> only turned into text; ASKODOX does not keep the audio.</li>
 <li><strong>Chats:</strong> used to answer you; download or delete them any time.</li>
 <li><strong>Payment messages:</strong> read on your phone. Only what is needed to speak, and for the shop's count, leaves it.</li>
@@ -966,7 +966,7 @@ def privacy(cfg: dict) -> Page:
 <ul>
 <li><strong>Account.</strong> Your phone number, used to sign in with a one-time code sent by SMS, and any name or profile details you add. To fill the code in for you, Android shows that one message to the app only after you tap Allow; the app has no permission to read your SMS inbox.</li>
 <li><strong>Your conversations.</strong> What you type or say to ASKODOX, and photos or files you choose to share, so it can understand and answer your request.</li>
-<li><strong>Location.</strong> Your device location only when you allow it, used to find nearby options. Others see your general area, never your exact location.</li>
+<li><strong>Location.</strong> Your device location only when you allow it, used to find nearby options. Others see your general area, never your exact location. If you run a shop: when you make its bills in the app, the phone notes where, and that place becomes the place of your shop, shown to customers. We tell you when that happens; for a business that may be run from a home we ask you first; and you can take it off the map any time in Business details.</li>
 <li><strong>Listings, requests and orders.</strong> What you list, the requests you send or receive, and their status.</li>
 <li><strong>Device and notifications.</strong> Basic device information and, if you allow notifications, a notification token.</li>
 <li><strong>Voice.</strong> When you use the mic, your recording is sent to a speech-to-text provider to turn it into text. Replies are read aloud using a text-to-speech provider, which receives the words to be spoken.</li>

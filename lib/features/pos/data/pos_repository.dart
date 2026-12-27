@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -8,6 +9,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
+import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../../../core/i18n/app_words.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
@@ -52,9 +54,19 @@ String askodoxNewTxnId() {
 
 /// All POS calls; every one is token-proven, the server checks the role.
 class AskodoxPosRepository {
-  AskodoxPosRepository(this._client, {this.authToken});
+  AskodoxPosRepository(this._client, {this.authToken, this.onWork});
   final ApiClient _client;
   final String? authToken;
+
+  /// A bill of this shop was just made on this phone, by the person standing there (owner 2026-12-27, shop_place_taker.dart).
+  /// Never for a bill sent later: it may go up from home.
+  final void Function(String businessId)? onWork;
+
+  Future<AskodoxJson> _made(String id, Future<AskodoxJson> bill, {bool here = true}) async {
+    final out = await bill;
+    if (here) onWork?.call(id);
+    return out;
+  }
 
   ApiRequestOptions _opts([Map<String, Object?> query = const {}, Duration timeout = const Duration(seconds: 20),
           Map<String, String> headers = const {}]) =>
@@ -497,7 +509,9 @@ class AskodoxPosRepository {
       _send('GET', '${_b(biz)}/desk/orders', query: {'lane': lane});
   Future<AskodoxJson> deskStaffPlace(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/orders', body: body);
   /// One tap = the whole counter order (fast_order.py) -> {order, token, job, riders, place_known, problems}.
-  Future<AskodoxJson> deskFast(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/fast-order', body: body);
+  /// [here] false = kept and sent later, maybe from another place.
+  Future<AskodoxJson> deskFast(String biz, AskodoxJson body, {bool here = true}) =>
+      _made(biz, _send('POST', '${_b(biz)}/desk/fast-order', body: body), here: here);
   /// The delivery person + tracking link of any delivery order; [rider] null = ASKODOX asks the shop's own people.
   Future<AskodoxJson> deskRide(String biz, String id, {String? rider}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider});
@@ -647,7 +661,7 @@ class AskodoxPosRepository {
       _send('POST', '/api/pos/form-fill',
           body: {'fields': fields, 'text': text, 'locale': locale, if (want.isNotEmpty) 'want': want});
   /// The calculator bill as a REAL bill (items, GST only for a registered shop, advance, pending on the customer).
-  Future<AskodoxJson> quickBill(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/quick-bill', body: body);
+  Future<AskodoxJson> quickBill(String biz, AskodoxJson body) => _made(biz, _send('POST', '${_b(biz)}/quick-bill', body: body));
   // ---- Bills after the counter (pos_bills.py): send to the customer's number, settle later, history, customer inbox.
   /// -> {channel: askodox | whatsapp, text, url, whatsapp_to}. ASKODOX users get it in "My bills"; others on WhatsApp.
   Future<AskodoxJson> billSend(String biz, String invoiceId, String phone) =>
@@ -958,8 +972,11 @@ class AskodoxPosRepository {
       askodoxPosList((await _send('GET', '/api/shops/categories'))['categories']);
   Future<AskodoxJson> saveShopProfile(String id, AskodoxJson body) => _send('PUT', '/api/shops/$id/profile', body: body);
   /// Only where the shop stands on the map; every other detail stays (owner 2026-12-27).
-  Future<AskodoxJson> saveShopPin(String id, double lat, double lng, {String address = ''}) =>
-      _send('PUT', '/api/shops/$id/pin', body: {'lat': lat, 'lng': lng, 'address': address});
+  /// [byWork] = the phone found it where the bills are made; the answer says whether it was `taken`.
+  Future<AskodoxJson> saveShopPin(String id, double lat, double lng, {String address = '', bool byWork = false}) =>
+      _send('PUT', '/api/shops/$id/pin', body: {'lat': lat, 'lng': lng, 'address': address, if (byWork) 'by': 'work'});
+  /// Off the map at once, and never put there by itself again.
+  Future<AskodoxJson> removeShopPin(String id) => _send('DELETE', '/api/shops/$id/pin');
   // ---- way 8 (owner 2026-11-30): seats / tickets -- cinema screens, buses, event halls.
   Future<List<AskodoxJson>> seatUnits(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/seat-units'))['units']);
   Future<AskodoxJson> saveSeatUnit(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/seat-units', body: body);
@@ -1199,7 +1216,9 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/customers/$customerId/payments', body: body);
   Future<AskodoxJson> statement(String id, String customerId, String month) =>
       _send('GET', '${_b(id)}/customers/$customerId/statement', query: {'month': month});
-  Future<AskodoxJson> createInvoice(String id, AskodoxJson body) => _send('POST', '${_b(id)}/invoices', body: body);
+  /// [here] false (or a bill made with no net) = sent later, maybe from another place.
+  Future<AskodoxJson> createInvoice(String id, AskodoxJson body, {bool here = true}) =>
+      _made(id, _send('POST', '${_b(id)}/invoices', body: body), here: here && body['offline'] != true);
   Future<List<AskodoxJson>> invoices(String id, {String dateFrom = '', String dateTo = ''}) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/invoices', query: {
         if (dateFrom.isNotEmpty) 'date_from': dateFrom,
@@ -1304,7 +1323,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> moveOrder(String id, String orderId, String tableId) =>
       _send('POST', '${_b(id)}/orders/$orderId/move', body: {'table_id': tableId});
   Future<AskodoxJson> billOrder(String id, String orderId, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/orders/$orderId/bill', body: body);
+      _made(id, _send('POST', '${_b(id)}/orders/$orderId/bill', body: body));
   Future<AskodoxJson> voidOrder(String id, String orderId, String reason) =>
       _send('POST', '${_b(id)}/orders/$orderId/void', body: {'reason': reason});
   Future<List<AskodoxJson>> kitchen(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/kitchen'))['kots']);
@@ -1631,7 +1650,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> selfShopVerify(String id, String sessionId, List<String> barcodes) =>
       _send('POST', '${_b(id)}/selfshop/sessions/$sessionId/verify', body: {'barcodes': barcodes});
   Future<AskodoxJson> selfShopBill(String id, String sessionId, List<AskodoxJson> payments) =>
-      _send('POST', '${_b(id)}/selfshop/sessions/$sessionId/bill', body: {'payments': payments});
+      _made(id, _send('POST', '${_b(id)}/selfshop/sessions/$sessionId/bill', body: {'payments': payments}));
   Future<AskodoxJson> selfShopStaffCancel(String id, String sessionId) =>
       _send('POST', '${_b(id)}/selfshop/sessions/$sessionId/cancel');
 
@@ -1720,7 +1739,12 @@ class AskodoxPosRepository {
 
 final askodoxPosRepositoryProvider = Provider<AskodoxPosRepository>((ref) {
   final session = ref.watch(authSessionProvider);
-  return AskodoxPosRepository(ref.watch(apiClientProvider), authToken: session.user == null ? null : session.tokenPlaceholder);
+  return AskodoxPosRepository(ref.watch(apiClientProvider), authToken: session.user == null ? null : session.tokenPlaceholder,
+      onWork: (shop) {
+    try {
+      unawaited(ref.read(askodoxShopPlaceTakerProvider).worked(shop));
+    } catch (_) {} // signed out while the bill went
+  });
 });
 
 const askodoxPosQueueKey = 'askodox.pos.queue.v1';
@@ -1817,7 +1841,7 @@ class AskodoxPosOfflineQueue {
       if (item['status'] == 'rejected') continue;
       final txn = _txnOf(item);
       try {
-        await _repo.createInvoice('${item['business_id']}', askodoxPosMap(item['body']));
+        await _repo.createInvoice('${item['business_id']}', askodoxPosMap(item['body']), here: false);
         await _change((items) => items.removeWhere((i) => _txnOf(i) == txn));
         sent += 1;
       } on AskodoxPosException catch (e) {

@@ -774,6 +774,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
     return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0,
                              source="universal_ai",  # the app shows only the sources it knows as the AI's answer
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
+                             entities={"billed_shop": done["billed"]} if done.get("billed") else {},  # made now, on this phone
                              reply_language=str(locale or ""))
 
 

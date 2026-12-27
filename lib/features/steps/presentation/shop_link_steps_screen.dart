@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/qr_poster.dart';
+import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceCard;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/shop_link_logic.dart';
@@ -336,6 +337,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     final hasUpi = _data?['has_upi'] == true;
     final upiId = '${_data?['upi_id'] ?? ''}';
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+      AskodoxShopPlaceCard(shopId: widget.businessId),
       _toggle('show_menu', Icons.restaurant_menu_rounded, askodoxWords(te, 'మెనూ / సరుకులు', 'Menu / items'),
           askodoxWords(te, 'కస్టమర్ ఎంచుకుని పంపితే ఆర్డర్ మీ యాప్ Live orders లోకి వస్తుంది', 'Customers pick and the order comes into your Live orders')),
       if (_show['show_menu'] == true)
@@ -444,6 +446,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     final installs = askodoxLinkCount(stats, 'month', const ['install']);
     final today = askodoxLinkCount(stats, 'today', const ['view']);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), children: [
+      if (_owner) AskodoxShopPlaceCard(shopId: widget.businessId),
       Center(child: enabled ? const AskodoxStepDoneMark(size: 96) : Icon(Icons.link_off_rounded, size: 80, color: askodoxStepBad)),
       const SizedBox(height: 16),
       Container(

@@ -27578,7 +27578,7 @@
       "id": "place_row_maps",
       "name": "The map wherever a place is asked or shown",
       "purpose": "Owner 2026-12-27: look everywhere in the app where the map is needed, for addresses or anything else, and put it there.",
-      "expected_behavior": "ONE piece, lib/shared/maps/place_row.dart: AskodoxPlaceRow (the page's address box + 'Show it on the map' + a still map once a place is marked) and AskodoxStillMap. A house number added keeps the pin, other words drop it and say so; a far new place never keeps the old place's words; exact numbers never go into an address. Used at every checkout, counter delivery, returns, service pickups, posts, hiring, a shop's own place. Shown (one map per open screen, never in a list): my order on the way, the delivery person's one running job, a shop page, attendance refused as too far. A delivery person or worker who is only ASKED never gets the exact point. A shop without a place is asked once a week, owner only. Deleting the account removes home points from orders, returns, jobs and hired work.",
+      "expected_behavior": "ONE piece, lib/shared/maps/place_row.dart: AskodoxPlaceRow (the page's address box + 'Show it on the map' + a still map once a place is marked) and AskodoxStillMap. A house number added keeps the pin, other words drop it and say so; a far new place never keeps the old place's words; exact numbers never go into an address. Used at every checkout, counter delivery, returns, service pickups, posts, hiring, a shop's own place. Shown (one map per open screen, never in a list): my order on the way, the delivery person's one running job, a shop page, attendance refused as too far. A delivery person or worker who is only ASKED never gets the exact point. A shop without a place is asked on its shop link page, owner only (never above the Home chat, owner 2026-12-27). Deleting the account removes home points from orders, returns, jobs and hired work.",
       "roles": [
         "buyer",
         "seller",
@@ -27636,6 +27636,59 @@
       "status": "approved",
       "history": [
         "2026-12-27 owner: this map, wherever it is needed, put it there"
+      ]
+    },
+    {
+      "id": "shop_place_by_itself",
+      "name": "The shop's place is found by itself where its bills are made",
+      "purpose": "Owner 2026-12-27: when the location comes by itself it should be taken by itself; why does this question come in the Home chat?",
+      "expected_behavior": "docs/designs/shop-place-auto V2. A bill made NOW on the owner's phone (never one sent later from a queue) lets the phone look once at where it is: a precise fix within 50 m, not faked, only where location is allowed already, at most three looks a day. The same spot (80 m) on two India days, eight hours apart = the shop. A business people walk into (every kind picked by its owner himself), with no other place written, is put on the map by itself and its owner is told on the phone; where it may be a home, or he cannot be told, the spot stays on the phone and nobody sees it before his yes. The card stands on My shop setup (Settings), Business details and the shop link page, never above the Home chat: yes / change / no; no takes it off and it never comes by itself again. Any shop leaves the map in one step in Business details. The old Home question stands on the shop link page only.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "location",
+        "shops",
+        "privacy"
+      ],
+      "api": [
+        {
+          "method": "PUT",
+          "path": "/api/shops/{business_id}/pin"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/shops/{business_id}/pin"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxShopPlaceFoundCard",
+          "askodoxBusinessPlaceOff"
+        ],
+        "symbols": [
+          "AskodoxShopPlaceTaker",
+          "AskodoxShopPlaceFoundCard",
+          "askodoxTakeShopPlace"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "place_row_maps"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_shop_place_auto.py"
+        ],
+        "flutter": [
+          "test/features/shops/shop_place_taker_test.dart",
+          "test/features/shops/shop_place_map_test.dart",
+          "test/features/shops/home_map_opens_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-27 owner: finish it and send patch 7"
       ]
     },
     {
