@@ -26864,7 +26864,7 @@
     {"api": [{"method": "POST", "path": "/api/in-app/assistant", "response_keys": []}], "dependencies": ["shop_talk_without_cards"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-26: owner: tell the seller every cost and what reaches his hand when he prices an item"], "id": "in_hand_price", "name": "What reaches the seller's hand from an online sale", "purpose": "Owner 2026-12-26: one price with everything inside; the seller hears GST, payment fee, delivery, packing and what is left, by talk.", "expected_behavior": "Shop talk read tool in_hand -> services/sell_price.py (pure sums; rates = Command Center settings price.*); restaurant GST = the app's, goods = the regular seller's, unregistered / composition = none; untold costs are named, never guessed; nothing is written.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_sell_price.py"], "flutter": []}, "ui": {"keys": [], "symbols": []}},
     {"api": [{"method": "POST", "path": "/api/pos/businesses/{business_id}/purchases/photo", "response_keys": []}, {"method": "POST", "path": "/api/pos/businesses/{business_id}/purchases/from-photo", "response_keys": []}], "dependencies": ["shop_talk_without_cards"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-25: owner: the discussed bill started from the beginning on 'save all' and did not show where it was saved"], "id": "shop_talk_bought_bills", "name": "Bills of bought goods saved by talk", "purpose": "Owner 2026-12-25: a bill talked about in the chat is saved with one yes, never started again, and ASKODOX says and shows where it is.", "expected_behavior": "What a bill photo read is kept 3 days (shop_bill_reads); propose kind purchase takes the read and / or the words, asks only what is missing, one yes -> PosBillPhoto.save; the reply names it and chip 'show the bills I bought' reads it back (tool bought_bills); a photo sent now still opens the card.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_shop_talk_bought.py"], "flutter": []}, "ui": {"keys": [], "symbols": []}},
     {"api": [{"method": "POST", "path": "/api/in-app/assistant", "response_keys": []}], "dependencies": ["shop_skill_chat_cards"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-24: owner 'Yes' to replacing the dues, stock and attendance cards first", "2026-12-24: owner 'Yes' again: prices, old bills, orders and salaries too"], "id": "shop_talk_without_cards", "name": "The shop's books by talk, no card: dues, stock, prices, old bills, orders, attendance, salaries", "purpose": "Owner 2026-12-24: no fixed cards; the shop keeper talks, ASKODOX answers from the books and writes only after the yes. Staff and testers first; the old cards answer when it fails.", "expected_behavior": "Routing AI chat_card 'shop_talk' (staff / testers; env ASKODOX_SHOP_TALK all | off) -> services/shop_talk.py reads the shop's own records and answers in words; propose -> one question with exact figures + chips yes / change / no; the write runs only after the yes, once; next words go straight to the talk; other work leaves it; a failure = the old card.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_shop_talk.py"], "flutter": []}, "ui": {"keys": [], "symbols": []}},
-    {"api": [], "dependencies": ["home_step_groups"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-22: owner 'Ok' to the Shop agent next: skills open as chat cards instead of pages", "2026-12-22: catalogue in (photo / shelf / video / website) as a card", "2026-12-22: Money agent: dues collect + day close as cards", "2026-12-22: a purchase bill photo (goods bought) is entered from the chat", "2026-12-22: Orders agent: running orders one by one + send a delivery; due names match in any script", "2026-12-23: Staff agent: today's attendance said in one line, salary / advance given", "2026-12-23: agent buttons open the cards (askodoxSkillCardsOn on) after a demo test of every card", "2026-12-23: a page named by the shop talk (POST .../ask) or by the AI's app action opens as its card (askodoxSkillOfHubPage), after the owner's phone opened the old dues page", "2026-12-24: Marketing agent: offer, shop link, today's post, customers as cards (app capability marketing_cards); the dues card was confirmed on the owner's phone", "2026-12-24: yes / change / no said or typed answers every skill card (AskodoxSaidAnswers inside AskodoxYesNoStop)", "2026-12-24: Camera agent: find an item, count from a photo, what the cameras saw, who gets which camera job (app capability camera_cards)"], "id": "shop_skill_chat_cards", "name": "Shop skills as chat cards: make a bill, add / change items", "purpose": "Agents instead of pages (design docs/designs/agents-chat-first/ section 13): a Shop skill opens as a card in the chat, the person answers yes / change / no.", "expected_behavior": "Routing AI chat_card 'skill' + entities.skill (shop_new_bill | shop_items; seller side, app capability skill_cards) or a tap on tile s.bill / s.additem while askodoxSkillCardsOn -> a card under the chat turn, tied to the shop in view. Bill: words heard by the counter's own reader; a clear plain cash bill is made at once (5 s change on the green card); yes = cash bill; change = rows - / + and item chips; UPI / due / anything not plain go to /pos/:id/sale?say=. Items: the said list read by desk/menu/parse, rows marked New / Price changes old -> new, a missing rate asked before saving, yes = desk/menu/import, no = nothing saved. Staff without the permission (sell / products) get one line.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_ai_choice.py", "tests/test_purchase_bill_chat.py"], "flutter": ["test/features/home/skill_cards_test.dart"]}, "ui": {"keys": ["askodoxSkillBill", "askodoxSkillFind", "askodoxSkillCount", "askodoxSkillCameraToday", "askodoxSkillCameraPeople", "askodoxSkillItems", "askodoxSkillBillTotal", "askodoxSkillItemsWords", "askodoxSkillCatalog", "askodoxSkillCatalogLink", "askodoxSkillDues", "askodoxSkillDay", "askodoxSkillOrders", "askodoxSkillSend", "askodoxSkillAttendance", "askodoxSkillSalary", "askodoxSkillPurchase", "askodoxSkillPurchaseTotal",
+    {"api": [], "dependencies": ["home_step_groups"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-22: owner 'Ok' to the Shop agent next: skills open as chat cards instead of pages", "2026-12-22: catalogue in (photo / shelf / video / website) as a card", "2026-12-22: Money agent: dues collect + day close as cards", "2026-12-22: a purchase bill photo (goods bought) is entered from the chat", "2026-12-22: Orders agent: running orders one by one + send a delivery; due names match in any script", "2026-12-23: Staff agent: today's attendance said in one line, salary / advance given", "2026-12-23: agent buttons open the cards (askodoxSkillCardsOn on) after a demo test of every card", "2026-12-23: a page named by the shop talk (POST .../ask) or by the AI's app action opens as its card (askodoxSkillOfHubPage), after the owner's phone opened the old dues page", "2026-12-24: Marketing agent: offer, shop link, today's post, customers as cards (app capability marketing_cards); the dues card was confirmed on the owner's phone", "2026-12-24: yes / change / no said or typed answers every skill card (AskodoxSaidAnswers inside AskodoxYesNoStop)", "2026-12-24: Camera agent: find an item, count from a photo, what the cameras saw, who gets which camera job (app capability camera_cards)", "2026-12-28: owner, after his phone test of Marketing: no empty boxes; a card with nothing to show is one question line in the chat (askodoxSkillQuestion, _AskInChat) and the next words go to that job"], "id": "shop_skill_chat_cards", "name": "Shop skills as chat cards: make a bill, add / change items", "purpose": "Agents instead of pages (design docs/designs/agents-chat-first/ section 13): a Shop skill opens as a card in the chat, the person answers yes / change / no.", "expected_behavior": "Routing AI chat_card 'skill' + entities.skill (shop_new_bill | shop_items; seller side, app capability skill_cards) or a tap on tile s.bill / s.additem while askodoxSkillCardsOn -> a card under the chat turn, tied to the shop in view. Bill: words heard by the counter's own reader; a clear plain cash bill is made at once (5 s change on the green card); yes = cash bill; change = rows - / + and item chips; UPI / due / anything not plain go to /pos/:id/sale?say=. Items: the said list read by desk/menu/parse, rows marked New / Price changes old -> new, a missing rate asked before saving, yes = desk/menu/import, no = nothing saved. Staff without the permission (sell / products) get one line.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_ai_choice.py", "tests/test_purchase_bill_chat.py"], "flutter": ["test/features/home/skill_cards_test.dart"]}, "ui": {"keys": ["askodoxSkillBill", "askodoxSkillFind", "askodoxSkillCount", "askodoxSkillCameraToday", "askodoxSkillCameraPeople", "askodoxSkillItems", "askodoxSkillBillTotal", "askodoxSkillCatalog", "askodoxSkillCatalogLink", "askodoxSkillDues", "askodoxSkillDay", "askodoxSkillOrders", "askodoxSkillSend", "askodoxSkillAttendance", "askodoxSkillSalary", "askodoxSkillPurchase", "askodoxSkillPurchaseTotal",
           "askodoxSkillOffer",
           "askodoxSkillLink",
           "askodoxSkillPost",
@@ -28539,6 +28539,59 @@
    "status": "approved",
    "history": [
     "2026-12-28 owner, asked whether to go on changing every part in order without asking before each one, each only to his own phone: yes, change them all"
+   ]
+  },
+  {
+   "id": "marketing_by_talk",
+   "name": "Marketing by talk: the shop's own poster, ready",
+   "purpose": "Owner 2026-12-28, after his phone test: in Marketing the words do the work; a poster is good when a good one is asked for and carries the shop's name and details; no empty boxes.",
+   "expected_behavior": "The chosen work, the shop in view and the app's own open question travel with every chat message (AssistantRequest.work -> services/work_now.py) as context for the AI, never a limit. A poster takes name, phone, address, link and prices from the shop in view (services/poster_shop.py); a price, number or phone found neither there nor in the person's words is not drawn; the owner's private sign-in number is never put on it. The last poster's words are kept one day, so 'make it better' and 'change this' redo the same poster. Designs: services/poster_looks.py (royal, bright, gold; classic = the old one). Today's post opens as a ready poster (POST /api/shops/{business_id}/post-draft): yes posts that picture, change = say it or another design, no posts nothing. On the shop side or in a chosen work a misheard line never changes the person's role.",
+   "roles": [
+    "seller",
+    "buyer"
+   ],
+   "domains": [
+    "shop",
+    "chat"
+   ],
+   "api": [
+    {
+     "method": "POST",
+     "path": "/api/shops/{business_id}/post-draft",
+     "response_keys": [
+      "caption",
+      "image_base64",
+      "shop"
+     ]
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxSkillPost",
+     "askodoxSkillPostPicture",
+     "askodoxSkillPostAgain"
+    ],
+    "symbols": [
+     "askodoxSkillQuestion",
+     "AskodoxWorkNow"
+    ]
+   },
+   "flags": {},
+   "dependencies": [
+    "shop_skill_chat_cards"
+   ],
+   "tests": {
+    "backend": [
+     "tests/test_poster_shop.py",
+     "tests/test_poster_file.py"
+    ],
+    "flutter": [
+     "test/features/home/skill_cards_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-28 owner: 'why all these boxes? ... I ask for a good poster and it does not make one; I say put the shop name and everything, it does not'"
    ]
   }
  ]

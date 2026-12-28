@@ -131,11 +131,16 @@ const askodoxParticipationRoles = {
 /// never switch it back to Buyer. Only an explicit request to buy ("I want
 /// to buy", "కొనాలి", "switch to buyer") or another role the user states
 /// moves it.
+///
+/// [atWork] = the person stands on their shop's side or in a work they chose: a misheard line there ("poster create" heard
+/// as custard cream biscuits, owner phone test 2026-12-28) never moves them. Only their own plain words do.
 AskodoxUserRole? askodoxContextRole({
   required AskodoxRoleDetection? spoken,
   required AskodoxUserRole? fromIntent,
   AskodoxUserRole? current,
+  bool atWork = false,
 }) {
+  if (atWork && current != null && (spoken == null || (spoken.role == AskodoxUserRole.buyer && !spoken.explicitBuy))) return current;
   if (current != null && askodoxSupplyRoles.contains(current)) {
     if (spoken == null) return current;
     if (spoken.role == AskodoxUserRole.buyer) return spoken.explicitBuy ? AskodoxUserRole.buyer : current;

@@ -11,8 +11,10 @@ from __future__ import annotations
 import io
 import math
 import os
+import threading
+from contextlib import contextmanager
 from functools import lru_cache
-from typing import Any
+from typing import Any, Iterator
 
 FORMATS = {"square": (1080, 1080), "story": (1080, 1920), "a4": (1240, 1754)}
 # name -> ground top, ground bottom, gold (headline / rays), dark band, price pill
@@ -70,6 +72,20 @@ _FONTS = (
     (0x0D00, 0x0D7F, "app_files/NotoSansMalayalam-Bold.ttf"), (0x0600, 0x06FF, "app_files/NotoSansArabic-Bold.ttf"),
 )
 _LATIN = "fonts/Baloo2-ExtraBold.ttf"
+# The quiet letters (a wish, an address): a plainer face, so the big display letters stand out.
+_QUIET = {"fonts/BalooTammudu2-ExtraBold.ttf": "app_files/AnekTelugu-Bold.ttf", _LATIN: "app_files/AnekTelugu-Bold.ttf"}
+_MODE = threading.local()
+
+
+@contextmanager
+def quiet() -> Iterator[None]:
+    """Everything measured and written inside uses the quiet letters."""
+    before = getattr(_MODE, "quiet", False)
+    _MODE.quiet = True
+    try:
+        yield
+    finally:
+        _MODE.quiet = before
 
 
 @lru_cache(maxsize=1)
@@ -120,8 +136,10 @@ def _face(ch: str) -> str:
 def _runs(text: str) -> list[tuple[str, str]]:
     """Parts of one line by script; a space and a joiner stay with the part before them."""
     out: list[tuple[str, str]] = []
+    soft = getattr(_MODE, "quiet", False)
     for ch in str(text or ""):
         face = out[-1][1] if out and ch in " ‌‍" else _face(ch)
+        face = _QUIET.get(face, face) if soft else face
         if out and out[-1][1] == face:
             out[-1] = (out[-1][0] + ch, face)
         else:
@@ -381,6 +399,15 @@ def _price(draw, cx: float, cy: float, text: str, max_w: float, start: float, fi
 
 
 def build_png(poster: dict[str, Any]) -> bytes:
+    """The poster in the look it asks for; ``classic`` is the plain one below."""
+    from app.services import poster_looks
+
+    if poster_looks.look_of(poster) != "classic":
+        return poster_looks.build_png(poster)
+    return _classic(poster)
+
+
+def _classic(poster: dict[str, Any]) -> bytes:
     from PIL import ImageDraw
 
     width, height = FORMATS[poster.get("format") if poster.get("format") in FORMATS else "square"]

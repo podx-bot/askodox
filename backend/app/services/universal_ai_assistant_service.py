@@ -2242,6 +2242,7 @@ class UniversalAIAssistantService:
         reading: str = "",
         on_text: Any = None,
         chat_cards: tuple[str, ...] | list[str] | None = None,
+        work_now: str = "",
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -2380,6 +2381,7 @@ class UniversalAIAssistantService:
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)
+            + str(work_now or "")
             + (f"Already searched for (the options now on screen): "
                f"{json.dumps(searched_for, ensure_ascii=False)[:1500]}\n" if searched_for else "")
             + (
