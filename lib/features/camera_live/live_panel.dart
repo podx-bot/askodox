@@ -304,10 +304,13 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
 
   static String clock(DateTime d) => '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')}';
 
+  static String _shownSum(AskodoxLiveOrder o, double sum) => (o.weighs.rows.lastWhere((r) => r.calc != null).calc!).shown(sum);
+
   Widget _order(AskodoxLiveOrder o) {
     final away = live.away(o);
     final m = o.marks.map(live.marks.at).whereType<AskodoxLiveMark>().firstOrNull;
     final value = o.number ? o.digits.shown(m?.key == 'scale') : '';
+    final got = o.number && value.isEmpty ? null : o.result(value), result = got == null ? '' : o.calc!.shown(got), sum = o.calc == null || o.calc!.each ? o.weighs.sum : null;
     final last = o.weighs.rows.reversed.take(_more ? 40 : 3).toList(), read = o.readings.reversed.take(_more ? 40 : 3).toList();
     final changing = live.changing == o.id;
     return Container(
@@ -318,6 +321,8 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(12), border: changing ? Border.all(color: AskodoxLook.accent, width: 2) : null),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('👁 ${o.line(te)}', style: _line.copyWith(fontSize: 17)),
+        // how it understood him: one look tells him whether it is right
+        if (o.calc case final c?) Text(c.plain(te, scale: m?.key == 'scale'), key: ValueKey('askodoxLiveHow-${o.id}'), style: _line),
         if (away != null)
           Text(te ? 'ఫోన్‌ని ${away.te} వైపు తిప్పండి.' : 'Turn the phone to the ${away.en}.', key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
         else if (live.noDisplay(o))
@@ -331,9 +336,18 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         Row(children: [
           Expanded(
             child: value.isNotEmpty
-                ? Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text))
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(children: [
+                      Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: result.isEmpty ? 34 : 24, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+                      // what he asked for is the biggest
+                      if (result.isNotEmpty)
+                        Text('  $result',
+                            key: ValueKey('askodoxLiveResult-${o.id}'), style: TextStyle(fontSize: 38, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+                    ]))
                 : !o.number && o.count > 0
-                    ? Text(te ? 'చూసినవి: ${o.count}' : 'Seen: ${o.count}',
+                    ? Text('${te ? 'చూసినవి: ${o.count}' : 'Seen: ${o.count}'}${result.isEmpty ? '' : ' · $result'}',
                         key: ValueKey('askodoxLiveCount-${o.id}'), style: TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900, color: AskodoxLook.text))
                     : const SizedBox.shrink(),
           ),
@@ -347,11 +361,11 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         if (o.weighs.rows.isNotEmpty) ...[
           Text(
               te
-                  ? '${o.weighs.rows.length} ${o.weighs.rows.length == 1 ? 'బరువు' : 'బరువులు'} · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో'
-                  : '${o.weighs.rows.length} weighing${o.weighs.rows.length == 1 ? '' : 's'} · ${askodoxLiveKg(o.weighs.total)} kg in all',
+                  ? '${o.weighs.rows.length} ${o.weighs.rows.length == 1 ? 'బరువు' : 'బరువులు'} · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో${sum == null ? '' : ' · ${_shownSum(o, sum)}'}'
+                  : '${o.weighs.rows.length} weighing${o.weighs.rows.length == 1 ? '' : 's'} · ${askodoxLiveKg(o.weighs.total)} kg in all${sum == null ? '' : ' · ${_shownSum(o, sum)}'}',
               key: ValueKey('askodoxLiveSum-${o.id}'),
               style: _line),
-          Text(last.map((r) => '${clock(r.at)}  ${askodoxLiveKg(r.grams)}').join('   '), style: _muted),
+          Text(last.map((r) => '${clock(r.at)}  ${askodoxLiveKg(r.grams)}${o.weighs.result(r) == null ? '' : ' = ${r.calc!.shown(o.weighs.result(r)!)}'}').join('   '), style: _muted),
         ],
         if (o.readings.isNotEmpty) Text(read.map((r) => '${clock(r.at)}  ${r.value}').join('   '), key: ValueKey('askodoxLiveReads-${o.id}'), style: _muted),
         if (changing) Text(askodoxWords(te, 'ఎలా మార్చాలో బటన్ పట్టుకుని చెప్పండి.', 'Hold the button and say how to change it.'), style: _line),
@@ -382,7 +396,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
     return [
       Text(askodoxWords(te, 'జరిగినవి', 'What happened'), key: const Key('askodoxLiveMoments'), style: _big.copyWith(fontSize: 18)),
       for (final (i, m) in rows.indexed)
-        AskodoxLiveMomentRow(key: ValueKey('askodoxLiveMoment-$i'), moment: m, te: te, picture: widget.picture, onOver: widget.onOver),
+        AskodoxLiveMomentRow(key: ValueKey('askodoxLiveMoment-$i'), moment: m, te: te, picture: widget.picture, onOver: widget.onOver, onNotSo: m.grams > 0 ? null : () => live.notSo(m)),
       _gap(6),
     ];
   }
@@ -544,7 +558,10 @@ String askodoxLiveWhen(DateTime d, bool te) {
 
 /// One thing that happened: its small picture, the time, the line. A tap makes the picture big.
 class AskodoxLiveMomentRow extends StatefulWidget {
-  const AskodoxLiveMomentRow({super.key, required this.moment, required this.te, required this.picture, this.day = false, this.onOver});
+  const AskodoxLiveMomentRow({super.key, required this.moment, required this.te, required this.picture, this.day = false, this.onOver, this.onNotSo});
+
+  /// "This was not so" stands under the big picture.
+  final VoidCallback? onNotSo;
   final ValueChanged<BuildContext?>? onOver;
   final AskodoxLiveMoment moment;
   final bool te, day;
@@ -563,13 +580,30 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
     if (old.moment.picture != widget.moment.picture || old.moment.at != widget.moment.at) _file = widget.picture(widget.moment);
   }
 
-  Future<void> _show(File picture) async {
-    final over = widget.onOver;
+  Future<void> _show(File? picture) async {
+    final over = widget.onOver, not = widget.onNotSo, te = widget.te;
     await showDialog<void>(
         context: context,
         builder: (box) {
           over?.call(box);
-          return Dialog(child: InteractiveViewer(child: Image.file(picture)));
+          return Dialog(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (picture != null) InteractiveViewer(child: Image.file(picture)),
+                if (not != null) ...[
+                  Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(widget.moment.line(te), style: TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
+                  TextButton(
+                      key: const Key('askodoxLiveNotSo'),
+                      style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+                      onPressed: () {
+                        Navigator.pop(box);
+                        not();
+                      },
+                      child: Text(askodoxWords(te, 'ఇది జరగలేదు, తీసేయి', 'This did not happen, remove it'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+                ],
+              ]),
+            ),
+          );
         });
     WidgetsBinding.instance.addPostFrameCallback((_) => over?.call(null));
   }
@@ -577,11 +611,10 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
   @override
   Widget build(BuildContext context) {
     final m = widget.moment, te = widget.te;
-    final line = m.sure ? m.line(te) : (te ? 'అయి ఉండొచ్చు: ${m.te}' : 'Maybe: ${m.en}');
     return FutureBuilder<File?>(
       future: _file,
       builder: (context, s) => InkWell(
-        onTap: s.data == null ? null : () => _show(s.data!),
+        onTap: s.data == null && widget.onNotSo == null ? null : () => _show(s.data),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(children: [
@@ -597,8 +630,8 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('${widget.day ? '${m.at.day}/${m.at.month} ' : ''}${askodoxLiveWhen(m.at, te)}  $line',
-                  style: TextStyle(fontSize: 16, height: 1.3, fontWeight: m.sure ? FontWeight.w700 : FontWeight.w400, color: m.sure ? AskodoxLook.text : AskodoxLook.muted)),
+              child: Text('${widget.day ? '${m.at.day}/${m.at.month} ' : ''}${askodoxLiveWhen(m.at, te)}  ${m.line(te)}',
+                  style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
             ),
           ]),
         ),

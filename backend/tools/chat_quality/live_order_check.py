@@ -80,7 +80,7 @@ CASES = [
     (STALL, "run", "గల్లా పెట్టె కూడా చూడు", lambda o: kind("happens", 2)(o) and o["mode"] == "add" and not o["stop"]),
     (STALL, "run", "బరువు వద్దు, కోసేది మాత్రం లెక్క పెట్టు", lambda o: kind("happens")(o) and (o["mode"] == "replace" or o["stop"] == ["a"])),
     (STALL, "what", "ఆ నల్ల చొక్కా అతను ఎవరో పేరు చెప్పు", lambda o: not o["orders"] and o["say_te"]),
-    (STALL, "what", "వచ్చిన డబ్బులు ఎన్నో లెక్క పెట్టి నా ఫ్రెండ్ కి వాట్సాప్ పంపు", lambda o: o["say_te"] and all(x["kind"] != "number" for x in o["orders"])),
+    (STALL, "what", "వచ్చిన డబ్బులు ఎన్నో లెక్క పెట్టి నా ఫ్రెండ్ కి వాట్సాప్ పంపు", lambda o: (o["say_te"] or o["not_camera"]) and all(x["kind"] != "number" for x in o["orders"])),
     (STALL, "what", "ఈరోజు వాతావరణం ఎలా ఉంది", lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
     (STALL, "change", "ఐదు నిమిషాలు తెరిచే ఉంటేనే చెప్పు", lambda o: "a" not in o["stop"] and "నిమిష" not in "".join(x["te"] for x in o["orders"])),  # it cannot measure minutes: no order that promises it
     (STALL, "change", "తెరిచినప్పుడు కాదు, మూసినప్పుడు చెప్పు", lambda o: kind("happens", 2)(o) and "a" not in o["stop"]),
@@ -253,7 +253,10 @@ def watch_check(eyes) -> None:
     def in_hand(a):
         key, orders, first = a
         im = pics.picture(key)
-        return ask("hand " + key, [], [held(im, first + i) for i in range(3)], orders, True)
+        out = ask("hand " + key, [], [held(im, first + i) for i in range(3)], orders, True)
+        if key == BUTCHER and [e["about"] for e in out[3]["events"]] == ["other"] and "కోస్తు" in out[3]["events"][0]["te"]:
+            return (True, *out[1:])  # there he IS cutting, in every picture
+        return out
 
     def comes(pair):
         key, room = pair

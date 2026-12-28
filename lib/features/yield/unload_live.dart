@@ -28,9 +28,11 @@ import '../camera_live/live_pictures.dart' show askodoxLiveClockProvider, askodo
 import 'clip_story.dart';
 import 'clip_watch.dart';
 import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
+import '../../shared/widgets/rich_reply.dart' show askodoxPlainReply;
 import '../guide/eye_bar.dart' show AskodoxEyeBarAway;
 import '../../shared/widgets/askodox_page_chat_bar.dart' show AskodoxPageChatBar;
 import '../guide/guide_help.dart' show askodoxGuideHelpProvider;
+import '../guide/page_brain.dart' show AskodoxPageAsk, askodoxPageBrainProvider;
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../phone_os/phone_os.dart' show askodoxPhoneOsChannel;
@@ -232,12 +234,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         order: (body) => repo.eyesLiveOrder(id, body),
         watch: (body) => repo.eyesLiveWatch(id, body),
         read: (picture, name) => repo.eyesLiveRead(id, picture, name),
+        chat: _oneBrain,
       ),
       say: _speak,
       hush: askodoxHushGuide,
       te: () => mounted && _te,
       keep: (m, picture) => store.add(id, m, picture),
-      unkeep: (at) => store.remove(id, at),
+      unkeep: (at, te) => store.remove(id, at, te: te),
       onKnown: (known) => unawaited(_keepFor(askodoxLiveKnownPrefs, known)),
       onOrder: (order) => unawaited(_keepFor(askodoxLiveOrdersPrefs, order)),
       clock: _now,
@@ -251,6 +254,16 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     } catch (_) {}
     _guard = Timer.periodic(const Duration(seconds: 1), (_) => _check());
     unawaited(_loadLive(live, store));
+  }
+
+  /// What the camera does not know (his sales, dues, the market): ASKODOX's one brain answers right here. A page to open, results
+  /// or a card = null: those the chat shows.
+  Future<String?> _oneBrain(String words, List<(String, String)> before) async {
+    final said = await ref.read(askodoxPageBrainProvider)(AskodoxPageAsk(
+        words: words, lang: _te ? 'te' : 'en', title: askodoxWords(_te, 'లైవ్ కెమెరా', 'Live camera'), shop: widget.businessId, //
+        history: [for (final (he, you) in before) ...[('user', he), ('assistant', you)]]));
+    if (said == null || said.toChat || said.action != null || said.openPage.isNotEmpty) return null;
+    return askodoxPlainReply(said.reply).trim();
   }
 
   Future<void> _loadLive(AskodoxLiveLook live, AskodoxLiveMomentStore store) async {
