@@ -15,6 +15,7 @@ import 'package:podx/features/history/history_data.dart';
 import 'package:podx/features/history/history_screen.dart';
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
+import 'package:podx/features/money_home/money_home_pages.dart' show AskodoxLaunchPage;
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/settings/one_settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,22 +91,26 @@ class _Repo extends AskodoxPosRepository {
       'orders': [
         {
           'id': 'o1', 'stage': 'delivered', 'kind': 'delivery', 'placed_at': '2026-12-28T13:20:00', 'customer_name': 'లక్ష్మి',
-          'bill_paise': 60000, 'invoice': {'id': 'i9'},
+          'bill_paise': 60000, 'invoice': {'id': 'i9', 'total_paise': 57000},
         },
       ],
     };
   }
 }
 
+List<AskodoxLaunchPage> _pages(List<String> ids) =>
+    [for (final id in ids) AskodoxLaunchPage(id, id, id, Icons.receipt_long_rounded, AskodoxLook.tileTeal)];
+
 Future<ProviderContainer> _pump(WidgetTester tester, _Repo repo, Widget page,
-    {double width = 390, double height = 844, double scale = 1, bool seller = true, List<String>? opened}) async {
+    {double width = 390, double height = 844, double scale = 1, bool seller = true, List<String>? opened,
+    List<String> sees = const ['s.history', 's.voice', 's.orders'], AsyncValue<AskodoxSidePages>? side}) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer(overrides: [
     authSessionProvider.overrideWith((ref) => _Auth(ref.watch(sessionManagerProvider))),
     askodoxPosRepositoryProvider.overrideWithValue(repo),
-    if (seller) askodoxSidePagesProvider.overrideWith((ref) => const AsyncValue.data(AskodoxSidePages([], shop: 'S1'))),
+    if (seller) askodoxSidePagesProvider.overrideWith((ref) => side ?? AsyncValue.data(AskodoxSidePages(_pages(sees), shop: 'S1'))),
   ]);
   addTearDown(container.dispose);
   container.read(askodoxSellerModeProvider.notifier).state = seller;
@@ -183,7 +188,7 @@ void main() {
 
     test('orders: once each, tests never, each opens its own place', () {
       const o = {'id': 'a', 'stage': 'placed', 'placed_at': '2026-12-28T10:00:00', 'business_name': 'Tea Stall'};
-      final mine = askodoxHistoryOrders(const [o, o, {...o, 'id': 'b', 'is_test': true}], false);
+      final mine = askodoxHistoryOrders([o, o, {...o, 'id': 'b', 'is_test': true}], false);
       expect(mine.single.open, '/order-desk/track/a');
       expect(mine.single.title, 'Tea Stall');
       expect(mine.single.amount, isEmpty, reason: 'no price, no ₹0');
@@ -212,6 +217,7 @@ void main() {
       expect(find.text('+₹350'), findsOneWidget);
       expect(find.byKey(const ValueKey('askodoxHistoryRow-shopalert:e2')), findsNothing, reason: 'a test is never money');
       expect(find.byKey(const ValueKey('askodoxHistoryRow-order:o1')), findsOneWidget);
+      expect(find.text('₹570'), findsOneWidget, reason: 'what its bill says, not the estimate');
       expect(find.text('Bill 48, 6:12 PM, Due ₹100'), findsOneWidget);
       double y(String id) => tester.getTopLeft(find.byKey(ValueKey('askodoxHistoryRow-$id'))).dy;
       expect(y('bill:i48'), lessThan(y('shopalert:e1')));
@@ -220,10 +226,14 @@ void main() {
       expect(y('order:o1'), lessThan(y('bill:i40')));
       expect(repo.bills.first, ('2026-12-22', '2026-12-28', ''));
 
+      await tester.ensureVisible(find.byKey(const ValueKey('askodoxHistoryKind-payment')));
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('askodoxHistoryKind-payment')));
       await tester.pump();
       expect(find.byKey(const ValueKey('askodoxHistoryRow-c1')), findsNothing);
       expect(find.byKey(const ValueKey('askodoxHistoryRow-shopalert:e1')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('askodoxHistoryKind-all')));
+      await tester.pump();
       await tester.tap(find.byKey(const Key('askodoxHistoryKind-all')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('askodoxHistoryRow-bill:i48')));
@@ -260,10 +270,11 @@ void main() {
       expect(repo.bills.last.$1, '2026-11-29');
       await tester.tap(find.byKey(const Key('askodoxHistoryFindButton')));
       await tester.pump();
-      await tester.enterText(find.byKey(const Key('askodoxHistoryFind')), '3');
+      await tester.enterText(find.byKey(const Key('askodoxHistoryFind')), '450');
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(repo.bills.last, ('', '', '3'));
+      expect(repo.bills.last, ('', '', '450'));
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-bill:i48')), findsOneWidget, reason: 'its amount, which the server does not look at');
       expect(find.byKey(const ValueKey('askodoxHistoryRow-bill:i3')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxHistoryFindButton')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -278,6 +289,20 @@ void main() {
       await _pump(tester, _Repo(role: 'cashier', ordersFail: const AskodoxPosException('permission')), _history());
       expect(find.byKey(const ValueKey('askodoxHistoryLate-orders')), findsNothing);
       expect(find.textContaining('Sales'), findsNothing);
+    });
+
+    testWidgets('a part the owner did not tick is not even asked for', (tester) async {
+      final repo = _Repo(role: 'cashier');
+      await _pump(tester, repo, _history(), sees: const ['s.voice']);
+      expect(repo.bills, isEmpty);
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-shopalert:e1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-order:o1')), findsNothing);
+    });
+
+    testWidgets('no net for the shop itself: said, with try again, never "nothing here"', (tester) async {
+      await _pump(tester, _Repo(), _history(), side: AsyncValue.error(StateError('no net'), StackTrace.empty));
+      expect(find.byKey(const ValueKey('askodoxHistoryLate-shop')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxHistoryEmpty')), findsNothing);
     });
 
     testWidgets('fits a small phone with big letters', (tester) async {

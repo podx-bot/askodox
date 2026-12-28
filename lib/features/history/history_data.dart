@@ -173,7 +173,7 @@ List<AskodoxHistoryItem> askodoxHistoryOrders(Iterable<AskodoxJson> orders, bool
                 askodoxHistoryClock(at, te),
                 askodoxHistoryOrderState(o, te),
               ]),
-              amount: askodoxPosInt(o['bill_paise']) > 0 ? askodoxShortPaise(askodoxPosInt(o['bill_paise'])) : '',
+              amount: _orderAmount(o),
               gone: const {'rejected', 'cancelled'}.contains('${o['stage']}'),
               open: shop == null
                   ? '/order-desk/track/${o['id']}'
@@ -181,6 +181,13 @@ List<AskodoxHistoryItem> askodoxHistoryOrders(Iterable<AskodoxJson> orders, bool
                       ? '/desk/$shop'
                       : '/pos/$shop/invoice/${askodoxPosMap(o['invoice'])['id']}'),
   ];
+}
+
+/// What its bill says once there is one; before that the order's own estimate; nothing known = nothing said.
+String _orderAmount(AskodoxJson o) {
+  final billed = askodoxPosInt(askodoxPosMap(o['invoice'])['total_paise']);
+  final paise = billed > 0 ? billed : askodoxPosInt(o['bill_paise']);
+  return paise > 0 ? askodoxShortPaise(paise) : '';
 }
 
 String _orderTitle(AskodoxJson o, bool shopSide, bool te) {

@@ -16,6 +16,8 @@ import '../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../home/application/conversation_archive.dart' show askodoxConversationArchiveProvider;
 import '../home/application/saved_options.dart' show askodoxSavedOptionsProvider;
 import '../home/domain/shopping_mode.dart';
+import '../money_home/money_home_pages.dart' show AskodoxLaunchPage;
+import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/money_ledger.dart';
@@ -31,8 +33,11 @@ class AskodoxHistoryScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxHistoryScreen> createState() => _AskodoxHistoryScreenState();
 }
 
-/// What can fail on its own; the rest of the page still shows.
-enum _Source { bills, payments, orders }
+/// What can fail on its own; the rest of the page still shows. [shop] = which shop this is did not come.
+enum _Source { shop, bills, payments, orders }
+
+/// Whose list this is, and the parts the owner's ticks let this person see (the same pages the work button offers).
+typedef _For = ({bool seller, String? shop, bool signedIn, bool noAnswer, bool bills, bool payments, bool orders});
 
 class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   static const _firstDays = 7, _moreDays = 30, _mostDays = 370;
@@ -43,14 +48,20 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   final _find = TextEditingController();
   Timer? _typed;
   List<AskodoxHistoryItem> _bills = const [], _payments = const [], _orders = const [];
+
+  /// The shop's bills of any date the server found for the word typed.
+  List<AskodoxHistoryItem> _found = const [];
+  bool _searching = false;
+  int _search = 0;
   Map<String, int> _sales = const {};
   Set<_Source> _failed = const {};
 
-  /// Older rows were cut off by the server's own limit.
-  bool _cut = false;
+  /// Older rows left out by the server's own limits: bills (a search still finds them), the rest.
+  bool _cutBills = false, _cutRest = false;
 
-  /// (business side, shop, signed in) this list was read for.
-  (bool, String?, bool)? _for;
+  /// The server keeps payments it heard this long.
+  static const _paymentDays = 90;
+  _For? _for;
   int _turn = 0;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -66,7 +77,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   Future<void> _load() async {
     final who = _for;
     if (who == null) return;
-    final (seller, shop, signedIn) = who;
+    final shop = who.shop;
     final turn = ++_turn;
     final te = _te;
     final repo = ref.read(askodoxPosRepositoryProvider);
@@ -78,7 +89,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
       try {
         return await read();
       } on AskodoxPosException catch (e) {
-        if (source != null && e.kind != 'permission' && e.kind != 'not_found' && e.kind != 'sign_in') failed.add(source);
+        if (source != null && e.kind != 'permission' && e.kind != 'not_found') failed.add(source);
       } catch (_) {
         if (source != null) failed.add(source);
       }
@@ -87,25 +98,27 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
 
     var bills = const <AskodoxHistoryItem>[], payments = const <AskodoxHistoryItem>[], orders = const <AskodoxHistoryItem>[];
     var sales = const <String, int>{};
-    var cut = false;
-    if (seller && shop != null) {
-      final words = _words;
+    var cutBills = false, cutRest = false;
+    if (who.noAnswer) {
+      failed.add(_Source.shop);
+    } else if (who.seller && shop != null) {
       await Future.wait<void>([
-        part(_Source.bills, () async {
-          final d = await (words.isEmpty
-              ? repo.billHistory(shop, from: askodoxDay(from), to: askodoxDay(now))
-              : repo.billHistory(shop, q: words));
-          cut = cut || d['more'] == true;
+        if (who.bills) part(_Source.bills, () async {
+          final d = await repo.billHistory(shop, from: askodoxDay(from), to: askodoxDay(now));
+          cutBills = d['more'] == true;
           bills = askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, te);
         }),
-        part(_Source.payments, () async {
-          final d = await repo.paymentEvents(shop, since: from.toUtc().toIso8601String(), limit: 300);
+        if (who.payments) part(_Source.payments, () async {
+          final d = await repo.paymentEvents(shop, since: from.toUtc().toIso8601String(), limit: 500);
+          if (_days > _paymentDays || askodoxPosList(d['events']).length >= 500) cutRest = true;
           payments = askodoxHistoryPayments(
               askodoxItemsFromShopAlerts(askodoxPosList(d['events'])), '/me/payment-alerts/$shop/history', te);
         }),
-        part(_Source.orders, () async {
+        if (who.orders) part(_Source.orders, () async {
           final lanes = await Future.wait([repo.deskOrders(shop), repo.deskOrders(shop, lane: 'done')]);
-          orders = askodoxHistoryOrders([for (final l in lanes) ...askodoxPosList(l['orders'])], te, shop: shop);
+          final all = [for (final l in lanes) ...askodoxPosList(l['orders'])];
+          if (all.length >= 300) cutRest = true; // the server reads the newest 300
+          orders = askodoxHistoryOrders(all, te, shop: shop);
         }),
         part(null, () async {
           if (!askodoxBizAllowed('reports', await repo.business(shop))) return;
@@ -116,23 +129,28 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
           sales = askodoxHistorySales(both[0], both[1]);
         }),
       ]);
-    } else if (!seller) {
+    } else if (!who.seller) {
       await Future.wait<void>([
         part(_Source.payments, () async {
           final mine = await AskodoxMyPhoneAlerts.load();
           final events = await ref.read(askodoxPaymentAlertsBridgeProvider).localEvents();
           payments = askodoxHistoryPayments(
-              askodoxItemsFromPhone(events, mine.places, mine.assigned, mine.links,
+              // A row with no direction = heard for a shop: not this person's own money.
+              askodoxItemsFromPhone(events.where((e) => e['direction'] != null), mine.places, mine.assigned, mine.links,
                   labelToPackage: {for (final e in mine.apps.entries) e.value: e.key}),
               '/money?owner=me&lock=1',
               te);
         }),
-        if (signedIn) ...[
+        if (who.signedIn) ...[
           part(_Source.bills, () async {
-            bills = askodoxHistoryMyBills(await repo.myBills(), te);
+            final all = await repo.myBills();
+            if (all.length >= 60) cutRest = true;
+            bills = askodoxHistoryMyBills(all, te);
           }),
           part(_Source.orders, () async {
-            orders = askodoxHistoryOrders(await repo.deskMine(), te);
+            final all = await repo.deskMine();
+            if (all.length >= 20) cutRest = true;
+            orders = askodoxHistoryOrders(all, te);
           }),
         ],
       ]);
@@ -145,31 +163,62 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
       if (!failed.contains(_Source.orders)) _orders = orders;
       _sales = sales;
       _failed = failed;
-      _cut = cut;
+      _cutBills = cutBills;
+      _cutRest = cutRest;
       _loading = false;
     });
   }
 
   void _reload() {
     setState(() => _loading = true);
-    unawaited(_load());
+    unawaited(_again());
   }
 
+  /// Which shop it is may be what did not come: that is asked first, and a new answer reads everything by itself.
+  Future<void> _again() async {
+    if (_for?.noAnswer ?? false) {
+      setState(() => _for = null);
+      ref.invalidate(askodoxMyShopsProvider);
+      return;
+    }
+    await _load();
+  }
+
+  /// A bill of any date is found by the server; everything else is looked for in what is already here.
   void _onType(String _) {
-    setState(() {});
-    if (!(_for?.$1 ?? false)) return;
     _typed?.cancel();
-    _typed = Timer(const Duration(milliseconds: 450), _load); // an old bill is found by the server
+    final who = _for;
+    final shop = who?.shop;
+    final ask = ++_search;
+    final words = _words;
+    setState(() {
+      _found = const [];
+      _searching = false;
+    });
+    if (words.isEmpty || who == null || shop == null || !who.bills) return;
+    setState(() => _searching = true);
+    _typed = Timer(const Duration(milliseconds: 450), () async {
+      var found = const <AskodoxHistoryItem>[];
+      try {
+        final d = await ref.read(askodoxPosRepositoryProvider).billHistory(shop, q: words);
+        if (mounted) found = askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, _te);
+      } catch (_) {} // what is here still shows
+      if (!mounted || ask != _search) return;
+      setState(() {
+        _found = found;
+        _searching = false;
+      });
+    });
   }
 
   void _closeFind() {
-    final had = _find.text.isNotEmpty;
     _typed?.cancel();
+    _search++;
     setState(() {
-      _finding = false;
+      _finding = _searching = false;
+      _found = const [];
       _find.clear();
     });
-    if (had) unawaited(_load());
   }
 
   Future<void> _open(AskodoxHistoryItem i) async {
@@ -181,20 +230,40 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     if (mounted) unawaited(_load()); // paid, cancelled, received there
   }
 
+  void _clear() {
+    _bills = _payments = _orders = _found = const [];
+    _sales = const {};
+    _failed = const {};
+    _cutBills = _cutRest = false;
+    _loading = true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
     final seller = ref.watch(askodoxSellerModeProvider);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final side = ref.watch(askodoxSidePagesProvider);
-    final who = (seller, side.valueOrNull?.shop, signedIn);
-    final waiting = seller && signedIn && side.isLoading && !side.hasValue;
+    final waiting = seller && signedIn && side.isLoading;
+    final pages = {for (final p in side.valueOrNull?.pages ?? const <AskodoxLaunchPage>[]) p.id};
+    final _For who = (
+      seller: seller,
+      shop: seller ? side.valueOrNull?.shop : null,
+      signedIn: signedIn,
+      noAnswer: seller && signedIn && side.hasError && !side.hasValue,
+      bills: pages.contains('s.history'),
+      payments: pages.contains('s.voice'),
+      orders: pages.contains('s.orders'),
+    );
+    // Another side or shop: nothing of the old one stays, and an answer still on its way for it is not taken.
+    if (waiting && _for != null && _for?.shop != who.shop) {
+      _for = null;
+      _turn++;
+      _clear();
+    }
     if (!waiting && who != _for) {
       _for = who;
-      _bills = _payments = _orders = const [];
-      _sales = const {};
-      _failed = const {};
-      _loading = true;
+      _clear();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_load());
       });
@@ -212,7 +281,11 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
         (onlyChats || words.isNotEmpty || !i.at.isBefore(from)) &&
         (words.isEmpty || i.has(words));
     final ids = <String>{};
-    final items = [...chats, ..._bills, ..._payments, ..._orders].where((i) => shows(i) && ids.add(i.id)).toList()
+    final items = [
+      // The server's own answer to the word: a phone number it matched is not written on the row.
+      if (words.isNotEmpty && (_kind == null || _kind == AskodoxHistoryKind.bill)) ..._found.where((i) => ids.add(i.id)),
+      ...[...chats, ..._bills, ..._payments, ..._orders].where((i) => shows(i) && ids.add(i.id)),
+    ]
       ..sort((a, b) => b.at.compareTo(a.at));
 
     final rows = <Widget>[];
@@ -274,18 +347,30 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
             _pills(te),
             Expanded(
               child: RefreshIndicator(
-                onRefresh: _load,
+                onRefresh: _again,
                 child: ListView(
                   key: const Key('askodoxHistoryList'),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   children: [
                     for (final f in _Source.values)
-                      if (_failed.contains(f) && (_kind == null || _kind == _kindOf(f))) _late(f, te),
+                      if (_failed.contains(f) && !onlyChats && (_kind == null || _kindOf(f) == null || _kind == _kindOf(f))) _late(f, te),
                     ...rows,
-                    if ((_loading || waiting) && !onlyChats)
+                    if (!signedIn && !onlyChats)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: OutlinedButton(
+                          key: const Key('askodoxHistorySignIn'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), shape: const StadiumBorder()),
+                          onPressed: () => unawaited(context.push('/onboarding?signin=1')),
+                          child: Text(askodoxWords(te, 'బిల్లులు, ఆర్డర్లు చూడటానికి సైన్ ఇన్', 'Sign in to see bills and orders'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                        ),
+                      )
+                    else if ((_loading || waiting || _searching) && !onlyChats)
                       const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
-                    else if (items.isEmpty)
+                    else if (items.isEmpty && _failed.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 28),
                         child: Text(_nothing(te),
@@ -293,15 +378,20 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.muted)),
                       ),
-                    if (_cut && !onlyChats)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 14),
-                        child: Text(
-                            askodoxWords(te, 'బిల్లులు చాలా ఉన్నాయి. పాతది కావాలంటే పేరు లేదా నంబర్‌తో వెతకండి.',
-                                'There are many bills. For an older one, search by name or number.'),
-                            style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
-                      ),
-                    if (!onlyChats && words.isEmpty && !_loading && !waiting && _days < _mostDays)
+                    for (final note in [
+                      if (_cutBills)
+                        askodoxWords(te, 'బిల్లులు చాలా ఉన్నాయి. పాతది కావాలంటే పేరు లేదా నంబర్‌తో వెతకండి.',
+                            'There are many bills. For an older one, search by name or number.'),
+                      if (_cutRest)
+                        askodoxWords(te, 'చాలా పాత పేమెంట్లు, ఆర్డర్లు కొన్ని ఇక్కడ లేవు.',
+                            'Some very old payments and orders are not here.'),
+                    ])
+                      if (!onlyChats && words.isEmpty && !_loading)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: Text(note, style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                        ),
+                    if (signedIn && !onlyChats && words.isEmpty && !_loading && !waiting && _days < _mostDays)
                       Padding(
                         padding: const EdgeInsets.only(top: 18),
                         child: OutlinedButton(
@@ -336,7 +426,8 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
               ? 'ఈ $_days రోజుల్లో ఏమీ లేదు.'
               : '${askodoxWordsFor('Nothing in these days')}: $_days';
 
-  static AskodoxHistoryKind _kindOf(_Source s) => switch (s) {
+  static AskodoxHistoryKind? _kindOf(_Source s) => switch (s) {
+        _Source.shop => null,
         _Source.bills => AskodoxHistoryKind.bill,
         _Source.payments => AskodoxHistoryKind.payment,
         _Source.orders => AskodoxHistoryKind.order,
@@ -349,6 +440,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
           Expanded(
             child: Text(
                 switch (s) {
+                  _Source.shop => askodoxWords(te, 'మీ షాప్ వివరాలు ఇప్పుడు రాలేదు.', 'Your shop details did not come just now.'),
                   _Source.bills => askodoxWords(te, 'బిల్లులు ఇప్పుడు రాలేదు.', 'Bills did not come just now.'),
                   _Source.payments => askodoxWords(te, 'పేమెంట్లు ఇప్పుడు రాలేదు.', 'Payments did not come just now.'),
                   _Source.orders => askodoxWords(te, 'ఆర్డర్లు ఇప్పుడు రాలేదు.', 'Orders did not come just now.'),

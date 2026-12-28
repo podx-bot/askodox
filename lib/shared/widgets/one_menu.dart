@@ -192,7 +192,8 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       for (final c in ref.watch(askodoxConversationArchiveProvider))
         if (c.title.trim().isNotEmpty && (words.isEmpty || c.title.toLowerCase().contains(words))) c
     ]..sort((a, b) {
-        final s = (stars.contains(b.id) ? 1 : 0) - (stars.contains(a.id) ? 1 : 0);
+        // The new look's drawer is only the newest five: stars stand on the history page.
+        final s = AskodoxLook.fresh ? 0 : (stars.contains(b.id) ? 1 : 0) - (stars.contains(a.id) ? 1 : 0);
         return s != 0 ? s : b.updatedAt.compareTo(a.updatedAt);
       });
 

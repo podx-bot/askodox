@@ -73,6 +73,9 @@ Same flag, same people (his account). Old look = exactly as before. Dart only: a
   knows has no number. Never added up from the rows.
 - First 7 days, then "ఇంకా పాతవి చూపించు" 30, 90 ... a year. Chats have no window (they are on the phone). Search looks in what is shown and,
   for the shop's bills, asks the server (any date).
+- A part shows only when the owner's ticks give the person that page (bill history, orders, payment sound); what the server leaves out by its
+  own limits (500 payments / 90 days, 300 shop orders, 20 own orders, 60 own bills) is said in a line. A search shows a spinner until the server
+  answered. A row this phone heard for a shop is never the person's own money.
 - One part that did not come is said with its own "మళ్లీ చూడు"; what the person's role may not see is just not there.
 - The drawer keeps the newest five chats; its search, stars and saved moved to this page (not in two places).
 
@@ -83,3 +86,7 @@ The picture he approved also shows "ఆన్" beside payment voice and notifica
 
 ## Modes (the list behind the pill)
 Auto wide on top, the other work two in a row as white cards; the chosen one is gold with a tick; an odd last one is wide. What a tap does is unchanged.
+
+## Review of part 2 (one fresh reviewer, 2026-12-28)
+11 findings, all fixed (search hid what was on the page, "nothing here" with no net or signed out, silent cut-offs, order amount next to
+its bill's, ticks of staff, shop money under Me, stars pushing out the newest chats, old rows on a shop change, tests, word list).
