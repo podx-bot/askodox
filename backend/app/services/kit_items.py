@@ -317,6 +317,28 @@ def details(sub_keys: Iterable[str]) -> List[Dict[str, Any]]:
     return [v for k, v in out.items() if k != "delivery"] + [v for k, v in out.items() if k == "delivery"]
 
 
+def facts(kept: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The kept details of an item as a buyer reads them: [{label: {en, te, hi}, value: {en, te, hi}}]. A detail of an
+    older list (not in ours) keeps its own words."""
+    specs: Dict[str, List[Dict[str, Any]]] = {}
+    for spec in _detail_table()[0].values():
+        specs.setdefault(spec["key"], []).append(spec)
+    out = []
+    for key, value in (kept or {}).items():
+        values = [str(v).strip() for v in (value if isinstance(value, list) else [value]) if str(v if v is not None else "").strip()]
+        if not values:
+            continue
+        found = specs.get(key) or []
+        # One question can have several lists of answers (cut of chicken, cut of fish): the one that knows this answer.
+        spec = next((s for s in found if values[0] in s["options"]), found[0] if found else {})
+        words = {o: w for s in found for o, w in (s.get("option_words") or {}).items()}
+        plain = str(key).replace("_", " ")
+        unit = f" {spec['unit']}" if spec.get("unit") else ""
+        out.append({"label": spec.get("label") or {"en": plain.capitalize(), "te": plain, "hi": plain},
+                    "value": {lang: ", ".join((words.get(v) or {}).get(lang) or v for v in values) + unit for lang in ("en", "te", "hi")}})
+    return out
+
+
 def asked_for(spec: Dict[str, Any], unit: str) -> bool:
     """Is this detail about an item sold in this unit? (the cut of a kilo of chicken, never of an egg)"""
     return not spec.get("units") or not unit or unit in spec["units"]

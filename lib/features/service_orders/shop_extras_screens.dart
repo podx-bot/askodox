@@ -411,7 +411,7 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                  '${r['size']}:  ${measures.map((m) => '${askodoxMeasureWord('$m', te)} ${askodoxPosMap(r['values'])[m] ?? '-'}').join(' · ')}',
+                  '${r['size']}:  ${measures.map((m) => '${askodoxMeasureWord(m, te)} ${askodoxPosMap(r['values'])[m] ?? '-'}').join(' · ')}',
                   style: TextStyle(fontSize: 16, fontWeight: '${r['size']}' == size ? FontWeight.w900 : FontWeight.w500)),
             ),
         ],
@@ -499,11 +499,11 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
           ]),
           const Divider(),
           for (final l in askodoxPosList(result['lines'])) ...[
-            Text('${askodoxPosMap(l['label'])[te ? 'te' : 'en'] ?? l['key']}',
+            Text(te ? '${askodoxPosMap(l['label'])['te'] ?? l['key']}' : askodoxInWords('${askodoxPosMap(l['label'])['en'] ?? l['key']}'),
                 style: TextStyle(color: l['same'] == true ? askodoxStepMuted : askodoxStepWarn, fontWeight: FontWeight.w700)),
             Row(children: [
               for (final v in (l['values'] is List ? l['values'] as List : const []))
-                Expanded(child: Text(v == null ? '—' : '$v', textAlign: TextAlign.center)),
+                Expanded(child: Text(v == null ? '—' : askodoxValueWords(l, '$v', te), textAlign: TextAlign.center)),
             ]),
             const SizedBox(height: 8),
           ],

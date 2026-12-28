@@ -235,7 +235,7 @@ class ShopExtras:
 
         key = PosCatalogue(self.store)._template_key(business)
         specs = {a["key"]: a for a in (catalogue_templates.attributes(key) if key else [])}
-        labels = {a["key"]: a["label"] for a in (catalogue_templates.attributes(key) if key else [])}
+        labels = {k: a["label"] for k, a in specs.items()}
         items, keys = [], []
         for pid in ids:
             row = rows[pid]
@@ -252,7 +252,8 @@ class ShopExtras:
         for k in keys:
             values = [i["details"].get(k) for i in items]
             label = labels.get(k) or {"en": k.replace("_", " ").title(), "te": k.replace("_", " "), "hi": k}
-            lines.append({"key": k, "label": label, "values": [", ".join(v) if isinstance(v, list) else v for v in values],
+            spec = specs.get(k) or {}
+            lines.append({"key": k, "options": spec.get("options") or [], "option_words": spec.get("option_words") or {}, "label": label, "values": [", ".join(v) if isinstance(v, list) else v for v in values],
                           "same": len({json.dumps(v) for v in values}) == 1})
         cheapest = min(items, key=lambda i: i["price_paise"])
         return {"items": [{k: v for k, v in i.items() if k != "details"} for i in items], "lines": lines,

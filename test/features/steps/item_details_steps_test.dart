@@ -340,31 +340,7 @@ void main() {
     }, reason: '¼ kg for ₹45 = ₹180/kg; 10 kg for ₹1500 = ₹150/kg');
     expect(find.byKey(const Key('askodoxPosRatesCard')), findsNothing, reason: 'the sheet closes after saving');
   });
-}
 
-const _owner = ['view', 'sell', 'products', 'stock', 'price_override', 'settings'];
-
-final _attrs = [
-  {'key': 'fabric', 'label': {'en': 'Fabric', 'te': 'బట్ట'}, 'kind': 'choice', 'options': ['Cotton', 'Silk'], 'required': true},
-  {'key': 'mrp', 'label': {'en': 'MRP', 'te': 'MRP'}, 'kind': 'number', 'unit': '₹', 'options': <String>[], 'required': false},
-];
-
-Map<String, Object?> _product({Map<String, Object?> extra = const {}}) => {
-      'id': 'p1',
-      'name': 'Test rice',
-      'unit': 'kg',
-      'price_paise': 49900,
-      'track_stock': true,
-      'track_serials': false,
-      'stock_milli': 4000,
-      'packs': <Object>[],
-      'tiers': <Object>[],
-      'offer': null,
-      'channel': null,
-      'online_price_paise': null,
-      'attributes': <String, Object?>{},
-      ...extra,
-    
   testWidgets('an item saved as pieces in a chicken shop: tap kilos, hear the price back, yes changes it', (tester) async {
     var unit = 'pcs';
     final api = _Api((m, path, b) {
@@ -420,3 +396,27 @@ Map<String, Object?> _product({Map<String, Object?> extra = const {}}) => {
     expect((api.calls['PUT /api/pos/businesses/b1/products/p1/packs']! as Map)['factor_milli'], 500);
   });
 }
+
+const _owner = ['view', 'sell', 'products', 'stock', 'price_override', 'settings'];
+
+final _attrs = [
+  {'key': 'fabric', 'label': {'en': 'Fabric', 'te': 'బట్ట'}, 'kind': 'choice', 'options': ['Cotton', 'Silk'], 'required': true},
+  {'key': 'mrp', 'label': {'en': 'MRP', 'te': 'MRP'}, 'kind': 'number', 'unit': '₹', 'options': <String>[], 'required': false},
+];
+
+Map<String, Object?> _product({Map<String, Object?> extra = const {}}) => {
+      'id': 'p1',
+      'name': 'Test rice',
+      'unit': 'kg',
+      'price_paise': 49900,
+      'track_stock': true,
+      'track_serials': false,
+      'stock_milli': 4000,
+      'packs': <Object>[],
+      'tiers': <Object>[],
+      'offer': null,
+      'channel': null,
+      'online_price_paise': null,
+      'attributes': <String, Object?>{},
+      ...extra,
+    };

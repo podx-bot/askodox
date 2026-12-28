@@ -91,30 +91,37 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
   final te = '${label['te'] ?? en}';
   final options = [for (final o in (spec['options'] as List? ?? const [])) '$o'];
   final unit = '${spec['unit'] ?? ''}';
+  // The person's own words for an answer ("కర్రీ కట్"), never the key it is kept under.
+  String said(String option, String lang) {
+    final words = (spec['option_words'] as Map?)?[option];
+    final word = words is Map ? '${words[lang] ?? ''}' : '';
+    return word.isEmpty ? option : word;
+  }
+
   final multi = spec['multi'] == true;
   final required = spec['required'] == true;
   final kind = '${spec['kind'] ?? 'text'}';
   final needEn = required ? 'Customers need this before they buy — please fill it.' : 'Optional, but customers find and trust filled items more.';
-  final needTe = required ? 'కొనే ముందు కస్టమర్లకు ఇది కావాలి — దయచేసి నింపండి.' : 'రాయకపోయినా పర్వాలేదు, కానీ నింపిన సరుకులు కస్టమర్లకు ఎక్కువగా దొరుకుతాయి, వాళ్ళు నమ్ముతారు.';
+  final needTe = required ? 'కొనేవాళ్ళు ముందు ఇదే అడుగుతారు.' : 'తెలియకపోతే వదిలేయండి.';
   switch (kind) {
     case 'choice':
       return (
         en: '${multi ? 'Tick every one that is true' : 'Pick the one that is true'} for this item: $en. $needEn',
-        te: 'ఈ సరుకుకి $te — ${multi ? 'నిజమైనవన్నీ టిక్ చేయండి' : 'నిజమైన ఒక్కటి ఎంచుకోండి'}. $needTe',
+        te: '${multi ? 'మీ దగ్గర ఉన్నవన్నీ నొక్కండి' : 'మీ సరుకుకు సరిపోయేది ఒకటి నొక్కండి'}. $needTe',
         exampleEn: options.isEmpty ? null : options.take(3).join(' / '),
-        exampleTe: options.isEmpty ? null : options.take(3).join(' / '),
+        exampleTe: options.isEmpty ? null : options.take(3).map((o) => said(o, 'te')).join(' / '),
       );
     case 'number':
       return (
         en: 'Type the number for "$en"${unit.isEmpty ? '' : ' in $unit'} — only the number, from the item itself. $needEn',
-        te: '"$te" సంఖ్యను${unit.isEmpty ? '' : ' $unit లో'} టైప్ చేయండి — సరుకు మీద ఉన్నది మాత్రమే. $needTe',
+        te: '$te ఎంతో అంకె రాయండి${unit.isEmpty ? '' : ' ($unit)'}. $needTe',
         exampleEn: unit.isEmpty ? '2' : '2 $unit',
         exampleTe: unit.isEmpty ? '2' : '2 $unit',
       );
     default:
       return (
         en: 'Write "$en" in a few words, as it is on the item or its box. No phone numbers or links. $needEn',
-        te: '"$te" ని కొన్ని పదాల్లో, సరుకు / డబ్బా మీద ఉన్నట్టే రాయండి. ఫోన్ నంబర్లు, లింకులు వద్దు. $needTe',
+        te: 'సరుకు మీద ఉన్నట్టే రెండు మూడు మాటల్లో రాయండి. $needTe',
         exampleEn: null,
         exampleTe: null,
       );

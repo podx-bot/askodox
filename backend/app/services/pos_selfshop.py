@@ -30,7 +30,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from app.services import pos_tax
+from app.services import kit_items, pos_tax
 from app.services.pos_store import PosError, PosStore, _clean, _id, _round_div
 
 DEFAULT_MINUTES = 90
@@ -140,7 +140,7 @@ class PosSelfShop:
         card = {"product_id": product["id"], "name": product["name"], "name_te": product["name_te"] or "",
                 "unit": pack["name"] if pack is not None else product["unit"], "price_paise": price,
                 "price_includes_tax": bool(product["price_includes_tax"]), "rate_bp": product["rate_bp"],
-                "attributes": attributes, "pack": pack["name"] if pack is not None else ""}
+                "attributes": attributes, "facts": kit_items.facts(attributes), "pack": pack["name"] if pack is not None else ""}
         if product["track_stock"]:
             card["in_stock"] = (stock or 0) > 0
         return card
@@ -212,6 +212,7 @@ class PosSelfShop:
                           "pack": l["pack"], "unit": l["pack"] or l["unit"], "qty_milli": l["qty_milli"],
                           "barcode": l["barcode"], "unit_price_paise": p.get("unit_price_paise"),
                           "attributes": self._attributes(l.get("attributes")),
+                          "facts": kit_items.facts(self._attributes(l.get("attributes"))),
                           "total_paise": p.get("total_paise")})
         out = {"id": row["id"], "business_id": row["business_id"], "shop": business["name"], "status": row["status"],
                "started_at": row["started_at"], "expires_at": row["expires_at"], "items": items,

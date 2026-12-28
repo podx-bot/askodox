@@ -624,14 +624,18 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
     }
   }
 
+  /// {en, te, hi} from the server, in the reader's words.
+  String _said(Object? words, bool te) {
+    final w = askodoxPosMap(words);
+    return te ? '${w['te'] ?? w['en'] ?? ''}' : askodoxInWords('${w['en'] ?? ''}');
+  }
+
   /// One item: what the shop itself says about it, less / more while the list is open, "Ask ASKODOX" for the rest.
   void _itemSheet(AskodoxJson item, {String? reason, AskodoxJson? row}) {
     final te = _te;
-    final attributes = askodoxPosMap(item['attributes']);
     final name = _name(item, te);
     final facts = [
-      for (final e in attributes.entries)
-        if ('${e.value}'.isNotEmpty) '${e.key}: ${e.value}'
+      for (final f in askodoxPosList(item['facts'])) '${_said(f['label'], te)}: ${_said(f['value'], te)}'
     ];
     final sid = '${_session?['id']}';
     void change(int by) {
@@ -722,6 +726,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
         'price_paise': item['unit_price_paise'],
         'unit': item['unit'],
         'attributes': item['attributes'] ?? const <String, Object?>{},
+        'facts': item['facts'] ?? const <Object?>[],
       };
 
   @override

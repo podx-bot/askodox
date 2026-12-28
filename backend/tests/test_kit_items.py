@@ -86,3 +86,11 @@ def test_a_kind_staff_add_later_still_gets_a_way_of_selling():
 def test_no_kind_chosen_hides_nothing():
     forms = kit_items.forms([])
     assert forms["units"] == [] and forms["goods"] and forms["exchange"] and set(forms["boxes"]) == {"barcode", "batch", "serial"}
+
+
+def test_what_is_kept_is_read_back_in_the_readers_words():
+    rows = {r["label"]["en"]: r["value"] for r in kit_items.facts({"cut": "Curry cut", "own_word": "x"})}
+    assert rows["Own word"]["te"] == "x"
+    cut = next(v for k, v in rows.items() if k != "Own word")
+    assert cut["en"] == "Curry cut" and any("ఀ" <= c <= "౿" for c in cut["te"])
+    assert kit_items.facts({"cut": "", "size": None, "colour": []}) == []
