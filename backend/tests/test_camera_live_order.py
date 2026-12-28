@@ -429,9 +429,18 @@ def test_a_promise_without_work_is_never_given_to_him():
     out, _ = run({**promise, "stop": ["a"]})  # "now 260": it ended the work and promised a new one that was not there
     assert out["stop"] == [] and "అర్థం కాలేదు" in out["say_te"]
     assert run({**done, "orders": [{**done["orders"][0], "id": "A"}]})[0]["stop"] == ["a"]  # the running one it changes
-    for fine in (done, {"does": "answer", "say": {"te": "మూడు ఉన్నాయి."}}, {"does": "ask", "say": {"te": "కిలో ధర ఎంత?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}}):
+    for fine in (done, {"does": "answer", "say": {"te": "240 బోర్డు మీద ఉంది."}}, {"does": "ask", "say": {"te": "240 కిలోకా, పావుకా?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}}):
         out, asked = run(fine)
         assert len(asked) == 1 and out["read"] and "promised" not in out
+    out, asked = run({"does": "answer", "will": True, "say": {"te": "చూసి చెప్తాను."}}, done)
+    assert out["orders"] and len(asked) == 2
+    # he said 240 and is asked for the price: asked again; an answer that uses the figure, or a second one no better, stands
+    deaf = {"does": "ask", "say": {"te": "కిలో ధర ఎంత?"}}
+    out, asked = run(deaf, done)
+    assert out["orders"] and "does not use it" in asked[1]
+    out, asked = run(deaf)
+    assert out["say_te"] == "కిలో ధర ఎంత?" and len(asked) == 2
+    assert len(run({"does": "answer", "say": {"te": "కిలో 240 అయితే రెండు కిలోలకి {=2*240}."}})[1]) == 1
     # "350 grams" said, 0.35 kilos meant
     assert said({"f": "x-0.35"}, "గిన్నె 350 గ్రాములు తీసేసి")[1] == [("x-0.35", "")]
 

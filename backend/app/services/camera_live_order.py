@@ -35,7 +35,8 @@ Fill this JSON (leave a field empty when it does not apply; more than one may ap
  "stop": "all" or [ids of running orders he wants ended]; he says enough / no more / leave it = "all"; "no X, only Y" / "X వద్దు, Y మాత్రం" = the id of X (and Y becomes a new order),
  "look": true ONLY when he wants the names looked for again or turns the phone to another place,
  "not_camera": true when the answer is neither on the picture nor in the facts nor something every sensible person knows: his sales, bills, dues, stock, staff, orders, today's market prices, news, opening a page. Another helper who has his books then answers; "say" stays empty,
- "say": {"te": "one short answer to him", "en": "..."}}
+ "say": {"te": "one short answer to him", "en": "..."},
+ "will": true when that "say" tells him that you WILL look, read, tell, write or work out something (then the work must stand in "orders"), else false}
 Rules:
 - "names" only when he CORRECTS a name or takes a thing away; never repeat a name that is right.
 - "watch / see / look after <a thing>" ("చూడు", "చూస్తూ ఉండు", also "... కూడా చూడు") is an ORDER about that thing, never "look".
@@ -341,7 +342,7 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}
-    if data.get("does") == "work" and not orders and not left and not out["look"]:
+    if (data.get("does") == "work" or data.get("will") is True) and not orders and not left and not out["look"]:
         out["promised"] = True  # "yes, I will work it out", and no work with it
     # an answer that says and does nothing is no answer
     return out if say["te"] or out["yes"] or names or orders or stop or out["look"] or out["not_camera"] else dict(NO_ORDER, names=[], orders=[], stop=[])
@@ -353,16 +354,28 @@ You answered before: %s
 That is WRONG: "say" promises work, but "orders" is empty, so nothing would happen. Answer again with the whole JSON, the work in "orders" (with its "calc" when something is to be worked out); or, when a figure or a thing is missing, "does": "ask" and ask for it."""
 
 
+_DEAF = """
+
+You answered before: %s
+He said a figure and your answer does not use it. Read HIS words once more: is it a price, a weight or a count for a work on the display? Then give that work in "orders" with its "calc". Is it a question? Then answer it with his figure. Answer again with the whole JSON."""
+
+
 def understood(ask: Any, prompt: str, *args: Any, **kwargs: Any) -> Dict[str, Any]:
     """His words -> what the phone does. ``ask(prompt)`` = one AI call. A promise with no work behind it is sent back once, and is
     never given to him (the real model did that with a discount, 2026-12-28)."""
     raw = ask(prompt)
     out = clean_order(raw, *args, **kwargs)
-    if out.pop("promised", False):
-        before = _json(raw) or {}
-        again = clean_order(ask(prompt + _AGAIN % json.dumps({"say": before.get("say"), "orders": []}, ensure_ascii=False)[:400]), *args, **kwargs)
+    promised, before = out.pop("promised", False), _json(raw) or {}
+    marks, words = args[0], args[3] if len(args) > 3 else kwargs.get("words", "")
+    said = [n for n in _figures(words) if n not in [float(m["n"]) for m in marks]]
+    # he gave a figure and the answer has it nowhere: "240 a kilo" -> "what does a kilo cost?" (the real model, one time in fifty)
+    deaf = bool(out["read"] and said) and not (out["orders"] or out["names"] or out["stop"] or out["not_camera"]) and not any(n in _figures(out["say_te"] + " " + out["say_en"]) for n in said)
+    if promised or deaf:
+        again = clean_order(ask(prompt + (_AGAIN if promised else _DEAF) % json.dumps({"say": before.get("say"), "orders": []}, ensure_ascii=False)[:400]), *args, **kwargs)
         if again["read"] and not again.pop("promised", False):
             return again
+        if deaf and not promised:
+            return out
         # nothing is ended either: what ran goes on running
         return {**out, "stop": [], "say_te": "అది సరిగ్గా అర్థం కాలేదు. ఇంకోలా చెప్పండి.", "say_en": "I did not quite get that. Please say it another way."}
     return out
