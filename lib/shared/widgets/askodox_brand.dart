@@ -74,21 +74,25 @@ class AskodoxBrand extends StatelessWidget {
       style: wordStyle(fontSize, onDark: onDark),
     );
     final named = AskodoxLook.fresh && !onPaper && size >= _taglineFrom && (suffix ?? '').isEmpty
-        ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ? Column(mainAxisSize: MainAxisSize.min, children: [
             word,
             SizedBox(height: size * 0.08),
-            Text(
-              tagline,
-              key: const Key('askodoxBrandTagline'),
-              maxLines: 1,
-              softWrap: false,
-              textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
-              style: TextStyle(
-                  fontSize: size < 34 ? 11.5 : size * 0.34,
-                  height: 1.05,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.4,
-                  color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
+            // Centred under the letters (owner 2026-12-28): the name carries an empty letter gap after its X, so it is left out.
+            Padding(
+              padding: EdgeInsets.only(right: fontSize * 0.12),
+              child: Text(
+                tagline,
+                key: const Key('askodoxBrandTagline'),
+                maxLines: 1,
+                softWrap: false,
+                textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
+                style: TextStyle(
+                    fontSize: size < 34 ? 11.5 : size * 0.34,
+                    height: 1.05,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
+              ),
             ),
           ])
         : word;
