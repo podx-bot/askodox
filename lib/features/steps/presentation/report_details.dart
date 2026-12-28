@@ -98,7 +98,7 @@ class AskodoxReportFace extends StatelessWidget {
               child: Text(
                   te
                       ? 'గత వారం ఇదే రోజు కంటే ${askodoxPosInt(change).abs()}% ${up ? 'ఎక్కువ' : 'తక్కువ'} (${_rs(sales['last_week_paise'])})'
-                      : askodoxFill('{0}% {1} than the same day last week ({2})', [askodoxPosInt(change).abs(), up ? 'more' : 'less', _rs(sales['last_week_paise'])]),
+                      : askodoxFill(up ? '{0}% more than the same day last week ({1})' : '{0}% less than the same day last week ({1})', [askodoxPosInt(change).abs(), _rs(sales['last_week_paise'])]),
                   style: TextStyle(fontWeight: FontWeight.w800, color: up ? askodoxStepDone : askodoxStepBad)),
             ),
           ]),

@@ -1396,7 +1396,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                       'failed' => askodoxWords(te, 'కెమెరా తెరుచుకోలేదు. వేరే యాప్ వాడుతోందేమో చూడండి.', 'The camera did not open. Another app may be using it.'),
                       _ => te
                           ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.${_unloadOn ? ' లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.' : ''}'
-                          : askodoxFill('The camera did not open. Allow the camera and the mic for ASKODOX in Settings.{0}', [_unloadOn ? ' You can still count here.' : '']),
+                          : askodoxFill('The camera did not open. Allow the camera and the mic for ASKODOX in Settings.{0}', [_unloadOn ? askodoxWordsFor(' You can still count here.') : '']),
                     },
               key: const Key('askodoxUnloadNoCamera'),
               textAlign: TextAlign.center,
@@ -1443,7 +1443,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             child: Text(
                 te
                     ? 'ASKODOX చూస్తోంది${_watch!.movingNow ? ' · కదలిక' : ''}${_watch!.peopleNow > 0 ? ' · ${_watch!.peopleNow} మంది' : ''}'
-                    : askodoxFill('ASKODOX is watching{0}{1}', [_watch!.movingNow ? ' · movement' : '', _watch!.peopleNow > 0 ? ' · ${_watch!.peopleNow} people' : '']),
+                    : askodoxFill('ASKODOX is watching{0}{1}', [_watch!.movingNow ? askodoxWordsFor(' · movement') : '', _watch!.peopleNow > 0 ? askodoxFill(' · {0} people', [_watch!.peopleNow]) : '']),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),

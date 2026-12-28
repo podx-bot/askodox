@@ -1170,7 +1170,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
               value: askodoxPosInt(_settings['rate_pct']).clamp(50, 200).toDouble(),
               onChanged: (v) => setState(() => _settings = {..._settings, 'rate_pct': v.round()}),
               onChangeEnd: (v) => _save({'rate_pct': v.round()})),
-          Text('${askodoxWords(te, 'వాల్యూమ్', 'Volume')} ${_settings['volume_pct']}%'),
+          Text('${askodoxWords(te, 'వాల్యూమ్', 'Sound level')} ${_settings['volume_pct']}%'),
           Slider(
               key: const Key('askodoxPayAlertVolume'),
               min: 10,

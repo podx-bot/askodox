@@ -331,7 +331,16 @@ def words():
         if not re.search(r"^part of ", src, re.M) and not _OTHER_LANG.search(src):
             out |= {hit[5] for hit in scan(src)}
         out |= set(done_words(src))
-        out |= {b[1] for m in _FILL.finditer(src) for b in [_literal(src, m.end())] if b}
+        for m in _FILL.finditer(src):
+            b = _literal(src, m.end())
+            two = b or re.match(r"[^,'\"]+\?\s*", src[m.end():])  # askodoxFill(n > 1 ? '{0} hours' : '{0} hour', [n])
+            if b:
+                out.add(b[1])
+            elif two:
+                one = _literal(src, m.end() + two.end())
+                colon = one and re.match(r"\s*:\s*", src[one[0]:])
+                other = colon and _literal(src, one[0] + colon.end())
+                out |= {x[1] for x in (one, other) if x}
     out |= {text for _, text, _ in arb_words()} | chat_labels()
     return sorted(out)
 

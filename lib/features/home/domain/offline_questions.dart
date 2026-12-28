@@ -246,7 +246,7 @@ String askodoxOfflineKeptText(String lang, int waiting) => _l(
           '${waiting > 1 ? ' ($waiting ప్రశ్నలు ఆగి ఉన్నాయి)' : ''}',
       'इस सवाल के लिए internet चाहिए. मैंने इसे रख लिया है — net आते ही जवाब दूँगा ✓'
           '${waiting > 1 ? ' ($waiting सवाल रुके हैं)' : ''}',
-      askodoxSaid('This question needs the internet. I have kept it — the answer will come by itself when the internet is back ✓{0}', [waiting > 1 ? ' ($waiting questions waiting)' : '']),
+      askodoxSaid('This question needs the internet. I have kept it — the answer will come by itself when the internet is back ✓{0}', [waiting > 1 ? askodoxSaid(' ({0} questions waiting)', [waiting]) : '']),
     );
 
 // ------------------------------------------------------------------ questions that wait for the net

@@ -177,7 +177,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
           Text(
               te
                   ? 'ఎవరు OK చెప్పొచ్చు: ${settings['approvers'] == 'owner' ? 'యజమాని మాత్రమే' : 'యజమాని, మేనేజర్'}. OK చెప్పినవారి పేరు మీదే పని జరుగుతుంది.'
-                  : askodoxFill('Who may say yes: {0}. It runs under the name of whoever said yes.', [settings['approvers'] == 'owner' ? 'the owner only' : 'the owner and managers']),
+                  : askodoxFill('Who may say yes: {0}. It runs under the name of whoever said yes.', [settings['approvers'] == 'owner' ? askodoxWordsFor('the owner only') : askodoxWordsFor('the owner and managers')]),
               key: const Key('askodoxAgentInboxRule'),
               style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ]),

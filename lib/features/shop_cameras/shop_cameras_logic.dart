@@ -192,7 +192,7 @@ List<String> askodoxCamTodayLines(Map<String, Object?> today, bool te) {
   if (busy != null) {
     out.add(te
         ? 'ఎక్కువ రద్దీ: ${askodoxCamHour(busy, te)} గంటకు${peak != null ? ' (ఒకేసారి $peak మంది)' : ''}'
-        : askodoxFill('Busiest: {0}{1}', [askodoxCamHour(busy, te), peak != null ? ' ($peak people at once)' : '']));
+        : askodoxFill('Busiest: {0}{1}', [askodoxCamHour(busy, te), peak != null ? askodoxFill(' ({0} people at once)', [peak]) : '']));
   }
   final bills = int.tryParse('${today['bills'] ?? ''}');
   if (bills != null) out.add(te ? 'బిల్లులు: $bills' : askodoxFill('Bills: {0}', [bills]));

@@ -786,7 +786,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       AskodoxStepBigNumber('${items.length}', label: _allComplaints ? (askodoxWords(te, 'అన్ని ఫిర్యాదులు', 'All complaints')) : (askodoxWords(te, 'ఓపెన్ ఫిర్యాదులు', 'Open complaints')), size: 44),
       const SizedBox(height: 10),
       AskodoxStepToggle(
-        options: [('active', askodoxWords(te, 'ఓపెన్ ఉన్నవి', 'Open')), ('all', askodoxWords(te, 'అన్నీ', 'All'))],
+        options: [('active', askodoxWords(te, 'ఓపెన్ ఉన్నవి', 'Still open')), ('all', askodoxWords(te, 'అన్నీ', 'All'))],
         value: _allComplaints ? 'all' : 'active',
         onChanged: (v) {
           setState(() {
@@ -1447,7 +1447,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   onChanged: (v) => setSheet(() => site = v),
                 ),
                 AskodoxStepToggle(
-                  options: [('day', askodoxWords(te, 'పగలు', 'Day')), ('night', askodoxWords(te, 'రాత్రి', 'Night'))],
+                  options: [('day', askodoxWords(te, 'పగలు', 'Daytime')), ('night', askodoxWords(te, 'రాత్రి', 'Night'))],
                   value: shift,
                   onChanged: (v) => setSheet(() => shift = v),
                 ),
@@ -1564,7 +1564,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(te
                       ? '${askodoxStepRupees(share)} ఇచ్చారు — ${o['share_ack'] == true ? 'వాళ్ళు అందిందని చెప్పారు ✓' : 'వాళ్ళు ఇంకా చెప్పలేదు'}'
-                      : askodoxFill('You gave {0} — {1}', [askodoxStepRupees(share), o['share_ack'] == true ? 'they said received ✓' : 'not confirmed yet'])),
+                      : askodoxFill('You gave {0} — {1}', [askodoxStepRupees(share), o['share_ack'] == true ? askodoxWordsFor('they said received ✓') : askodoxWordsFor('not confirmed yet')])),
                 ),
             ]),
           ),

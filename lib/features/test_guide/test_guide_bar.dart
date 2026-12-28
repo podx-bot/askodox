@@ -275,7 +275,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
       return Text(
           te
               ? '${run.passed} పాస్ · ${run.failed} ఫెయిల్. ఫలితాలు ${run.unsent.isEmpty ? 'పంపాం ✓' : 'ఇంటర్నెట్ / సైన్ ఇన్ రాగానే పంపుతాం'}.'
-              : askodoxFill('{0} passed · {1} failed. Results {2}.', [run.passed, run.failed, run.unsent.isEmpty ? 'sent ✓' : 'will be sent when online and signed in']),
+              : askodoxFill('{0} passed · {1} failed. Results {2}.', [run.passed, run.failed, run.unsent.isEmpty ? askodoxWordsFor('sent ✓') : askodoxWordsFor('will be sent when online and signed in')]),
           style: big);
     }
     return switch (run.phase) {

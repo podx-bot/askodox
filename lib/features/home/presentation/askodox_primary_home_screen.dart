@@ -2657,7 +2657,7 @@ class _AskodoxPrimaryHomeScreenState
               title: te ? 'ASKODOX · జవాబు వచ్చింది' : askodoxSaid('ASKODOX · your answer is here'),
               body: te
                   ? 'నెట్ లేనప్పుడు అడిగిన ${answered > 1 ? '$answered ప్రశ్నలకు' : 'ప్రశ్నకు'} జవాబు సిద్ధం'
-                  : askodoxSaid('The answer to {0} you asked without internet is ready', [answered > 1 ? 'the $answered questions' : 'the question']),
+                  : askodoxSaid('The answer to {0} you asked without internet is ready', [answered > 1 ? askodoxSaid('the {0} questions', [answered]) : askodoxSaid('the question')]),
               route: '/',
             ));
       }
@@ -5149,7 +5149,7 @@ class _AskodoxPrimaryHomeScreenState
       final area = ref.read(locationControllerProvider).headerLocation;
       reply = _te
           ? 'డ్రాఫ్ట్ సిద్ధం: "${draft.title}". ${missing.isEmpty ? '' : 'ఇంకా కావాలి: $missing. '}ధర చెప్పండి (ఉదా: ₹3200, స్టాక్‌లో ఉంది${area == null ? '' : ', $area'}).'
-          : askodoxSaid('Draft ready: "{0}". {1}Tell me the price (e.g. "₹3200, in stock{2}") to publish.', [draft.title, missing.isEmpty ? '' : 'Still needed: $missing. ', area == null ? '' : ', $area']);
+          : askodoxSaid('Draft ready: "{0}". {1}Tell me the price (e.g. "₹3200, in stock{2}") to publish.', [draft.title, missing.isEmpty ? '' : askodoxSaid('Still needed: {0}. ', [missing]), area == null ? '' : ', $area']);
     }
     if (!mounted) return reply;
     _addCardTurns(null, reply, (i) => _draftAskTurn = draft == null ? null : i);
@@ -5261,7 +5261,7 @@ class _AskodoxPrimaryHomeScreenState
       if (quote?.distanceKm != null) {
         lines.add(_te
             ? 'దూరం ~${quote!.distanceKm!.toStringAsFixed(1)} కి.మీ${quote.durationMinutes == null ? '' : ', ~${quote.durationMinutes} నిమి'}.'
-            : askodoxSaid('Road distance ~{0} km{1}.', [quote!.distanceKm!.toStringAsFixed(1), quote.durationMinutes == null ? '' : ', ~${quote.durationMinutes} min']));
+            : askodoxSaid('Road distance ~{0} km{1}.', [quote!.distanceKm!.toStringAsFixed(1), quote.durationMinutes == null ? '' : askodoxSaid(', ~{0} min', [quote.durationMinutes])]));
       }
       if (quote != null && quote.quotes.isNotEmpty) {
         final best = quote.quotes.first;
@@ -9030,7 +9030,7 @@ class _SupportCardState extends State<_SupportCard> {
           Text(
             te
                 ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). ${widget.signedIn ? 'మా మనిషి మీకు తిరిగి కాల్ చేస్తారు.' : 'సమాధానం ఇక్కడే వస్తుంది.'}'
-                : askodoxSaid('Ticket #{0} sent to the ASKODOX team (with this whole conversation -- no need to explain again). {1}', [supportCase.caseId, widget.signedIn ? 'Our person will call you back.' : 'The answer comes back here.']),
+                : askodoxSaid('Ticket #{0} sent to the ASKODOX team (with this whole conversation -- no need to explain again). {1}', [supportCase.caseId, widget.signedIn ? askodoxSaid('Our person will call you back.') : askodoxSaid('The answer comes back here.')]),
             key: const Key('askodoxSupportCaseCreated'),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8239)), fontWeight: FontWeight.w700),
           ),

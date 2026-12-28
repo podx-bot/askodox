@@ -275,7 +275,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                           ? (askodoxWords(te, 'చదువుతోంది…', 'Loading…'))
                           : te
                               ? '${_kinds.length} లో $count ఆన్ · ${_personal ? 'నా ఫోన్' : 'షాప్ కౌంటర్'}'
-                              : askodoxFill('{0} of {1} on · {2}', [count, _kinds.length, _personal ? 'my phone' : 'shop counter']),
+                              : askodoxFill('{0} of {1} on · {2}', [count, _kinds.length, _personal ? askodoxWordsFor('my phone') : askodoxWordsFor('shop counter')]),
                       style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 ]),
               ),

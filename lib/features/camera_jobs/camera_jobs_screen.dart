@@ -187,7 +187,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   String _jobLine(Map<String, Object?> j) => _te
       ? 'కెమెరా చూసింది ${_n(j['spotted'])} · కెమెరా చూసి అయింది ${_n(j['camera'])} · చేత్తో ${_n(j['hand'])}'
           '${_n(j['open']) > 0 ? ' · ఇంకా ${_n(j['open'])}' : ''}'
-      : askodoxFill('Camera spotted {0} · seen done by the camera {1} · by hand {2}{3}', [_n(j['spotted']), _n(j['camera']), _n(j['hand']), _n(j['open']) > 0 ? ' · ${_n(j['open'])} open' : '']);
+      : askodoxFill('Camera spotted {0} · seen done by the camera {1} · by hand {2}{3}', [_n(j['spotted']), _n(j['camera']), _n(j['hand']), _n(j['open']) > 0 ? askodoxFill(' · {0} open', [_n(j['open'])]) : '']);
 
   Widget _teamRow(Map<String, Object?> r) {
     final key = '${r['key']}';
@@ -536,7 +536,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           _muted(_te
               ? 'కాదు అంటే ఈ కెమెరా చెక్ ఒక గంట ఆగుతుంది.'
                   '${_view['boss'] == true && _view['checks'] is Map ? ' సరిచెయ్యి అంటే కింద ఈ చెక్ మార్చొచ్చు / వద్దనొచ్చు (మళ్లీ ఆన్ చేయొచ్చు).' : ''}'
-              : askodoxFill('"No" pauses this camera\'s check for an hour.{0}', [_view['boss'] == true && _view['checks'] is Map ? ' Change takes you to this check below: change it or turn it off (on again any time).' : ''])),
+              : askodoxFill('"No" pauses this camera\'s check for an hour.{0}', [_view['boss'] == true && _view['checks'] is Map ? askodoxWordsFor(' Change takes you to this check below: change it or turn it off (on again any time).') : ''])),
       ]),
     );
   }
@@ -751,7 +751,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                       ? 'ఎర్ర అలారం ${_n(r['red'])} · తెరిచి ${_n(r['open'])} · కెమెరా చూసి ${_n(r['camera'])}'
                           ' · చేత్తో ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · సగటు ${_n(r['avg_fix_min'])} ని.'}'
                           ' · బిల్లులు ${_n(r['bills'])}'
-                      : askodoxFill('Red alerts {0} · open {1} · seen done {2} · done by hand {3}{4} · bills {5}', [_n(r['red']), _n(r['open']), _n(r['camera']), _n(r['hand']), r['avg_fix_min'] == null ? '' : ' · avg ${_n(r['avg_fix_min'])} min', _n(r['bills'])])),
+                      : askodoxFill('Red alerts {0} · open {1} · seen done {2} · done by hand {3}{4} · bills {5}', [_n(r['red']), _n(r['open']), _n(r['camera']), _n(r['hand']), r['avg_fix_min'] == null ? '' : askodoxFill(' · avg {0} min', [_n(r['avg_fix_min'])]), _n(r['bills'])])),
                   trailing: Icon(Icons.chevron_right, color: AskodoxLook.muted),
                   onTap: () {
                     Navigator.of(sheet).pop();

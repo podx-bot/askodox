@@ -247,7 +247,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
             AskodoxStepPersonRow(
               key: ValueKey('askodoxTableOrderStepsMoveTo-${t['id']}'),
               name: '${t['name']}',
-              sub: t['order'] == null ? (askodoxWords(te, 'ఖాళీ', 'Free')) : (askodoxWords(te, 'కలిపేస్తాం (merge)', 'Has an order — both will be joined')),
+              sub: t['order'] == null ? (askodoxWords(te, 'ఖాళీ', 'Available')) : (askodoxWords(te, 'కలిపేస్తాం (merge)', 'Has an order — both will be joined')),
               amount: '›',
               amountColor: askodoxStepGreen,
               onTap: () => Navigator.pop(ctx, '${t['id']}'),

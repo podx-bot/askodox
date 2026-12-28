@@ -284,14 +284,14 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       cards.add(Text(
           te
               ? 'ఛార్జింగ్‌లో లేదు${_battery == null ? '' : ' (బ్యాటరీ $_battery%)'}. రోజంతా కెమెరాగా ఉండాలంటే ఛార్జర్ పెట్టండి.'
-              : askodoxFill('Not charging{0}. Put it on the charger to watch all day.', [_battery == null ? '' : ' (battery $_battery%)']),
+              : askodoxFill('Not charging{0}. Put it on the charger to watch all day.', [_battery == null ? '' : askodoxFill(' (battery {0}%)', [_battery])]),
           key: const ValueKey('askodoxEyesHelperCharge')));
     }
     if (_ips.isNotEmpty) cards.add(Text('${askodoxWords(te, 'ఈ ఫోన్ Wi-Fi అడ్రస్', 'This phone\'s Wi-Fi address')}: ${_ips.join(', ')}', style: muted));
     cards.add(Text(
         te
             ? 'ఈ ఫోన్‌లో ఏమీ సేవ్ అవ్వదు. బొమ్మ షాప్ Wi-Fi లోనే మెయిన్ ఫోన్‌కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'స్క్రీన్ ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ పేజీ తెరిచే ఉంచండి.' : 'స్క్రీన్ ఆన్‌లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.'}'
-            : askodoxFill('Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. {0}', [_keep.on ? 'I keep watching with the screen off; keep this page open.' : 'The screen stays on; untouched for 5 minutes it gets dim.']),
+            : askodoxFill('Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. {0}', [_keep.on ? askodoxWordsFor('I keep watching with the screen off; keep this page open.') : askodoxWordsFor('The screen stays on; untouched for 5 minutes it gets dim.')]),
         style: muted));
     if (_note.isNotEmpty) cards.add(Text(_note, key: const ValueKey('askodoxEyesHelperNote')));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);

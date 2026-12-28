@@ -44,7 +44,7 @@ const askodoxGoodsKinds = ['goods_mini_truck', 'goods_tempo', 'goods_lorry', 'pa
 const askodoxMaxStops = 5;
 
 String askodoxKindLabel(String kind, bool te) => switch (kind) {
-      'ride_auto' => askodoxWords(te, 'ఆటో', 'Auto'),
+      'ride_auto' => askodoxWords(te, 'ఆటో', 'Auto rickshaw'),
       'ride_bike' => askodoxWords(te, 'బైక్ టాక్సీ', 'Bike taxi'),
       'ride_taxi' => askodoxWords(te, 'టాక్సీ / కార్', 'Taxi / car'),
       'ride_airport' => askodoxWords(te, 'ఎయిర్‌పోర్ట్', 'Airport'),

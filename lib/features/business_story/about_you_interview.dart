@@ -251,7 +251,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
             Text(
                 picked.isEmpty
                     ? (askodoxWords(te, 'ఇంకా ఏ రకమూ లేదు', 'No kind yet'))
-                    : (te ? '${picked.length} రకాల పని' : askodoxFill('{0} kind{1} of work', [picked.length, picked.length == 1 ? '' : 's'])),
+                    : (te ? '${picked.length} రకాల పని' : askodoxFill(picked.length == 1 ? '{0} kind of work' : '{0} kinds of work', [picked.length])),
                 key: const Key('askodoxAboutYouCount'),
                 style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             if (_note != null) ...[

@@ -1364,7 +1364,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                                 Text(
                                   t['order'] is Map
                                       ? askodoxPaise(askodoxPosInt(askodoxPosMap(t['order'])['estimate_paise']))
-                                      : (askodoxWords(te, 'ఖాళీ', 'Free')),
+                                      : (askodoxWords(te, 'ఖాళీ', 'Available')),
                                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                                 ),
                                 if (t['order'] is Map && askodoxPosInt(askodoxPosMap(t['order'])['pending']) > 0)

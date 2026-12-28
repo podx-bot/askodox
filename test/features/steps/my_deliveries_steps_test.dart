@@ -142,7 +142,7 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxMyDeliveriesStepsMaps-j1')), findsOneWidget);
 
     await again(job('picked', {'lat': 16.37, 'lng': 80.85, 'exact': false}));
-    expect(now(), 'Take it here now: Gandhi Road (about here)');
+    expect(now(), 'Take it to this place now: Gandhi Road (about here)');
 
     await again(job('picked', null));
     expect(find.byType(AskodoxMap), findsNothing, reason: 'no place known: the way by the words only');
@@ -158,7 +158,7 @@ void main() {
     expect(tester.widget<Text>(next).data, contains('the way to the customer'));
 
     await again({...job('picked', null), 'way_to': 'customer', 'desk_order_id': 'dsk1'});
-    expect(now(), 'Take it here now: Gandhi Road');
+    expect(now(), 'Take it to this place now: Gandhi Road');
     expect(find.text('Way to the customer'), findsOneWidget);
     expect(next, findsNothing);
     await tester.pumpWidget(const SizedBox());

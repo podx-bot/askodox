@@ -574,7 +574,7 @@ void main() {
     await w.tap('askodoxLiveNamesYes');
     w.repo.refuseWords = const AskodoxPosException('network');
     await w.talk('ఎవరైనా వస్తే చెప్పు');
-    expect(w.words('askodoxLiveUnsent'), contains('No net'));
+    expect(w.words('askodoxLiveUnsent'), contains('No internet'));
     w.repo
       ..refuseWords = null
       ..words.add({..._said, 'not_camera': true, 'say_en': 'Ask it in the chat.', 'say_te': 'చాట్‌లో అడగండి.'});
@@ -737,7 +737,7 @@ void main() {
     w.now = w.now.add(const Duration(minutes: 11));
     w.camera.shoot();
     await w.run(2);
-    expect(find.textContaining('Tap and I look again'), findsOneWidget);
+    expect(find.textContaining('Tap and I will look again'), findsOneWidget);
     expect(w.camera.frames, isNull);
     await tester.tap(find.byKey(const Key('askodoxLiveRest')));
     await w.run(2);
@@ -762,7 +762,7 @@ void main() {
     await w.talk('ఎవరైనా వస్తే చెప్పు');
     w.health = {'deviceTotalMb': 6000, 'thermalStatus': 4, 'batteryPercent': 80};
     await w.run(32);
-    expect(find.textContaining('As soon as it is cooler I look again'), findsOneWidget);
+    expect(find.textContaining('I will look again by myself as soon as it is cooler'), findsOneWidget);
     w.health = {'deviceTotalMb': 6000, 'thermalStatus': 0, 'batteryPercent': 80};
     await w.run(34);
     expect(w.there('askodoxLiveRest'), isFalse);
@@ -816,7 +816,7 @@ void main() {
     w.leans.add((0.2, 9.7, 0));
     w.repo.refuse = const AskodoxPosException('network');
     await w.run(3);
-    expect(w.words('askodoxLiveQuiet-noNet'), contains('No net'));
+    expect(w.words('askodoxLiveQuiet-noNet'), contains('No internet'));
     w.repo.refuse = const AskodoxPosException('rejected', '', 'daily_cap');
     await w.run(14);
     expect(w.words('askodoxLiveQuiet-namesCap'), contains('today'));
@@ -1272,7 +1272,7 @@ void main() {
     w.repo.refuse = const AskodoxPosException('network');
     await w.open(_yes);
     await w.run(240);
-    expect(w.words('askodoxLiveQuiet-noNet'), startsWith('No net'));
+    expect(w.words('askodoxLiveQuiet-noNet'), startsWith('No internet'));
     w.repo.refuse = null;
     await w.run(35);
     expect(w.there('askodoxLiveNames'), isTrue);
@@ -1427,7 +1427,7 @@ void main() {
     }
     w.camera.dead = true;
     await w.run(14);
-    expect(find.textContaining('I open it again by myself'), findsOneWidget);
+    expect(find.textContaining('I will open it again by myself'), findsOneWidget);
     expect(w.lit, isTrue);
     w.camera.dead = false;
     await w.run(34);
@@ -1606,7 +1606,7 @@ void main() {
     final reads = w.repo.reads, said = w.spoken.length;
     await w.run(30);
     expect(w.there('askodoxLiveValue-a'), isFalse);
-    expect(w.words('askodoxLiveNoReads-a'), contains('Tomorrow again'));
+    expect(w.words('askodoxLiveNoReads-a'), contains('again tomorrow'));
     expect((w.repo.reads, w.spoken.length), (reads, said), reason: 'not "come closer": that would not help');
   });
 

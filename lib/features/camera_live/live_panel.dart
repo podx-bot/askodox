@@ -348,7 +348,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(
               te
                   ? '${o.weighs.rows.length} ${o.weighs.rows.length == 1 ? 'బరువు' : 'బరువులు'} · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో'
-                  : askodoxFill('{0} weighing{1} · {2} kg in all', [o.weighs.rows.length, o.weighs.rows.length == 1 ? '' : 's', askodoxLiveKg(o.weighs.total)]),
+                  : askodoxFill(o.weighs.rows.length == 1 ? '{0} weighing · {1} kg in all' : '{0} weighings · {1} kg in all', [o.weighs.rows.length, askodoxLiveKg(o.weighs.total)]),
               key: ValueKey('askodoxLiveSum-${o.id}'),
               style: _line),
           Text(last.map((r) => '${clock(r.at)}  ${askodoxLiveKg(r.grams)}').join('   '), style: _muted),

@@ -107,7 +107,7 @@ class AskodoxReelCard {
     final concept = [if (flow.isNotEmpty) flow, if (shown.isNotEmpty) (te ? 'మొదట: $shown.' : askodoxFill('First: {0}.', [shown]))].join(' ');
     return te
         ? '$what. $when. ${concept.isEmpty ? '' : '$concept '}$how అవును అంటే ${now ? 'ఇప్పుడే చేస్తాను' : 'మొదలుపెడతాను'}.'
-        : askodoxFill('{0}. {1}. {2}{3} Say yes to {4}.', [what, when, concept.isEmpty ? '' : '$concept ', how, now ? 'make it now' : 'start']);
+        : askodoxFill('{0}. {1}. {2}{3} Say yes to {4}.', [what, when, concept.isEmpty ? '' : '$concept ', how, now ? askodoxWordsFor('make it now') : askodoxWordsFor('start')]);
   }
 }
 

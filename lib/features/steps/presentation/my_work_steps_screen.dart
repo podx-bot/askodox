@@ -316,7 +316,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final v = await _ask(
       '${l['name'] ?? ''}',
       askodoxWords(te, 'మీరు ఇక్కడ చేరారు', 'You joined here'),
-      [('code', askodoxWords(te, 'పత్రాలు చూపించే కోడ్', 'Code to show documents'), true), ('leave', askodoxWords(te, 'వదిలేయి', 'Leave'), false)],
+      [('code', askodoxWords(te, 'పత్రాలు చూపించే కోడ్', 'Code to show documents'), true), ('leave', askodoxWords(te, 'వదిలేయి', 'Leave it'), false)],
       'askodoxMyWorkStepsLink-$id',
     );
     if (v == null || !mounted) return;
@@ -330,7 +330,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             FilledButton(
                 key: const Key('askodoxMyWorkStepsLeaveYes'),
                 onPressed: () => Navigator.pop(d, true),
-                child: Text(askodoxWords(te, 'వదిలేయి', 'Leave'))),
+                child: Text(askodoxWords(te, 'వదిలేయి', 'Leave it'))),
           ],
         ),
       );
@@ -626,7 +626,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
               key: ValueKey('askodoxMyWorkStepsPosting-${p['id']}'),
               name: '${p['site'] ?? ''}',
               sub: '${p['agency'] ?? ''} · ${p['shift'] == 'night' ? (te ? 'రాత్రి' : 'night') : (te ? 'పగలు' : 'day')}',
-              amount: askodoxWords(te, 'హాజరు', 'In'),
+              amount: askodoxWords(te, 'హాజరు', 'Attendance'),
               amountColor: askodoxStepGreen,
               onTap: () => _siteIn('${p['id']}'),
             ),
@@ -739,7 +739,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                   key: ValueKey('askodoxWorkWhen-$w'),
                   selected: _when.contains(w),
                   label: Text(switch (w) {
-                    'day' => askodoxWords(te, 'పగలు', 'Day'),
+                    'day' => askodoxWords(te, 'పగలు', 'Daytime'),
                     'night' => askodoxWords(te, 'రాత్రి', 'Night'),
                     _ => askodoxWords(te, 'ఆదివారాలు', 'Sundays'),
                   }),

@@ -289,7 +289,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('in'),
                 icon: const Icon(Icons.login),
-                label: Text(askodoxWords(te, 'వచ్చాను', 'In'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వచ్చాను', 'I am in'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
             const SizedBox(width: 10),
@@ -299,7 +299,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: AskodoxLook.inkOn(_red), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('out'),
                 icon: const Icon(Icons.logout),
-                label: Text(askodoxWords(te, 'వెళ్తున్నా', 'Out'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వెళ్తున్నా', 'I am leaving'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
@@ -479,7 +479,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
       askHint: askodoxWords(te, '"ప్రసాద్‌కి 3 గంటలకు టేబుల్స్ శుభ్రం పని"', '"Prasad: clean the tables at 3"'),
       children: [
         AskodoxBizStrip(cells: [
-          (askodoxWords(te, 'జరుగుతున్నవి', 'Open'), '${askodoxPosInt(counts['open'])}', _purple),
+          (askodoxWords(te, 'జరుగుతున్నవి', 'Still going on'), '${askodoxPosInt(counts['open'])}', _purple),
           (askodoxWords(te, 'పూర్తి', 'Done'), '${askodoxPosInt(counts['done'])}', _green),
           (askodoxWords(te, 'ఆలస్యం', 'Late'), '${askodoxPosInt(counts['late'])}', _red),
         ]),

@@ -168,7 +168,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           TextButton(
               key: const Key('askodoxFamilyPersonRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(me ? (askodoxWords(te, 'వెళ్ళిపో', 'Leave')) : (askodoxWords(te, 'తీసేయి', 'Remove')))),
+              child: Text(me ? (askodoxWords(te, 'వెళ్ళిపో', 'Exit')) : (askodoxWords(te, 'తీసేయి', 'Remove')))),
         ],
       ),
     );

@@ -201,7 +201,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   String _statusLabel(String status, bool te) => switch (status) {
         'paused' => askodoxWords(te, 'విరామంలో', 'Paused'),
         'closed' => askodoxWords(te, 'మూసివేశారు', 'Closed'),
-        _ => askodoxWords(te, 'తెరిచి ఉంది', 'Open'),
+        _ => askodoxWords(te, 'తెరిచి ఉంది', 'Open now'),
       };
 
   Future<void> _setStatus(String id, String status, bool te) async {

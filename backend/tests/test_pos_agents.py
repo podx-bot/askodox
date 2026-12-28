@@ -56,7 +56,7 @@ def test_answers_are_grounded_and_the_model_only_rewords(env):
     out = agents.ask(biz, OWNER, "owner", "")
     text = out["answer"]
     assert out["answer_source"] == "rules"
-    assert "1 bills" in text and "₹1,400" in text and "cash ₹400" in text
+    assert "bills 1" in text and "₹1,400" in text and "cash ₹400" in text
     assert "Low stock items: 1." in text and "Lakshmi ₹1,000" in text
     seen = {}
 
@@ -145,7 +145,7 @@ def test_http_agents(api):
     assert client.get(base + "/agents").status_code == 401
     assert {a["id"] for a in client.get(base + "/agents", headers=auth(owner)).json()["agents"]} >= {"owner", "tax"}
     out = client.post(base + "/agents/owner/ask", json={"question": "", "use_ai": False}, headers=auth(owner)).json()
-    assert out["answer_source"] == "rules" and "Today: 0 bills" in out["answer"]
+    assert out["answer_source"] == "rules" and "Today: bills 0" in out["answer"]
     assert client.post(base + "/agents/payroll/ask", json={}, headers=auth(owner)).status_code == 404
     me = client.post("/api/pos/me/agents/buyer/ask", json={"question": "anything pending?"}, headers=auth(owner)).json()
     assert me["agent"] == "buyer" and me["facts"]["my_shops"] == 1

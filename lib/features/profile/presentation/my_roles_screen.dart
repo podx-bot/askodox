@@ -33,7 +33,7 @@ class MyRolesScreen extends ConsumerWidget {
       ),
       (
         id: 'service_taker',
-        title: t('Service taker (services / jobs)', 'సేవ / ఉద్యోగం కోరేవారు'),
+        title: t('Looking for a service or job', 'సేవ / ఉద్యోగం కోరేవారు'),
         holds: owned.contains(AskodoxUserRole.buyer) || owned.contains(AskodoxUserRole.jobSeeker),
         tiles: [
           (key: 'requests', label: t('My requests & replies', 'నా రిక్వెస్ట్‌లు'), icon: Icons.forum_outlined,

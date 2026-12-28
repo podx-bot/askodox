@@ -47,7 +47,7 @@ bool askodoxGuideTimeUp(DateTime started, int minutes, DateTime now) => now.diff
 String askodoxGuideMinutesLabel(int minutes, {required bool te}) {
   if (minutes >= 60 && minutes % 60 == 0) {
     final h = minutes ~/ 60;
-    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : askodoxFill('{0} hour{1}', [h, h > 1 ? 's' : '']);
+    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : askodoxFill(h > 1 ? '{0} hours' : '{0} hour', [h]);
   }
   return te ? '$minutes నిమిషాలు' : askodoxFill('{0} minutes', [minutes]);
 }

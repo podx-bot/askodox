@@ -1617,7 +1617,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             for (final f in const ['all', 'in', 'out'])
               ChoiceChip(
                 key: ValueKey('askodoxMineFilter-$f'),
-                label: Text(switch (f) { 'in' => askodoxWords(te, 'వచ్చినవి', 'In'), 'out' => askodoxWords(te, 'వెళ్ళినవి', 'Out'), _ => askodoxWords(te, 'అన్నీ', 'All') }),
+                label: Text(switch (f) { 'in' => askodoxWords(te, 'వచ్చినవి', 'Money in'), 'out' => askodoxWords(te, 'వెళ్ళినవి', 'Money out'), _ => askodoxWords(te, 'అన్నీ', 'All') }),
                 selected: _filter == f,
                 onSelected: (_) => setState(() => _filter = f),
               ),

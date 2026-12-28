@@ -56,7 +56,8 @@ def _key(text: str) -> str:
 def ok(en: str, out: str, lang: str = "") -> bool:
     """A line is kept only when every number, ₹, % and brand word of the English is still in it."""
     out = (out or "").strip()
-    if not out or not (0.3 * len(en) <= len(out) <= 3 * len(en) + 12):
+    # A short word may be shorter still ("Yesterday" = "कल"); a long line that comes back short lost something.
+    if not out or not ((0.3 * len(en) if len(en) > 14 else 1) <= len(out) <= 3 * len(en) + 12):
         return False
     if out == en.strip() or not re.search(r"[^\x00-\x7F₹]", out):  # untranslated English is not a translation
         return False

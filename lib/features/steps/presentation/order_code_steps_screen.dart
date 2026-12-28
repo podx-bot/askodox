@@ -189,7 +189,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
               key: ValueKey('askodoxOrderCodeStepsShop-${s['id']}'),
               name: '${s['name'] ?? ''}',
               sub: [
-                s['open'] == true ? (askodoxWords(te, 'తెరిచి ఉంది', 'Open')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
+                s['open'] == true ? (askodoxWords(te, 'తెరిచి ఉంది', 'Open now')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
                 if (s['matched'] is List && (s['matched'] as List).isNotEmpty) (s['matched'] as List).join(', '),
               ].join(' · '),
               amount: '›',

@@ -159,7 +159,7 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
           if ('${pay['payee'] ?? ''}'.isNotEmpty)
-            Text('${askodoxWords(te, 'ఎవరికి', 'To')}: ${pay['payee']}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('${askodoxWords(te, 'ఎవరికి', 'To whom')}: ${pay['payee']}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
           if ('${pay['upi_id'] ?? ''}'.isNotEmpty)
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(child: SelectableText('${pay['upi_id']}', style: TextStyle(color: askodoxStepInk))),

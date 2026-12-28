@@ -2324,7 +2324,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         title: askodoxWords(te, 'IP కెమెరా రికార్డింగ్', 'IP camera recording'),
         line: te
             ? '${names.isEmpty ? 'IP కెమెరాలు' : names}: SD కార్డ్ / DVR లేదు అనుకుని ఈ ఫోన్‌లోనే రికార్డ్ చేసి, ఈవెంట్ క్లిప్‌లు సేవ్ చేస్తున్నాను. సరేనా?'
-            : askodoxFill('{0}: I think there is no SD card / DVR, so this phone records them and saves event clips. OK?', [names.isEmpty ? 'IP cameras' : names]),
+            : askodoxFill('{0}: I think there is no SD card / DVR, so this phone records them and saves event clips. OK?', [names.isEmpty ? askodoxWordsFor('IP cameras') : names]),
         chips: [
           if (_h._recordHereEditing)
             for (final c in ip)
@@ -2694,7 +2694,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         ? _h._note
         : (_te
             ? 'సరే. గుంపుని భాగాలుగా చూసి మనుషులను లెక్కపెడతాను${answer == 'charging' ? ' (ఛార్జర్‌కి పెట్టి ఉన్నప్పుడు మాత్రమే)' : ''}. చూడటం మళ్ళీ మొదలుపెట్టండి.'
-            : askodoxFill('OK. Crowds are counted piece by piece{0}. Start the run again.', [answer == 'charging' ? ' (only while on the charger)' : ''])));
+            : askodoxFill('OK. Crowds are counted piece by piece{0}. Start the run again.', [answer == 'charging' ? askodoxWordsFor(' (only while on the charger)') : ''])));
   }
 
   /// Cameras that count a line (door / goods-in) or watch a big people spot: crowd counting helps them.
@@ -2717,7 +2717,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             child: Text(
                 te
                     ? 'గుంపు లెక్క: భాగాలుగా చూస్తున్నాను${_h._crowdAnswer == 'charging' ? ' (ఛార్జర్‌లో ఉన్నప్పుడు)' : ' (ఫోన్ వేడెక్కుతుంది, ఛార్జర్‌కి పెట్టి ఉంచండి)'}.'
-                    : askodoxFill('Crowd counting: piece by piece{0}.', [_h._crowdAnswer == 'charging' ? ' (while on the charger)' : ' (the phone gets warm; keep it on the charger)']),
+                    : askodoxFill('Crowd counting: piece by piece{0}.', [_h._crowdAnswer == 'charging' ? askodoxWordsFor(' (while on the charger)') : askodoxWordsFor(' (the phone gets warm; keep it on the charger)')]),
                 key: const ValueKey('askodoxEyesCrowdOn'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ),
@@ -3203,7 +3203,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           line: fresh.isEmpty
               ? (te
                   ? '${_h._phone.helpers.isEmpty ? 'కొత్త కెమెరాలు కొనక్కర్లేదు. ' : ''}పాత ఫోన్‌లో ASKODOX తెరిచి → కెమెరా కళ్ళు → "ఇది పాత ఫోన్: ఇంకో కెమెరా" నొక్కండి. రెండు ఫోన్లు ఒకే Wi-Fi లో ఉండాలి; Wi-Fi లేకపోతే ఈ ఫోన్ హాట్‌స్పాట్ ఆన్ చేసి పాత ఫోన్లను దానికి కలపండి. తర్వాత మళ్ళీ వెతకనా?'
-                  : askodoxFill('{0}On the old phone open ASKODOX → Camera eyes → "This is an old phone: one more camera". Both phones must be on the same Wi-Fi; with no Wi-Fi, turn on this phone\'s hotspot and join the old phones to it. Look again?', [_h._phone.helpers.isEmpty ? 'No need to buy cameras. ' : '']))
+                  : askodoxFill('{0}On the old phone open ASKODOX → Camera eyes → "This is an old phone: one more camera". Both phones must be on the same Wi-Fi; with no Wi-Fi, turn on this phone\'s hotspot and join the old phones to it. Look again?', [_h._phone.helpers.isEmpty ? askodoxWordsFor('No need to buy cameras. ') : '']))
               : (te
                   ? '${fresh.length} పాత ఫోన్లు దొరికాయి. $picked కెమెరాలుగా కలపనా? ప్రతి ఫోన్‌లో కూడా "అవును" నొక్కాలి.'
                   : askodoxFill('Found {0} old phones. Add {1} as cameras? Tap "yes" on each of those phones too.', [fresh.length, picked])),
@@ -3352,7 +3352,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             title: '${cam.label(te)} (${_h._camAt + 1}/${_h._draft.length})',
             line: te
                 ? 'ఇది "${_placeName(cam.place)}" అనుకుంటున్నాను.${hasLine ? ' నారింజ గీత దాటితే లెక్క (పచ్చ చుక్క = లోపల). గీత మార్చాలంటే ఫోటో పై రెండు చోట్ల నొక్కండి.' : ''} సరేనా?'
-                : askodoxFill('I think this is "{0}".{1} OK?', [_placeName(cam.place), hasLine ? ' Crossing the orange line is counted (green dot = inside). Tap two points on the picture to move the line.' : '']),
+                : askodoxFill('I think this is "{0}".{1} OK?', [_placeName(cam.place), hasLine ? askodoxWordsFor(' Crossing the orange line is counted (green dot = inside). Tap two points on the picture to move the line.') : '']),
             yes: () => _camDone(true),
             // సరిచెయ్యి = the next place guess; కాదు = this camera off
             edit: _nextPlace,
@@ -3415,7 +3415,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     : noRef > 0
                         ? (te
                             ? '${links.isEmpty ? '' : 'నేను అనుకున్నవి: $links. '}ఇప్పుడు ఈ $noRef చోట్లు ఖాళీగా ఉన్నాయా? అవును అంటే ఖాళీ ఫోటో గుర్తు పెట్టుకుంటాను (ఫోటో ఈ ఫోన్‌లోనే).'
-                            : askodoxFill('{0}Are these {1} spots empty right now? Yes: I remember the empty picture (it stays on this phone).', [links.isEmpty ? '' : 'My guess: $links. ', noRef]))
+                            : askodoxFill('{0}Are these {1} spots empty right now? Yes: I remember the empty picture (it stays on this phone).', [links.isEmpty ? '' : askodoxFill('My guess: {0}. ', [links]), noRef]))
                         : (askodoxWords(te, 'ఈ చోట్లు సరేనా?', 'Are these spots right?')),
             yes: spots.isEmpty ? _nextSpotCam : (noRef > 0 ? _spotsEmpty : _nextSpotCam),
             yesLabel: spots.isNotEmpty && noRef > 0 ? (askodoxWords(te, 'అవును, ఖాళీ', 'Yes, empty')) : null,
@@ -3675,7 +3675,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                           ? 'askodoxEyesSide-back'
                           : (side == 'front' ? 'askodoxEyesSide-front' : 'askodoxEyesSide-both'),
                       switch (side) {
-                        'back' => askodoxWords(te, 'వెనుక', 'Back'),
+                        'back' => askodoxWords(te, 'వెనుక', 'Back side'),
                         'front' => askodoxWords(te, 'ముందు', 'Front'),
                         _ => askodoxWords(te, 'రెండూ', 'Both'),
                       },
@@ -3711,7 +3711,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             if (_h._phone.cams.any((c) => c.on && c.no == askodoxEyesPhoneCam) && _h._dual.flashFor(_h._backShape?.id))
               Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(askodoxWords(te, 'రాత్రి లైట్:', 'Night light:')),
-                _chip('askodoxEyesLight-auto', askodoxWords(te, 'చీకటైతే వెలిగించు', 'Auto'), _h._local.light == 'auto',
+                _chip('askodoxEyesLight-auto', askodoxWords(te, 'చీకటైతే వెలిగించు', 'When dark'), _h._local.light == 'auto',
                     () => unawaited(_setLocal(_h._local.copyWith(light: 'auto')))),
                 _chip('askodoxEyesLight-off', askodoxWords(te, 'ఆఫ్', 'Off'), _h._local.light == 'off',
                     () => unawaited(_setLocal(_h._local.copyWith(light: 'off')))),

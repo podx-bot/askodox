@@ -2170,7 +2170,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           child: AskodoxStepPill(
               te
                   ? 'బాకీ ${askodoxStepRupees(pending)}${_dueOn.isEmpty ? '' : ' · ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)} కి గుర్తు'}'
-                  : askodoxFill('Due {0}{1}', [askodoxStepRupees(pending), _dueOn.isEmpty ? '' : ' · reminder for ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)}']),
+                  : askodoxFill('Due {0}{1}', [askodoxStepRupees(pending), _dueOn.isEmpty ? '' : askodoxFill(' · reminder for {0}/{1}', [_dueOn.substring(8), _dueOn.substring(5, 7)])]),
               kind: 'warn'),
         ),
       if (!scan && (_paidHow == 'online' || _paidHow == 'split') && _upi.isNotEmpty) ...[

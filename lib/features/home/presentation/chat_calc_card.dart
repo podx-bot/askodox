@@ -139,7 +139,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
         text = te
             ? '✓ ${done.map((s) => s['shop']).join(', ')} లో కలిపాను: ఇక ప్రతి బిల్‌కి స్టాక్ తగ్గుతుంది.'
                 '${missing.isEmpty ? '' : ' కలపనివి: ${missing.join(', ')}'}'
-            : askodoxFill('✓ Linked in {0}: every bill now takes the stock out.{1}', [done.map((s) => s['shop']).join(', '), missing.isEmpty ? '' : ' Not linked: ${missing.join(', ')}']);
+            : askodoxFill('✓ Linked in {0}: every bill now takes the stock out.{1}', [done.map((s) => s['shop']).join(', '), missing.isEmpty ? '' : askodoxFill(' Not linked: {0}', [missing.join(', ')])]);
       }
     } on AskodoxPosException catch (e) {
       text = e.message(te);

@@ -104,7 +104,7 @@ const askodoxBuddyLines = <String, Map<String, String>>{
   },
   'tired': {
     'te': 'ఈ రోజు చాలా మాట్లాడాను, గొంతు అలసిపోయింది! బిస్కెట్ పెట్టు, తల నిమురు. రేపు మళ్ళీ పాడతాను.',
-    'en': 'I talked so much today, my throat is tired! Feed me, stroke me. I will sing again tomorrow.',
+    'en': 'I talked so much today, my throat is tired! Feed me, pet me. I will sing again tomorrow.',
     'hi': 'आज मैंने बहुत बातें कीं, गला थक गया! बिस्कुट खिलाओ, सिर सहलाओ। कल फिर गाऊँगी।',
   },
   'rest': {

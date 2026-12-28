@@ -406,7 +406,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
         final p = int.tryParse('${peaks[k] ?? 0}') ?? 0;
         out.add(te
             ? '${name(k)} లో ${_mins(busy, te)} మనుషులు ఉన్నారు${p > 0 ? ', ఒకేసారి ఎక్కువ సుమారు $p' : ''}'
-            : askodoxFill('{0}: people there for {1}{2}', [name(k), _mins(busy, te), p > 0 ? ', at most about $p at once' : '']));
+            : askodoxFill('{0}: people there for {1}{2}', [name(k), _mins(busy, te), p > 0 ? askodoxFill(', at most about {0} at once', [p]) : '']));
       default:
         out.add(te
             ? '${name(k)}: $n సార్లు, సగటు ${_mins(avg, te)}, మొత్తం ${_mins(busy, te)}'

@@ -497,7 +497,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     setState(() {
       _step = 0;
       _held = _HeldItems(
-        title: askodoxWords(te, 'సేవ్ చేస్తున్నాను', 'Saving'),
+        title: askodoxWords(te, 'సేవ్ చేస్తున్నాను', 'Saving…'),
         lines: [
           for (final m in rows)
             askodoxPosInt(m['old_price_paise']) > 0
@@ -827,7 +827,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         title: title,
         step: 1,
         total: 2,
-        question: askodoxWords(te, 'ఏ ఐటమ్స్ చేర్చాలి?', 'Which items do you want to add?'),
+        question: askodoxWords(te, 'ఏ ఐటమ్స్ చేర్చాలి?', 'Which items to add?'),
         hint: askodoxWords(te, 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. మీరు సరిచూసే వరకు ఏదీ సేవ్ కాదు.', 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.'),
         onBack: () {
           // Opened straight on this step and nothing saved yet: back goes to the page the person came from.
@@ -988,7 +988,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0
                   ? _rupees(askodoxPosInt(m['price_paise']))
-                  : m['ask_price'] == true ? (askodoxWords(te, 'ధర అడగండి', 'Ask the price')) : (askodoxWords(te, 'రేటు?', 'Price?')),
+                  : m['ask_price'] == true ? (askodoxWords(te, 'ధర అడగండి', 'Ask price')) : (askodoxWords(te, 'రేటు?', 'Price?')),
               amountColor: askodoxPosInt(m['price_paise']) > 0
                   ? askodoxStepInk
                   : m['ask_price'] == true ? askodoxStepMuted : askodoxStepBad,

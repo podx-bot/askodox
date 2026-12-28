@@ -331,7 +331,7 @@ void main() {
     }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
     await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('We give ₹120'), findsOneWidget); // only the soap the photo pointed at
+    expect(find.textContaining('We will give ₹120'), findsOneWidget); // only the soap the photo pointed at
     await tester.tap(find.byKey(const Key('askodoxCameraWorkYes')));
     await tester.pumpAndSettle();
     final body = api.calls['POST $_b/return']! as Map;

@@ -101,7 +101,7 @@ ITEMS: List[Dict[str, Any]] = [
         "id": "payments",
         "title": {"en": "Payment messages", "te": "పేమెంట్ మెసేజ్‌లు"},
         "short": {
-            "en": "Payment messages are read on your phone. Only the details needed for speaking and for the shop count leave it.",
+            "en": "Payment messages are read on your phone. Only speaking and shop-count details leave it.",
             "te": "పేమెంట్ మెసేజ్‌లు ఫోన్‌లోనే చదువుతాం. పలకడానికి, షాప్ లెక్కకి కావాల్సిన వివరాలే బయటకి వెళ్తాయి.",
         },
         "why": {

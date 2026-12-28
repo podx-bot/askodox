@@ -819,7 +819,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 if (usual.isNotEmpty)
                   te
                       ? 'మీ ఇష్టం: $usualName${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
-                      : askodoxFill('Your usual: {0}{1}', [usualName, usualItem == null ? '' : ' (tap to add)']),
+                      : askodoxFill('Your usual: {0}{1}', [usualName, usualItem == null ? '' : askodoxWordsFor(' (tap to add)')]),
               ].join(' · '),
               style: AskodoxLook.fresh
                   ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)

@@ -151,7 +151,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
       if (within.isEmpty) {
         return te
             ? 'చూపిన వాటిలో $amount లోపు ధర ఉన్నది లేదు${unknown > 0 ? ' ($unknown ఆప్షన్లకు ధర సరిచూడలేదు)' : ''}.'
-            : askodoxFill('None of the shown options states a price within {0}{1}.', [amount, unknown > 0 ? ' ($unknown have no verified price)' : '']);
+            : askodoxFill('None of the shown options states a price within {0}{1}.', [amount, unknown > 0 ? askodoxFill(' ({0} have no verified price)', [unknown]) : '']);
       }
       return [
         te ? '$amount లోపు (మూలం చెప్పిన ధర):' : askodoxFill('Within {0} (price as stated by the source):', [amount]),

@@ -291,7 +291,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         content: Text(te
             ? '${wear ? 'మీ బట్ట ఫోటో నుంచి మోడల్ వేసుకున్నట్టు ఫోటో' : 'మీ ఐటమ్ ఫోటో నుంచి షాప్-స్టైల్ శుభ్రమైన ఫోటో'} తయారవుతుంది.\n\n'
                 '💰 ఖర్చు: ఒక్కో ఫోటోకి 1 AI క్రెడిట్ (ఛార్జింగ్ ఆఫ్ ఉన్నప్పుడు రోజుకి కొన్ని ఉచితం). నచ్చితేనే సేవ్ చేయండి.'
-            : askodoxFill('Makes {0} from your own photo of the item.\n\n💰 Cost: 1 AI Credit per picture (a few are free each day while no money is being charged). Save it only if you like it.', [wear ? 'a photo of a model wearing it' : 'a clean shop-style photo'])),
+            : askodoxFill('Makes {0} from your own photo of the item.\n\n💰 Cost: 1 AI Credit per picture (a few are free each day while no money is being charged). Save it only if you like it.', [wear ? askodoxWordsFor('a photo of a model wearing it') : askodoxWordsFor('a clean shop-style photo')])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           OutlinedButton(onPressed: () => Navigator.pop(dialog, 'camera'), child: Text(askodoxWords(te, 'ఫోటో తీయి', 'Take photo'))),

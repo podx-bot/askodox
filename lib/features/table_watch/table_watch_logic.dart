@@ -14,7 +14,7 @@ String askodoxTableWatchText(String state, bool te) => switch (state) {
       'waiting' => askodoxWords(te, 'ఆర్డర్ వేచి ఉంది', 'Order waiting'),
       'eating' => askodoxWords(te, 'తింటున్నారు', 'Eating'),
       'dirty' => askodoxWords(te, 'శుభ్రం చేయాలి', 'Clean it'),
-      _ => askodoxWords(te, 'ఖాళీ', 'Free'),
+      _ => askodoxWords(te, 'ఖాళీ', 'Available'),
     };
 
 /// "12m" / "1h 05m"; an empty table shows nothing.

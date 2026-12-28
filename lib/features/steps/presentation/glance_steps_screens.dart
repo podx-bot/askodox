@@ -458,7 +458,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                         child: Text(
                             te
                                 ? '60 రోజుల్లో ఎక్స్‌పైర్: ${items.length}${expired > 0 ? ' · అయిపోయినవి: $expired' : ''}'
-                                : askodoxFill('Expiring within 60 days: {0}{1}', [items.length, expired > 0 ? ' · expired: $expired' : '']),
+                                : askodoxFill('Expiring within 60 days: {0}{1}', [items.length, expired > 0 ? askodoxFill(' · expired: {0}', [expired]) : '']),
                             key: const Key('askodoxStockStepsCount'),
                             textAlign: TextAlign.center,
                             style: TextStyle(color: expired > 0 ? askodoxStepBad : askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -658,7 +658,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                          '${askodoxWords(te, 'ఆదాయం', 'In')} ${askodoxStepRupees(askodoxPosInt(d['income_paise']))} · ${askodoxWords(te, 'ఖర్చు', 'Out')} ${askodoxStepRupees(askodoxPosInt(d['expense_paise']))}',
+                          '${askodoxWords(te, 'ఆదాయం', 'Income')} ${askodoxStepRupees(askodoxPosInt(d['income_paise']))} · ${askodoxWords(te, 'ఖర్చు', 'Spent')} ${askodoxStepRupees(askodoxPosInt(d['expense_paise']))}',
                           key: const Key('askodoxCashbookStepsSplit'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),

@@ -294,7 +294,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     final cost = (answer.data['cost_paise'] as num?)?.toInt() ?? 0;
     _say(_te
         ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది' : ''}.'
-        : askodoxFill('✓ Sending to {0} people{1}.', [people, cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. Not delivered = money back' : '']));
+        : askodoxFill('✓ Sending to {0} people{1}.', [people, cost > 0 ? askodoxFill(' · {0}. Not delivered = money back', [askodoxNoticeRupees(cost)]) : '']));
     setState(() {
       _txn = 'ntc-${DateTime.now().microsecondsSinceEpoch}';
       _subject.clear();
@@ -535,7 +535,7 @@ extension on _AskodoxNoticeCreateScreenState {
           const SizedBox(height: 6),
           line(askodoxWords(te, 'ఎవరికి', 'Who'), who),
           line(askodoxWords(te, 'ఎంతమంది', 'How many'), '$people'),
-          line(askodoxWords(te, 'ఖర్చు', 'Price'),
+          line(askodoxWords(te, 'ఖర్చు', 'Cost'),
               charging ? askodoxNoticeRupees(cost) : askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్)', 'Free for now (testing)')),
           if (_noPin)
             TextButton(

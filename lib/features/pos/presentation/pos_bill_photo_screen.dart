@@ -219,7 +219,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
           context,
           te
               ? 'బిల్లు సేవ్ అయింది ✓ స్టాక్ పెరిగింది${created > 0 ? ' · $created కొత్త ఐటమ్స్ చేరాయి' : ''}'
-              : askodoxFill('Bill saved ✓ stock added{0}', [created > 0 ? ' · $created new items added' : '']));
+              : askodoxFill('Bill saved ✓ stock added{0}', [created > 0 ? askodoxFill(' · {0} new items added', [created]) : '']));
       if (another) {
         _startAnother();
       } else {

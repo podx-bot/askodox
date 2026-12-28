@@ -609,7 +609,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                   ? [
                       stat(askodoxWords(te, 'వచ్చింది', 'Came in'), _rs(totals.inPaise)),
                       const SizedBox(width: 8),
-                      stat(askodoxWords(te, 'ఖర్చు', 'Went out'), _rs(totals.outPaise)),
+                      stat(askodoxWords(te, 'ఖర్చు', 'Spent'), _rs(totals.outPaise)),
                     ]
                   : [
                       stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? askodoxHowMany(sales.length, 'బిల్లు', 'బిల్లులు') : '${sales.length} bills'),
@@ -981,7 +981,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           Container(width: 1, height: 40, color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
           Expanded(
             child: Column(children: [
-              Text(askodoxWords(te, 'ఖర్చు', 'Went out'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)), fontSize: 13)),
+              Text(askodoxWords(te, 'ఖర్చు', 'Spent'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)), fontSize: 13)),
               Text(_rs(t.outPaise), style: TextStyle(color: _red, fontSize: 22, fontWeight: FontWeight.w800)),
             ]),
           ),
@@ -1062,7 +1062,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           Text(
               te
                   ? '${_rs(s.payment.amountPaise)} ${s.payment.direction == 'out' ? 'పోయింది' : 'వచ్చింది'} (${s.payment.title}, ${_when(s.payment.at, te)}) — బిల్ ${s.bill.sub} · ${s.bill.title}'
-                  : askodoxFill('{0} {1} ({2}, {3}) — bill {4} · {5}', [_rs(s.payment.amountPaise), s.payment.direction == 'out' ? 'paid' : 'came', s.payment.title, _when(s.payment.at, te), s.bill.sub, s.bill.title]),
+                  : askodoxFill('{0} {1} ({2}, {3}) — bill {4} · {5}', [_rs(s.payment.amountPaise), s.payment.direction == 'out' ? askodoxWordsFor('paid') : askodoxWordsFor('came'), s.payment.title, _when(s.payment.at, te), s.bill.sub, s.bill.title]),
               style: TextStyle(fontSize: 13, color: _amber)),
           const SizedBox(height: 8),
           Row(children: [
@@ -1129,8 +1129,8 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           child: Row(children: [
             for (final k in const ['all', 'in', 'out', 'bills', 'pending'])
               chip('kind-$k', switch (k) {
-                'in' => askodoxWords(te, 'వచ్చినవి', 'In'),
-                'out' => askodoxWords(te, 'ఖర్చులు', 'Out'),
+                'in' => askodoxWords(te, 'వచ్చినవి', 'Money in'),
+                'out' => askodoxWords(te, 'ఖర్చులు', 'Spent'),
                 'bills' => askodoxWords(te, 'బిల్లులు', 'Bills'),
                 'pending' => askodoxWords(te, 'బాకీ', 'Pending'),
                 _ => askodoxWords(te, 'అన్నీ', 'All'),
@@ -1306,13 +1306,13 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
             padding: const EdgeInsets.all(14),
             child: Column(children: [
               Row(children: [
-                Expanded(child: Column(children: [Text(askodoxWords(te, 'వచ్చింది', 'In')), Text(_rs(t.inPaise), style: TextStyle(color: _green, fontSize: 22, fontWeight: FontWeight.w800))])),
-                Expanded(child: Column(children: [Text(askodoxWords(te, 'ఖర్చు', 'Out')), Text(_rs(t.outPaise), style: TextStyle(color: _red, fontSize: 22, fontWeight: FontWeight.w800))])),
+                Expanded(child: Column(children: [Text(askodoxWords(te, 'వచ్చింది', 'Money in')), Text(_rs(t.inPaise), style: TextStyle(color: _green, fontSize: 22, fontWeight: FontWeight.w800))])),
+                Expanded(child: Column(children: [Text(askodoxWords(te, 'ఖర్చు', 'Spent')), Text(_rs(t.outPaise), style: TextStyle(color: _red, fontSize: 22, fontWeight: FontWeight.w800))])),
               ]),
               const SizedBox(height: 6),
               Text(
-                  '${askodoxWords(te, 'మిగిలింది', 'Left')} ${_rs(t.inPaise - t.outPaise)}'
-                  '${prev.outPaise > 0 ? (te ? ' · గత నెల కంటే ఖర్చు ${_rs(diff.abs())} ${diff > 0 ? 'ఎక్కువ' : 'తక్కువ'}' : askodoxFill(' · spent {0} {1} than last month', [_rs(diff.abs()), diff > 0 ? 'more' : 'less'])) : ''}',
+                  '${askodoxWords(te, 'మిగిలింది', 'Remaining')} ${_rs(t.inPaise - t.outPaise)}'
+                  '${prev.outPaise > 0 ? (te ? ' · గత నెల కంటే ఖర్చు ${_rs(diff.abs())} ${diff > 0 ? 'ఎక్కువ' : 'తక్కువ'}' : askodoxFill(diff > 0 ? ' · spent {0} more than last month' : ' · spent {0} less than last month', [_rs(diff.abs())])) : ''}',
                   textAlign: TextAlign.center),
             ]),
           ),

@@ -32,7 +32,7 @@ class AskodoxOfflineAskStrip extends StatelessWidget {
                         ? '$waiting ప్రశ్న${waiting > 1 ? 'లు' : ''} నెట్ రాగానే అడుగుతాను'
                         : hi
                             ? '$waiting सवाल net के इंतज़ार में'
-                            : askodoxSaid('{0} question{1} waiting for the internet', [waiting, waiting > 1 ? 's' : '']))
+                            : askodoxSaid(waiting > 1 ? '{0} questions waiting for the internet' : '{0} question waiting for the internet', [waiting]))
                     : (te ? 'నెట్ వచ్చింది · జవాబులు వస్తున్నాయి…' : hi ? 'Net आ गया · जवाब आ रहे हैं…' : askodoxSaid('Net is back · answers coming…'));
             return SizedBox(
               key: const Key('askodoxOfflineAskStrip'),

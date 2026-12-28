@@ -269,7 +269,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(shop, style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16)),
           Text(
-              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · టెస్ట్ మాత్రమే' : ''}' : askodoxFill('Shop on the government ONDC network{0}', [test ? ' · test only' : '']),
+              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · టెస్ట్ మాత్రమే' : ''}' : askodoxFill('Shop on the government ONDC network{0}', [test ? askodoxWordsFor(' · test only') : '']),
               style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         ]),
       ),

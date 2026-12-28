@@ -357,7 +357,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (made > 0) {
       _salesNote = _te
           ? '$made ${method == 'upi' ? 'UPI' : 'cash'} బిల్లులు చేశాను (కెమెరా కాటా).${failed > 0 ? ' $failed కాలేదు.' : ''}'
-          : askodoxFill('Made {0} {1} bills (camera weighing).{2}', [made, method == 'upi' ? 'UPI' : 'cash', failed > 0 ? ' $failed failed.' : '']);
+          : askodoxFill('Made {0} {1} bills (camera weighing).{2}', [made, method == 'upi' ? 'UPI' : askodoxWordsFor('cash'), failed > 0 ? askodoxFill(' {0} failed.', [failed]) : '']);
     }
     if (c.missing.every((s) => _book.rowAnswers.containsKey(s.key))) _book.salesAnswers[c.day] = 'yes';
     await _saveBook();
@@ -535,7 +535,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         te: te,
         title: te
             ? '${fresh == today ? 'ఈ రోజు' : askodoxEyesDayName(fresh, te)} కెమెరా రిపోర్ట్'
-            : askodoxFill('Camera report · {0}', [fresh == today ? 'today' : askodoxEyesDayName(fresh, te)]),
+            : askodoxFill('Camera report · {0}', [fresh == today ? askodoxWordsFor('today') : askodoxEyesDayName(fresh, te)]),
         line: lines.isEmpty
             ? (askodoxWords(te, 'ఈ రోజు కెమెరాకి పెద్దగా కదలిక కనబడలేదు. సరేనా?', 'The camera saw little today. OK?'))
             : (askodoxWords(te, 'ఇవి కెమెరా అంచనాలు. సరిగ్గా ఉన్నాయా?', 'These are camera estimates. Do they look right?')),

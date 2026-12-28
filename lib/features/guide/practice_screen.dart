@@ -194,7 +194,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
             child: Text(askodoxWords(_te, 'ప్రాక్టీస్ · ఏదీ సేవ్ కాదు', 'Practice · nothing is saved'),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
           ),
-          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(askodoxWords(_te, 'బయటికి', 'Leave'))),
+          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(askodoxWords(_te, 'బయటికి', 'Exit'))),
         ]),
       );
 

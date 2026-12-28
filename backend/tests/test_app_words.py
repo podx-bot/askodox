@@ -91,5 +91,7 @@ def test_every_read_list_covers_the_app_and_keeps_numbers_and_brands():
     everything = app_words.english()
     for path in lists:
         said = json.loads(path.read_text(encoding="utf-8"))
-        bad = [e for e, t in said.items() if e in everything and not ok(e, t)]
+        bad = [e for e, t in said.items() if e in everything and t != e and not ok(e, t)]
+        same = [e for e, t in said.items() if t == e and len(e) > 9]  # only a brand or a unit may stay as it is
+        assert not same, (path.name, same[:5])
         assert not bad, (path.name, bad[:5])

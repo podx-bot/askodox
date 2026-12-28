@@ -163,7 +163,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           context,
           te
               ? '✓ ${askodoxHowMany(added, 'సరుకు', 'సరుకులు')} చేర్చాం${skipped > 0 ? ', $skipped వదిలేశాం (ఇప్పటికే ఉన్నవి / ధర లేనివి)' : ''}.'
-              : askodoxFill('✓ Added {0} item(s){1}.', [added, skipped > 0 ? ', skipped $skipped (already in the shop / no price)' : '']));
+              : askodoxFill('✓ Added {0} item(s){1}.', [added, skipped > 0 ? askodoxFill(', skipped {0} (already in the shop / no price)', [skipped]) : '']));
       final nav = Navigator.of(context);
       if (nav.canPop()) nav.pop(true);
     } on AskodoxPosException catch (e) {

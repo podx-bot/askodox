@@ -353,8 +353,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       onTap: () => context.push('/money?owner=me&lock=1'),
       title: askodoxWords(te, 'నా డబ్బు · ఈ నెల', 'My money · this month'),
       numbers: [
-        (askodoxWords(te, 'వచ్చింది', 'In'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
-        (askodoxWords(te, 'పోయింది', 'Out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
+        (askodoxWords(te, 'వచ్చింది', 'Money in'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (askodoxWords(te, 'పోయింది', 'Money out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
       ],
       lines: [
         for (final i in latest)

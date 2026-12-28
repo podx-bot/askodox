@@ -355,7 +355,7 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
     final sub = [
       askodoxCrmSourceLabel('${lead['source']}', te),
       if ('${lead['phone'] ?? ''}'.isNotEmpty) '${lead['phone']}',
-      if (assigned.isNotEmpty) '${askodoxWords(te, 'బాధ్యత', 'Owner')}: ${assigned['me'] == true ? (te ? 'నేను' : 'me') : '…${assigned['last4']}'}',
+      if (assigned.isNotEmpty) '${askodoxWords(te, 'బాధ్యత', 'In charge')}: ${assigned['me'] == true ? (te ? 'నేను' : 'me') : '…${assigned['last4']}'}',
     ].join(' · ');
     final followups = askodoxPosList(lead['followups']);
     final timeline = askodoxPosList(lead['timeline']);

@@ -377,7 +377,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
               key: const Key('askodoxJoinGoIn'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: _in,
-              child: Text(te ? '${called.isEmpty ? 'కస్టమర్' : called}\u200cగా లోపలికి వెళ్ళి చూడండి' : askodoxFill('Go in and see it as a {0}', [called.isEmpty ? 'customer' : called]), textAlign: TextAlign.center),
+              child: Text(te ? '${called.isEmpty ? 'కస్టమర్' : called}\u200cగా లోపలికి వెళ్ళి చూడండి' : askodoxFill('Go in and see it as a {0}', [called.isEmpty ? askodoxWordsFor('customer') : called]), textAlign: TextAlign.center),
             ),
           ],
         ],

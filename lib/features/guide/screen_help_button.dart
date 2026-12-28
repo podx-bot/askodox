@@ -101,7 +101,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
       title = label.isEmpty ? (askodoxWords(te, 'ఇక్కడ ఏం రాయాలి', 'What to write here')) : label;
       body = te
           ? 'ఈ బాక్స్‌లో ${label.isEmpty ? 'అడిగిన వివరం' : '"$label"'} రాయండి.'
-          : askodoxFill('Type {0} in this box.', [label.isEmpty ? 'what is asked' : '"$label"']);
+          : askodoxFill('Type {0} in this box.', [label.isEmpty ? askodoxWordsFor('what is asked') : '"$label"']);
     }
     if (example != null && example.isEmpty) example = null;
     AskodoxGuideNudges.instance.clear();

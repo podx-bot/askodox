@@ -682,7 +682,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
                 Navigator.pop(ctx);
                 ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(te
                     ? '$name గురించి చెప్పండి${facts.isEmpty ? '' : ' (షాప్ వివరాలు: ${facts.join('; ')})'}. ఇది నాకు సరిపోతుందా?'
-                    : askodoxFill('Tell me about {0}{1}. Is it right for me?', [name, facts.isEmpty ? '' : ' (shop details: ${facts.join('; ')})']));
+                    : askodoxFill('Tell me about {0}{1}. Is it right for me?', [name, facts.isEmpty ? '' : askodoxFill(' (shop details: {0})', [facts.join('; ')])]));
                 context.go('/');
               },
               icon: const Icon(Icons.chat_bubble_outline),
