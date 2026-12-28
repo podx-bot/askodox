@@ -101,6 +101,84 @@ Future<Uint8List?> askodoxLiveSafePicture(AskodoxAiYuv f, AskodoxEyesBox visible
   }
 }
 
+(Uint8List, int) _sheet((List<AskodoxAiYuv>, AskodoxEyesBox, int) a) {
+  final cuts = [for (final f in a.$1) askodoxLiveCut(f, a.$2, a.$3)];
+  final sheet = img.Image(width: cuts.first.width, height: cuts.first.height * cuts.length);
+  for (var i = 0; i < cuts.length; i++) {
+    img.compositeImage(sheet, cuts[i], dstX: 0, dstY: i * cuts.first.height, blend: img.BlendMode.direct);
+  }
+  return (img.encodeJpg(sheet, quality: 88), cuts.length);
+}
+
+List<Uint8List>? _parts((Uint8List, int, List<(int, int, int, int)>, AskodoxEyesBox, int) a) {
+  final (bytes, n, faces, part, longest) = a;
+  final sheet = img.decodeImage(bytes);
+  if (sheet == null) return null;
+  askodoxEyesHideFaces(sheet, faces);
+  final h = sheet.height ~/ n;
+  final x = (part.l * sheet.width).floor().clamp(0, sheet.width - 1), y = (part.t * h).floor().clamp(0, h - 1);
+  final w = ((part.r - part.l) * sheet.width).round().clamp(1, sheet.width - x), ph = ((part.b - part.t) * h).round().clamp(1, h - y);
+  return [
+    for (var i = 0; i < n; i++)
+      () {
+        var cut = img.copyCrop(sheet, x: x, y: i * h + y, width: w, height: ph);
+        if (math.max(w, ph) > longest) {
+          cut = w >= ph ? img.copyResize(cut, width: longest, interpolation: img.Interpolation.average) : img.copyResize(cut, height: longest, interpolation: img.Interpolation.average);
+        }
+        return img.encodeJpg(cut, quality: 75);
+      }(),
+  ];
+}
+
+/// The part [part] (shares of what he sees) of up to three pictures. The faces are looked for on EVERYTHING he sees, all pictures
+/// on one sheet, and blurred before the part is cut out: half a face at the edge of a cut is not found any more. Null = not safe.
+Future<List<Uint8List>?> askodoxLiveSafeParts(List<AskodoxAiYuv> frames, AskodoxEyesBox visible, AskodoxEyesBox part, {bool small = true}) async {
+  if (frames.isEmpty) return null;
+  final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
+  try {
+    final (sheet, n) = await compute(_sheet, (frames, visible, small ? 640 : 720));
+    final rects = await _withFile<List<(int, int, int, int)>>(
+        sheet, (path) async => askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(path))));
+    return rects == null ? null : await compute(_parts, (sheet, n, rects, part, 640));
+  } catch (_) {
+    return null;
+  } finally {
+    try {
+      await detector.close();
+    } catch (_) {}
+  }
+}
+
+/// A small clear picture of a moment. It never leaves this phone.
+Future<Uint8List?> askodoxLiveMomentPicture(AskodoxAiYuv f, AskodoxEyesBox visible) async {
+  try {
+    return await compute(_cutJpeg, (f, visible, 480));
+  } catch (_) {
+    return null;
+  }
+}
+
+/// A display in 32 x 12 grey cells: did its picture change?
+List<int> askodoxLiveCells(AskodoxAiYuv f, AskodoxEyesBox box) {
+  const w = 32, h = 12;
+  final out = <int>[];
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final vx = ((box.l + (x + 0.5) / w * (box.r - box.l)) * f.viewW).floor().clamp(0, f.viewW - 1);
+      final vy = ((box.t + (y + 0.5) / h * (box.b - box.t)) * f.viewH).floor().clamp(0, f.viewH - 1);
+      final (px, py) = switch (f.rotate % 360) {
+        90 => (vy, f.h - 1 - vx),
+        180 => (f.w - 1 - vx, f.h - 1 - vy),
+        270 => (f.w - 1 - vy, vx),
+        _ => (vx, vy),
+      };
+      final i = py * f.stride + px;
+      out.add(i >= 0 && i < f.y.length ? f.y[i] : 0);
+    }
+  }
+  return out;
+}
+
 /// Every line of letters on the scale [scale] and round its digits [display], read on this phone. The server's box of the
 /// digits is a good hint, not exact (public pictures, real model, 2026-12-27: 3 of 11 held them whole), so the phone looks
 /// at the whole scale; when the weight is not among what it read there, the digit window alone is made level and read again.
@@ -144,10 +222,14 @@ Future<AskodoxAiLook?> askodoxLiveSee(AskodoxAiYuv f) async =>
 
 /// The phone's own senses for the live look; replaced in tests.
 class AskodoxLiveSenses {
-  const AskodoxLiveSenses({this.see = askodoxLiveSee, this.picture = askodoxLiveSafePicture, this.digits = askodoxLiveDigits, this.turns = _turns, this.gravity = _gravity});
+  const AskodoxLiveSenses({this.see = askodoxLiveSee, this.picture = askodoxLiveSafePicture, this.digits = askodoxLiveDigits,
+      this.parts = askodoxLiveSafeParts, this.small = askodoxLiveMomentPicture, this.cells = askodoxLiveCells, this.turns = _turns, this.gravity = _gravity});
   final Future<AskodoxAiLook?> Function(AskodoxAiYuv f) see;
   final Future<Uint8List?> Function(AskodoxAiYuv f, AskodoxEyesBox visible) picture;
   final Future<List<AskodoxLiveText>> Function(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display, int? decimals) digits;
+  final Future<List<Uint8List>?> Function(List<AskodoxAiYuv> frames, AskodoxEyesBox visible, AskodoxEyesBox part, {bool small}) parts;
+  final Future<Uint8List?> Function(AskodoxAiYuv f, AskodoxEyesBox visible) small;
+  final List<int> Function(AskodoxAiYuv f, AskodoxEyesBox box) cells;
   final Stream<(double, double, double)> Function() turns, gravity;
 
   static Stream<(double, double, double)> _turns() =>

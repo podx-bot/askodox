@@ -42,7 +42,7 @@ Rules:
 - A question about what was seen is answered in "say" from the facts only, no order. Not in the facts = say that you did not see it. Never work out a sum yourself.
 - A camera cannot know WHO a person is (nor man or woman, age, looks), look into a closed box, count notes in a hand, watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
 - At most %(most)s orders run together. One order for one wish; two wishes = two orders.
-- "say" is one plain spoken sentence of at most 14 words, respectful (-ండి), no technical words, never the word ఆపు. Telugu script in "te" always; everyday English words are fine.
+- "say" is one plain spoken sentence of at most 14 words, respectful (-ండి), no technical words, never the Telugu word "aapu" (stop). Telugu script in "te" always; everyday English words are fine.
 - Running "a: write every weight" and he says "no weights, only count the cutting" -> "stop": ["a"] and one new order for the cutting.
 The examples above are only examples: answer HIS words below.
 
@@ -109,7 +109,7 @@ def about_looks(text: Any) -> bool:
 def _text(raw: Any, most: int) -> str:
     """One line for the screen: no links, no long numbers, nobody's looks, no word he never wants to see."""
     text = plain_people(re.sub(r"\s+", " ", str(raw or "")).strip().strip("\"“”"))
-    if re.search(r"https?:|www\.|@|\d[\d\s-]{7,}\d", text) or "ఆపు" in text or about_looks(text):
+    if re.search(r"https?:|www\.|@|\d[\d\s-]{7,}\d", text) or "ఆపు" in text or about_looks(text):  # heard-word: never let through
         return ""
     return text if len(text) <= most else ""
 

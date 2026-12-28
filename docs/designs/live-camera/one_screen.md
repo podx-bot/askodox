@@ -161,7 +161,16 @@ Fast things between two looks (5 s) can be missed; a count of birds is "what I s
 - Registry: four entries (live_look, clip_what_happened, one_camera_page, unload_live_own_phone) updated with his words of 2026-12-28. The story after a video keeps its keys, only on a tap; its chips are orders on this page. Data notice row, page help, `tool/app_words.py`, `eye-bar.md`.
 - Caps a shop a day: looks 400, watch looks 1500, reads 2000, words 200. Cost at today's Haiku price (estimate): about Rs 20-30 for an hour of steady movement, nothing for the phone's own reader; all caps full about Rs 80 a day.
 
-### 8.9 Not taken, with the reason
+### 8.9 As built, where it differs from the text above
+- Only a bare yes / change / no is understood on the phone; everything else he says ("2 గల్లా పెట్టె" too) goes to the brain, which knows the marks.
+- What happened before a turn of the phone is kept and said (the pictures were taken before it); only marks and digits go.
+- Weighing book: a higher value always raises the same row; a lower one after 6 s of standing and at least 15 % less = a new row.
+- The wait for his answer is 20 s (the question itself takes about 5 s to say), and starts again at each touch.
+- Movement anywhere in the part the look will show (not only on the mark) asks for a look: a mark a little off must not lose the moment.
+- After 20 s his words and the answer leave the panel, so that the order, the count and the newest moment stand in sight without scrolling.
+- The word "అవును" to a work out of the video's story is not a yes for pictures: it waits for that yes.
+
+### 8.10 Not taken, with the reason
 - A cloth shop / salon choosing the counter only ("picked"): a decision of his own, later; until then camera only, said on the card.
 - Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
 - The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.

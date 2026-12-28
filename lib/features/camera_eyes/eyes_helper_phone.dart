@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import 'screen_rest.dart';
 import 'eyes_camera_phone.dart' show askodoxEyesLiveCamsFor, askodoxEyesStandLine;
 import 'eyes_dual.dart' show askodoxEyesDualSupport;
 import 'eyes_keep.dart';
@@ -97,12 +98,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     super.dispose();
   }
 
-  Future<void> _screen(bool on) async {
-    try {
-      await _device.invokeMethod('keepScreenOn', {'on': on});
-      await _device.invokeMethod('screenDim', {'on': on});
-    } catch (_) {}
-  }
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch() : AskodoxScreenRest.instance.stop();
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
@@ -176,10 +172,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
   /// With the screen-off service the screen may go dark (dimmed while it shows); without it, on as before.
   Future<void> _screenRun() async {
     final plan = askodoxEyesKeepPlan(_keep.on);
-    try {
-      await _device.invokeMethod('keepScreenOn', {'on': plan.keepScreenOn});
-      await _device.invokeMethod('screenDim', {'on': plan.dim});
-    } catch (_) {}
+    await AskodoxScreenRest.instance.watch(keepOn: plan.keepScreenOn, dim: plan.dim);
   }
 
   Future<void> _checkHealth() async {
@@ -288,8 +281,8 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     if (_ips.isNotEmpty) cards.add(Text('${askodoxWords(te, 'ఈ ఫోన్ Wi-Fi address', 'This phone\'s Wi-Fi address')}: ${_ips.join(', ')}', style: muted));
     cards.add(Text(
         te
-            ? 'ఈ ఫోన్ లో ఏమీ save అవ్వదు. బొమ్మ shop Wi-Fi లోనే main ఫోన్ కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'Screen ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ page తెరిచే ఉంచండి.' : 'Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను).'}'
-            : 'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. ${_keep.on ? 'I keep watching with the screen off; keep this page open.' : 'The screen stays on (dimmed).'}',
+            ? 'ఈ ఫోన్ లో ఏమీ save అవ్వదు. బొమ్మ shop Wi-Fi లోనే main ఫోన్ కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'Screen ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ page తెరిచే ఉంచండి.' : 'Screen ఆన్ లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.'}'
+            : 'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. ${_keep.on ? 'I keep watching with the screen off; keep this page open.' : 'The screen stays on; untouched for 5 minutes it gets dim.'}',
         style: muted));
     if (_note.isNotEmpty) cards.add(Text(_note, key: const ValueKey('askodoxEyesHelperNote')));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);

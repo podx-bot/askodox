@@ -1508,9 +1508,22 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/camera-eyes/view-look',
           body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
   /// The live look (owner 2026-12-27): one picture of what he shows now, faces already blurred on this phone.
-  Future<AskodoxJson> eyesLiveLook(String id, String base64Jpeg, {String want = ''}) =>
+  /// [marks] = things he named himself, found again by their number.
+  Future<AskodoxJson> eyesLiveLook(String id, String base64Jpeg, {String want = '', List<Map<String, Object?>> marks = const []}) =>
       _send('POST', '${_b(id)}/camera-eyes/live-look',
-          body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want, if (marks.isNotEmpty) 'marks': marks}, timeout: const Duration(seconds: 25));
+
+  /// His words to the live camera (owner 2026-12-28) -> names, orders, an answer.
+  Future<AskodoxJson> eyesLiveOrder(String id, Map<String, Object?> body) =>
+      _send('POST', '${_b(id)}/camera-eyes/live-order', body: body, timeout: const Duration(seconds: 25));
+
+  /// Did what he ordered happen? Up to three small pictures, faces already blurred on this phone.
+  Future<AskodoxJson> eyesLiveWatch(String id, Map<String, Object?> body) =>
+      _send('POST', '${_b(id)}/camera-eyes/live-watch', body: body, timeout: const Duration(seconds: 25));
+
+  /// The digits of one display ('' = not sure).
+  Future<String> eyesLiveRead(String id, String base64Jpeg, String name) async =>
+      '${(await _send('POST', '${_b(id)}/camera-eyes/live-read', body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'name': name}, timeout: const Duration(seconds: 20)))['shown'] ?? ''}';
 
   /// What happened in a video he recorded (owner 2026-12-25): its stills, faces already blurred on this phone.
   Future<AskodoxJson> eyesClipLook(String id, List<(int, String)> stills, int seconds) =>

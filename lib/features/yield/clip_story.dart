@@ -15,9 +15,6 @@ import '../camera_one/camera_one_logic.dart' show AskodoxCameraJob;
 /// The most stills of one video the AI sees (the server refuses more).
 const askodoxClipStillsMost = 24;
 
-/// '' = never asked, 'yes' = every recorded video is looked at. One answer for this phone.
-const askodoxClipAiPrefs = 'askodox.clip.ai.v1';
-
 /// Stills of the video being recorded: one every [gap] seconds; when [most] are kept, every other one goes and the gap
 /// doubles, so a long video costs the same memory and is still covered from start to end.
 class AskodoxClipStills {

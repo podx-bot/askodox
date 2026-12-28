@@ -219,6 +219,6 @@ def _works(raw: Any) -> List[Dict[str, str]]:
     out: List[Dict[str, str]] = []
     for row in raw if isinstance(raw, list) else ():
         te, en = (_name(row.get("te"), 48), _name(row.get("en"), 60)) if isinstance(row, dict) else ("", "")
-        if te and en and "ఆపు" not in te and not re.search(r"\b(face|name|who)\b", en.lower()) and all(o["te"] != te for o in out):
+        if te and en and "ఆపు" not in te and not re.search(r"\b(face|name|who)\b", en.lower()) and all(o["te"] != te for o in out):  # heard-word: never let through
             out.append({"te": te, "en": en})
     return out[:CAN]

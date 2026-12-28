@@ -260,6 +260,8 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera', query: state.uri.query)),
+  // Owner 2026-12-28: this phone's camera at once ("put it in the demo, we test it with my phone").
+  GoRoute(path: '/my-shop/live-camera', builder: (context, state) => AskodoxShopToolScreen(tool: 'live-camera', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-trial', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-trial', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-jobs', query: state.uri.query)),
@@ -492,7 +494,8 @@ final askodoxPosRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           item: state.uri.queryParameters['item'] ?? '',
           // owner 2026-12-20: opened from camera eyes it is ANY video (no weight pad until it is unloading)
-          look: state.uri.queryParameters['look'] == '1' || !state.uri.queryParameters.containsKey('item'))),
+          look: state.uri.queryParameters['look'] == '1' || !state.uri.queryParameters.containsKey('item'),
+          say: state.uri.queryParameters['say'] ?? '')),
   GoRoute(
       path: '/pos/:id/camera-work',
       builder: (context, state) => AskodoxCameraWorkScreen(

@@ -95,6 +95,10 @@ void main() {
     expect(find.byKey(const Key('askodoxUnloadAdd')), findsNothing);
     expect(find.byKey(const Key('askodoxUnloadCount')), findsNothing);
     expect(find.byKey(const Key('askodoxUnloadDone')), findsNothing);
+    // after a video nothing is asked by itself (owner 2026-12-28); his tap tells what happened
+    expect(find.byKey(const Key('askodoxClipKind')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxClipLookAsk')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxUnloadSeen')), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('askodoxClipKindLine'))).data, contains('Counter / selling'));
     expect(find.text('Stop'), findsNothing);
@@ -128,6 +132,8 @@ void main() {
         ]),
       ),
     ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxClipLookAsk')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('askodoxClipKindNo')));
     await tester.tap(find.byKey(const Key('askodoxClipKindNo')));

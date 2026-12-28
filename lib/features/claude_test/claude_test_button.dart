@@ -279,6 +279,12 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
         Text(askodoxWords(_te, 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.', 'Say what is wrong and how it should be.')),
         const SizedBox(height: 8),
         OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestCamera'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/my-shop/live-camera'),
+          child: Text(askodoxWords(_te, 'కెమెరా డెమో: మీ ఫోన్‌తో', 'Camera demo: with your phone')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
           key: const ValueKey('askodoxClaudeTestShop'),
           onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk'),
           child: Text(askodoxWords(_te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),

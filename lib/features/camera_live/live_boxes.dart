@@ -7,11 +7,16 @@ import '../camera_eyes/eyes_logic.dart' show AskodoxEyesBox;
 // THE LIVE LOOK, pure rules (owner 2026-12-27, docs/designs/live-camera section 8): boxes that follow people and things,
 // what stands still, what moved. Every box is a share (0..1); the picture the person SEES is a cut of the camera's picture.
 
-/// What a box on the live picture is.
-enum AskodoxLiveKind { person, thing, move, place, asked, confirmed }
+/// What a box on the live picture is: the phone's own finds (no AI allowed), or a numbered mark (owner 2026-12-28: red), or the
+/// one he is putting right.
+enum AskodoxLiveKind { person, thing, move, mark, picked }
 
 class AskodoxLiveBox {
-  const AskodoxLiveBox(this.box, this.kind, this.name, {this.id = 0});
+  const AskodoxLiveBox(this.box, this.kind, this.name, {this.id = 0, this.n = 0, this.value = ''});
+
+  /// The number of the mark (0 = none), and what is read there now.
+  final int n;
+  final String value;
   final AskodoxEyesBox box;
   final AskodoxLiveKind kind;
   final String name;
