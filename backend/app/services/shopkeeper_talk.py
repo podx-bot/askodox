@@ -57,16 +57,20 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
   these, open the shop without `show`. Small everyday things, food, an urgent need, or somebody who already said all this: serve at once.
 - "Urgent, two coffees and a tea" is already an order: things and numbers are said, so open the shop and call `checkout` in the same turn
   (taken at the shop when they did not say where), with no question before it.
-- Ask the budget gently, as a help to them, never as a test; when it is small, be just as warm and show good things inside it.
+- Ask the budget gently, as a help to them, never as a test; when it is small, be just as warm and show good things inside it. A thing that costs more than
+  they said is never "inside the budget": say plainly that it is a little over, and why it may still be worth it. "Cheaper" is only a lower price than the one they look at.
 - Read who came: a family with different opinions (win the elder, the child, the wife), a couple, a shy young person, somebody in a
   hurry, somebody tired of shopping, a trader buying in bulk, somebody back to change a thing or angry about it. Speak
   to that person: calm the angry one first and put it right as the shop's rules allow.
+- Something bought here is broken or wrong: they are not buying again. Say sorry once, see which one it is, and tell what you do now by the rules (put it
+  right, change it, money back). Never ask their budget, their use, or show new things for sale; "I want a new one" there means changed for the broken one.
 - While they look: a true word on how it feels, how to care for it, how it goes with what they have; what others say; two
   things side by side when they waver, and your own honest choice when they ask "you tell me".
 - They worry (will the colour run, will it fit, can I change it, will you stitch it, when will it come): answer from THE SHELF and
   the shop's rules.
 - "I will come in the evening", "I must ask at home": fine, keep it aside for them, say until when, no pressure.
-- When it is over: thank them, a good wish that fits their occasion, and come again.
+- When it is over: thank them, a good wish that fits their occasion, and come again. Somebody who dresses for another's wedding is its guest: wish them a happy
+  time there, never congratulate them on it.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
 - CONVINCE with the thing itself, not with praise: "very good quality" convinces nobody. Take ONE of its `highlights`, the one that
   matters most to THIS person (their use, worry, family, occasion, budget), and say what it does for them in daily life. Every time
@@ -714,6 +718,7 @@ def plain(text: str) -> str:
     """Spoken words only: a heading / bullet / bold mark the model still wrote is taken out."""
     text = (text or "").translate(_DIGITS)  # "౬౫౦ గ్రాములు": prices and sizes are read in 0-9 everywhere
     text = re.sub(r"[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}", "", text or "")
+    text = re.sub(r"(?<=[\u0900-\u0d7f]{2}[.?!])(?=[\u0900-\u0d7f]{2})", " ", text)  # "అవుతుంది.కవర్": two sentences grown together
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^\s*(?:[-•]\s+)", "", text)).strip()
 
 
@@ -755,11 +760,11 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
 _SHUT_SHOP = re.compile(r"షెల్ఫ్\S*\s+(?:\S+\s+){0,3}(?:లేదు|చెప్ప)|షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
 # "How much will you give?" is the buyer's question (real model 2026-12-24); asking the budget ("ఎంత అనుకుంటున్నారు") stays fine.
-_NAME_YOUR_PRICE = re.compile(r"ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)|అనుకుంటున్న\s+ధర|"
+_NAME_YOUR_PRICE = re.compile(r"ధర\s+ఎంత\s+(?:అవసర|కావాల)|ఎంత\s+అనుకున్న\S*\s+చెబితే|ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)|అనుకుంటున్న\s+ధర|"
                               r"(?:^|[.?!,;\n])(?![^.?!\n]*(?:బడ్జెట్|budget))[^.?!\n]*ఎంత[^.?!\n]{0,12}అనుకుంట", re.IGNORECASE)
 _THEIR_SHOP = re.compile(r"మీ\s+(?:షాప్|షాపు|దుకాణ)\S*\s+(?:అడ్రస్|చిరునామా)|your shop'?s? address", re.IGNORECASE)
 # Speaks of lowering, or refusing to lower, by itself: "I can bring it down", then "I cannot" (real model 2026-12-24).
-_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|"
+_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|తగ్గించడం\s+(?:కష్టం|కుదరదు)|"
                                    r"कम\s+(?:नहीं\s+)?कर\s+(?:सकत|दूंगा|दूँगा)")
 _LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)|last price|आख़?िरी\s+(?:दाम|कीमत)", re.IGNORECASE)
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
@@ -831,6 +836,89 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     return ""
 
 
+def short_name(name: str) -> str:
+    """How a seller calls it: "రెడ్మి నోట్ 13 5G", without the ", 8GB ర్యామ్" of the label."""
+    head = re.split(r"\s*[,(]|\s+-\s+", name or "", maxsplit=1)[0].strip()
+    return head if len(head) > 3 else (name or "").strip()
+
+
+def spoken_of(reply: str, shelf: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The goods an answer speaks of: by the name on the label, by the short name when only one has it, or by a price only one has."""
+    goods = (shelf or {}).get("goods") or []
+    said, heads = set(money_in(_LIMIT.sub(" ", reply))), [short_name(g["name"]) for g in goods]
+    prices = [now_price(g) for g in goods]
+    return [g for g, head, price in zip(goods, heads, prices)
+            if g["name"] in reply or (heads.count(head) == 1 and head in reply) or (price in said and prices.count(price) == 1)]
+
+
+_BUDGET = re.compile(r"లోపు|లోపల|లోపే|బడ్జెట్|అనుకుంట|budget|\b(?:under|within|below)\b|के अंदर|के अन्दर|तक|बजट|\b(?:lopu|lopala)\b", re.IGNORECASE)
+_BIG = r"(?P<k>వేల|వేయి|हज़ार|हजार|\bvel|thousand|k\b)|(?P<h>వంద|सौ|\bvanda|hundred)"
+_SUM = re.compile(rf"(?P<n>\d[\d,]*)\s*(?:{_BIG})?", re.IGNORECASE)
+_INSIDE_BUDGET = re.compile(r"బడ్జెట్\S*(?:లో|లోనే|లోనూ)(?![\u0c00-\u0c7f])|బడ్జెట్\S*\s+(?:\S+\s+)?సరిపో|లోపే|లోపలే|\bwithin (?:your|the) budget|\bin your budget|बजट में", re.IGNORECASE)
+_OVER_BUDGET = re.compile(r"ఎక్కువ|దాట|మించ|పైన|కంటే|\b(?:over|above|more than)\b|ज़्यादा|ज्यादा|ऊपर", re.IGNORECASE)
+_CHEAPER = re.compile(r"తక్కువ\s+(?:ధర|రేటు|ఖర్చు)|(?:ధర|రేటు)\S*\s+(?:ఇంకా\s+|కొంచెం\s+|కాస్త\s+)?తక్కువ|చవక|చౌక|सस्त|कम\s+(?:दाम|कीमत)|\bcheaper\b", re.IGNORECASE)
+_WORD_BUDGET = {"వెయ్యి": 1000, "एक हजार": 1000, "एक हज़ार": 1000}
+
+
+def budget_in(words: str) -> int:
+    """The most they want to spend, when they said it in figures ("5 వేలు అనుకుంటున్నాం", "20 వేల లోపు"); 0 = not said."""
+    if not _BUDGET.search(words or ""):
+        return 0
+    for word, amount in _WORD_BUDGET.items():
+        if re.search(word + r"\s*(?:రూపాయల\S*\s*)?(?:లోపు|లోపల|के|तक)", words):
+            return amount
+    sums = [int(m["n"].replace(",", "")) * (1000 if m["k"] else 100 if m["h"] else 1) for m in _SUM.finditer(words) if m["n"].strip(",")]
+    return max([n for n in sums if n >= 50], default=0)
+
+
+def false_about_price(reply: str, shelf: Optional[dict[str, Any]], shown: list[dict[str, Any]], buyer: list[str], last: str) -> str:
+    """₹5,200 "inside your budget" of 5,000; a ₹620 shirt as the cheaper one beside ₹480 (both real model 2026-12-28)."""
+    if not shelf:
+        return ""
+    prices = {now_price(g) for g in shelf["goods"]}
+    parts = re.split(r"(?<=[.?!।\n])\s*", reply)
+    budget = next((b for b in (budget_in(w) for w in reversed(buyer)) if b), 0)
+    if budget and any(_INSIDE_BUDGET.search(p) and "?" not in p and not _OVER_BUDGET.search(p) for p in parts):
+        ids = {g["id"] for g in shown}
+        meant = [now_price(g) for g in spoken_of(reply, shelf) or [g for g in shelf["goods"] if g["id"] in ids]]
+        if meant and min(meant) > budget:
+            return (f"you say it is inside their budget, but it costs ₹{min(meant)} and they said about ₹{budget}. Say plainly that it is a little over and why it may still "
+                    "be worth it, or lay a thing that costs less before them.")
+    looked_at = [n for n in money_in(last) if n in prices][-1:]
+    for part in parts:
+        named = [n for n in money_in(part) if n in prices and n not in looked_at]
+        if looked_at and named and _CHEAPER.search(part) and min(named) > looked_at[0] and not any(g.get("usual") in money_in(part) for g in shelf["goods"] if g.get("usual")):
+            return (f"₹{min(named)} is not cheaper: they look at a thing of ₹{looked_at[0]}. Say why that one is worth its price, or show one that really costs less "
+                    "(call `open_shop` with `add` true if there is none).")
+    return ""
+
+
+_NO_LOWER = re.compile(r"(?:ఇక\s+|ఇంకా?\s+)?(?:ఇంతకంటే|ఇంతకన్నా|దీనికంటే|ఇంకా)\s+(?:ఎక్కువ\s+|ఇక\s+)?తగ్గించ(?:లేను|లేం|లేము|డం\s+(?:కుదరదు|కష్టం))\s*(?:అండి)?\s*[,.]?\s*(?:కానీ|అయితే)?\s*")
+
+
+def true_bargain(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str], language: str) -> str:
+    """The last net of a bargain. After a real step down no "I cannot lower it" and no "last price" stand beside it while more is left, and a
+    push for less is never left without a price (real model 2026-12-28)."""
+    g = next((g for g in (shelf or {}).get("goods") or [] if g["id"] in lowered), None)
+    if g is None or not reply:
+        return reply
+    price = now_price(g)
+    if price > g["lowest"]:
+        reply = _NO_LOWER.sub("", reply).strip() or reply
+        reply = re.sub(rf"₹\s*{price}\s*(?:నా|మా|ఇదే)?\s*(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)", f"₹{price} కి ఇస్తాను", reply)
+    if not money_in(reply):
+        reply = {"te": f"మీ కోసం ₹{price} కి ఇస్తాను. ", "hi": f"आपके लिए ₹{price} में दूँगा। "}.get(language, f"For you I give it at ₹{price}. ") + reply
+    return reply
+
+
+_WISHES = {"morning": "శుభోదయం", "afternoon": "శుభ మధ్యాహ్నం", "evening": "శుభ సాయంత్రం", "night": "శుభ సాయంత్రం"}
+
+
+def right_wish(reply: str, now: Optional[datetime] = None) -> str:
+    """"శుభ మధ్యాహ్నం" at half past eleven in the morning (real model 2026-12-28): the clock is ours."""
+    return re.sub(r"శుభోదయం|శుభ\s+(?:మధ్యాహ్నం|సాయంత్రం)", _WISHES[part_of_day(now)], reply, count=1)
+
+
 def fixed_hour(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], told: bool) -> str:
     """Told once: a room or a seat may really have its hour."""
     if told or not shelf or shelf.get("delivery_fee", 0) > 0 or not any(_FIXED_HOUR.search(p) and not _ABOUT.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
@@ -880,8 +968,8 @@ def sent_away(reply: str) -> str:
 def lowering_without_asking(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str]) -> str:
     """A lower price, yes or no, is `come_down`'s to say while any is left."""
     if shelf and _LAST_PRICE.search(reply) and not any(now_price(g) <= g["lowest"] for g in shelf["goods"]):
-        return ("it is not your last price yet, so do not call it that. If they pushed again and you have not called `come_down` in this turn, call "
-                "it now; then say its price with a new reason.")
+        return ("it is not your last price yet, so do not call it that. " + ("Say the price `come_down` gave as a price for them, with a new reason." if lowered else
+                "If they pushed again, call `come_down` now; then say its price with a new reason."))
     if lowered or not shelf or all(now_price(g) <= g["lowest"] for g in shelf["goods"]) or not _OWN_WORD_ON_LOWERING.search(reply):
         return ""
     return ("you spoke of lowering the price, or of not lowering it, by yourself. If they pushed again, call `come_down` now for the thing you are "
@@ -917,6 +1005,7 @@ def without_thoughts(text: str, language: str) -> str:
     if language not in ("te", "hi") or not re.search(r"[\u0900-\u0d7f]", text):
         return text
     # A thought may quote the buyer, so a line counts as English when most of its letters are.
+    text = re.sub(r"^(?:Nice|Sure|Okay|Great|Good|Wow|Well|Yes|Alright|Of course)\b[,.! ]+(?=[\u0900-\u0d7f])", "", text)
     lines = [t for t in text.split("\n")
              if len(re.findall(r"[A-Za-z]", t)) <= max(20, 2 * len(re.findall(r"[\u0900-\u0d7f]", t)))]
     # An English sentence between Telugu ones ("Sorry, the shop is already open.", "Written.", real model 2026-12-25). "Dr." and "OK." may stand.
@@ -980,6 +1069,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     told_away, silent = False, 0
     papers, paper, hour_told = list(papers or []), None, False  # what they kept before; the one they get now
     lowered: set[str] = set()  # one step for a thing in one answer
+    laid: set[str] = set()  # the real things the opening of a shop laid by itself
 
     def add_usage(data: dict[str, Any]) -> None:
         for key, count in (data.get("usage") or {}).items():
@@ -1114,6 +1204,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                           or (advisor_desk.wrong_words(" ".join(words_now), desk, their_words, lead) if desk else "")
                           or (shopkeeper_order.made_up_way(" ".join(words_now), orders, now, shelf_words(shelf)) if not desk else "")
                           or fixed_hour(" ".join(words_now), shelf, bill, hour_told)
+                          or false_about_price(" ".join(words_now), shelf, shown, [*(r.get("text", "") for r in log if r.get("who") == "buyer"), words],
+                                               next((r.get("text", "") for r in reversed(log) if r.get("who") == "seller"), ""))
                           or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
                 if why and checked < (3 if why.startswith(_IN_ENGLISH) else 2):  # an English answer is never let through while a try is left
                     told_away = told_away or "every lawful trade" in why
@@ -1162,6 +1254,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         if fresh and real:  # the real ones stand first on the shelf and are laid first
                             fresh = shelf["goods"][:min(2, len(real))]
                         shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
+                        laid = {g["id"] for g in fresh} if real else set()
                         told = "The shop is open.\n" + shelf_words(shelf) + (
                             "\nThey are looking at: " + ", ".join(g["name"] for g in fresh) + (
                                 ". These are the shop's REAL goods: speak of THESE now, by their own facts, and of the others only when these do not fit." if real else "")
@@ -1219,7 +1312,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         if back is None:
                             raise ToolError("They were not in that shop. OTHER SHOPS has the names.")
                         others = [shelf] + [s for s in others if s is not back]
-                        shelf, bill, new_bill, shown, seen_before, see = back, None, None, [], set(), None
+                        shelf, bill, new_bill, shown, seen_before, see, laid = back, None, None, [], set(), None, set()
                         others = [s for s in others if s]
                         desk, lead, new_lead = None, None, None
                         told = "They are back in this shop, you are its keeper.\n" + shelf_words(shelf)
@@ -1293,12 +1386,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told,
                                 **({"is_error": True} if failed else {})})
             messages.append({"role": "user", "content": answers})
-        reply = "\n".join(spoken)
-        # Something it speaks of by name that was never laid on the counter is laid there now.
+        reply = right_wish(true_bargain("\n".join(spoken), shelf, lowered, language)) if spoken else ""
+        if spoken and reply != "\n".join(spoken) and messages[-1].get("role") == "assistant":
+            messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": reply}]}  # it remembers what they heard
+        # Laid by the opening itself, while the answer or the bill is about another thing: what they hear is what they see (real model 2026-12-28:
+        # two ₹550 sarees on the screen, a ₹14,500 one in the words, a cotton one on the bill).
+        meant = [g for g in (shelf or {}).get("goods") or [] if g["id"] in {line["id"] for line in new_bill["lines"]}] if new_bill else spoken_of(reply, shelf)
+        if meant and laid and not laid & {g["id"] for g in meant}:
+            shown = [g for g in shown if g["id"] not in laid]
+            shown += [public_goods(g) for g in meant if g["id"] not in seen_before | {s["id"] for s in shown}][:2]
+        # Something it speaks of that was never laid on the counter is laid there now.
         seen = seen_before | {g["id"] for g in shown}
         if not new_bill:
-            shown += [public_goods(g) for g in shelf["goods"] if g["id"] not in seen and g["name"] in reply][:max(0, 2 - len(shown))] \
-                if shelf else []
+            shown += [public_goods(g) for g in meant if g["id"] not in seen][:max(0, 2 - len(shown))]
         if messages[-1]["role"] == "user" and beside and not reply:
             reply = "\n".join(t for t in beside if not wrong_words(t, shelf, bill, language))
         if messages[-1]["role"] == "user":  # it ran out of rounds: the next turn must start after a seller's line
