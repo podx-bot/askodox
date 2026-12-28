@@ -201,6 +201,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers
+        from app.services.poster_shop import erase_in as erase_last_poster
+
+        erase_last_poster(conn, user_id)  # the words of the last poster
         from app.services.kept_papers import erase_in as erase_kept_papers
 
         erase_kept_papers(conn, user_id)  # their OP slips, tickets, bills

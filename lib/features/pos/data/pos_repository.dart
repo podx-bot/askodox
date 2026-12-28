@@ -991,6 +991,10 @@ class AskodoxPosRepository {
   /// The owner's one picture a day (the phone draws the brand into it). [imageBase64] is a PNG.
   Future<AskodoxJson> createShopPost(String id, String caption, String imageBase64) =>
       _send('POST', '/api/shops/$id/posts', body: {'caption': caption, 'image_base64': imageBase64});
+  /// Today's post ready to look at: {caption, image_base64, shop}. Nothing said = the poster just made, else a near day's
+  /// wish or today's prices; [again] = the same words in another design. Posts nothing.
+  Future<AskodoxJson> shopPostDraft(String id, {String say = '', String lang = 'te', bool again = false}) =>
+      _send('POST', '/api/shops/$id/post-draft', body: {'say': say, 'lang': lang, 'again': again}, timeout: const Duration(seconds: 60));
   /// The shop's own details (owner only). The answer is the shop state with its `profile`.
   /// Ready-to-pick shop categories with sub-categories (en + te labels).
   Future<List<AskodoxJson>> shopCategories() async =>

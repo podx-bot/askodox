@@ -44,6 +44,14 @@ class PageInFront(BaseModel):
     pages: list[GuidePageIn] = Field(default_factory=list, max_length=200)
 
 
+class WorkNow(BaseModel):
+    """Where the person stands in the app (owner 2026-12-28): the work chosen on the chat box's button, the shop in view
+    and what the app itself has just asked them. Context for the AI, never a limit."""
+    agent: str = Field(default="", max_length=30)
+    shop: str = Field(default="", max_length=64)
+    asked: str = Field(default="", max_length=40)
+
+
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_CHAT_MESSAGE)
     locale: str = ""
@@ -63,6 +71,8 @@ class AssistantRequest(BaseModel):
     capabilities: list[str] = Field(default_factory=list, max_length=20)
     # Set when the words came from a page's bottom bar, not from the chat room.
     page: PageInFront | None = None
+    # Sent by apps that know the chosen work (nothing sent = nothing known).
+    work: WorkNow | None = None
 
 
 class AssistantDecision(BaseModel):
@@ -356,7 +366,23 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
-    shop_here = page.business_id if page is not None else ""
+    work = payload.work
+    shop_here = page.business_id if page is not None else work.shop if work is not None else ""
+    from app.services import poster_shop, work_now
+
+    if page is None and work is not None and "marketing_cards" in capabilities and poster_shop.tapped(user_words) == "post":
+        # The chip under the poster: the post card with that very picture (its yes / change / no), no AI asked.
+        return AssistantDecision(reply="", domain="GENERAL", transactional=False, action="shop_post", confidence=1.0, source="universal_ai",
+                                 chat_card="skill", entities={"skill": "shop_post"}, search_ready=False, reply_language=str(locale or ""))
+    if page is None and work is not None and poster_shop.tapped(user_words) == "better" and poster_shop.last(db_path, reader):
+        # The same words in the next design: no AI asked, nothing charged.
+        card, redone = _with_files(request, container, service, None, {"reply": user_words, "make": "poster", "suggestions": []}, user_words, locale, payload)
+        if card:
+            return AssistantDecision(reply=str(card.get("headline") or ""), domain="GENERAL", transactional=False, action="create_poster", confidence=1.0,
+                                     source="universal_ai", search_ready=False, suggestions=redone["suggestions"], card=card,
+                                     reply_language=str(locale or ""))
+    standing = work_now.prompt_block(work.agent, seller="seller_mode" in capabilities, asked=work.asked,
+                                     poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
     talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
@@ -371,7 +397,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
 
-        if page is None and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        if page is None and not standing and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             lib_key = answer_library.key(user_words, locale, capabilities)
             kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
@@ -408,6 +434,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             reading = romanized_reading.read(api_key, user_words, payload.locale)
             if reading:
                 extra["reading"] = reading
+        if standing and _accepts(service.decide, "work_now"):
+            extra["work_now"] = standing
         from app.services import ai_choice
 
         # Chat cards (owner 2026-12-11): only the cards THIS caller may get, only for apps that draw them.
@@ -1403,11 +1431,12 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
     """Owner 2026-12-03: whatever the person asks for, hand it over -- cheap first (Haiku writes, the server draws a
     PDF / Word / drawing / chart), and a photo-like picture only when they want it real (one 'image' use from their
     AI Credits, silently). The person never sees which AI or tool made it, nor what it cost."""
-    from app.services import ai_choice, diagram_file, document_file, poster_file
+    from app.services import ai_choice, diagram_file, document_file, poster_file, poster_shop
 
     try:
         # Owner 2026-12-11: the AI's own choice (make) or a tapped chip ASKODOX showed -- never the words.
-        chosen = ai_choice.chosen_make(decision, user_words)
+        better = poster_shop.tapped(user_words) == "better"
+        chosen = "poster" if better else ai_choice.chosen_make(decision, user_words)
         context = "\n".join(str(getattr(turn, "text", "") or "") for turn in list(payload.history or [])[-6:])
         writer = None
         if hasattr(service, "write_text") and getattr(service, "any_model", False):
@@ -1432,10 +1461,16 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             # Owner phone test 2026-12-04: the brain promised "the poster is below" and nothing came. Any poster /
             # price board / offer / greeting / status picture is drawn here; never a promise without the picture.
             chat_stages.say("draw")
-            action = poster_file.make_poster(writer, db, base, user_words, reply, context, telugu=telugu)
+            user, work = _signed_user(request), getattr(payload, "work", None)
+            lang = "te" if telugu else str(locale or "en")[:2].lower()
+            shop = poster_shop.shop_of(db, user, work.shop if work is not None else "", lang)
+            said = "\n".join([str(getattr(t, "text", "") or "") for t in list(payload.history or [])[-6:]
+                              if str(getattr(t, "role", "user")) == "user"] + [user_words])
+            action = poster_file.make_poster(writer, db, base, user_words, reply, context, telugu=telugu, user=user, shop=shop,
+                                             said=said, better=better)
             print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
             if action is not None:
-                size = action.pop("format", "square")
+                size, made = action.pop("format", "square"), action.pop("poster", {})
                 # the chips speak the reply's own letters (owner 2026-12-16: half Telugu, half English letters)
                 from app.services import reply_suggestions
 
@@ -1447,6 +1482,9 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                 # The picture is there: the top line never says "I am making it" (phone test 2026-12-17).
                 done = ("మీ పోస్టర్ సిద్ధం" if typed_te else "Mee poster ready" if te_locale and not telugu
                         else "Your poster is ready")
+                if shop and made.get("shop") and not made.get("phone"):  # said once, where it can be answered at once
+                    done += (". ఫోన్ నంబర్ కూడా కావాలంటే నంబర్ చెప్పండి." if typed_te else ". Phone number kavalante number cheppandi."
+                             if te_locale and not telugu else ". To add a phone number, just say it.")
                 if not te_locale and not typed_te and locale and not str(locale).startswith("en"):
                     done = ""  # another language: the brain's own line stays
                 card = _add_action(card, decision, action)
@@ -1456,6 +1494,11 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                     decision = _chip(decision, ai_choice.chip("poster_story", typed_te, te_locale))
                 if size != "a4":
                     decision = _chip(decision, ai_choice.chip("poster_a4", typed_te, te_locale))
+                if work is not None:  # an app that knows the chips under a poster
+                    letters = "te" if typed_te or telugu else lang
+                    if shop and shop["owner"] and made.get("shop"):
+                        decision = _chip(decision, poster_shop.chip("post", letters))
+                    decision = _chip(decision, poster_shop.chip("better", letters))
                 return card, decision
             # The answer stays; one sorry line is ADDED (owner 2026-12-11: never swap the answer away). Only the
             # sentences that promise the poster go (the AI chose to make it, so they name it).
