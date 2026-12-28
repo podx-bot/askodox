@@ -44,7 +44,7 @@ jobs:
         run: |
           grep -cE '" 5[0-9][0-9] ' out/server.log || true
           grep -E 'Traceback|Error:' out/server.log | sort | uniq -c | sort -rn | head -40 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: order-flow

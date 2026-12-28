@@ -87,7 +87,7 @@ jobs:
           python report.py "$PROOF_DIR" "${{ github.run_id }}"
           cat "$PROOF_DIR/README.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: video-real-content-proof

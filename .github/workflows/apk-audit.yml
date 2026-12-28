@@ -46,7 +46,7 @@ jobs:
           echo "ARGS=$args" >> "$GITHUB_ENV"
       - name: Audit
         run: python3 tool/apk_audit/audit.py audit-out $ARGS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: apk-audit
