@@ -84,7 +84,8 @@ Future<void> _pump(WidgetTester tester, _Api api, Widget page, {double width = 3
 
 Future<void> _tap(WidgetTester tester, String key) async {
   final at = find.byKey(Key(key));
-  await tester.scrollUntilVisible(at, 120, scrollable: find.byType(Scrollable).first).catchError((Object _) {});
+  final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)); // not the row of buttons
+  if (at.evaluate().isEmpty && list.evaluate().isNotEmpty) await tester.scrollUntilVisible(at, 120, scrollable: list.first);
   await tester.ensureVisible(at);
   await tester.pump();
   await tester.tap(at);

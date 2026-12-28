@@ -696,7 +696,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                                   ? _rupees(askodoxPosInt(m['price_paise']))
                                   : askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today'),
                               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
-                          askodoxRatingLine(m['rating'], size: 13),
+                          FittedBox(fit: BoxFit.scaleDown, child: askodoxRatingLine(m['rating'], size: 13)),
                           if (askodoxOfferLabel(m, te).isNotEmpty)
                             Text('🏷 ${askodoxOfferLabel(m, te)}', style: TextStyle(fontSize: 14.5, color: AskodoxLook.good)),
                         ])
