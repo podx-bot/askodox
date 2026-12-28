@@ -656,6 +656,9 @@ def _pay_told(known: str) -> bool:
 _AGREES = re.compile(r"అవున|సరే|ఓకే|ఒకే|పంప|రమ్మ|రండి|రావాలి|కానివ్వ|చేయ(?:ండి|మన)|బుక్|పర్లేదు|\b(?:yes|ok|okay|fine|send|book|avunu|sare|haan|theek)\b|हाँ|हां|ठीक|भेज|बुला|कर दो|कीजिए", re.IGNORECASE)
 
 
+_SEND_THE_REST = re.compile(r"(?:లేకుండా|మిగతా|మిగిలిన|ఉన్నవి|ఉన్నదే|without|the rest|के बिना|बाकी)[^.?!।]{0,30}(?:పంప|తెప్పి|తెచ్చ|తీసుకుర|ఇవ్వ|చాలు|కానివ్వ|send|bring|fine|भेज|ला)", re.IGNORECASE)
+
+
 def only_pay(text: str) -> bool:
     """"I pay online", said to a slip that asks how they pay, is no yes: twice in five talks somebody was sent for with it (real model 2026-12-28)."""
     return bool(_PAY_WORDS.search(text or "")) and not _AGREES.search(text)
@@ -793,6 +796,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             raise JobError("No paper waits for their answer now.")
         if given.get("says") == "asks":
             return job, "Then answer them, or write what they told with the other tools. The paper still waits.", ""
+        if given.get("says") == "no" and paper == waited == "slip" and job["slip_note"] and _SEND_THE_REST.search(own) and "?" not in own:
+            return take_yes(job, side)  # "fine, send it without the cold drink" was taken as a no to what is left (real model 2026-12-28)
         if given.get("says") == "no":
             new, told = take_no(job, side, st._text(given.get("words"), 200))
             return new, told, ""

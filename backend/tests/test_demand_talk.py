@@ -581,3 +581,14 @@ def test_what_came_wrong_reaches_the_agency():
     w.state = {"job": job}
     w.go("customer", "ఒక బిర్యానీ చల్లగా, సగమే ఉంది", [say("క్షమించండి.")], [use("trouble", {"words": "ఒక బిర్యానీ చల్లగా, సగమే ఉంది"})], [say("క్షమించండి, ఏజెన్సీకి చెప్పాను.")])
     assert w.job["trouble"]["state"] == "open" and w.job["trouble"]["from"] == "customer"
+
+
+def test_send_it_without_that_is_a_yes_to_what_is_left():
+    job = {**dt.new_job(), "way": "order", "stage": "slip", "what": "బిర్యానీ", "to": "రింగ్ దగ్గర", "km": 3.0, "vehicle": "parcel_bike", "shop": {"name": "బిర్యానీ హౌస్", "items": [{"name": "బిర్యానీ", "rupees": 220}]},
+           "lines": [{"name": "బిర్యానీ", "qty": 2, "rupees": 220}], "shop_ok": True, "slip_note": "షాప్‌లో లేనిది: కూల్ డ్రింక్", "pay": "cash"}
+    job["prices"] = dt.price_of(job, "parcel_bike")
+    no = {"says": "no", "words": "కూల్ డ్రింక్ లేకుండానే పంపండి"}
+    sent, _, _ = dt.act("answer", no, job, "customer", "పర్లేదు, కూల్ డ్రింక్ లేకుండానే పంపండి", "te", "పర్లేదు, కూల్ డ్రింక్ లేకుండానే పంపండి", "slip")
+    assert sent["stage"] == "finding"
+    left, _, _ = dt.act("answer", {"says": "no"}, job, "customer", "వద్దు, ఏమీ వద్దు", "te", "వద్దు, ఏమీ వద్దు", "slip")
+    assert left["stage"] == ""
