@@ -331,7 +331,11 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         Row(children: [
           Expanded(
             child: value.isNotEmpty
-                ? Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text))
+                ? FittedBox(
+                    // "12.850" stays on one line beside the two answers of a 360 wide phone
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text)))
                 : !o.number && o.count > 0
                     ? Text(te ? 'చూసినవి: ${o.count}' : askodoxFill('Seen: {0}', [o.count]),
                         key: ValueKey('askodoxLiveCount-${o.id}'), style: TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900, color: AskodoxLook.text))
@@ -339,7 +343,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           ),
           if (!o.auto) ...[
             _small('askodoxLiveOrderEdit-${o.id}', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => live.change(o.id)),
-            _small('askodoxLiveOrderNo-${o.id}', askodoxWords(te, 'కాదు', 'No'), () => live.end(o.id)),
+            _small('askodoxLiveOrderNo-${o.id}', askodoxWords(te, 'ఇది ముగించు', 'End this'), () => live.end(o.id)),
           ],
         ]),
         if (o.last case final at? when !o.number)

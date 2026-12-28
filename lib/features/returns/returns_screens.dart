@@ -15,6 +15,7 @@ import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
 import '../../shared/widgets/guess_chips.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -302,9 +303,13 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-          Text(
-              askodoxWords(te, 'ఏ సమయంలో అయినా అడగండి — రాత్రి కూడా. షాపు నియమాలు ఉంటే వెంటనే జవాబు; పికప్ మీరు చెప్పిన సమయానికి.', 'Ask any time, even at night. Shop rules answer at once; pickup comes at the time you choose.'),
-              style: TextStyle(color: AskodoxLook.muted)),
+          AskodoxTeach(
+            id: 'my-returns',
+            te: te,
+            child: Text(
+                askodoxWords(te, 'ఏ సమయంలో అయినా అడగండి — రాత్రి కూడా. షాపు నియమాలు ఉంటే వెంటనే జవాబు; పికప్ మీరు చెప్పిన సమయానికి.', 'Ask any time, even at night. Shop rules answer at once; pickup comes at the time you choose.'),
+                style: TextStyle(color: AskodoxLook.muted)),
+          ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty)
             Padding(
@@ -717,11 +722,11 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                 FilledButton(
                     key: Key('askodoxShopReturnYes-${r['id']}'),
                     onPressed: () => _act(() => _repo.shopReturnDecide(widget.businessId, '${r['id']}', true)),
-                    child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+                    child: Text(askodoxWords(te, 'ఒప్పుకుంటాను', 'I accept'))),
                 OutlinedButton(
                     key: Key('askodoxShopReturnNo-${r['id']}'),
                     onPressed: () => _act(() => _repo.shopReturnDecide(widget.businessId, '${r['id']}', false)),
-                    child: Text(askodoxWords(te, 'కాదు', 'No'))),
+                    child: Text(askodoxWords(te, 'తీసుకోలేము', 'We cannot take it'))),
               ],
               if ('${r['status']}' == 'accepted' && r['bring_self'] != true)
                 FilledButton(

@@ -19,6 +19,7 @@ import 'smart_tool_widgets.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// Picks one photo and its pixel size (null when cancelled / unreadable).
 Future<(ChatAttachment, Size)?> _pickPhoto(WidgetRef ref, String source) async {
@@ -119,7 +120,11 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ప్రొట్రాక్టర్', 'Protractor'))),
       body: ListView(key: const Key('askodoxProtractor'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Take the photo of the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.')),
+        AskodoxTeach(
+            id: 'protractor',
+            te: te,
+            child: _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది).', 'Take the photo of the angle straight on (a slanted photo changes the angle).'))),
+        _note(askodoxWords(te, 'అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Approximate — not a certified measurement.')),
         _photoButtons(context, 'askodoxProtractor', _pick),
         if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (photo != null && image != null) ...[
@@ -253,7 +258,10 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
         key: const Key('askodoxMagnifier'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _note(askodoxWords(te, 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.', 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.')),
+          AskodoxTeach(
+              id: 'magnifier',
+              te: te,
+              child: _note(askodoxWords(te, 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.', 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.'))),
           _photoButtons(context, 'askodoxMagnifier', _pick),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (photo != null) ...[

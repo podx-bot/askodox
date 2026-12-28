@@ -1208,9 +1208,6 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                     : askodoxFill('ASKODOX thinks this is: {0}. Right?', [askodoxClipKindName(guess, false)])),
             key: const Key('askodoxClipKindLine'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        if (!pick && guess == 'unload')
-          Text(askodoxWords(te, 'అవును అంటే ట్రిప్పుల లెక్క (ఎన్ని, బరువు) తెరుస్తాను.', 'Yes opens the trip count (how many, weight).'),
-              style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         const SizedBox(height: 6),
         if (pick)
           Wrap(spacing: 8, runSpacing: 6, children: [
@@ -1221,7 +1218,10 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         else
           Wrap(spacing: 8, children: [
             FilledButton(
-                key: const Key('askodoxClipKindYes'), onPressed: () => _setKind(guess), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+                key: const Key('askodoxClipKindYes'), onPressed: () => _setKind(guess),
+                child: Text(guess == 'unload'
+                    ? askodoxWords(te, 'అవును, ట్రిప్పుల లెక్క తెరువు', 'Yes, open the trip count')
+                    : askodoxWords(te, 'అవును', 'Yes'))),
             OutlinedButton(
                 key: const Key('askodoxClipKindEdit'),
                 onPressed: () => setState(() => _kindEdit = true),

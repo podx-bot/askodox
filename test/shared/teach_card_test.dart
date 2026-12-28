@@ -31,6 +31,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxTeachOpen-p')));
     await tester.pumpAndSettle();
     expect(find.text('ఎలా అంటే'), findsOneWidget);
+    expect(find.text('ఇంకో మాట'), findsOneWidget, reason: 'every line of the page opens again');
   });
 
   testWidgets('take this card away: gone, and still gone when the app is opened again', (tester) async {

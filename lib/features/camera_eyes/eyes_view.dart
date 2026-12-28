@@ -183,6 +183,9 @@ class AskodoxEyesViewCard extends StatelessWidget {
         line: looking
             ? askodoxWords(te, 'ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, ఒక్క ఫోటో చూస్తాను. ఫోటో దాచను.', 'Faces are blurred on this phone first. I look at one picture and do not keep it.')
             : (note.isEmpty ? askodoxWords(te, 'చూడలేకపోయాను. ఇలాగే ముందుకు వెళ్ళనా?', 'I could not look. Shall I go on like this?') : note),
+        // a slow net never holds the setup: these two stand while it still looks, in words that say what they do
+        yesLabel: askodoxWords(te, 'ఇలాగే ముందుకు', 'Go on like this'),
+        noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
         yes: onKeep,
         no: onBack,
         chips: [again],
@@ -196,6 +199,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
         title: askodoxWords(te, 'ఇక్కడి నుంచి నాకు కనిపించేవి', 'What I see from here'),
         line: v.words(v.sees, te),
         yesLabel: askodoxWords(te, 'పని ASKODOX ఎంచుకోవాలి', 'Let ASKODOX choose'),
+        noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
         yes: onKeep,
         no: onBack,
         chips: [
@@ -229,7 +233,13 @@ class AskodoxEyesViewCard extends StatelessWidget {
           : showing
               ? askodoxEyesViewMove(v, te)
               : askodoxWords(te, 'ఈ చోటు నుంచి ఇది సరిగ్గా కుదరదు. ఎక్కడ పెట్టాలో చూపించనా?', 'This cannot be done well from here. Shall I show where to put the phone?'),
-      yesLabel: !fits && showing ? askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here') : null,
+      yesLabel: fits
+          ? askodoxWords(te, 'మొదలుపెట్టు', 'Start')
+          : showing
+              ? askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here')
+              : askodoxWords(te, 'చూపించు', 'Show me'),
+      editLabel: askodoxWords(te, 'వేరే పని', 'Another job'),
+      noLabel: fits || showing ? askodoxWords(te, 'వెనక్కి', 'Back') : askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here'),
       yes: fits || showing ? onKeep : onShow,
       edit: onOther,
       no: fits || showing ? onBack : onKeep,

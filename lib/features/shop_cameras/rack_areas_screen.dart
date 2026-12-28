@@ -10,6 +10,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../camera_eyes/eyes_vision.dart';
 import 'shop_cameras_logic.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Where each rack is on a rack camera's picture (owner 2026-12-20, after the camera demo: an empty rack was read as
 /// "half / full" because the camera did not know which part of the picture is which rack).
@@ -268,7 +269,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                 child: FilledButton(
                   key: const ValueKey('askodoxRackYes'),
                   onPressed: _areas.isEmpty ? null : _yes,
-                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
+                  child: Text(_drawing ? askodoxWords(te, 'గీయడం అయింది', 'Done drawing') : askodoxWords(te, 'అవును', 'Yes')),
                 ),
               ),
               const SizedBox(height: 8),
@@ -298,14 +299,22 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                   child: OutlinedButton(
                     key: const ValueKey('askodoxRackStop'),
                     onPressed: () => Navigator.pop(context),
-                    child: Text(askodoxWords(te, 'కాదు', 'No')),
+                    child: Text(_drawing ? askodoxWords(te, 'వదిలేయి', 'Leave it') : askodoxWords(te, 'కాదు', 'No')),
                   ),
                 ),
               ]),
               const SizedBox(height: 10),
               Text(
-                askodoxWords(te, 'ఫోటో ఒక్కసారి ర్యాక్‌లు వెతకడానికి మాత్రమే పంపుతాం, దాచం. తర్వాత ప్రతి ర్యాక్ తన భాగం నుంచే నిండుగా / సగం / ఖాళీ అని చదువుతాం.', 'The picture is sent once to find the racks and not kept. After this each rack is read from its own part of the picture.'),
+                askodoxWords(te, 'ఫోటో ఒక్కసారి ర్యాక్‌లు వెతకడానికి మాత్రమే పంపుతాం, దాచం.', 'The picture is sent once to find the racks and not kept.'),
                 style: TextStyle(color: AskodoxLook.muted, fontSize: 12),
+              ),
+              AskodoxTeach(
+                id: 'rack-areas',
+                te: te,
+                child: Text(
+                  askodoxWords(te, 'తర్వాత ప్రతి ర్యాక్ తన భాగం నుంచే నిండుగా / సగం / ఖాళీ అని చదువుతాం.', 'After this each rack is read from its own part of the picture.'),
+                  style: TextStyle(color: AskodoxLook.muted, fontSize: 12),
+                ),
               ),
             ],
           ]),

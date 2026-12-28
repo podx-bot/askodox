@@ -12,6 +12,7 @@ import '../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../home/domain/shopping_mode.dart';
 import '../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import 'notice_repository.dart';
+import '../../shared/widgets/card_away.dart';
 
 /// OFFER CARD on the shop's Home (owner 2026-12-22, docs/designs/offer-notices/): ASKODOX found an offer worth telling and
 /// counted who is near; or how the last offer did; or, with nobody to tell yet, "send your shop link". One card, one
@@ -176,11 +177,16 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
               () => unawaited(_answer(d, 'no')),
               no: askodoxWords(te, 'తర్వాత', 'Later')),
         ];
+        // It comes back every few days: this one can be taken away for good (the link page is in the shop's own menu).
+        return AskodoxCardAway(id: 'offer-grow', te: te, builder: (context, away) => _box('grow', [...inside, away]));
       default:
         return const SizedBox.shrink();
     }
-    return Container(
-      key: Key('askodoxOfferCard-${d['card']}'),
+    return _box('${d['card']}', inside);
+  }
+
+  Widget _box(String card, List<Widget> inside) => Container(
+      key: Key('askodoxOfferCard-$card'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -188,8 +194,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AskodoxLook.accentInk, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: inside),
-    );
-  }
+      );
 }
 
 /// reached · opened · orders, three big numbers (Home card and the sender's own offer page).

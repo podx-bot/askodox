@@ -11,6 +11,7 @@ import '../pos/data/pos_repository.dart';
 import 'morning_brief_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/card_away.dart';
 
 /// The chip above the Home chat. On only in `main()`; tests keep it off.
 bool askodoxMorningBriefChip = false;
@@ -151,7 +152,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
       ref.invalidate(askodoxMorningBriefProvider(businessId));
     }
 
-    return Card(
+    return AskodoxCardAway(id: 'brief-tip', te: te, builder: (context, away) => Card(
       key: const Key('askodoxBriefTip'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -198,9 +199,10 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               ),
             ),
           ]),
+          away,
         ]),
       ),
-    );
+    ));
   }
 
   Widget _task(BuildContext context, int number, AskodoxBriefTask task, bool te) {

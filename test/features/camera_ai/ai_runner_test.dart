@@ -16,6 +16,8 @@ import 'package:podx/features/camera_ai/ai_voice.dart';
 import 'package:podx/features/camera_ai/camera_ai_screen.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/teach_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner 2026-12-11: camera + AI on the phone (gate count, slow down, baby cry, fall, birth). These cover the runner
 /// that joins the camera, the model and the rules, the alert voice, the night hold-back and the page's yes / no cards.
@@ -308,7 +310,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
 
-      await tester.tap(find.text('No').last);
+      await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-home')), matching: find.text('Choose')));
       await tester.pumpAndSettle();
@@ -317,6 +319,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiCode')), findsOneWidget);
       expect(find.text('482913'), findsOneWidget);
+    });
+
+    testWidgets('how to place the phone can be taken away; the choices, the estimate and the other phone\'s alerts stay right',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      AskodoxTeachBook.instance.reset();
+      await _pump(tester);
+      Future<void> pick(String job) async {
+        await tester.tap(find.descendant(of: find.byKey(Key('askodoxCameraAiJob-$job')), matching: find.text('Choose')));
+        await tester.pumpAndSettle();
+      }
+
+      await pick('produce');
+      expect(find.text('Show the pile from above.'), findsOneWidget);
+      expect(find.text('Understood?'), findsOneWidget);
+      // counting a pile sends no alerts: nothing about another phone here
+      expect(find.byKey(const Key('askodoxCameraAiJoinCode')), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxTeachAway-camera-ai')));
+      await tester.pumpAndSettle();
+      expect(find.text('Show the pile from above.'), findsNothing);
+      expect(find.textContaining('This is a rough count by colour'), findsOneWidget);
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askodoxCameraAiJoinCode')), findsOneWidget);
+      await pick('gate');
+      expect(find.textContaining('Point the phone at the gate'), findsNothing);
+      expect(find.byKey(const Key('askodoxCameraAiJoinCode')), findsOneWidget);
     });
 
     testWidgets('the shop page offers the night guard, and the chat hint comes first', (tester) async {

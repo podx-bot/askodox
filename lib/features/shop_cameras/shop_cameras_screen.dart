@@ -16,6 +16,7 @@ import 'rack_areas_screen.dart';
 import 'shop_cameras_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// DVR address / user / password: on THIS phone only, per shop (account-scoped, see `askodoxAccountScopedKeys`).
 const askodoxShopCamPrefsKey = 'askodox.shopcam.v1';
@@ -409,7 +410,11 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
               ]),
               _card(key: const ValueKey('askodoxShopCamReader'), title: askodoxWords(te, 'ఈ ఫోన్ చదువుతుంది', 'This phone reads'), children: [
-                Text(askodoxWords(te, 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్‌లో ఇది తెరిచి, ఛార్జింగ్‌లో పెట్టండి. DVR పాస్‌వర్డ్ ఈ ఫోన్‌లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.', 'Open this on a spare phone on the shop Wi-Fi and keep it charging. The DVR password stays on this phone; it never goes to ASKODOX.')),
+                AskodoxTeach(
+                    id: 'shop-cameras',
+                    te: te,
+                    child: Text(askodoxWords(te, 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్‌లో ఇది తెరిచి, ఛార్జింగ్‌లో పెట్టండి.', 'Open this on a spare phone on the shop Wi-Fi and keep it charging.'))),
+                Text(askodoxWords(te, 'DVR పాస్‌వర్డ్ ఈ ఫోన్‌లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.', 'The DVR password stays on this phone; it never goes to ASKODOX.')),
                 const SizedBox(height: 8),
                 TextField(
                     key: const ValueKey('askodoxShopCamHost'),

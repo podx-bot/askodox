@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/chat_attachment_service.dart';
 import '../../services/media_picker.dart';
+import '../../shared/widgets/teach_card.dart';
 import '../../shared/widgets/video_viewer.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
@@ -657,10 +658,14 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   }
 
   List<Widget> _startView(bool te) => [
-        Text(
-          askodoxWords(te, 'కెమెరాకు చూపించండి, నేను ఆ పని చేస్తాను. మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు.', 'Show it to the camera and I do the work. You only say yes / change / no.'),
-          key: const ValueKey('askodoxCameraWorkIntro'),
-          style: Theme.of(context).textTheme.titleMedium,
+        AskodoxTeach(
+          id: 'camera-work',
+          te: te,
+          child: Text(
+            askodoxWords(te, 'కెమెరాకు చూపించండి, నేను ఆ పని చేస్తాను.', 'Show it to the camera and I do the work.'),
+            key: const ValueKey('askodoxCameraWorkIntro'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -685,9 +690,11 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         ]),
         const SizedBox(height: 16),
         for (final k in _kinds)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text('• ${k['line'] ?? ''}'),
+          AskodoxTeach(
+            id: 'camera-work',
+            te: te,
+            ask: false,
+            child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• ${k['line'] ?? ''}')),
           ),
       ];
 
@@ -722,7 +729,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     final seenBefore = askodoxPosMap(_card?['seen_before']);
     if (seenBefore.isNotEmpty) {
       children.add(Text(
-        askodoxWords(te, 'ఈ ఫోటో ఇంతకు ముందే వాడారు. మళ్ళీ చేయాలా?', 'This photo was used before. Do it again?'),
+        askodoxWords(te, 'ఈ ఫోటో ఇంతకు ముందే వాడారు.', 'This photo was used before.'),
         key: const ValueKey('askodoxCameraWorkSeenBefore'),
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ));
@@ -767,7 +774,10 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         children.add(Text(te
             ? 'సప్లయర్ బిల్లు చదివాను (${askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్')}). బిల్లు పేజీ నింపి తెరవనా? అక్కడ సేవ్ చేయండి.'
             : askodoxFill('I read the supplier bill ({0} items). Open the bill page filled in? You save it there.', [_items.length])));
-        children.add(_choices());
+        children.add(_choices(
+            yes: askodoxWords(te, 'తెరువు', 'Open'),
+            edit: askodoxWords(te, 'ఇది వేరే కాగితం', 'It is something else'),
+            no: askodoxWords(te, 'వదిలేయి', 'Leave it')));
       case 'sale_slip':
         children.addAll(_saleView(te));
       case 'issued_bill':
@@ -864,7 +874,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
               ),
             ),
         ]),
-      _choices(),
+      _choices(edit: askodoxWords(te, 'ఇది వేరేది', 'It is another thing')),
     ];
   }
 
@@ -876,8 +886,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       if (read['duplicate'] != null)
         Text(
             te
-                ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}). మళ్ళీ చేయాలా?'
-                : askodoxFill('This bill number was already billed ({0}). Bill it again?', [askodoxPosMap(read['duplicate'])['number']]),
+                ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}).'
+                : askodoxFill('This bill number was already billed ({0}).', [askodoxPosMap(read['duplicate'])['number']]),
             key: const ValueKey('askodoxCameraWorkDuplicate'),
             style: TextStyle(color: warn)),
       if (read['old_date'] == true)

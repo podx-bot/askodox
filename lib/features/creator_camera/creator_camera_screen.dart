@@ -821,13 +821,9 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(askodoxWords(te, 'వాయిస్ గైడ్', 'Voice guide')),
               onSelected: (v) => setState(() => _voiceOn = v),
             ),
-            Chip(
-              key: const Key('askodoxCreatorCameraOrientation'),
-              avatar: Icon(_sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded, size: 18),
-              label: Text(_sideways
-                  ? (askodoxWords(te, 'అడ్డం వీడియో', 'Wide video'))
-                  : (askodoxWords(te, 'నిలువు వీడియో', 'Tall video'))),
-            ),
+            _plain(const Key('askodoxCreatorCameraOrientation'),
+                _sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded,
+                _sideways ? askodoxWords(te, 'అడ్డం వీడియో', 'Wide video') : askodoxWords(te, 'నిలువు వీడియో', 'Tall video')),
             if (_noiseOnPhone != null)
               FilterChip(
                 key: const Key('askodoxCreatorCameraNoise'),
@@ -843,14 +839,15 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(askodoxWords(te, 'బయటికి వెళ్తే ఆటో పాజ్', 'Auto pause when I leave')),
               onSelected: (v) => setState(() => _autoPause = v),
             ),
-            ActionChip(
-              key: const Key('askodoxCreatorCameraGlasses'),
-              avatar: Icon(Icons.headset_rounded, size: 18, color: glassesOn ? AskodoxLook.good : null),
-              label: Text(glassesOn
-                  ? (askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause'))
-                  : (askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button'))),
-              onPressed: glassesOn ? null : () => context.push('/glasses'),
-            ),
+            if (glassesOn)
+              _plain(const Key('askodoxCreatorCameraGlasses'), Icons.headset_rounded, askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause'))
+            else
+              ActionChip(
+                key: const Key('askodoxCreatorCameraGlasses'),
+                avatar: const Icon(Icons.headset_rounded, size: 18),
+                label: Text(askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button')),
+                onPressed: () => context.push('/glasses'),
+              ),
           ]),
         ),
       Padding(
@@ -897,6 +894,17 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       ),
     ]);
   }
+
+  /// A fact among the switches: plain words, so it does not look like something to tap.
+  Widget _plain(Key key, IconData icon, String words) => Padding(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: AskodoxLook.camMuted),
+          const SizedBox(width: 6),
+          Flexible(child: Text(words, style: const TextStyle(color: AskodoxLook.camText, fontSize: 14))),
+        ]),
+      );
 
   Widget _round({required String key, required IconData icon, required String label, required VoidCallback onTap}) =>
       Column(mainAxisSize: MainAxisSize.min, children: [

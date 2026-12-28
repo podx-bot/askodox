@@ -15,6 +15,7 @@ import '../pos/presentation/pos_common.dart';
 import 'skills_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Skill Engine (owner 2026-12-04; design canvas DwHvLtuB5V6t163ML8yo5G board 1-4): ONE preview of a skill ASKODOX
 /// made. A draft ends with three buttons only: అవును (on now) / సరిచెయ్యి (mic ready: say the change, or the next
@@ -492,9 +493,13 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
           border: Border.all(color: AskodoxLook.line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-            askodoxWords(te, 'ఒక్కసారి చెప్పండి, ASKODOX రోజూ తనే చేస్తుంది: గుర్తు చేయడం, ధరలు చెప్పడం, లిస్టులు. మీరు "అవును" అంటేనే మొదలవుతుంది.', 'Say a job once and ASKODOX does it by itself every day: reminders, prices, lists. It starts only after your "yes".'),
-            style: const TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w600),
+          AskodoxTeach(
+            id: 'auto-jobs',
+            te: te,
+            child: Text(
+              askodoxWords(te, 'ఒక్కసారి చెప్పండి, ASKODOX రోజూ తనే చేస్తుంది: గుర్తు చేయడం, ధరలు చెప్పడం, లిస్టులు. మీరు "అవును" అంటేనే మొదలవుతుంది.', 'Say a job once and ASKODOX does it by itself every day: reminders, prices, lists. It starts only after your "yes".'),
+              style: const TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 10),
           Text(askodoxWords(te, 'ఉదాహరణ నొక్కి చూడండి:', 'Tap an example to see it:'),

@@ -42,6 +42,13 @@ class AskodoxTeachBook extends ChangeNotifier {
   static const prefsKey = 'askodox.teach.v1';
 
   final Set<String> _gone = {}, _folded = {};
+  /// Folded cards opened again from their small line: every line of that page, for this visit only.
+  final Set<String> peeked = {};
+  void peek(String id) {
+    peeked.add(id);
+    notifyListeners();
+  }
+
   bool _ready = false;
   Future<void>? _loading;
   bool get ready => _ready;
@@ -68,6 +75,7 @@ class AskodoxTeachBook extends ChangeNotifier {
           : AskodoxTeachState.open;
 
   void set(String id, AskodoxTeachState state) {
+    peeked.remove(id);
     _gone.remove(id);
     _folded.remove(id);
     if (state == AskodoxTeachState.gone) _gone.add(id);
@@ -86,6 +94,7 @@ class AskodoxTeachBook extends ChangeNotifier {
   void reset() {
     _gone.clear();
     _folded.clear();
+    peeked.clear();
     _ready = false;
     _loading = null;
   }
@@ -94,13 +103,16 @@ class AskodoxTeachBook extends ChangeNotifier {
 class _AskodoxTeachState extends State<AskodoxTeach> {
   final _book = AskodoxTeachBook.instance;
 
-  /// Opened again from the small line, for this visit only.
-  bool _peek = false;
-
   @override
   void initState() {
     super.initState();
     if (!_book.ready) unawaited(_book.load());
+  }
+
+  @override
+  void dispose() {
+    if (widget.ask) _book.peeked.remove(widget.id); // folded again at the next visit
+    super.dispose();
   }
 
   @override
@@ -110,7 +122,7 @@ class _AskodoxTeachState extends State<AskodoxTeach> {
           if (!_book.ready) return const SizedBox.shrink();
           final state = _book.of(widget.id);
           if (state == AskodoxTeachState.gone) return const SizedBox.shrink();
-          if (state == AskodoxTeachState.folded && !_peek) return widget.ask ? _line() : const SizedBox.shrink();
+          if (state == AskodoxTeachState.folded && !_book.peeked.contains(widget.id)) return widget.ask ? _line() : const SizedBox.shrink();
           if (!widget.ask) return widget.child;
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -124,7 +136,7 @@ class _AskodoxTeachState extends State<AskodoxTeach> {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           key: Key('askodoxTeachOpen-${widget.id}'),
-          onPressed: () => setState(() => _peek = true),
+          onPressed: () => _book.peek(widget.id),
           icon: Icon(Icons.help_outline_rounded, size: 18, color: AskodoxLook.muted),
           label: Text(widget.title ?? askodoxWords(widget.te, 'ఇది ఎలా పని చేస్తుంది?', 'How does this work?'),
               style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
@@ -137,13 +149,12 @@ class _AskodoxTeachState extends State<AskodoxTeach> {
           key: Key('$key-${widget.id}'),
           onPressed: onTap,
           style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10), minimumSize: const Size(44, 44), foregroundColor: AskodoxLook.accentText),
-          child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              padding: const EdgeInsets.symmetric(horizontal: 7), minimumSize: const Size(44, 44), foregroundColor: AskodoxLook.accentText),
+          child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
         );
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Text(askodoxWords(te, 'అర్థమైందా?', 'Understood?'), style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+      Text(askodoxWords(te, 'అర్థమైందా?', 'Understood?'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
       button('askodoxTeachYes', askodoxWords(te, 'అవును', 'Yes'), () {
-        _peek = false;
         _book.set(widget.id, AskodoxTeachState.folded);
       }),
       button('askodoxTeachNo', askodoxWords(te, 'అర్థం కాలేదు', 'Not clear'), AskodoxPageFeedback.instance.explain),

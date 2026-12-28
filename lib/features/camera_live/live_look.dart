@@ -167,7 +167,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// A fourth work, a fifth: each waits until he ends one of the three (which one, he says), the oldest first.
   final List<AskodoxLiveOrder> queued = [];
 
-  /// HE ended the work (ముగించు, కాదు, "enough"): nothing starts by itself until he says something new.
+  /// HE ended the work (ముగించు, ఇది ముగించు, "enough"): nothing starts by itself until he says something new.
   bool _ended = false;
 
   /// "I show you another side": the look waits until the phone was turned.
@@ -829,7 +829,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     }
   }
 
-  /// కాదు on an order's row.
+  /// "ఇది ముగించు" on an order's row.
   void end(String id) {
     touched();
     _drop((o) => o.id == id);
@@ -847,12 +847,12 @@ class AskodoxLiveLook extends ChangeNotifier {
     final all = [for (final o in queued) te ? o.te : askodoxInWords(o.en)].join('; ');
     if (queued.length > 1) {
       return te
-          ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
-          : askodoxFill('I can watch three things at a time. Tap No beside one and these begin, one after the other: {0}.', [all]);
+          ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "ఇది ముగించు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
+          : askodoxFill('I can watch three things at a time. Tap "End this" beside one and these begin, one after the other: {0}.', [all]);
     }
     return te
-        ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "కాదు" నొక్కితే ఇది మొదలవుతుంది: $all.'
-        : askodoxFill('I can watch three things at a time. Tap No beside one and this begins: {0}.', [all]);
+        ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "ఇది ముగించు" నొక్కితే ఇది మొదలవుతుంది: $all.'
+        : askodoxFill('I can watch three things at a time. Tap "End this" beside one and this begins: {0}.', [all]);
   }
 
   /// The work that waited for a place begins.

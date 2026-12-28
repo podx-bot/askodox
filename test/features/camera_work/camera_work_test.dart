@@ -531,6 +531,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCameraWorkCheckKind')), findsNothing);
     expect(find.textContaining('I read the supplier bill'), findsOneWidget);
+    for (final w in ['Open', 'It is something else', 'Leave it']) {
+      expect(find.text(w), findsOneWidget);
+    }
+    say('no'); // heard-word: the old answer is still understood
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCardTitle')), findsNothing);
     expect(api.calls.keys.where((k) => k.startsWith('POST') && !k.endsWith('/read')), isEmpty);
   });
 

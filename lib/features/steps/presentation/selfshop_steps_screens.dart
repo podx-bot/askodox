@@ -749,21 +749,16 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
           AskodoxStepMore('askodoxShopScanStepsType', askodoxWords(te, '6 అంకెల కోడ్ రాయి', 'Type the 6-digit code'), Icons.keyboard_rounded, _typeCode),
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepChoice(
-            icon: Icons.qr_code_scanner_rounded,
-            color: askodoxStepGreen,
-            title: askodoxWords(te, 'మీ ఫోన్‌తో స్కాన్ చేసి కొనండి', 'Shop by scanning with your phone'),
-            sub: askodoxWords(te, 'సరుకు బార్‌కోడ్ ఫోటో తీస్తే షాప్ ధరతో మీ లిస్ట్‌లో చేరుతుంది', "Photograph an item's barcode and it joins your list at the shop's price"),
-            onTap: null,
-          ),
-          const SizedBox(height: 8),
-          AskodoxStepChoice(
-            icon: Icons.storefront_rounded,
-            color: askodoxStepInfo,
-            title: askodoxWords(te, 'డబ్బు కౌంటర్‌లోనే', 'You pay at the counter'),
-            sub: askodoxWords(te, 'చివర్లో ఎగ్జిట్ కోడ్ చూపించి అక్కడే చెల్లించండి', 'Show the exit code at the end and pay there'),
-            onTap: null,
-          ),
+          // Plain words, not tiles: there is nothing to tap here.
+          Text(askodoxWords(te, 'మీ ఫోన్‌తో స్కాన్ చేసి కొనండి', 'Shop by scanning with your phone'),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          Text(askodoxWords(te, 'సరుకు బార్‌కోడ్ ఫోటో తీస్తే షాప్ ధరతో మీ లిస్ట్‌లో చేరుతుంది', "Photograph an item's barcode and it joins your list at the shop's price"),
+              style: const TextStyle(fontSize: 14, height: 1.4)),
+          const SizedBox(height: 14),
+          Text(askodoxWords(te, 'డబ్బు కౌంటర్‌లోనే', 'You pay at the counter'),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          Text(askodoxWords(te, 'చివర్లో ఎగ్జిట్ కోడ్ చూపించి అక్కడే చెల్లించండి', 'Show the exit code at the end and pay there'),
+              style: const TextStyle(fontSize: 14, height: 1.4)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxShopScanStepsEntry'),

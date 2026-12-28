@@ -10,6 +10,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/card_away.dart';
 
 /// The Payments tab (redesign, owner 2026-11-13): one page for money that reaches the person's
 /// OWN account -- today's alerts, the last week, the latest payments and one tap to the QR,
@@ -212,7 +213,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                     if (shops.isNotEmpty && !widget.mineOnly) ...[_sources(te, shops), const SizedBox(height: 12)],
                     _qrCard(te),
                     const SizedBox(height: 12),
-                    if (_mine && _events.isEmpty) ...[_start(te), const SizedBox(height: 12)],
+                    if (_mine && _events.isEmpty) _start(te),
                     _doors(te, shops),
                     const SizedBox(height: 16),
                     _recent(te, _source),
@@ -240,8 +241,12 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
         borderRadius: BorderRadius.circular(20),
       );
 
-  Widget _start(bool te) => Container(
+  /// Taken away = gone for good: the "Payment voice" door below opens the same page.
+  Widget _start(bool te) => AskodoxCardAway(id: 'payments-start', te: te, builder: (context, away) => _startCard(te, away));
+
+  Widget _startCard(bool te, Widget away) => Container(
         key: const Key('askodoxPaymentsHubStart'),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: _card,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -266,6 +271,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
               child: Text(askodoxWords(te, 'షాప్ కోసం అలర్ట్స్', 'Alerts for my shop')),
             ),
           ],
+          away,
         ]),
       );
 

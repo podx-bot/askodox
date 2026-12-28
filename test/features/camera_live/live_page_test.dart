@@ -1399,7 +1399,8 @@ void main() {
   testWidgets('a fourth work waits; none of his three is ended for him', (tester) async {
     final w = await working(tester, [for (final n in ['One', 'Two', 'Three', 'Four']) _order(n, n)]);
     expect([for (final n in ['One', 'Two', 'Three', 'Four']) w.watches(n)], [true, true, true, false]);
-    expect(w.words('askodoxLiveQueued'), contains('Four'));
+    expect(w.words('askodoxLiveQueued'), allOf(contains('Four'), contains('End this')));
+    expect(find.descendant(of: find.byKey(const ValueKey('askodoxLiveOrderNo-b')), matching: find.text('End this')), findsOneWidget);
     expect(w.spoken.last, w.words('askodoxLiveQueued'));
     await w.tap('askodoxLiveOrderNo-b');
     expect([for (final n in ['One', 'Two', 'Three', 'Four']) w.watches(n)], [true, false, true, true]);
@@ -1696,6 +1697,7 @@ void main() {
     await w.reach('askodoxClipLookAsk');
     await w.tap('askodoxClipLookAsk');
     await w.reach('askodoxClipKindYes');
+    expect(find.text('Yes, open the trip count'), findsOneWidget);
     await w.tap('askodoxClipKindYes');
     expect(w.there('askodoxUnloadTotal'), isTrue);
     final watched = w.repo.watched.length, looks = w.repo.looks, said = w.spoken.length;

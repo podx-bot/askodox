@@ -8,6 +8,7 @@ import 'package:podx/features/morning_brief/morning_brief_logic.dart';
 import 'package:podx/features/morning_brief/morning_brief_screen.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/estimate_note.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner 2026-12-17: the tip takes three answers only (open it / another tip / no tips for now, 2026-12-28). Made-up
 /// data only.
@@ -114,6 +115,7 @@ void main() {
   });
 
   testWidgets('the tip: "open it" opens its setup, "another tip" is sent and the card asks again', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     final repo = _TipRepo();
     var loads = 0;
     final router = GoRouter(initialLocation: '/pos/b1/brief', routes: [

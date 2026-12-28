@@ -12,6 +12,12 @@ This replaces every older "yes / no / stop" / "అవును / కాదు / 
   an offer = చూపించు / తర్వాత. Test: could someone who sees only the button say what it does? A middle button that does the same as
   another one, or nothing, is left out (`noEdit: true`). `AskodoxYesNoStop`, `askodoxAskYesNoStop`, `AskodoxChatConfirmRow` and
   `AskodoxEyesAsk` take `yesLabel` / `editLabel` / `noLabel`; in a chat card saying the button's own words presses it.
+- WORDS THAT ONLY EXPLAIN (owner 2026-12-29, "not the camera alone: everywhere such a card is used"): a card or paragraph that
+  teaches (how it works, a tip, what one can do here) stands in `AskodoxTeach` (`lib/shared/widgets/teach_card.dart`): "అర్థమైందా?" =
+  అవును (folds into one small line) / అర్థం కాలేదు (the page is explained) / ఈ కార్డ్ తీసేయి (gone for good). One id a page, one `ask`.
+  A card that comes back after "later" gets `AskodoxCardAway` (`card_away.dart`). Never on money, consent, privacy, law, safety,
+  errors, a live state or an empty page's only words: split such a text and leave that part outside.
+- One example from the owner = look for EVERY place that uses the same thing, and set what fits each place.
 - The question itself never explains the buttons ("అవును అంటే ...", "సరిచెయ్యి = ..."): the button says it.
 - సరిచెయ్యి is a REAL edit, never a dead button: another guess, the editable values / count with - / +, the box or mic to
   say the change, the existing edit screen. కాదు = no / stop, nothing lost (it took over what ఆపు did).

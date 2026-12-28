@@ -11,6 +11,7 @@ import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// How often the open page reads the tables again.
 const askodoxTableWatchRefresh = Duration(seconds: 30);
@@ -362,15 +363,19 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       const SizedBox(height: 4),
       Wrap(spacing: 12, runSpacing: 12, children: [for (final t in tables) _tile(t, te)]),
       const SizedBox(height: 16),
-      Text(
-          te
-              ? 'టేబుల్ మీది QR స్కాన్ చేసిన క్షణం నుంచి సమయం లెక్కిస్తుంది. కెమెరా పెట్టాల్సిన పని ఉండదు. '
-                  '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది. '
-                  'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది; ${askodoxPosInt(data['clean_alert_minutes'])} నిమిషాల్లో '
-                  'శుభ్రం చేయకపోతే వెయిటర్‌కి గుర్తు చేస్తుంది.'
-              : askodoxFill('The time counts from the moment the table’s QR is scanned. No camera is needed. After {0} minutes the staff get a notification. A billed table shows "Clean it"; if it is not cleaned in {1} minutes the waiter is reminded.', [askodoxPosInt(data['unseen_minutes']), askodoxPosInt(data['clean_alert_minutes'])]),
-          key: const Key('askodoxTableWatchNote'),
-          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      AskodoxTeach(
+        id: 'table-watch',
+        te: te,
+        child: Text(
+            te
+                ? 'టేబుల్ మీది QR స్కాన్ చేసిన క్షణం నుంచి సమయం లెక్కిస్తుంది. కెమెరా పెట్టాల్సిన పని ఉండదు. '
+                    '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది. '
+                    'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది; ${askodoxPosInt(data['clean_alert_minutes'])} నిమిషాల్లో '
+                    'శుభ్రం చేయకపోతే వెయిటర్‌కి గుర్తు చేస్తుంది.'
+                : askodoxFill('The time counts from the moment the table’s QR is scanned. No camera is needed. After {0} minutes the staff get a notification. A billed table shows "Clean it"; if it is not cleaned in {1} minutes the waiter is reminded.', [askodoxPosInt(data['unseen_minutes']), askodoxPosInt(data['clean_alert_minutes'])]),
+            key: const Key('askodoxTableWatchNote'),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      ),
     ]);
   }
 

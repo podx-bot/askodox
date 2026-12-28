@@ -109,6 +109,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxEyesView-edit')));
     await tester.tap(find.byKey(const ValueKey('askodoxEyesView-no')));
     expect(did, ['show', 'other', 'keep']);
+    expect([for (final w in ['చూపించు', 'వేరే పని', 'ఇలాగే ఉంచు']) find.text(w).evaluate().length], [1, 1, 1]);
     did = await _show(tester, wrong, showing: true);
     expect(find.byKey(const ValueKey('askodoxEyesStandPicture-near')), findsOneWidget);
     expect(find.text('కొంచెం దగ్గరగా జరపండి.'), findsOneWidget);
@@ -140,6 +141,9 @@ void main() {
     did = await _show(tester, null, looking: true);
     await tester.tap(find.byKey(const ValueKey('askodoxEyesView-yes')));
     expect(did, ['keep'], reason: 'slow net never holds the setup');
+    expect(find.text('ఇలాగే ముందుకు'), findsOneWidget);
+    expect(find.text('వెనక్కి'), findsOneWidget);
+    expect(find.text('అవును'), findsNothing, reason: 'nothing to approve while it looks');
   });
 
   testWidgets('the three drawings draw', (tester) async {

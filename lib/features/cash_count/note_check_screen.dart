@@ -10,6 +10,7 @@ import '../pos/data/pos_repository.dart';
 import 'note_check_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Note check (owner 2026-12-01): ONE note in 3 photos (flat, tilted, against light) + an optional UV torch photo ->
 /// which RBI security marks were seen. The answer is "looks right" / "doubt" / "not clear" -- never genuine / fake.
@@ -154,9 +155,13 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
         child: Column(children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), children: [
-              Text(
-                  askodoxWords(te, 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.', 'One note, 3 photos. I look for the marks the RBI lists.'),
-                  style: TextStyle(color: AskodoxLook.muted)),
+              AskodoxTeach(
+                id: 'note-check',
+                te: te,
+                child: Text(
+                    askodoxWords(te, 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.', 'One note, 3 photos. I look for the marks the RBI lists.'),
+                    style: TextStyle(color: AskodoxLook.muted)),
+              ),
               const SizedBox(height: 12),
               for (final kind in askodoxNoteCheckKinds) _step(kind, te),
               if (_note.isNotEmpty)

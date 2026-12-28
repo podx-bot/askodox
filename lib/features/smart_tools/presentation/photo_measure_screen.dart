@@ -10,6 +10,7 @@ import '../domain/photo_measure.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// Measure from one photo with a reference object (A4 sheet / bank card /
 /// typed size): tap the reference's two ends, then the object's two ends.
@@ -105,10 +106,15 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
         key: const Key('askodoxPhotoMeasure'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(
-            askodoxWords(te, 'తెలిసిన సైజు వస్తువు (A4 పేపర్ / బ్యాంక్ కార్డు) కొలవాల్సిన దాని పక్కనే, అదే సమతలంపై ఉంచి నేరుగా ఫోటో తీయండి. అంచనా మాత్రమే.', 'Put a known-size object (A4 sheet / bank card) flat beside what you measure, on the same surface, and take the photo straight on. Approximate only.'),
-            style: const TextStyle(fontSize: 12.5),
+          AskodoxTeach(
+            id: 'photo-measure',
+            te: te,
+            child: Text(
+              askodoxWords(te, 'తెలిసిన సైజు వస్తువు (A4 పేపర్ / బ్యాంక్ కార్డు) కొలవాల్సిన దాని పక్కనే, అదే సమతలంపై ఉంచి నేరుగా ఫోటో తీయండి.', 'Put a known-size object (A4 sheet / bank card) flat beside what you measure, on the same surface, and take the photo straight on.'),
+              style: const TextStyle(fontSize: 12.5),
+            ),
           ),
+          Text(askodoxWords(te, 'అంచనా మాత్రమే.', 'Approximate only.'), style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             key: const Key('askodoxMeasureReference'),

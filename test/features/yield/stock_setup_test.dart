@@ -19,7 +19,7 @@ void main() {
     expect(bad.done, isFalse);
   });
 
-  testWidgets('three steps, back and next, alert note never says it is sent', (tester) async {
+  testWidgets('three steps, back and next; who gets the alert is said in plain words, no choice that is always chosen', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -32,7 +32,9 @@ void main() {
     expect(find.byKey(const Key('askodoxSetupRate')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxSetupNext')));
     await tester.pump();
-    expect(find.byKey(const Key('askodoxSetupAlertNote')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSetupAlertOwner')), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.textContaining('noted your request'), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxSetupBack')));
     await tester.pump();
     expect(find.byKey(const Key('askodoxSetupRate')), findsOneWidget);

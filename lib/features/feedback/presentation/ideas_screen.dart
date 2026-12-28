@@ -11,6 +11,7 @@ import '../../staff/askodox_staff_access.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/guess_chips.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// "మీ ఐడియా చెప్పండి" (owner 2026-11-18): anyone says or types an idea; it goes to the backend as data
 /// (`POST /api/feedback`, kind `idea`, contact details masked on the server) for the team to read.
@@ -88,18 +89,22 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సలహాలు & సూచనలు', 'Ideas & suggestions'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF9F2DB)), borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [
-              const Text('💡', style: TextStyle(fontSize: 40)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                    askodoxWords(te, 'ఏది ఇంకా సులువుగా ఉండాలి? ఏం కొత్తగా కావాలి? మాట్లాడి చెప్పండి లేదా రాయండి — మా టీమ్ ప్రతి ఐడియా చదువుతుంది.', 'What should be easier? What new thing do you need? Say it or type it — our team reads every idea.'),
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-              ),
-            ]),
+          AskodoxTeach(
+            id: 'ideas',
+            te: te,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF9F2DB)), borderRadius: BorderRadius.circular(16)),
+              child: Row(children: [
+                const Text('💡', style: TextStyle(fontSize: 40)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                      askodoxWords(te, 'ఏది ఇంకా సులువుగా ఉండాలి? ఏం కొత్తగా కావాలి? మాట్లాడి చెప్పండి లేదా రాయండి — మా టీమ్ ప్రతి ఐడియా చదువుతుంది.', 'What should be easier? What new thing do you need? Say it or type it — our team reads every idea.'),
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            ),
           ),
           const SizedBox(height: 14),
           Text(askodoxWords(te, 'దేని గురించి?', 'About what?'), style: const TextStyle(fontWeight: FontWeight.w900)),

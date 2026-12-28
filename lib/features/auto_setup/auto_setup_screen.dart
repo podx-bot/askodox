@@ -22,6 +22,7 @@ import 'auto_setup_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Shop auto-setup (owner 2026-12-04, design canvas Jd4WhnpPWB6PiWtrCrt4nG; skill askodox-auto-fill-yes-no): the person
 /// says only the shop's name (or shows its board) -> ASKODOX fills category, description, hours, place, State ->
@@ -517,8 +518,12 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           ]),
         ),
         const SizedBox(height: 10),
-        Text(askodoxWords(te, 'ఏదైనా తప్పయితే ఆ లైన్ పక్కన మైక్ నొక్కి చెప్పండి.', 'Something wrong? Tap the mic beside that line and say it.'),
-            style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+        AskodoxTeach(
+          id: 'auto-setup',
+          te: te,
+          child: Text(askodoxWords(te, 'ఏదైనా తప్పయితే ఆ లైన్ పక్కన మైక్ నొక్కి చెప్పండి.', 'Something wrong? Tap the mic beside that line and say it.'),
+              style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+        ),
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
