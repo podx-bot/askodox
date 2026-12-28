@@ -358,10 +358,10 @@ class AskodoxLiveLook extends ChangeNotifier {
       return;
     }
     final man = marks.people;
+    final crowd = [for (final b in _track.shown(visible, t)) if (b.kind == AskodoxLiveKind.person) b];
     boxes.value = [
       if (man != null)
-        for (final b in _track.shown(visible, t))
-          if (b.kind == AskodoxLiveKind.person) AskodoxLiveBox(b.box, AskodoxLiveKind.mark, '', n: man.n, id: b.id),
+        for (final (i, b) in crowd.indexed) AskodoxLiveBox(b.box, AskodoxLiveKind.mark, i == 0 ? man.name(t) : '', n: man.n, id: b.id), // the name once
       if (_here)
         for (final m in marks.rows)
           if (_now(m.box) case final b?) _box(m, b, t),
@@ -451,7 +451,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       if (!fixing) {
         still = safe;
         final n = marks.people?.n;
-        _stillPeople = [if (n != null) for (final b in crowd) AskodoxLiveBox(b, AskodoxLiveKind.mark, '', n: n)];
+        _stillPeople = [if (n != null) for (final (i, b) in crowd.indexed) AskodoxLiveBox(b, AskodoxLiveKind.mark, i == 0 ? marks.people!.name(te()) : '', n: n)];
       }
       _old = false;
       final out = _outAt;
@@ -1207,7 +1207,8 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (sure) {
       o
         ..count += count
-        ..last = at;
+        ..last = at
+        ..told = (teLine, enLine);
       _toldEvents.add({'id': o.id, 'en': enLine, 'at': at});
       if (_toldEvents.length > 6) _toldEvents.removeAt(0);
       _later(te() ? teLine : enLine);

@@ -204,7 +204,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
   List<Widget> _off() => live.quiet == AskodoxLiveQuiet.notHere
       ? const []
       : [
-          Text(askodoxWords(te, 'కెమెరా ఆన్‌లో ఉంది. ఏం కనిపిస్తుందో చెప్పి, మీరు చెప్పింది చూడనా?', 'The camera is on. Shall I tell you what I see, and watch what you say?'), style: _big),
+          Text(askodoxWords(te, 'కెమెరా ఆన్‌లో ఉంది. ఏం కనిపిస్తుందో చెప్పనా?', 'The camera is on. Shall I tell you what I see?'), style: _big),
           _gap(4),
           Text(askodoxLiveConsentLine(te), key: const Key('askodoxLiveConsent'), style: _muted),
         ];
@@ -228,6 +228,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         Wrap(spacing: 8, runSpacing: 2, children: [for (final m in live.marks.rows) _chip(m)]),
         for (final m in live.marks.rows)
           if (m.say.$1.isNotEmpty) Text(te ? m.say.$1 : m.say.$2, key: ValueKey('askodoxLiveSay-${m.n}'), style: _warn),
+        _small('askodoxLiveAgain', askodoxWords(te, 'ఇంకో వైపు చూపిస్తాను', 'I will show you another side'), live.again),
       ];
 
   List<Widget> _fix() {
@@ -247,6 +248,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           if (p.key != m.key)
             ActionChip(key: ValueKey('askodoxLiveName-${p.key}'), label: Text(p.name(te), style: const TextStyle(fontSize: 16)), onPressed: () => live.name(p.te, p.en, key: p.key)),
       ]),
+      _typeLink(askodoxWords(te, 'లేదా పేరు రాయండి', 'or type its name')),
     ];
   }
 
@@ -321,33 +323,44 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(AskodoxLiveLook.unreadLine(te), key: ValueKey('askodoxLiveUnread-${o.id}'), style: _warn)
         else if (m != null && m.say.$1.isNotEmpty)
           Text(te ? m.say.$1 : m.say.$2, style: _warn),
-        if (value.isNotEmpty) Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+        Row(children: [
+          Expanded(
+            child: value.isNotEmpty
+                ? Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text))
+                : !o.number && o.count > 0
+                    ? Text(te ? 'చూసినవి: ${o.count}' : 'Seen: ${o.count}',
+                        key: ValueKey('askodoxLiveCount-${o.id}'), style: TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900, color: AskodoxLook.text))
+                    : const SizedBox.shrink(),
+          ),
+          if (!o.auto) ...[
+            _small('askodoxLiveOrderEdit-${o.id}', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => live.change(o.id)),
+            _small('askodoxLiveOrderNo-${o.id}', askodoxWords(te, 'కాదు', 'No'), () => live.end(o.id)),
+          ],
+        ]),
+        if (o.last case final at? when !o.number)
+          Text('${clock(at)}  ${te ? o.told.$1 : o.told.$2}', key: ValueKey('askodoxLiveTold-${o.id}'), style: _line),
         if (o.weighs.rows.isNotEmpty) ...[
           Text(
               te
-                  ? '${o.weighs.rows.length} బరువులు · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో'
+                  ? '${o.weighs.rows.length} ${o.weighs.rows.length == 1 ? 'బరువు' : 'బరువులు'} · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో'
                   : '${o.weighs.rows.length} weighing${o.weighs.rows.length == 1 ? '' : 's'} · ${askodoxLiveKg(o.weighs.total)} kg in all',
               key: ValueKey('askodoxLiveSum-${o.id}'),
               style: _line),
           Text(last.map((r) => '${clock(r.at)}  ${askodoxLiveKg(r.grams)}').join('   '), style: _muted),
         ],
         if (o.readings.isNotEmpty) Text(read.map((r) => '${clock(r.at)}  ${r.value}').join('   '), key: ValueKey('askodoxLiveReads-${o.id}'), style: _muted),
-        if (!o.number && o.count > 0)
-          Text(te ? 'చూసినవి: ${o.count}' : 'Seen: ${o.count}', key: ValueKey('askodoxLiveCount-${o.id}'), style: TextStyle(fontSize: 26, height: 1.2, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
         if (changing) Text(askodoxWords(te, 'ఎలా మార్చాలో బటన్ పట్టుకుని చెప్పండి.', 'Hold the button and say how to change it.'), style: _line),
-        if (!o.auto)
-          Wrap(spacing: 4, children: [
-            TextButton(key: ValueKey('askodoxLiveOrderEdit-${o.id}'), onPressed: () => live.change(o.id), child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
-            TextButton(key: ValueKey('askodoxLiveOrderNo-${o.id}'), onPressed: () => live.end(o.id), child: Text(askodoxWords(te, 'కాదు', 'No'))),
-            if (o.weighs.rows.length > 3 || o.readings.length > 3)
-              TextButton(
-                  key: ValueKey('askodoxLiveOrderMore-${o.id}'),
-                  onPressed: () => setState(() => _more = !_more),
-                  child: Text(_more ? askodoxWords(te, 'తక్కువ చూపించు', 'Show fewer') : askodoxWords(te, 'అన్నీ చూపించు', 'Show all'))),
-          ]),
+        if (o.weighs.rows.length > 3 || o.readings.length > 3)
+          _small('askodoxLiveOrderMore-${o.id}', _more ? askodoxWords(te, 'తక్కువ చూపించు', 'Show fewer') : askodoxWords(te, 'అన్నీ చూపించు', 'Show all'), () => setState(() => _more = !_more)),
       ]),
     );
   }
+
+  Widget _small(String key, String label, VoidCallback tap) => TextButton(
+      key: ValueKey(key),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 10), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      onPressed: tap,
+      child: Text(label));
 
   List<Widget> _watching() => [
         KeyedSubtree(key: const Key('askodoxLiveOrders'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final o in live.orders) _order(o)])),
@@ -387,28 +400,33 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
     if (live.fixing) {
       final n = live.picked;
       return [
-        Row(children: [
+        _beside(Row(children: [
           Expanded(
               child: n != null
-                  ? _wide('askodoxLiveRemove', askodoxWords(te, 'ఇది అవసరం లేదు', 'This one is not needed'), () => live.remove(n))
-                  : _wide('askodoxLiveAllWrong', askodoxWords(te, 'అన్నీ తప్పు, మళ్ళీ చూడు', 'All wrong, look again'), () => live.again(wrong: true))),
+                  ? _wide('askodoxLiveRemove', askodoxWords(te, 'ఇది వద్దు', 'Not needed'), () => live.remove(n))
+                  : _wide('askodoxLiveAllWrong', askodoxWords(te, 'అన్నీ తప్పు', 'All wrong'), () => live.again(wrong: true))),
           const SizedBox(width: 8),
           Expanded(child: _wide('askodoxLiveFixed', askodoxWords(te, 'అయింది', 'Done'), live.fixed, main: true)),
-        ]),
+        ])),
       ];
     }
-    if (live.stage == AskodoxLiveStage.names) {
-      return [
-        AskodoxYesNoStop(keyPrefix: 'askodoxLiveNames', onYes: live.yes, onEdit: live.fix, onNo: live.fix),
-        TextButton(key: const Key('askodoxLiveAgain'), onPressed: live.again, child: Text(askodoxWords(te, 'ఇంకో వైపు చూపిస్తాను', 'I will show you another side'))),
-      ];
-    }
-    if (live.recall != null) return [AskodoxYesNoStop(keyPrefix: 'askodoxLiveRecall', onYes: live.yes, onEdit: live.fix, onNo: live.fix)];
+    if (live.stage == AskodoxLiveStage.names) return [_beside(AskodoxYesNoStop(keyPrefix: 'askodoxLiveNames', onYes: live.yes, onEdit: live.fix, onNo: live.fix))];
+    if (live.recall != null) return [_beside(AskodoxYesNoStop(keyPrefix: 'askodoxLiveRecall', onYes: live.yes, onEdit: live.fix, onNo: live.fix))];
     if (live.stage == AskodoxLiveStage.looking && (live.gaveUp || live.quiet == AskodoxLiveQuiet.nothing)) {
       return [_wide('askodoxLiveAgain', askodoxWords(te, 'మళ్ళీ చూడు', 'Look again'), live.again)];
     }
     return const [];
   }
+
+  /// The answers of a question with the talk button beside them: said or tapped, both at once in reach.
+  Widget _beside(Widget answers) => Row(children: [_micButton(), const SizedBox(width: 8), Expanded(child: answers)]);
+  bool get _besideNow => live.fixing || live.stage == AskodoxLiveStage.names || live.recall != null;
+
+  Widget _typeLink(String label) => InkWell(
+        key: const Key('askodoxLiveType'),
+        onTap: _type,
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(label, style: _muted.copyWith(decoration: TextDecoration.underline))),
+      );
 
   Future<void> _type() async {
     live.listen(true);
@@ -438,30 +456,29 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
     if (words != null) await live.hear(words);
   }
 
-  Widget _talk() => Row(children: [
-        SizedBox.square(
-          dimension: 68, // its hidden bar fills what it is given
-          child: AskodoxHoldMic(
-            key: _hold,
-            size: 64,
-            label: askodoxWords(te, 'పట్టుకుని కెమెరాకి చెప్పండి', 'Hold and tell the camera'),
-            onListening: live.listen,
-            onWords: (words, complete) => complete ? live.hear(words) : live.heardOnly(words),
-          ),
+  Widget _micButton() => SizedBox.square(
+        dimension: 68, // its hidden bar fills what it is given
+        child: AskodoxHoldMic(
+          key: _hold,
+          size: 64,
+          label: askodoxWords(te, 'పట్టుకుని కెమెరాకి చెప్పండి', 'Hold and tell the camera'),
+          onListening: live.listen,
+          onWords: (words, complete) => complete ? live.hear(words) : live.heardOnly(words),
         ),
+      );
+
+  Widget _talk() => Row(children: [
+        _micButton(),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(live.listening ? askodoxWords(te, 'వింటున్నాను…', 'I am listening…') : askodoxWords(te, 'పట్టుకుని చెప్పండి', 'Hold and speak'),
-                key: const Key('askodoxLiveHold'), maxLines: 1, overflow: TextOverflow.ellipsis, style: _line.copyWith(fontSize: 18)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(live.listening ? askodoxWords(te, 'వింటున్నాను…', 'I am listening…') : askodoxWords(te, 'పట్టుకుని చెప్పండి', 'Hold and speak'),
+                  key: const Key('askodoxLiveHold'), maxLines: 1, style: _line.copyWith(fontSize: 18)),
+            ),
             if (!live.listening && !widget.recording)
-              InkWell(
-                key: const Key('askodoxLiveType'),
-                onTap: _type,
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(askodoxWords(te, 'లేదా రాసి చెప్పండి', 'or type it'), style: _muted.copyWith(decoration: TextDecoration.underline))),
-              )
+              _typeLink(askodoxWords(te, 'లేదా రాసి చెప్పండి', 'or type it'))
             else if (widget.recording)
               Text(askodoxWords(te, 'మాట వినిపించకపోతే వీడియో ముగించి చెప్పండి', 'If I do not hear you, end the video first'), key: const Key('askodoxLiveHoldVideo'), style: _muted.copyWith(fontSize: 13)),
           ]),
@@ -480,7 +497,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
               ..._answers(),
-              if (live.stage != AskodoxLiveStage.off) ...[_gap(6), _talk()],
+              if (live.stage != AskodoxLiveStage.off && !_besideNow) _talk(),
             ]),
           ),
         ),

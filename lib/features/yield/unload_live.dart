@@ -1247,13 +1247,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       if (!_recording)
         if (_savedLine(te) case final w?) w,
       if (_rushLine.isNotEmpty) Text(_rushLine, key: const Key('askodoxClipRush'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
-      if (_aiGetting)
+      if (_aiGetting && (live == null || live.stage == AskodoxLiveStage.off))
         Text(askodoxWords(te, 'మనుషుల్ని గుర్తుపట్టే AI తెచ్చుకుంటున్నాను (ఒక్కసారే)…', 'Getting the AI that finds people (only once)…'), style: TextStyle(color: AskodoxLook.muted)),
     ];
     return [
-      Expanded(flex: 3, child: _view(te)),
+      Expanded(flex: 11, child: _view(te)),
       Expanded(
-        flex: 2,
+        flex: 9,
         child: live == null || _camera == null
             ? ListView(key: const Key('askodoxClipPanel'), controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: [...top, ..._story(te)])
             : AskodoxLivePanel(
@@ -1390,7 +1390,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       ),
       if (live != null)
         AskodoxLiveOverlay(live: live, te: te, voice: _voice, onVoice: _turnVoice, rest: _restLine(te), onWake: _wake),
-      if (live != null) Positioned(right: 8, bottom: 8, child: _videoPill(te, live)),
+      if (live != null) Positioned(left: 8, top: 8, child: _videoPill(te, live)), // the counter's displays stand low in the picture
       if (live == null && _recording && _watch != null)
         Positioned(
           left: 12,

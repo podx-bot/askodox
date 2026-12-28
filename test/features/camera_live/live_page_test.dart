@@ -329,7 +329,7 @@ class _World {
   }
 
   /// "1 scale, 2 cash box": every mark on the picture.
-  String get marks => [for (final b in boxes) if (b.name.isNotEmpty) '${b.n} ${b.name}'].join(', ');
+  String get marks => [for (final b in boxes) if (b.name.isNotEmpty && b.name != 'people') '${b.n} ${b.name}'].join(', ');
   /// Down the panel to [key].
   Future<void> reach(String key) async {
     final panel = find.byKey(const Key('askodoxClipPanel'));
@@ -410,7 +410,7 @@ void main() {
     expect(w.words('askodoxLiveNow'), 'Now: The box is open');
     expect(w.words('askodoxLiveCount-a'), 'Seen: 1');
     expect(w.spoken.last, 'The cash box was opened');
-    expect(find.textContaining('The cash box was opened', skipOffstage: false), findsOneWidget);
+    expect(w.words('askodoxLiveTold-a'), endsWith('The cash box was opened'));
     await w.run(20);
     expect(w.there('askodoxLiveHeard'), isFalse, reason: 'the talk makes room for what happens');
     expect(find.byKey(const Key('askodoxLiveMoment-0')), findsOneWidget, reason: 'in sight without scrolling');

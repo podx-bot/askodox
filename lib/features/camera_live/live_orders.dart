@@ -25,7 +25,10 @@ class AskodoxLiveOrder {
 
   /// How often it was SEEN to happen.
   int count = 0;
+
+  /// The newest one: when, and what was seen.
   DateTime? last;
+  (String, String) told = ('', '');
   final AskodoxLiveWeighs weighs = AskodoxLiveWeighs();
   final List<AskodoxLiveReading> readings = [];
   final AskodoxLiveDigits digits = AskodoxLiveDigits();
