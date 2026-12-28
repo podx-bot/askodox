@@ -88,9 +88,9 @@ class AskodoxIntelligenceCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(askodoxStr(scheme['title']), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          _heading(askodoxWords(te, 'హెచ్చరిక సంకేతాలు', 'Warning signs')),
+          _heading(askodoxWords(te, 'హెచ్చరిక గుర్తులు', 'Warning signs')),
           _bullets(_strings(scheme['warning_signs'])),
-          _heading(askodoxWords(te, 'ఎలా నిర్ధారించుకోవాలి', 'How to verify')),
+          _heading(askodoxWords(te, 'ఎలా సరిచూసుకోవాలి', 'How to verify')),
           _bullets(_strings(scheme['verify'])),
           _heading(askodoxWords(te, 'ఫిర్యాదు ఎక్కడ', 'Where to report')),
           _bullets([for (final c in schemeChannels) askodoxStr(c['name'])]),
@@ -103,7 +103,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
           ]),
         ],
         if (_strings(intelligence['lawful_planning']).isNotEmpty) ...[
-          _heading(askodoxWords(te, 'చట్టబద్ధంగా పన్ను తగ్గించుకోవడం', 'Lawful ways to reduce tax')),
+          _heading(askodoxWords(te, 'చట్టబద్ధంగా పన్ను తగ్గించుకోవడం', 'Legal ways to reduce tax')),
           _bullets(_strings(intelligence['lawful_planning'])),
         ],
         if (askodoxStr(intelligence['evidence_rule']).isNotEmpty)
@@ -126,7 +126,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
         if (verified.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(te ? 'ధృవీకరించిన తేదీ: $verified' : 'Checked against official sources on $verified',
+            child: Text(te ? 'సరిచూసిన తేదీ: $verified' : askodoxFill('Checked against official sources on {0}', [verified]),
                 style: const TextStyle(fontSize: 11.5)),
           ),
         if (askodoxStr(intelligence['professional_note']).isNotEmpty)

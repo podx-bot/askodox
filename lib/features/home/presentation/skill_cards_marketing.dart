@@ -749,7 +749,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
     final problem = name.isEmpty
         ? askodoxWords(te, 'పేరు రాయండి.', 'Write the name.')
         : (phone.isNotEmpty && !RegExp(r'^[6-9]\d{9}$').hasMatch(phone))
-            ? askodoxWords(te, 'ఫోన్ నంబర్ 10 అంకెలు ఉండాలి.', 'The phone number needs 10 digits.')
+            ? askodoxWords(te, 'ఫోన్ నంబర్‌లో 10 అంకెలు ఉండాలి.', 'The phone number needs 10 digits.')
             : known != null
                 ? askodoxWords(te, 'ఈ నంబర్ ఇప్పటికే ${known['name']} పేరుతో ఉంది.', 'This number is already saved as ${known['name']}.')
                 : '';
@@ -779,7 +779,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
         // Cut off: the first yes may already be saved, and a second one would add the person twice.
         _line = e.retryable
             ? askodoxWords(te, 'నెట్ మధ్యలో ఆగింది. మళ్ళీ పెట్టే ముందు కింద "పెద్దగా చూడు" లో ఉందో లేదో చూడండి.',
-                'The network broke off. Before adding again, check in "See it big" whether it was saved.')
+                'The internet was cut off. Before adding again, check in "See it big" whether it was saved.')
             : e.message(te);
       });
     }

@@ -27,7 +27,7 @@ const askodoxBleProfiles = <AskodoxBleProfile>[
   AskodoxBleProfile('181a', '2a6e', 'temperature', 'Temperature', 'ఉష్ణోగ్రత'),
   AskodoxBleProfile('181a', '2a6f', 'humidity', 'Humidity', 'తేమ'),
   AskodoxBleProfile('1809', '2a1c', 'temperature', 'Thermometer', 'థర్మామీటర్'),
-  AskodoxBleProfile('180d', '2a37', 'heart_rate', 'Heart rate', 'హృదయ స్పందన'),
+  AskodoxBleProfile('180d', '2a37', 'heart_rate', 'Heart rate', 'హార్ట్ రేట్'),
   AskodoxBleProfile('180f', '2a19', 'battery', 'Battery', 'బ్యాటరీ'),
 ];
 

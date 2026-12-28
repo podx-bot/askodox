@@ -5,6 +5,8 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/opportunities_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Seller Opportunities: customer demand matched to what this seller /
 /// provider offers. Accept (I can serve this) or decline (with a reason),
@@ -16,7 +18,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = Localizations.localeOf(context).languageCode;
     final te = language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(sellerOpportunitiesProvider(language));
     return Scaffold(
@@ -29,7 +31,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
                 loading: () => const AskodoxPageLoading(),
                 error: (_, __) => ListView(children: [
                   ListTile(
-                    title: Text(t('Could not load opportunities.', 'అవకాశాలు లోడ్ కాలేదు.')),
+                    title: Text(t('Could not load opportunities.', askodoxTalk('అవకాశాలు లోడ్ కాలేదు.'))),
                     trailing: TextButton(
                       onPressed: () => ref.invalidate(sellerOpportunitiesProvider(language)),
                       child: Text(t('Retry', 'మళ్లీ ప్రయత్నించండి')),
@@ -70,12 +72,12 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
 }
 
 String askodoxOpportunityStatusWords(String status, {bool te = false}) => switch (status) {
-      'new' => te ? 'కొత్తది' : 'New',
-      'opened' => te ? 'చూశారు' : 'Seen',
-      'accepted' => te ? 'అంగీకరించారు' : 'Accepted',
-      'declined' => te ? 'తిరస్కరించారు' : 'Declined',
-      'expired' => te ? 'గడువు ముగిసింది' : 'Expired',
-      'fulfilled' => te ? 'పూర్తయింది' : 'Fulfilled',
+      'new' => te ? 'కొత్తది' : askodoxSaid('New'),
+      'opened' => te ? 'చూశారు' : askodoxSaid('Seen'),
+      'accepted' => te ? 'ఒప్పుకున్నారు' : askodoxSaid('Accepted'),
+      'declined' => te ? 'ఒప్పుకోలేదు' : askodoxSaid('Declined'),
+      'expired' => te ? 'గడువు ముగిసింది' : askodoxSaid('Expired'),
+      'fulfilled' => te ? 'పూర్తయింది' : askodoxSaid('Fulfilled'),
       final other => other,
     };
 
@@ -125,7 +127,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final te = widget.language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final expires = item.expiresAt?.toLocal();
     return Card(
       key: ValueKey('askodoxOpportunity-${item.id}'),
@@ -142,7 +144,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
           if (item.body.isNotEmpty) Text(item.body),
           const SizedBox(height: 6),
           Wrap(spacing: 12, runSpacing: 4, children: [
-            if (item.category.isNotEmpty) Text('${t('Category', 'వర్గం')}: ${item.category}'),
+            if (item.category.isNotEmpty) Text('${t('Category', 'రకం')}: ${item.category}'),
             if (item.area.isNotEmpty) Text('${t('Area', 'ప్రాంతం')}: ${item.area}'),
             if (item.budgetBand != null) Text('${t('Budget', 'బడ్జెట్')}: ${item.budgetBand}'),
             if (expires != null && (item.canRespond || item.status == 'expired'))
@@ -156,7 +158,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
                 child: FilledButton(
                   key: ValueKey('askodoxOpportunityAccept-${item.id}'),
                   onPressed: _busy ? null : () => _act('accept'),
-                  child: Text(t('Accept', 'అంగీకరించు')),
+                  child: Text(t('Accept', 'ఒప్పుకో')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -164,7 +166,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
                 child: OutlinedButton(
                   key: ValueKey('askodoxOpportunityDecline-${item.id}'),
                   onPressed: _busy ? null : _decline,
-                  child: Text(t('Decline', 'తిరస్కరించు')),
+                  child: Text(t('Decline', 'వద్దు')),
                 ),
               ),
             ]),

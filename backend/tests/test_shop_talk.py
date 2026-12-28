@@ -279,7 +279,7 @@ def test_a_new_price_and_all_prices_at_once(shop):
     desk = shop.desk()
     desk.look()
     asked, _ = ask_and_yes(shop, [{"kind": "price_all", "id": next(iter(desk.shop_ids)), "percent": 10}])
-    assert "1 ఐటమ్స్ ధరలు మారతాయి. బియ్యం ₹60 → ₹66" in asked, "the item as the shop calls it"
+    assert "1 ఐటమ్ ధరలు మారతాయి. బియ్యం ₹60 → ₹66" in asked, "the item as the shop calls it"
     assert price() == 6600, "the same yes twice never adds 10% on top of 10%"
     desk = shop.desk()
     desk.look()
@@ -330,7 +330,7 @@ def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
     assert "TODAY: 1 bills, sold ₹120; money that came in today: cash ₹120; the day is not closed yet" in shop.desk().look()
     ref = st._id("h", shop.id)
     asked = st.turn({}, "రోజు ముగించు, డ్రాయర్ లో 100 ఉంది", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "day_close", "id": ref, "rupees": 100}])]))
-    assert asked["reply"] == ("Sai Kirana: ఈ రోజు 1 బిల్లులు, అమ్మకం ₹120, డ్రాయర్‌లో క్యాష్ ₹100 (₹20 తక్కువ). రోజు ముగించనా? ముగిస్తే తర్వాత మార్చలేం.")
+    assert asked["reply"] == ("Sai Kirana: ఈ రోజు 1 బిల్లు, అమ్మకం ₹120, డ్రాయర్‌లో క్యాష్ ₹100 (₹20 తక్కువ). రోజు ముగించనా? ముగిస్తే తర్వాత మార్చలేం.")
     assert shop.store.day_summary(shop.id, OWNER, day)["closed"] is None
     # a bill came in between: never closed with old figures
     shop.store.create_invoice(shop.id, OWNER, {**paid, "client_txn_id": "talk-cash-0002"})

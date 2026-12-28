@@ -194,8 +194,8 @@ class AskodoxLiteBanner extends StatelessWidget {
           if (net == AskodoxNet.good) return const SizedBox.shrink();
           final off = net == AskodoxNet.offline;
           final text = off
-              ? (askodoxWords(te, 'Net లేదు · Lite mode — payment sound, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి', 'No internet · Lite mode — payment sound and bills work on the phone'))
-              : (askodoxWords(te, 'Net slow · Lite mode — ముందు text, voice తర్వాత వస్తుంది', 'Slow internet · Lite mode — text first, the voice follows'));
+              ? (askodoxWords(te, 'నెట్ లేదు · Lite మోడ్: పేమెంట్ సౌండ్, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి', 'No internet · Lite mode — payment sound and bills work on the phone'))
+              : (askodoxWords(te, 'నెట్ స్లో · Lite మోడ్: ముందు రాత, వాయిస్ తర్వాత వస్తుంది', 'Slow internet · Lite mode — text first, the voice follows'));
           return Semantics(
             liveRegion: true,
             child: Container(

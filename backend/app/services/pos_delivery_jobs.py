@@ -977,7 +977,7 @@ class PosDeliveryJobs:
             self.trips.end(self.trip_key(job_id))
         if step == "done":
             money_words = {"cash": f"₹{collect // 100} క్యాష్ {label} దగ్గర",
-                           "upi": "UPI – మీ phone లో చూడండి", "prepaid": "ముందే కట్టారు"}.get(fields.get("money_mode", ""), "")
+                           "upi": "UPI – మీ ఫోన్‌లో చూడండి", "prepaid": "ముందే కట్టారు"}.get(fields.get("money_mode", ""), "")
             for target in dict.fromkeys([row["created_by"], owner]):
                 self._push(target, f"#{row['order_no']} అయింది · Delivered", money_words,
                            f"/pos/{row['business_id']}/deliveries", f"dlv:{job_id}:done")

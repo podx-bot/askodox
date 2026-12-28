@@ -347,7 +347,7 @@ def read_plain(path: str, business_id: str, file_id: str) -> bytes:
     with open(path, "rb") as handle:
         data = handle.read()
     if not data.startswith(MAGIC):
-        raise PosError(410, "file_gone", "ఫైల్ చదవలేకపోయాం.")
+        raise PosError(410, "file_gone", "ఫైల్ చదవలేకపోయాను.")
     for key in keys():
         aes = AESGCM(key)
         out = bytearray()
@@ -364,7 +364,7 @@ def read_plain(path: str, business_id: str, file_id: str) -> bytes:
             return bytes(out)
         except (InvalidTag, ValueError):
             continue
-    raise PosError(410, "file_gone", "ఫైల్ చదవలేకపోయాం.")
+    raise PosError(410, "file_gone", "ఫైల్ చదవలేకపోయాను.")
 
 
 # ------------------------------------------------------------------------------------------------- counting / building
@@ -709,7 +709,7 @@ class PosPrint:
     # ------------------------------------------------------------------ basics
     def desk(self) -> Any:
         if self._desk is None:
-            raise PosError(503, "print_not_ready", "ప్రింట్ ఇప్పుడు అందుబాటులో లేదు.")
+            raise PosError(503, "print_not_ready", "ఇప్పుడు ప్రింట్ కుదరదు.")
         return self._desk()
 
     def now(self) -> datetime:
@@ -717,7 +717,7 @@ class PosPrint:
 
     def _need_key(self) -> None:
         if not ready_key():
-            raise PosError(503, "print_not_ready", "ప్రింట్ ఇప్పుడు అందుబాటులో లేదు (the server key is not set).")
+            raise PosError(503, "print_not_ready", "ఇప్పుడు ప్రింట్ కుదరదు (the server key is not set).")
 
     def _owner(self, conn: sqlite3.Connection, business_id: str) -> str:
         return self.store._business_row(conn, business_id)["owner_user_id"]
@@ -1161,7 +1161,7 @@ class PosPrint:
             amount = total + extra
             if amount % 100 and amount not in taken:
                 return amount
-        raise PosError(429, "busy", "కాసేపాగి మళ్ళీ ప్రయత్నించండి.")
+        raise PosError(429, "busy", "ఇప్పుడు కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.")
 
     def pay(self, user: str, order_id: str) -> Dict[str, Any]:
         """The customer opened Pay: ONE request to the owner's own UPI (made by the system as the owner)."""
@@ -1524,14 +1524,14 @@ class PosPrint:
             conn.execute("DELETE FROM pos_print_devices WHERE business_id IS NULL AND code_expires < ?", (now.isoformat(),))
             pending = conn.execute("SELECT COUNT(*) FROM pos_print_devices WHERE business_id IS NULL").fetchone()[0]
             if int(pending) >= MAX_PENDING_CODES:
-                raise PosError(429, "busy", "కాసేపాగి మళ్ళీ ప్రయత్నించండి.")
+                raise PosError(429, "busy", "ఇప్పుడు కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.")
             for _ in range(20):
                 code = f"{secrets.randbelow(1_000_000):06d}"
                 if conn.execute("SELECT 1 FROM pos_print_devices WHERE code = ? AND code_expires >= ?",
                                 (code, now.isoformat())).fetchone() is None:
                     break
             else:
-                raise PosError(429, "busy", "కాసేపాగి మళ్ళీ ప్రయత్నించండి.")
+                raise PosError(429, "busy", "ఇప్పుడు కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.")
             conn.execute("INSERT INTO pos_print_devices (id, secret_hash, code, code_expires, browser, os, created_at)"
                          " VALUES (?,?,?,?,?,?,?)", (_id("pdv"), self._hash(secret), code,
                                                      (now + PAIR_CODE_TTL).isoformat(), browser, system, now.isoformat()))

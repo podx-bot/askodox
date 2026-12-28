@@ -34,7 +34,7 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
             child: Text(
-              askodoxWords(te, 'అంచనాలు మాత్రమే — సర్టిఫైడ్ కొలత పరికరాలు లేదా ఇంజనీర్ / నిపుణుల స్థానాన్ని భర్తీ చేయవు.', 'Estimates only — they never replace certified instruments, an engineer or an expert.'),
+              askodoxWords(te, 'ఇవి అంచనాలు మాత్రమే. సర్టిఫైడ్ కొలత పరికరాలు, ఇంజనీర్ / నిపుణుల బదులు వీటిని వాడకండి.', 'Estimates only — they never replace certified instruments, an engineer or an expert.'),
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ),
@@ -53,7 +53,7 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
                   AskodoxTile(
                     id: 'personal_finance',
                     icon: Icons.account_balance_outlined,
-                    title: askodoxWords(te, 'Personal Finance లో ఉన్నాయి (Tax, GST, మోసాల checks)', 'Now in Personal Finance (tax, GST, scam checks)'),
+                    title: askodoxWords(te, 'Personal Finance లో ఉన్నాయి (ట్యాక్స్, GST, మోసాల చెక్‌లు)', 'Now in Personal Finance (tax, GST, scam checks)'),
                     onTap: () => context.push('/me/finance'),
                   ),
                 for (final tool in askodoxSmartTools.where((t) => t.group == group && t.group != AskodoxToolGroup.money))

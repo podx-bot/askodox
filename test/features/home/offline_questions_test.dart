@@ -47,7 +47,7 @@ void main() {
     });
 
     test('the last payment and who paid', () {
-      expect(askodoxOfflineAsk('ఆఖరి payment'), const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false, last: true));
+      expect(askodoxOfflineAsk('ఆఖరి పేమెంట్'), const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false, last: true));
       expect(askodoxOfflineAsk('last payment received'), const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false, last: true));
       expect(askodoxOfflineAsk('ఈరోజు ఎవరు ఎంత కట్టారు?'), const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false, who: true));
       expect(askodoxOfflineAsk('Who paid today?'), const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false, who: true));
@@ -86,7 +86,7 @@ void main() {
       expect(a, contains('₹2,000'));
       expect(a, contains('3 payments'));
       expect(a, contains('Lakshmi Kirana ₹1,200, 10:15'));
-      expect(a, contains('వీటిలో 1 bank SMS ఇంకా నిర్ధారించలేదు'));
+      expect(a, contains('వీటిలో 1 బ్యాంక్ SMS ఇంకా ఖాయం చేయలేదు'));
       expect(a, contains(askodoxOfflineSourceNote('te')));
       expect(a, isNot(contains('99,999')), reason: 'a test row is not money');
       expect(a, isNot(contains('8,551')), reason: 'a row set aside is not money');
@@ -114,7 +114,7 @@ void main() {
 
     test('no rows = it says so, never a made-up figure', () {
       final a = askodoxOfflineAnswer(askodoxOfflineAsk('ఈరోజు ఎంత వచ్చింది?')!, const [], now, 'te');
-      expect(a, contains('record ఈ phone లో లేదు'));
+      expect(a, contains('రికార్డ్ ఈ ఫోన్‌లో లేదు'));
       expect(a, isNot(contains('₹')));
       expect(askodoxOfflineAnswer(askodoxOfflineAsk('Last payment')!, const [], now, 'en'), contains('no payment record'));
     });
@@ -158,7 +158,7 @@ void main() {
     });
 
     test('the kept text says the answer comes by itself', () {
-      expect(askodoxOfflineKeptText('te', 1), contains('net రాగానే'));
+      expect(askodoxOfflineKeptText('te', 1), contains('నెట్ రాగానే'));
       expect(askodoxOfflineKeptText('te', 3), contains('3 ప్రశ్నలు'));
       expect(askodoxOfflineKeptText('en', 1), isNot(contains('waiting)')));
     });
@@ -196,7 +196,7 @@ void main() {
       AskodoxNetQuality.instance.take(null);
       AskodoxHeldQuestions.instance.count.value = 2;
       await tester.pump();
-      expect(find.text('2 ప్రశ్నలు net కోసం ఆగి ఉన్నాయి'), findsOneWidget);
+      expect(find.text('2 ప్రశ్నలు నెట్ రాగానే అడుగుతాను'), findsOneWidget);
       AskodoxNetQuality.instance.take(900);
       await tester.pump();
       expect(find.byKey(const Key('askodoxOfflineAsk-0')), findsNothing);

@@ -249,18 +249,17 @@ String askodoxEyesSalesLine(AskodoxEyesSalesCard c, {required bool te, required 
   switch (c.mode) {
     case AskodoxEyesSalesMode.learn:
       return te
-          ? '$when కెమెరా సేల్స్ కాటా సుమారు $cam kg, bills లో $bill kg. $n కాటాలు ($miss kg) bill లో కనబడలేదు. '
-              'ఇది సరైనదేనా? (నేర్చుకునే వారం: ఇప్పుడు bills చేయను)'
-          : '$when the camera saw about $cam kg on the sales scale, bills have $bill kg. $n weighings ($miss kg) '
-              'have no bill. Is this right? (Learning week: no bills made yet)';
+          ? '$when కెమెరా సేల్స్ కాటా సుమారు $cam kg, బిల్లుల్లో $bill kg. $n కాటాలు ($miss kg) బిల్లులో కనబడలేదు. '
+              'ఇది సరైనదేనా? (నేర్చుకునే వారం: ఇప్పుడు బిల్లులు చేయను)'
+          : askodoxFill('{0} the camera saw about {1} kg on the sales scale, bills have {2} kg. {3} weighings ({4} kg) have no bill. Is this right? (Learning week: no bills made yet)', [when, cam, bill, n, miss]);
     case AskodoxEyesSalesMode.offer:
       return te
-          ? '$when సేల్స్ కాటా సుమారు $cam kg చూసింది, bills లో $bill kg. $n కాటాలు ($miss kg) bill లో కనబడలేదు. చూపించనా?'
-          : '$when the sales scale saw about $cam kg, bills have $bill kg. $n weighings ($miss kg) have no bill. Show them?';
+          ? '$when సేల్స్ కాటా సుమారు $cam kg చూసింది, బిల్లుల్లో $bill kg. $n కాటాలు ($miss kg) బిల్లులో కనబడలేదు. చూపించనా?'
+          : askodoxFill('{0} the sales scale saw about {1} kg, bills have {2} kg. {3} weighings ({4} kg) have no bill. Show them?', [when, cam, bill, n, miss]);
     case AskodoxEyesSalesMode.report:
       return te
-          ? '$when day close అయ్యింది: కెమెరా $cam kg, bills $bill kg. $n కాటాలు ($miss kg) bill లేకుండా. (కెమెరా అంచనా)'
-          : '$when is closed: camera $cam kg, bills $bill kg. $n weighings ($miss kg) without a bill. (Camera estimate)';
+          ? '$when రోజు ముగింపు అయింది: కెమెరా $cam kg, బిల్లులు $bill kg. $n కాటాలు ($miss kg) బిల్లు లేకుండా. (కెమెరా అంచనా)'
+          : askodoxFill('{0} is closed: camera {1} kg, bills {2} kg. {3} weighings ({4} kg) without a bill. (Camera estimate)', [when, cam, bill, n, miss]);
   }
 }
 
@@ -343,10 +342,9 @@ AskodoxEyesOpenCard? askodoxEyesOpenCardFor({
 String askodoxEyesOpenLine(AskodoxEyesOpenCard c, bool te) {
   final names = c.notIn.take(4).join(', ') + (c.notIn.length > 4 ? ' …' : '');
   return te
-      ? 'ఈ రోజు shop ${c.opened} కి తెరిచారు (కెమెరా). Check-in ${c.checkedIn} మంది. ఇంకా check-in చేయనివాళ్లు '
+      ? 'ఈ రోజు షాప్ ${c.opened} కి తెరిచారు (కెమెరా). హాజరు ${c.checkedIn} మంది. ఇంకా హాజరు వేయనివాళ్లు '
           '${c.notIn.length}: $names. గుర్తుచేయనా?'
-      : 'The shop opened at ${c.opened} today (camera). ${c.checkedIn} checked in. Not checked in yet: '
-          '${c.notIn.length}: $names. Remind them?';
+      : askodoxFill('The shop opened at {0} today (camera). {1} checked in. Not checked in yet: {2}: {3}. Remind them?', [c.opened, c.checkedIn, c.notIn.length, names]);
 }
 
 /// After the reminder: who got it, who has no app (the boss tells them).
@@ -355,11 +353,11 @@ String askodoxEyesRemindLine(Map<String, Object?> out, bool te) {
   final noApp = [for (final n in (out['no_app'] is List ? out['no_app'] as List : const [])) '$n'];
   final already = (out['already'] is List ? out['already'] as List : const []).length;
   final parts = <String>[
-    te ? '$sent మందికి గుర్తు పంపాను.' : 'Reminded $sent.',
-    if (already > 0) te ? '$already మందికి ఈ రోజు ముందే పంపాను.' : '$already were already reminded today.',
+    te ? '$sent మందికి గుర్తు పంపాను.' : askodoxFill('Reminded {0}.', [sent]),
+    if (already > 0) te ? '$already మందికి ఈ రోజు ముందే పంపాను.' : askodoxFill('{0} were already reminded today.', [already]),
     if (noApp.isNotEmpty)
-      te ? '${noApp.join(', ')} కి ASKODOX app లేదు: మీరే చెప్పండి.' : '${noApp.join(', ')} have no ASKODOX app: please tell them.',
-    askodoxWords(te, 'Check-in వాళ్లే చేయాలి, నేను mark చేయను.', 'They still check in themselves; I never mark it.'),
+      te ? '${noApp.join(', ')} కి ASKODOX యాప్ లేదు: మీరే చెప్పండి.' : askodoxFill('{0} do not have the ASKODOX app: please tell them yourself.', [noApp.join(', ')]),
+    askodoxWords(te, 'హాజరు వాళ్లే వేసుకోవాలి, నేను వేయను.', 'They still check in themselves; I never do it for them.'),
   ];
   return parts.join(' ');
 }
@@ -368,7 +366,7 @@ String askodoxEyesRemindLine(Map<String, Object?> out, bool te) {
 
 String _mins(int s, bool te) {
   final m = (s / 60).round();
-  if (m < 60) return te ? '$m ని' : '$m min';
+  if (m < 60) return te ? '$m ని' : askodoxFill('{0} min', [m]);
   final h = m ~/ 60, r = m % 60;
   return te ? '$h గం${r > 0 ? ' $r ని' : ''}' : '$h h${r > 0 ? ' $r min' : ''}';
 }
@@ -376,15 +374,15 @@ String _mins(int s, bool te) {
 /// The day report's lines (design F6 / F7) from a `day` box. [names] = place key -> (te, en) from the plan.
 List<String> askodoxEyesDayLines(Map<String, Object?> box,
     {required bool te, Map<String, (String, String)> names = const {}, String startTime = ''}) {
-  String name(String k) => names[k] == null ? k : (te ? names[k]!.$1 : names[k]!.$2);
+  String name(String k) => names[k] == null ? k : (te ? names[k]!.$1 : askodoxInWords(names[k]!.$2));
   final out = <String>[];
   final opened = '${box['opened'] ?? ''}', closed = '${box['closed'] ?? ''}';
   if (opened.isNotEmpty || closed.isNotEmpty) {
     final late = startTime.length >= 5 && opened.length >= 5 && opened.compareTo(startTime.substring(0, 5)) > 0;
     out.add(te
         ? [
-            if (opened.isNotEmpty) 'Shop $opened కి తెరిచారు${startTime.length >= 5 ? ' (check-in time ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
-            if (closed.isNotEmpty) '$closed కి మూసారు',
+            if (opened.isNotEmpty) 'షాప్ $opened కి తెరిచారు${startTime.length >= 5 ? ' (షిఫ్ట్ ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
+            if (closed.isNotEmpty) '$closed కి మూశారు',
           ].join(', ')
         : [
             if (opened.isNotEmpty) 'Opened at $opened${startTime.length >= 5 ? ' (check-in time ${startTime.substring(0, 5)}${late ? ', late' : ''})' : ''}',
@@ -401,18 +399,18 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
       case 'queue':
         out.add(te
             ? '${name(k)}: $n సార్లు, సగటు ${_mins(avg, te)} వేచి ఉన్నారు (ఎక్కువ ${_mins(max, te)})'
-            : '${name(k)}: $n times, waited ${_mins(avg, te)} on average (longest ${_mins(max, te)})');
+            : askodoxFill('{0}: {1} times, waited {2} on average (longest {3})', [name(k), n, _mins(avg, te), _mins(max, te)]));
       case 'chair' || 'bay' || 'kitchen':
-        out.add(te ? '${name(k)} busy ${_mins(busy, te)} ($n సార్లు)' : '${name(k)} busy ${_mins(busy, te)} ($n times)');
+        out.add(te ? '${name(k)} బిజీ ${_mins(busy, te)} ($n సార్లు)' : askodoxFill('{0} busy {1} ({2} times)', [name(k), _mins(busy, te), n]));
       case 'floor':
         final p = int.tryParse('${peaks[k] ?? 0}') ?? 0;
         out.add(te
             ? '${name(k)} లో ${_mins(busy, te)} మనుషులు ఉన్నారు${p > 0 ? ', ఒకేసారి ఎక్కువ సుమారు $p' : ''}'
-            : '${name(k)}: people there for ${_mins(busy, te)}${p > 0 ? ', at most about $p at once' : ''}');
+            : askodoxFill('{0}: people there for {1}{2}', [name(k), _mins(busy, te), p > 0 ? askodoxFill(', at most about {0} at once', [p]) : '']));
       default:
         out.add(te
             ? '${name(k)}: $n సార్లు, సగటు ${_mins(avg, te)}, మొత్తం ${_mins(busy, te)}'
-            : '${name(k)}: $n times, ${_mins(avg, te)} on average, ${_mins(busy, te)} in all');
+            : askodoxFill('{0}: {1} times, {2} on average, {3} in all', [name(k), n, _mins(avg, te), _mins(busy, te)]));
     }
   }
   final tables = [
@@ -427,15 +425,15 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
     out.add('${askodoxWords(te, 'టేబుల్స్', 'Tables')}: ${parts.join(', ')}${tables.length > 8 ? ' …' : ''}');
   }
   final drawer = int.tryParse('${box['drawer'] ?? 0}') ?? 0;
-  if (drawer > 0) out.add(te ? 'Drawer సుమారు $drawer సార్లు తెరిచారు' : 'The drawer opened about $drawer times');
+  if (drawer > 0) out.add(te ? 'డ్రాయర్ సుమారు $drawer సార్లు తెరిచారు' : askodoxFill('The drawer opened about {0} times', [drawer]));
   final door = int.tryParse('${box['door_in'] ?? 0}') ?? 0;
-  if (door > 0) out.add(te ? 'Door దగ్గర సుమారు $door మంది లోపలికి' : 'About $door came in at the door');
+  if (door > 0) out.add(te ? 'తలుపు దగ్గర సుమారు $door మంది లోపలికి' : askodoxFill('About {0} came in at the door', [door]));
   final salesN = int.tryParse('${box['sales_n'] ?? 0}') ?? 0;
   final salesG = int.tryParse('${box['sales_g'] ?? 0}') ?? 0;
   if (salesN > 0) {
     out.add(te
         ? 'సేల్స్ కాటా: $salesN కాటాలు, సుమారు ${askodoxEyesKg(salesG / 1000)} kg'
-        : 'Sales scale: $salesN weighings, about ${askodoxEyesKg(salesG / 1000)} kg');
+        : askodoxFill('Sales scale: {0} weighings, about {1} kg', [salesN, askodoxEyesKg(salesG / 1000)]));
   }
   return out;
 }
@@ -443,7 +441,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
 /// The words to say for the day report (the voice reads these).
 String askodoxEyesDaySay(String day, List<String> lines, bool te) {
   if (lines.isEmpty) return '';
-  final head = te ? '${askodoxEyesDayName(day, te)} కెమెరా report.' : 'Camera report for ${askodoxEyesDayName(day, te)}.';
+  final head = te ? '${askodoxEyesDayName(day, te)} కెమెరా రిపోర్ట్.' : askodoxFill('Camera report for {0}.', [askodoxEyesDayName(day, te)]);
   return '$head ${lines.join('. ')}. ${askodoxWords(te, 'ఇవి కెమెరా అంచనాలు.', 'These are camera estimates.')}';
 }
 

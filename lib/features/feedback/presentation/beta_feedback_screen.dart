@@ -9,6 +9,10 @@ import '../../staff/askodox_staff_access.dart';
 import '../application/beta_feedback_provider.dart';
 import '../domain/beta_feedback.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../shared/widgets/guess_chips.dart';
+import '../../../core/i18n/app_words.dart';
 
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
   const BetaFeedbackScreen({super.key});
@@ -29,7 +33,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
   bool _sending = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   String _categoryLabel(FeedbackCategory value) => switch (value) {
         FeedbackCategory.bug => _t('Bug', 'బగ్'),
@@ -46,7 +50,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
         FeedbackSeverity.low => _t('Low', 'తక్కువ'),
         FeedbackSeverity.medium => _t('Medium', 'మధ్యస్థ'),
         FeedbackSeverity.high => _t('High', 'ఎక్కువ'),
-        FeedbackSeverity.blocking => _t('Blocking', 'పూర్తిగా అడ్డుకుంటోంది'),
+        FeedbackSeverity.blocking => _t('Blocks my work', 'పూర్తిగా అడ్డుకుంటోంది'),
       };
 
   @override
@@ -77,7 +81,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 children: [
                   Text(_t(
                     'Sent to the ASKODOX team. Do not include passwords, OTPs, card or Aadhaar numbers -- they are hidden automatically.',
-                    'ASKODOX టీమ్‌కి పంపబడుతుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు వద్దు -- అవి ఆటోమేటిక్‌గా దాచబడతాయి.',
+                    'ఇది ASKODOX టీమ్‌కి వెళ్తుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు రాయకండి. రాసినా అవి దానంతట అవే దాగిపోతాయి.',
                   )),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<FeedbackCategory>(isExpanded: true, 
@@ -97,14 +101,22 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     minLines: 4,
                     maxLines: 8,
                     validator: (value) => value == null || value.trim().length < 10
-                        ? _t('Enter at least 10 characters.', 'కనీసం 10 అక్షరాలు నమోదు చేయండి.')
+                        ? _t('Enter at least 10 characters.', 'కనీసం 10 అక్షరాలు రాయండి.')
                         : null,
                   ),
-                  TextFormField(
-                    controller: _screen,
-                    decoration: InputDecoration(labelText: _t('Screen name', 'స్క్రీన్ పేరు')),
-                    maxLength: 100,
-                  ),
+                  AskodoxGuessChips(box: _description, te: _te, guesses: const [
+                    ('బటన్ నొక్కితే ఏమీ జరగడం లేదు', 'Nothing happens when I tap the button'),
+                    ('సౌండ్ రావడం లేదు, చూడండి', 'There is no sound, please check'),
+                    ('ఈ పేజీ నెమ్మదిగా తెరుచుకుంటోంది', 'This page opens slowly'),
+                  ]),
+                  // New look: only the words are asked; the screen name is left for people who know it.
+                  if (!AskodoxLook.fresh)
+                    TextFormField(
+                      controller: _screen,
+                      decoration: InputDecoration(labelText: _t('Screen name', 'స్క్రీన్ పేరు')),
+                      maxLength: 100,
+                    ),
+                  if (AskodoxLook.fresh) const SizedBox(height: 12),
                   DropdownButtonFormField<FeedbackSeverity>(isExpanded: true, 
                     initialValue: _severity,
                     decoration: InputDecoration(labelText: _t('Severity', 'తీవ్రత')),
@@ -114,16 +126,17 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     onChanged: (value) => setState(() => _severity = value!),
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _screenshot,
-                    decoration: InputDecoration(
-                      labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (ఐచ్చికం)'),
+                  if (!AskodoxLook.fresh)
+                    TextFormField(
+                      controller: _screenshot,
+                      decoration: InputDecoration(
+                        labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (కావాలంటే)'),
+                      ),
+                      maxLength: 200,
                     ),
-                    maxLength: 200,
-                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_t('Allow the beta team to contact me', 'బీటా టీమ్ నన్ను సంప్రదించడానికి అనుమతించండి')),
+                    title: Text(_t('Allow the beta team to contact me', 'బీటా టీమ్ నాతో మాట్లాడవచ్చు')),
                     value: _contactAllowed,
                     onChanged: (value) => setState(() => _contactAllowed = value),
                   ),
@@ -199,7 +212,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
           content: Text(reference != null
               ? _t('Sent to the ASKODOX team. Thank you!', 'ASKODOX టీమ్‌కి పంపాం. ధన్యవాదాలు!')
               : _t('Could not send right now -- please try again when you are online.',
-                  'ఇప్పుడు పంపలేకపోయాం -- ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి.'))),
+                  askodoxTalk('ఇప్పుడు పంపలేకపోయాం -- ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి.')))),
     );
   }
 }
@@ -211,7 +224,7 @@ class SubmittedFeedbackScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!kDebugMode) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     final feedback = ref.watch(betaFeedbackProvider);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Submitted beta feedback • DEV ONLY', 'పంపిన బీటా ఫీడ్‌బ్యాక్ • DEV ONLY'))),

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../home/domain/active_role.dart';
 import 'registration_progress.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Profile -> My Roles: ONE personal identity (edited once, in Profile) and
 /// the sections each role adds. Buyer, Seller, Service provider and Service
@@ -16,12 +17,12 @@ class MyRolesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final owned = ref.watch(askodoxRoleProvider).owned;
     final roles = <({String id, String title, bool holds, List<({String key, String label, IconData icon, String route})> tiles})>[
       (
         id: 'buyer',
-        title: t('Buyer', 'కొనుగోలుదారు'),
+        title: t('Buyer', 'బయ్యర్'),
         holds: owned.contains(AskodoxUserRole.buyer),
         tiles: [
           (key: 'orders', label: t('My orders', 'నా ఆర్డర్లు'), icon: Icons.receipt_long_outlined, route: '/orders/mine'),
@@ -33,10 +34,10 @@ class MyRolesScreen extends ConsumerWidget {
       ),
       (
         id: 'service_taker',
-        title: t('Service taker (services / jobs)', 'సేవ / ఉద్యోగం కోరేవారు'),
+        title: t('Looking for a service or job', 'సేవ / ఉద్యోగం కోరేవారు'),
         holds: owned.contains(AskodoxUserRole.buyer) || owned.contains(AskodoxUserRole.jobSeeker),
         tiles: [
-          (key: 'requests', label: t('My requests & replies', 'నా అభ్యర్థనలు'), icon: Icons.forum_outlined,
+          (key: 'requests', label: t('My requests & replies', 'నా రిక్వెస్ట్‌లు'), icon: Icons.forum_outlined,
               route: '/deals'),
           (key: 'memory', label: t('Services / jobs I need', 'నాకు కావలసిన సేవలు / ఉద్యోగాలు'),
               icon: Icons.psychology_alt_outlined, route: '/profile/memory'),
@@ -44,7 +45,7 @@ class MyRolesScreen extends ConsumerWidget {
       ),
       (
         id: 'seller',
-        title: t('Seller', 'విక్రేత'),
+        title: t('Seller', 'సెల్లర్'),
         holds: owned.contains(AskodoxUserRole.seller),
         tiles: [
           (key: 'business', label: t('My Business', 'నా వ్యాపారం'), icon: Icons.storefront_rounded, route: '/business'),

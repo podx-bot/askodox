@@ -72,7 +72,7 @@ REASONS: Dict[str, Dict[str, str]] = {
     "no_money": {"en": "No money / no stock", "te": "డబ్బు / సామాను లేదు",
                  "help_en": "Ask the shop for a smaller pack or a later date.",
                  "help_te": "చిన్న ప్యాక్ లేదా తర్వాత తేదీ కోసం షాప్‌ని అడగండి."},
-    "not_needed": {"en": "Felt not needed", "te": "అవసరం లేదనిపించింది",
+    "not_needed": {"en": "Felt it was not needed", "te": "అవసరం లేదనిపించింది",
                    "help_en": "Finishing it is what gives the result. It is your choice.",
                    "help_te": "పూర్తి చేస్తేనే ఫలితం వస్తుంది. మీ ఇష్టం."},
     "other": {"en": "Other", "te": "వేరే కారణం", "help_en": "Noted. The shop will see it.",

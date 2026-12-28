@@ -23,7 +23,7 @@ String askodoxTalkBillRs(Object? value) {
 
 /// Under every estimated time, on the phone and on paper.
 String askodoxTalkEstimateLine(bool te) => askodoxWords(te, 'ఇది అంచనా మాత్రమే. ముందు ఉన్నవారిని బట్టి కొంచెం అటూ ఇటూ అవుతుంది.',
-    'Only an estimate: it moves a little with those before you.');
+    'Only an estimate: it changes a little with the people before you.');
 
 typedef _R = AskodoxPaperRow;
 
@@ -67,7 +67,7 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
       _R.pair(askodoxWords(te, 'డెలివరీ', 'Delivery'),
           n('delivery_fee') == 0 ? askodoxWords(te, 'ఉచితం', 'Free') : askodoxTalkBillRs(n('delivery_fee'))),
     _R.pair(askodoxWords(te, 'కట్టాల్సింది', 'To pay'), askodoxTalkBillRs(n('total')), size: 13, bold: true),
-    if (n('saved_all') > 0) _R.pair(askodoxWords(te, 'మొత్తం తగ్గింది', 'Saved in all'), askodoxTalkBillRs(n('saved_all'))),
+    if (n('saved_all') > 0) _R.pair(askodoxWords(te, 'మొత్తం తగ్గింది', 'Total saved'), askodoxTalkBillRs(n('saved_all'))),
     if (_text(bill['rules']).isNotEmpty) ...[
       const _R.rule(),
       _R.text(askodoxWords(te, 'నియమాలు', 'Rules'), size: 9, bold: true),

@@ -174,7 +174,7 @@ def test_ask_about_a_web_video_is_honest_in_english_and_telugu(api):
     assert actions["find_local"] == "samsung 43 inch tv near me" and actions["used"] == "used samsung 43 inch tv"
     te = client.post("/api/videos/yt_AbCdEfGhIj1/explain", json={"question": "సౌండ్ బాగుందా?",
                                                                   "language": "te"}).json()
-    assert "చూడలేదు" in te["answer"] and te["next"][0]["label"] == "దగ్గరలో కనుగొనండి"
+    assert "చూడలేదు" in te["answer"] and te["next"][0]["label"] == "దగ్గర్లో వెతకండి"
     assert client.post("/api/videos/yt_Unknown0000/explain", json={}).status_code == 404
 
 

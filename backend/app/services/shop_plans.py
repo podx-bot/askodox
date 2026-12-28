@@ -583,11 +583,11 @@ class ShopPlans:
                 if conn.execute("SELECT 1 FROM shop_plan_terms t JOIN shop_plan_shops s ON s.term_id = t.id WHERE"
                                 " s.business_id = ? AND t.code = ? AND t.mode = ?",
                                 (business_id, code, mode)).fetchone() or not self._first_shop(conn, business_id):
-                    raise PlanError(409, "TRIAL_TAKEN", "This shop already used this trial.", "ఈ షాపు ఈ ట్రయల్ వాడేసింది.")
+                    raise PlanError(409, "TRIAL_TAKEN", "This shop has already used this trial.", "ఈ షాపు ఈ ట్రయల్ వాడేసింది.")
                 return {"price_paise": price_paise, "trial_off_paise": 0, "plan_off_paise": 0, "starts_after": None,
                         "snap": snapshot(conn, code, price_paise)}
             if spec.get("needs") and not any(t["code"] == spec["needs"] for t in self._terms(conn, business_id)):
-                raise PlanError(409, "ADDON_NEEDS_PLAN", "This goes with the smallest online plan; the bigger ones have it inside.",
+                raise PlanError(409, "ADDON_NEEDS_PLAN", "This goes with the smallest online plan; the bigger ones already include it.",
                                 "ఇది చిన్న ఆన్‌లైన్ ప్లాన్‌తో మాత్రమే; పెద్ద ప్లాన్‌లలో ఇది ఉంటుంది.")
             mine = [t for t in self._family(conn, business_id, spec["family"]) if t["mode"] == mode]
             up = bool(mine) and all(RANK[t["code"]] < RANK[code] for t in mine)

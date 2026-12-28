@@ -107,7 +107,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (items.isEmpty)
                   Text(
-                      askodoxWords(te, 'యీల్డ్ & రేట్లు పేజీలో సరుకు, రోజు ముగింపు రాస్తే ఇక్కడ వారం రిపోర్ట్ కనిపిస్తుంది. సంఖ్యలన్నీ మీవే.', 'Once you enter lots and day ends on the Yield & rates page, the week shows here. Every number is your own.'),
+                      askodoxWords(te, 'యీల్డ్ & రేట్లు పేజీలో సరుకు, రోజు ముగింపు రాస్తే ఇక్కడ వారం రిపోర్ట్ కనిపిస్తుంది. సంఖ్యలన్నీ మీవే.', 'Once you enter lots and day-end numbers on the Yield & rates page, the week shows here. Every number is your own.'),
                       key: const Key('askodoxWeeklyEmpty'))
                 else ...[
                   Wrap(spacing: 8, children: [

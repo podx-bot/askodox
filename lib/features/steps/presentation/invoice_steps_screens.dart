@@ -283,7 +283,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
         if (due > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : 'Baaki ${askodoxBillRupees(due)}',
+            child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : askodoxFill('Baaki {0}', [askodoxBillRupees(due)]),
                 key: const Key('askodoxInvoiceStepsDue'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w800, fontSize: 16)),
@@ -317,7 +317,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
         ),
         for (final p in askodoxPosList(inv['payments']))
           if (!AskodoxLook.fresh && p['verification'] == 'cashier_confirmed')
-            Text(te ? '${p['method']}: క్యాషియర్ నమోదు చేశారు' : '${p['method']}: entered by the cashier', style: const TextStyle(fontSize: 11.5)),
+            Text(te ? '${p['method']}: క్యాషియర్ నమోదు చేశారు' : askodoxFill('{0}: entered by the cashier', [p['method']]), style: const TextStyle(fontSize: 11.5)),
       ]),
       bottom: widget.fresh && issued
           ? AskodoxStepBottom(
@@ -328,7 +328,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
           : canPaid
               ? AskodoxStepBottom(
                   buttonKey: const Key('askodoxInvoiceStepsPaid'),
-                  label: te ? 'కట్టారు (${askodoxBillRupees(due)})' : 'Paid (${askodoxBillRupees(due)})',
+                  label: te ? 'కట్టారు (${askodoxBillRupees(due)})' : askodoxFill('Paid ({0})', [askodoxBillRupees(due)]),
                   icon: Icons.payments_outlined,
                   onPressed: () => _paid(inv, due))
               : AskodoxStepBottom(

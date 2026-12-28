@@ -111,7 +111,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
         } else if (missing.isNotEmpty) {
           _note = _te
               ? 'కనిపించనివి: ${missing.join(', ')}. సరిచెయ్యి నొక్కి గీయవచ్చు.'
-              : 'Not found: ${missing.join(', ')}. Tap Change to draw them.';
+              : askodoxFill('Not found: {0}. Tap Change to draw them.', [missing.join(', ')]);
         }
       });
     } catch (_) {
@@ -120,7 +120,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
         _drawing = true;
         _selected = _names.isEmpty ? null : _names.first;
         _note =
-            askodoxWords(_te, 'నెట్ / AI Credits చూడండి. వేలితో గీయవచ్చు.', 'Check the net / AI Credits. You can draw by finger.');
+            askodoxWords(_te, 'నెట్ / AI Credits చూడండి. వేలితో గీయవచ్చు.', 'Check the internet / AI Credits. You can draw with your finger.');
       });
     }
     if (mounted) setState(() => _finding = false);

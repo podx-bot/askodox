@@ -41,7 +41,7 @@ const askodoxLuxBands = <AskodoxLuxBand>[
   AskodoxLuxBand('dim', 'Dim room', 'మసక వెలుతురు', 100),
   AskodoxLuxBand('indoor', 'Normal indoor light', 'సాధారణ ఇంటి వెలుతురు', 300),
   AskodoxLuxBand('work', 'Bright — reading / office work', 'చదవడానికి / ఆఫీస్ పనికి సరిపడా', 1000),
-  AskodoxLuxBand('very_bright', 'Very bright (overcast daylight)', 'చాలా వెలుతురు (మేఘాల పగలు)', 10000),
+  AskodoxLuxBand('very_bright', 'Very bright (overcast daylight)', 'చాలా వెలుతురు (మబ్బు పగలు)', 10000),
   AskodoxLuxBand('sun', 'Daylight / direct sun', 'పగటి ఎండ', double.infinity),
 ];
 

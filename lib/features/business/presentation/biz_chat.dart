@@ -98,7 +98,7 @@ Future<String?> askodoxConfirmBusinessChange(
       for (final e in confirm.entries)
         if (e.key != 'summary' && e.value != null) e.key: e.value,
     });
-    return te ? '✓ చేశాను: ${confirm['summary']}' : '✓ Done: ${confirm['summary']}';
+    return te ? '✓ చేశాను: ${confirm['summary']}' : askodoxFill('✓ Done: {0}', [confirm['summary']]);
   } on AskodoxPosException catch (e) {
     return e.message(te);
   } catch (_) {

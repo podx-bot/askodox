@@ -34,7 +34,7 @@ void main() {
       book.add({'t': 'day', 'day': '2026-12-13', 'drawer': 46}, 2);
       expect(askodoxEyesDrawerOn(book, '2026-12-13'), 46);
       expect(askodoxEyesDrawerLine(drawer: 46, cashBills: 38, lang: 'te'),
-          'కెమెరా: drawer సుమారు 46 సార్లు తెరిచారు (చిల్లర, ఖర్చులు కూడా కలిపి) · cash bills 38');
+          'కెమెరా: డ్రాయర్ సుమారు 46 సార్లు తెరిచారు (చిల్లర, ఖర్చులు కూడా కలిపి) · cash bills 38');
       expect(askodoxEyesDrawerLine(drawer: 46, cashBills: null, lang: 'en'),
           'Camera: the drawer opened about 46 times (change and expenses too)');
       expect(askodoxEyesDrawerLine(drawer: 46, cashBills: 38, lang: 'hi'), contains('46 बार'));
@@ -46,7 +46,7 @@ void main() {
       final sale = AskodoxEyesBookSale(key: 'k', day: '2026-12-13', sec: 36000, grams: 14000, ix: 0);
       final offer = AskodoxEyesSalesCard(
           day: '2026-12-13', mode: AskodoxEyesSalesMode.offer, cameraKg: 241, billKg: 225, missing: [sale]);
-      expect(askodoxEyesDayCloseSalesLine(offer, 'te'), 'కెమెరా: ఈ రోజు కాటా 241 kg, bills 225 kg · 1 కాటాలు bill లో లేవు');
+      expect(askodoxEyesDayCloseSalesLine(offer, 'te'), 'కెమెరా: ఈ రోజు కాటా 241 kg, బిల్లులు 225 kg · 1 కాటాలు బిల్లులో లేవు');
       final learn = AskodoxEyesSalesCard(
           day: '2026-12-13', mode: AskodoxEyesSalesMode.learn, cameraKg: 241, billKg: 225, missing: [sale]);
       expect(askodoxEyesDayCloseSalesLine(learn, 'te'), endsWith('సరైనదేనా?'));

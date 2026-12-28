@@ -246,7 +246,7 @@ class AskodoxUnpaid extends ChangeNotifier {
         ];
         note = te
             ? 'మొత్తం ${askodoxStepRupees(now)} కి మారింది. సరైనదైతే మళ్ళీ చెప్పండి.'
-            : 'The total is now ${askodoxStepRupees(now)}. Say it again if that is right.';
+            : askodoxFill('The total is now {0}. Say it again if that is right.', [askodoxStepRupees(now)]);
       } else {
         note = e.message(te);
         if (e.code == 'already_answered') asks = asks.where((x) => x['id'] != a['id']).toList();
@@ -265,7 +265,7 @@ class AskodoxUnpaid extends ChangeNotifier {
     final m = minutes.clamp(1, 60);
     try {
       await repo.unpaidSettings('${a['business_id']}', waitMin: m);
-      return te ? 'సరే, ఇక నుంచి $m నిమిషాలు ఆగి చెప్తాను.' : 'Okay, from now on I will tell you after $m minutes.';
+      return te ? 'సరే, ఇక నుంచి $m నిమిషాలు ఆగి చెప్తాను.' : askodoxFill('Okay, from now on I will tell you after {0} minutes.', [m]);
     } on AskodoxPosException catch (e) {
       return e.message(te);
     }
@@ -294,7 +294,7 @@ class AskodoxUnpaid extends ChangeNotifier {
       if (word == null && who.length <= 30 && who.split(RegExp(r'\s+')).length <= 3 && !who.contains('?')) {
         me.heardWho = who;
         me.notifyListeners();
-        return Future.value(te ? 'బాకీ "$who" పేరు మీద రాయనా?' : 'Write the credit on "$who"?');
+        return Future.value(te ? 'బాకీ "$who" పేరు మీద రాయనా?' : askodoxFill('Write the credit on "{0}"?', [who]));
       }
       return null;
     }
@@ -316,23 +316,23 @@ String askodoxUnpaidDoneLine(AskodoxJson out, {required bool te}) {
   final way = out['method'] == 'upi' ? 'UPI' : askodoxWords(te, 'క్యాష్', 'cash');
   switch ('${out['state']}') {
     case 'paid':
-      return te ? '$amount $way రాశాను. బిల్లు పూర్తయింది.' : 'Wrote $amount $way. The bill is closed.';
+      return te ? '$amount $way రాశాను. బిల్లు పూర్తయింది.' : askodoxFill('Wrote {0} {1}. The bill is closed.', [amount, way]);
     case 'credit':
       final came = askodoxPosInt(out['amount_paise']) - due;
       final left = askodoxStepRupees(due);
       if (came > 0) {
-        return te ? '${askodoxStepRupees(came)} $way రాశాను. మిగిలిన $left బాకీ.' : 'Wrote ${askodoxStepRupees(came)} $way. The other $left is on credit.';
+        return te ? '${askodoxStepRupees(came)} $way రాశాను. మిగిలిన $left బాకీ.' : askodoxFill('Wrote {0} {1}. The other {2} is on credit.', [askodoxStepRupees(came), way, left]);
       }
-      return te ? '$left బాకీగా రాశాను.' : 'Wrote $left on credit.';
+      return te ? '$left బాకీగా రాశాను.' : askodoxFill('Wrote {0} on credit.', [left]);
     case 'cancelled':
       return askodoxWords(te, 'బిల్లు రద్దు చేశాను. డబ్బు రావాల్సింది లేదు.', 'Cancelled. No money is due.');
     case 'settled':
-      return askodoxWords(te, 'ఈ డబ్బు ఇప్పటికే వచ్చింది.', 'This money is already in.');
+      return askodoxWords(te, 'ఈ డబ్బు ఇప్పటికే వచ్చింది.', 'This money has already come.');
     default:
-      final ask = te ? 'కస్టమర్‌ని ఇలా అడగండి: "అండీ, $amount బిల్లు మిగిలింది. క్యాష్ ఇస్తారా, UPI చేస్తారా?"' : 'You can say: "$amount is left on the bill. Cash or UPI?"';
+      final ask = te ? 'కస్టమర్‌ని ఇలా అడగండి: "అండీ, $amount బిల్లు మిగిలింది. క్యాష్ ఇస్తారా, UPI చేస్తారా?"' : askodoxFill('You can say: "{0} is left on the bill. Cash or UPI?"', [amount]);
       final again = out['again'] == true
           ? askodoxWords(te, ' 5 నిమిషాల తర్వాత ఇంకొక్కసారి గుర్తు చేస్తాను.', ' I will remind you once more in 5 minutes.')
-          : askodoxWords(te, ' రోజు లెక్కలో చూపిస్తాను.', ' It will show in the day close.');
+          : askodoxWords(te, ' రోజు లెక్కలో చూపిస్తాను.', ' It will show in the day-end report.');
       return '$ask$again';
   }
 }
@@ -386,7 +386,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
   String _title(AskodoxJson a, bool te) {
     final amount = askodoxPosInt(a['amount_paise']);
     final what = amount > 0 ? askodoxStepRupees(amount) : askodoxWords(te, 'డబ్బు', 'The money');
-    return te ? '$what ఇంకా రాలేదు' : '$what has not come yet';
+    return te ? '$what ఇంకా రాలేదు' : askodoxFill('{0} has not come yet', [what]);
   }
 
   String _where(AskodoxJson a, bool te) {
@@ -395,12 +395,12 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
     final who = '${a['table']}'.isNotEmpty
         ? '${a['table']}'
         : token > 0
-            ? (te ? 'టోకెన్ $token' : 'Token $token')
+            ? (te ? 'టోకెన్ $token' : askodoxFill('Token {0}', [token]))
             : '${a['name'] ?? ''}';
     final when = switch ('${a['why']}') {
-      'ready' => te ? 'పార్సిల్ రెడీ అయ్యి $minutes నిమిషాలు' : 'parcel ready for $minutes min',
-      'table' => te ? 'బిల్లు అడిగి $minutes నిమిషాలు' : 'bill asked $minutes min ago',
-      _ => te ? 'సరుకు ఇచ్చి $minutes నిమిషాలు' : 'given $minutes min ago',
+      'ready' => te ? 'పార్సిల్ రెడీ అయ్యి $minutes నిమిషాలు' : askodoxFill('parcel ready for {0} min', [minutes]),
+      'table' => te ? 'బిల్లు అడిగి $minutes నిమిషాలు' : askodoxFill('bill asked {0} min ago', [minutes]),
+      _ => te ? 'సరుకు ఇచ్చి $minutes నిమిషాలు' : askodoxFill('given {0} min ago', [minutes]),
     };
     return ['${a['shop']}', if (who.isNotEmpty) who, when].join(' · ');
   }
@@ -480,7 +480,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(askodoxWords(te, 'ఏం జరిగింది?', 'What happened?'), style: const TextStyle(fontWeight: FontWeight.w800)),
       _choice('askodoxUnpaidUpi', askodoxWords(te, 'UPI లో ఇచ్చారు', 'Paid by UPI'),
-          te ? '${askodoxStepRupees(total)} UPI గా రాస్తాను' : 'I will write ${askodoxStepRupees(total)} as UPI',
+          te ? '${askodoxStepRupees(total)} UPI గా రాస్తాను' : askodoxFill('I will write {0} as UPI', [askodoxStepRupees(total)]),
           () => unawaited(_say(const AskodoxUnpaidWord('yes', method: 'upi')))),
       _choice('askodoxUnpaidPart', askodoxWords(te, 'కొంత ఇచ్చారు', 'Paid a part'),
           askodoxWords(te, 'మిగతాది బాకీ రాస్తాను', 'The rest goes on credit'), () => _me.ask4('part')),
@@ -492,7 +492,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
             askodoxWords(te, 'బిల్లు రద్దు చేస్తాను', 'I will cancel the bill'),
             () => unawaited(_say(const AskodoxUnpaidWord('edit', how: 'cancel')))),
       const SizedBox(height: 6),
-      Text(askodoxWords(te, 'మాటతో కూడా చెప్పవచ్చు: "500 ఇచ్చాడు, మిగతాది బాకీ"', 'You can also say it: "gave 500, rest on credit"'),
+      Text(askodoxWords(te, 'మాటతో కూడా చెప్పవచ్చు: "500 ఇచ్చారు, మిగతాది బాకీ"', 'You can also say it: "gave 500, rest on credit"'),
           style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
     ]);
   }
@@ -550,7 +550,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
                     child: Text(
                         te
                             ? '$amount UPI వచ్చినట్టు మెసేజ్ ఉంది. ఈ బిల్లుదేనా?'
-                            : 'A message says $amount came by UPI. Is it for this bill?',
+                            : askodoxFill('A message says {0} came by UPI. Is it for this bill?', [amount]),
                         key: const Key('askodoxUnpaidUpiSeen'),
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
@@ -588,7 +588,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
                 const SizedBox(height: 4),
                 Text(
                     more > 0
-                        ? (te ? 'ఇంకా $more ఉన్నాయి' : '$more more')
+                        ? (te ? 'ఇంకా $more ఉన్నాయి' : askodoxFill('{0} more', [more]))
                         : askodoxWords(te, 'ఇది మీకు, క్యాషియర్‌కు మాత్రమే కనిపిస్తుంది.', 'Only you and the cashier see this.'),
                     style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                 if (widget.chatOpen)

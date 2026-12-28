@@ -318,7 +318,7 @@ def explain_web(video: Dict[str, Any], question: str, *, language: str = "en") -
         lines += sentences
     subject = (video.get("services") or video.get("products") or [video["title"]])[0]
     service = bool(video.get("services"))
-    actions = [("find_local", "దగ్గరలో కనుగొనండి" if te else "Find near me", f"{subject} near me"),
+    actions = [("find_local", "దగ్గర్లో వెతకండి" if te else "Find near me", f"{subject} near me"),
                ("deals", "డీల్స్ చూపించండి" if te else "Show deals", f"{subject} offers"),
                ("compare", "పోల్చండి" if te else "Compare", f"Compare {subject} with alternatives"),
                ("reviews", "రివ్యూలు" if te else "More reviews", f"{subject} reviews")]
@@ -331,7 +331,7 @@ def explain_web(video: Dict[str, Any], question: str, *, language: str = "en") -
     label = PAID_DISCLOSURE if video.get("paid_promotion") else WEB_DISCLOSURE
     return {
         "video_id": video["ref"], "analyzed": False,
-        "answer": ("ఈ వీడియోను నేను చూడలేదు/విశ్లేషించలేదు. శీర్షిక, క్రియేటర్ ఇచ్చిన వివరణ, ఛానల్ మాత్రమే తెలుసు."
+        "answer": ("ఈ వీడియోను నేను చూడలేదు. టైటిల్, క్రియేటర్ ఇచ్చిన వివరణ, ఛానల్ మాత్రమే తెలుసు."
                    if te else "I haven't watched or analyzed this video. I only know its title, the description "
                               "the creator wrote and the channel."),
         "from_source": lines, "relationship": "creator", "relationship_label": label,

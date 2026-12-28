@@ -39,7 +39,7 @@ String askodoxSoonFirstLine(String title, List<String> steps, {required bool te}
   if (te) {
     return '$title పేజీ ఇప్పుడు తయారవుతోంది, త్వరలో వస్తుంది. '
         '${does.isEmpty ? '' : 'ఈ పేజీ చేసేది: $does '}'
-        'మీకు ఎలా కావాలో మీ మాటలతోనే కడతాం. '
+        'మీకు ఎలా కావాలో మీ మాటలతోనే చేస్తాం. '
         'ఈ పని మీరు ఇప్పుడు ఎలా చేస్తున్నారు? నోట్ బుక్, కాగితం, వేరే యాప్, లేక గుర్తుపెట్టుకుని?';
   }
   return 'The $title page is being built and is coming soon. '
@@ -239,7 +239,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                    askodoxWords(te, 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.', 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.'),
+                    askodoxWords(te, 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.', 'Payment voice already works. Tell us below how you want this page — by voice, typing, photo or video.'),
                     style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 // A page the interview opened for this person and they said "later" to: open it again in one tap.
                 if (askodoxEarlyAccessRowFor(widget.to) case final row?) ...[
@@ -282,7 +282,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   onPressed: () => _pick(true),
                   icon: const Icon(Icons.videocam_outlined),
                   label: Text(askodoxWords(te, 'వీడియో', 'Video'))),
-              if (_media.isNotEmpty) Chip(label: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added')),
+              if (_media.isNotEmpty) Chip(label: Text(te ? '${_media.length} జత చేశారు' : askodoxFill('{0} added', [_media.length]))),
             ]),
           ]),
         ),

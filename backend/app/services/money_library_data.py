@@ -135,7 +135,7 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("ఎప్పటి వరకు: పిల్లలు సెటిల్ అయ్యే వరకు / రిటైర్మెంట్ వరకు (ఉదా: 60-65 ఏళ్లు).",
                    "Till when: until children settle / retirement (e.g. 60-65 years)."),
                 _p("చిన్న వయసులో తీసుకుంటే ప్రీమియం తక్కువ; అది మొత్తం కాలం అలాగే ఉంటుంది.",
-                   "Taken young, the premium is lower and usually stays the same for the whole term."),
+                   "If you take it when young, the premium is lower and usually stays the same for the whole term."),
             ],
             "check": [
                 _p("కంపెనీ claim ratios (డబ్బు విలువతో సహా), medical test అవసరమా, accident / critical illness riders.",
@@ -206,11 +206,11 @@ TOPICS: List[Dict[str, Any]] = [
             ],
             "check": [
                 _p("IDV (బండి ఇప్పటి విలువ) సరిగా ఉందా, NCB (క్లెయిమ్ లేని సంవత్సరాల డిస్కౌంట్) వచ్చిందా.",
-                   "Is the IDV (vehicle's current value) right, did you get your NCB (no-claim discount)."),
+                   "Is the IDV (vehicle's current value) right? Did you get your NCB (no-claim discount)?"),
             ],
             "careful": [
                 _p("గడువు దాటితే బండి నడపకండి; చిన్న డెంట్‌కి క్లెయిమ్ వేస్తే NCB పోతుంది: లెక్క వేసి నిర్ణయించండి.",
-                   "Don't drive after expiry; a claim for a small dent can cost your NCB: do the sum first."),
+                   "Don't drive after expiry; a claim for a small dent can cost you your NCB: work it out first."),
                 _p("బండి అమ్మితే ఇన్సూరెన్స్ పేరు కూడా మార్చండి.", "When you sell the vehicle, transfer the insurance too."),
             ],
         },
@@ -262,7 +262,7 @@ TOPICS: List[Dict[str, Any]] = [
             ],
             "check": [
                 _p("షాప్ సరుకు విలువ సరిగ్గా చెప్పండి: తక్కువ చెబితే క్లెయిమ్‌లో అదే నిష్పత్తిలో తగ్గిస్తారు (under-insurance).",
-                   "Declare the stock value right: declare less and the claim is cut in the same ratio (under-insurance)."),
+                   "Declare the correct stock value: declare less and the claim is cut in the same ratio (under-insurance)."),
             ],
             "careful": [
                 _p("ఏం కవర్ కాదు (exclusions) లిస్ట్ ముందే చదవండి.", "Read the 'not covered' (exclusions) list first."),
@@ -288,7 +288,7 @@ TOPICS: List[Dict[str, Any]] = [
                    "Join PMJJBY / PMSBY at your bank branch / net banking. For the Ayushman card use only the official app / centre."),
             ],
             "careful": [
-                _p("ప్రభుత్వ పథకానికి 'ఫీజు కడితే కార్డు' అని ఫోన్ వస్తే మోసం.", "A call asking a fee for a government scheme card is a fraud."),
+                _p("ప్రభుత్వ పథకానికి 'ఫీజు కడితే కార్డు' అని ఫోన్ వస్తే మోసం.", "A call asking for a fee for a government scheme card is a fraud."),
             ],
         },
         "related": ["health_insurance", "money_frauds"],
@@ -303,7 +303,7 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("1. వెంటనే కంపెనీకి చెప్పండి (ఆసుపత్రి / ప్రమాదం / మరణం). 2. claim number తీసుకోండి.",
                    "1. Tell the company at once (hospital / accident / death). 2. Get a claim number."),
                 _p("3. అడిగిన పత్రాలు ఒకేసారి ఇవ్వండి, కాపీలు మీ దగ్గర ఉంచండి. 4. ప్రతి మాట రాతపూర్వకంగా (email / letter).",
-                   "3. Give all documents asked at once, keep copies. 4. Keep everything in writing (email / letter)."),
+                   "3. Give all the documents they ask for together, keep copies. 4. Keep everything in writing (email / letter)."),
             ],
             "rules": [
                 _p("తిరస్కరిస్తే కారణం రాతపూర్వకంగా ఇవ్వాలి. ముందు కంపెనీ grievance cell కి ఫిర్యాదు చేయండి.",
@@ -387,7 +387,7 @@ TOPICS: List[Dict[str, Any]] = [
         "id": "personal_loan", "group": "loans", "te": "పర్సనల్ లోన్", "en": "Personal loan",
         "words": ["personal loan", "instant loan", "పర్సనల్ లోన్", "salary loan", "cash loan"],
         "sections": {
-            "what": [_p("ఏ ఆస్తి పెట్టకుండా వచ్చే లోన్; అందుకే వడ్డీ ఎక్కువ.", "A loan without any security; so the interest is higher.")],
+            "what": [_p("ఏ ఆస్తి పెట్టకుండా వచ్చే లోన్; అందుకే వడ్డీ ఎక్కువ.", "A loan without any security, so the interest is higher.")],
             "docs": [_p("KYC (Aadhaar, PAN), 3-6 నెలల జీతం స్లిప్పులు / బ్యాంక్ స్టేట్‌మెంట్, ఆఫీస్ ID.",
                         "KYC (Aadhaar, PAN), 3-6 months salary slips / bank statement, office ID.")],
             "check": [_p("APR, processing fee, insurance, prepayment ఛార్జీలు; మొత్తం కట్టేది.",
@@ -431,7 +431,7 @@ TOPICS: List[Dict[str, Any]] = [
                    "Loan up to: 85% of gold value up to ₹2.5 lakh, 80% for ₹2.5-5 lakh, 75% above ₹5 lakh.",
                    "RBI Gold & Silver Directions 2025"),
                 _p("లోన్ తీరాక బంగారం త్వరగా తిరిగి ఇవ్వాలి; వేలం వేసే ముందు నోటీసు ఇవ్వాలి.",
-                   "Gold must be returned soon after closure; notice is due before any auction.", "RBI"),
+                   "Gold must be returned soon after closure; you must get a notice before any auction.", "RBI"),
             ],
             "check": [
                 _p("బరువు, purity మీ ముందే చూడమని అడగండి; రసీదులో బరువు, క్యారెట్ రాయించండి.",
@@ -456,10 +456,10 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("షోరూమ్ ఫైనాన్స్ vs బ్యాంక్: రెండింటి APR అడిగి పోల్చండి. '0% EMI' లో ఫీజులు దాగి ఉండొచ్చు.",
                    "Showroom finance vs bank: compare both APRs. '0% EMI' can hide fees."),
                 _p("RC మీద బ్యాంక్ పేరు (hypothecation) ఉంటుంది; లోన్ తీరాక NOC తీసుకుని RC నుంచి తీయించండి.",
-                   "The RC carries the bank's name (hypothecation); after closing, get the NOC and remove it from the RC."),
+                   "The RC carries the bank's name (hypothecation); after closing, get the NOC and have the bank's name removed from the RC."),
             ],
             "careful": [_p("EMI ఆలస్యం అయితే బండి తీసుకెళ్లే ముందు నోటీసు ఇవ్వాలి; బలవంతం చేస్తే ఫిర్యాదు చేయండి.",
-                           "Before repossession you must get notice; complain about force.")],
+                           "You must get a notice before they take the vehicle back; complain if they use force.")],
         },
         "related": ["loan_basics", "motor_insurance"],
     },
@@ -472,7 +472,7 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("PM-Vidyalaxmi పోర్టల్‌లో ఒకే ఫారంతో చాలా బ్యాంకులకు అప్లై చేయొచ్చు.",
                    "Apply to many banks with one form on the PM-Vidyalaxmi portal."),
                 _p("చదువు అయ్యాక కొంత కాలం (moratorium) EMI ఉండదు; కానీ వడ్డీ పెరుగుతూ ఉంటుంది.",
-                   "No EMI for a while after the course (moratorium), but interest keeps adding."),
+                   "No EMI for a while after the course (moratorium), but interest keeps adding up."),
             ],
             "docs": [_p("అడ్మిషన్ లెటర్, ఫీజు వివరాలు, మార్కులు, తల్లిదండ్రుల KYC + ఆదాయం.",
                         "Admission letter, fee details, marks, parents' KYC + income.")],
@@ -703,7 +703,7 @@ TOPICS: List[Dict[str, Any]] = [
             "careful": [
                 _p("'నెలకు 5% / రెట్టింపు గ్యారంటీ' = మోసం గుర్తు.", "'5% a month / double guaranteed' = a fraud sign."),
                 _p("ఇది చదువు మాత్రమే; మీకు ఏది సరిపోతుందో SEBI / AMFI రిజిస్టర్ అయిన సలహాదారుని అడగండి.",
-                   "This is learning only; ask a SEBI / AMFI-registered person what fits you."),
+                   "This is for learning only; ask a SEBI / AMFI-registered person what fits you."),
             ],
         },
         "related": ["savings_plans", "money_frauds", "agent_mf"],
@@ -734,7 +734,7 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("2-3 కంపెనీల పోలిక చూపించండి: ప్రీమియం, కవర్, claim ratios (సంవత్సరంతో), exclusions.",
                    "Show 2-3 companies side by side: premium, cover, claim ratios (with the year), exclusions."),
                 _p("Renewal గుర్తు చేయండి; క్లెయిమ్ సమయంలో కుటుంబం పక్కన ఉండండి: అదే మీ పేరు పెంచుతుంది.",
-                   "Remind renewals; stand with the family at claim time: that builds your name."),
+                   "Remind customers about renewals; stand with the family at claim time: that builds your name."),
             ],
             "careful": [
                 _p("ప్రపోజల్ ఫారం కస్టమర్ తరఫున మీరే నింపి జబ్బులు దాచకండి: క్లెయిమ్ పోతుంది, మీ లైసెన్స్ పోవచ్చు.",
@@ -789,7 +789,7 @@ TOPICS: List[Dict[str, Any]] = [
                 _p("నకిలీ జీతం స్లిప్, నకిలీ స్టేట్‌మెంట్ = మోసం కేసు; ఎప్పుడూ చేయకండి.", "Fake salary slips / statements = fraud case; never."),
                 _p("కస్టమర్ పత్రాలు, Aadhaar కాపీలు భద్రంగా; పని అయ్యాక వాడకండి, షేర్ చేయకండి.",
                    "Keep customers' papers and Aadhaar copies safe; never reuse or share them."),
-                _p("చాలా బ్యాంకుల్లో ఒకేసారి login చేస్తే స్కోర్ పడొచ్చు; సరిపడే వాటిలోనే.", "Logging in at many lenders at once can lower the score; only fitting ones."),
+                _p("చాలా బ్యాంకుల్లో ఒకేసారి login చేస్తే స్కోర్ పడొచ్చు; సరిపడే వాటిలోనే.", "Logging in at many lenders at once can lower the score; choose only suitable ones."),
             ],
         },
         "pictures": [
@@ -837,8 +837,8 @@ TOPICS: List[Dict[str, Any]] = [
             ],
             "careful": [
                 _p("ఒకే స్థలం ఇద్దరికి అమ్మడం (double registration) కేసులు ఉంటాయి: రిజిస్ట్రేషన్ ముందు EC మళ్ళీ తీయండి.",
-                   "Double sale of one plot happens: take a fresh EC right before registration."),
-                _p("అడ్వాన్స్ నగదుగా వద్దు; బ్యాంక్ ద్వారా, రసీదుతో.", "No cash advance; through the bank, with a receipt."),
+                   "The same plot is sometimes sold twice: take a fresh EC right before registration."),
+                _p("అడ్వాన్స్ నగదుగా వద్దు; బ్యాంక్ ద్వారా, రసీదుతో.", "Do not give the advance in cash; pay through the bank and get a receipt."),
                 _p("ప్రభుత్వ / అసైన్డ్ / వివాద భూములు అమ్మకండి.", "Never sell government / assigned / disputed land."),
             ],
         },

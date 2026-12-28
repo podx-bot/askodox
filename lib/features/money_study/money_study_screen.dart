@@ -16,6 +16,9 @@ import '../home/application/conversation_archive.dart' show AskodoxChatRequest, 
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
+import '../../core/i18n/talk_lines.dart';
+import '../../shared/widgets/guess_chips.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ₹ with Indian grouping for whole rupees: 1234567 -> "₹12,34,567".
 String askodoxStudyRupees(Object? value) {
@@ -61,7 +64,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
   bool _busy = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
   String get _lang => _te ? 'te' : 'en';
 
   /// The screen's own language for the cards (any language: the server translates once and keeps it).
@@ -97,7 +100,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
   void _offline() {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.', 'Check the internet and try again.'))));
+        SnackBar(content: Text(_t(askodoxTalk('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'), 'Check the internet and try again.'))));
   }
 
   Future<void> _loadGroups() async {
@@ -188,13 +191,22 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
               controller: _ask,
               lang: _lang,
               hint: widget.side == 'agent'
-                  ? _t('ఉదా: హోమ్ లోన్ ఫైల్‌కి ఏ documents కావాలి?', 'e.g. documents for a home loan file?')
+                  ? _t('ఉదా: హోమ్ లోన్ ఫైల్‌కి ఏ డాక్యుమెంట్లు కావాలి?', 'e.g. documents for a home loan file?')
                   : _t('ఉదా: టర్మ్ ఇన్సూరెన్స్ ఎంత కవర్ తీసుకోవాలి?', 'e.g. how much term cover do I need?'),
               multiline: true,
               maxLines: 3,
               clearOnSend: false,
               onSend: _askChat,
             ),
+            AskodoxGuessChips(box: _ask, te: _lang == 'te', guesses: widget.side == 'agent'
+                ? const [
+                    ('హోమ్ లోన్ ఫైల్‌కి ఏ డాక్యుమెంట్లు కావాలి?', 'Which papers does a home loan file need?'),
+                    ('పాలసీ అమ్మితే కమిషన్ ఎంత?', 'What commission does a policy give?'),
+                  ]
+                : const [
+                    ('టర్మ్ ఇన్సూరెన్స్ ఎంత కవర్ తీసుకోవాలి?', 'How much term cover do I need?'),
+                    ('సిబిల్ స్కోర్ ఎలా పెంచాలి?', 'How do I raise my CIBIL score?'),
+                  ]),
           ],
         ),
       ),
@@ -290,7 +302,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
         if (card['translated'] == false)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(_t('ఈ భాషలో ఇంకా సిద్ధం కాలేదు, ఇప్పటికి English లో.', 'Shown in English for now.'),
+            child: Text(_t('ఈ భాషలో ఇంకా సిద్ధం కాలేదు, ఇప్పటికి ఇంగ్లీష్‌లో.', 'Shown in English for now.'),
                 style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           ),
         if (_maps(card['related']).isNotEmpty) ...[
@@ -451,7 +463,7 @@ class AskodoxStudyPicture extends StatelessWidget {
       children: [
         Text('Flat ${pic['rate']}% → EMI ${askodoxStudyRupees(pic['emi'])}', style: const TextStyle(fontSize: 15)),
         const SizedBox(height: 4),
-        Text(_t('నిజమైన (reducing) రేటు సుమారు ${pic['real_rate']}%', 'Real (reducing) rate about ${pic['real_rate']}%'),
+        Text(_t('నిజమైన (రెడ్యూసింగ్) రేటు సుమారు ${pic['real_rate']}%', 'Real (reducing) rate about ${pic['real_rate']}%'),
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AskodoxLook.camRec)),
       ],
     );
@@ -537,7 +549,7 @@ class _AskodoxLoanCompareState extends ConsumerState<AskodoxLoanCompare> {
   bool _busy = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void dispose() {
@@ -614,7 +626,7 @@ class _AskodoxLoanCompareState extends ConsumerState<AskodoxLoanCompare> {
                 key: ValueKey('askodoxLoanFlat-$i'),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text(_t('Flat రేటు అని చెప్పారు', 'They said a flat rate')),
+                title: Text(_t('ఫ్లాట్ రేటు అని చెప్పారు', 'They said a flat rate')),
                 value: _offers[i].flat,
                 onChanged: (v) => setState(() => _offers[i].flat = v),
               ),
@@ -695,7 +707,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
   String _busy = '';
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void dispose() {

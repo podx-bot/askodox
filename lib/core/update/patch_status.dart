@@ -173,16 +173,16 @@ class AskodoxPatchWatcher {
 
 /// The words of the strip, Telugu screens in Telugu, others in English.
 String askodoxPatchLine(AskodoxPatchView v, {required bool te}) {
-  final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : ' (patch ${v.patch})');
+  final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : askodoxFill(' (patch {0})', [v.patch]));
   switch (v.stage) {
     case AskodoxPatchStage.downloading:
-      return askodoxWords(te, 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…', 'New changes are downloading…');
+      return askodoxWords(te, 'కొత్త మార్పులు డౌన్‌లోడ్ అవుతున్నాయి…', 'New changes are downloading…');
     case AskodoxPatchStage.ready:
       return te
           ? 'కొత్త మార్పులు వచ్చాయి$n. "ఇప్పుడే మార్చు" నొక్కి, ASKODOX మళ్ళీ తెరవండి.'
-          : 'New changes are ready$n. Tap "Update now", then open ASKODOX again.';
+          : askodoxFill('New changes are ready{0}. Tap "Update now", then open ASKODOX again.', [n]);
     case AskodoxPatchStage.installed:
-      return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : 'New changes are in$n ✓';
+      return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : askodoxFill('New changes are in{0} ✓', [n]);
     case AskodoxPatchStage.none:
       return '';
   }
@@ -283,12 +283,12 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
                 // The strip stands above every page's overlay, where a press-and-hold tooltip has nowhere to be drawn.
                 MergeSemantics(
                   child: Semantics(
-                    label: askodoxWords(te, 'మూసివేయి', 'Close'),
+                    label: askodoxWords(te, 'మూసేయి', 'Close'),
                     child: TooltipVisibility(
                       visible: false,
                       child: IconButton(
                         key: const ValueKey('askodoxPatchBannerClose'),
-                        tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
+                        tooltip: askodoxWords(te, 'మూసేయి', 'Close'),
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: AskodoxPatchWatcher.instance.hide,

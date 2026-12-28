@@ -409,7 +409,7 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
     elif board:
         say = {"te": f"బోర్డు మీద {board} అని చదివాను. దానితో లెక్కేసి చెప్తాను.", "en": f"I read {board} on the board. I will work it out with that."}
     elif minutes:
-        say = {"te": "సరే, అది కనిపించగానే చెప్తాను. ఎన్ని నిమిషాలైందో లెక్కపెట్టలేను.", "en": "Yes, I tell you as soon as I see it. How many minutes it lasts I cannot count."}
+        say = {"te": "సరే, అది కనిపించగానే చెప్తాను. ఎన్ని నిమిషాలైందో లెక్కపెట్టలేను.", "en": "Yes, I will tell you as soon as I see it. I cannot count how many minutes it lasts."}
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}

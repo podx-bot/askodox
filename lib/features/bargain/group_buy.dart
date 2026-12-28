@@ -16,7 +16,7 @@ import '../../core/i18n/app_words.dart';
 
 String askodoxGroupStatus(String status, bool te) => switch (status) {
       'open' => askodoxWords(te, 'ఇంకా చేరుతున్నారు', 'Gathering'),
-      'reached' => askodoxWords(te, 'పూర్తయింది — ఆర్డర్ చేయండి ✓', 'Reached -- order now ✓'),
+      'reached' => askodoxWords(te, 'పూర్తయింది — ఆర్డర్ చేయండి ✓', 'Target reached -- order now ✓'),
       'expired' => askodoxWords(te, 'సమయం అయిపోయింది', 'Ended'),
       _ => status,
     };
@@ -54,7 +54,7 @@ Future<AskodoxJson?> askodoxStartGroupBuy(BuildContext context, WidgetRef ref,
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(te
             ? 'అందరూ కలిసి ${(bulk['qty'] as num).toStringAsFixed(0)} కొంటే ఒక్కోటి ${askodoxPaise(askodoxPosInt(bulk['price_paise']))} (మామూలు ${askodoxPaise(askodoxPosInt(bulk['list_paise']))}).'
-            : 'If everyone together buys ${(bulk['qty'] as num).toStringAsFixed(0)}, each is ${askodoxPaise(askodoxPosInt(bulk['price_paise']))} (usually ${askodoxPaise(askodoxPosInt(bulk['list_paise']))}).'),
+            : askodoxFill('If everyone together buys {0}, each is {1} (usually {2}).', [(bulk['qty'] as num).toStringAsFixed(0), askodoxPaise(askodoxPosInt(bulk['price_paise'])), askodoxPaise(askodoxPosInt(bulk['list_paise']))])),
         const SizedBox(height: 10),
         TextField(
           key: const Key('askodoxGroupBuyQty'),
@@ -203,7 +203,7 @@ class _GroupBuyState extends ConsumerState<AskodoxGroupBuyScreen> {
                   const SizedBox(height: 6),
                   LinearProgressIndicator(value: askodoxGroupProgress(g), minHeight: 8, borderRadius: BorderRadius.circular(8)),
                   Text('${(g['total'] as num? ?? 0).toStringAsFixed(0)} / ${(g['target'] as num? ?? 0).toStringAsFixed(0)} · '
-                      '${g['members']} ${te ? 'మంది' : 'people'} · ${askodoxPaise(askodoxPosInt(g['deal_paise']))} ${te ? 'ఒక్కోటి' : 'each'}',
+                      '${g['members']} ${te ? 'మంది' : askodoxWordsFor('people')} · ${askodoxPaise(askodoxPosInt(g['deal_paise']))} ${te ? 'ఒక్కోటి' : askodoxWordsFor('each')}',
                       style: TextStyle(color: AskodoxLook.muted)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [

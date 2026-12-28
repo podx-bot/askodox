@@ -17,6 +17,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/net_picture.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// ASKODOX-native videos: record or pick a video, add a title / caption /
 /// category / product, upload, and staff review it before anyone sees it.
@@ -82,8 +83,8 @@ String askodoxVideoStatusText(String status, bool te) => switch (status) {
       'DRAFT' => askodoxWords(te, 'డ్రాఫ్ట్', 'Draft'),
       'PENDING_REVIEW' => askodoxWords(te, 'రివ్యూలో ఉంది', 'Waiting for review'),
       'ACTIVE' => askodoxWords(te, 'పబ్లిష్ అయింది', 'Published'),
-      'PAUSED' => askodoxWords(te, 'ఆపబడింది', 'Paused'),
-      'REJECTED' => askodoxWords(te, 'ఆమోదించలేదు', 'Not approved'),
+      'PAUSED' => askodoxWords(te, 'ఆగి ఉంది', 'Paused'),
+      'REJECTED' => askodoxWords(te, 'ఒప్పుకోలేదు', 'Not approved'),
       _ => status,
     };
 
@@ -254,7 +255,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
   }
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
   final _title = TextEditingController();
   final _caption = TextEditingController();
   final _category = TextEditingController();
@@ -325,7 +326,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
         (submit
             ? t('Uploaded. ASKODOX staff review it before it is published.', 'అప్‌లోడ్ అయింది. స్టాఫ్ రివ్యూ తర్వాత పబ్లిష్ అవుతుంది.')
             : t('Saved as a draft. Open it to get details suggested from the video.',
-                'డ్రాఫ్ట్‌గా సేవ్ చేశాం. వీడియో నుంచి వివరాల సూచనలకు తెరవండి.')));
+                'డ్రాఫ్ట్‌గా సేవ్ చేశాను. తెరిస్తే వీడియో చూసి వివరాలు సూచిస్తాను.')));
     final before = {for (final v in _mine) v.id};
     await _load();
     if (error != null || submit || !mounted) return;
@@ -342,7 +343,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
   String _actionLabel(String action) => switch (action) {
         'submit' => t('Submit for review', 'రివ్యూకు పంపండి'),
         'pause' => t('Pause', 'పాజ్'),
-        'resume' => t('Resume (re-review)', 'మళ్లీ ప్రారంభించండి'),
+        'resume' => t('Resume (re-review)', 'మళ్ళీ మొదలుపెట్టండి'),
         'remove' => t('Remove', 'తీసివేయండి'),
         _ => action,
       };
@@ -405,7 +406,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
                   onPressed: () => showModalBottomSheet<void>(
                       context: context, isScrollControlled: true, builder: (_) => _VideoInbox(te: _te)),
                   icon: const Icon(Icons.forum_outlined),
-                  label: Text(t('Messages', 'సందేశాలు'))),
+                  label: Text(t('Messages', 'మెసేజ్‌లు'))),
             ]),
             if (_mine.isEmpty) Text(t('No videos yet.', 'ఇంకా వీడియోలు లేవు.')),
             for (final v in _mine)
@@ -450,7 +451,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
                         icon: const Icon(Icons.flag_outlined),
                         onPressed: () async {
                           final ok = await ref.read(nativeVideoRepositoryProvider).report(v.id, 'Reported from the app');
-                          if (context.mounted) _say(ok ? t('Reported to staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', 'రిపోర్ట్ కాలేదు.'));
+                          if (context.mounted) _say(ok ? t('Reported to staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', askodoxTalk('రిపోర్ట్ కాలేదు.')));
                         })
                     : null,
               ),
@@ -576,7 +577,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
   late int _current = widget.initialIndex.clamp(0, widget.videos.length - 1);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -615,15 +616,15 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
       context.push('/onboarding?signin=1');
       return;
     }
-    final text = await _prompt(t('Ask the business', 'వ్యాపారాన్ని అడగండి'));
+    final text = await _prompt(t('Ask the business', 'వ్యాపారిని అడగండి'));
     if (text == null || !mounted) return;
     final r = await ref.read(nativeVideoRepositoryProvider).message(v.id, text);
     if (!mounted) return;
     _say(switch (r.status) {
       'AUTO_ANSWERED' => '${t('Auto-reply', 'ఆటో-రిప్లై')}: ${r.reply ?? ''}',
       'WAITING_FOR_OWNER' => t('Sent. The business will reply in My videos → Messages.',
-          'పంపాం. వ్యాపారి జవాబు నా వీడియోలు → సందేశాలు లో వస్తుంది.'),
-      _ => r.error ?? t('Could not send.', 'పంపలేకపోయాం.'),
+          'పంపాం. వ్యాపారి జవాబు నా వీడియోలు → మెసేజ్‌లలో వస్తుంది.'),
+      _ => r.error ?? t('Could not send.', askodoxTalk('పంపలేకపోయాం.')),
     });
   }
 
@@ -633,7 +634,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
     final s = await repo.study(v.id, language: lang);
     if (!mounted) return;
     if (s['status'] != 'ready') {
-      _say('${s['message'] ?? t('This video could not be studied right now.', 'ఈ వీడియోను ఇప్పుడు చదవలేకపోయాం.')}');
+      _say('${s['message'] ?? t('This video could not be studied right now.', askodoxTalk('ఈ వీడియోను ఇప్పుడు చదవలేకపోయాం.'))}');
       return;
     }
     final question = await _prompt(t('Ask about this video', 'ఈ వీడియో గురించి అడగండి'),
@@ -672,7 +673,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
         authToken: session.user == null ? null : session.tokenPlaceholder);
     if (!mounted) return;
     _say(sent == null
-        ? t('Could not send now. Try again later.', 'ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.')
+        ? t('Could not send now. Try again later.', askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.'))
         : sent.answered
             ? (sent.reply ?? '')
             : t('Sent to the uploader. You will get a notice when they reply.',
@@ -740,7 +741,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(
                     key: ValueKey('reel-ask-${v.id}'),
-                    tooltip: t('Ask the business', 'వ్యాపారాన్ని అడగండి'),
+                    tooltip: t('Ask the business', 'వ్యాపారిని అడగండి'),
                     color: Colors.white,
                     icon: const Icon(Icons.chat_bubble_outline),
                     onPressed: () => _ask(v)),
@@ -777,7 +778,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
                     icon: const Icon(Icons.flag_outlined),
                     onPressed: () async {
                       final ok = await ref.read(nativeVideoRepositoryProvider).report(v.id, 'Reported from reels');
-                      if (mounted) _say(ok ? t('Reported to staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', 'రిపోర్ట్ కాలేదు.'));
+                      if (mounted) _say(ok ? t('Reported to staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', askodoxTalk('రిపోర్ట్ కాలేదు.')));
                     }),
               ]),
             ),
@@ -799,7 +800,7 @@ class _VideoInbox extends ConsumerStatefulWidget {
 
 class _VideoInboxState extends ConsumerState<_VideoInbox> {
   ({List<Map<String, Object?>> inbox, List<Map<String, Object?>> sent})? _data;
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {

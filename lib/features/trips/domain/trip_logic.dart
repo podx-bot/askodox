@@ -61,8 +61,8 @@ String? askodoxQuoteProblem(double? amount, Map<String, Object?>? prices, {requi
   if (prices == null) return null;
   final min = (prices['minimum'] as num?)?.toDouble();
   final max = (prices['max'] as num?)?.toDouble();
-  if (min != null && amount < min) return te ? 'కనీసం ₹${min.round()}' : 'At least ₹${min.round()}';
-  if (max != null && amount > max) return te ? '₹${max.round()} కంటే ఎక్కువ కాదు' : 'Not more than ₹${max.round()}';
+  if (min != null && amount < min) return te ? 'కనీసం ₹${min.round()}' : askodoxFill('At least ₹{0}', [min.round()]);
+  if (max != null && amount > max) return te ? '₹${max.round()} కంటే ఎక్కువ కాదు' : askodoxFill('Not more than ₹{0}', [max.round()]);
   return null;
 }
 

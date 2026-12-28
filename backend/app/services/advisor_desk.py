@@ -177,7 +177,7 @@ def only_known(reply: str, desk: dict[str, Any], said: str, language: str, lead:
         return reply
     kept = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, desk, said, lead)).strip()
     return kept or (f"దాని ఖచ్చితమైన మొత్తం వయసు, కవర్‌ని బట్టి ఉంటుంది. {desk['name']} గారే సరిగ్గా చెప్తారు." if language == "te"
-                    else f"The exact amount depends on age and cover. {desk['name']} will tell it.")
+                    else f"The exact amount depends on age and cover. {desk['name']} will tell you.")
 
 
 # --------------------------------------------------------------------- the store --

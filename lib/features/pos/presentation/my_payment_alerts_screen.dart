@@ -8,6 +8,7 @@ import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// Payment sound alerts without the POS (Phase 1, owner 2026-11-10): the owner names the shop;
 /// staff, who hears it, voice and history all live on the shop's ONE alert page
@@ -50,6 +51,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
   @override
   void initState() {
     super.initState();
+    if (AskodoxLook.fresh) _name.text = askodoxKnownShopName(ref);
     _load();
   }
 
@@ -189,7 +191,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(owner
                 ? (askodoxWords(te, 'అలర్ట్స్, సిబ్బంది, హిస్టరీ', 'Alerts, staff, history'))
-                : (askodoxWords(te, 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి', 'Switch the sound on on this phone'))),
+                : (askodoxWords(te, 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి', 'Turn on the sound on this phone'))),
           ),
         ]),
       ),

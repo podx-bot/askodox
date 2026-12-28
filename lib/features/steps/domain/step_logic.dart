@@ -74,7 +74,7 @@ String? askodoxSpokenPayMethod(String words) {
     'google pay', 'గూగుల్ పే', 'paytm', 'పేటీఎం', 'scan', 'స్కాన్', ' qr '])) {
     return 'online';
   }
-  if (any(const ['cash', 'క్యాష్', 'నగదు', 'కాష్'])) return 'cash';
+  if (any(const ['cash', 'క్యాష్', 'క్యాష్', 'కాష్'])) return 'cash';
   return null;
 }
 

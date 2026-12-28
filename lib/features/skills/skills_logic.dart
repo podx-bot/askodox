@@ -80,8 +80,8 @@ String askodoxSkillStatusText(String status, {required bool te}) => switch (stat
 
 /// A tag for the kind of skill (the person never needs to know how it is built; only where it runs for a code tool).
 String askodoxSkillKindText(String kind, {required bool te}) => switch (kind) {
-      'code' => askodoxWords(te, 'కొత్త tool · server లో', 'New tool · on the server'),
-      'kit' => askodoxWords(te, 'బిజినెస్ kit', 'Business kit'),
+      'code' => askodoxWords(te, 'కొత్త టూల్ · సర్వర్‌లో', 'New tool · on the server'),
+      'kit' => askodoxWords(te, 'బిజినెస్ కిట్', 'Business kit'),
       _ => askodoxWords(te, 'ఆటో పని', 'Auto job'),
     };
 

@@ -196,7 +196,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
         saved++;
       }
     } on AskodoxPosException catch (e) {
-      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతాది పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
+      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతావాళ్ళకి పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
     }
     await _load();
     if (!mounted) return;
@@ -466,7 +466,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
         // An advance that was cut off may already be written: a second yes would write it twice.
         _line = _advance && e.retryable
             ? askodoxWords(te, 'నెట్ మధ్యలో ఆగింది. మళ్ళీ రాసే ముందు కింద "పెద్దగా చూడు" లో పడిందో లేదో చూడండి.',
-                'The network broke off. Before writing it again, check in "See it big" whether it was saved.')
+                'The internet was cut off. Before writing it again, check in "See it big" whether it was saved.')
             : e.message(te);
       });
     }
@@ -588,7 +588,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             : Text(askodoxStepRupees(_paise), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900))
       else if (canPay) ...[
         Text(askodoxStepRupees(_net(p)), key: const Key('askodoxSkillSalaryNet'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-        fact(askodoxWords(te, '${s['days']} రోజులు', '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
+        fact(askodoxWords(te, askodoxHowMany(s['days'], 'రోజు', 'రోజులు'), '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
         fact(askodoxWords(te, 'ఎక్కువ గంటలు', 'Overtime'), askodoxPosInt(s['ot_paise']), '+ '),
         fact(askodoxWords(te, 'బోనస్', 'Bonus'), askodoxPosInt(s['bonus_paise']), '+ '),
         fact(askodoxWords(te, 'అడ్వాన్స్', 'Advance'), askodoxPosInt(s['advance_paise']), '- '),
@@ -598,7 +598,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 askodoxWords(te, 'ఈ నెల ఇంకా అవ్వలేదు. ఇది ఈ రోజు వరకు లెక్క; ఇప్పుడు ఇస్తే ఈ నెల జీతం ముగిసినట్టే.',
-                    'This month is not over. This is the count up to today; paying now closes the salary of this month.'),
+                    "This month is not over. This is the count up to today; paying now closes this month's salary."),
                 key: const Key('askodoxSkillSalaryEarly'),
                 style: TextStyle(fontSize: 14, color: AskodoxLook.bad)),
           ),

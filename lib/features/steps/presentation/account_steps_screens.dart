@@ -214,7 +214,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                   key: Key('askodoxAccountStepsMethod-$k'),
                   icon: icon,
                   color: askodoxStepGreen,
-                  title: te ? tel : en,
+                  title: te ? tel : askodoxInWords(en),
                   sub: '',
                   selected: _method == k,
                   onTap: () => setState(() => _method = k),
@@ -251,15 +251,15 @@ class _AccountState extends ConsumerState<_AccountSteps> {
             const SizedBox(height: 26),
             AskodoxStepBigNumber(
                 sup
-                    ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} చెల్లించాం' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} paid')
-                    : (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} వచ్చింది' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} received'),
+                    ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} చెల్లించాం' : askodoxFill('{0} paid', [askodoxStepRupees(askodoxKeypadPaise(_typed))]))
+                    : (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} వచ్చింది' : askodoxFill('{0} received', [askodoxStepRupees(askodoxKeypadPaise(_typed))])),
                 label: _name,
                 size: 32),
             const SizedBox(height: 10),
             Center(
               child: AskodoxStepPill(
                   _closing > 0
-                      ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_closing)}' : 'Still due ${askodoxStepRupees(_closing)}')
+                      ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_closing)}' : askodoxFill('Still due {0}', [askodoxStepRupees(_closing)]))
                       : (askodoxWords(te, 'బాకీ లేదు ✓', 'Nothing due ✓')),
                   kind: _closing > 0 ? 'warn' : 'good'),
             ),

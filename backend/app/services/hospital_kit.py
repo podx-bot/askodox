@@ -220,11 +220,11 @@ class HospitalKit:
             picked = sorted(docs, key=lambda d: (not d["today"], d["wait_minutes"]))
         msg = ""
         if found["emergency"]:
-            msg = ("ఇది ప్రమాదకరం కావచ్చు — క్యూ వద్దు, వెంటనే Emergency కి వెళ్ళండి / 108 కి కాల్ చేయండి."
+            msg = ("ఇది ప్రమాదకరం కావచ్చు. క్యూ వద్దు, వెంటనే ఎమర్జెన్సీకి వెళ్ళండి / 108 కి కాల్ చేయండి."
                    if te else "This may be serious -- skip the queue, go to Emergency now / call 108.")
         return {"hospital": biz["name"], "emergency": found["emergency"], "message": msg,
                 "departments": [{"key": k, "label": dept_name(k, te)} for k in found["departments"]],
-                "doctors": picked[:4], "note": ("ఇది రోగ నిర్ధారణ కాదు — సరైన డాక్టర్‌ని చూపించడం మాత్రమే." if te else
+                "doctors": picked[:4], "note": ("ఇది జబ్బు తేల్చడం కాదు, సరైన డాక్టర్‌ని చూపించడం మాత్రమే." if te else
                                                  "This is not a diagnosis -- only the right doctor to see.")}
 
     def take_token(self, business_id: str, user: str, data: Dict[str, Any], *, by_staff: bool = False) -> Dict[str, Any]:

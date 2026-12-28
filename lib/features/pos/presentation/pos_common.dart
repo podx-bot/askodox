@@ -70,7 +70,7 @@ const _askodoxPosExamples = <(List<String>, String, String)>[
   (['stock', 'స్టాక్'], '25', '25'),
   (['credit limit', 'బాకీ పరిమితి'], '5000', '5000'),
   (['quantity', 'qty', 'సంఖ్య', 'పరిమాణం'], '2', '2'),
-  (['₹', 'price', 'amount', 'cash', 'cost', 'ధర', 'మొత్తం', 'నగదు'], '250', '250'),
+  (['₹', 'price', 'amount', 'cash', 'cost', 'ధర', 'మొత్తం', 'క్యాష్'], '250', '250'),
   (['name', 'పేరు'], 'Ramesh Stores', 'రమేష్ స్టోర్స్'),
 ];
 
@@ -115,10 +115,10 @@ class AskodoxPosField extends StatelessWidget {
   String? _example(BuildContext context) {
     final te = askodoxPosTe(context);
     final en = exampleEn;
-    if (en != null && en.isNotEmpty) return te ? 'ఉదా: ${exampleTe ?? en}' : 'e.g. $en';
+    if (en != null && en.isNotEmpty) return te ? 'ఉదా: ${exampleTe ?? en}' : askodoxFill('e.g. {0}', [en]);
     final generic = askodoxPosFieldExample(label);
     if (generic == null) return null;
-    return te ? 'ఉదా: ${generic.$2}' : 'e.g. ${generic.$1}';
+    return te ? 'ఉదా: ${generic.$2}' : askodoxFill('e.g. {0}', [generic.$1]);
   }
 
   @override
@@ -167,7 +167,7 @@ class AskodoxPosError extends StatelessWidget {
   static String why(Object error, bool te) {
     final kind = error is AskodoxPosException ? error.kind : '';
     return switch (kind) {
-      'network' => askodoxWords(te, 'నెట్ వచ్చాక మళ్ళీ నొక్కండి. మీరు చేసింది పోదు.', 'Tap again when the net is back. Nothing is lost.'),
+      'network' => askodoxWords(te, 'నెట్ వచ్చాక మళ్ళీ నొక్కండి. మీరు చేసింది పోదు.', 'Tap again when the internet is back. Nothing is lost.'),
       'permission' => askodoxWords(te, 'షాప్ ఓనర్‌ని ఈ పని మీకు ఇవ్వమని అడగండి.', 'Ask the shop owner to give you this job.'),
       'not_found' => askodoxWords(te, 'తీసేసి ఉండొచ్చు లేదా కోడ్ తప్పు అయి ఉండొచ్చు.', 'It may be removed, or the code may be wrong.'),
       'sign_in' => askodoxWords(te, 'మీ నంబర్‌తో సైన్ ఇన్ అయితే కనిపిస్తుంది.', 'Sign in with your number to see it.'),

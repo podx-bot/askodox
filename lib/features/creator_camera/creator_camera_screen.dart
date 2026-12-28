@@ -288,7 +288,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       _failedReads = 0;
     } catch (_) {
       if (++_failedReads == 6 && mounted) {
-        setState(() => _error = askodoxWords(_te, 'ముఖం చూసే భాగం ఈ ఫోన్ లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ తెరవండి.', 'The face finder is still getting ready on this phone (Google Play services). Turn on the internet and open again in a minute.'));
+        setState(() => _error = askodoxWords(_te, 'ముఖం చూసే భాగం ఈ ఫోన్‌లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ తెరవండి.', 'The face finder is still getting ready on this phone (Google Play services). Turn on the internet and open again in a minute.'));
       }
       return;
     }
@@ -615,7 +615,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     if (start == null) {
       setState(() {
         _saveState = 'failed';
-        _saveNote = askodoxWords(_te, 'వీడియో దాచలేకపోయా. "షేర్" తో పంపండి.', 'Could not keep the video. Use "Share".');
+        _saveNote = askodoxWords(_te, 'వీడియో దాచలేకపోయా. "షేర్" తో పంపండి.', 'Could not save the video. Use "Share".');
       });
       return;
     }
@@ -623,7 +623,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     if (!signedIn) {
       setState(() {
         _saveState = 'local';
-        _saveNote = askodoxWords(_te, 'ASKODOX లోపల ఈ ఫోన్ లో ఉంది. మీ ASKODOX ఖాతాలోకి వెళ్ళాలంటే సైన్ ఇన్ చేయండి.', 'Kept inside ASKODOX on this phone. Sign in to put it in your ASKODOX account.');
+        _saveNote = askodoxWords(_te, 'ASKODOX లోపల ఈ ఫోన్‌లో ఉంది. మీ ASKODOX ఖాతాలోకి వెళ్ళాలంటే సైన్ ఇన్ చేయండి.', 'Kept inside ASKODOX on this phone. Sign in to put it in your ASKODOX account.');
       });
       return;
     }
@@ -867,7 +867,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                 selected: _clean,
                 label: Text(_noiseOnPhone!
                     ? (askodoxWords(te, 'నాయిస్ ఫిల్టర్', 'Noise filter'))
-                    : (askodoxWords(te, 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్ లో తక్కువ)', 'Noise filter (weak on this phone)'))),
+                    : (askodoxWords(te, 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్‌లో తక్కువ)', 'Noise filter (weak on this phone)'))),
                 onSelected: (v) => unawaited(_setClean(v, byHand: true)),
               ),
             FilterChip(
@@ -953,19 +953,13 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Text(
-            askodoxWords(te, '• ఫోన్ ని ఒక చోట నిలబెట్టండి. వెనక కెమెరా quality ఎక్కువ.\n'
+            askodoxWords(te, '• ఫోన్‌ని ఒక చోట నిలబెట్టండి. వెనక కెమెరా క్వాలిటీ ఎక్కువ.\n'
                     '• రికార్డ్ ముందు వాయిస్ ఎక్కడ నిలబడాలో చెప్తుంది.\n'
                     '• రికార్డ్ అవుతున్నప్పుడు మీరు బయటికి వెళ్తే రికార్డ్ ఆగుతుంది — ఆ భాగం వీడియోలో ఉండదు. మళ్ళీ వస్తే అదే మొదలవుతుంది.\n'
-                    '• వాయిస్ పాజ్ లో ఉన్నప్పుడే మాట్లాడుతుంది, వీడియోలోకి రాదు. చిన్న మార్పులకు ఫోన్ వైబ్రేట్ అవుతుంది.\n'
+                    '• వాయిస్ పాజ్‌లో ఉన్నప్పుడే మాట్లాడుతుంది, వీడియోలోకి రాదు. చిన్న మార్పులకు ఫోన్ వైబ్రేట్ అవుతుంది.\n'
                     '• Bluetooth ఇయర్‌బడ్స్ / గ్లాసెస్ బటన్ = పాజ్ / మళ్ళీ మొదలు (గ్లాసెస్ మోడ్ ఆన్ చేయాలి).\n'
                     '• రెండు వేళ్ళతో జూమ్ చేయండి, లేదా 1x / 2x నొక్కండి. జూమ్ ఎక్కువైతే బ్లర్ అవుతుంది — ఫోన్ దగ్గరికి పెట్టడం మంచిది.\n'
-                    '• ముగించాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ అవుతుంది (గ్యాలరీలో కాదు), మీ ఖాతాలో మీకు మాత్రమే. "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.', '• Stand the phone somewhere steady. The back camera has better quality.\n'
-                    '• Before recording, a voice tells you where to stand.\n'
-                    '• While recording, leaving the frame pauses the recording -- that part is not in the video. Coming back goes on by itself.\n'
-                    '• The voice speaks only while paused, never into the video. Small drifts = a vibration.\n'
-                    '• Bluetooth earbuds / glasses button = pause / resume (turn on Glasses Mode).\n'
-                    '• Zoom with two fingers, or tap 1x / 2x. Too much zoom gets blurry -- better put the phone closer.\n'
-                    '• After Stop the video is saved in "My videos" inside ASKODOX (not the gallery), private in your account. "Post" = others see it after staff review.'),
+                    '• ముగించాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ అవుతుంది (గ్యాలరీలో కాదు), మీ ఖాతాలో మీకు మాత్రమే. "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.', '• Stand the phone somewhere steady. The back camera has better quality.\n• Before recording, a voice tells you where to stand.\n• While recording, leaving the frame pauses the recording -- that part is not in the video. When you come back, recording goes on by itself.\n• The voice speaks only while paused, never into the video. If you move out a little, the phone vibrates.\n• Bluetooth earbuds / glasses button = pause / resume (turn on Glasses Mode).\n• Zoom with two fingers, or tap 1x / 2x. Too much zoom gets blurry -- it is better to put the phone closer.\n• After Stop the video is saved in "My videos" inside ASKODOX (not the gallery), private in your account. "Post" = others see it after staff review.'),
             style: const TextStyle(fontSize: 15, height: 1.5),
           ),
         ),
@@ -978,14 +972,14 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final busy = _saveState == 'saving' || _saveState == 'posting';
     final (IconData icon, String text) = switch (_saveState) {
       'saving' => (Icons.cloud_upload_rounded, askodoxWords(te, 'ASKODOX లో సేవ్ అవుతోంది…', 'Saving in ASKODOX…')),
-      'posting' => (Icons.cloud_upload_rounded, askodoxWords(te, 'పోస్ట్ కి పంపుతున్నా…', 'Sending to post…')),
+      'posting' => (Icons.cloud_upload_rounded, askodoxWords(te, 'పోస్ట్‌కి పంపుతున్నా…', 'Sending to post…')),
       'saved' => (
           Icons.check_circle_rounded,
           askodoxWords(te, 'ASKODOX లో సేవ్ అయింది ✓ మీకు మాత్రమే కనిపిస్తుంది.', 'Saved in ASKODOX ✓ Only you can see it.')
         ),
       'posted' => (
           Icons.check_circle_rounded,
-          askodoxWords(te, 'పోస్ట్ కి పంపాను ✓ స్టాఫ్ చూసాక అందరికీ కనిపిస్తుంది.', 'Sent to post ✓ Others see it after staff review.')
+          askodoxWords(te, 'పోస్ట్‌కి పంపాను ✓ స్టాఫ్ చూసాక అందరికీ కనిపిస్తుంది.', 'Sent to post ✓ Others see it after staff review.')
         ),
       _ => (Icons.phone_android_rounded, _saveNote.isNotEmpty ? _saveNote : (askodoxWords(te, 'ASKODOX లోపల ఉంది.', 'Kept inside ASKODOX.'))),
     };
@@ -1049,7 +1043,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           Text(
               cuts.isEmpty
                   ? (askodoxWords(te, 'ఏ భాగమూ వదలలేదు', 'Nothing was left out'))
-                  : (te ? 'రికార్డ్ కాకుండా వదిలిన భాగాలు (${cuts.length})' : 'Parts left out (${cuts.length})'),
+                  : (te ? 'రికార్డ్ కాకుండా వదిలిన భాగాలు (${cuts.length})' : askodoxFill('Parts left out ({0})', [cuts.length])),
               style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800, fontSize: 15)),
           for (final c in cuts)
             Padding(

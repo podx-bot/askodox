@@ -27,6 +27,7 @@ import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
@@ -124,7 +125,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final url = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(askodoxWords(te, 'మీ షాప్ website link', 'Your shop website link')),
+        title: Text(askodoxWords(te, 'మీ షాప్ వెబ్‌సైట్ లింక్', 'Your shop website link')),
         content: TextField(
           key: const Key('askodoxDeskMenuStepsSiteUrl'),
           controller: box,
@@ -167,8 +168,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final items = out == null ? const <AskodoxJson>[] : askodoxPosList(out['items']);
     if (out != null && items.isEmpty) {
       note = out['blocked'] == true
-          ? (askodoxWords(te, 'మీ website ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ Excel / CSV గా ఉంటే అవి పేస్ట్ చేయండి.', 'Your website did not let ASKODOX in. Paste your items from Excel / CSV instead.'))
-          : (askodoxWords(te, 'ఈ website లో అమ్మే ఐటమ్స్ కనపడలేదు. ఐటమ్ page link ఒకటి పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
+          ? (askodoxWords(te, 'మీ వెబ్‌సైట్ ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ Excel / CSV గా ఉంటే అవి పేస్ట్ చేయండి.', 'Your website did not let ASKODOX in. Paste your items from Excel / CSV instead.'))
+          : (askodoxWords(te, 'ఈ వెబ్‌సైట్‌లో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక ఐటమ్ పేజీ లింక్ పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
     }
     setState(() {
       _busy = false;
@@ -435,7 +436,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       setState(() {
         _step = 0;
         _held = _HeldItems(
-          title: stock.available ? (askodoxWords(te, 'మళ్లీ ఉన్నాయి', 'Back on the menu')) : (askodoxWords(te, 'ఈ రోజు లేవు', 'Out for today')),
+          title: stock.available ? (askodoxWords(te, 'మళ్లీ ఉన్నాయి', 'Back on the menu')) : (askodoxWords(te, 'ఈ రోజు లేవు', 'Not available today')),
           lines: [for (final i in stock.items) te && i.nameTe.isNotEmpty ? i.nameTe : i.name],
           save: (repo) async {
             for (final i in stock.items) {
@@ -475,7 +476,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     ];
     setState(() => _busy = false);
     if (rows.isEmpty) {
-      if (out != null) askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words". ఇలా చెప్పండి: టీ 10, కాఫీ 15' : 'Not understood: "$words". Say it like: tea 10, coffee 15');
+      if (out != null) askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words". ఇలా చెప్పండి: టీ 10, కాఫీ 15' : askodoxFill('Not understood: "{0}". Say it like: tea 10, coffee 15', [words]));
       return;
     }
     final clear = complete &&
@@ -498,7 +499,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     setState(() {
       _step = 0;
       _held = _HeldItems(
-        title: askodoxWords(te, 'సేవ్ చేస్తున్నాను', 'Saving'),
+        title: askodoxWords(te, 'సేవ్ చేస్తున్నాను', 'Saving…'),
         lines: [
           for (final m in rows)
             askodoxPosInt(m['old_price_paise']) > 0
@@ -547,7 +548,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(
                   _listening
-                      ? (askodoxWords(te, 'వేలు తీస్తే చేర్చేస్తాను', 'Let go and it is done'))
+                      ? (askodoxWords(te, 'వేలు తీస్తే చేర్చేస్తాను', 'Lift your finger and it is done'))
                       : (askodoxWords(te, 'పట్టుకుని చెప్పండి: "టీ 10, కాఫీ 15" లేదా "సమోసా ఈరోజు లేదు"', 'Hold and say: "tea 10, coffee 15" or "samosa is over today"')),
                   key: const Key('askodoxDeskMenuVoiceHint'),
                   style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700, color: askodoxStepInk)),
@@ -675,7 +676,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       final repo = _repo;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 8),
-        content: Text(te ? '"${m['name']}" తీసేశాం' : '"${m['name']}" removed'),
+        content: Text(te ? '"${m['name']}" తీసేశాం' : askodoxFill('"{0}" removed', [m['name']])),
         action: SnackBarAction(
           label: askodoxWords(te, 'తిరిగి తెచ్చు', 'Undo'),
           onPressed: () => unawaited(() async {
@@ -787,14 +788,14 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     final te = _te;
     final ready = [for (final m in _preview) if (askodoxDeskMenuSavable(m)) m];
     if (ready.isEmpty) {
-      askodoxPosSnack(context, askodoxWords(te, 'ఏ ఐటమ్ కీ రేటు లేదు. రేట్లు రాయండి.', 'No item has a price yet. Add the prices.'));
+      askodoxPosSnack(context, askodoxWords(te, 'ఏ ఐటమ్‌కీ రేటు లేదు. రేట్లు రాయండి.', 'No item has a price yet. Add the prices.'));
       return;
     }
     setState(() => _busy = true);
     AskodoxJson? out;
     if (_siteUrl.isNotEmpty && !_siteVerified) {
       setState(() => _busy = false);
-      askodoxPosSnack(context, askodoxWords(te, 'ముందు ఇది మీ website అని చూపించండి (పైన code).', 'First show this website is yours (the code above).'));
+      askodoxPosSnack(context, askodoxWords(te, 'ముందు ఇది మీ వెబ్‌సైట్ అని చూపించండి (పైన కోడ్).', 'First show this website is yours (the code above).'));
       return;
     }
     final ok = await _do(() async {
@@ -806,9 +807,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     if (!mounted) return;
     if (ok) {
       final skipped = _preview.length - ready.length;
-      _saved = te ? '${out?['created'] ?? 0} కొత్త, ${out?['updated'] ?? 0} మార్పు' : '${out?['created'] ?? 0} new, ${out?['updated'] ?? 0} updated';
+      _saved = te ? '${out?['created'] ?? 0} కొత్త, ${out?['updated'] ?? 0} మార్పు' : askodoxFill('{0} new, {1} updated', [out?['created'] ?? 0, out?['updated'] ?? 0]);
       if (skipped > 0) {
-        askodoxPosSnack(context, te ? '$skipped ఐటమ్‌లకు రేటు లేదు, వదిలేశాను.' : '$skipped items had no price and were left out.');
+        askodoxPosSnack(context, te ? '$skipped ఐటమ్‌లకు రేటు లేదు, వదిలేశాను.' : askodoxFill('{0} items had no price and were left out.', [skipped]));
       }
       _preview = const [];
       _text.clear();
@@ -840,8 +841,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         title: title,
         step: 1,
         total: 2,
-        question: askodoxWords(te, 'ఏ ఐటమ్స్ చేర్చాలి?', 'Which items do you add?'),
-        hint: askodoxWords(te, 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. నిర్ధారించే వరకు ఏదీ సేవ్ కాదు.', 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.'),
+        question: askodoxWords(te, 'ఏ ఐటమ్స్ చేర్చాలి?', 'Which items to add?'),
+        hint: askodoxWords(te, 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. మీరు సరిచూసే వరకు ఏదీ సేవ్ కాదు.', 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.'),
         onBack: () {
           // Opened straight on this step and nothing saved yet: back goes to the page the person came from.
           if (widget.startAdd && _saved.isEmpty && Navigator.canPop(context)) {
@@ -884,14 +885,14 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : () => unawaited(_askSite()),
               icon: const Icon(Icons.language_rounded),
-              label: Text(askodoxWords(te, 'మీ website link — అక్కడి ఐటమ్స్ అన్నీ', 'Your website link — all its items'))),
+              label: Text(askodoxWords(te, 'మీ వెబ్‌సైట్ లింక్ — అక్కడి ఐటమ్స్ అన్నీ', 'Your website link — all its items'))),
           if (_readingVideo) ...[
             const SizedBox(height: 10),
             const LinearProgressIndicator(key: Key('askodoxDeskMenuStepsVideoReading')),
             const SizedBox(height: 6),
             Text(
                 switch (_reading) {
-                  'site' => askodoxWords(te, 'మీ website చదువుతున్నాను… 1-2 నిమిషాలు పడుతుంది.', 'Reading your website… this takes 1-2 minutes.'),
+                  'site' => askodoxWords(te, 'మీ వెబ్‌సైట్ చదువుతున్నాను… 1-2 నిమిషాలు పడుతుంది.', 'Reading your website… this takes 1-2 minutes.'),
                   'photo' => askodoxWords(te, 'మెనూ ఫోటో చదువుతున్నాను… పేర్లు, రేట్లు.', 'Reading the menu photo… names and prices.'),
                   'shelf' => askodoxWords(te, 'షెల్ఫ్ ఫోటోలో ప్యాకెట్లు చదువుతున్నాను…', 'Reading the packs on the shelf photo…'),
                   _ => askodoxWords(te, 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.', 'Watching the video and listening… this takes 1-2 minutes.'),
@@ -934,9 +935,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         title: title,
         step: 2,
         total: 2,
-        question: te ? '${_preview.length} ఐటమ్స్ సరిగ్గా ఉన్నాయా?' : 'Are these ${_preview.length} items right?',
+        question: te ? '${askodoxHowMany(_preview.length, 'ఐటమ్', 'ఐటమ్స్')} సరిగ్గా ఉన్నాయా?' : askodoxFill('Are these {0} items right?', [_preview.length]),
         hint: asking
-            ? (askodoxWords(te, 'ఐటమ్ నొక్కి సరిచేయండి. వీడియోలో రేటు లేనివి "ధర అడగండి" గా పెడతాను.', 'Tap an item to fix it. Items the video showed without a price go in as "ask the price".'))
+            ? (askodoxWords(te, 'ఐటమ్ నొక్కి సరిచేయండి. వీడియోలో రేటు లేనివి "ధర అడగండి" గా పెడతాను.', 'Tap an item to fix it. Items the video showed without a price are added as "ask the price".'))
             : (askodoxWords(te, 'ఐటమ్ నొక్కి సరిచేయండి. రేటు లేనివి సేవ్ కావు.', 'Tap an item to fix it. Items without a price are not saved.')),
         onBack: () => setState(() => _step = 1),
         more: _more(),
@@ -947,10 +948,10 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(askodoxWords(te, 'ఇది మీ website అని ఒక్కసారి చూపించండి', 'Show once that this website is yours'),
+                  Text(askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి', 'Prove once that this website is yours'),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ website లో ఉండాలి, లేదా ఈ code ని website లో (footer / About) పెట్టండి. వేరేవాళ్ళ షాప్ ఎవరూ copy చేయకుండా.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). So nobody copies another shop.')),
+                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ వెబ్‌సైట్‌లో ఉండాలి, లేదా ఈ కోడ్‌ని వెబ్‌సైట్‌లో (footer / About) పెట్టండి. మీ షాప్‌ని వేరేవాళ్ళు కాపీ చేయకుండా ఇది.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). This is so that nobody can copy another shop.')),
                   const SizedBox(height: 8),
                   SelectableText(_siteCode, key: const Key('askodoxDeskMenuStepsSiteCode'),
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1)),
@@ -997,7 +998,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 if (askodoxPosInt(m['price_paise']) <= 0 && askodoxPosInt(m['suggested_price_paise']) > 0)
                   te
                       ? 'అంచనా ${_rupees(askodoxPosInt(m['suggested_price_paise']))}'
-                      : 'estimate: ${_rupees(askodoxPosInt(m['suggested_price_paise']))}',
+                      : askodoxFill('estimate: {0}', [_rupees(askodoxPosInt(m['suggested_price_paise']))]),
               ].join(' · '),
               amount: askodoxPosInt(m['price_paise']) > 0
                   ? _rupees(askodoxPosInt(m['price_paise']))
@@ -1119,7 +1120,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: AskodoxStepBigNumber('${items.length}',
-              label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : 'items · $out out today') : (te ? 'ఐటమ్స్' : 'items')),
+              label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : askodoxFill('items · {0} out today', [out])) : (te ? 'ఐటమ్స్' : 'items')),
         ),
         if (items.length > 6)
           Padding(
@@ -1142,7 +1143,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                       sub: [
                         if (askodoxPosInt(m['item_no']) > 0) '#${m['item_no']}',
                         if ('${m['menu_group'] ?? ''}'.isNotEmpty) '${m['menu_group']}',
-                        if (m['available'] != true) askodoxWords(te, 'ఈ రోజు లేదు', 'Out today'),
+                        if (m['available'] != true) askodoxWords(te, 'ఈ రోజు లేదు', 'Not available today'),
                         if (m['today_only_flag'] == true) askodoxWords(te, 'ఈ రోజు మాత్రమే', 'Today only'),
                       ].join(' · '),
                       amount: _rupees(askodoxPosInt(m['price_paise'])),

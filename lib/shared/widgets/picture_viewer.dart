@@ -60,7 +60,7 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         leading: IconButton(
           key: const Key('askodoxPictureViewerClose'),
-          tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
+          tooltip: askodoxWords(te, 'మూసేయి', 'Close'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),

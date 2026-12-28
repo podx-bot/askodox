@@ -135,8 +135,8 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
         title: Text('${item['name']}'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(item['mode'] == 'day'
-              ? '${_dayLabel('${item['start']}')} → ${_dayLabel('${item['end']}')} · $_people ${te ? 'మంది' : 'people'}'
-              : '${_dayLabel('${item['start']}')} ${_clock('${item['start']}')} · $_people ${te ? 'మంది' : 'people'}'),
+              ? '${_dayLabel('${item['start']}')} → ${_dayLabel('${item['end']}')} · $_people ${te ? 'మంది' : askodoxWordsFor('people')}'
+              : '${_dayLabel('${item['start']}')} ${_clock('${item['start']}')} · $_people ${te ? 'మంది' : askodoxWordsFor('people')}'),
           if (askodoxPosInt(item['price_paise']) > 0)
             Text('${askodoxPaise(askodoxPosInt(item['price_paise']))}${item['mode'] == 'day' ? (askodoxWords(te, ' / రోజు', ' / day')) : ''}'
                 ' · ${askodoxWords(te, 'షాప్‌కే నేరుగా కట్టండి', 'pay the shop directly')}'),
@@ -192,11 +192,11 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
             label: Text(_time.format(context)),
           ),
           InputChip(
-            label: Text(te ? 'రాత్రులు $_nights' : 'Nights $_nights'),
+            label: Text(te ? 'రాత్రులు $_nights' : askodoxFill('Nights {0}', [_nights])),
             onPressed: () => setState(() => _nights = _nights >= 14 ? 1 : _nights + 1),
           ),
           InputChip(
-            label: Text(te ? '$_people మంది' : '$_people people'),
+            label: Text(te ? '$_people మంది' : askodoxFill('{0} people', [_people])),
             onPressed: () => setState(() => _people = _people >= 20 ? 1 : _people + 1),
           ),
         ]),
@@ -204,7 +204,7 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
         FilledButton(
           key: const Key('askodoxShopBookFind'),
           onPressed: _busy ? null : _find,
-          child: Text(askodoxWords(te, 'ఖాళీ ఉన్నవి చూపించు', 'Show what is free')),
+          child: Text(askodoxWords(te, 'ఖాళీ ఉన్నవి చూపించు', 'Show what is available')),
         ),
         if (_done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_done!, key: const Key('askodoxShopBookDone'))),
         if ((_slots != null || _days != null) && free.isEmpty)
@@ -219,8 +219,8 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
               title: Text('${f['name']}'),
               subtitle: Text([
                 f['mode'] == 'day'
-                    ? (te ? '$_nights రాత్రులు' : '$_nights nights')
-                    : '${_clock('${f['start']}')} · ${f['slot_minutes']} ${te ? 'నిమి' : 'min'}',
+                    ? (te ? '$_nights రాత్రులు' : askodoxFill('{0} nights', [_nights]))
+                    : '${_clock('${f['start']}')} · ${f['slot_minutes']} ${te ? 'నిమి' : askodoxWordsFor('min')}',
                 if (askodoxPosInt(f['price_paise']) > 0) askodoxPaise(askodoxPosInt(f['price_paise'])),
               ].join(' · ')),
               trailing: const Icon(Icons.chevron_right),
@@ -315,8 +315,8 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
                                   '${askodoxWords(te, 'మిగతా', 'Balance')} ${askodoxPaise(askodoxPosInt(r['balance_paise']))}',
                               ].join(' · '),
                             'monthly' => askodoxPosInt(r['left_paise']) == 0
-                                ? (te ? '${r['month']} కట్టారు ✓' : '${r['month']} paid ✓')
-                                : '${r['month']} ${te ? 'కట్టాలి' : 'due'} ${askodoxPaise(askodoxPosInt(r['left_paise']))}',
+                                ? (te ? '${r['month']} కట్టారు ✓' : askodoxFill('{0} paid ✓', [r['month']]))
+                                : '${r['month']} ${te ? 'కట్టాలి' : askodoxWordsFor('due')} ${askodoxPaise(askodoxPosInt(r['left_paise']))}',
                             _ => '${_dayLabel('${r['start']}')} ${r['mode'] == 'day' ? '→ ${_dayLabel('${r['end']}')}' : _clock('${r['start']}')} · ${r['status']}',
                           }),
                           trailing: widget.kind == 'bookings' && r['status'] == 'booked'

@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 String _sectionLabel(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
 
@@ -73,7 +74,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${sections.length} విభాగాలు' : 'items · ${sections.length} sections'),
+          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${askodoxHowMany(sections.length, 'విభాగం', 'విభాగాలు')}' : askodoxFill('items · {0} sections', [sections.length])),
         ),
         if (items.length > 6)
           Padding(
@@ -106,7 +107,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
                         name: _sectionLabel(s, te),
                         sub: () {
                           final n = items.where((it) => askodoxSectionOf(it) == s && it['available'] != true).length;
-                          return n > 0 ? (te ? '$n ఈ రోజు లేవు' : '$n out today') : '';
+                          return n > 0 ? (te ? '$n ఈ రోజు లేవు' : askodoxFill('{0} out today', [n])) : '';
                         }(),
                         amount: '${items.where((it) => askodoxSectionOf(it) == s).length}',
                         onTap: () => context.push('/biz/$id/menu/section/${Uri.encodeComponent(s.isEmpty ? '-' : s)}'),
@@ -201,14 +202,14 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: AskodoxStepBigNumber('${all.length}', label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : 'items · $out out today') : (te ? 'ఐటమ్స్' : 'items')),
+          child: AskodoxStepBigNumber('${all.length}', label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : askodoxFill('items · {0} out today', [out])) : (te ? 'ఐటమ్స్' : 'items')),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
             for (final (key, en, tel) in [
-              ('all', 'All ${all.length}', 'అన్నీ ${all.length}'),
+              ('all', askodoxFill('All {0}', [all.length]), 'అన్నీ ${all.length}'),
               if (food) ('veg', 'Veg', 'వెజ్'),
               if (food) ('nonveg', 'Non-veg', 'నాన్-వెజ్'),
               ('off', 'Off today', 'లేనివి'),
@@ -216,7 +217,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
             ])
               ChoiceChip(
                 key: Key('askodoxSectionFilter-$key'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _filter == key,
                 onSelected: (_) => setState(() => _filter = key),
               ),
@@ -244,8 +245,8 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
                       _ => '',
                     },
                   if (askodoxPosInt(it['sold_today']) > 0)
-                    te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold today',
-                  if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Out today'),
+                    te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : askodoxFill('{0} sold today', [askodoxPosInt(it['sold_today'])]),
+                  if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Not available today'),
                 ].where((x) => x.isNotEmpty).join(' · '),
                 amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
                 amountColor: _isOn(it) ? askodoxStepInk : askodoxStepMuted,

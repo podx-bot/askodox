@@ -100,7 +100,7 @@ class EventMasterRuntimeService:
 
     @staticmethod
     def _questions(missing) -> str:
-        labels = {"guest_count": "ఎంతమంది guests?", "location": "function location ఎక్కడ?", "services": "ఏ services కావాలి?"}
+        labels = {"guest_count": "ఎంతమంది వస్తారు?", "location": "function location ఎక్కడ?", "services": "ఏ services కావాలి?"}
         return " ".join(labels[item] for item in missing if item in labels)
 
     @staticmethod

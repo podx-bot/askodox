@@ -591,7 +591,7 @@ class PayMail:
                 conn.commit()
             who = confirm["gmail"] or "ఒక Gmail"
             self._notify(user, "Gmail forward: మీ అవును కావాలి",
-                         f"{who} నుంచి bank mails ASKODOX కి రావాలా? అవును / సరిచెయ్యి / కాదు",
+                         f"{who} నుంచి బ్యాంక్ మెయిల్స్ ASKODOX కి రావాలా? అవును / సరిచెయ్యి / కాదు",
                          "/me/payments/mail?step=3", f"paymail:fwd:{local}:{now}")
             return {"result": "forwarding_asked"}
         sender_hash = hashlib.sha256(sender.encode()).hexdigest() if sender else ""
@@ -650,8 +650,8 @@ class PayMail:
             # Never money, never spoken: one quiet notice that opens the fake card (block yes / no / stop).
             rupees = f"₹{money['amount_paise'] / 100:,.0f}"
             word = "credited" if money["direction"] == "in" else "debited"
-            self._notify(user, "ఈ mail నకిలీగా ఉంది",
-                         f"\"{rupees} {word}\" అని వచ్చింది, కానీ bank సంతకం లేదు. డబ్బుగా లెక్కించలేదు.",
+            self._notify(user, "ఈ మెయిల్ నకిలీగా ఉంది",
+                         f"\"{rupees} {word}\" అని వచ్చింది, కానీ బ్యాంక్ సంతకం లేదు. డబ్బుగా లెక్కించలేదు.",
                          f"/me/payments/mail?fake={event_id}", f"paymail:fake:{event_id}")
             return {"result": "fake", "how": how, "id": event_id}
         if verdict == "unchecked":

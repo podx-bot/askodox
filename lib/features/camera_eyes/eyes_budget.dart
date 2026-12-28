@@ -146,11 +146,11 @@ String askodoxEyesTooManyLine({
   final o = off.join(', ');
   switch (lang) {
     case 'te':
-      return 'ఈ ఫోన్ కి cameras ఎక్కువయ్యాయి: $s ని ప్రతి $gapS సెకన్లకు ఒకసారే చూస్తోంది, లెక్క తప్పవచ్చు. '
-          '${off.isEmpty ? 'ఇంకో పాత ఫోన్ ని camera ఫోన్ గా పెడితే వేగంగా చూస్తుంది.' : '$o ని ఆఫ్ చేయనా? మిగతావి వేగంగా చూస్తాయి.'}';
+      return 'ఈ ఫోన్‌కి కెమెరాలు ఎక్కువయ్యాయి: $s ని ప్రతి $gapS సెకన్లకు ఒకసారే చూస్తోంది, లెక్క తప్పవచ్చు. '
+          '${off.isEmpty ? 'ఇంకో పాత ఫోన్‌ని కెమెరా ఫోన్‌గా పెడితే వేగంగా చూస్తుంది.' : '$o ని ఆఫ్ చేయనా? మిగతావి వేగంగా చూస్తాయి.'}';
     case 'hi':
-      return 'इस फ़ोन पर कैमरे ज़्यादा हैं: $s को हर $gapS सेकंड में एक बार ही देख रहा है, गिनती चूक सकती है। '
-          '${off.isEmpty ? 'एक और पुराना फ़ोन कैमरा फ़ोन बनाइए, तो तेज़ देखेगा।' : '$o बंद करूँ? बाकी तेज़ देखेंगे।'}';
+      return 'इस फ़ोन पर कैमरे ज़्यादा हैं: $s को हर $gapS सेकंड में एक बार ही देख रहा है, गिनती गलत हो सकती है। '
+          '${off.isEmpty ? 'एक और पुराना फ़ोन कैमरे के लिए लगाइए, तो तेज़ देखेगा।' : '$o बंद करूँ? बाकी तेज़ देखेंगे।'}';
     default:
       return 'Too many cameras for this phone: $s are looked at only every $gapS s, counts may be missed. '
           '${off.isEmpty ? 'Another old phone as a camera phone would make it faster.' : 'Switch off $o? The rest will be looked at faster.'}';

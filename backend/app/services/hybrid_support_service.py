@@ -33,8 +33,8 @@ class HybridSupportService:
         ticket = self.repository.create_once(sender_user_id, clean)
         if ticket.get("created"):
             self._notify_admin(ticket)
-            return f"🤝 ఈ ప్రశ్నకు verified answer ఇప్పుడే నా knowledgeలో లేదు. Supportకి పంపాను. Ticket #{ticket['id']}. Answer వచ్చిన తర్వాత మీకు ఇక్కడే చెప్తాను."
-        return f"⏳ ఇదే ప్రశ్న Supportకి ఇప్పటికే పంపాను. Ticket #{ticket['id']} pendingలో ఉంది."
+            return f"🤝 దీనికి సరిచూసిన జవాబు ఇప్పుడు నా దగ్గర లేదు. సపోర్ట్‌కి పంపాను. టికెట్ #{ticket['id']}. జవాబు రాగానే మీకు ఇక్కడే చెప్తాను."
+        return f"⏳ ఇదే ప్రశ్న సపోర్ట్‌కి ఇప్పటికే పంపాను. టికెట్ #{ticket['id']}, జవాబు ఇంకా రాలేదు."
 
     def _process_admin_answer(self, sender_user_id: str, message: str) -> Optional[str]:
         match = re.match(r"^(?:ADMIN\s+ANSWER|SUPPORT\s+ANSWER)\s+(\d+)\s*\|\s*(.+)$", message, flags=re.I | re.S)

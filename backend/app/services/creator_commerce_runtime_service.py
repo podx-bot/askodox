@@ -32,7 +32,7 @@ class CreatorCommerceRuntimeService:
             ctype = (create.group(3) or "NONE").upper(); cvalue = float(create.group(4)) if create.group(4) else None
             product = self.products.get(product_id)
             if not product or not int(product.get("active") or 0):
-                return "Product దొరకలేదు లేదా inactiveగా ఉంది."
+                return "వస్తువు దొరకలేదు లేదా ఇప్పుడు ఆన్‌లో లేదు."
             if str(product.get("seller_user_id")) != sender:
                 return "ఈ productకి seller owner మాత్రమే promotion campaign create చేయగలరు."
             if self.users is not None:
@@ -72,7 +72,7 @@ class CreatorCommerceRuntimeService:
         if stats:
             campaign = self.repo.get_campaign(int(stats.group(1)))
             if not campaign:
-                return "Campaign దొరకలేదు."
+                return "క్యాంపెయిన్ దొరకలేదు."
             if sender not in {str(campaign.get("seller_user_id")), str(campaign.get("creator_user_id"))}:
                 return "ఈ campaign stats చూడటానికి permission లేదు."
             data = self.repo.campaign_stats(int(campaign["id"]))
@@ -83,7 +83,7 @@ class CreatorCommerceRuntimeService:
             campaign_id = int(convert.group(1)); buyer = convert.group(2).strip(); order_ref = convert.group(3).strip(); sale_amount = float(convert.group(4)) if convert.group(4) else None
             campaign = self.repo.get_campaign(campaign_id)
             if not campaign:
-                return "Campaign దొరకలేదు."
+                return "క్యాంపెయిన్ దొరకలేదు."
             if str(campaign.get("seller_user_id")) != sender:
                 return "Seller owner మాత్రమే conversion confirm చేయగలరు."
             conversion = self.repo.record_conversion(campaign_id, buyer, sender, order_ref, sale_amount)

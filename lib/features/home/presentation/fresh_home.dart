@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/talk_lines.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
@@ -17,6 +18,8 @@ import '../../pos/domain/money_ledger.dart' show askodoxItemsFromPhone;
 import '../../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import '../domain/shopping_mode.dart';
 import 'chat_confirm_row.dart' show askodoxConfirmWords;
+import '../../../core/i18n/how_many.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// HOME OF THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): a greeting for the time of day, today's
 /// number in big figures and ONE thing ASKODOX offers to do, answered అవును / సరిచెయ్యి / కాదు. Nothing here is a second
@@ -24,13 +27,7 @@ import 'chat_confirm_row.dart' show askodoxConfirmWords;
 
 /// A wish for the time of day, never a remark on the hour (owner 2026-12-25).
 String askodoxDayGreeting(DateTime now, String lang, [String name = '']) {
-  final h = now.hour;
-  final part = h >= 4 && h < 12 ? 0 : (h >= 12 && h < 16 ? 1 : (h >= 16 && h < 21 ? 2 : 3));
-  final wish = switch (lang) {
-    'te' => const ['శుభోదయం', 'శుభ మధ్యాహ్నం', 'శుభ సాయంత్రం', 'నమస్తే'],
-    'hi' => const ['सुप्रभात', 'नमस्ते', 'शुभ संध्या', 'नमस्ते'],
-    _ => const ['Good morning', 'Good afternoon', 'Good evening', 'Hello'],
-  }[part];
+  final wish = askodoxDayWish(now, lang);
   final first = name.trim().split(RegExp(r'\s+')).first;
   return first.isEmpty ? wish : '$wish, $first';
 }
@@ -59,13 +56,13 @@ int? askodoxYesterdayPaise(Object? month) {
       switch (lang) {
         'te' => 'నిన్నటి కంటే $more ఎక్కువ',
         'hi' => 'कल से $more ज़्यादा',
-        _ => '$more more than yesterday',
+        _ => askodoxSaid('{0} more than yesterday', [more]),
       },
       true
     );
   }
   final y = askodoxShortPaise(yesterday);
-  return (switch (lang) { 'te' => 'నిన్న మొత్తం $y', 'hi' => 'कल कुल $y', _ => 'Yesterday in all $y' }, false);
+  return (switch (lang) { 'te' => 'నిన్న మొత్తం $y', 'hi' => 'कल कुल $y', _ => askodoxSaid('Yesterday in all {0}', [y]) }, false);
 }
 
 /// One thing ASKODOX offers: its words; అవును opens [open] when there is one, else says [say] to the chat; సరిచెయ్యి puts
@@ -95,7 +92,7 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
           t(orders == 1 ? 'ఒక కొత్త ఆర్డర్ వచ్చింది. చూపించనా?' : '$orders కొత్త ఆర్డర్లు వచ్చాయి. చూపించనా?',
               orders == 1 ? 'एक नया ऑर्डर आया है। दिखाऊँ?' : '$orders नए ऑर्डर आए हैं। दिखाऊँ?',
               orders == 1 ? 'One new order came. Shall I show it?' : '$orders new orders came. Shall I show them?'),
-          say: t('కొత్త ఆర్డర్లు చూపించు', 'नए ऑर्डर दिखाओ', 'Show the new orders'),
+          say: t('కొత్త ఆర్డర్లు చూపించు', 'नए ऑर्डर दिखाओ', askodoxSaid('Show the new orders')),
           open: askodoxBizRoute(shop, 'orders.incoming')),
     if (duesPaise > 0 && money)
       AskodoxHomeOffer(
@@ -110,13 +107,13 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
               people > 1
                   ? '$people people owe you ${askodoxShortPaise(duesPaise)}. Shall I send reminders?'
                   : '${askodoxShortPaise(duesPaise)} is due to you. Shall I send a reminder?'),
-          say: t('బాకీ గుర్తులు పంపు', 'बाकी की याद भेजो', 'Send dues reminders')),
+          say: t('బాకీ గుర్తులు పంపు', 'बाकी की याद भेजो', askodoxSaid('Send dues reminders'))),
     if (low > 0)
       AskodoxHomeOffer(
           'stock',
-          t(low == 1 ? 'ఒక ఐటమ్ స్టాక్ తక్కువగా ఉంది. చూపించనా?' : '$low ఐటమ్స్ స్టాక్ తక్కువగా ఉన్నాయి. చూపించనా?',
-              '$low चीज़ों का स्टॉक कम है। दिखाऊँ?', low == 1 ? 'One item is low in stock. Shall I show it?' : '$low items are low in stock. Shall I show them?'),
-          say: t('స్టాక్ తక్కువ ఉన్నవి ఏవి?', 'कौन सी चीज़ें कम हैं?', 'What is low in stock?')),
+          t(low == 1 ? 'ఒక ఐటమ్ స్టాక్ తక్కువగా ఉంది. చూపించనా?' : '${askodoxHowMany(low, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ తక్కువగా ఉన్నాయి. చూపించనా?',
+              'कम स्टॉक वाली चीज़ें: $low। दिखाऊँ?', low == 1 ? 'One item is low in stock. Shall I show it?' : '$low items are low in stock. Shall I show them?'),
+          say: t('స్టాక్ తక్కువ ఉన్నవి ఏవి?', 'कौन सी चीज़ें कम हैं?', askodoxSaid('What is low in stock?'))),
   ];
 }
 
@@ -297,19 +294,19 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
       if (sales != null)
         _number(
           key: const Key('askodoxHomeToday'),
-          label: t('ఈ రోజు అమ్మకం', 'आज की बिक्री', "Today's sales"),
+          label: t('ఈ రోజు అమ్మకం', 'आज की बिक्री', askodoxSaid("Today's sales")),
           paise: sales,
           small: small,
           line: askodoxYesterdayLine(sales, yesterday, lang),
-          onTap: () => widget.onSay(t('నా షాప్ లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', 'What happened in my shop today?')),
+          onTap: () => widget.onSay(t('నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', askodoxSaid('What happened in my shop today?'))),
         )
       else if (came > 0)
         _number(
           key: const Key('askodoxHomeCame'),
-          label: t('ఈ రోజు వచ్చిన డబ్బు', 'आज आया पैसा', 'Money in today'),
+          label: t('ఈ రోజు వచ్చిన డబ్బు', 'आज आया पैसा', askodoxSaid('Money in today')),
           paise: came,
           small: small,
-          onTap: () => widget.onSay(t('ఈ రోజు ఎవరు ఎంత పంపారు?', 'आज किसने कितना भेजा?', 'Who sent me money today?')),
+          onTap: () => widget.onSay(t('ఈ రోజు ఎవరు ఎంత పంపారు?', 'आज किसने कितना भेजा?', askodoxSaid('Who sent me money today?'))),
         ),
       SizedBox(height: small ? 12 : 24),
       if (offer != null && !widget.chosen) ...[_offer(offer, small), const SizedBox(height: 16)],

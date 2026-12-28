@@ -82,7 +82,7 @@ class ConversationService:
                 session.data.clear()
                 return self._reply(sender_mobile, self._main_menu())
             self.session_registry.reset(sender_mobile)
-            return "ముందుగా Registration పూర్తి చేయాలి. Hi పంపండి."
+            return "ముందుగా రిజిస్ట్రేషన్ పూర్తి చేయాలి. Hi పంపండి."
 
         if normalized in {"back", "వెనక్కి"}:
             return self._go_back(sender_mobile, session, existing_user)
@@ -137,7 +137,7 @@ class ConversationService:
             if not capabilities:
                 return self._reply(
                     sender_mobile,
-                    "ఒకటి లేదా ఎక్కువ options ఎంచుకోండి. ఉదాహరణ: 1,2 లేదా 5,6\n\n" + self._capability_menu(),
+                    "ఒకటి లేదా ఎక్కువ ఎంచుకోండి. ఉదాహరణ: 1,2 లేదా 5,6\n\n" + self._capability_menu(),
                 )
             self.user_repository.add_capabilities(
                 sender_mobile,
@@ -168,13 +168,13 @@ class ConversationService:
             if normalized in {"3", "నా ప్రొఫైల్"}:
                 user = self.user_repository.find_by_whatsapp_mobile(sender_mobile)
                 if not user:
-                    return self._reply(sender_mobile, "Profile దొరకలేదు.")
+                    return self._reply(sender_mobile, "ప్రొఫైల్ దొరకలేదు.")
                 capabilities = user.get("capabilities") or []
                 capability_text = ", ".join(self.CAPABILITY_LABELS.get(item, item) for item in capabilities) or "-"
                 return self._reply(sender_mobile, "👤 మీ ప్రొఫైల్\n\n" f"పేరు: {user.get('name')}\n" f"మొబైల్: {user.get('entered_mobile')}\n" f"ప్రాంతం: {user.get('area')}\n" f"PODX roles: {capability_text}\n" f"పని: {user.get('job_category') or '-'}\n" f"Experience: {user.get('experience') or '-'}\n" f"Availability: {user.get('availability') or '-'}\n\n" + self._main_menu())
             if normalized in {"4", "సహాయం"}:
-                return self._reply(sender_mobile, "PODX ఉద్యోగాలు, వర్కర్స్, products మరియు local servicesను connect చేయడానికి నిర్మించబడుతోంది.\n\n" + self._main_menu())
-            return self._reply(sender_mobile, "దయచేసి Menuలో ఉన్న option ఎంచుకోండి.\n\n" + self._main_menu())
+                return self._reply(sender_mobile, "ఉద్యోగాలు, వర్కర్స్, వస్తువులు, దగ్గర్లోని సర్వీసులను కలపడానికి PODX తయారవుతోంది.\n\n" + self._main_menu())
+            return self._reply(sender_mobile, "మెనూలో ఉన్న వాటిలో ఒకటి ఎంచుకోండి.\n\n" + self._main_menu())
 
         if session.step == ConversationStep.EMPLOYER_SERVICE:
             service = self.CATEGORY_MAP.get(normalized)
@@ -182,11 +182,11 @@ class ConversationService:
                 return self._reply(sender_mobile, "దయచేసి సరైన సేవ ఎంచుకోండి.\n\n" + self._employer_service_menu())
             session.data["service"] = service
             session.step = ConversationStep.EMPLOYER_REQUIREMENT
-            return self._reply(sender_mobile, f"✅ {service} ఎంపిక చేశారు.\n\nదయచేసి మీ job requirement వివరాలు పంపండి.")
+            return self._reply(sender_mobile, f"✅ {service} ఎంపిక చేశారు.\n\nమీకు కావాల్సిన పని వివరాలు పంపండి.")
 
         if session.step == ConversationStep.EMPLOYER_REQUIREMENT:
             if len(clean_message) < 5:
-                return self._reply(sender_mobile, "దయచేసి job గురించి సరైన వివరాలు పంపండి (చిన్న వాక్యంగా కాదు).")
+                return self._reply(sender_mobile, "పని గురించి వివరాలు కొంచెం ఎక్కువగా రాసి పంపండి.")
             requirement = clean_message
             session.data["requirement"] = requirement
             try:
@@ -265,7 +265,7 @@ class ConversationService:
             ConversationStep.WORKER_EXPERIENCE: "మీ Experience ఎంత?\n1. Fresher\n2. 1-2 Years\n3. 3-5 Years\n4. 5+ Years",
             ConversationStep.WORKER_AVAILABILITY: "మీ Availability ఎప్పుడు?\n1. Today\n2. Tomorrow\n3. This Week",
             ConversationStep.EMPLOYER_SERVICE: self._employer_service_menu(),
-            ConversationStep.EMPLOYER_REQUIREMENT: "దయచేసి మీ job requirement వివరాలు పంపండి.",
+            ConversationStep.EMPLOYER_REQUIREMENT: "మీకు కావాల్సిన పని వివరాలు పంపండి.",
             ConversationStep.EMPLOYER_LOCATION: "📍 చివరి స్టెప్: WhatsApp Attachment ద్వారా మీ Job Location share చేయండి.",
         }
         return self._reply(sender_mobile, prompts.get(target, "Previous stepకి వచ్చారు."))
@@ -312,16 +312,10 @@ class ConversationService:
     @staticmethod
     def _capability_menu() -> str:
         return (
-            "PODXలో మీరు ఏ విధంగా ఉపయోగించాలనుకుంటున్నారు?\n"
-            "ఒకటి లేదా ఎక్కువ options ఎంచుకోవచ్చు. ఉదా: 1,2,5\n\n"
-            "1. 🛒 Products కొనాలి (Buyer)\n"
-            "2. 🏪 Products అమ్మాలి (Seller)\n"
-            "3. 🔎 Service కావాలి\n"
-            "4. 🛠️ Service ఇవ్వాలి\n"
-            "5. 💼 పని కావాలి\n"
-            "6. 👷 Workers కావాలి\n"
-            "7. 🌐 అన్నీ / All\n\n"
-            "తర్వాత కూడా మీ అవసరాన్ని బట్టి PODX కొత్త roleని automatically add చేయగలదు."
+            "PODXని మీరు ఎలా వాడాలనుకుంటున్నారు?\nఒకటి లేదా ఎక్కువ ఎంచుకోవచ్చు. ఉదా: 1,2,5\n\n1. 🛒 వస్తువులు "
+            "కొనాలి (Buyer)\n2. 🏪 వస్తువులు అమ్మాలి (Seller)\n3. 🔎 సర్వీస్ కావాలి\n4. 🛠️ సర్వీస్ ఇవ్వాలి\n5. 💼 "
+            "పని కావాలి\n6. 👷 వర్కర్స్ కావాలి\n7. 🌐 అన్నీ / All\n\nతర్వాత కూడా మీ అవసరాన్ని బట్టి PODX కొత్త "
+            "పాత్రని తనే చేర్చగలదు."
         )
 
     @staticmethod

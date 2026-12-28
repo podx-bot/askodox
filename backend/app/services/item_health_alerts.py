@@ -43,19 +43,19 @@ def problems(before: Dict[str, Any], after: Dict[str, Any]) -> List[Dict[str, st
     title = str(after.get("title") or f"Item #{after.get('id')}")[:80]
     out: List[Dict[str, str]] = []
     if after.get("stock_status") == "OUT_OF_STOCK" and before.get("stock_status") != "OUT_OF_STOCK":
-        out.append({"reason": "out_of_stock", "title": f"Stock అయిపోయింది: {title}",
-                    "why": "ఈ item ఇప్పుడు OUT_OF_STOCK గా నమోదైంది. Customers కొనలేరు.",
-                    "do": "Store లో stock వచ్చిందేమో చూడండి. రాకపోతే My items లో Pause / Expire చేయండి."})
+        out.append({"reason": "out_of_stock", "title": f"స్టాక్ అయిపోయింది: {title}",
+                    "why": "ఈ ఐటమ్ స్టాక్ ఇప్పుడు అయిపోయింది. కస్టమర్లు కొనలేరు.",
+                    "do": "స్టోర్‌లో స్టాక్ వచ్చిందేమో చూడండి. రాకపోతే My items లో Pause / Expire చేయండి."})
     if after.get("commission_status") == "INACTIVE" and before.get("commission_status") != "INACTIVE":
-        out.append({"reason": "commission_stopped", "title": f"Commission ఆగిపోయింది: {title}",
-                    "why": "ఈ item కి commission INACTIVE అయింది. Sales వచ్చినా మనకు ఆదాయం రాదు.",
+        out.append({"reason": "commission_stopped", "title": f"కమీషన్ ఆగిపోయింది: {title}",
+                    "why": "ఈ ఐటమ్‌కి కమీషన్ ఆగింది. అమ్మకాలు వచ్చినా మనకు ఆదాయం రాదు.",
                     "do": "Partner తో commission link / rate చూసి My items -> Edit లో సరిచేయండి, లేదా Pause చేయండి."})
     limit = floor()
     now, was = _rate(after.get("verified_commission_rate")), _rate(before.get("verified_commission_rate"))
     if now is not None and now < limit and (was is None or was >= limit):
-        out.append({"reason": "low_commission", "title": f"Commission {now:g}% ({limit:g}% కంటే తక్కువ): {title}",
-                    "why": f"ఈ item commission {now:g}% కి తగ్గింది. కనీసం {limit:g}% ఉండాలి.",
-                    "do": "Partner తో rate చూసి My items -> Edit లో సరిచేయండి, లేదా Pause చేయండి."})
+        out.append({"reason": "low_commission", "title": f"కమీషన్ {now:g}% ({limit:g}% కంటే తక్కువ): {title}",
+                    "why": f"ఈ ఐటమ్ కమీషన్ {now:g}% కి తగ్గింది. కనీసం {limit:g}% ఉండాలి.",
+                    "do": "పార్ట్‌నర్‌తో రేటు చూసి My items -> Edit లో సరిచేయండి, లేదా Pause చేయండి."})
     return out
 
 

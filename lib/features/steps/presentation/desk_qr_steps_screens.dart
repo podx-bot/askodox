@@ -55,7 +55,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
     final shop = name.isEmpty ? (askodoxWords(te, 'మా షాప్', 'our shop')) : name;
     return te
         ? '$shop లో ఇప్పుడు ASKODOX తో ఆర్డర్ చేయవచ్చు. ASKODOX యాప్ తెరిచి Profile → "Order at a shop" లో ఈ కోడ్ రాయండి: ${d['shop']}'
-        : 'You can now order from $shop on ASKODOX. Open the ASKODOX app, go to Profile → "Order at a shop" and enter this code: ${d['shop']}';
+        : askodoxFill('You can now order from {0} on ASKODOX. Open the ASKODOX app, go to Profile → "Order at a shop" and enter this code: {1}', [shop, d['shop']]);
   }
 
   Future<void> _copy(AskodoxJson d) async {
@@ -116,7 +116,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
         builder: (ctx) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _poster(_te ? 'టేబుల్ ${t['name']}' : 'Table ${t['name']}', '${t['code']}'),
+            child: _poster(_te ? 'టేబుల్ ${t['name']}' : askodoxFill('Table {0}', [t['name']]), '${t['code']}'),
           ),
         ),
       );

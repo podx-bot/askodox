@@ -69,9 +69,9 @@ def run(repo: Any, cc: Any, *, notify: Callable[..., int] | None = None, at: dat
     for item in due_subjects(repo, at=moment):
         parts = []
         if item["unmet"]:
-            parts.append(f"{item['unmet']} సార్లు search, మన sellers దగ్గర లేదు")
+            parts.append(f"{item['unmet']} సార్లు వెతికారు, మన అమ్మేవాళ్ళ దగ్గర లేదు")
         if item["gaps"]:
-            parts.append(f"AI {item['gaps']} సార్లు confirm చేయలేదు / user సరిచేశారు")
+            parts.append(f"AI {item['gaps']} సార్లు ఖాయం చేయలేదు / యూజర్లు సరిచేశారు")
         title = f"\"{item['subject']}\": " + "; ".join(parts)
         if not cc.notify_once(f"owner_alert:{day}:{item['key']}", "demand_gap", title):
             continue
@@ -84,7 +84,7 @@ def run(repo: Any, cc: Any, *, notify: Callable[..., int] | None = None, at: dat
     hour = moment.strftime("%Y%m%d%H")
     failures = brain_failures(repo, at=moment)
     if failures >= BRAIN_FAIL_MIN:
-        title = f"AI జవాబు ఇవ్వలేదు: గత గంటలో {failures} సార్లు. Gemini / OpenAI key, quota చూడండి (API Health)."
+        title = f"AI జవాబు ఇవ్వలేదు: గత గంటలో {failures} సార్లు. Gemini / OpenAI కీ, కోటా చూడండి (API Health)."
         if cc.notify_once(f"brain_failure:{hour}", "brain_failure", title):
             created += 1
             for person in staff:

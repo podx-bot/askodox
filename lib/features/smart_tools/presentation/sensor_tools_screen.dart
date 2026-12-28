@@ -119,7 +119,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
         Text('X ${x.toStringAsFixed(1)}°   Y ${y.toStringAsFixed(1)}°',
             key: const Key('askodoxLevelReading'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         Text(te ? 'మొత్తం వాలు ${askodoxInclination(g).toStringAsFixed(1)}°'
-            : 'Overall tilt ${askodoxInclination(g).toStringAsFixed(1)}°'),
+            : askodoxFill('Overall tilt {0}°', [askodoxInclination(g).toStringAsFixed(1)])),
         if (level) Text(askodoxWords(te, 'సమతలం ✓', 'Level ✓'), style: const TextStyle(color: Color(0xFF75D48B), fontWeight: FontWeight.w800)),
       ]);
     } else {
@@ -131,10 +131,10 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
           child: Container(width: 6, height: 160, color: fromVertical < 0.5 ? const Color(0xFF75D48B) : Colors.orange),
         ),
         const SizedBox(height: 20),
-        Text(te ? 'నిలువు నుండి ${fromVertical.toStringAsFixed(1)}°' : '${fromVertical.toStringAsFixed(1)}° from vertical',
+        Text(te ? 'నిలువు నుండి ${fromVertical.toStringAsFixed(1)}°' : askodoxFill('{0}° from vertical', [fromVertical.toStringAsFixed(1)]),
             key: const Key('askodoxLevelReading'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         Text(te ? 'అడ్డం నుండి ${(90 - fromVertical).toStringAsFixed(1)}°'
-            : '${(90 - fromVertical).toStringAsFixed(1)}° from horizontal'),
+            : askodoxFill('{0}° from horizontal', [(90 - fromVertical).toStringAsFixed(1)])),
       ]);
     }
     return Scaffold(
@@ -146,7 +146,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
           SegmentedButton<_LevelMode>(
             segments: [
               ButtonSegment(value: _LevelMode.flat, label: Text(askodoxWords(te, 'ఫోన్ ఫ్లాట్‌గా', 'Phone flat'))),
-              ButtonSegment(value: _LevelMode.edge, label: Text(askodoxWords(te, 'అంచుపై / ప్లంబ్', 'On edge / plumb'))),
+              ButtonSegment(value: _LevelMode.edge, label: Text(askodoxWords(te, 'అంచుపై / ప్లంబ్', 'On its edge / upright'))),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() => _mode = s.first),
@@ -156,7 +156,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
             key: const Key('askodoxLevelCalibrate'),
             onPressed: g == null ? null : _calibrate,
             icon: const Icon(Icons.tune_rounded),
-            label: Text(askodoxWords(te, 'ఇక్కడ సున్నా చేయి (తెలిసిన సమతల ఉపరితలంపై)', 'Set zero here (on a known level surface)')),
+            label: Text(askodoxWords(te, 'ఇక్కడ సున్నా చేయి (సమంగా ఉన్న చోట పెట్టి)', 'Set zero here (on a known level surface)')),
           ),
         ]),
       ),

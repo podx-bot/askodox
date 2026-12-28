@@ -290,8 +290,8 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
             "saved": rupees(sum(max(0, round(x["marked"] * 100) - round(x["price"] * 100)) * x["qty"] for x in shown)), "saved_all": 0,
             "total": rupees(total), "total_paise": total, "way": way, "delivery": bool(fee), "delivery_fee": rupees(fee), "needs_place": way == "delivery", "needs_person": False,
             "buyer": None, "details": [], "turn": None, "keep_paper": False, "person_called": "", "paper_called": "", "state": "open", "real": True,
-            "note": {"here": "ఇక్కడే తింటారు" if te else "Eaten here", "pickup": ("పార్సిల్" if te else "Packed") if door == "desk" else ("మీరే వచ్చి తీసుకుంటారు" if te else "You come for it"),
-                     "delivery": ("ఇంటికి డెలివరీ." if te else "To your home.") if fee else ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "To your home. If there is a charge, the shop tells it.")}[way]}
+            "note": {"here": "ఇక్కడే తింటారు" if te else "Eat here", "pickup": ("పార్సిల్" if te else "Packed") if door == "desk" else ("మీరే వచ్చి తీసుకుంటారు" if te else "You will pick it up"),
+                     "delivery": ("ఇంటికి డెలివరీ." if te else "Home delivery.") if fee else ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "Home delivery. If there is a charge, the shop will tell you.")}[way]}
 
 
 def way_for(shop: dict[str, Any], way: str) -> str:
@@ -319,7 +319,7 @@ def place(desk: Any, shop: dict[str, Any], user: str, bill: dict[str, Any], talk
 
 
 _HI = {"placed": "ऑर्डर भेज दिया। दुकान के मानने का इंतज़ार है।", "accepted": "दुकान ने ऑर्डर मान लिया।", "preparing": "तैयार हो रहा है।", "ready": "तैयार है।", "packed": "पैक हो गया।",
-       "served": "परोस दिया।", "handed": "दे दिया गया। धन्यवाद!", "out_for_delivery": "आपकी तरफ़ निकल गया है।", "delivered": "पहुँच गया। धन्यवाद!",
+       "served": "परोस दिया।", "handed": "दे दिया गया। धन्यवाद!", "out_for_delivery": "आपके पास आने के लिए निकल गया है।", "delivered": "पहुँच गया। धन्यवाद!",
        "done": "पूरा हुआ। धन्यवाद!", "rejected": "दुकान यह ऑर्डर नहीं ले पाई।", "cancelled": "रद्द हो गया।"}
 _CLOSED = ("done", "rejected", "cancelled")
 
@@ -510,7 +510,7 @@ _SAID = {
            "well": "అంతా బాగుందా అండీ?",
            "again": "సరిగ్గా వినలేదండి, ఇంకోసారి చెప్తారా?"},
     "hi": {"well": "सब ठीक है न?", "place": "कहाँ भेजना है? पता और 6 अंकों का पिन कोड बताइए, या बिल में लिखिए।", "changed": "एक मिनट, दाम अभी बदला है। नया बिल देखिए, कुल ₹{total}। ठीक है?",
-           "sent": "आपका ऑर्डर {shop} को भेज दिया। {stage} कुछ बदलेगा तो मैं ख़ुद बताऊँगा।", "token": "आपका टोकन {token}। कुल ₹{total}।", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
+           "sent": "आपका ऑर्डर {shop} को भेज दिया। {stage} कुछ बदलेगा तो मैं ख़ुद बताऊँगी।", "token": "आपका टोकन {token}। कुल ₹{total}।", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
     "en": {"place": "Where should it go? Tell me the address and the 6-digit PIN code, or write it on the bill.",
            "changed": "One moment, the price changed just now. Here is the new bill, ₹{total} in all. Is that all right?",
            "well": "Is everything all right?",

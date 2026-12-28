@@ -147,7 +147,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Wrap(key: Key('${keyPrefix}EditRow'), crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: [
-            Text(askodoxWords(te, 'స్కిన్ తో: ', 'With skin: '), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'స్కిన్‌తో: ', 'With skin: '), style: const TextStyle(fontWeight: FontWeight.w700)),
             OutlinedButton(
                 key: Key('${keyPrefix}Less'),
                 onPressed: edit > 3000 ? () => setState(() => _editBp = edit - 100) : null,
@@ -204,7 +204,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       if (tip == null || _notNow || book.guideOff.contains(widget.item)) return const SizedBox.shrink();
       return _card(key: const Key('askodoxYieldTip'), [
         Text(
-            askodoxWords(te, 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
+            askodoxWords(te, 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్‌తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
                     '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). దీనితో మొదలుపెట్టనా? మీ కోళ్లు తూకం వేశాక మీ సొంత లెక్కే వాడతాను.', 'Only an estimate: a 2 kg bird may give about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
                     'down a bird). Start with this? It moves to your own numbers once you weigh your lots.'),
             style: const TextStyle(height: 1.4)),
@@ -245,7 +245,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         Text(
             te
                 ? 'మీ గత కోళ్ల తూకం బట్టి మీకు ${askodoxYieldPercent(learned)} వస్తోంది (ఇప్పుడు ${askodoxYieldPercent(guide.withSkinBp)}). ఇదే వాడనా?'
-                : 'Your own weighed lots give ${askodoxYieldPercent(learned)} (now ${askodoxYieldPercent(guide.withSkinBp)}). Use yours?',
+                : askodoxFill('Your own weighed lots give {0} (now {1}). Use yours?', [askodoxYieldPercent(learned), askodoxYieldPercent(guide.withSkinBp)]),
             key: const Key('askodoxYieldLearn')),
         const SizedBox(height: 6),
         _yesEditNo(
@@ -272,13 +272,13 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       if (lot != AskodoxYieldGuideCard.empty)
         Wrap(spacing: 6, children: [
           if (lot.liveGrams > 0)
-            known('askodoxYieldSaidKg', '${askodoxYieldKg(lot.liveGrams)} ${te ? 'కిలో' : 'kg'}',
+            known('askodoxYieldSaidKg', '${askodoxYieldKg(lot.liveGrams)} ${te ? 'కిలో' : askodoxWordsFor('kg')}',
                 () => setState(() => _lot = (count: lot.count, liveGrams: 0, ratePaise: lot.ratePaise))),
           if (lot.ratePaise > 0)
-            known('askodoxYieldSaidRate', '${te ? 'రేటు' : 'rate'} ${askodoxYieldRupees(lot.ratePaise)}',
+            known('askodoxYieldSaidRate', '${te ? 'రేటు' : askodoxWordsFor('rate')} ${askodoxYieldRupees(lot.ratePaise)}',
                 () => setState(() => _lot = (count: lot.count, liveGrams: lot.liveGrams, ratePaise: 0))),
           if (lot.count > 0)
-            known('askodoxYieldSaidCount', '${lot.count} ${te ? 'కోళ్లు' : 'birds'}', () => setState(() {
+            known('askodoxYieldSaidCount', '${lot.count} ${te ? 'కోళ్లు' : askodoxWordsFor('birds')}', () => setState(() {
                   _lot = (count: 0, liveGrams: lot.liveGrams, ratePaise: lot.ratePaise);
                   _noCount = false;
                 })),
@@ -308,7 +308,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                 fontWeight: FontWeight.w900,
                 color: _typed.isEmpty ? AskodoxLook.muted : AskodoxLook.text)),
         if (_heard.isNotEmpty)
-          Text(te ? '"$_heard" అర్థం కాలేదు. ఒక్క నంబర్ చెప్పండి, ఉదా: 120' : '"$_heard" was not clear. Say one number, like 120',
+          Text(te ? '"$_heard" అర్థం కాలేదు. ఒక్క నంబర్ చెప్పండి, ఉదా: 120' : askodoxFill('"{0}" was not clear. Say one number, like 120', [_heard]),
               style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         AskodoxBillPad(
@@ -351,9 +351,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te
               ? 'సుమారు ${askodoxYieldKg(r.mid)} కిలో (${askodoxYieldKg(r.low)} – ${askodoxYieldKg(r.high)}) · కిలో ఖర్చు ${askodoxYieldRupees(cost)}'
-              : 'About ${askodoxYieldKg(r.mid)} kg (${askodoxYieldKg(r.low)} – ${askodoxYieldKg(r.high)}) · cost a kg ${askodoxYieldRupees(cost)}'),
+              : askodoxFill('About {0} kg ({1} – {2}) · cost per kg {3}', [askodoxYieldKg(r.mid), askodoxYieldKg(r.low), askodoxYieldKg(r.high), askodoxYieldRupees(cost)])),
           if (min > 0)
-            Text(te ? 'మీ లాభంతో అమ్మే రేటు: ${askodoxYieldRupees(cost + min)}' : 'Selling rate with your profit: ${askodoxYieldRupees(cost + min)}',
+            Text(te ? 'మీ లాభంతో అమ్మే రేటు: ${askodoxYieldRupees(cost + min)}' : askodoxFill('Selling rate with your profit: {0}', [askodoxYieldRupees(cost + min)]),
                 style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
         ]),
       );
@@ -361,11 +361,11 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
 
     return [
       const SizedBox(height: 4),
-      Text(te ? 'మొత్తం కొనుగోలు: ${askodoxYieldRupees(total)}' : 'Bought for: ${askodoxYieldRupees(total)}',
+      Text(te ? 'మొత్తం కొనుగోలు: ${askodoxYieldRupees(total)}' : askodoxFill('Bought for: {0}', [askodoxYieldRupees(total)]),
           key: const Key('askodoxYieldGuideTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       Text(askodoxWords(te, 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):', 'Estimate (the real weight may differ a little):'),
           style: TextStyle(color: AskodoxLook.muted)),
-      form(askodoxWords(te, 'స్కిన్ తో', 'With skin'), guide.withSkinBp, 'askodoxYieldGuideSkin'),
+      form(askodoxWords(te, 'స్కిన్‌తో', 'With skin'), guide.withSkinBp, 'askodoxYieldGuideSkin'),
       form(askodoxWords(te, 'స్కిన్ లేకుండా', 'Without skin'), guide.skinlessBp, 'askodoxYieldGuideSkinless'),
       const SizedBox(height: 10),
       FilledButton(

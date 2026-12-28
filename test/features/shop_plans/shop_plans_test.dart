@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Online orders wait.'), findsOneWidget);
     expect(find.text('Plan ₹7,999 + GST ₹1,439.82 = ₹9,438.82 in all'), findsOneWidget);
     expect(find.textContaining('10 hours a day'), findsOneWidget);
-    expect(find.text('Take Online 100 first'), findsOneWidget);
+    expect(find.text('Get the Online 100 plan first'), findsOneWidget);
   });
 
   testWidgets('before the switch an ordinary shop only reads that everything is free', (tester) async {

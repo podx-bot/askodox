@@ -39,6 +39,7 @@ from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
 from app.services.pos_store import FLOOR, PERMISSIONS, PosError, PosStore, _clean, _id, in_setup
 from app.services.shop_changes import bump as shop_changed
+from app.services.how_many import how_many
 
 logger = logging.getLogger(__name__)
 
@@ -107,22 +108,22 @@ _GOT_IT = {"takeaway": "handed", "dine_in": "served", "delivery": "delivered"}
 MAX_OPEN_PER_CUSTOMER = 3
 
 STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
-    "placed": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
-    "accepting": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
+    "placed": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ ఒప్పుకునే వరకు ఆగండి."),
+    "accepting": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ ఒప్పుకునే వరకు ఆగండి."),
     # camera demo 2026-12-19: a kirana order told the buyer "the kitchen confirmed" -- every kind of shop, so "the shop"
-    "accepted": ("Accepted. The shop has confirmed your items.", "అంగీకరించారు. షాప్ మీ ఐటమ్స్ నిర్ధారించింది."),
+    "accepted": ("Accepted. The shop has confirmed your items.", "ఒప్పుకున్నారు. షాప్ మీ ఐటమ్స్ సరిచూసింది."),
     "preparing": ("Being prepared.", "తయారవుతోంది."),
     "ready": ("Ready.", "సిద్ధంగా ఉంది."),
     "packed": ("Packed.", "ప్యాక్ చేశారు."),
     "served": ("Served. Enjoy!", "వడ్డించారు. ఆనందించండి!"),
-    "handed": ("Handed over. Thank you!", "అందజేశారు. ధన్యవాదాలు!"),
+    "handed": ("Handed over. Thank you!", "ఇచ్చారు. ధన్యవాదాలు!"),
     "out_for_delivery": ("On its way to you.", "మీ వైపు వస్తోంది."),
     "delivered": ("Delivered. Thank you, come again!", "డెలివరీ అయింది. ధన్యవాదాలు, మళ్ళీ రండి!"),
     "done": ("Completed. Thank you!", "పూర్తయింది. ధన్యవాదాలు!"),
     "rejected": ("The shop could not take this order.", "షాప్ ఈ ఆర్డర్ తీసుకోలేకపోయింది."),
     "cancelled": ("Cancelled.", "రద్దు చేశారు."),
     # Owner 2026-12-11: a cart order paid through the safe-pay (escrow) partner waits here until the money is held.
-    "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం వేచి ఉంది."),
+    "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం ఆగింది."),
 }
 _THANKS = ("served", "handed", "delivered", "done")
 KITCHEN_TEMPLATES = ("restaurant", "bakery")  # shop types whose accepted order is cooked (the rest are packed)
@@ -1076,7 +1077,7 @@ class PosFrontDesk:
                 self.notify(row["owner_user_id"], "కస్టమర్ ప్రశ్న / A customer asked", hit["question"][:120],
                             f"/me/business/{business_id}/profile?qa=1",
                             f"shopqa:{business_id}:{hit['key']}:{datetime.now(timezone.utc).date().isoformat()}")
-            return (f"{row['name']} ఈ వివరం ఇంకా ASKODOX లో పెట్టలేదు. షాప్‌కి తెలియజేశాం." if te
+            return (f"{row['name']} ఈ వివరం ఇంకా ASKODOX లో పెట్టలేదు. షాప్‌కి చెప్పాం." if te
                     else f"{row['name']} has not added this on ASKODOX yet. We have told the shop.")
         except Exception:
             return ""
@@ -1543,11 +1544,11 @@ class PosFrontDesk:
         if auto and self._cash_ask(business_id, order_id):
             # Owner 2026-12-12: a new buyer's cash order is never taken by itself -- the phone SAYS it and asks.
             self._push([u for u in targets if u != user], "కొత్త కస్టమర్ క్యాష్ ఆర్డర్ · New buyer, cash",
-                       f"₹{total // 100} · {len(items)} ఐటమ్స్ · ఒప్పుకుంటారా? అవును / కాదు (Accept? Yes / No)",
+                       f"₹{total // 100} · {how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')} · ఒప్పుకుంటారా? అవును / కాదు (Accept? Yes / No)",
                        f"/desk/{business_id}", f"desk:{order_id}:new", speak=True)
         else:
             self._push([u for u in targets if u != user], "కొత్త ఆర్డర్ · New order",
-                       f"{len(items)} ఐటమ్స్ · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
+                       f"{how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')} · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
                        speak=True)
         # Owner 2026-12-01 (replaces 2026-11-17 "never accepted here"): a customer's order is accepted BY ITSELF when
         # every item is in stock and the owner's own rules are kept; a broken rule = a reject with a reason, an
@@ -1829,7 +1830,7 @@ class PosFrontDesk:
             current = self.order_rules(business_id, user, te)
             return {**current, "changed": [], "reply": ("ఈ మాటలో ఆర్డర్ రూల్ అర్థం కాలేదు. ఉదా: 'రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు', "
                                                         "'కనీసం 200', '5 km దాటితే డెలివరీ వద్దు'." if te else
-                                                        "I could not find an order rule in that. e.g. 'no orders after "
+                                                        "I could not find an order rule in that. For example: 'no orders after "
                                                         "10 pm', 'minimum 200', 'no delivery beyond 5 km'.")}
         if dry_run:
             try:
@@ -1840,7 +1841,7 @@ class PosFrontDesk:
                 # Phone test 2026-12-23: the refusal was silent, the owner only saw the AI's words and no answer row.
                 return {**self.order_rules(business_id, user, te), "changed": [], "dry_run": True, "would_change": False,
                         "reply": ("ముందే డబ్బు తీసుకోవాలంటే మీ UPI ID ముందు పెట్టాలి: నా QR / ఖాతాలు పేజీలో పెట్టి, మళ్ళీ చెప్పండి." if te
-                                  else "To take money first, add your UPI ID first (Payment methods page), then say it again.")}
+                                  else "To take payment first, please add your UPI ID (Payment methods page), then say it again.")}
             return {**out, "changed": found, "dry_run": True, "would_change": True, "business_id": business_id,
                     "reply": (f"{self._own_shop_prefix(business_id, user)}"
                               + ("ఇలా మారుస్తాను: " if te else "I will change it to: ") + out["summary"])}
@@ -2427,7 +2428,7 @@ class PosFrontDesk:
                                                       (d["business_id"],)).fetchone() or [None])[0] for d in got})
         for d in due:
             if owners.get(d["id"]):
-                self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ అంగీకరించలేదు",
+                self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ ఒప్పుకోలేదు",
                            f"/desk/{d['business_id']}", f"desk:{d['id']}:late")
         self._after_auto(moved)
         pay_when.after_lapse(self, waited)

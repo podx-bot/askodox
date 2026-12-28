@@ -185,7 +185,7 @@ void main() {
   testWidgets('longer than 3:00: plays normally, never studied, clear message', (tester) async {
     final (api, embedded, _) = await _pump(tester, _video(duration: '3:01'));
     expect(embedded, isNotEmpty, reason: 'still plays in ASKODOX');
-    expect(find.text('ASKODOX Video Study is currently available for videos up to 3 minutes.'), findsOneWidget);
+    expect(find.text('For now, ASKODOX Video Study works for videos up to 3 minutes.'), findsOneWidget);
     expect(find.byKey(const Key('askodoxVideoStudyButton')), findsNothing);
     expect(api.calls.where((c) => c.$2.contains('/study')), isEmpty, reason: 'no study calls at all');
   });
@@ -212,7 +212,7 @@ void main() {
     final (_, _, _) = await _pump(tester, _video(), lang: 'te');
     await _tap(tester, find.byKey(const Key('askodoxVideoStudyButton')));
     expect(find.text('వీడియోలో ఉన్నది'), findsOneWidget);
-    expect(find.text('విక్రేత చెప్పినది'), findsNWidgets(3));
+    expect(find.text('అమ్మేవాళ్ళ మాట'), findsNWidgets(3));
     await _tap(tester, find.byKey(const ValueKey('askodoxVideoQ-0')));
     expect(find.text('విక్రేత ₹12.5 లక్షలు అడుగుతున్నారు.'), findsOneWidget);
   });

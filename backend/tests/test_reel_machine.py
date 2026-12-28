@@ -159,7 +159,7 @@ def test_items_prices_come_from_records_with_rotation_and_one_ask_price(tmp_path
     scenes, caption, mark = machine.scenes_for(prepared)
     joined = " ".join(s["line"] for s in scenes)
     assert "₹250" in joined and "₹320" in joined and "10% తగ్గింపు" in joined and "ధర అడగండి" in joined
-    assert "reply" in scenes[-1]["line"] and "Sri Biryani" in mark and "AI" in mark
+    assert "రిప్లై" in scenes[-1]["line"] and "Sri Biryani" in mark and "AI" in mark
     assert "నాటికి" in caption  # prices are dated
     machine.finish(claim["draft_id"], status="ready", token="b" * 32, item_ids=[i["id"] for i in prepared["items"]])
 

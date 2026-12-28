@@ -14,7 +14,7 @@ int askodoxFuInt(Object? value) => value is num ? value.toInt() : int.tryParse('
 /// The shop board's bands (server `_view`): on_track / slipping / dropped / visit_due / paused.
 String askodoxFuBandLabel(String band, bool te) => switch (band) {
       'on_track' => askodoxWords(te, 'బాగా ఫాలో అవుతున్నారు', 'On track'),
-      'slipping' => askodoxWords(te, 'జారిపోతున్నారు', 'Slipping'),
+      'slipping' => askodoxWords(te, 'జారిపోతున్నారు', 'Falling behind'),
       'dropped' => askodoxWords(te, 'వదిలేశారు', 'Dropped'),
       'visit_due' => askodoxWords(te, 'విజిట్ టైమ్', 'Visit due'),
       'paused' => askodoxWords(te, 'విరామంలో', 'Paused'),
@@ -23,8 +23,8 @@ String askodoxFuBandLabel(String band, bool te) => switch (band) {
 
 /// "Ravi · 90%" style line under a plan (null % = nothing due yet).
 String askodoxFuFollowedText(Object? pct, bool te) {
-  if (pct == null) return askodoxWords(te, 'ఇంకా మొదలు', 'Just started');
-  return te ? '${askodoxFuInt(pct)}% ఫాలో' : '${askodoxFuInt(pct)}% followed';
+  if (pct == null) return askodoxWords(te, 'ఇప్పుడే మొదలు', 'Just started');
+  return te ? '${askodoxFuInt(pct)}% ఫాలో' : askodoxFill('{0}% followed', [askodoxFuInt(pct)]);
 }
 
 /// The body the server's POST /follow-ups takes, from a template and the shop's filled-in task words.

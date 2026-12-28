@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../application/buyer_providers.dart';
 import '../../domain/entities/buyer_models.dart';
+import '../../../../core/i18n/talk_lines.dart';
 
 class LocationSelector extends ConsumerWidget {
   const LocationSelector({super.key});
@@ -21,7 +22,7 @@ class LocationSelector extends ConsumerWidget {
         leading: Icon(resolved ? Icons.my_location : Icons.location_searching),
         title: Text(resolved
             ? _t(context, 'Current location', 'ప్రస్తుత లొకేషన్')
-            : _t(context, 'Use current location', 'ప్రస్తుత లొకేషన్ ఉపయోగించండి')),
+            : _t(context, 'Use current location', 'ప్రస్తుత లొకేషన్ వాడండి')),
         subtitle: Text('${location.address} · ${_label(radius)}'),
         trailing: const Icon(Icons.tune),
         onTap: () => _show(context, ref),
@@ -55,13 +56,13 @@ class LocationSelector extends ConsumerWidget {
       }
     } on PlatformException catch (error) {
       if (context.mounted) {
-        final fallback = _t(context, 'Turn on location and try again', 'లొకేషన్ ఆన్ చేసి మళ్లీ ప్రయత్నించండి');
+        final fallback = _t(context, 'Turn on location and try again', askodoxTalk('లొకేషన్ ఆన్ చేసి మళ్లీ ప్రయత్నించండి'));
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message ?? fallback)));
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t(context, 'Unable to read current location', 'ప్రస్తుత లొకేషన్‌ను చదవలేకపోయాం'))),
+          SnackBar(content: Text(_t(context, 'Unable to read current location', askodoxTalk('ప్రస్తుత లొకేషన్‌ను చదవలేకపోయాం')))),
         );
       }
     }
@@ -93,7 +94,7 @@ class LocationSelector extends ConsumerWidget {
                     icon: const Icon(Icons.my_location),
                     label: Text(resolved
                         ? _t(context, 'Refresh current location', 'ప్రస్తుత లొకేషన్‌ను రిఫ్రెష్ చేయండి')
-                        : _t(context, 'Use my current location', 'నా ప్రస్తుత లొకేషన్ ఉపయోగించండి')),
+                        : _t(context, 'Use my current location', 'నా ప్రస్తుత లొకేషన్ వాడండి')),
                   ),
                 ),
                 if (resolved) ...[
@@ -142,7 +143,7 @@ class LocationSelector extends ConsumerWidget {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child: Text(_t(context, 'Done', 'పూర్తైంది')),
+                    child: Text(_t(context, 'Done', 'పూర్తయింది')),
                   ),
                 ),
               ]),

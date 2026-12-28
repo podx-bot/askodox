@@ -36,14 +36,14 @@ FIGURES: Dict[str, Dict[str, str]] = {
     "complaints_per_10k": {"en": "Complaints per 10,000 policies", "te": "10,000 పాలసీలకు ఫిర్యాదులు"},
 }
 NOTE = {
-    "te": "ఈ నంబర్లు web search లో దొరికిన పేజీల నుంచి, సంవత్సరంతో సహా. ఖచ్చితంగా IRDAI annual report / కంపెనీ "
-          "'public disclosures' లో చూడండి. ఇది సలహా కాదు, ఒక్క నంబర్‌తో నిర్ణయం వద్దు.",
+    "te": "ఈ నంబర్లు వెబ్‌లో వెతికితే దొరికిన పేజీల నుంచి, సంవత్సరంతో సహా. ఖచ్చితమైనవి IRDAI annual "
+          "report / కంపెనీ 'public disclosures' లో చూడండి. ఇది సలహా కాదు, ఒక్క నంబర్‌తో నిర్ణయం వద్దు.",
     "en": "Numbers from pages found by a web search, with their year. Confirm in the IRDAI annual report / the "
           "company's 'public disclosures'. Not advice; never decide on one number.",
 }
 NOTHING = {
-    "te": "ఈ కంపెనీ నంబర్లు ఇప్పుడు సరిగా దొరకలేదు. IRDAI annual report లో లేదా కంపెనీ website లోని 'public "
-          "disclosures' లో చూడండి.",
+    "te": "ఈ కంపెనీ నంబర్లు ఇప్పుడు సరిగా దొరకలేదు. IRDAI annual report లో లేదా కంపెనీ వెబ్‌సైట్‌లోని "
+          "'public disclosures' లో చూడండి.",
     "en": "Could not find this company's numbers reliably right now. See the IRDAI annual report or the "
           "company's 'public disclosures' page.",
 }

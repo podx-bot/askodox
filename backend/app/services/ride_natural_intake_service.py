@@ -246,13 +246,13 @@ class RideNaturalIntakeService:
         if missing == "origin":
             return "🚗 Ride start place చెప్పండి. ఉదా: Vijayawada / విజయవాడ."
         if missing == "destination":
-            return "📍 ఎక్కడికి వెళ్లాలి? Destination పేరు చెప్పండి. ఉదా: Hyderabad / హైదరాబాద్."
+            return "📍 ఎక్కడికి వెళ్లాలి? ఊరు లేదా చోటు పేరు చెప్పండి. ఉదా: Hyderabad / హైదరాబాద్."
         if missing == "travel_date":
             return "📅 ఏ రోజు ride? Today / Tomorrow / date చెప్పండి."
         if missing == "travel_time":
             return "⏰ ఏ సమయానికి బయలుదేరుతారు? ఉదా: 8 AM లేదా సాయంత్రం 5."
         if missing == "seats":
-            return "💺 ఎన్ని empty seats ఉన్నాయి? ఉదా: 3 seats."
+            return "💺 ఎన్ని సీట్లు ఖాళీగా ఉన్నాయి? ఉదా: 3 seats."
         return "Ride detail చెప్పండి."
 
     def _get(self, user_id: str) -> dict[str, Any] | None:

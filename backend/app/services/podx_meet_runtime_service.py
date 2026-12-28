@@ -62,7 +62,7 @@ class PodxMeetRuntimeService:
         if not rows and effective_area:
             rows = self.repository.list_open(None, limit=8)
         if not rows:
-            return "ప్రస్తుతం open PODX Meets లేవు."
+            return "ఇప్పుడు తెరిచిన PODX Meets లేవు."
         heading = f"📍 PODX Meets — {effective_area}" if effective_area else "📍 Open PODX Meets"
         lines = [heading]
         for row in rows:
@@ -78,9 +78,9 @@ class PodxMeetRuntimeService:
         if not meet or str(meet.get("status")) != "OPEN":
             return f"PODX Meet #{meet_id} openగా లేదు."
         if self.repository.is_joined(meet_id, sender_user_id):
-            return f"✅ మీరు PODX Meet #{meet_id}కి ఇప్పటికే joined అయ్యారు."
+            return f"✅ మీరు PODX Meet #{meet_id}లో ఇప్పటికే చేరారు."
         if not self.repository.join(meet_id, sender_user_id):
-            return f"PODX Meet #{meet_id} join చేయలేకపోయాను."
+            return f"PODX Meet #{meet_id}లో ఇప్పుడు చేర్చలేకపోయాను. కాసేపు ఆగి మళ్ళీ నొక్కండి."
         count = self.repository.attendee_count(meet_id)
         return (
             f"✅ PODX Meet #{meet_id}కి joined అయ్యారు.\n"
@@ -117,7 +117,7 @@ class PodxMeetRuntimeService:
             return "ఈ PODX Meetని host మాత్రమే cancel చేయగలరు."
         if self.repository.cancel(meet_id, sender_user_id):
             return f"✅ PODX Meet #{meet_id} cancelled."
-        return f"PODX Meet #{meet_id} ఇప్పటికే {meet.get('status')} stateలో ఉంది."
+        return f"PODX Meet #{meet_id} ఇప్పటికే {meet.get('status')} అయి ఉంది."
 
     def _registered(self, user_id: str) -> bool:
         if self.users is None:

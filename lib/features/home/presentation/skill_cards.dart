@@ -46,6 +46,7 @@ import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtySho
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 import '../../../core/net/while_in_front.dart';
+import '../../../core/i18n/how_many.dart';
 
 part 'skill_cards_bill.dart';
 part 'skill_cards_camera.dart';
@@ -391,7 +392,7 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
     try {
       await _repo.deskMenuImport(widget.businessId, items);
       if (!mounted) return;
-      final said = askodoxWords(_te, '${items.length} ఐటమ్స్ పెట్టాను.', 'Added ${items.length} items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(items.length, 'ఐటమ్', 'ఐటమ్స్')} పెట్టాను.', 'Added ${items.length} items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -654,7 +655,7 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
         }
       }
       if (!mounted) return;
-      final said = askodoxWords(_te, '$n ఐటమ్స్ ధరలు మార్చాను.', 'Changed the price of $n items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} ధరలు మార్చాను.', 'Changed the price of $n items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -865,7 +866,7 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
         if (want > 0) n++;
       }
       if (!mounted) return;
-      final said = askodoxWords(_te, '$n ఐటమ్స్ స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -1060,7 +1061,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
     final rows = out == null ? const <AskodoxJson>[] : [for (final m in askodoxPosList(out['items'])) Map<String, Object?>.from(m)];
     if (out != null && rows.isEmpty) {
       note = out['blocked'] == true
-          ? askodoxWords(_te, 'మీ website ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ పేర్లు, రేట్లు చెప్పండి.', 'Your website did not let ASKODOX in. Say the item names and rates.')
+          ? askodoxWords(_te, 'మీ వెబ్‌సైట్ ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ పేర్లు, రేట్లు చెప్పండి.', 'Your website did not let ASKODOX in. Say the item names and rates.')
           : empty;
     }
     for (final c in _price.values) {
@@ -1121,7 +1122,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
   Future<void> _readSite(String url) async {
     _site = url;
     await _run('site', () => _repo.deskMenuSite(widget.businessId, url),
-        askodoxWords(_te, 'ఈ website లో అమ్మే ఐటమ్స్ కనపడలేదు. ఐటమ్ page link ఒకటి పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
+        askodoxWords(_te, 'ఈ వెబ్‌సైట్‌లో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక ఐటమ్ పేజీ లింక్ పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
   }
 
   int _rateOf(int i) => ((num.tryParse(_price[i]?.text.trim() ?? '') ?? 0) * 100).round();
@@ -1133,7 +1134,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
 
   Future<void> _save() async {
     if (_from == 'site' && !_siteOk) {
-      setState(() => _line = askodoxWords(_te, 'ముందు ఇది మీ website అని చూపించండి (పై code).', 'First show this website is yours (the code above).'));
+      setState(() => _line = askodoxWords(_te, 'ముందు ఇది మీ వెబ్‌సైట్ అని చూపించండి (పై కోడ్).', 'First show this website is yours (the code above).'));
       return;
     }
     final all = [for (var i = 0; i < _rows.length; i++) _withRate(i)];
@@ -1186,7 +1187,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
         if (_rows.isEmpty && !reading) ..._choose(te),
         if (reading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
         if (_rows.isNotEmpty) ...[
-          Text(askodoxWords(te, '${_rows.length} ఐటమ్స్ దొరికాయి. సరిగ్గా ఉన్నాయా?', 'Found ${_rows.length} items. Are they right?'),
+          Text(askodoxWords(te, '${askodoxHowMany(_rows.length, 'ఐటమ్ దొరికింది', 'ఐటమ్స్ దొరికాయి')}. సరిగ్గా ఉన్నాయా?', 'Found ${_rows.length} items. Are they right?'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (_from == 'site' && !_siteOk) _prove(te),
@@ -1255,7 +1256,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
   Future<void> _readLink() async {
     final link = askodoxLinkInWords(_link.text.trim());
     if (link.isEmpty) {
-      setState(() => _line = askodoxWords(_te, 'website link రాయండి. ఉదా: myshop.in', 'Type the website link. Example: myshop.in'));
+      setState(() => _line = askodoxWords(_te, 'వెబ్‌సైట్ లింక్ రాయండి. ఉదా: myshop.in', 'Type the website link. Example: myshop.in'));
       return;
     }
     await _readSite(link);
@@ -1275,8 +1276,8 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
         decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              askodoxWords(te, 'ఇది మీ website అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ code website లో పెట్టండి.',
-                  'Show once this website is yours: put your ASKODOX number or this code on it.'),
+              askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ కోడ్ వెబ్‌సైట్‌లో పెట్టండి.',
+                  'Prove once that this website is yours: put your ASKODOX number or this code on it.'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           SelectableText(_code, key: const Key('askodoxSkillCatalogCode'),
@@ -1330,7 +1331,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
                   decoration: const InputDecoration(prefixText: '₹'),
                   onChanged: (_) => setState(() {}),
                 )
-              : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask price') : '₹ ?'),
+              : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask the price') : '₹ ?'),
                   textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
         ),
       ]),
@@ -1505,14 +1506,17 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
         if (out.read) _person = out.now;
         if (out.got > 0 && out.now != null) _amount.text = '${(amount - out.got) ~/ 100}';
         _line = out.got > 0
-            ? askodoxWords(te, '${askodoxStepRupees(out.got)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}', 'Saved ${askodoxStepRupees(out.got)}; the rest failed: ${e.message(te)}')
+            ? (te
+                ? '${askodoxStepRupees(out.got)} రాశాను, మిగతాది రాయలేకపోయాను: ${e.message(te)}'
+                : askodoxFill('Saved {0}; these could not be saved: {1}', [askodoxStepRupees(out.got), e.message(te)]))
             : e.message(te);
       });
       return;
     }
     ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? out.got : 0, online: _pay == 'cash' ? 0 : out.got);
-    final said = askodoxWords(te, '${_name(person)} నుండి ${askodoxStepRupees(out.got)} వచ్చింది. మిగిలిన బాకీ ${askodoxStepRupees(out.left)}.',
-        'Got ${askodoxStepRupees(out.got)} from ${_name(person)}. Due left ${askodoxStepRupees(out.left)}.');
+    final said = te
+        ? '${_name(person)} నుండి ${askodoxStepRupees(out.got)} వచ్చింది. మిగిలిన బాకీ ${askodoxStepRupees(out.left)}.'
+        : askodoxFill('Got {0} from {1}. Due left {2}.', [askodoxStepRupees(out.got), _name(person), askodoxStepRupees(out.left)]);
     setState(() {
       _busy = false;
       _done = true;
@@ -1762,7 +1766,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
     final when = '${_date.substring(8)}/${_date.substring(5, 7)}';
     return [
       askodoxWords(te, '$shop · $when రోజు ముగింపు', '$shop · day close $when'),
-      askodoxWords(te, 'అమ్మకం ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} బిల్లులు',
+      askodoxWords(te, 'అమ్మకం ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxHowMany(askodoxPosInt(d['invoices']), 'బిల్లు', 'బిల్లులు')}',
           'Sales ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} bills'),
       askodoxWords(te, 'క్యాష్ ${askodoxStepRupees(_cash)} · ఆన్‌లైన్ ${askodoxStepRupees(_online)}',
           'Cash ${askodoxStepRupees(_cash)} · online ${askodoxStepRupees(_online)}'),
@@ -1819,7 +1823,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
           _fact(askodoxWords(te, 'ఆన్‌లైన్', 'Online'), askodoxStepRupees(_online)),
           const Divider(),
           if (closed.isNotEmpty) ...[
-            _fact(askodoxWords(te, 'డ్రాయర్', 'Drawer'), askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))),
+            _fact(askodoxWords(te, 'డ్రాయర్', 'Cash drawer'), askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))),
             _fact(askodoxWords(te, 'తేడా', 'Difference'), askodoxStepRupees(askodoxPosInt(closed['difference_paise']))),
             const SizedBox(height: 6),
             OutlinedButton(
@@ -2138,7 +2142,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
     final first = _lines.first;
     final what = _lines.length == 1
         ? '${first.name.text.trim()} ${first.qty.text} ${first.unit}'
-        : askodoxWords(te, '${_lines.length} ఐటమ్స్', '${_lines.length} items');
+        : askodoxWords(te, askodoxHowMany(_lines.length, 'ఐటమ్', 'ఐటమ్స్'), '${_lines.length} items');
     return askodoxWords(te, '$head$what, మొత్తం ${_rs(_total)}. ${_shop['name']} లో ఎక్కించనా?',
         '$head$what, total ${_rs(_total)}. Shall I enter it in ${_shop['name']}?');
   }

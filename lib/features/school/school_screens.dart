@@ -69,7 +69,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
             final list = classes.valueOrNull;
             final classRows = askodoxPosList(list?['classes']);
             return ListView(key: const Key('askodoxSchool'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-              Text(askodoxWords(te, 'ఈరోజు చూడాల్సినవి', 'To look at today'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'ఈరోజు చూడాల్సినవి', 'Things to look at today'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (problems.isEmpty)
                 Card(
@@ -158,7 +158,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
       child: ExpansionTile(
         title: Text('${c['name'] ?? ''}'),
         subtitle: Text(
-            '${students.length} ${te ? 'మంది' : 'students'} · ${c['marked_today'] == true ? (askodoxWords(te, 'ఈరోజు హాజరు వేశారు', 'marked today')) : (askodoxWords(te, 'హాజరు వేయలేదు', 'not marked'))}'),
+            '${students.length} ${te ? 'మంది' : askodoxWordsFor('students')} · ${c['marked_today'] == true ? (askodoxWords(te, 'ఈరోజు హాజరు వేశారు', 'marked today')) : (askodoxWords(te, 'హాజరు వేయలేదు', 'not marked'))}'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -351,9 +351,9 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
               key: const Key('askodoxSchoolPickups'),
               controller: _pickup,
               decoration: InputDecoration(
-                  labelText: askodoxWords(te, 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)', 'Who may take the child (commas)'),
+                  labelText: askodoxWords(te, 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)', 'Who may take the child (put commas between names)'),
                   helperText: askodoxWords(te, 'తల్లిదండ్రులు ఇచ్చిన పేర్లు మాత్రమే', 'Only names the parent gave'))),
-          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(askodoxWords(te, 'హాస్టల్ లో ఉంటాడు/ఉంటుంది', 'Stays in the hostel')), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
+          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(askodoxWords(te, 'హాస్టల్‌లో ఉంటారు', 'Stays in the hostel')), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
           // DPDP rule 10: a child's details only with the parent's / guardian's OK.
           CheckboxListTile(
             key: const Key('askodoxSchoolGuardianConsent'),
@@ -534,7 +534,7 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
           ]),
           TextField(key: const Key('askodoxSchoolGateWho'), controller: _who, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: askodoxWords(te, 'ఎవరు తీసుకెళ్తున్నారు', 'Who is taking the child'))),
           const SizedBox(height: 8),
-          FilledButton(key: const Key('askodoxSchoolGateSave'), onPressed: _busy ? null : () => _gate(te), child: Text(askodoxWords(te, 'బయటకు పంపు', 'Let out'))),
+          FilledButton(key: const Key('askodoxSchoolGateSave'), onPressed: _busy ? null : () => _gate(te), child: Text(askodoxWords(te, 'బయటకు పంపు', 'Let the child out'))),
           const Divider(height: 28),
           Text(askodoxWords(te, 'హెల్త్ రూమ్', 'Health room'), style: const TextStyle(fontWeight: FontWeight.w700)),
           TextField(key: const Key('askodoxSchoolSickWhat'), controller: _complaint, decoration: InputDecoration(labelText: askodoxWords(te, 'ఏమైంది (ఉదా: జ్వరం)', 'What is wrong (e.g. fever)'))),

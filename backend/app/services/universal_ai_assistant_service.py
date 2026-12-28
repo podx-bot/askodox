@@ -1037,7 +1037,7 @@ class UniversalAIAssistantService:
         "ఎక్కడ తెలియ", "ఎక్కడ చెప్ప", "ఎక్కడో", "పిన్ కోడ్", "పిన్‌కోడ్",
     )
     _LOCATION_FALLBACK_REPLY = {
-        "te": "సరే, మీ సేవ్ చేసిన లొకేషన్ ఉపయోగించి కొనసాగిస్తున్నాను.",
+        "te": "సరే, మీరు సేవ్ చేసిన లొకేషన్‌తో చూస్తున్నాను.",
         "en": "Got it — continuing with your saved location.",
     }
 
@@ -2031,7 +2031,7 @@ class UniversalAIAssistantService:
                    "hi": "क्या असली वीडियो और रिव्यू ढूंढकर दिखाऊं?",
                    "en": "Shall I find real videos and reviews for this?"},
         "shops": {"te": "షాపుల పేర్లు నిజంగా వెతికిన తర్వాతే చెప్తాను. దగ్గర్లో ఉన్న షాపులు, ఆప్షన్లు చూపించాలా?",
-                  "hi": "दुकानों के नाम असली खोज के बाद ही बताऊंगा। क्या पास की दुकानें और विकल्प दिखाऊं?",
+                  "hi": "दुकानों के नाम सच में ढूंढने के बाद ही बताऊंगी। क्या पास की दुकानें और विकल्प दिखाऊं?",
                   "en": "I name shops only from a real search. Shall I show shops and options near you?"},
     }
 
@@ -2088,9 +2088,9 @@ class UniversalAIAssistantService:
     @staticmethod
     def _local_search_reply(locale: str) -> str:
         if str(locale or "").lower().startswith("te"):
-            return "సరే, మీ దగ్గర నిజంగా ఉన్న షాపులు, విక్రేతలు, ఆన్‌లైన్ ఆప్షన్లు వెతుకుతున్నాను."
+            return "సరే, మీ దగ్గర నిజంగా ఉన్న షాపులు, అమ్మేవాళ్ళు, ఆన్‌లైన్ ఆప్షన్లు వెతుకుతున్నాను."
         if str(locale or "").lower().startswith("hi"):
-            return "ठीक है, आपके पास असली दुकानें, विक्रेता और ऑनलाइन विकल्प देखता हूं।"
+            return "ठीक है, आपके आसपास की असली दुकानें, बेचने वाले और ऑनलाइन विकल्प ढूंढ रही हूं।"
         return "Let me check real sellers, shops and online options near you."
 
     @staticmethod
@@ -2098,7 +2098,7 @@ class UniversalAIAssistantService:
         if str(locale or "").lower().startswith("te"):
             return "సరే, నిజమైన వీడియోలు, రివ్యూలు వెతుకుతున్నాను."
         if str(locale or "").lower().startswith("hi"):
-            return "ठीक है, असली वीडियो और रिव्यू ढूंढ रहा हूं -- नतीजे नीचे दिखेंगे।"
+            return "ठीक है, असली वीडियो और रिव्यू ढूंढ रही हूं -- नतीजे नीचे दिखेंगे।"
         return "Sure -- looking for real videos and reviews."
 
     @classmethod
@@ -2979,7 +2979,7 @@ class UniversalAIAssistantService:
         return data
 
     _UNVERIFIED_NOTE = {
-        "te": "(గమనిక: ప్రస్తుతం దీన్ని లైవ్ సోర్సులతో ధృవీకరించలేకపోయాను — దయచేసి అధికారిక సోర్స్‌తో సరిచూసుకోండి.)",
+        "te": "(గమనిక: దీన్ని ఇప్పుడు లైవ్‌లో సరిచూడలేకపోయాను. అధికారిక చోట ఒకసారి చూసుకోండి.)",
         "en": "(Note: I couldn't verify this with live sources right now — please confirm with an official source.)",
     }
 

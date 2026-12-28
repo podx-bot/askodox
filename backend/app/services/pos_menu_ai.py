@@ -192,7 +192,7 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
         intent = "menu"
     if intent in ("menu", "greeting", "price", "available"):
         if not live:
-            base.update(intent="menu", reply=_t(te, "Nothing is available right now.", "ఇప్పుడు ఏదీ అందుబాటులో లేదు."))
+            base.update(intent="menu", reply=_t(te, "Nothing is available right now.", "ఇప్పుడు ఏదీ లేదు."))
             return base
         lead = _t(te, "Welcome! ", "స్వాగతం! ") if intent == "greeting" else ""
         base.update(intent="menu", options=[_line(m, 1) for m in live[:12]],

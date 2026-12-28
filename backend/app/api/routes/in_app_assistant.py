@@ -746,7 +746,7 @@ def _needed_now(request: Request, decision: dict, words: str, locale: str | None
     said = quote(words[:400], safe="").replace(".", "%2E").replace("~", "%7E")
     lang = str(locale or "te")[:2].lower()
     reply = {"te": "సరే, తెరుస్తున్నాను. వివరాలు చూసి అవును అన్నాకే ఎవరినైనా అడుగుతాను.",
-             "hi": "ठीक है, खोल रहा हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगा।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
+             "hi": "ठीक है, खोल रही हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगी।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
     return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="open_page", confidence=1.0, source="universal_ai", search_ready=False,
                              app_action={"key": "needed_now", "route": f"/shopkeeper-talk?mode=demand&real=1&say={said}",
                                          "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
@@ -1756,7 +1756,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
 
             lines = [f"{s['name']}: " + ", ".join(f"{i['name']} {rupees(i['price_paise'])}" for i in s["items"]) for s in found]
             head = "ASKODOX లో ఉన్నాయి (మెనూ ధరలు):" if te else "On ASKODOX (menu prices):"
-            tail = "కింద బటన్ తో ఇక్కడే ఆర్డర్ చేయండి." if te else "Tap below to order here."
+            tail = "కింద బటన్‌తో ఇక్కడే ఆర్డర్ చేయండి." if te else "Tap below to order here."
             reply = head + "\n" + "\n".join(lines) + "\n" + tail
             old_reply = str(decision.get("reply") or "").strip()
             return {**decision, "reply": reply + ("\n\n" + old_reply if old_reply else ""), "app_action": {
@@ -2026,13 +2026,14 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
         if error.code != "insufficient":
             return None
         te = str(locale or "").lower().startswith("te")
-        reply = ("ఈ రోజు ఉచిత AI భాగం అయిపోయింది. రేపు మళ్ళీ ఉచితంగా వస్తుంది, లేదా ఇప్పుడే Profile → AI Credits లో recharge చేసుకోవచ్చు. "
-                 "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
+        reply = ("ఈ రోజు ఉచిత AI భాగం అయిపోయింది. రేపు మళ్ళీ ఉచితంగా వస్తుంది, లేదా ఇప్పుడే Profile → AI Credits "
+                 "లో రీఛార్జ్ చేసుకోవచ్చు. 'నేను' వైపు మామూలు చాట్, వెతకడం, ఆర్డర్లు, POS, పేమెంట్ వాయిస్, "
+                 "బిల్లులు, బాకీ ఎప్పటిలాగే పనిచేస్తాయి." if te else
                  "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
                  "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
         if deep:
-            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో recharge చేస్తే పూర్తిగా చేసి ఇస్తాను. "
-                     "టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
+            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో రీఛార్జ్ చేస్తే పూర్తిగా చేసి "
+                     "ఇస్తాను. టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
                      "This bigger job needs AI Credits. Recharge in Profile → AI Credits and I will do it fully. "
                      "Ordinary typed questions stay free.")
         return {"blocked": True, "reply": reply,
@@ -2475,8 +2476,8 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 # Guide lines are recorded once: their words must not change. ASKODOX_NUMBERS_ALOUD=all = every phone.
                 everyone = (os.getenv("ASKODOX_NUMBERS_ALOUD") or "").strip().lower() == "all"
                 if payload.purpose != "guide" and (payload.words or everyone):
-                    from app.services.telugu_aloud import aloud
-                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
+                    from app.services.voice_numbers import aloud
+                    said = aloud(said, payload.locale)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 with elevenlabs_tts.before_paying(_voice_letters(request)):

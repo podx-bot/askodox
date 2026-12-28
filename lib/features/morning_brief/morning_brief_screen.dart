@@ -124,7 +124,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         Text(
-            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
+            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు అవును అంటేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
             key: const Key('askodoxBriefApproveNote'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
@@ -160,7 +160,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
           Text(askodoxWords(te, 'ఈ రోజు సలహా', "Today's tip"),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
-          Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
+          Text('${te ? tip['te'] : askodoxInWords(tip['en'])}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
           if (route.startsWith('/'))
             Padding(
               padding: const EdgeInsets.only(top: 6),

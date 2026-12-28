@@ -14,6 +14,8 @@ import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../shared/widgets/focused_page_box.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
+import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-06 / 12-07 (design canvas JQXW2WFbZKus18Cc6MvVMC): the Home chat's bottom bar (+, a text box with an
 /// eye inside it, mic, send) sits at the bottom of EVERY page and never goes away. People new to such an app should
@@ -212,8 +214,8 @@ String askodoxEyeErrorLine(String reason, bool te) {
   final why = askodoxEyeTechnical(raw) ? '' : raw;
   if (te) {
     return why.isEmpty
-        ? 'అది జరగలేదు. ఒకసారి చూసి మళ్ళీ ప్రయత్నించండి.'
-        : 'అది జరగలేదు. $why ఎరుపులో ఉన్నది సరిచేసి మళ్ళీ ప్రయత్నించండి.';
+        ? askodoxTalk('అది జరగలేదు. ఒకసారి చూసి మళ్ళీ ప్రయత్నించండి.')
+        : 'ఇప్పుడు కాలేదు. $why ఎరుపులో ఉన్నది సరిచేసి మళ్ళీ నొక్కండి.';
   }
   return why.isEmpty ? 'That did not go through. Please check and try again.' : 'That did not go through. $why Fix the part in red and try again.';
 }
@@ -245,8 +247,8 @@ String askodoxEyeBoxLine({required String label, String help = '', String exampl
 
 /// What the eye says when it is opened / closed.
 String askodoxEyeSwitchLine(bool on, bool te) => on
-    ? (te ? 'కన్ను తెరిచాను. ఏదైనా తప్పు జరిగితే వెంటనే చెప్తాను.' : 'Eye open. I will tell you at once if something goes wrong.')
-    : (te ? 'కన్ను మూశాను. అడిగితే మాత్రమే చెప్తాను.' : 'Eye closed. I will only answer when you ask.');
+    ? (te ? 'కన్ను తెరిచాను. ఏదైనా తప్పు జరిగితే వెంటనే చెప్తాను.' : askodoxWordsFor('Eye open. I will tell you at once if something goes wrong.'))
+    : (te ? 'కన్ను మూశాను. అడిగితే మాత్రమే చెప్తాను.' : askodoxWordsFor('Eye closed. I will only answer when you ask.'));
 
 /// The page line in any other language (Hindi, Tamil ...): one short line made once per page + language on the server
 /// (`/api/in-app/guide/ask` mode `page`). "" = none came (the eye then says nothing rather than the wrong language).
@@ -358,7 +360,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           controller: _box,
           focusNode: widget.focusNode,
           lang: lang,
-          hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
+          hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : askodoxWordsFor('Ask anything about this page'),
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
           onEye: askodoxEyeShown ? widget.onEye : null,
@@ -445,7 +447,7 @@ class AskodoxEyeLine extends StatelessWidget {
             if (onFill != null || onAi != null)
               Semantics(
                 button: true,
-                label: te ? 'AI: పేజీ చెప్పు / నేనే నింపుతా' : 'AI: explain the page / fill it for me',
+                label: te ? 'AI: పేజీ చెప్పు / నేనే నింపుతా' : askodoxWordsFor('AI: explain the page / fill it for me'),
                 child: InkWell(
                   key: Key(onFill != null ? 'askodoxEyeLineFill' : 'askodoxEyeLineAi'),
                   customBorder: const CircleBorder(),
@@ -484,13 +486,13 @@ class AskodoxEyeLine extends StatelessWidget {
               children: [
             IconButton(
               key: const Key('askodoxEyeLineHear'),
-              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
+              tooltip: te ? 'మళ్ళీ వినండి' : askodoxWordsFor('Hear again'),
               onPressed: onHear,
               icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
             ),
             IconButton(
               key: const Key('askodoxEyeLineClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
+              tooltip: te ? 'మూసేయి' : askodoxWordsFor('Close'),
               onPressed: onClose,
               icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),

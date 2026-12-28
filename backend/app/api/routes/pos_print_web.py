@@ -259,7 +259,7 @@ def print_review_post(slug: str, draft: str, request: Request, form: FormData = 
     phone = ten_digits(values.get("phone"))
     payload = {"client_txn_id": f"print-{draft}", "kind": "takeaway",
                "name": re.sub(r"\s+", " ", values.get("name") or "").strip()[:40], "phone": phone,
-               "notes": "🔗 ప్రింట్ లింక్ · ఫోన్ OTP తో నిర్ధారించలేదు.", "items": [],
+               "notes": "🔗 ప్రింట్ లింక్ · ఫోన్ OTP తో సరిచూడలేదు.", "items": [],
                "print": {**block, "seen_total": int(seen)}}
     try:
         view = _engine(request).desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")

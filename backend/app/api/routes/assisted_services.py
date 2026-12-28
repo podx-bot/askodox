@@ -154,16 +154,16 @@ def _reply(card: Dict[str, Any], te: bool) -> str:
     if card.get("no_shop"):
         return card["no_shop"]["say"]
     lines = {
-        "number": ("ఏ నంబర్ కి? మీ నంబర్, సేవ్ చేసిన నంబర్ లేదా కొత్తది చెప్పండి." if te else
+        "number": ("ఏ నంబర్‌కి? మీ నంబర్, సేవ్ చేసిన నంబర్ లేదా కొత్తది చెప్పండి." if te else
                    "Which number? Yours, a saved one, or a new one."),
         "confirm": card.get("ask") or "",
         "operator": "ఏ ఆపరేటర్?" if te else "Which operator?",
         "plan": ("మీకు సరిపోయే 3 ప్లాన్స్ ఇవి." if te else "Three plans that fit you.") if card.get("plans") else
         (card.get("note") or ""),
         "amount": "ఎంత కట్టాలి?" if te else "How much to pay?",
-        "verify": (("అన్నీ సరిపోయాయి. షాప్ కి పంపనా?" if te else "All checks passed. Send to a shop?")
+        "verify": (("అన్నీ సరిపోయాయి. షాప్‌కి పంపనా?" if te else "All checks passed. Send to a shop?")
                    if (card.get("verify") or {}).get("ok") else
-                   ("ఒక చెక్ సరిపోలేదు — పే బటన్ ఉండదు." if te else "A check failed -- no pay button.")),
+                   ("ఒక వివరం సరిపోలేదు, పే బటన్ ఉండదు." if te else "A check failed, so there is no pay button.")),
     }
     if step != "status":
         return lines.get(step, "")
@@ -176,8 +176,8 @@ def _reply(card: Dict[str, Any], te: bool) -> str:
                      if te else f"{shop} accepted. Pay {card.get('amount')} -- straight to the shop, not ASKODOX."),
         "paid": "పే చేశారు. షాప్ రీఛార్జ్ చేస్తోంది." if te else "Paid. The shop is doing it now.",
         "done": "రీఛార్జ్ అయింది ✓" if te else "Recharge done ✓",
-        "disputed": ("షాప్ కి గట్టిగా చెప్పాను. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి." if te else
-                     "The shop is alerted; money must come back to the same UPI within 24 h."),
+        "disputed": ("షాప్‌కి గట్టిగా చెప్పాను. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి." if te else
+                     "The shop has been told; the money must come back to the same UPI within 24 h."),
         "refunded": "షాప్ డబ్బు వెనక్కి పంపిందని చెప్పింది." if te else "The shop says it sent the money back.",
         "expired": "షాప్ దొరకలేదు." if te else "No shop could take it.",
         "cancelled": "క్యాన్సిల్ చేశాను." if te else "Cancelled.",

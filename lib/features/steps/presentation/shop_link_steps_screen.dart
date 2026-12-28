@@ -264,7 +264,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           step: 2,
           color: _tone,
           question: askodoxWords(te, 'రంగు & లింక్ పేరు', 'Colour & link name'),
-          hint: askodoxWords(te, 'English లో చిన్న పేరు — కస్టమర్లు గుర్తుపెట్టుకునేలా', 'A short English name customers remember'),
+          hint: askodoxWords(te, 'ఇంగ్లీష్‌లో చిన్న పేరు, కస్టమర్లు గుర్తుపెట్టుకునేలా', 'A short English name customers remember'),
           onBack: () => setState(() => _step = 1),
           more: _more(),
           body: _nameStep(te),
@@ -340,7 +340,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
       AskodoxShopPlaceCard(shopId: widget.businessId),
       _toggle('show_menu', Icons.restaurant_menu_rounded, askodoxWords(te, 'మెనూ / సరుకులు', 'Menu / items'),
-          askodoxWords(te, 'కస్టమర్ ఎంచుకుని పంపితే ఆర్డర్ మీ యాప్ Live orders లోకి వస్తుంది', 'Customers pick and the order comes into your Live orders')),
+          askodoxWords(te, 'కస్టమర్ ఎంచుకుని పంపితే ఆర్డర్ మీ యాప్ "వచ్చిన ఆర్డర్లు"లోకి వస్తుంది', 'Customers pick and the order comes into your Live orders')),
       if (_show['show_menu'] == true)
         _toggle('show_prices', Icons.currency_rupee_rounded, askodoxWords(te, 'ధరలు', 'Prices'), askodoxWords(te, 'మెనూలో ధరలు చూపించు', 'Show prices on the menu')),
       _toggle('show_call', Icons.call_rounded, askodoxWords(te, 'కాల్ బటన్', 'Call button'), askodoxWords(te, 'షాప్ ఫోన్‌కి ఒక్క నొక్కుతో', 'One tap to the shop phone')),
@@ -350,8 +350,8 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           Icons.qr_code_rounded,
           askodoxWords(te, 'UPI తో కట్టడం', 'Pay by UPI'),
           hasUpi
-              ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : 'Your own UPI: $upiId — money comes straight to you')
-              : (askodoxWords(te, 'ముందు నా QR / ఖాతాలు లో UPI సేవ్ చేయండి →', 'First save your UPI in My QR / accounts →')),
+              ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : askodoxFill('Your own UPI: {0} — money comes straight to you', [upiId]))
+              : (askodoxWords(te, 'ముందు నా QR / ఖాతాల్లో UPI సేవ్ చేయండి →', 'First save your UPI in My QR / accounts →')),
           onSubTap: hasUpi ? null : () => context.push('/me/payment-methods')),
       const SizedBox(height: 6),
       TextField(
@@ -376,7 +376,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           border: const OutlineInputBorder(),
           counterText: '',
           helperMaxLines: 3,
-          helperText: askodoxWords(te, 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ Live orders లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.', 'Link orders come into your ASKODOX Live orders. With this number customers also get a "WhatsApp" button — that message comes to this number. Empty = no such button.'),
+          helperText: askodoxWords(te, 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ "వచ్చిన ఆర్డర్లు"లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.', 'Link orders come into your ASKODOX Live orders. With this number, customers also get a "WhatsApp" button — their message comes to this number. If it is empty, there is no such button.'),
         ),
       ),
     ]);
@@ -508,7 +508,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       const SizedBox(height: 10),
       // Phase 2 (owner 2026-11-25): how many people installed ASKODOX from this shop's link (a number only).
       Text(
-          te ? 'మీ లింక్ నుంచి ASKODOX యాప్ వేసుకున్నవాళ్లు (30 రోజులు): $installs' : 'People who installed ASKODOX from your link (30 days): $installs',
+          te ? 'మీ లింక్ నుంచి ASKODOX యాప్ వేసుకున్నవాళ్లు (30 రోజులు): $installs' : askodoxFill('People who installed ASKODOX from your link (30 days): {0}', [installs]),
           key: const Key('askodoxShopLinkInstalls'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepInk)),

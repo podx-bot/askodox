@@ -435,7 +435,7 @@ def alert_text(opportunity: Dict[str, Any], language: str = "en") -> Dict[str, s
     if language == "te":
         where_te = f" {opportunity['area'].title()}లో" if opportunity.get("area") else ""
         return {"title": "కొత్త డిమాండ్ అవకాశం",
-                "body": f"{n} మంది కస్టమర్లు{where_te} '{subject}' కోసం వెతికారు{band}. మీ ఆఫర్ జోడించండి."}
+                "body": f"{n} మంది కస్టమర్లు{where_te} '{subject}' కోసం వెతికారు{band}. మీ ఆఫర్ పెట్టండి."}
     return {"title": "New demand opportunity",
             "body": f"{n} customers searched for '{subject}'{where}{band}. Add or update your offer."}
 

@@ -22,15 +22,15 @@ String askodoxSignupStageOf({required int pre, required int step}) {
 const askodoxSignupStepLines = <String, (String, String)>{
   'language': (
     'Welcome to ASKODOX. Pick your language: I will talk to you in it on every page.',
-    'ASKODOX కి స్వాగతం. మీ భాష ఎంచుకోండి. ప్రతి page లో నేను ఆ భాషలోనే మీతో మాట్లాడతాను.',
+    'ASKODOX కి స్వాగతం. మీ భాష ఎంచుకోండి. ప్రతి పేజీలో నేను ఆ భాషలోనే మీతో మాట్లాడతాను.',
   ),
   'location': (
-    'Allow location so I can show shops and help near you, or tap later.',
-    'మీ దగ్గర షాపులు, సహాయం చూపించడానికి location కి అనుమతి ఇవ్వండి. లేదా తర్వాత నొక్కండి.',
+    'Allow location so I can show shops and help near you, or tap "Later".',
+    'మీ దగ్గర షాపులు, సహాయం చూపించడానికి లొకేషన్‌కి అనుమతి ఇవ్వండి. లేదా తర్వాత నొక్కండి.',
   ),
   'helper': (
     'I am ASKODOX. I will be with you on every page. Tap continue.',
-    'నేను ASKODOX. ప్రతి page లో మీకు తోడుగా ఉంటాను. కొనసాగించండి నొక్కండి.',
+    'నేను ASKODOX. ప్రతి పేజీలో మీకు తోడుగా ఉంటాను. కొనసాగించండి నొక్కండి.',
   ),
   'terms': (
     'These are our rules in short. Scroll to the end, tick the box, then tap I accept.',
@@ -42,7 +42,7 @@ const askodoxSignupStepLines = <String, (String, String)>{
   ),
   'code': (
     'A six-digit code is coming to your phone. It fills in by itself; if not, type it and tap check.',
-    'మీ phone కి ఆరు అంకెల code వస్తుంది. అది దానంతట అదే నిండుతుంది. రాకపోతే మీరే టైప్ చేసి, సరిచూడండి నొక్కండి.',
+    'మీ ఫోన్‌కి ఆరు అంకెల కోడ్ వస్తుంది. అది దానంతట అదే నిండుతుంది. రాకపోతే మీరే టైప్ చేసి, OTP వెరిఫై చేయండి నొక్కండి.',
   ),
   'name': (
     'Type your name and tap continue.',

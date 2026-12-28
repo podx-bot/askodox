@@ -43,15 +43,15 @@ MAX_OPEN_CALLBACKS_PER_USER = 3
 
 NOT_IN_DOCUMENT = {
     "en": "This is not in the company's document, so I will not guess.",
-    "te": "ఇది కంపెనీ document లో లేదు, కాబట్టి నేను ఊహించి చెప్పను.",
+    "te": "ఇది కంపెనీ డాక్యుమెంట్‌లో లేదు, కాబట్టి నేను ఊహించి చెప్పను.",
 }
 GENERAL_NOTE = {
     "en": "General information, not from this company's document: confirm it with the company.",
-    "te": "ఇది సాధారణ సమాచారం, ఈ కంపెనీ document నుంచి కాదు: కంపెనీతో ఒకసారి నిర్ధారించుకోండి.",
+    "te": "ఇది సాధారణ సమాచారం, ఈ కంపెనీ డాక్యుమెంట్ నుంచి కాదు: కంపెనీని ఒకసారి అడిగి చూసుకోండి.",
 }
 NOT_ADVICE = {
     "en": "This is what the company's document says, not advice. Read the full terms before you take it.",
-    "te": "ఇది సలహా కాదు — కంపెనీ document లో ఉన్నది మాత్రమే. తీసుకునే ముందు పూర్తి terms చదవండి.",
+    "te": "ఇది సలహా కాదు. కంపెనీ డాక్యుమెంట్‌లో ఉన్నది మాత్రమే. తీసుకునే ముందు పూర్తి షరతులు చదవండి.",
 }
 
 SCHEMA = [

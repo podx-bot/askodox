@@ -80,7 +80,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
       return;
     }
     if (at.mocked) {
-      askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోన్ లో నకిలీ GPS యాప్ ఉంది — షాప్ లొకేషన్ గా తీసుకోం.', 'A fake-GPS app is on — not taken as the shop.'));
+      askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోన్‌లో నకిలీ GPS యాప్ ఉంది — షాప్ లొకేషన్‌గా తీసుకోం.', 'A fake-GPS app is on — this place is not counted as the shop.'));
       return;
     }
     await _save({'pin_lat': at.latitude, 'pin_lng': at.longitude});
@@ -281,8 +281,8 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
       title: title,
       question: askodoxWords(te, 'హాజరు ఎలా వేయాలి?', 'How is attendance marked?'),
       hint: pinned
-          ? (te ? 'షాప్ లొకేషన్ పెట్టారు ✓ — ${s['radius_m']} m లోపల ఉంటేనే హాజరు' : 'Shop location set ✓ — attendance only within ${s['radius_m']} m')
-          : (askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు. షాప్ లో నిలబడి కింద బటన్ నొక్కండి — ఒక్కసారే.', 'No shop location yet. Stand in the shop and tap the button below — once.')),
+          ? (te ? 'షాప్ లొకేషన్ పెట్టారు ✓ — ${s['radius_m']} m లోపల ఉంటేనే హాజరు' : askodoxFill('Shop location set ✓ — attendance only within {0} m', [s['radius_m']]))
+          : (askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు. షాప్‌లో నిలబడి కింద బటన్ నొక్కండి — ఒక్కసారే.', 'No shop location yet. Stand in the shop and tap the button below — once.')),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         // A picture only: the place is set standing in the shop (attendance rule), never moved from home.
@@ -296,12 +296,12 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
                 height: 150,
                 semantics: te
                     ? 'షాప్ చోటు, చుట్టూ ${s['radius_m']} మీటర్లు'
-                    : 'The shop and ${s['radius_m']} metres around it'),
+                    : askodoxFill('The shop and {0} metres around it', [s['radius_m']])),
           ),
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsMethod'),
           name: askodoxWords(te, 'పద్ధతి', 'Method'),
-          sub: askodoxWords(te, 'ప్రతి ఒక్కరి ఫోన్ లో / షాప్ ఫోన్ లో', 'On each phone / on the shop phone'),
+          sub: askodoxWords(te, 'ప్రతి ఒక్కరి ఫోన్‌లో / షాప్ ఫోన్‌లో', 'On each phone / on the shop phone'),
           amount: methods.isEmpty ? (askodoxWords(te, 'ఆఫ్', 'Off')) : methods.length == 2 ? (askodoxWords(te, 'రెండూ', 'Both')) : methods.first,
           amountColor: methods.isEmpty ? askodoxStepBad : askodoxStepGreen,
           onTap: () => _switches(askodoxWords(te, 'పద్ధతి — ఒకటి లేదా రెండూ', 'Method — one or both'), [
@@ -319,27 +319,27 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsGrace'),
           name: askodoxWords(te, 'ఆలస్యం ఓకే', 'Late allowed'),
-          sub: askodoxWords(te, 'ఎన్ని నిమిషాల ఆలస్యం ఓకే', 'Minutes of lateness that are fine'),
-          amount: te ? '${s['grace_min']} ని.' : '${s['grace_min']} min',
-          onTap: () => _choosePicker(askodoxWords(te, 'ఎన్ని నిమిషాల ఆలస్యం ఓకే?', 'Minutes of lateness allowed?'), 'grace_min', const [0, 5, 10, 15, 30], te ? 'ని.' : 'min'),
+          sub: askodoxWords(te, 'ఎన్ని నిమిషాల ఆలస్యం ఓకే', 'How many minutes late is fine'),
+          amount: te ? '${s['grace_min']} ని.' : askodoxFill('{0} min', [s['grace_min']]),
+          onTap: () => _choosePicker(askodoxWords(te, 'ఎన్ని నిమిషాల ఆలస్యం ఓకే?', 'How many minutes late is allowed?'), 'grace_min', const [0, 5, 10, 15, 30], te ? 'ని.' : 'min'),
         ),
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsRadius'),
           name: askodoxWords(te, 'షాప్ దగ్గర', 'Near the shop'),
-          sub: askodoxWords(te, 'ఎన్ని మీటర్ల లోపల హాజరు', 'Metres around the shop that count'),
+          sub: askodoxWords(te, 'ఎన్ని మీటర్ల లోపల హాజరు', 'Attendance counts within this many metres of the shop'),
           amount: '${s['radius_m']} m',
           onTap: () => _choosePicker(askodoxWords(te, 'ఎన్ని మీటర్ల లోపల?', 'Within how many metres?'), 'radius_m', const [50, 100, 150, 300], 'm'),
         ),
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsCheats'),
           name: askodoxWords(te, 'మోసం రాకుండా', 'No cheating'),
-          sub: askodoxWords(te, 'లొకేషన్ తప్పనిసరి, ముఖం లైవ్ చెక్, దూరంగా ఉంటే అడుగు', 'Location a must, live face check, away = ask me'),
+          sub: askodoxWords(te, 'లొకేషన్ తప్పనిసరి, ముఖం లైవ్ చెక్, దూరంగా ఉంటే అడుగు', 'Location is a must, live face check, if away = ask me'),
           amount: '$checks/3',
           amountColor: checks == 3 ? askodoxStepGreen : askodoxStepWarn,
           onTap: () => _switches(askodoxWords(te, 'మోసం రాకుండా', 'No cheating'), [
             ('require_location', askodoxWords(te, 'లొకేషన్ తప్పనిసరి', 'Location is a must'), askodoxWords(te, 'GPS ఆఫ్ / నకిలీ GPS = హాజరు పడదు, మీకు వెంటనే తెలుస్తుంది', 'GPS off / fake GPS = not marked, you are told at once')),
-            ('require_live_face', askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'), askodoxWords(te, 'ప్రతిసారీ వేరే కదలికలు — ఫోటో పెట్టి మోసం చేయలేరు. ఉచితం, ఫోన్ లోనే.', 'Random moves every time — a photo cannot do it. Free, on the phone.')),
-            ('outside_needs_ok', askodoxWords(te, 'దూరంగా ఉంటే నన్ను అడగాలి', 'Away from the shop = ask me'), askodoxWords(te, 'బయట పని అయితే "ఓనర్ ని అడుగు" — మీకు notification వస్తుంది', 'Field work goes as "ask the owner" — you get a notification')),
+            ('require_live_face', askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'), askodoxWords(te, 'ప్రతిసారీ వేరే కదలికలు — ఫోటో పెట్టి మోసం చేయలేరు. ఉచితం, ఫోన్‌లోనే.', 'Random moves every time — a photo cannot copy them. Free, on the phone.')),
+            ('outside_needs_ok', askodoxWords(te, 'దూరంగా ఉంటే నన్ను అడగాలి', 'Away from the shop = ask me'), askodoxWords(te, 'బయట పని అయితే "ఓనర్‌ని అడుగు" — మీకు నోటిఫికేషన్ వస్తుంది', 'Field work goes as "ask the owner" — you get a notification')),
           ]),
         ),
         AskodoxStepPersonRow(

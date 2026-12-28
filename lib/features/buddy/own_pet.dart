@@ -16,6 +16,8 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/share/own_copies.dart';
 import '../../core/net/while_in_front.dart';
+import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The person's OWN pet in real-looking videos (owner 2026-12-17, docs/designs/own-pet-videos): photos -> ASKODOX picks the
 /// best one and cuts people out -> yes / no -> tap what it should do -> the video comes in a minute or two and stays.
@@ -35,34 +37,34 @@ String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (
 String askodoxOwnPetWords(String code, String lang) {
   switch (code) {
     case 'NO_PET':
-      return _t(lang, 'I could not see an animal clearly. Give a photo where its face is clear.',
-          'ఫోటోలో జంతువు సరిగ్గా కనిపించలేదు. దాని ముఖం బాగా కనిపించే ఫోటో ఇవ్వండి.', 'जानवर साफ़ नहीं दिखा। ऐसी फोटो दीजिए जिसमें चेहरा साफ़ हो।');
+      return _t(lang, askodoxWordsFor('I could not see an animal clearly. Give a photo where its face is clear.'),
+          'ఫోటోలో జంతువు సరిగ్గా కనిపించలేదు. దాని ముఖం బాగా కనిపించే ఫోటో ఇవ్వండి.', 'जानवर साफ़ नहीं दिखा। ऐसी फ़ोटो दीजिए जिसमें चेहरा साफ़ हो।');
     case 'HAS_PERSON':
-      return _t(lang, 'A person is also in the photo. Give a photo with only your pet.',
-          'ఫోటోలో మనిషి కూడా ఉన్నారు. మీ పెట్ ఒక్కటే ఉన్న ఫోటో ఇవ్వండి.', 'फोटो में इंसान भी है। सिर्फ़ अपने पेट की फोटो दीजिए।');
+      return _t(lang, askodoxWordsFor('A person is also in the photo. Give a photo with only your pet.'),
+          'ఫోటోలో మనిషి కూడా ఉన్నారు. మీ పెట్ ఒక్కటే ఉన్న ఫోటో ఇవ్వండి.', 'फ़ोटो में इंसान भी है। सिर्फ़ अपने पालतू की फ़ोटो दीजिए।');
     case 'NOT_A_PHOTO':
     case 'TOO_MANY':
-      return _t(lang, 'That photo did not open. Try another one.', 'ఆ ఫోటో తెరుచుకోలేదు. ఇంకో ఫోటో ఇవ్వండి.', 'वह फोटो नहीं खुली। दूसरी दीजिए।');
+      return _t(lang, askodoxWordsFor('That photo did not open. Try another one.'), 'ఆ ఫోటో తెరుచుకోలేదు. ఇంకో ఫోటో ఇవ్వండి.', 'वह फ़ोटो नहीं खुली। दूसरी दीजिए।');
     case 'ONE_AT_A_TIME':
-      return _t(lang, 'One video is being made now. Ask for the next one after it.', 'ఇప్పుడు ఒక వీడియో తయారవుతోంది. అది అయ్యాక ఇంకోటి అడగండి.',
+      return _t(lang, askodoxWordsFor('One video is being made now. Ask for the next one after it.'), 'ఇప్పుడు ఒక వీడియో తయారవుతోంది. అది అయ్యాక ఇంకోటి అడగండి.',
           'अभी एक वीडियो बन रहा है। उसके बाद अगला माँगिए।');
     case 'DAY_DONE':
-      return _t(lang, 'Today\'s 5 videos are done. Make more tomorrow.', 'ఈ రోజుకి 5 వీడియోలు అయ్యాయి. రేపు మళ్ళీ చేద్దాం.',
+      return _t(lang, askodoxWordsFor("Today's 5 videos are done. Make more tomorrow."), 'ఈ రోజుకి 5 వీడియోలు అయ్యాయి. రేపు మళ్ళీ చేద్దాం.',
           'आज के 5 वीडियो हो गए। कल और बनाएँगे।');
     case 'AI_CREDITS_LOW':
-      return _t(lang, 'AI Credits are not enough. Recharge and ask again.', 'AI Credits సరిపోలేదు. రీఛార్జ్ చేసి మళ్ళీ అడగండి.',
+      return _t(lang, askodoxWordsFor('AI Credits are not enough. Recharge and ask again.'), 'AI Credits సరిపోలేదు. రీఛార్జ్ చేసి మళ్ళీ అడగండి.',
           'AI Credits कम हैं। रीचार्ज करके फिर माँगिए।');
     case 'NOT_OPEN':
-      return _t(lang, 'Making your own pet\'s videos is not open for everyone yet. You can watch Brownie\'s videos now.',
-          'సొంత పెట్ వీడియోలు ఇంకా అందరికీ తెరవలేదు. ఇప్పుడు బ్రౌనీ వీడియోలు చూడవచ్చు.', 'अपने पेट के वीडियो अभी सबके लिए नहीं खुले। अभी ब्राउनी के वीडियो देखिए।');
+      return _t(lang, askodoxWordsFor("Making videos of your own pet is not open to everyone yet. You can watch Brownie's videos now."),
+          'సొంత పెట్ వీడియోలు ఇంకా అందరికీ తెరవలేదు. ఇప్పుడు బ్రౌనీ వీడియోలు చూడవచ్చు.', 'अपने पालतू के वीडियो अभी सबके लिए नहीं खुले। अभी ब्राउनी के वीडियो देखिए।');
     case 'OFFLINE':
-      return _t(lang, 'It did not reach ASKODOX. Check the net and try again.', 'ASKODOX కి చేరలేదు. నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+      return _t(lang, 'It did not reach ASKODOX. Check the net and try again.', askodoxTalk('ASKODOX కి చేరలేదు. నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'),
           'ASKODOX तक नहीं पहुँचा। नेट देखकर फिर कोशिश कीजिए।');
     case 'FAILED':
-      return _t(lang, 'That video could not be made. Nothing was taken from your credits. Try again.',
+      return _t(lang, askodoxWordsFor('That video could not be made. Nothing was taken from your credits. Try again.'),
           'ఆ వీడియో తయారు కాలేదు. మీ క్రెడిట్స్ ఏమీ తగ్గలేదు. మళ్ళీ ప్రయత్నించండి.', 'वह वीडियो नहीं बना। आपके क्रेडिट नहीं कटे। फिर कोशिश कीजिए।');
     default:
-      return _t(lang, 'It could not be done now. Try again in a little while.', 'ఇప్పుడు కుదరలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.',
+      return _t(lang, 'It could not be done now. Try again in a little while.', askodoxTalk('ఇప్పుడు కుదరలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.'),
           'अभी नहीं हो पाया। थोड़ी देर बाद कोशिश कीजिए।');
   }
 }
@@ -347,33 +349,33 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
       done = await _device.invokeMethod<bool>(share ? 'shareFile' : 'saveImageToGallery', {
             'path': clip.path,
             'mime': 'video/mp4',
-            if (share) 'title': _t(_lang, 'Share video', 'వీడియో షేర్', 'वीडियो शेयर'),
+            if (share) 'title': _t(_lang, askodoxWordsFor('Share video'), 'వీడియో షేర్', 'वीडियो शेयर'),
             if (!share) 'name': 'ASKODOX_pet_${DateTime.now().millisecondsSinceEpoch}.mp4',
           }) ??
           false;
     } catch (_) {}
     if (!mounted || share) return;
     setState(() => _note = done
-        ? _t(_lang, 'Saved in your gallery.', 'మీ గ్యాలరీలో సేవ్ అయింది.', 'आपकी गैलरी में सेव हो गया।')
-        : _t(_lang, 'It could not be saved. Use Share.', 'సేవ్ కాలేదు. షేర్ నొక్కండి.', 'सेव नहीं हुआ। शेयर दबाइए।'));
+        ? _t(_lang, askodoxWordsFor('Saved in your gallery.'), 'మీ గ్యాలరీలో సేవ్ అయింది.', 'आपकी गैलरी में सेव हो गया।')
+        : _t(_lang, askodoxWordsFor('It could not be saved. Use Share.'), 'సేవ్ కాలేదు. షేర్ నొక్కండి.', 'सेव नहीं हुआ। शेयर दबाइए।'));
   }
 
   // --- drawing ----------------------------------------------------------------------------------------------------
 
   String _question() {
-    if (_ask == 'photo') return _t(_lang, 'Use this photo?', 'ఈ ఫోటోతో చేయనా?', 'इस फोटो से बनाऊँ?');
-    if (_ask == 'here') return _t(_lang, 'Is it with you now?', 'ఇది ఇప్పుడు మీ దగ్గరే ఉందా?', 'क्या यह अभी आपके पास है?');
+    if (_ask == 'photo') return _t(_lang, askodoxWordsFor('Use this photo?'), 'ఈ ఫోటోతో చేయనా?', 'इस फ़ोटो से बनाऊँ?');
+    if (_ask == 'here') return _t(_lang, askodoxWordsFor('Is it with you now?'), 'ఇది ఇప్పుడు మీ దగ్గరే ఉందా?', 'क्या यह अभी आपके पास है?');
     if (_ask == 'delete') {
-      return _t(_lang, 'Delete this photo and all its videos? They cannot come back.', 'ఈ ఫోటో, దాని వీడియోలు అన్నీ తీసేయనా? మళ్ళీ తిరిగి రావు.',
-          'यह फोटो और इसके सारे वीडियो हटा दूँ? वापस नहीं आएँगे।');
+      return _t(_lang, askodoxWordsFor('Delete this photo and all its videos? They cannot come back.'), 'ఈ ఫోటో, దాని వీడియోలు అన్నీ తీసేయనా? మళ్ళీ తిరిగి రావు.',
+          'यह फ़ोटो और इसके सारे वीडियो हटा दूँ? वापस नहीं आएँगे।');
     }
     final action = _pet!.actions.firstWhere((a) => 'make:${a.id}' == _ask);
     final name = '${action.emoji} ${action.say(_lang)}';
     final n = _pet!.credits;
     return n > 0
-        ? _t(_lang, 'Make the "$name" video? It takes $n credits.', '"$name" వీడియో చేయనా? $n క్రెడిట్స్ పడతాయి.',
+        ? _t(_lang, askodoxFill('Make the "{0}" video? It takes {1} credits.', [name, n]), '"$name" వీడియో చేయనా? $n క్రెడిట్స్ పడతాయి.',
             '"$name" वीडियो बनाऊँ? $n क्रेडिट लगेंगे।')
-        : _t(_lang, 'Make the "$name" video?', '"$name" వీడియో చేయనా?', '"$name" वीडियो बनाऊँ?');
+        : _t(_lang, askodoxFill('Make the "{0}" video?', [name]), '"$name" వీడియో చేయనా?', '"$name" वीडियो बनाऊँ?');
   }
 
   Widget _button(String key, String words, VoidCallback? onTap, {bool main = false}) => SizedBox(
@@ -384,9 +386,9 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
       );
 
   Widget _pickers() => Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
-        _button('askodoxOwnPetGallery', _t(_lang, 'Pick photos', 'ఫోటోలు ఎంచుకో', 'फोटो चुनो'),
+        _button('askodoxOwnPetGallery', _t(_lang, askodoxWordsFor('Pick photos'), 'ఫోటోలు ఎంచుకో', 'फ़ोटो चुनें'),
             _busy ? null : () => unawaited(_photos(camera: false)), main: true),
-        _button('askodoxOwnPetCamera', _t(_lang, 'Open camera', 'కెమెరా తెరువు', 'कैमरा खोलो'),
+        _button('askodoxOwnPetCamera', _t(_lang, askodoxWordsFor('Open camera'), 'కెమెరా తెరువు', 'कैमरा खोलें'),
             _busy ? null : () => unawaited(_photos(camera: true))),
       ]);
 
@@ -403,8 +405,8 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(
           pet?.memory ?? false
-              ? _t(_lang, 'In loving memory', 'తీపి గుర్తు', 'प्यारी याद')
-              : _t(_lang, 'My pet', 'నా పెట్', 'मेरा पेट'),
+              ? _t(_lang, askodoxWordsFor('In loving memory'), 'తీపి గుర్తు', 'प्यारी याद')
+              : _t(_lang, askodoxWordsFor('My pet'), 'నా పెట్', 'मेरा पालतू'),
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AskodoxLook.text),
         ),
         const SizedBox(height: 10),
@@ -429,15 +431,15 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
-              _button('askodoxOwnPetShare', _t(_lang, 'Share', 'షేర్', 'शेयर'), () => unawaited(_out(true)), main: true),
-              _button('askodoxOwnPetSave', _t(_lang, 'Save to gallery', 'గ్యాలరీలో సేవ్', 'गैलरी में सेव'), () => unawaited(_out(false))),
+              _button('askodoxOwnPetShare', _t(_lang, askodoxWordsFor('Share'), 'షేర్', 'शेयर'), () => unawaited(_out(true)), main: true),
+              _button('askodoxOwnPetSave', _t(_lang, askodoxWordsFor('Save to gallery'), 'గ్యాలరీలో సేవ్', 'गैलरी में सेव'), () => unawaited(_out(false))),
             ]),
           ),
         if (making.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              _t(_lang, '${making.first.emoji} Being made... a minute or two. You can close this; it will be here.',
+              _t(_lang, askodoxFill('{0} Being made... a minute or two. You can close this; it will be here.', [making.first.emoji]),
                   '${making.first.emoji} తయారవుతోంది... ఒకటి రెండు నిమిషాలు. మూసేసినా పర్లేదు, ఇక్కడే ఉంటుంది.',
                   '${making.first.emoji} बन रहा है... एक-दो मिनट। बंद कर सकते हैं, यहीं मिलेगा।'),
               key: const Key('askodoxOwnPetMaking'),
@@ -453,7 +455,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         if (_recharge)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: _button('askodoxOwnPetRecharge', _t(_lang, 'Recharge', 'రీఛార్జ్', 'रीचार्ज'), () {
+            child: _button('askodoxOwnPetRecharge', _t(_lang, askodoxWordsFor('Recharge'), 'రీఛార్జ్', 'रीचार्ज'), () {
               final router = GoRouter.of(context);
               Navigator.of(context).pop();
               unawaited(router.push('/me/ai-credits'));
@@ -463,7 +465,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         if (pet == null)
           _busy
               ? const SizedBox.shrink()
-              : _button('askodoxOwnPetAgain', _t(_lang, 'Try again', 'మళ్ళీ ప్రయత్నించు', 'फिर कोशिश'), () {
+              : _button('askodoxOwnPetAgain', _t(_lang, askodoxWordsFor('Try again'), 'మళ్ళీ ప్రయత్నించు', 'फिर कोशिश करें'), () {
                   _start();
                   unawaited(_load());
                 }, main: true)
@@ -471,14 +473,14 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
           Text(_question(), key: const Key('askodoxOwnPetAsk'), textAlign: TextAlign.center, style: words.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
-            _button('askodoxOwnPetYes', _t(_lang, 'Yes', 'అవును', 'हाँ'), () => unawaited(_answer(true)), main: true),
-            _button('askodoxOwnPetNo', _t(_lang, 'No', 'కాదు', 'नहीं'), () => unawaited(_answer(false))),
+            _button('askodoxOwnPetYes', _t(_lang, askodoxWordsFor('Yes'), 'అవును', 'हाँ'), () => unawaited(_answer(true)), main: true),
+            _button('askodoxOwnPetNo', _t(_lang, askodoxWordsFor('No'), 'కాదు', 'नहीं'), () => unawaited(_answer(false))),
           ]),
         ] else if (photo == null) ...[
           if (pet.canMake) ...[
             Text(
-              _t(_lang, 'Give 1 to 5 photos of your pet. I will pick the best one.', 'మీ పెట్ ఫోటోలు 1 నుంచి 5 ఇవ్వండి. అందులో మంచిది నేనే ఎంచుకుంటాను.',
-                  'अपने पेट की 1 से 5 फोटो दीजिए। सबसे अच्छी मैं चुनूँगा।'),
+              _t(_lang, askodoxWordsFor('Give 1 to 5 photos of your pet. I will pick the best one.'), 'మీ పెట్ ఫోటోలు 1 నుంచి 5 ఇవ్వండి. అందులో మంచిది నేనే ఎంచుకుంటాను.',
+                  'अपने पालतू की 1 से 5 फ़ोटो दीजिए। सबसे अच्छी मैं चुनूँगा।'),
               textAlign: TextAlign.center,
               style: words,
             ),
@@ -501,14 +503,14 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
             TextButton(
               key: const Key('askodoxOwnPetDelete'),
               onPressed: _busy ? null : () => setState(() => _ask = 'delete'),
-              child: Text(_t(_lang, 'Change or delete this pet', 'ఈ పెట్‌ని మార్చు / తీసేయి', 'यह पेट बदलो / हटाओ')),
+              child: Text(_t(_lang, askodoxWordsFor('Change or delete this pet'), 'ఈ పెట్‌ని మార్చు / తీసేయి', 'यह पालतू बदलें / हटाएँ')),
             ),
         ],
         const SizedBox(height: 8),
         Text(
-          _t(_lang, 'AI makes the video from your photo. Only the photo chosen is kept, until you delete it.',
+          _t(_lang, askodoxWordsFor('AI makes the video from your photo. Only the photo chosen is kept, until you delete it.'),
               'మీ ఫోటోతో AI వీడియో చేస్తుంది. ఎంచుకున్న ఫోటో ఒక్కటే, మీరు తీసేసే వరకు ఉంటుంది.',
-              'आपकी फोटो से AI वीडियो बनाता है। सिर्फ़ चुनी फोटो रहती है, जब तक आप हटाएँ नहीं।'),
+              'आपकी फ़ोटो से AI वीडियो बनाता है। सिर्फ़ चुनी हुई फ़ोटो रहती है, जब तक आप उसे न हटाएँ।'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
         ),

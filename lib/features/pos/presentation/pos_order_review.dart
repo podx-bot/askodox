@@ -119,7 +119,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
     final p = _product(c.item!.id);
     final min = p == null ? null : askodoxMinQty(p);
     if (min != null && (c.qtyMilli ?? 0) < min) {
-      return te ? 'కనీసం ${askodoxQty(min, c.item!.unit)}' : 'Least is ${askodoxQty(min, c.item!.unit)}';
+      return te ? 'కనీసం ${askodoxQty(min, c.item!.unit)}' : askodoxFill('Least is {0}', [askodoxQty(min, c.item!.unit)]);
     }
     return null;
   }
@@ -152,7 +152,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
       parts.add('${askodoxQty(r.command.qtyMilli!, item.unit)} ${te && item.nameTe.isNotEmpty ? item.nameTe : item.name}');
     }
     final total = askodoxPaise(_total).replaceAll('₹', '');
-    return te ? '${parts.join(', ')}. మొత్తం $total రూపాయలు. సరేనా?' : '${parts.join(', ')}. Total $total rupees. Shall I add these?';
+    return te ? '${parts.join(', ')}. మొత్తం $total రూపాయలు. సరేనా?' : askodoxFill('{0}. Total {1} rupees. Shall I add these?', [parts.join(', '), total]);
   }
 
   Future<void> _readAloud(bool te) async {

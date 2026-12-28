@@ -27,8 +27,8 @@ class MultilingualOnboardingService:
     }
 
     PROMPT = (
-        "మీకు ఏ భాషలో మాట్లాడటం సౌకర్యంగా ఉంటుంది? అదే భాష పేరు లేదా ఆ భాషలో reply చేయండి. "
-        "PODX అనేక Indian languages support చేస్తుంది."
+        "మీకు ఏ భాషలో మాట్లాడటం సౌకర్యంగా ఉంటుంది? ఆ భాష పేరు చెప్పండి, లేదా ఆ భాషలోనే జవాబు ఇవ్వండి. "
+        "PODX చాలా భారతీయ భాషల్లో మాట్లాడుతుంది."
     )
 
     def __init__(self, delegate, session_registry) -> None:

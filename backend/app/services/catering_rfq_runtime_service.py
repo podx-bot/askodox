@@ -83,7 +83,7 @@ class CateringRFQRuntimeService:
         location = parts[1]
         names = self._split_items(" | ".join(parts[2:]))
         if not names:
-            return "Catering RFQకి కనీసం ఒక item కావాలి."
+            return "కేటరింగ్ రేట్లకి కనీసం ఒక ఐటమ్ కావాలి."
         items = [{"name": name, "quantity": guests, "unit": "guest", "required": True} for name in names]
         rfq_id = self.rfqs.create_rfq(
             requester_user_id=buyer_user_id,

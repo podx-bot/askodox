@@ -16,7 +16,7 @@ final Map<IconData, (String, String)> _tips = {
   // Kept for the Shorebird patch (no tip; a real tip below wins): see release_icons.dart.
   for (final i in askodoxReleaseIcons) i: ('', ''),
   for (final i in [Icons.send, Icons.send_rounded]) i: ('Send', 'పంపు'),
-  for (final i in [Icons.close, Icons.close_rounded, Icons.cancel_outlined]) i: ('Close', 'మూసివేయి'),
+  for (final i in [Icons.close, Icons.close_rounded, Icons.cancel_outlined]) i: ('Close', 'మూసేయి'),
   for (final i in [Icons.remove_circle_outline, Icons.remove_circle_outline_rounded, Icons.remove, Icons.remove_rounded])
     i: ('Less', 'తగ్గించు'),
   for (final i in [Icons.add, Icons.add_rounded, Icons.add_circle_outline, Icons.add_circle_outline_rounded, Icons.add_circle])
@@ -26,7 +26,7 @@ final Map<IconData, (String, String)> _tips = {
   for (final i in [Icons.delete_outline, Icons.delete_outline_rounded]) i: ('Delete', 'తీసివేయి'),
   for (final i in [Icons.photo_library_outlined]) i: ('From gallery', 'గ్యాలరీ నుంచి'),
   for (final i in [Icons.photo_camera_outlined]) i: ('Take a photo', 'ఫోటో తీయి'),
-  for (final i in [Icons.auto_fix_high_rounded]) i: ('Fill by itself', 'తనే నింపు'),
+  for (final i in [Icons.auto_fix_high_rounded]) i: ('Auto-fill', 'తనే నింపు'),
   for (final i in [Icons.pause_circle_rounded, Icons.pause_rounded]) i: ('Pause', 'పాజ్'),
   for (final i in [Icons.stop_circle_rounded]) i: ('Stop', 'ముగించు'),
   for (final i in [Icons.play_circle_fill_rounded]) i: ('Play', 'ప్లే'),

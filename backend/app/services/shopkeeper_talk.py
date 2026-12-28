@@ -538,7 +538,7 @@ def missing_in(bill: dict[str, Any]) -> list[str]:
 
 def needs_words(missing: list[str], te: bool) -> str:
     names = [({"name": "మీ పేరు", "phone": "ఫోన్ నంబర్"} if te else {"name": "your name", "phone": "phone number"}).get(m, m) for m in missing]
-    return (f"బిల్లు కోసం ఇవి చెప్పండి, లేదా బిల్లులోనే రాయండి: {', '.join(names)}." if te else f"For the bill, tell me or write there: {', '.join(names)}.")
+    return (f"బిల్లు కోసం ఇవి చెప్పండి, లేదా బిల్లులోనే రాయండి: {', '.join(names)}." if te else f"For the bill, tell me these or write them in the bill: {', '.join(names)}.")
 
 
 NEEDS_PLACE = {
@@ -908,7 +908,7 @@ def true_bargain(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str],
         reply = re.sub(rf"₹\s*{price}\s*(?:నా|మా|ఇదే)?\s*(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)", f"₹{price} కి ఇస్తాను", reply)
         reply = re.sub(rf"(?:ఇది|ఇదే)\s+(?:నా|మా)?\s*(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)\s*[,:.]?\s*₹\s*{price}(?:\s*కి)?", f"₹{price} కి ఇస్తాను", reply)
     if not money_in(reply):
-        reply = {"te": f"మీ కోసం ₹{price} కి ఇస్తాను. ", "hi": f"आपके लिए ₹{price} में दूँगा। "}.get(language, f"For you I give it at ₹{price}. ") + reply
+        reply = {"te": f"మీ కోసం ₹{price} కి ఇస్తాను. ", "hi": f"आपके लिए ₹{price} में दे देंगे। "}.get(language, f"For you I give it at ₹{price}. ") + reply
     return reply
 
 
@@ -955,7 +955,7 @@ def without_a_wish(reply: str, language: str) -> bool:
 def only_warm(reply: str, language: str) -> str:
     """The last net: the cold sentence is left out of the welcome."""
     kept = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not _hours_in(p)).strip()
-    return kept or {"te": "నమస్తే అండి! మీరు వచ్చినందుకు చాలా సంతోషం.", "hi": "नमस्ते जी! आप आए, बहुत अच्छा लगा."}.get(
+    return kept or {"te": "నమస్తే అండి! మీరు వచ్చినందుకు చాలా సంతోషం.", "hi": "नमस्ते जी! आप आए, बहुत अच्छा लगा।"}.get(
         language, "Hello! I am so glad you came.")
 
 

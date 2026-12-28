@@ -16,6 +16,7 @@ import 'step_kit.dart';
 import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
 /// Bill history `/biz/:id/money/history` + `/bills/:id`, Sales `/desk/:id/sales`. One number on top, one list in the
@@ -170,7 +171,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                     AskodoxStepBigNumber(askodoxStepRupees(tax), label: askodoxWords(te, 'ఈ నెల GST', 'GST this month'), size: 40),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('${askodoxWords(te, 'పన్ను విధించదగిన విలువ', 'Taxable value')} ${askodoxStepRupees(taxable)}',
+                      child: Text('${askodoxWords(te, 'పన్ను పడే విలువ', 'Taxable value')} ${askodoxStepRupees(taxable)}',
                           key: const Key('askodoxGstStepsTaxable'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -491,8 +492,8 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     return [
       '${b['number']} · ${b['local_date']}${_clock(b['issued_at'])}',
       if (!issued) te ? 'రద్దు' : 'cancelled',
-      if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : 'baaki'} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
-      if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) askodoxWords(te, 'కట్టాను అన్నారు', 'says paid'),
+      if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : askodoxWordsFor('due')} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
+      if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) askodoxWords(te, 'కట్టాను అన్నారు', 'customer says paid'),
       if (issued && askodoxPosInt(b['returned_paise']) > 0)
         askodoxWords(te, 'వెనక్కి వచ్చింది ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}', 'returned ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}'),
       if (issued && b['printed'] == false) askodoxWords(te, '🖨 ప్రింట్ కాలేదు', '🖨 not printed'),
@@ -504,7 +505,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
   Widget _totals(AskodoxJson totals, bool te) {
     final parts = [
       for (final m in askodoxBillSettleWays)
-        if (askodoxPosInt(totals[m]) > 0) '${te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1} ${askodoxStepRupees(askodoxPosInt(totals[m]))}',
+        if (askodoxPosInt(totals[m]) > 0) '${te ? askodoxBillModeLabel(m).$2 : askodoxWordsFor(askodoxBillModeLabel(m).$1)} ${askodoxStepRupees(askodoxPosInt(totals[m]))}',
       if (askodoxPosInt(totals['due']) > 0) '${askodoxWords(te, 'బాకీ', 'Baaki')} ${askodoxStepRupees(askodoxPosInt(totals['due']))}',
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
@@ -542,8 +543,16 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
-                      ? (te ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లుల బాకీ' : 'baaki on ${more ? 'the last ' : ''}${bills.length} bills')
-                      : (te ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లులు' : '${more ? 'the last ' : ''}${bills.length} bills'),
+                      ? (te
+                          ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లుల బాకీ'
+                          : more
+                              ? askodoxFill('due on the last {0} bills', [bills.length])
+                              : askodoxFill('due on {0} bills', [bills.length]))
+                      : (te
+                          ? '${more ? 'చివరి ' : ''}${askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు')}'
+                          : more
+                              ? askodoxFill('the last {0} bills', [bills.length])
+                              : askodoxFill('{0} bills', [bills.length])),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
               if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
@@ -762,7 +771,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                     AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(d['net_paise'])), label: askodoxWords(te, 'అమ్మకం', 'Sales'), size: 40),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('${d['bills']} ${te ? 'బిల్లులు' : 'bills'} · ${askodoxWords(te, 'బాకీ', 'Baaki')} ${askodoxStepRupees(askodoxPosInt(d['dues_paise']))}',
+                      child: Text('${te ? askodoxHowMany(d['bills'], 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [d['bills']])} · ${askodoxWords(te, 'బాకీ', 'Baaki')} ${askodoxStepRupees(askodoxPosInt(d['dues_paise']))}',
                           key: const Key('askodoxSalesStepsSplit'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -786,7 +795,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       AskodoxStepPersonRow(
                         key: const Key('askodoxSalesStepsDays'),
                         name: askodoxWords(te, 'రోజు వారీ', 'Day by day'),
-                        sub: te ? '${days.length} రోజులు' : '${days.length} days',
+                        sub: te ? askodoxHowMany(days.length, 'రోజు', 'రోజులు') : askodoxFill('{0} days', [days.length]),
                         amount: '',
                         onTap: () => _showDays(days),
                       ),
@@ -822,7 +831,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       if (recent.length > 5)
                         AskodoxStepPersonRow(
                           key: const Key('askodoxSalesStepsAllBills'),
-                          name: te ? 'అన్ని బిల్లులు (${recent.length})' : 'All bills (${recent.length})',
+                          name: te ? 'అన్ని బిల్లులు (${recent.length})' : askodoxFill('All bills ({0})', [recent.length]),
                           sub: '',
                           amount: '',
                           onTap: () => _showBills(recent),

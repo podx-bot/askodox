@@ -59,9 +59,9 @@ class AskodoxShopHours {
 /// "3 గం 20 ని" / "3 h 20 min".
 String askodoxBoardSpan(int minutes, {required bool te}) {
   final h = minutes ~/ 60, m = minutes % 60;
-  if (h == 0) return te ? '$m ని' : '$m min';
+  if (h == 0) return te ? '$m ని' : askodoxFill('{0} min', [m]);
   if (m == 0) return te ? '$h గం' : '$h h';
-  return te ? '$h గం $m ని' : '$h h $m min';
+  return te ? '$h గం $m ని' : askodoxFill('{0} h {1} min', [h, m]);
 }
 
 /// The big line on the sky banner and the small line in the ring.
@@ -72,9 +72,9 @@ String askodoxBoardSpan(int minutes, {required bool te}) {
     case AskodoxShopPhase.beforeOpen:
       final toOpen = (hours.open - (now.hour * 60 + now.minute)) % (24 * 60);
       return (askodoxWords(te, 'శుభోదయం!', 'Good morning!'),
-          te ? 'తెరిచేందుకు ${askodoxBoardSpan(toOpen, te: true)}' : 'Opens in ${askodoxBoardSpan(toOpen, te: false)}');
+          te ? 'తెరిచేందుకు ${askodoxBoardSpan(toOpen, te: true)}' : askodoxFill('Opens in {0}', [askodoxBoardSpan(toOpen, te: false)]));
     case AskodoxShopPhase.closed:
-      return (askodoxWords(te, 'షాప్ మూసే సమయం అయింది', 'The shop day is over'), askodoxWords(te, 'రేపు మళ్ళీ', 'See you tomorrow'));
+      return (askodoxWords(te, 'షాప్ మూసే సమయం అయింది', 'Shop time is over for today'), askodoxWords(te, 'రేపు మళ్ళీ', 'See you tomorrow'));
     case AskodoxShopPhase.morning:
     case AskodoxShopPhase.afternoon:
     case AskodoxShopPhase.evening:
@@ -85,8 +85,8 @@ String askodoxBoardSpan(int minutes, {required bool te}) {
       };
       final left = hours.length - since;
       return (
-        '$hello\n${te ? 'షాప్ తెరిచి ${askodoxBoardSpan(since, te: true)}' : 'Open for ${askodoxBoardSpan(since, te: false)}'}',
-        te ? 'మూసేందుకు ${askodoxBoardSpan(left, te: true)}' : 'Closes in ${askodoxBoardSpan(left, te: false)}',
+        '$hello\n${te ? 'షాప్ తెరిచి ${askodoxBoardSpan(since, te: true)}' : askodoxFill('Open for {0}', [askodoxBoardSpan(since, te: false)])}',
+        te ? 'మూసేందుకు ${askodoxBoardSpan(left, te: true)}' : askodoxFill('Closes in {0}', [askodoxBoardSpan(left, te: false)]),
       );
   }
 }

@@ -58,7 +58,7 @@ void main() {
     expect(find.byKey(const Key('askodoxPayAlertPhones')), findsOneWidget);
     expect(find.textContaining('Working'), findsOneWidget);
     expect(find.textContaining('Permission off: notification access not given'), findsOneWidget);
-    expect(find.textContaining('Sound missed (₹350)'), findsOneWidget);
+    expect(find.textContaining('Sound did not come (₹350)'), findsOneWidget);
     expect(find.textContaining('one step it needs'), findsOneWidget);
   });
 
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpWidget(_app(const AskodoxPayAlertPhonesCard(businessId: 'b1', warningOnly: true)));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxPayAlertPhonesWarning')), findsOneWidget);
-    expect(find.textContaining('2 phone(s)'), findsOneWidget);
+    expect(find.textContaining('not working: 2'), findsOneWidget);
     expect(find.textContaining('Ravi'), findsOneWidget);
     expect(find.textContaining('Owner (this phone)'), findsNothing);
   });

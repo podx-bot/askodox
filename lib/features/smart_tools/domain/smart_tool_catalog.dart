@@ -3,6 +3,8 @@
 /// read this list -- a tool is never shown as working unless it is.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 /// What a tool needs to work.
 enum AskodoxToolNeed {
   phoneSensor, // built-in accelerometer / magnetometer / light sensor
@@ -62,7 +64,7 @@ class AskodoxSmartTool {
   bool get opens => route != null &&
       (readiness == AskodoxToolReadiness.ready || readiness == AskodoxToolReadiness.hardwareUnverified);
 
-  String name(bool te) => te ? nameTe : nameEn;
+  String name(bool te) => te ? nameTe : askodoxInWords(nameEn);
 }
 
 const _notCertified = 'Approximate. Not a certified measuring instrument.';
@@ -133,7 +135,7 @@ const askodoxSmartTools = <AskodoxSmartTool>[
       needs: {AskodoxToolNeed.phoneSensor}, readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/sound',
       safetyNote: 'Relative microphone level unless calibrated; not for legal or occupational noise checks.'),
   AskodoxSmartTool(
-      id: 'vibration', nameEn: 'Vibration monitor', nameTe: 'కంపనాల పరిశీలన', group: AskodoxToolGroup.sensors,
+      id: 'vibration', nameEn: 'Vibration monitor', nameTe: 'వైబ్రేషన్ చెక్', group: AskodoxToolGroup.sensors,
       needs: {AskodoxToolNeed.phoneSensor}, readiness: AskodoxToolReadiness.comingSoon),
   AskodoxSmartTool(
       id: 'rpm', nameEn: 'RPM estimator', nameTe: 'RPM అంచనా', group: AskodoxToolGroup.sensors,
@@ -174,7 +176,7 @@ const askodoxSmartTools = <AskodoxSmartTool>[
       needs: {AskodoxToolNeed.manualInput}, readiness: AskodoxToolReadiness.ready, route: '/tools/calc/load',
       safetyNote: 'Always respect the vehicle payload and axle limits and secure the load.'),
   AskodoxSmartTool(
-      id: 'animal_weight', nameEn: 'Animal weight (experimental)', nameTe: 'జంతువు బరువు (ప్రయోగాత్మకం)',
+      id: 'animal_weight', nameEn: 'Animal weight (experimental)', nameTe: 'జంతువు బరువు (ట్రయల్)',
       group: AskodoxToolGroup.inspect, needs: {AskodoxToolNeed.camera, AskodoxToolNeed.cloudApi},
       readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/inspect?domain=livestock',
       safetyNote: 'Experimental range only; confirm on a weighing scale.'),
@@ -239,3 +241,36 @@ AskodoxSmartTool? askodoxToolById(String id) {
   }
   return null;
 }
+
+/// The safety line of a tool in the person's language (the list above keeps the English one).
+String askodoxToolNote(String note, bool te) => te ? (_notesTe[note] ?? note) : askodoxWordsFor(note);
+
+const _notesTe = <String, String>{
+  _notCertified: 'సుమారుగా మాత్రమే చూపిస్తుంది. ఇది సర్టిఫైడ్ కొలత పరికరం కాదు.',
+  _electricalNote: 'కరెంట్ పని ఎప్పుడూ ఎలక్ట్రీషియన్‌తోనే చేయించండి. ఇది టెస్టర్ బదులు కాదు.',
+  'Approximate; the reference and the object must be on the same flat surface.':
+      'సుమారుగా మాత్రమే. రెండు వస్తువులూ ఒకే సమతలం మీద ఉండాలి.',
+  'Check the dots: tap a wrong dot to remove it, tap a missed item to add it.':
+      'చుక్కలు ఒకసారి చూడండి: తప్పు చుక్క నొక్కితే పోతుంది, వదిలేసిన దాన్ని నొక్కితే చేరుతుంది.',
+  'Metal and electronics nearby disturb the reading.': 'దగ్గరలో ఇనుము, కరెంట్ వస్తువులు ఉంటే దిక్కు తప్పు చూపవచ్చు.',
+  'Phone light sensors are not calibrated; approximate lux only.': 'ఫోన్ సెన్సార్ సుమారు వెలుతురే చెబుతుంది.',
+  'Relative microphone level unless calibrated; not for legal or occupational noise checks.':
+      'ఫోన్ మైక్ సుమారు శబ్దమే చెబుతుంది. కేసులకి, అధికారిక చెకింగ్‌కి ఇది పనికిరాదు.',
+  'A photo cannot certify food safety, roadworthiness, health or structural safety.':
+      'ఫోటో చూసి తిండి, బండి, ఆరోగ్యం, గోడల భద్రత ఖాయం అని చెప్పలేం.',
+  'Visual observation only; not a roadworthiness, fitness or insurance certificate.':
+      'చూసినంత వరకే చెబుతుంది. ఇది ఫిట్‌నెస్, ఇన్సూరెన్స్ సర్టిఫికెట్ కాదు.',
+  'Structural safety needs a structural engineer.': 'గోడ, స్లాబ్ భద్రత ఇంజనీర్ చూసి చెప్పాలి.',
+  'Always respect the vehicle payload and axle limits and secure the load.':
+      'బండి మోయగలిగినంతే వేయండి. సరుకు గట్టిగా కట్టండి.',
+  'Experimental range only; confirm on a weighing scale.': 'సుమారు బరువే. కాటా మీద ఒకసారి చూడండి.',
+  'Estimate from official rules; confirm with a chartered accountant for filing.':
+      'నియమాల ప్రకారం వేసిన అంచనా. ఫైల్ చేసే ముందు CA ని అడగండి.',
+  'Check the exact HSN rate and your State limit on the GST portal.':
+      'సరైన HSN రేటు, మీ రాష్ట్ర పరిమితి GST పోర్టల్‌లో ఒకసారి చూడండి.',
+  "Needs each brand's official API or a hub; ASKODOX never simulates a remote.":
+      'ఒక్కో కంపెనీ అనుమతి కావాలి. ASKODOX రిమోట్‌లా నటించదు.',
+  'Needs internet on both phones; not an offline radio.': 'రెండు ఫోన్లలోనూ నెట్ ఉండాలి.',
+  'Works only with scales that use the Bluetooth standard weight profile.':
+      'మామూలు బ్లూటూత్ పద్ధతిలో పనిచేసే కాటాలతోనే కలుస్తుంది.',
+};

@@ -91,7 +91,7 @@ Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String b
     }
     final said = await _crmAsk(
         context,
-        te ? '"$title" ను ${askodoxCrmQuoteLabel(pick, te)} అని పెట్టాలా?' : 'Mark "$title" as ${askodoxCrmQuoteLabel(pick, te)}?',
+        te ? '"$title" ను ${askodoxCrmQuoteLabel(pick, te)} అని పెట్టాలా?' : askodoxFill('Mark "{0}" as {1}?', [title, askodoxCrmQuoteLabel(pick, te)]),
         askodoxWords(te, 'ఇది ఎంక్వైరీ హిస్టరీలో కనిపిస్తుంది.', 'This shows in the enquiry\'s history.'),
         [
           ('yes', askodoxWords(te, 'అవును, పెట్టు', 'Yes, mark it'), 'askodoxCrmQuoteYes', true),
@@ -356,7 +356,7 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
     final sub = [
       askodoxCrmSourceLabel('${lead['source']}', te),
       if ('${lead['phone'] ?? ''}'.isNotEmpty) '${lead['phone']}',
-      if (assigned.isNotEmpty) '${askodoxWords(te, 'బాధ్యత', 'Owner')}: ${assigned['me'] == true ? (te ? 'నేను' : 'me') : '…${assigned['last4']}'}',
+      if (assigned.isNotEmpty) '${askodoxWords(te, 'బాధ్యత', 'In charge')}: ${assigned['me'] == true ? (te ? 'నేను' : 'me') : '…${assigned['last4']}'}',
     ].join(' · ');
     final followups = askodoxPosList(lead['followups']);
     final timeline = askodoxPosList(lead['timeline']);

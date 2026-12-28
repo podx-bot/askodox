@@ -478,19 +478,19 @@ Future<List<AskodoxRtspFound>> askodoxRtspScan(String ownAddress,
 String askodoxRtspTroubleWords(AskodoxRtspTrouble t, String lang, {AskodoxRtspBrand? brand}) {
   final l = lang == 'te' || lang == 'hi' ? lang : 'en';
   return switch ((t, l)) {
-    (AskodoxRtspTrouble.newVersion, 'te') => 'ఈ camera కి కొత్త ASKODOX version కావాలి',
+    (AskodoxRtspTrouble.newVersion, 'te') => 'ఈ కెమెరాకి కొత్త ASKODOX వెర్షన్ కావాలి',
     (AskodoxRtspTrouble.newVersion, 'hi') => 'इस camera के लिए नया ASKODOX version चाहिए',
     (AskodoxRtspTrouble.newVersion, _) => 'This camera needs the new ASKODOX version',
     (AskodoxRtspTrouble.wrongPassword, 'te') =>
-      'యూజర్ / పాస్వర్డ్ సరిపోలేదు. ఒక్కసారే ప్రయత్నించాను (camera lock అవ్వకుండా). సరిచూసి మళ్ళీ నొక్కండి.',
+      'యూజర్ / పాస్‌వర్డ్ సరిపోలేదు. ఒక్కసారే ప్రయత్నించాను (కెమెరా లాక్ అవ్వకుండా). సరిచూసి మళ్ళీ నొక్కండి.',
     (AskodoxRtspTrouble.wrongPassword, 'hi') =>
-      'यूज़र / पासवर्ड नहीं मिला. एक ही बार कोशिश की (camera lock न हो). जाँच कर फिर दबाइए.',
+      'यूज़र / पासवर्ड सही नहीं है. एक ही बार कोशिश की (camera lock न हो). जाँच कर फिर दबाइए.',
     (AskodoxRtspTrouble.wrongPassword, _) =>
       'User / password did not match. I tried only once (so the camera does not lock). Check and tap again.',
-    (AskodoxRtspTrouble.noHevc, 'te') => 'DVR లో sub stream ని H.264 పెట్టండి (Encode / Video settings లో)',
+    (AskodoxRtspTrouble.noHevc, 'te') => 'DVR లో sub stream ని H.264 పెట్టండి (Encode / Video settingsలో)',
     (AskodoxRtspTrouble.noHevc, 'hi') => 'DVR में sub stream को H.264 कीजिए (Encode / Video settings में)',
     (AskodoxRtspTrouble.noHevc, _) => 'Set the DVR sub stream to H.264 (in Encode / Video settings)',
-    (AskodoxRtspTrouble.noAnswer, 'te') => _account(brand, 'te') ?? 'ఈ camera picture ఇవ్వలేదు. Brand మార్చి చూడండి.',
+    (AskodoxRtspTrouble.noAnswer, 'te') => _account(brand, 'te') ?? 'ఈ కెమెరా ఫోటో ఇవ్వలేదు. బ్రాండ్ మార్చి చూడండి.',
     (AskodoxRtspTrouble.noAnswer, 'hi') => _account(brand, 'hi') ?? 'इस camera ने picture नहीं दी. Brand बदल कर देखिए.',
     (AskodoxRtspTrouble.noAnswer, _) => _account(brand, 'en') ?? 'This camera gave no picture. Try another brand.',
     _ => '',
@@ -502,13 +502,13 @@ String? askodoxRtspAccountHelp(AskodoxRtspBrand? brand, String lang) => _account
 
 String? _account(AskodoxRtspBrand? brand, String lang) => switch ((brand, lang)) {
       (AskodoxRtspBrand.tapo || AskodoxRtspBrand.vigi, 'te') =>
-        'Tapo / VIGI app లో Camera settings > Advanced > Camera account చేసి, ఆ యూజర్ / పాస్వర్డ్ ఇక్కడ పెట్టండి.',
+        'Tapo / VIGI యాప్‌లో Camera settings > Advanced > Camera account చేసి, ఆ యూజర్ / పాస్‌వర్డ్ ఇక్కడ పెట్టండి.',
       (AskodoxRtspBrand.tapo || AskodoxRtspBrand.vigi, 'hi') =>
         'Tapo / VIGI app में Camera settings > Advanced > Camera account बनाइए, वही यूज़र / पासवर्ड यहाँ डालिए.',
       (AskodoxRtspBrand.tapo || AskodoxRtspBrand.vigi, _) =>
         'In the Tapo / VIGI app make Camera settings > Advanced > Camera account, and type that user / password here.',
       (AskodoxRtspBrand.imou || AskodoxRtspBrand.ezviz, 'te') =>
-        'యూజర్ admin, పాస్వర్డ్ = camera కింద sticker మీద ఉన్న safety code (Verification code).',
+        'యూజర్ admin, పాస్‌వర్డ్ = కెమెరా కింద స్టిక్కర్ మీద ఉన్న safety code (Verification code).',
       (AskodoxRtspBrand.imou || AskodoxRtspBrand.ezviz, 'hi') =>
         'यूज़र admin, पासवर्ड = camera के नीचे sticker पर safety code (Verification code).',
       (AskodoxRtspBrand.imou || AskodoxRtspBrand.ezviz, _) =>

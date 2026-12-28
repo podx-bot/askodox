@@ -69,7 +69,7 @@ class DealDiscussionService:
         missing = self._missing_required(request, merged, text)
         if missing:
             labels = ", ".join(missing)
-            return f"Deal complete చేయడానికి ఇంకా {labels} చెప్పండి. ఇప్పటికే చెప్పిన details మళ్లీ అవసరం లేదు."
+            return f"డీల్ పూర్తి చేయడానికి ఇంకా {labels} చెప్పండి. ఇప్పటికే చెప్పినవి మళ్ళీ అక్కర్లేదు."
         updated = self.repository.save_seller_details(
             request_id,
             seller,
@@ -81,7 +81,7 @@ class DealDiscussionService:
         summary = self._summary(request, updated)
         self._send_buttons_or_text(
             buyer_mobile,
-            summary + "\n\nఈ deal సరేనా? మార్పు కావాలంటే PODX ద్వారా అడగండి.",
+            summary + "\n\nఈ డీల్ సరేనా? మార్పు కావాలంటే PODX ద్వారా అడగండి.",
             [
                 {"id": f"DEAL_CONFIRM {request_id} {seller}", "title": "✅ Deal OK"},
                 {"id": f"DEAL_CHANGE {request_id} {seller}", "title": "💬 మార్పు అడగండి"},
@@ -110,7 +110,7 @@ class DealDiscussionService:
         }:
             return "ఈ deal ఇప్పుడు change requestకి readyగా లేదు."
         self.repository.mark_waiting_buyer_change(int(request["id"]), seller)
-        return "💬 ఏ detail మార్చాలి? ఉదా: rate తగ్గించండి / variant మార్చండి / delivery కావాలి. మీ మాటల్లో పంపండి."
+        return "💬 ఏం మార్చాలి? ఉదా: రేటు తగ్గించండి / రకం మార్చండి / డెలివరీ కావాలి. మీ మాటల్లో పంపండి."
 
     def consume_buyer_change(self, request, buyer: str, seller: str, text: str):
         request_id = int(request["id"])
@@ -219,7 +219,7 @@ class DealDiscussionService:
                 fields_text = ", ".join(str(x) for x in fields[:8]) or "price, availability, delivery/pickup"
                 units = ", ".join(str(x) for x in (schema.get("valid_units") or [])[:6])
                 unit_text = f" ఈ productకి సరైన units: {units}." if units else ""
-                return f"🤝 PODX Deal Discussion\n{subject}.{known}\nBuyerతో contact share చేసే ముందు relevant details మాత్రమే చెప్పండి: {fields_text}.{unit_text} ఇప్పటికే ఉన్న detail మళ్లీ చెప్పాల్సిన అవసరం లేదు. ఒకే text/voice replyలో చెప్పవచ్చు."
+                return f"🤝 PODX Deal Discussion\n{subject}.{known}\nకొనేవారితో నంబర్లు పంచుకునే ముందు కావాల్సిన వివరాలు మాత్రమే చెప్పండి: {fields_text}.{unit_text} ఇప్పటికే చెప్పినవి మళ్ళీ చెప్పక్కర్లేదు. ఒకే మెసేజ్ / వాయిస్‌లో చెప్పొచ్చు."
             fields = "price/rate, relevant type/variant/size (ఉంటే), availability, delivery/pickup"
         elif category in {"SERVICE", "SERVICES"}:
             fields = "work scope, rate, available date/time, location/visit details"
@@ -227,7 +227,7 @@ class DealDiscussionService:
             fields = "salary/rate, timing, skill/experience requirement, work location"
         else:
             fields = "price/rate, quantity లేదా scope, availability/time, delivery/fulfilment"
-        return f"🤝 PODX Deal Discussion\n{subject}.{known}\nBuyerతో contact share చేసే ముందు {fields} చెప్పండి. ఇప్పటికే ఉన్న detail మళ్లీ చెప్పాల్సిన అవసరం లేదు. ఒకే text/voice replyలో చెప్పవచ్చు."
+        return f"🤝 PODX Deal Discussion\n{subject}.{known}\nకొనేవారితో నంబర్లు పంచుకునే ముందు {fields} చెప్పండి. ఇప్పటికే చెప్పినవి మళ్ళీ చెప్పక్కర్లేదు. ఒకే మెసేజ్ / వాయిస్‌లో చెప్పొచ్చు."
 
     @classmethod
     def _parse_details(cls, request, text: str) -> dict[str, Any]:
@@ -307,7 +307,7 @@ class DealDiscussionService:
             unit = details.get(key)
             if unit and not self.product_schema.validate_unit(subject, unit):
                 valid = ", ".join(str(x) for x in (schema.get("valid_units") or [])[:6])
-                return f"ఈ {subject}కి '{unit}' unit సరిపోలడం లేదు. సాధారణంగా సరైన units: {valid}. మీ dealలో సరైన unit చెప్పండి."
+                return f"ఈ {subject}కి '{unit}' కొలత సరిపోదు. సాధారణంగా సరైన కొలతలు: {valid}. మీ డీల్‌కి సరైన కొలత చెప్పండి."
         return None
 
     def _missing_required(self, request, details, raw_text: str):

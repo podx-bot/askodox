@@ -17,6 +17,7 @@ import 'live_orders.dart';
 import 'live_pictures.dart';
 import 'live_sum.dart';
 import 'live_talk.dart';
+import '../../core/i18n/talk_lines.dart';
 
 export 'live_boxes.dart';
 export 'live_marks.dart';
@@ -806,8 +807,13 @@ class AskodoxLiveLook extends ChangeNotifier {
     final o = recall;
     if (o == null) return '';
     var how = o.calc?.plain(te, scale: _markOf(o)?.key == 'scale' || o.calc!.show.contains('₹')) ?? '';
-    if (aloud) how = how.replaceAll('×', te ? 'ఇంటూ' : 'times').replaceAll('÷', te ? 'బై' : 'by').replaceAll('−', te ? 'మైనస్' : 'minus');
-    return '${te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : 'Shall I do the same as last time? ${o.en}'}${how.isEmpty ? '' : aloud ? ', $how' : ' ($how)'}';
+    if (aloud) {
+      how = how
+          .replaceAll('×', askodoxWords(te, 'ఇంటూ', 'times'))
+          .replaceAll('÷', askodoxWords(te, 'బై', 'divided by'))
+          .replaceAll('−', askodoxWords(te, 'మైనస్', 'minus'));
+    }
+    return '${te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : askodoxFill('Shall I do the same as last time? {0}', [o.en])}${how.isEmpty ? '' : aloud ? ', $how' : ' ($how)'}';
   }
 
   void _what({bool said = true}) {
@@ -918,15 +924,15 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// "Three at a time": what waits, and what lets it begin.
   String fullLine(bool te) {
     if (queued.isEmpty) return '';
-    final all = [for (final o in queued) te ? o.te : o.en].join('; ');
+    final all = [for (final o in queued) te ? o.te : askodoxInWords(o.en)].join('; ');
     if (queued.length > 1) {
       return te
           ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
-          : 'I can watch three things at a time. Tap No beside one and these begin, one after the other: $all.';
+          : askodoxFill('I can watch three things at a time. Tap No beside one and these begin, one after the other: {0}.', [all]);
     }
     return te
         ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "కాదు" నొక్కితే ఇది మొదలవుతుంది: $all.'
-        : 'I can watch three things at a time. Tap No beside one and this begins: $all.';
+        : askodoxFill('I can watch three things at a time. Tap No beside one and this begins: {0}.', [all]);
   }
 
   /// The work that waited for a place begins.
@@ -1123,7 +1129,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       unsent = '';
       heard = text; // the answer stands under its own question, also when he asked the next one meanwhile
       if (out['read'] != true) {
-        answer = ('అర్థం చేసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not understand that. Please say it once more.');
+        answer = (askodoxTalk('అర్థం చేసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.'), 'I could not understand that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
         return;
       }
@@ -1133,13 +1139,13 @@ class AskodoxLiveLook extends ChangeNotifier {
       if (late()) return;
       thinking = false;
       if (e.code == 'daily_cap') {
-        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in words today. Tell me again tomorrow.');
+        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in today. Tell me again tomorrow.');
       } else if (e.code == 'no_guess' || e.kind == 'permission') {
         _nothingCame(AskodoxLiveQuiet.notHere);
       } else if (e.kind == 'network' || (e.kind == 'failed' && tries < 2)) {
         _keepWords(text, tries + (e.kind == 'network' ? 0 : 1), sight);
       } else {
-        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not take that. Please say it once more.');
+        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not get that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
       }
     } catch (_) {

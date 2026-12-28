@@ -147,7 +147,7 @@ void main() {
       return _common(method, path) ?? {};
     });
     await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
-    expect(find.textContaining('Ask price'), findsOneWidget);
+    expect(find.textContaining('Ask the price'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillTile-p9')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxPosAskPrice')), '42000');
@@ -577,7 +577,7 @@ void main() {
     expect((api.calls['POST /api/pos/businesses/b1/day-close']! as Map)['counted_cash_paise'], 300000);
     expect(find.byKey(const Key('askodoxDaySteps3')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDayStepsClosed')), findsOneWidget);
-    expect(find.text('Drawer exact ✓'), findsOneWidget);
+    expect(find.text('Cash drawer exact ✓'), findsOneWidget);
     // The old page's lines: credit notes, the server's expected cash, its note.
     expect(find.text('Credit notes (returns) ₹120'), findsOneWidget);
     expect(find.text('Expected cash ₹3,000 · counted ₹3,000'), findsOneWidget);

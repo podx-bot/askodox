@@ -250,7 +250,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
-          AskodoxStepBigNumber(p?.name ?? '', label: te ? 'ప్రింటర్ సేవ్ అయింది · ${p?.paperMm} mm' : 'Printer saved · ${p?.paperMm} mm', size: 30),
+          AskodoxStepBigNumber(p?.name ?? '', label: te ? 'ప్రింటర్ సేవ్ అయింది · ${p?.paperMm} mm' : askodoxFill('Printer saved · {0} mm', [p?.paperMm]), size: 30),
           if (_testNote != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_testNote!, textAlign: TextAlign.center)),
         ]),
         bottom: AskodoxStepBottom(

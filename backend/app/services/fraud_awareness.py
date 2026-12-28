@@ -145,7 +145,7 @@ SCHEMES: List[Dict[str, Any]] = [
         "normal_practice": ("'Compatible' or unbranded products sold honestly as such are legal; the problem is passing "
                             "them off as the brand."),
         "warning_signs": [
-            ("Blurred print, spelling mistakes, missing serial / IMEI.", "అస్పష్ట ముద్రణ, అక్షర తప్పులు, సీరియల్ / IMEI లేకపోవడం."),
+            ("Blurred print, spelling mistakes, missing serial / IMEI.", "మసకగా ఉన్న ప్రింట్, అక్షర తప్పులు, సీరియల్ / IMEI లేకపోవడం."),
             ("No invoice or warranty card.", "బిల్లు లేదా వారంటీ కార్డు లేదు."),
             ("Gold without a HUID hallmark.", "HUID హాల్‌మార్క్ లేని బంగారం."),
         ],
@@ -180,7 +180,7 @@ SCHEMES: List[Dict[str, Any]] = [
         "normal_practice": "Packaged goods must show net quantity; loose goods are weighed on a stamped scale.",
         "warning_signs": [
             ("Scale not zeroed or hidden from view.", "తూకం సున్నా చేయలేదు లేదా కనిపించకుండా ఉంది."),
-            ("No verification stamp on the scale.", "తూకం యంత్రంపై ధృవీకరణ ముద్ర లేదు."),
+            ("No verification stamp on the scale.", "తూకం యంత్రంపై తనిఖీ ముద్ర లేదు."),
         ],
         "verify": ["Ask to see the scale at zero and re-weigh on another shop's scale.",
                    "Check net quantity and MRP on packaged goods."],
@@ -196,7 +196,7 @@ SCHEMES: List[Dict[str, Any]] = [
                          "Most adulterants are invisible to the eye and to a camera."),
         "normal_practice": "Permitted food additives within FSSAI limits and declared on the label are legal.",
         "warning_signs": [
-            ("Unusually bright colour, odd smell or texture.", "అసాధారణ రంగు, వాసన లేదా టెక్స్చర్."),
+            ("Unusually bright colour, odd smell or texture.", "రంగు, వాసన లేదా ముట్టుకుంటే తేడా."),
             ("Price far below the market for the same quality.", "అదే నాణ్యతకు మార్కెట్ కంటే చాలా తక్కువ ధర."),
         ],
         "verify": ["Buy FSSAI-licensed packaged food and check the licence number.",

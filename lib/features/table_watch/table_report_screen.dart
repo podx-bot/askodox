@@ -119,8 +119,8 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     return [
       Row(children: [
         number('askodoxTableReportTurns', '${askodoxPosInt(d['turns'])}', askodoxWords(te, 'సార్లు నిండాయి', 'Times filled')),
-        number('askodoxTableReportSit', '${askodoxPosInt(d['avg_sit_minutes'])}m', askodoxWords(te, 'సగటు కూర్చున్నది', 'Avg. sitting')),
-        number('askodoxTableReportClean', '${askodoxPosInt(d['avg_clean_minutes'])}m', askodoxWords(te, 'శుభ్రానికి సగటు', 'Avg. to clean')),
+        number('askodoxTableReportSit', '${askodoxPosInt(d['avg_sit_minutes'])}m', askodoxWords(te, 'సగటు కూర్చున్నది', 'Avg. sitting time')),
+        number('askodoxTableReportClean', '${askodoxPosInt(d['avg_clean_minutes'])}m', askodoxWords(te, 'శుభ్రానికి సగటు', 'Avg. cleaning time')),
       ]),
       const SizedBox(height: 12),
       Text(
@@ -128,7 +128,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
               ? (askodoxWords(te, 'టేబుల్ బిల్లులు వచ్చాక ఇక్కడ కనిపిస్తాయి.', 'Billed tables show here.'))
               : (te
                   ? 'ఎక్కువ రద్దీ: ${askodoxTableHour(askodoxPosInt(busy))} గంట'
-                  : 'Busiest hour: ${askodoxTableHour(askodoxPosInt(busy))}'),
+                  : askodoxFill('Busiest hour: {0}', [askodoxTableHour(askodoxPosInt(busy))])),
           key: const Key('askodoxTableReportBusy'),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
@@ -164,20 +164,19 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
           title: Text('${t['name']}'),
           trailing: Text(te
               ? '${askodoxPosInt(t['turns'])} సార్లు · సగటు ${askodoxPosInt(t['avg_minutes'])}m'
-              : '${askodoxPosInt(t['turns'])} times · avg ${askodoxPosInt(t['avg_minutes'])}m'),
+              : askodoxFill('{0} times · avg {1} min', [askodoxPosInt(t['turns']), askodoxPosInt(t['avg_minutes'])])),
         ),
       const SizedBox(height: 8),
       Text(
           te
               ? 'వేచి ఉన్నవారు: ${askodoxPosInt(wait['added'])} · కూర్చున్నారు ${askodoxPosInt(wait['seated'])} · '
                   'వెళ్ళిపోయారు ${askodoxPosInt(wait['left'])} · సగటు వేచి ఉన్నది ${askodoxPosInt(wait['avg_wait_minutes'])}m'
-              : 'Waiting list: ${askodoxPosInt(wait['added'])} · sat ${askodoxPosInt(wait['seated'])} · '
-                  'left ${askodoxPosInt(wait['left'])} · avg wait ${askodoxPosInt(wait['avg_wait_minutes'])}m',
+              : askodoxFill('Waiting list: {0} · sat {1} · left {2} · avg wait {3} min', [askodoxPosInt(wait['added']), askodoxPosInt(wait['seated']), askodoxPosInt(wait['left']), askodoxPosInt(wait['avg_wait_minutes'])]),
           key: const Key('askodoxTableReportWait')),
       Text(
           te
               ? 'ఆర్డర్ లేకుండా వెళ్ళినవాళ్ళు: ${askodoxPosInt(d['left_without_order'])}'
-              : 'Left without ordering: ${askodoxPosInt(d['left_without_order'])}',
+              : askodoxFill('People who left without ordering: {0}', [askodoxPosInt(d['left_without_order'])]),
           key: const Key('askodoxTableReportLeft')),
       const SizedBox(height: 12),
       AskodoxMoreNote(key: const Key('askodoxTableReportNote'), te: te, title: askodoxWords(te, 'ఇందులో ఏవి లెక్కించాం', 'What is counted here'), lines: [

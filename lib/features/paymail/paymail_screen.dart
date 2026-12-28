@@ -438,7 +438,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
             key: const Key('askodoxPayMailPictures'),
             onPressed: () => context.push('/me/guide/gmail-forward?part=$_guideStep', extra: {'address': _address, 'filter': _filter}),
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text(_lang == 'en' ? 'Show in pictures' : (_lang == 'hi' ? 'तस्वीरों में दिखाओ' : 'బొమ్మలతో చూపించు'))),
+            label: Text(_lang == 'en' ? 'Show in pictures' : (_lang == 'hi' ? 'तस्वीरों में दिखाएँ' : 'బొమ్మలతో చూపించు'))),
       ),
       const SizedBox(height: 8),
       if (_guideStep == 4 && _chosen.isNotEmpty) ...[

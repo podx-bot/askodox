@@ -346,7 +346,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           minHeight: 6,
           borderRadius: BorderRadius.circular(6)),
       const SizedBox(height: 4),
-      Text(te ? '$done / ${steps.length} అయ్యాయి' : '$done of ${steps.length} done',
+      Text(te ? '$done / ${steps.length} అయ్యాయి' : askodoxFill('{0} of {1} done', [done, steps.length]),
           style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
     ]);
     if (next == null) {
@@ -373,7 +373,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       const SizedBox(height: 18),
       Expanded(
         child: ListView(children: [
-          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందింది" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
+          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందాయి" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
                   : askodoxPayVoiceTitle(shown, te: te, reason: widget.reason),
               key: const Key('askodoxPayVoiceFirstTitle'),
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),

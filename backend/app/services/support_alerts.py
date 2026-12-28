@@ -30,9 +30,9 @@ def alert_text(case_id: Any, category: str, issue: str, critical: bool) -> Dict[
     head = "అత్యవసరం" if critical else "కొత్త"
     issue = " ".join(str(issue or "").split())[:160]
     title = f"ASKODOX Customer Care: {head} టికెట్ #{case_id}"
-    body = (f"టికెట్ #{case_id} ({category or 'GENERAL'}). AI పరిష్కరించలేకపోయింది, customer టీమ్‌కి పంపారు. తిరిగి కాల్ చేయండి.\n"
-            f"సమస్య: {issue}\n"
-            f"Command Center -> Support లో మొత్తం సంభాషణ ఉంది: https://admin.askodox.com/admin/console")
+    body = (f"టికెట్ #{case_id} ({category or 'GENERAL'}). AI పరిష్కరించలేకపోయింది, కస్టమర్ టీమ్‌కి పంపారు. "
+            f"తిరిగి కాల్ చేయండి.\nసమస్య: {issue}\nCommand Center -> Support లో మొత్తం సంభాషణ ఉంది: "
+            "https://admin.askodox.com/admin/console")
     return {"title": title, "body": body}
 
 

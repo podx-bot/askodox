@@ -46,7 +46,7 @@ Set<int> askodoxEyesRingCams(List<AskodoxEyesCam> recorded, int liveCams) {
 
 /// What a clip shows in a list: the AI's line, else "movement" / "the camera's own alert".
 String askodoxEyesClipLabel(AskodoxEyesClip c, bool te) {
-  final ai = te ? c.te : c.en;
+  final ai = te ? c.te : askodoxInWords(c.en);
   if (ai.isNotEmpty) return ai;
   if ((te ? c.en : c.te).isNotEmpty) return te ? c.en : c.te;
   return c.trigger == 'event'

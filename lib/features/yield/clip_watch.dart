@@ -165,12 +165,12 @@ class AskodoxClipRecord {
       : [
         if (kind.isNotEmpty) '${askodoxWords(te, 'వీడియో', 'Video')}: ${askodoxClipKindName(kind, te)}',
         if (movingSeconds > 0)
-          te ? 'కదలిక: $movingSeconds సెకన్లు (${clock(seconds)} లో)' : 'Movement: $movingSeconds s (of ${clock(seconds)})'
+          te ? 'కదలిక: $movingSeconds సెకన్లు (${clock(seconds)} లో)' : askodoxFill('Movement: {0} s (of {1})', [movingSeconds, clock(seconds)])
         else
           askodoxWords(te, 'కదలిక కనిపించలేదు', 'No movement seen'),
-        if (ai) te ? 'ఒకేసారి ఎక్కువలో ఎక్కువ: $peopleMost మంది' : 'Most people at once: $peopleMost',
+        if (ai) te ? 'ఒకేసారి ఎక్కువలో ఎక్కువ: $peopleMost మంది' : askodoxFill('Most people at once: {0}', [peopleMost]),
         if (lineFound)
-          te ? 'దారి దాటినవి: లోపలికి $ins, బయటకి $outs' : 'Crossed the path: in $ins, out $outs'
+          te ? 'దారి దాటినవి: లోపలికి $ins, బయటకి $outs' : askodoxFill('Crossed the path: in {0}, out {1}', [ins, outs])
         else if (movingSeconds > 0)
           askodoxWords(te, 'నడిచే దారి తెలియలేదు (ట్రిప్పులు లెక్కపెట్టలేదు)', 'No clear walking path (trips not counted)'),
       ];
@@ -179,11 +179,11 @@ class AskodoxClipRecord {
   String say(bool te) {
     final parts = <String>[
       if (movingSeconds > 0)
-        te ? '${clock(seconds)} వీడియోలో $movingSeconds సెకన్లు కదలిక' : 'Movement for $movingSeconds seconds of ${clock(seconds)}'
+        te ? '${clock(seconds)} వీడియోలో $movingSeconds సెకన్లు కదలిక' : askodoxFill('Movement for {0} seconds of {1}', [movingSeconds, clock(seconds)])
       else
         askodoxWords(te, 'ఈ వీడియోలో కదలిక కనిపించలేదు', 'No movement in this video'),
-      if (ai && peopleMost > 0) te ? 'ఒకేసారి $peopleMost మంది' : '$peopleMost people at once',
-      if (lineFound && ins + outs > 0) te ? 'దారి దాటినవి లోపలికి $ins, బయటకి $outs' : 'crossed the path in $ins, out $outs',
+      if (ai && peopleMost > 0) te ? 'ఒకేసారి $peopleMost మంది' : askodoxFill('{0} people at once', [peopleMost]),
+      if (lineFound && ins + outs > 0) te ? 'దారి దాటినవి లోపలికి $ins, బయటకి $outs' : askodoxFill('crossed the path: in {0}, out {1}', [ins, outs]),
     ];
     return '${parts.join(te ? ', ' : ', ')}.';
   }
@@ -193,9 +193,9 @@ class AskodoxClipRecord {
     String word(AskodoxClipEvent e) => switch (e.kind) {
           'move' => askodoxWords(te, 'కదలిక మొదలు', 'movement starts'),
           'still' => te ? 'ఆగింది' : 'stopped',
-          'people' => te ? '${e.n} మంది' : '${e.n} people',
-          'in' => te ? 'లోపలికి ${e.n}' : 'in ${e.n}',
-          'out' => te ? 'బయటకి ${e.n}' : 'out ${e.n}',
+          'people' => te ? '${e.n} మంది' : askodoxFill('{0} people', [e.n]),
+          'in' => te ? 'లోపలికి ${e.n}' : askodoxFill('in {0}', [e.n]),
+          'out' => te ? 'బయటకి ${e.n}' : askodoxFill('out {0}', [e.n]),
           _ => e.kind,
         };
     return [for (final e in events.take(max)) '${clock(e.sec)}  ${word(e)}'];

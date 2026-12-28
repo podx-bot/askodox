@@ -14,6 +14,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -119,9 +120,9 @@ String askodoxVideoLifecycleLabel(String status, bool te, {bool processing = fal
   return switch (status) {
     'DRAFT' => askodoxWords(te, 'డ్రాఫ్ట్', 'Draft'),
     'PENDING_REVIEW' => askodoxWords(te, 'రివ్యూ కోసం వేచి ఉంది', 'Waiting for review'),
-    'ACTIVE' => askodoxWords(te, 'ఆమోదించారు · పబ్లిష్ అయింది', 'Approved · Published'),
-    'PAUSED' => askodoxWords(te, 'ఆపబడింది', 'Paused'),
-    'REJECTED' => askodoxWords(te, 'తిరస్కరించారు', 'Rejected'),
+    'ACTIVE' => askodoxWords(te, 'ఒప్పుకున్నారు · పబ్లిష్ అయింది', 'Approved · Published'),
+    'PAUSED' => askodoxWords(te, 'ఆగి ఉంది', 'Paused'),
+    'REJECTED' => askodoxWords(te, 'ఒప్పుకోలేదు', 'Rejected'),
     _ => status,
   };
 }
@@ -161,7 +162,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
   bool _preorder = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
   String get _status => '${_detail['status'] ?? widget.video.status}';
 
   @override
@@ -210,7 +211,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
     if (!mounted) return;
     setState(() => _processing = false);
     if (r['status'] != 'ready') {
-      _say('${r['message'] ?? t('The video could not be analysed; fill the details yourself.', 'వీడియో విశ్లేషణ కాలేదు; వివరాలు మీరే నింపండి.')}');
+      _say('${r['message'] ?? t('The video could not be analysed; fill the details yourself.', askodoxTalk('వీడియో విశ్లేషణ కాలేదు; వివరాలు మీరే నింపండి.'))}');
       return;
     }
     final s = Map<String, Object?>.from((r['suggestions'] as Map?) ?? const {});
@@ -321,7 +322,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
                 controller: _listings,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                    labelText: t('My listing numbers shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
+                    labelText: t('Numbers of my listings shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
                     helperText: t('Links the video to your product, price and stock.',
                         'వీడియోను మీ ప్రొడక్ట్, ధర, స్టాక్‌కి లింక్ చేస్తుంది.'))),
             SwitchListTile(
@@ -334,7 +335,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
               Row(children: [
                 Expanded(
                     child: TextField(controller: _preDate,
-                        decoration: InputDecoration(labelText: t('Available from (YYYY-MM-DD)', 'అందుబాటు తేదీ')))),
+                        decoration: InputDecoration(labelText: t('Available from (YYYY-MM-DD)', 'దొరికే తేదీ')))),
                 const SizedBox(width: 8),
                 Expanded(
                     child: TextField(controller: _prePrice, keyboardType: TextInputType.number,
@@ -391,14 +392,14 @@ class _SuggestionNote extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'వీడియోలో కనిపించిన దాని నుంచి మాత్రమే సూచించాం -- సేవ్ చేసే ముందు తనిఖీ చేయండి.', 'Suggested only from what the video shows -- check before saving.'),
+          Text(askodoxWords(te, 'వీడియోలో కనిపించిన దాని నుంచి మాత్రమే సూచించాను. సేవ్ చేసే ముందు సరిచూడండి.', 'Suggested only from what the video shows -- check before saving.'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           if (suggested['category_path'] is List)
             Text('${askodoxWords(te, 'కేటగిరీ', 'Category')}: ${(suggested['category_path'] as List).join(' › ')}'),
           if (suggested['brand'] != null) Text('${askodoxWords(te, 'బ్రాండ్', 'Brand')}: ${suggested['brand']}'),
           for (final f in features) Text('• $f (${askodoxWords(te, 'వీడియోలో కనిపించింది', 'seen in video')})'),
           if (missing.isNotEmpty)
-            Text('${askodoxWords(te, 'వీడియోలో నిర్ధారించలేదు', 'Not established in the video')}: ${missing.join(', ')}',
+            Text('${askodoxWords(te, 'వీడియోలో స్పష్టంగా లేదు', 'Not clear in the video')}: ${missing.join(', ')}',
                 style: const TextStyle(color: Color(0xFFA2681A))),
         ]),
       ),
@@ -411,12 +412,12 @@ String _basisLabel(String? basis, bool te) => switch (basis) {
       'said_by_seller' => askodoxWords(te, 'సెల్లర్ చెప్పారు', 'Said by seller'),
       'listing' => askodoxWords(te, 'లిస్టింగ్ నుంచి', 'From the listing'),
       'askodox' => askodoxWords(te, 'ASKODOX గమనిక', 'ASKODOX note'),
-      _ => askodoxWords(te, 'నిర్ధారించలేదు', 'Not confirmed'),
+      _ => askodoxWords(te, 'సరిచూడలేదు', 'Not confirmed'),
     };
 
 String _replyBy(String? by, bool te) => switch (by) {
       'askodox_ai' => askodoxWords(te, 'ASKODOX AI జవాబు', 'ASKODOX AI answer'),
-      'askodox_ai_draft' => askodoxWords(te, 'AI డ్రాఫ్ట్ (మీ ఆమోదం కోసం)', 'AI draft (needs your approval)'),
+      'askodox_ai_draft' => askodoxWords(te, 'AI డ్రాఫ్ట్ (మీరు ఓకే అనాలి)', 'AI draft (needs your approval)'),
       'seller' => askodoxWords(te, 'సెల్లర్ జవాబు', 'Seller reply'),
       _ => '',
     };
@@ -458,7 +459,7 @@ class _CommentTile extends ConsumerWidget {
                       await ref.read(videoCommerceRepositoryProvider).approve('${comment['id']}');
                       onChanged?.call();
                     },
-                    child: Text(askodoxWords(te, 'AI జవాబు ఆమోదించండి', 'Approve AI answer'))),
+                    child: Text(askodoxWords(te, 'AI జవాబు ఓకే చేయండి', 'Approve AI answer'))),
               TextButton(
                   key: ValueKey('video-reply-${comment['id']}'),
                   onPressed: () async {
@@ -513,7 +514,7 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
   String? _notice;
   bool _busy = false;
 
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -646,7 +647,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
   Map<String, Object?>? _data;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -697,9 +698,9 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                     switch (mode) {
                       'off' => t('You answer every question yourself.', 'ప్రతి ప్రశ్నకు మీరే జవాబు ఇస్తారు.'),
                       'auto' => t('AI answers only safe factual questions from your video / listing; the rest wait for you.',
-                          'వీడియో / లిస్టింగ్‌లోని సురక్షిత వాస్తవ ప్రశ్నలకే AI జవాబు; మిగతావి మీ కోసం.'),
+                          'వీడియో / లిస్టింగ్‌లో ఉన్న మామూలు ప్రశ్నలకే AI జవాబు; మిగతావి మీ కోసం.'),
                       _ => t('AI drafts an answer; you approve, edit or replace it.',
-                          'AI డ్రాఫ్ట్ రాస్తుంది; మీరు ఆమోదించండి లేదా మార్చండి.'),
+                          'AI డ్రాఫ్ట్ రాస్తుంది; మీరు ఓకే చేయండి లేదా మార్చండి.'),
                     },
                     style: const TextStyle(fontSize: 12)),
                 Text(t('Never automatic: payments / refunds, legal, medical / safety, price negotiation, private details.',
@@ -713,7 +714,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                     title: Text(t('Pause AI (I take over)', 'AI కి విరామం (నేనే చూసుకుంటాను)'))),
                 const Divider(),
                 _section(t('Needs your reply', 'మీ జవాబు కావాలి'), _list('needs_me'), te),
-                _section(t('AI drafts to approve', 'ఆమోదించాల్సిన AI డ్రాఫ్ట్‌లు'), _list('drafts'), te),
+                _section(t('AI drafts to approve', 'ఓకే చేయాల్సిన AI డ్రాఫ్ట్‌లు'), _list('drafts'), te),
                 Text(t('Pre-orders', 'ప్రీ-ఆర్డర్లు'), style: Theme.of(context).textTheme.titleSmall),
                 if (_list('pre_orders').isEmpty) Text(t('None yet.', 'ఇంకా లేవు.')),
                 for (final p in _list('pre_orders'))
@@ -723,20 +724,20 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                       title: Text('${t('Qty', 'పరిమాణం')} ${p['quantity']}${p['variant'] == null ? '' : ' · ${p['variant']}'}'),
                       subtitle: Text([
                         '${p['status']}',
-                        if (p['buyer_phone'] != null) '${t('Buyer', 'కొనుగోలుదారు')}: ${p['buyer_phone']}',
+                        if (p['buyer_phone'] != null) '${t('Buyer', 'బయ్యర్')}: ${p['buyer_phone']}',
                       ].join(' · ')),
                       trailing: p['status'] == 'REQUESTED'
                           ? Wrap(spacing: 4, children: [
                               IconButton(
                                   key: ValueKey('video-preorder-accept-${p['id']}'),
-                                  tooltip: t('Accept', 'అంగీకరించండి'),
+                                  tooltip: t('Accept', 'ఒప్పుకోండి'),
                                   icon: const Icon(Icons.check_circle_outline),
                                   onPressed: () async {
                                     await ref.read(videoCommerceRepositoryProvider).decide('${p['id']}', true);
                                     _load();
                                   }),
                               IconButton(
-                                  tooltip: t('Decline', 'తిరస్కరించండి'),
+                                  tooltip: t('Decline', 'వద్దు'),
                                   icon: const Icon(Icons.cancel_outlined),
                                   onPressed: () async {
                                     await ref.read(videoCommerceRepositoryProvider).decide('${p['id']}', false);

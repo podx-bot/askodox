@@ -197,10 +197,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         _shop = '${data['shop'] ?? ''}';
         _lines.add(AskodoxTalkLine(false, '${data['reply'] ?? ''}'));
       } else if (_real) {
-        _note = askodoxWords(_te, 'ఈ షాపు ఇప్పుడు తెరుచుకోలేదు. కాసేపటి తర్వాత పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This shop did not open now. Tap "Start again" on top in a while.');
+        _note = askodoxWords(_te, 'ఈ షాపు ఇప్పుడు తెరుచుకోలేదు. కాసేపటి తర్వాత పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This shop did not open just now. Tap "Start again" at the top after a while.');
       } else if (widget.fromJoin.isNotEmpty) {
         // Without this answer any words would open some other shop.
-        _note = askodoxWords(_te, 'మీ స్థలం తెరుచుకోలేదు. పైన "మళ్ళీ తెరువు" నొక్కండి.', 'Your place did not open. Tap "Open again" on top.');
+        _note = askodoxWords(_te, 'మీ స్థలం తెరుచుకోలేదు. పైన "మళ్ళీ తెరువు" నొక్కండి.', 'Your place did not open. Tap "Open again" at the top.');
       }
     });
   }
@@ -396,7 +396,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       if (_box.text.isEmpty) _box.text = text;
       _note = switch (failure?.statusCode) {
         403 => askodoxWords(te, 'ఈ డెమో షాప్ ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo shop is only for ASKODOX staff and testers.'),
-        404 => askodoxWords(te, 'ఆ సంభాషణ ముగిసింది. పైన "కొత్త షాప్" నొక్కండి.', 'That talk is over. Tap "New shop" on top.'),
+        404 => askodoxWords(te, 'ఆ సంభాషణ ముగిసింది. పైన "కొత్త షాప్" నొక్కండి.', 'That talk is over. Tap "New shop" at the top.'),
         409 => askodoxWords(te, 'సెల్లర్ ఇంకా జవాబు చెప్తున్నారు, లేదా ఈ సంభాషణ చాలా పెద్దదైంది. కాసేపు ఆగండి, లేదా "కొత్త షాప్" నొక్కండి.',
             'The seller is still answering, or this talk got too long. Wait a moment, or tap "New shop".'),
         _ => askodoxWords(te, 'జవాబు రాలేదు. మళ్ళీ పంపండి.', 'No answer came. Send it again.'),
@@ -608,7 +608,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                       child: Text(
                           _real
                               ? askodoxWords(te, 'ఏం కావాలో చెప్పండి, రాయండి.', 'Say or write what you would like.')
-                              : askodoxWords(te, 'ఏ షాప్‌కి వెళ్ళినట్టయినా మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
+                              : askodoxWords(te, 'ఏ షాప్‌కైనా వెళ్ళినట్టే మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
                               'Talk as if you walked into any shop.\nThe shop you ask for opens at once.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.muted, fontSize: AskodoxLook.fresh ? 18 : 16, height: 1.5)),
@@ -769,7 +769,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
               margin: const EdgeInsets.all(6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: AskodoxLook.headerBar, borderRadius: BorderRadius.circular(12)),
-              child: Text(askodoxWords(_te, '360° తిప్పి చూడండి', '360° turn it'),
+              child: Text(askodoxWords(_te, '360° తిప్పి చూడండి', 'Turn it 360°'),
                   style: TextStyle(color: AskodoxLook.headerInk, fontSize: 13, fontWeight: FontWeight.w700)),
             ),
           ]),
@@ -918,7 +918,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                   unawaited(_say('★' * i, stars: i));
                 },
           child: Text(i <= stars ? '★' : '☆',
-              semanticsLabel: _te ? '$i స్టార్లు' : '$i stars', style: TextStyle(color: AskodoxLook.accentInk, fontSize: 30)),
+              semanticsLabel: _te ? '$i స్టార్లు' : askodoxFill('{0} stars', [i]), style: TextStyle(color: AskodoxLook.accentInk, fontSize: 30)),
         ),
     ]);
   }
@@ -956,9 +956,9 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       decoration: BoxDecoration(
           color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 20 : 16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(te ? '$to గారికి ఇవి ఇవ్వనా?' : 'Shall I give these to $to?',
+        Text(te ? '$to గారికి ఇవి ఇవ్వనా?' : askodoxFill('Shall I give these to {0}?', [to]),
             style: TextStyle(color: AskodoxLook.text, fontSize: 17, fontWeight: FontWeight.w700)),
-        if ('${lead['line'] ?? ''}'.isNotEmpty) Text('${askodoxWords(te, 'ఆయన చెప్పిన వివరం', 'In his own words')}: ${lead['line']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        if ('${lead['line'] ?? ''}'.isNotEmpty) Text('${askodoxWords(te, 'వారు చెప్పిన వివరం', 'In their own words')}: ${lead['line']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         const SizedBox(height: 6),
         AskodoxLeadFacts(facts: lead['facts'], te: te),
         Text(
@@ -1016,7 +1016,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             Text(
                 te
                     ? '${askodoxTalkRupees(askodoxTalkBefore(l))} బదులు ${askodoxTalkRupees(l['price'])}'
-                    : '${askodoxTalkRupees(l['price'])} instead of ${askodoxTalkRupees(askodoxTalkBefore(l))}',
+                    : askodoxFill('{0} instead of {1}', [askodoxTalkRupees(l['price']), askodoxTalkRupees(askodoxTalkBefore(l))]),
                 style: TextStyle(color: AskodoxLook.good, fontSize: 13)),
         ],
         if (n('off') > 0) _row('${b['offer'] ?? ''}', askodoxTalkRupees(-n('off')), color: AskodoxLook.good),
@@ -1034,7 +1034,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             margin: const EdgeInsets.only(top: 6),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(10)),
-            child: _row(askodoxWords(te, 'మీకు ఇప్పటికే మొత్తం తగ్గించింది', 'Already taken off for you, in all'), askodoxTalkRupees(n('saved_all')),
+            child: _row(askodoxWords(te, 'మీకు ఇప్పటికే మొత్తం తగ్గించింది', 'Total already taken off for you'), askodoxTalkRupees(n('saved_all')),
                 strong: true, color: AskodoxLook.good),
           ),
         if (note.isNotEmpty) Text(note, style: TextStyle(color: AskodoxLook.muted)),
@@ -1078,7 +1078,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             TextButton(
               key: const Key('askodoxTalkTrack'),
               onPressed: () => unawaited(context.push('/order-desk/track/${b['order']}')),
-              child: Text(askodoxWords(te, 'ఆర్డర్ తెరువు: డబ్బు కట్టడం, అందింది అని చెప్పడం', 'Open the order: pay, say it has come')),
+              child: Text(askodoxWords(te, 'ఆర్డర్ తెరువు: డబ్బు కట్టడం, అందింది అని చెప్పడం', 'Open the order: pay, or say it has come')),
             ),
           // The seller decided that this paper is needed later: it is theirs now, on the phone (no printer in a patient's hand).
           if (b['keep_paper'] == true && order?['state'] != 'cancelled') ...[

@@ -16,6 +16,7 @@ import 'my_business_screens.dart' show askodoxBoxMic;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// What the AI designer is asked for a shop's daily post: the subject is the owner's own words; the picture carries a
 /// short greeting / offer line for the occasion in the owner's language; never phone numbers, links or real faces.
@@ -155,8 +156,8 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
         _picture = result.bytes;
       } else {
         _message = te
-            ? 'AI బొమ్మ ఇప్పుడు రాలేదు (${result.code}). మళ్ళీ నొక్కండి — లేకపోతే రంగుల కార్డ్‌తోనే పోస్ట్ చేయొచ్చు.'
-            : 'No AI picture this time (${result.code}). Try again — or post with the colour card.';
+            ? 'AI బొమ్మ ఇప్పుడు రాలేదు. మళ్ళీ నొక్కండి, లేదా రంగుల కార్డ్‌తోనే పోస్ట్ చేయండి.'
+            : askodoxFill('No AI picture this time ({0}). Try again — or post with the colour card.', [result.code]);
       }
     });
   }
@@ -210,6 +211,11 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
                 border: const OutlineInputBorder(),
                 suffixIcon: askodoxBoxMic(context, _caption, changed: () => setState(() {}))),
           ),
+          AskodoxGuessChips(box: _caption, te: te, guesses: const [
+            ('ఈ రోజు అన్నిటి మీద 10% తగ్గింపు', '10% off everything today'),
+            ('కొత్త స్టాక్ వచ్చింది, చూడండి', 'New stock is here, come and see'),
+            ('ఈ రోజు షాప్ తెరిచే ఉంది', 'The shop is open today'),
+          ], onPick: (_) => setState(() {})),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(

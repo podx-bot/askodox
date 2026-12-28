@@ -24,7 +24,7 @@ String askodoxCalmWords(String text, bool te, {DateTime? now, bool bills = true}
   if (got != null) return '${askodoxWords(te, 'డబ్బు వచ్చింది', 'Money received')} · ${_way(got[1]!, te)}';
   final gotFor = _gotFor.firstMatch(out);
   if (gotFor != null) {
-    out = te ? '${gotFor[1]} డబ్బు వచ్చింది · ${_way(gotFor[2]!, te)}' : 'Paid for ${gotFor[1]} · ${_way(gotFor[2]!, te)}';
+    out = te ? '${gotFor[1]} డబ్బు వచ్చింది · ${_way(gotFor[2]!, te)}' : askodoxFill('Paid for {0} · {1}', [gotFor[1], _way(gotFor[2]!, te)]);
   }
   if (bills) {
     out = out.replaceAllMapped(_bill, (m) => '${switch (m[1]) {

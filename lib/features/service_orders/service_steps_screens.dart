@@ -170,7 +170,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                   icon: Icons.home_repair_service_rounded,
                   color: askodoxStepInfo,
                   title: askodoxServiceKindName(k, te),
-                  sub: askodoxServiceKindName(k, !te),
+                  sub: te ? askodoxServiceKinds[k]!.$1 : askodoxTeluguToo(askodoxServiceKinds[k]!.$2),
                   selected: _kind == k,
                   onTap: () => unawaited(_pickKind(k)),
                 ),
@@ -209,7 +209,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                 key: const Key('askodoxServicePhoto'),
                 onPressed: _photos.length >= 4 ? null : () => unawaited(_photo(true)),
                 icon: const Icon(Icons.photo_camera),
-                label: Text(te ? 'ఫోటో (${_photos.length}/4)' : 'Photo (${_photos.length}/4)'),
+                label: Text(te ? 'ఫోటో (${_photos.length}/4)' : askodoxFill('Photo ({0}/4)', [_photos.length])),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxServiceGallery'),
@@ -276,7 +276,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
               icon: Icons.storefront,
               color: askodoxStepInfo,
               title: askodoxWords(te, 'నేనే షాపుకి ఇస్తాను', 'I will bring it'),
-              sub: askodoxWords(te, 'ధర సరేనంటే మీరు తీసుకెళ్ళండి', 'Take it once the price is fine'),
+              sub: askodoxWords(te, 'ధర సరేనంటే మీరు తీసుకెళ్ళండి', 'Take it to the shop once you agree to the price'),
               selected: !_pickup,
               onTap: () => setState(() => _pickup = false),
             ),
@@ -310,11 +310,11 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                       ? FilledButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1))
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1)))
                       : OutlinedButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1)),
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1))),
               ]),
             ],
             const SizedBox(height: 12),
@@ -709,14 +709,14 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
           TextField(
             key: const Key('askodoxJobQuoteNote'),
             controller: _note,
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఒక మాట (కావాలంటే)', 'A note (optional)')),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఒక మాట (కావాలంటే)', 'Write a note (optional)')),
           ),
           if (status == 'quoted')
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: AskodoxStepPill(
                   '${askodoxWords(te, 'పంపిన ధర', 'Price sent')} ${askodoxRupeesText(askodoxPosInt(j['estimate_paise']))} — '
-                  '${askodoxWords(te, 'customer జవాబు కోసం', 'waiting for the customer')}',
+                  '${askodoxWords(te, 'కస్టమర్ జవాబు కోసం', 'waiting for the customer')}',
                   kind: 'info'),
             ),
         ],

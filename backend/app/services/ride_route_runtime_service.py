@@ -33,9 +33,9 @@ class RideRouteRuntimeService:
             specs = [x.strip() for x in stops.group(2).split("|") if x.strip()]
             result = self.route.set_stops(ride_id, sender_user_id, specs)
             if result.get("status") == "NOT_FOUND":
-                return f"Ride #{ride_id} దొరకలేదు."
+                return f"రైడ్ #{ride_id} దొరకలేదు."
             if result.get("status") == "NOT_DRIVER":
-                return "ఈ ride మీది కాదు."
+                return "ఈ రైడ్ మీది కాదు."
             names = " → ".join(str(p["name"]) for p in result.get("points", []))
             return f"✅ Ride #{ride_id} route stops save అయ్యాయి.\n{names}"
 
@@ -90,7 +90,7 @@ class RideRouteRuntimeService:
             return "Format: RIDE FIND <FROM> | <TO> | <DATE>"
         matches = self.route.find_subroute(passenger_user_id, parts[0], parts[1], parts[2], limit=8)
         if not matches:
-            return "ఈ route/dateకి ప్రస్తుతం open rides దొరకలేదు."
+            return "ఈ దారిలో, ఈ తేదీకి ఇప్పుడు రైడ్‌లు దొరకలేదు."
         lines = ["🚗 Route-matched PODX rides:"]
         for ride in matches:
             fare = f" • ₹{float(ride['fare_per_seat']):g}/seat" if ride.get("fare_per_seat") is not None else ""

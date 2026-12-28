@@ -331,7 +331,7 @@ class IntentAwareConversationService(ConversationService):
         self.user_repository.save_worker_profile(whatsapp_mobile=sender_mobile, category=session.data["category"], experience=session.data["experience"], availability=session.data["availability"])
         session.data.pop("smart_prefill", None)
         session.step = ConversationStep.WORKER_LOCATION
-        return self._reply(sender_mobile, "✅ మీ పని వివరాలు తీసుకున్నాను. 📍 ఇప్పుడు WhatsApp Attachment ద్వారా మీ Current Location share చేయండి.")
+        return self._reply(sender_mobile, "✅ మీ పని వివరాలు తీసుకున్నాను. 📍 ఇప్పుడు WhatsApp Attachment నుంచి మీ Current Location పంపండి.")
 
     def _continue_smart_employer(self, sender_mobile: str, message: str) -> str | None:
         session = self.session_registry.get(sender_mobile)

@@ -118,7 +118,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final batch = _batches.where((b) => b.id == _batch).firstOrNull;
     if (batch == null) return;
     if (_name.text.trim().isEmpty || _network.isEmpty) {
-      setState(() => _message = askodoxWords(te, 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.', 'Write your name and pick the internet.'));
+      setState(() => _message = askodoxWords(te, 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.', 'Write your name and choose your internet.'));
       return;
     }
     ref.read(askodoxTestGuideProvider.notifier).start(batch,
@@ -138,7 +138,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           ? const AskodoxPageLoading()
           : ListView(key: const Key('askodoxTestGuidePage'), padding: const EdgeInsets.all(16), children: [
               Text(
-                  askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ తనంతట తానే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),
+                  askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ వాటంతట అవే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),
                   style: TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.text)),
               const SizedBox(height: 12),
               if (_message != null)
@@ -154,7 +154,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                        askodoxWords(te, 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (sign-in అయి ఉండాలి)', 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).'),
+                        askodoxWords(te, 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (సైన్ ఇన్ అయి ఉండాలి)', 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).'),
                         style: const TextStyle(fontSize: 15, height: 1.4)),
                   ),
                 )
@@ -184,7 +184,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 FilledButton(
                   key: const Key('askodoxOpenShopByTalk'),
                   onPressed: () => context.push('/shopkeeper-talk?mode=open'),
-                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Open a real shop: by talking')),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -229,7 +229,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           const SizedBox(height: 6),
           Text(te
               ? '${run.testerName} · ${run.results.length} / ${run.batch.tests.length} అయ్యాయి · ${run.passed} పాస్ · ${run.failed} ఫెయిల్'
-              : '${run.testerName} · ${run.results.length} / ${run.batch.tests.length} done · ${run.passed} pass · ${run.failed} fail'),
+              : askodoxFill('{0} · {1} / {2} done · {3} pass · {4} fail', [run.testerName, run.results.length, run.batch.tests.length, run.passed, run.failed])),
           const SizedBox(height: 8),
           for (final r in run.results)
             ListTile(
@@ -277,7 +277,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_batches.isEmpty)
-            Text(askodoxWords(te, 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'No tests came. Check the internet and reopen.'))
+            Text(askodoxWords(te, 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'The tests could not be loaded. Check the internet and open again.'))
           else
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final b in _batches)

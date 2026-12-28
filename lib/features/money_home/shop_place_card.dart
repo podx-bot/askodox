@@ -256,7 +256,7 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
           size: 17,
           strong: true),
       if (found.words.isNotEmpty) line(found.words, strong: true),
-      if (found.address.isNotEmpty && !found.shown) line(te ? 'మీరు రాసిన అడ్రస్: ${found.address}' : 'The address you wrote: ${found.address}'),
+      if (found.address.isNotEmpty && !found.shown) line(te ? 'మీరు రాసిన అడ్రస్: ${found.address}' : askodoxFill('The address you wrote: {0}', [found.address])),
       Padding(
         padding: const EdgeInsets.only(top: 8),
         child: AskodoxStillMap(

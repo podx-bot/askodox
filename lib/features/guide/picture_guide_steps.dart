@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, boards "ఫోన్ సెట్టింగ్స్" + "Gmail ఫార్వర్డింగ్"): steps that
 /// happen OUTSIDE ASKODOX are shown on drawn pictures that look like the real screens, one tap per picture, with the
@@ -86,7 +87,7 @@ class AskodoxPicStep {
   final AskodoxMockShot shot;
   final AskodoxPicAction action;
 
-  String say(bool te) => te ? this.te : en;
+  String say(bool te) => te ? this.te : askodoxInWords(en);
 }
 
 /// The phone maker's family for the pictures (pages differ on every brand).
@@ -355,7 +356,7 @@ List<AskodoxPicStep> askodoxGmailAppSteps(int part) {
           AskodoxMockRow('Add another account', icon: Icons.person_add_alt_1_rounded),
           AskodoxMockRow('Manage accounts on this device'),
         ], hl: 1)),
-    AskodoxPicStep('"Google" నొక్కి, ఆ Gmail ID, password ఇవ్వండి. Password Google కి మాత్రమే; ASKODOX దాన్ని చూడదు, అడగదు.',
+    AskodoxPicStep('"Google" నొక్కి, ఆ Gmail ID, పాస్‌వర్డ్ ఇవ్వండి. పాస్‌వర్డ్ Google కి మాత్రమే; ASKODOX దాన్ని చూడదు, అడగదు.',
         'Tap "Google" and enter that Gmail ID and password. The password goes to Google only; ASKODOX never sees or asks for it.',
         AskodoxMockShot(title: 'Set up email', rows: [
           AskodoxMockRow('Google', trail: AskodoxMockTrail.chevron),
@@ -382,7 +383,7 @@ List<AskodoxPicStep> askodoxGmailForwardSteps() {
           AskodoxMockRow('Shop offers', sub: 'Weekend sale'),
         ]),
         action: AskodoxPicAction.openGmail),
-    AskodoxPicStep('"Desktop site" టిక్ చేయండి. (Gmail ఫార్వర్డింగ్ settings డెస్క్‌టాప్ సైట్‌లో మాత్రమే ఉంటాయి.)',
+    AskodoxPicStep('"Desktop site" టిక్ చేయండి. (Gmail ఫార్వర్డింగ్ సెట్టింగ్స్ డెస్క్‌టాప్ సైట్‌లో మాత్రమే ఉంటాయి.)',
         'Tick "Desktop site". (Gmail\'s forwarding settings are only on the desktop site.)',
         AskodoxMockShot(browser: true, url: gmail, title: 'Inbox', topIcon: Icons.more_vert_rounded, menu: [
           'New tab',
@@ -447,7 +448,7 @@ List<AskodoxPicStep> askodoxGmailForwardSteps() {
             dialogButtons: ['OK'],
             dialogHl: 0)),
     // ---- part 3: confirmed
-    AskodoxPicStep('పేజీ refresh చేయండి. "Disable forwarding" అలాగే ఉంచండి: బ్యాంక్ మెయిల్స్ మాత్రమే తర్వాతి ఫిల్టర్‌తో వెళ్తాయి.',
+    AskodoxPicStep('పేజీ రిఫ్రెష్ చేయండి. "Disable forwarding" అలాగే ఉంచండి: బ్యాంక్ మెయిల్స్ మాత్రమే తర్వాతి ఫిల్టర్‌తో వెళ్తాయి.',
         'Refresh the page. Keep "Disable forwarding" as it is: only bank mails go, through the filter next.',
         AskodoxMockShot(browser: true, url: gmail, title: 'Settings', tabs: settingsTabs, tab: 5, rows: [
           AskodoxMockRow('Disable forwarding', trail: AskodoxMockTrail.checkOn),

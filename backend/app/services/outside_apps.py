@@ -69,7 +69,7 @@ def honest_line(kind: str, te: bool) -> str:
     if te:
         return ("ఇప్పుడు ASKODOX లో దగ్గర్లో ఖాళీగా ఉన్న డ్రైవర్ ఎవరూ దొరకలేదు. కింది యాప్‌లో బుక్ చేసుకోవచ్చు — ధర ఆ యాప్‌దే."
                 if ride else "ఇప్పుడు ASKODOX లో దగ్గర్లో ఖాళీగా ఉన్న డెలివరీ పార్ట్‌నర్ ఎవరూ దొరకలేదు. "
-                             + ("కింది యాప్‌లో బుక్ చేసుకోవచ్చు." if kind in GOODS else "కాసేపాగి మళ్ళీ ప్రయత్నించండి లేదా షాప్‌కి కాల్ చేయండి."))
+                             + ("కింది యాప్‌లో బుక్ చేసుకోవచ్చు." if kind in GOODS else "కాసేపు ఆగి మళ్ళీ నొక్కండి లేదా షాప్‌కి కాల్ చేయండి."))
     return ("Nobody free nearby on ASKODOX right now. You can book in one of these apps -- the price is theirs."
             if ride else "No delivery partner free nearby on ASKODOX right now. "
                          + ("You can book in one of these apps." if kind in GOODS else "Try again in a while or call the shop."))

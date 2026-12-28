@@ -30,15 +30,15 @@ class AskodoxFieldGuide {
   /// Returns (en, te) "write it like this" when the value is not right.
   final (String, String)? Function(String value)? check;
 
-  String example(bool te) => te ? exampleTe : exampleEn;
-  String help(bool te) => te ? helpTe : helpEn;
+  String example(bool te) => te ? exampleTe : askodoxInWords(exampleEn);
+  String help(bool te) => te ? helpTe : askodoxInWords(helpEn);
 
   /// null = fine (or empty and optional); otherwise the message to show.
   String? problem(String raw, bool te) {
     final value = raw.trim();
     if (value.isEmpty) return null; // empty: no complaint while typing
     final p = check?.call(value);
-    return p == null ? null : (te ? p.$2 : p.$1);
+    return p == null ? null : (te ? p.$2 : askodoxInWords(p.$1));
   }
 }
 
@@ -65,7 +65,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. Vuyyuru, Krishna district',
     exampleTe: 'ఉదా: ఉయ్యూరు, కృష్ణా జిల్లా',
     helpEn: 'Your town or village and the area, so nearby customers find you.',
-    helpTe: 'మీ ఊరు / గ్రామం, ప్రాంతం -- దగ్గరి కస్టమర్లు మిమ్మల్ని కనుగొనడానికి.',
+    helpTe: 'మీ ఊరు / గ్రామం, ప్రాంతం -- దగ్గరి కస్టమర్లకు మీరు దొరకడానికి.',
     check: _town,
   );
   static (String, String)? _town(String v) => !_letters.hasMatch(v) || v.length < 3
@@ -76,7 +76,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. name@gmail.com',
     exampleTe: 'ఉదా: name@gmail.com',
     helpEn: 'Optional. Only for receipts and account messages.',
-    helpTe: 'కావాలంటే రాయండి. రసీదులు, ఖాతా సందేశాల కోసం మాత్రమే.',
+    helpTe: 'కావాలంటే రాయండి. రసీదులు, ఖాతా మెసేజ్‌ల కోసం మాత్రమే.',
     optional: true,
     check: _email,
   );

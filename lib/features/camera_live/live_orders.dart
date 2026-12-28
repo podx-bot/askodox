@@ -152,7 +152,7 @@ class AskodoxLiveWeighs {
   /// "1.850 కిలో = ₹444".
   String line(AskodoxLiveWeigh r, bool te) {
     final v = result(r);
-    return '${askodoxLiveKg(r.grams)} ${te ? 'కిలో' : 'kg'}${v == null ? '' : ' = ${r.calc!.shown(v)}'}';
+    return '${askodoxLiveKg(r.grams)} ${te ? 'కిలో' : askodoxWordsFor('kg')}${v == null ? '' : ' = ${r.calc!.shown(v)}'}';
   }
 
   /// One weighing for the voice: the weight, and what he wanted worked out.
@@ -473,7 +473,7 @@ Duration askodoxLiveGap(DateTime now, DateTime touched, int looks) => looks >= 1
 /// "10:20-10:32 చూడలేదు": said plainly, never hidden.
 String askodoxLiveMissed(DateTime from, DateTime to, bool te) {
   String t(DateTime d) => '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')}';
-  return te ? '${t(from)} నుంచి ${t(to)} వరకు చూడలేదు.' : 'I did not watch from ${t(from)} to ${t(to)}.';
+  return te ? '${t(from)} నుంచి ${t(to)} వరకు చూడలేదు.' : askodoxFill('I did not watch from {0} to {1}.', [t(from), t(to)]);
 }
 
 /// What it does by itself when he says nothing.

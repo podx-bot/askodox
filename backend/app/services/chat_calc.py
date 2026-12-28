@@ -324,7 +324,7 @@ class ChatCalc:
                     return self._save(conn, user, pending, te)
                 if _NO.match(text):
                     conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
-                    return {"reply": "సరే, బిల్లు save చేయలేదు." if te else "OK, the bill was not saved.",
+                    return {"reply": "సరే, బిల్లు సేవ్ చేయలేదు." if te else "OK, the bill was not saved.",
                             "card": None, "pending": False}
                 pending = None
             if pending is not None:
@@ -426,7 +426,7 @@ class ChatCalc:
             q = int(b["qty"]) if float(b["qty"]).is_integer() else b["qty"]
             check = (f" గమనించండి: {b['name']} {q} {b['unit']} అని తీసుకున్నాను." if te
                      else f" Note: I took {b['name']} as {q} {b['unit']}.")
-        ask = (" బిల్లు save చేయనా?" if te else " Save this bill?")
+        ask = (" బిల్లు సేవ్ చేయనా?" if te else " Save this bill?")
         reply = head + check + ask
         if used_memory:
             reply += (f" (మీ చివరి రేటు వేశాను: {', '.join(used_memory)} — మారితే చెప్పండి)" if te
@@ -451,7 +451,7 @@ class ChatCalc:
                       _now().isoformat()))
         who = waiting.get("customer") or ""
         card = self._card(bill_id, who, lines, total, bool(waiting.get("plain_sum")), te, saved=True)
-        reply = (f"✓ {_rupees(total)} బిల్లు save అయింది." + (f" {who} కి WhatsApp పంపనా? QR చూపించనా?" if who
+        reply = (f"✓ {_rupees(total)} బిల్లు సేవ్ అయింది." + (f" {who} కి WhatsApp పంపనా? QR చూపించనా?" if who
                                                               else " WhatsApp పంపనా? QR చూపించనా?") if te
                  else f"✓ Bill of {_rupees(total)} saved. Send it on WhatsApp, or show the QR?")
         return {"reply": reply, "card": card, "pending": False}
@@ -466,7 +466,7 @@ class ChatCalc:
                 return None
             if not save:
                 conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
-                return {"reply": "సరే, బిల్లు save చేయలేదు." if te else "OK, the bill was not saved.", "card": None,
+                return {"reply": "సరే, బిల్లు సేవ్ చేయలేదు." if te else "OK, the bill was not saved.", "card": None,
                         "pending": False}
             return self._save(conn, user, waiting, te)
 

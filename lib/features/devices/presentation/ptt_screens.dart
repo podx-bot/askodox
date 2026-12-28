@@ -13,6 +13,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/net/while_in_front.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../shared/widgets/guess_chips.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// The round button while the person is talking.
 Color get _talkRed => AskodoxLook.adapt(const Color(0xFFCF2A17));
@@ -87,6 +89,12 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
   void initState() {
     super.initState();
     _future = ref.read(askodoxPttRepositoryProvider).mine();
+    // New look: opens with the person's own name and a ready group name, so only the code is left to say.
+    if (AskodoxLook.fresh) {
+      _name.text = askodoxKnownName(ref);
+      final shop = askodoxKnownShopName(ref);
+      _group.text = shop.isEmpty ? 'నా గ్రూప్' : shop;
+    }
   }
 
   @override
@@ -120,7 +128,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            askodoxWords(te, 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; సందేశాలు 24 గంటల్లో తొలగిపోతాయి.', 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.'),
+            askodoxWords(te, 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; మెసేజ్‌లు 24 గంటల్లో పోతాయి.', 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),
@@ -159,7 +167,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
             OutlinedButton(
               key: const Key('askodoxPttCreate'),
               onPressed: () => _open((repo) => repo.create(_group.text.trim(), _name.text.trim())),
-              child: Text(askodoxWords(te, 'సృష్టించు', 'Create')),
+              child: Text(askodoxWords(te, 'తయారు చేయి', 'Create')),
             ),
           ]),
           if (_error != null)
@@ -183,7 +191,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                       key: ValueKey('askodoxPttChannel-${c.id}'),
                       leading: const Icon(Icons.record_voice_over_outlined),
                       title: Text(c.name),
-                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${c.members} ${te ? 'సభ్యులు' : 'members'}'),
+                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${te ? askodoxHowMany(c.members, 'సభ్యుడు', 'సభ్యులు') : askodoxFill('{0} members', [c.members])}'),
                       onTap: () => _open((repo) async => c),
                     ),
                   ),

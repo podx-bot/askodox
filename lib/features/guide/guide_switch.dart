@@ -210,7 +210,7 @@ Future<bool> askodoxGuideIntroOnce(BuildContext context, WidgetRef ref) async {
           row(Icons.highlight_rounded, askodoxWords(te, 'ఆన్ చేస్తే:', 'On:'),
               askodoxWords(te, 'మీరు ఎక్కడైనా ఆగిపోతే, ఏం నొక్కాలో వెలిగించి, మాట్లాడి చూపిస్తా.', 'wherever you stop, I light up what to tap and say it.')),
           row(Icons.volume_off_rounded, askodoxWords(te, 'ఆఫ్ చేస్తే:', 'Off:'),
-              askodoxWords(te, 'నేను మౌనంగా ఉంటా. ఏమీ చెప్పను, ఏమీ వెలిగించను.', 'I stay quiet. I say and light up nothing.')),
+              askodoxWords(te, 'నేను మౌనంగా ఉంటా. ఏమీ చెప్పను, ఏమీ వెలిగించను.', 'I stay quiet. I do not speak or light up anything.')),
           row(Icons.touch_app_rounded, askodoxWords(te, 'ఎప్పుడైనా మార్చొచ్చు:', 'Change any time:'),
               askodoxWords(te, 'పైన ఉన్న "గైడ్" బటన్ ఒక్కసారి నొక్కితే చాలు.', 'tap the "Guide" button at the top once.')),
           const SizedBox(height: 18),

@@ -58,10 +58,10 @@ class MarketplaceConversationService(RoleAwareConversationService):
 
         if registered and session.step == ConversationStep.SELLER_PRODUCT_NAME:
             if len(clean_message) < 2:
-                return self._reply(sender_mobile, "మీరు అమ్మే product పేరు పంపండి.")
+                return self._reply(sender_mobile, "మీరు అమ్మే వస్తువు పేరు పంపండి.")
             session.data["product_name"] = clean_message
             session.step = ConversationStep.SELLER_PRODUCT_PRICE
-            return self._reply(sender_mobile, f"✅ Product: {clean_message}\n\nధర / price ఎంత? ఉదాహరణ: ₹250 లేదా ₹250/kg. ధర తర్వాత చెప్పాలంటే Skip పంపండి.")
+            return self._reply(sender_mobile, f"✅ వస్తువు: {clean_message}\n\nధర ఎంత? ఉదాహరణ: ₹250 లేదా ₹250/kg. ధర తర్వాత చెప్పాలంటే Skip పంపండి.")
 
         if registered and session.step == ConversationStep.SELLER_PRODUCT_PRICE:
             price_text = None if normalized in self.COMPLETION_SKIP_WORDS else clean_message
@@ -78,7 +78,7 @@ class MarketplaceConversationService(RoleAwareConversationService):
                 session.data.pop("product_name", None)
                 session.data.pop("pending_price_text", None)
                 session.step = ConversationStep.SELLER_PRODUCT_NAME
-                return self._reply(sender_mobile, "✏️ సరే. మళ్లీ మీరు అమ్మే product పేరు పంపండి.")
+                return self._reply(sender_mobile, "✏️ సరే. మళ్ళీ మీరు అమ్మే వస్తువు పేరు పంపండి.")
             return self._reply(sender_mobile, "దయచేసి confirm చేయండి:\n1. Yes ✅\n2. Edit ✏️")
 
         if registered and session.step == ConversationStep.SERVICE_PROVIDER_NAME:
@@ -103,7 +103,7 @@ class MarketplaceConversationService(RoleAwareConversationService):
                 session.data.pop("service_name", None)
                 session.data.pop("pending_service_details", None)
                 session.step = ConversationStep.SERVICE_PROVIDER_NAME
-                return self._reply(sender_mobile, "✏️ సరే. మళ్లీ మీరు ఇచ్చే service పేరు పంపండి.")
+                return self._reply(sender_mobile, "✏️ సరే. మళ్ళీ మీరు ఇచ్చే సర్వీస్ పేరు పంపండి.")
             return self._reply(sender_mobile, "దయచేసి confirm చేయండి:\n1. Yes ✅\n2. Edit ✏️")
 
         if registered and session.step in {ConversationStep.START, ConversationStep.MAIN_MENU}:
@@ -127,33 +127,26 @@ class MarketplaceConversationService(RoleAwareConversationService):
     @staticmethod
     def _clarification_prompt() -> str:
         return (
-            "🤔 మీ అవసరం పూర్తిగా అర్థం కాలేదు. ఇంకొంచెం స్పష్టంగా ఒక చిన్న వాక్యంలో చెప్పండి లేదా voice పంపండి.\n\n"
-            "ఉదా: Electrician కావాలి / Chicken కొనాలి / ఉద్యోగం కావాలి / workers కావాలి."
+            "🤔 పూర్తిగా అర్థం కాలేదు. ఇంకోసారి ఒక చిన్న వాక్యంలో చెప్పండి లేదా వాయిస్ పంపండి.\n\nఉదా: "
+            "ఎలక్ట్రీషియన్ కావాలి / చికెన్ కొనాలి / ఉద్యోగం కావాలి / వర్కర్స్ కావాలి."
         )
 
     @staticmethod
     def _main_menu() -> str:
         return (
-            "👋 మీకు ఏ విధంగా సహాయం చేయాలి?\n\n"
-            "మీకు కావాల్సింది మీ మాటల్లో చెప్పండి — 🎙️ voiceగా లేదా ⌨️ textగా.\n\n"
-            "ఉదాహరణలు:\n"
-            "• నాకు ఉద్యోగం కావాలి\n"
-            "• నాకు workers కావాలి\n"
-            "• Chicken కొనాలి\n"
-            "• నేను Chicken అమ్ముతాను\n"
-            "• Electrician కావాలి\n"
-            "• నేను Electrician service చేస్తాను\n\n"
-            "PODX మీ అవసరాన్ని అర్థం చేసుకుని సరైన flowకి తీసుకెళ్తుంది.\n"
-            "Options కావాలంటే Menu అని పంపండి."
+            "👋 మీకు ఏం సాయం కావాలి?\n\nమీకు కావాల్సింది మీ మాటల్లో చెప్పండి — 🎙️ మాట్లాడి లేదా ⌨️ టైప్ "
+            "చేసి.\n\nఉదాహరణలు:\n• నాకు ఉద్యోగం కావాలి\n• నాకు వర్కర్స్ కావాలి\n• చికెన్ కొనాలి\n• నేను చికెన్ "
+            "అమ్ముతాను\n• ఎలక్ట్రీషియన్ కావాలి\n• నేను ఎలక్ట్రీషియన్ సర్వీస్ చేస్తాను\n\nPODX మీ అవసరాన్ని "
+            "అర్థం చేసుకుని సరైన చోటికి తీసుకెళ్తుంది.\nలిస్ట్ కావాలంటే Menu అని పంపండి."
         )
 
     @staticmethod
     def _seller_confirmation_text(product_name: str, price_text: str | None) -> str:
-        return "🔎 Save చేసే ముందు ఒకసారి check చేయండి.\n\n" + f"Product: {product_name}\nPrice: {price_text or 'Price later'}\n\n" + "ఇవి సరైనవేనా?\n1. Yes ✅\n2. Edit ✏️"
+        return "🔎 సేవ్ చేసే ముందు ఒకసారి చూడండి.\n\n" + f"Product: {product_name}\nPrice: {price_text or 'Price later'}\n\n" + "ఇవి సరైనవేనా?\n1. Yes ✅\n2. Edit ✏️"
 
     @staticmethod
     def _provider_confirmation_text(service_name: str, details: str | None) -> str:
-        return "🔎 Save చేసే ముందు ఒకసారి check చేయండి.\n\n" + f"Service: {service_name}\nDetails: {details or 'Details later'}\n\n" + "ఇవి సరైనవేనా?\n1. Yes ✅\n2. Edit ✏️"
+        return "🔎 సేవ్ చేసే ముందు ఒకసారి చూడండి.\n\n" + f"Service: {service_name}\nDetails: {details or 'Details later'}\n\n" + "ఇవి సరైనవేనా?\n1. Yes ✅\n2. Edit ✏️"
 
     def _save_seller_listing(self, sender_mobile, session, existing_user) -> str:
         area = (existing_user or {}).get("area") or (existing_user or {}).get("location_name")

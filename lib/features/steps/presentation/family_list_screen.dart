@@ -195,7 +195,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           TextButton(
               key: const Key('askodoxFamilyPersonRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(me ? (askodoxWords(te, 'వెళ్ళిపో', 'Leave')) : (askodoxWords(te, 'తీసేయి', 'Remove')))),
+              child: Text(me ? (askodoxWords(te, 'వెళ్ళిపో', 'Exit')) : (askodoxWords(te, 'తీసేయి', 'Remove')))),
         ],
       ),
     );
@@ -340,10 +340,10 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     final paused = state == 'paused';
     final who = done ? '${i['done_by']}' : '${i['added_by']}';
     final sub = done
-        ? (who == 'me' ? (askodoxWords(te, 'నేను కొన్నా', 'I bought it')) : (te ? '$who కొన్నారు' : 'Bought by $who'))
+        ? (who == 'me' ? (askodoxWords(te, 'నేను కొన్నా', 'I bought it')) : (te ? '$who కొన్నారు' : askodoxFill('Bought by {0}', [who])))
         : paused
             ? (askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'))
-            : (who == 'me' || who.isEmpty ? '' : (te ? '$who చేర్చారు' : 'Added by $who'));
+            : (who == 'me' || who.isEmpty ? '' : (te ? '$who చేర్చారు' : askodoxFill('Added by {0}', [who])));
     return Opacity(
       opacity: paused ? 0.5 : 1,
       child: ListTile(

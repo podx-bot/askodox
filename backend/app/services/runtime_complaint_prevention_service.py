@@ -42,8 +42,8 @@ class RuntimeComplaintPreventionService:
         if not text:
             self._record(sender, clean, domain, "NO_SILENT_DROP")
             return (
-                "మీ request save అయింది. ఇప్పుడే పూర్తి answer ఇవ్వలేకపోయాను. "
-                "PODX దీనిని unresolvedగా mark చేసి next help/contact routeకి తీసుకెళ్తుంది."
+                "మీరు అడిగింది సేవ్ అయింది. ఇప్పుడే పూర్తి జవాబు ఇవ్వలేకపోయాను. PODX దీన్ని గుర్తుపెట్టుకుని, "
+                "సాయం చేసేవారి దగ్గరికి పంపుతుంది."
             )
 
         state = self._states.setdefault(sender, _ConversationGuardState())
@@ -58,8 +58,8 @@ class RuntimeComplaintPreventionService:
             self._record(sender, clean, domain, "BOT_LOOP_PREVENTED", {"repeat_count": state.repeat_count})
             state.repeat_count = 0
             return (
-                "ఇదే step మళ్లీ మళ్లీ రావడం వల్ల నేను ఈ flowని repeat చేయను. "
-                "మీ context అలాగే ఉంచి counterpart/contact లేదా human supportకి escalate చేస్తాను."
+                "ఇదే మళ్ళీ మళ్ళీ వస్తోంది, అందుకే ఇక అడగను. మీరు చెప్పినవి అలాగే ఉంచి, అవతలి వ్యక్తికి లేదా మా "
+                "సపోర్ట్ మనిషికి పంపుతాను."
             )
 
         return text

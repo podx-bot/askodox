@@ -771,7 +771,7 @@ def cancel_trip(container: Any, user: str, job_id: str, body: ReasonBody) -> Dic
     if owed and not body.accept_fee:
         raise HTTPException(status_code=409, detail={
             "code": "fee", "amount": owed,
-            "message": f"The driver already started. Cancelling now = ₹{owed} to the driver.",
+            "message": f"The driver has already started. Cancelling now = ₹{owed} to the driver.",
             "message_te": f"డ్రైవర్ బయలుదేరారు. ఇప్పుడు రద్దు చేస్తే డ్రైవర్‌కి ₹{owed} ఇవ్వాలి."})
     try:
         job = _delivery().jobs(container).cancel_as(job_id, actor=user, note=body.reason,
@@ -1045,7 +1045,7 @@ def location(engine: str, job_id: str, body: LocationBody, request: Request) -> 
     t = trips(container)
     if body.mocked:
         raise HTTPException(status_code=422, detail={
-            "code": "mock_location", "message": "Turn off the fake-location app; trips need the real place.",
+            "code": "mock_location", "message": "Turn off the fake-location app; trips need your real location.",
             "message_te": "నకిలీ లొకేషన్ యాప్ ఆపేయండి; ట్రిప్‌కి అసలు చోటు కావాలి."})
     if engine == "shop":
         state = _shop_jobs(request).on_trip(user, job_id)
@@ -1340,7 +1340,7 @@ def sos(job_id: str, request: Request) -> dict:
     container = request.app.state.container
     job = _ride_for(container, user, job_id)
     if job["kind"] not in dj.RIDE_KINDS or job["status"] not in LIVE:
-        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "SOS is for a running ride.",
+        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "SOS works only during a ride.",
                                                       "message_te": "SOS నడుస్తున్న రైడ్‌కి మాత్రమే."})
     side = "customer" if user == job["requester"] else "driver"
     g = safety(container)
@@ -1372,7 +1372,7 @@ def share(job_id: str, request: Request) -> dict:
     container = request.app.state.container
     job = _mine(container, user, job_id)
     if job["kind"] not in dj.RIDE_KINDS or job["status"] not in LIVE:
-        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "Only a running ride.",
+        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "You can share a ride only while it is running.",
                                                       "message_te": "నడుస్తున్న రైడ్ మాత్రమే పంపవచ్చు."})
     link = f"https://askodox.com/r/{safety(container).share(job_id, user)}"
     return {"link": link, "text_te": f"నా రైడ్ ఇక్కడ చూడండి: {link}", "text_en": f"Follow my ride here: {link}"}

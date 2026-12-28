@@ -13,6 +13,8 @@ import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -150,7 +152,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
             ('egg', 'Egg', 'ఎగ్'),
             ('', 'Not food / no mark', 'గుర్తు లేదు'),
           ])
-            ListTile(leading: AskodoxFoodMark(v), title: Text(te ? tel : en), onTap: () => Navigator.pop(ctx, v)),
+            ListTile(leading: AskodoxFoodMark(v), title: Text(te ? tel : askodoxInWords(en)), onTap: () => Navigator.pop(ctx, v)),
         ]),
       ),
     );
@@ -208,7 +210,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [
                 (askodoxWords(te, 'ధర', 'Price'), askodoxPaise(askodoxPosInt(it['price_paise'])), AskodoxLook.adapt(const Color(0xFF2B1A0B))),
-                (askodoxWords(te, 'ఈ రోజు', 'Today'), te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold',
+                (askodoxWords(te, 'ఈ రోజు', 'Today'), te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : askodoxFill('{0} sold', [askodoxPosInt(it['sold_today'])]),
                     AskodoxLook.adapt(const Color(0xFF2B8251))),
                 (askodoxWords(te, 'స్థితి', 'Status'), it['available'] == true ? (askodoxWords(te, 'ఉంది', 'On')) : (askodoxWords(te, 'లేదు', 'Off')),
                     it['available'] == true ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFCF2C17))),
@@ -337,7 +339,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       if (!mounted) return;
       if (out['status'] != 'done') {
         setState(() => _error = AskodoxPosException('failed',
-            askodoxPosTe(context) ? 'మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.' : 'Could not read the menu just now. Try again in a minute.'));
+            askodoxPosTe(context) ? askodoxTalk('మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.') : 'Could not read the menu just now. Try again in a minute.'));
         return;
       }
       setState(() {
@@ -370,7 +372,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       ref.invalidate(askodoxBizMenuProvider(widget.businessId));
       ref.invalidate(askodoxBizHubProvider(widget.businessId));
       if (!mounted) return;
-      askodoxPosSnack(context, te ? '${out['saved']} ఐటమ్స్ సర్దాం ✓' : 'Sorted ${out['saved']} items ✓');
+      askodoxPosSnack(context, te ? '${askodoxHowMany(out['saved'], 'ఐటమ్', 'ఐటమ్స్')} సర్దాం ✓' : askodoxFill('Sorted {0} items ✓', [out['saved']]));
       context.pop();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -411,7 +413,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                       style: FilledButton.styleFrom(
                           backgroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)), foregroundColor: AskodoxLook.sheet, minimumSize: const Size.fromHeight(48)),
                       onPressed: _saving ? null : _save,
-                      child: Text(te ? 'సేవ్ చేయి (${rows.length})' : 'Save (${rows.length})'),
+                      child: Text(te ? 'సేవ్ చేయి (${rows.length})' : askodoxFill('Save ({0})', [rows.length])),
                     ),
                   ),
                 ]),
@@ -431,8 +433,8 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                 const SizedBox(height: 4),
                 Text(
                     te
-                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక notification వస్తుంది. ($_seconds సె.)'
-                        : 'You can do other work — a notification comes when it is ready. (${_seconds}s)',
+                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక నోటిఫికేషన్ వస్తుంది. ($_seconds సె.)'
+                        : askodoxFill('You can do other work — a notification comes when it is ready. ({0}s)', [_seconds]),
                     key: const Key('askodoxMenuSortWaiting'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 const SizedBox(height: 10),
                 LinearProgressIndicator(value: (_seconds / 90).clamp(0.05, 0.95), minHeight: 8, borderRadius: BorderRadius.circular(4)),
@@ -442,8 +444,8 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
         ] else ...[
           Text(
               te
-                  ? '${rows.where((r) => r['changed'] == true).length} ఐటమ్స్ మారుతాయి. విభాగం నొక్కితే లోపలి ఐటమ్స్ మార్చవచ్చు.'
-                  : '${rows.where((r) => r['changed'] == true).length} items change. Tap a section to move items.',
+                  ? '${askodoxHowMany(rows.where((r) => r['changed'] == true).length, 'ఐటమ్ మారుతుంది', 'ఐటమ్స్ మారుతాయి')}. విభాగం నొక్కితే లోపలి ఐటమ్స్ మార్చవచ్చు.'
+                  : askodoxFill('{0} items change. Tap a section to move items.', [rows.where((r) => r['changed'] == true).length]),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final g in groups)
@@ -455,8 +457,8 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                   title: Text(_sectionName(g, te), style: const TextStyle(fontWeight: FontWeight.w900)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(te
-                        ? '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} ఐటమ్స్'
-                        : '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} items'),
+                        ? askodoxHowMany(rows.where((r) => '${r['menu_group'] ?? ''}' == g).length, 'ఐటమ్', 'ఐటమ్స్')
+                        : askodoxFill('{0} items', [rows.where((r) => '${r['menu_group'] ?? ''}' == g).length])),
                     Icon(_open == g ? Icons.expand_less : Icons.expand_more),
                   ]),
                   onTap: () => setState(() => _open = _open == g ? null : g),

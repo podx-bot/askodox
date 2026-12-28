@@ -35,7 +35,7 @@ class AskodoxLaunchPage {
   /// A widget key that must stay findable (approved feature registry / walkthroughs).
   final String? keyName;
 
-  String label(bool te) => te ? this.te : en;
+  String label(bool te) => te ? this.te : askodoxInWords(en);
 
   /// Where a Home chat shortcut of this page goes (owner 2026-11-22: any page can sit above the chat, up to five).
   /// [shop] = the shop it belongs to (Seller side).
@@ -119,7 +119,7 @@ Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
-  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : n.$1);
+  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : askodoxInWords(n.$1));
 }
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)
@@ -198,7 +198,7 @@ List<AskodoxLaunchPage> get askodoxBuyerPages => <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.cameraai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded, AskodoxLook.accentText,
       route: '/me/camera-ai'),  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup). At the end: new pages never
   // push the person's first screen around.
-  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
+  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు మీటింగ్', Icons.groups_2_rounded, AskodoxLook.accentText,
       route: '/meeting'),
   // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
   AskodoxLaunchPage('b.skills', 'My auto jobs', 'నా ఆటో పనులు', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
@@ -329,7 +329,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
       AskodoxLook.adapt(const Color(0xFF0F5E63)), who: 'owner'),
   // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
-  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
+  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు మీటింగ్', Icons.groups_2_rounded,
       AskodoxLook.accentText),
   // Owner 2026-12-07: ASKODOX Mentor for THIS shop -- the shop's week + agents read, advice + ONE ready setup.
   // Owner 2026-12-07: agents' study (policy / loan / real estate / mutual fund): only for those kinds of business.
@@ -448,7 +448,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
-  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
+  _SellerSpec('s.bargains', 'pos.bargains', 'Bargain requests', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
       who: 'owner'),

@@ -47,3 +47,31 @@ def test_what_the_screen_shows_and_the_voice_says(shown, said):
 ])
 def test_what_it_does_not_know_stays(same):
     assert aloud(same) == same
+
+
+@pytest.mark.parametrize("shown, said", [
+    ("బిల్లు నంబర్ INV/2627/000010, ₹450.", "బిల్లు నంబర్ పది, నాలుగు వందల యాభై రూపాయలు."),
+    ("INV/2627/000104 కి డబ్బు వచ్చింది", "బిల్లు నంబర్ నూట నాలుగు కి డబ్బు వచ్చింది"),
+    ("CN/2627/000003 రాశాను", "వాపసు నోట్ నంబర్ మూడు రాశాను"),
+    ("ఇది మీ బిల్లు నంబర్ 104", "ఇది మీ బిల్లు నంబర్ నూట నాలుగు"),
+    ("ఆర్డర్ #1042 బయలుదేరింది", "ఆర్డర్ వెయ్యి నలభై రెండు బయలుదేరింది"),
+    ("మీది టేబుల్ 4.", "మీది టేబుల్ నాలుగు."),
+    ("AP 16 BX 1234 బండి వస్తోంది", "A P పదహారు B X ఒకటి రెండు మూడు నాలుగు బండి వస్తోంది"),
+])
+def test_bill_numbers_and_number_plates(shown, said):
+    """Owner 2026-12-28: a bill number is said as a number, never "I N V slash"."""
+    assert aloud(shown) == said
+
+
+@pytest.mark.parametrize("shown, said", [
+    ("KOVELAKARU MANOHAR నుంచి డబ్బు వచ్చింది", "Kovelakaru Manohar నుంచి డబ్బు వచ్చింది"),
+    ("RAVI గారు వచ్చారు", "Ravi గారు వచ్చారు"),
+    ("RAVI KUMAR S గారికి చెప్పండి", "Ravi Kumar S గారికి చెప్పండి"),
+    ("డా. రవి గారు ఉన్నారు", "డాక్టర్ రవి గారు ఉన్నారు"),
+    ("Dr. Sujatha ఉన్నారు", "డాక్టర్ Sujatha ఉన్నారు"),
+    ("Smt. లక్ష్మి గారు గారు", "శ్రీమతి లక్ష్మి గారు"),
+    ("HDFC నుంచి మెసేజ్", "HDFC నుంచి మెసేజ్"), ("SBI ATM కి వెళ్ళండి", "SBI ATM కి వెళ్ళండి"),
+    ("ASKODOX నుంచి", "ASKODOX నుంచి"), ("PVC పైపు కావాలి", "PVC పైపు కావాలి"),
+])
+def test_names_are_said_as_names(shown, said):
+    assert aloud(shown) == said

@@ -276,7 +276,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         ),
       ]),
       if (o['fee_paise'] is num && (o['fee_paise'] as num) > 0)
-        Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : 'You get ₹${(o['fee_paise'] as num) ~/ 100}'),
+        Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : askodoxFill('You get ₹{0}', [(o['fee_paise'] as num) ~/ 100])),
       const SizedBox(height: 6),
       if (engine == 'network' && prices != null) ...[
         if (o['pickup'] is Map && (o['pickup'] as Map)['latitude'] is num)
@@ -295,7 +295,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           priceChip(2, prices['p3'] ?? prices['high']),
         ]),
         Text(te ? '₹${prices['minimum']} నుంచి ₹${prices['max']} వరకు ఏదైనా పెట్టుకోవచ్చు (అంచనా)'
-                : 'Any rate from ₹${prices['minimum']} to ₹${prices['max']} (estimate)',
+                : askodoxFill('Any rate from ₹{0} to ₹{1} (estimate)', [prices['minimum'], prices['max']]),
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         Row(children: [
           Expanded(
@@ -306,7 +306,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
               decoration: InputDecoration(
                   isDense: true,
                   prefixText: '₹ ',
-                  hintText: te ? 'నా రేటు (కనీసం ₹${prices['minimum']})' : 'My rate (min ₹${prices['minimum']})'),
+                  hintText: te ? 'నా రేటు (కనీసం ₹${prices['minimum']})' : askodoxFill('My rate (min ₹{0})', [prices['minimum']])),
             ),
           ),
           TextButton(
@@ -336,7 +336,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           for (final a in const ['accept', '10', '20', '30'])
             ActionChip(
               key: ValueKey('askodoxOfferShop-$a-$id'),
-              label: Text(a == 'accept' ? (askodoxWords(te, 'ఇప్పుడే', 'Now')) : (te ? '$a ని.' : '$a min'),
+              label: Text(a == 'accept' ? (askodoxWords(te, 'ఇప్పుడే', 'Now')) : (te ? '$a ని.' : askodoxFill('{0} min', [a])),
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, a, te: te)),
             ),
@@ -377,7 +377,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final id = '${r['job_id']}';
     return _box(key: ValueKey('askodoxRateCustomer-$id'), children: [
-      Text(te ? 'కస్టమర్ ఎలా ఉన్నారు? (${r['to'] ?? ''})' : 'How was the customer? (${r['to'] ?? ''})',
+      Text(te ? 'కస్టమర్ ఎలా ఉన్నారు? (${r['to'] ?? ''})' : askodoxFill('How was the customer? ({0})', [r['to'] ?? '']),
           style: const TextStyle(fontWeight: FontWeight.w800)),
       Row(children: [
         for (var s = 1; s <= 5; s++)
@@ -396,9 +396,9 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final id = '${f['id']}';
     return _box(key: ValueKey('askodoxTripFeeOwed-$id'), children: [
-      Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : 'Did the customer give the ₹${f['amount']} cancel fee?',
+      Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : askodoxFill('Did the customer give the ₹{0} cancel fee?', [f['amount']]),
           style: const TextStyle(fontWeight: FontWeight.w800)),
-      Text(askodoxWords(te, 'సరిచెయ్యి = ఫీజు వదిలేస్తా', 'Change = let the fee go'),
+      Text(askodoxWords(te, 'సరిచెయ్యి = ఫీజు వదిలేస్తా', 'Change = do not take the fee'),
           style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       AskodoxYesNoStop(
@@ -435,7 +435,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       if ('${d['pay_text'] ?? ''}'.isNotEmpty)
         Text('${d['pay_text']}', style: const TextStyle(fontWeight: FontWeight.w700)),
       if (d['customer_rating'] is num)
-        Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : 'Customer ★${d['customer_rating']}',
+        Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : askodoxFill('Customer ★{0}', [d['customer_rating']]),
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       if (steps.length == 5)
         Padding(
@@ -516,7 +516,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 foregroundColor: AskodoxLook.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : () => _step(engine, id, next, d),
-            child: Text(te ? word.$1 : word.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            child: Text(te ? word.$1 : askodoxInWords(word.$2), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ),
         ),
     ]);
@@ -551,7 +551,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI')])
                   ListTile(
                       key: ValueKey('askodoxTripMoney-${m.$1}'),
-                      title: Text(te ? m.$2 : m.$3),
+                      title: Text(te ? m.$2 : askodoxInWords(m.$3)),
                       onTap: () => Navigator.pop(c, m.$1)),
               ]),
             ),

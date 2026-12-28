@@ -62,7 +62,7 @@ void main() {
   testWidgets('the docked bar shows the state line in the conversation language', (tester) async {
     SharedPreferences.setMockInitialValues({});
     for (final (lang, mood, expected) in [
-      ('hi', AskodoxCompanionMood.guiding, 'आपका अनुरोध भेजा जा रहा है…'),
+      ('hi', AskodoxCompanionMood.guiding, 'आपकी रिक्वेस्ट भेजी जा रही है…'),
       ('en', AskodoxCompanionMood.understanding, 'Reading what you sent…'),
       ('te', AskodoxCompanionMood.suggesting, '"AC" అర్థమైంది. ఇంకో వివరం చెబితే వెతుకుతాను.'),
     ]) {

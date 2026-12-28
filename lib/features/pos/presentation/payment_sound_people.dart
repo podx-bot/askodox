@@ -87,7 +87,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     final name = '${p['name'] ?? ''}'.trim();
     if (p['is_owner'] == true) {
       final who = p['me'] == true ? (askodoxWords(te, 'మీరు', 'You')) : (name.isEmpty ? (askodoxWords(te, 'యజమాని', 'Owner')) : name);
-      return p['me'] == true && name.isNotEmpty ? '$name (${te ? 'మీరు' : 'you'})' : who;
+      return p['me'] == true && name.isNotEmpty ? '$name (${te ? 'మీరు' : askodoxWordsFor('you')})' : who;
     }
     return name.isEmpty ? '••${p['key']}' : name;
   }
@@ -102,8 +102,8 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
       content: Text(on
-          ? (te ? '🔊 $name ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : '🔊 Payment sound ON on $name\'s phone')
-          : (te ? '🔇 $name ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్' : '🔇 Payment sound OFF on $name\'s phone')),
+          ? (te ? '🔊 $name ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : askodoxFill("🔊 Payment sound ON on {0}'s phone", [name]))
+          : (te ? '🔇 $name ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్' : askodoxFill("🔇 Payment sound OFF on {0}'s phone", [name]))),
       action: SnackBarAction(
           label: askodoxWords(te, 'వెనక్కి', 'Undo'), onPressed: () => unawaited(_run(() => _repo.setPaymentSoundHears(_id, key, !on)))),
     ));
@@ -114,7 +114,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
   Future<void> _ask(AskodoxJson p) async {
     final ok = await _run(() => _repo.askPaymentSoundTells(_id, '${p['key']}'));
     if (ok && mounted) {
-      askodoxPosSnack(context, _te ? '✓ ${_nameOf(p)} కి అడిగాం. వాళ్ల ఫోన్‌లో అవును నొక్కితే అందరికీ వినిపిస్తుంది.' : '✓ Asked ${_nameOf(p)}. When they say yes, everyone hears.');
+      askodoxPosSnack(context, _te ? '✓ ${_nameOf(p)} కి అడిగాం. వాళ్ల ఫోన్‌లో అవును నొక్కితే అందరికీ వినిపిస్తుంది.' : askodoxFill('✓ Asked {0}. When they say yes, everyone hears.', [_nameOf(p)]));
     }
   }
 
@@ -144,7 +144,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
               key: const Key('askodoxSoundRenameBox'),
               controller: c,
               maxLength: 40,
-              decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'పేరు (సౌండ్ లో ఈ పేరు చెబుతుంది)', 'Name (spoken with payments)'))),
+              decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'పేరు (సౌండ్‌లో ఈ పేరు చెబుతుంది)', 'Name (spoken with payments)'))),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
             FilledButton(key: const Key('askodoxPayAlertStaffEditSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
@@ -158,7 +158,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(te ? '${_nameOf(p)} ని తీసేయాలా?' : 'Remove ${_nameOf(p)}?'),
+          title: Text(te ? '${_nameOf(p)} ని తీసేయాలా?' : askodoxFill('Remove {0}?', [_nameOf(p)])),
           content: Text(askodoxWords(te, 'ఈ షాప్ వాళ్లకి కనపడదు, పేమెంట్ సౌండ్ కూడా రాదు. తర్వాత సిబ్బంది పేజీలో తిరిగి తేవచ్చు.', 'They lose this shop and its payment sound. You can bring them back on the Staff page.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
@@ -173,7 +173,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
   (String, Color) _phoneLine(AskodoxJson p, bool shopOn) {
     final te = _te;
     // Never ✅ on a row that cannot hear: the switch or the shop's master switch says OFF first.
-    if (!shopOn) return (askodoxWords(te, '🔇 షాపు సౌండ్ ఆఫ్ లో ఉంది (పైన ఆన్ చేయాలి)', '🔇 The shop\'s sound is OFF (switch it on above)'), AskodoxLook.muted);
+    if (!shopOn) return (askodoxWords(te, '🔇 షాపు సౌండ్ ఆఫ్‌లో ఉంది (పైన ఆన్ చేయాలి)', '🔇 The shop\'s sound is OFF (switch it on above)'), AskodoxLook.muted);
     if (p['hears'] != true) return (askodoxWords(te, '🔇 ఆఫ్ — ఇతర ఫోన్ల డబ్బు ఈ ఫోన్ చెప్పదు', '🔇 OFF — this phone does not say the shop\'s payments'), AskodoxLook.muted);
     if (p['is_owner'] == true && '${askodoxPosMap(p['phone'])['state'] ?? ''}'.isEmpty) return ('', AskodoxLook.muted);
     if (p['signed_in'] != true) {
@@ -184,7 +184,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     return switch ('${phone['state'] ?? 'none'}') {
       'working' => (askodoxWords(te, '✅ ఫోన్‌లో సౌండ్ పనిచేస్తోంది', '✅ Sound works on the phone'), AskodoxLook.good),
       'permission_off' => ('⚠ ${askodoxWords(te, 'ఆ ఫోన్‌లో', 'On that phone')}: ${askodoxPhoneSoundReason('${phone['reason']}', te)}', AskodoxLook.warnStrong),
-      'not_answering' => ('⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound missed')}: ${askodoxPhoneSoundReason('${phone['reason']}', te)}', AskodoxLook.warnStrong),
+      'not_answering' => ('⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound did not come')}: ${askodoxPhoneSoundReason('${phone['reason']}', te)}', AskodoxLook.warnStrong),
       'off' => (askodoxWords(te, '🔕 ఆ ఫోన్‌లో సౌండ్ ఆఫ్', '🔕 Sound off on that phone'), AskodoxLook.muted),
       'none' => (askodoxWords(te, '⏳ ఆ ఫోన్‌లో ASKODOX ఒకసారి తెరవాలి — అప్పుడే సౌండ్ మొదలవుతుంది', '⏳ ASKODOX must be opened once on that phone — then the sound starts'), AskodoxLook.warnStrong),
       _ => (askodoxWords(te, '⏳ ఇంకా తెలియదు — ఒక టెస్ట్ సౌండ్ పంపండి', '⏳ Not known yet — send a test sound'), AskodoxLook.muted),
@@ -193,7 +193,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
 
   String _tellsWord(String tells, bool te) => switch (tells) {
         'all' => te ? 'అందరికీ' : 'everyone',
-        'owner' => askodoxWords(te, 'యజమానికి మాత్రమే', 'the owner only'),
+        'owner' => askodoxWords(te, 'యజమానికి మాత్రమే', 'only the owner'),
         'none' => te ? 'ఎవరికీ కాదు' : 'nobody',
         _ => askodoxWords(te, 'కొందరికి', 'some people'),
       };
@@ -251,7 +251,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
         if (phoneText.isNotEmpty)
           Text(phoneText, key: Key('askodoxSoundPhone-$key'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: phoneColor)),
         if (!isOwnerRow && hears && p['gets_owner_money'] == false)
-          Text(askodoxWords(te, '• మీ ఫోన్‌కి వచ్చే డబ్బు వీళ్లకు వినిపించదు (మీరు ఎంచుకున్నది)', '• Money reaching your phone is not said to them (your choice)'),
+          Text(askodoxWords(te, '• మీ ఫోన్‌కి వచ్చే డబ్బు వీళ్లకు వినిపించదు (మీరు ఎంచుకున్నది)', '• They do not hear the money that comes to your phone (your choice)'),
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         // Owner 2026-11-15: only money roles are a payment SOURCE; the others only hear (no "tells" line for them).
         if (!isOwnerRow && p['signed_in'] == true && p['can_tell'] == true) ...[
@@ -259,7 +259,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           Row(children: [
             Expanded(
               child: Text(
-                  te ? '📤 వీళ్ల ఫోన్‌కి వచ్చే షాపు డబ్బు: ${_tellsWord(tells, te)}' : '📤 Shop money reaching their phone: ${_tellsWord(tells, te)}',
+                  te ? '📤 వీళ్ల ఫోన్‌కి వచ్చే షాపు డబ్బు: ${_tellsWord(tells, te)}' : askodoxFill('📤 Shop money reaching their phone: {0}', [_tellsWord(tells, te)]),
                   key: Key('askodoxSoundTells-$key'),
                   style: TextStyle(fontSize: 13, color: AskodoxLook.text)),
             ),
@@ -275,7 +275,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           ]),
         ],
         if (isOwnerRow && p['me'] == true && tells.isNotEmpty)
-          Text(te ? 'మీ ఫోన్‌కి వచ్చే డబ్బు: ${_tellsWord(tells, te)} (ఆన్ ఉన్నవాళ్లకు)' : 'Money reaching your phone: ${_tellsWord(tells, te)} (people switched on)',
+          Text(te ? 'మీ ఫోన్‌కి వచ్చే డబ్బు: ${_tellsWord(tells, te)} (ఆన్ ఉన్నవాళ్లకు)' : askodoxFill('Money reaching your phone: {0} (people with sound on)', [_tellsWord(tells, te)]),
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ]),
     );
@@ -332,11 +332,11 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                 ? (askodoxWords(te, 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్ / మెయిల్) ఎవరికి వినిపించాలి?', 'Who should hear the shop money that reaches your phone (SMS / app / mail)?'))
                 : (askodoxWords(te, 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్) ఎవరికి వినిపించాలి?', 'Who should hear the shop money that reaches your phone (SMS / app)?')),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        Text(askodoxWords(te, 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్ కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.', 'Money of your own accounts always stays with you; only accounts switched on for the shop go.'),
+        Text(askodoxWords(te, 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్‌కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.', 'Money in your own accounts always stays with you; only payments to accounts switched on for the shop go to the shop.'),
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
-        choice('all', askodoxWords(te, 'అందరికీ', 'Everyone'), askodoxWords(te, 'షాపులో సౌండ్ ఆన్ ఉన్న అందరి ఫోన్లలో', 'On every phone switched on in the shop'), AskodoxLook.good),
-        choice('owner', askodoxWords(te, 'యజమానికి మాత్రమే', 'The owner only'), askodoxWords(te, 'యజమాని ఫోన్‌లో మాత్రమే', 'Only on the owner\'s phone'), AskodoxLook.accentText),
-        choice('none', askodoxWords(te, 'ఎవరికీ వద్దు', 'Nobody'), askodoxWords(te, 'మీ ఫోన్ మాత్రమే చెబుతుంది (షాపు హిస్టరీలో ఉంటుంది)', 'Only your phone speaks (still in the shop history)'), AskodoxLook.warnStrong),
+        choice('all', askodoxWords(te, 'అందరికీ', 'Everyone'), askodoxWords(te, 'షాపులో సౌండ్ ఆన్ ఉన్న అందరి ఫోన్లలో', 'On every shop phone with the sound switched on'), AskodoxLook.good),
+        choice('owner', askodoxWords(te, 'యజమానికి మాత్రమే', 'Only the owner'), askodoxWords(te, 'యజమాని ఫోన్‌లో మాత్రమే', 'Only on the owner\'s phone'), AskodoxLook.accentText),
+        choice('none', askodoxWords(te, 'ఎవరికీ వద్దు', 'Nobody'), askodoxWords(te, 'మీ ఫోన్ మాత్రమే చెబుతుంది (షాపు హిస్టరీలో ఉంటుంది)', 'Only your phone speaks (it still shows in the shop history)'), AskodoxLook.warnStrong),
         const SizedBox(height: 6),
         // its own (clear) Material so the tile's ink is drawn inside the coloured card
         Material(
@@ -349,8 +349,8 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           title: Text(askodoxWords(te, 'ఈ ఫోన్‌లో షాపు పేమెంట్లు వినిపించాలి', 'This phone speaks the shop\'s payments'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(me['hears'] == true
-              ? (askodoxWords(te, 'యజమాని మీకు ఆన్ చేశారు', 'The owner switched you on'))
-              : (askodoxWords(te, 'యజమాని మీకు ఇంకా ఆన్ చేయలేదు', 'The owner has not switched you on'))),
+              ? (askodoxWords(te, 'యజమాని మీకు ఆన్ చేశారు', 'The owner turned this on for you'))
+              : (askodoxWords(te, 'యజమాని మీకు ఇంకా ఆన్ చేయలేదు', 'The owner has not turned this on for you yet'))),
           ),
         ),
       ]),
@@ -369,8 +369,8 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
         title: Text(askodoxWords(te, 'ఈ ఫోన్‌లో షాపు పేమెంట్లు వినిపించాలి', 'This phone speaks the shop\'s payments'),
             style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(me['hears'] == true
-            ? (askodoxWords(te, 'యజమాని మీకు ఆన్ చేశారు', 'The owner switched you on'))
-            : (askodoxWords(te, 'యజమాని మీకు ఆఫ్ చేశారు', 'The owner switched you off'))),
+            ? (askodoxWords(te, 'యజమాని మీకు ఆన్ చేశారు', 'The owner turned this on for you'))
+            : (askodoxWords(te, 'యజమాని మీకు ఆఫ్ చేశారు', 'The owner turned this off for you'))),
       ),
     );
   }
@@ -408,10 +408,10 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
               Text(askodoxWords(te, 'షాపుకు పేమెంట్ సౌండ్', 'Shop payment sound'), style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
               Text(
                   enabled
-                      ? (te ? 'ఆన్ · $on మంది వింటారు' : 'ON · $on people hear')
+                      ? (te ? 'ఆన్ · $on మంది వింటారు' : askodoxFill('ON · {0} people hear', [on]))
                       : owner
                           ? (askodoxWords(te, 'ఆఫ్ · ఆన్ చేస్తే ఆన్ ఉన్నవాళ్ల ఫోన్లు చెబుతాయి', 'OFF · switch on and the phones below speak'))
-                          : (te ? 'ఆఫ్ · $ownerName (యజమాని) ఆన్ చేయాలి' : 'OFF · $ownerName (owner) must switch it on'),
+                          : (te ? 'ఆఫ్ · $ownerName (యజమాని) ఆన్ చేయాలి' : askodoxFill('OFF · {0} (owner) must switch it on', [ownerName])),
                   key: const Key('askodoxSoundMasterLine'),
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: enabled ? AskodoxLook.good : AskodoxLook.warnText)),
             ]),
@@ -478,7 +478,7 @@ class _PhoneSoundSwitchState extends ConsumerState<AskodoxPhoneSoundSwitch> {
       duration: const Duration(seconds: 8),
       content: Text(got
           ? (askodoxWords(te, '🔊 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్', '🔊 Payment sound ON on this phone'))
-          : (askodoxWords(te, '🔇 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్ — హిస్టరీ, నోటిఫికేషన్లు వస్తూనే ఉంటాయి', '🔇 Payment sound OFF on this phone — history and notifications go on'))),
+          : (askodoxWords(te, '🔇 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్ — హిస్టరీ, నోటిఫికేషన్లు వస్తూనే ఉంటాయి', '🔇 Payment sound OFF on this phone — history and notifications still work'))),
       action: SnackBarAction(
           label: askodoxWords(te, 'వెనక్కి', 'Undo'),
           onPressed: () => unawaited(mounted ? _set(!got) : bridge.setSoundOn(!got))),

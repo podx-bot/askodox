@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.services.notice_broadcast import IST, MAX_BODY, MAX_TITLE, NoticeBroadcast, NoticeError, clean_text
+from app.services.how_many import how_many
 
 RADII = (3, 5, 10)
 ENOUGH = 50            # people: stop widening the circle here
@@ -232,7 +233,7 @@ class NoticeOffers:
             body = f"{store}: {now_}{per}"
         elif was:
             kind, less = "drop", rupees(was - p["price"])
-            title = {"te": f"{name}: {less} తగ్గింది", "hi": f"{name}: {less} कम हुआ", "en": f"{name}: {less} less now"}[lang]
+            title = {"te": f"{name}: {less} తగ్గింది", "hi": f"{name}: दाम {less} कम हुआ", "en": f"{name}: {less} less now"}[lang]
             body = f"{store}: {rupees(was)} → {now_}{per}"
         elif new:
             kind = "new"
@@ -487,8 +488,8 @@ class NoticeOffers:
                 conn.execute("UPDATE notices SET result_told_at = ? WHERE id = ?", (now.isoformat(), row["id"]))
                 conn.commit()
                 te = _lang(row["lang"] or "te") == "te"
-                body = (f"{r['reached']} మందికి చేరింది, {r['opened']} మంది చూశారు, {r['orders']} ఆర్డర్లు." if te else
-                        f"Reached {r['reached']}, opened by {r['opened']}, {r['orders']} orders.")
+                body = (f"{r['reached']} మందికి చేరింది, {r['opened']} మంది చూశారు, {how_many(r['orders'], 'ఆర్డర్', 'ఆర్డర్లు')}." if te else
+                        f"Reached {r['reached']}, opened by {r['opened']}, orders: {r['orders']}.")
                 try:
                     notify(row["sender"], title="మీ ఆఫర్ ఫలితం" if te else "How your offer did", body=body,
                            route=f"/notice/{row['id']}", event_key=f"notice_result:{row['id']}")

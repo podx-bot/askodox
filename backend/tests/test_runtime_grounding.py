@@ -100,7 +100,7 @@ def test_diwali_this_year_is_grounded_in_runtime_year_and_uses_verified_evidence
     assert "LIVE WEB EVIDENCE" in prompt and "[S1]" in prompt and "calendar.example.gov.in/diwali" in prompt
     assert decision["grounding"]["verified"] is True
     assert decision["grounding"]["sources"][0]["url"] == "https://calendar.example.gov.in/diwali"
-    assert "ధృవీకరించలేకపోయాను" not in decision["reply"]
+    assert "సరిచూడలేకపోయాను" not in decision["reply"]
 
 
 def test_no_live_provider_gives_an_honest_unverified_answer():
@@ -114,7 +114,7 @@ def test_no_live_provider_gives_an_honest_unverified_answer():
 
     empty = FakeResearch([])
     service_te, _ = assistant(reply="దీపావళి", research=empty, clock=clock_at(2031))
-    assert "ధృవీకరించలేకపోయాను" in service_te.decide(DIWALI_TE)["reply"]
+    assert "సరిచూడలేకపోయాను" in service_te.decide(DIWALI_TE)["reply"]
 
 
 def test_commerce_request_does_not_trigger_live_research_or_grounding():

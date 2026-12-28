@@ -340,7 +340,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
     }
     final day = '${_trial['day_n'] ?? 0}', days = '${_trial['days'] ?? 3}';
     return _card(key: const ValueKey('askodoxCameraStep1'), children: [
-      _head('1', askodoxWords(_te, 'కొన్ని రోజులు చూసి రిపోర్ట్', 'A few days of looking, then a report')),
+      _head('1', askodoxWords(_te, 'కొన్ని రోజులు చూసి రిపోర్ట్', 'Looks for a few days, then gives a report')),
       ...switch (look) {
         AskodoxCameraLook.start => [
             _words(askodoxWords(_te, 'మీ షాప్‌లో ఏం జరుగుతుందో కొన్ని రోజులు చూసి, ఏ కెమెరా ఏ పని చేయగలదో ఒక రిపోర్ట్ ఇస్తాను.',
@@ -352,7 +352,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
                 child: Text(askodoxWords(_te, 'అవసరం లేదు, పని నేనే చెప్తాను', 'Not needed, I will tell you the work'))),
           ],
         AskodoxCameraLook.watching => [
-            _words(_te ? 'చూస్తున్నాను: రోజు $day / $days' : 'Watching: day $day of $days'),
+            _words(_te ? 'చూస్తున్నాను: రోజు $day / $days' : askodoxFill('Watching: day {0} of {1}', [day, days])),
             _button('askodoxCameraLookOpen', askodoxWords(_te, 'ఇప్పటి వరకు చూసింది', 'What I saw so far'), trial),
           ],
         AskodoxCameraLook.report => [
@@ -420,7 +420,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             yes: _yes,
             edit: () => setState(() {
               _job = null;
-              _note = askodoxWords(_te, 'ఎలా కావాలో మైక్‌లో చెప్పండి, లేదా ఇంకొకటి నొక్కండి.', 'Say how you want it on the mic, or tap another.');
+              _note = askodoxWords(_te, 'ఎలా కావాలో మైక్‌లో చెప్పండి, లేదా ఇంకొకటి నొక్కండి.', 'Say on the mic how you want it, or tap another.');
               _all = _near.isEmpty;
             }),
             no: () => setState(() {
@@ -432,10 +432,10 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
           ),
         )
       else ...[
-        _words(_te ? '"${j.te}": ఏ కెమెరాతో చూడాలి?' : '"${j.en}": which camera?'),
+        _words(_te ? '"${j.te}": ఏ కెమెరాతో చూడాలి?' : askodoxFill('"{0}": which camera?', [j.en])),
         if (_phone.cams.any((c) => c.no == 0 && c.on))
           _words(askodoxWords(_te, 'ఈ ఫోన్ ఇప్పుడు చూసే పనికి బదులు కొత్తది చూస్తుంది; ముందు మీకు చూపించి అడుగుతాను.',
-              'This phone will watch the new work instead of its present one; I show you and ask first.')),
+              'This phone will watch the new work instead of what it watches now; I will show you and ask first.')),
         _fromTile(AskodoxCameraFrom.phone, Icons.phone_android_rounded, askodoxWords(_te, 'ఈ ఫోన్', 'This phone'),
             askodoxWords(_te, 'ఈ ఫోన్‌ని అక్కడ ఉంచుతాను', 'I will keep this phone there')),
         _fromTile(AskodoxCameraFrom.oldPhone, Icons.videocam_rounded, askodoxWords(_te, 'పాత ఫోన్', 'An old phone'),
@@ -553,7 +553,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
                 onRefresh: _load,
                 child: ListView(key: const ValueKey('askodoxCameraOne'), padding: const EdgeInsets.all(16), children: [
                   if (_noNet) ...[
-                    _words(askodoxWords(_te, 'ఇప్పుడు తెరవలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not open it just now. Check the net and try again.')),
+                    _words(askodoxWords(_te, 'ఇప్పుడు తెరవలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not open it just now. Check the internet and try again.')),
                     _button('askodoxCameraRetry', askodoxWords(_te, 'మళ్లీ ప్రయత్నించండి', 'Try again'), () => unawaited(_load())),
                   ] else if (!_boss)
                     ..._staff()
@@ -577,7 +577,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 }
 
 extension AskodoxCameraJobName on AskodoxCameraJob {
-  String name(bool te) => te ? this.te : en;
+  String name(bool te) => te ? this.te : askodoxInWords(en);
 }
 
 /// The box of small squares: what happened, newest first. A tap plays that moment.

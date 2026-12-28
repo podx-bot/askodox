@@ -44,7 +44,7 @@ SERVICE_TEMPLATES = ("salon", "clinic", "services", "service", "repair", "school
 
 # One list for the page's help line, its chips and the chat (extension point: a new camera-able page = one row).
 KIND_LINES: Dict[str, Dict[str, str]] = {
-    "product": {"te": "ఒక ఐటమ్ ప్యాకెట్ చూపించండి -- పేరు, MRP తో ఐటమ్స్ లో వేస్తాను",
+    "product": {"te": "ఒక ఐటమ్ ప్యాకెట్ చూపించండి -- పేరు, MRP తో ఐటమ్స్‌లో వేస్తాను",
                 "en": "Show one item / packet -- I add it to your items with its name and MRP", "chip_te": "ఐటమ్",
                 "chip_en": "Item"},
     "shelf": {"te": "షెల్ఫ్ / కౌంటర్ చూపించండి -- కనిపించిన అన్ని ఐటమ్స్ వేస్తాను",

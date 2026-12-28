@@ -38,7 +38,7 @@ class _AskPriceDialogState extends State<_AskPriceDialog> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return AlertDialog(
-      title: Text(te ? '${widget.name} — ఈ అమ్మకం ధర?' : '${widget.name} — price for this sale?'),
+      title: Text(te ? '${widget.name} — ఈ అమ్మకం ధర?' : askodoxFill('{0} — price for this sale?', [widget.name])),
       content: TextField(
         key: const Key('askodoxPosAskPrice'),
         controller: _box,

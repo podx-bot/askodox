@@ -316,7 +316,7 @@ class Automations:
         people = [p for p in people if p["ref"] not in put_away][:LIST_LIMIT]
         return {"days": days, "people": people, "draft_only": True,
                 "draft": {"te": f"నమస్తే! {shop} నుంచి. చాలా రోజులైంది, మీరు రాలేదు. ఈ వారం వస్తే మీ కోసం ప్రత్యేక ఆఫర్ ఉంది.",
-                          "en": f"Namaste! From {shop}. We have not seen you for a while. Come this week, there is a "
+                          "en": f"Namaste from {shop}! We have not seen you for a while. Come this week, there is a "
                                 "special offer for you."}}
 
     # --------------------------------------------- 5. stopped shops (staff) --
@@ -337,7 +337,7 @@ class Automations:
                 skipped += 1
                 continue
             delivered = notify(owner, title="ASKODOX సాయం కావాలా?",
-                               body="Shop లో ASKODOX వాడటంలో ఏదైనా ఇబ్బందా? ఒక్కసారి తెరవండి, మేము సాయం చేస్తాం.",
+                               body="షాప్‌లో ASKODOX వాడటంలో ఏదైనా ఇబ్బందా? ఒక్కసారి తెరవండి, మేము సాయం చేస్తాం.",
                                route="/", event_key=f"shop_help:{business_id}:{self._today().isoformat()}")
             self._log("stopped_push", business_id, actor, {"devices": int(delivered or 0)})
             sent += 1

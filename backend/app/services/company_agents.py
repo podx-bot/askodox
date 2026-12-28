@@ -651,7 +651,7 @@ def _change(db: str, row: sqlite3.Row, words: str, writer: Optional[Writer], mod
     if not said:
         raise CompanyError(422, "ఏం మార్చాలో ఒక మాటలో చెప్పండి.")
     if row["changes"] >= MAX_CHANGES:
-        raise CompanyError(409, "దీన్ని ఇప్పటికే చాలాసార్లు మార్చాం. మాటలు copy చేసుకుని మీరే మార్చుకోండి.")
+        raise CompanyError(409, "దీన్ని ఇప్పటికే చాలాసార్లు మార్చాం. మాటలు కాపీ చేసుకుని మీరే మార్చుకోండి.")
     if writer is None:
         raise CompanyError(503, "ఇప్పుడు AI జవాబు రాలేదు. ముందు మాటలు అలాగే ఉన్నాయి.")
     ids = sorted(set(_TOKEN.findall(row["facts"] + row["what"] + row["text"])))
@@ -666,7 +666,7 @@ def _change(db: str, row: sqlite3.Row, words: str, writer: Optional[Writer], mod
     data = _json(text)
     new = _tokens(clean(data.get("text"), numbers(base), 900, facts=base), codes)
     if not new:
-        raise CompanyError(503, "సరిగ్గా మార్చలేకపోయాం. ముందు మాటలు అలాగే ఉన్నాయి; ఇంకోలా చెప్పి చూడండి.")
+        raise CompanyError(503, "సరిగ్గా మార్చలేకపోయాను. ముందు మాటలు అలాగే ఉన్నాయి; ఇంకోలా చెప్పి చూడండి.")
     picture = (clean(data.get("picture"), numbers(row["picture"] + said), 260, facts=base) or row["picture"]) if row["day"] else ""
     with closing(_connect(db)) as conn:
         if not conn.execute("UPDATE company_proposals SET text = ?, picture = ?, words = ?, changes = changes + 1 WHERE id = ? AND"

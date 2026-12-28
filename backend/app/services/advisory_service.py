@@ -43,7 +43,7 @@ def advise(demand: dict[str, Any], matches: list[dict[str, Any]], *, need_kind: 
                 "ఇది అత్యవసరంలా ఉంది -- వెంటనే 108 కి కాల్ చేయండి లేదా దగ్గరలోని ఎమర్జెన్సీకి వెళ్లండి.", "safety")
         specialty = domain_adapters.health_specialty(raw)
         add("health_specialty", f"ASKODOX can't diagnose; a {specialty} is the right professional to see for this.",
-            f"ASKODOX రోగనిర్ధారణ చేయదు; దీనికి {specialty} ని సంప్రదించడం సరైనది.", "suitability")
+            f"ASKODOX జబ్బు ఏమిటో చెప్పదు; దీనికి {specialty} ని అడగడం మంచిది.", "suitability")
 
     # Staffing: people don't always turn up.
     quantity = _num(demand.get("quantity")) or _num(constraints.get("people_count"))
@@ -55,17 +55,17 @@ def advise(demand: dict[str, Any], matches: list[dict[str, Any]], *, need_kind: 
     # Services: pay on completion rather than a full advance.
     if need_kind == "service" or (adapter and adapter.key in {"salon", "catering"}):
         add("pay_on_completion", "Prefer paying after the work is done (or a small advance), not the full amount upfront.",
-            "పని పూర్తయ్యాక చెల్లించండి (లేదా చిన్న అడ్వాన్స్ మాత్రమే) -- మొత్తం ముందుగా ఇవ్వకండి.", "dispute_prevention")
+            "పని పూర్తయ్యాక డబ్బు ఇవ్వండి (లేదా చిన్న అడ్వాన్స్ మాత్రమే) -- మొత్తం ముందే ఇవ్వకండి.", "dispute_prevention")
 
     # Parcels: what not to send.
     if adapter and adapter.key == "parcel":
         add("parcel_safety", "Don't send cash or valuables; note the rider's name and vehicle when handing over.",
-            "నగదు/విలువైన వస్తువులు పంపకండి; అప్పగించేటప్పుడు రైడర్ పేరు, వాహనం నమోదు చేసుకోండి.", "safety")
+            "డబ్బు, విలువైన వస్తువులు పంపకండి; ఇచ్చేటప్పుడు రైడర్ పేరు, బండి వివరాలు రాసుకోండి.", "safety")
 
     # Used items: inspect.
     if re.search(r"\b(used|second hand|second-hand|pre-owned|refurbished)\b", raw):
         add("inspect_used", "Inspect it in person and ask for the bill/warranty before paying for a used item.",
-            "పాత వస్తువుకు చెల్లించే ముందు చూసి, బిల్లు/వారంటీ అడగండి.", "risk")
+            "పాత వస్తువుకు డబ్బు ఇచ్చే ముందు చూసి, బిల్లు/వారంటీ అడగండి.", "risk")
 
     # Prices only from web page text: no repeated warning here -- each card
     # marks a page price and shows when it was last checked, and the app

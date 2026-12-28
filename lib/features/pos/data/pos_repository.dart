@@ -11,6 +11,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
 import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 import 'kept_lists.dart';
 import 'save_once.dart';
 
@@ -51,13 +52,34 @@ class AskodoxPosException implements Exception, AskodoxSaveFailure {
         // Owner 2026-11-20: this text shows on EVERY page (items, settings, quick bill), so it never claims a bill was
         // kept -- only the sale screen's own offline queue says that, after it really queued the bill.
         'network' => askodoxWords(te, 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.', 'Could not reach ASKODOX (no or slow internet). Please tap again.'),
-        'permission' => askodoxWords(te, 'మీ పాత్రకు ఈ అనుమతి లేదు.', 'Your role cannot do this.'),
+        'permission' => askodoxWords(te, 'ఈ పనికి మీకు అనుమతి లేదు.', 'Your role cannot do this.'),
         'not_found' => askodoxWords(te, 'కనబడలేదు.', 'Not found.'),
         // Owner 2026-12-04 (app audit): server words shown in English on a Telugu screen. Known codes get their own
         // words here; others still show the server's sentence.
         _ when te && code == 'code' => 'ఇది షాప్ ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీద ఉన్న QR ఫోటో తీయండి.',
         _ => detail.isNotEmpty ? detail : (askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.')),
       };
+}
+
+/// The server's first-day job chips come in Telugu; a page in another language shows them in that language. A job someone
+/// typed is never in this list and stays as they wrote it.
+const _firstChips = <String, String>{
+  'టేబుల్స్ శుభ్రం చేయి': 'Clean the tables',
+  'కూరగాయలు తీసుకురా': 'Bring the vegetables',
+  'గ్యాస్ సిలిండర్ చూడు': 'Check the gas cylinder',
+  'పార్సిల్ డెలివరీ ఇవ్వు': 'Deliver the parcel',
+  'షెల్ఫ్‌లు సర్దు': 'Arrange the shelves',
+  'స్టాక్ లెక్కపెట్టు': 'Count the stock',
+  'హోమ్ డెలివరీ ఇవ్వు': 'Do the home delivery',
+  'షాప్ శుభ్రం చేయి': 'Clean the shop',
+  'స్టాక్ చూడు': 'Check the stock',
+  'డెలివరీ ఇవ్వు': 'Do the delivery',
+  'బ్యాంక్‌లో డబ్బు వేయి': 'Put the money in the bank',
+};
+
+String askodoxFirstChip(String title) {
+  final en = askodoxWordsLanguage.isEmpty || askodoxWordsLanguage == 'te' ? null : _firstChips[title.trim()];
+  return en == null ? title : askodoxWordsFor(en);
 }
 
 /// All POS calls; every one is token-proven, the server checks the role.
@@ -96,7 +118,7 @@ class AskodoxPosRepository {
       final reason = (error.failure.message ?? '').trim();
       AskodoxGuideNudges.instance.reportError(
           reason.isEmpty ? 'The server did not accept this.' : reason,
-          reason.isEmpty ? 'సర్వర్ దీన్ని అంగీకరించలేదు.' : reason);
+          reason.isEmpty ? askodoxTalk('సర్వర్ దీన్ని అంగీకరించలేదు.') : reason);
     }
     throw AskodoxPosException(
         switch (status) {
@@ -979,7 +1001,10 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/staff/$ref/salary/$month/paid');
   Future<AskodoxJson> tasks(String biz) => _send('GET', '${_b(biz)}/tasks');
   /// One-tap chips learned from the tasks given most often (owner 2026-11-24).
-  Future<List<AskodoxJson>> taskChips(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/tasks/chips'))['chips']);
+  Future<List<AskodoxJson>> taskChips(String biz) async => [
+        for (final chip in askodoxPosList((await _send('GET', '${_b(biz)}/tasks/chips'))['chips']))
+          {...chip, if (chip['title'] is String) 'title': askodoxFirstChip('${chip['title']}')},
+      ];
   Future<AskodoxJson> setTaskChip(String biz, String title, String state) =>
       _send('PUT', '${_b(biz)}/tasks/chips', body: {'title': title, 'state': state});
   Future<AskodoxJson> taskAdd(String biz, String title, String ref, {String dueAt = ''}) =>

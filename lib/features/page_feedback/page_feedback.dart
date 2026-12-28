@@ -215,7 +215,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
           if (_media.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added',
+              child: Text(te ? '${_media.length} జత చేశారు' : askodoxFill('{0} added', [_media.length]),
                   key: const Key('askodoxPageAdviceCount'), style: TextStyle(color: AskodoxLook.accentText)),
             ),
           if (_note.isNotEmpty)

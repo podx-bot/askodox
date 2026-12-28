@@ -167,7 +167,7 @@ class _CustomerSheetState extends State<_CustomerSheet> {
             itemCount: rows.length,
             itemBuilder: (_, i) => ListTile(
               title: Text('${rows[i]['name']}'),
-              subtitle: Text('${rows[i]['gstin'] ?? ''} ${te ? 'బాకీ' : 'due'} ${askodoxPaise(askodoxPosInt(rows[i]['balance_paise']))}'),
+              subtitle: Text('${rows[i]['gstin'] ?? ''} ${te ? 'బాకీ' : askodoxWordsFor('due')} ${askodoxPaise(askodoxPosInt(rows[i]['balance_paise']))}'),
               onTap: () => Navigator.pop(context, rows[i]),
             ),
           ),

@@ -103,7 +103,7 @@ void main() {
       );
       expect(
         askodoxRoleChangedMessage(AskodoxUserRole.buyer, AskodoxUserRole.seller, telugu: true),
-        contains('విక్రేత'),
+        contains('సెల్లర్'),
       );
     });
 

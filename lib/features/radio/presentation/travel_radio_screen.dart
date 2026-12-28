@@ -145,17 +145,17 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                         const SizedBox(height: 6),
                         Text(
                             s.internalTesting
-                                ? (askodoxWords(te, 'అంతర్గత పరీక్ష -- ఏమీ కట్ అవ్వదు.', 'Internal testing -- nothing is deducted.'))
+                                ? (askodoxWords(te, 'టెస్టింగ్‌లో ఉంది, ఏమీ కట్ అవ్వదు.', 'Internal testing -- nothing is deducted.'))
                                 : s.creditsCharging && s.creditRatePaise > 0
                                     ? (te
                                         ? 'ప్రతి భాగానికి AI Credits నుండి ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} కట్ అవుతుంది. వేరే ప్యాకేజ్ అవసరం లేదు.'
-                                        : 'Each segment uses ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} of your AI Credits. No separate package.')
+                                        : askodoxFill('Each part uses ₹{0} of your AI Credits. No separate package.', [(s.creditRatePaise / 100).toStringAsFixed(2)]))
                                     : (askodoxWords(te, 'మీ AI Credits తోనే పనిచేస్తుంది -- ఇప్పుడు ఉచితం. వేరే ప్యాకేజ్ అవసరం లేదు.', 'Runs on your AI Credits -- free right now. No separate package.')),
                             key: const Key('askodoxRadioCredits'),
                             style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
                         if (s.internalTesting) ...[
                           const SizedBox(height: 6),
-                          Text(askodoxWords(te, 'అంతర్గత పరీక్ష -- ధర / బిల్లింగ్ లేదు', 'Internal testing -- no price, no billing'),
+                          Text(askodoxWords(te, 'టెస్టింగ్‌లో ఉంది, ధర / బిల్లింగ్ లేదు', 'Internal testing -- no price, no billing'),
                               key: const Key('askodoxRadioInternalTesting'),
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                         ],
@@ -163,7 +163,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                           const SizedBox(height: 6),
                           Text(te
                               ? 'ఈరోజు: ${s.minutesToday} / ${s.dailyMinutes} నిమిషాలు'
-                              : 'Today: ${s.minutesToday} / ${s.dailyMinutes} min',
+                              : askodoxFill('Today: {0} / {1} min', [s.minutesToday, s.dailyMinutes]),
                               style: const TextStyle(fontSize: 12)),
                         ],
                         const SizedBox(height: 10),
@@ -239,8 +239,8 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                           s.creditsCharging && s.creditRatePaise > 0
                               ? (te
                                   ? 'ఒక ఊరి బులెటిన్ = AI Credits నుండి ₹${(s.creditRatePaise / 100).toStringAsFixed(2)}. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.'
-                                  : 'One town bulletin = ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} of AI Credits. Nothing found = nothing charged.')
-                              : (askodoxWords(te, 'ఒక ఊరి బులెటిన్ = ఒక AI Credits ఉపయోగం — ఇప్పటికి ఛార్జ్ లేదు. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.', 'One town bulletin = one AI Credits use — no charge for now. Nothing found = nothing charged.')),
+                                  : askodoxFill('One town bulletin = ₹{0} of AI Credits. Nothing found = nothing charged.', [(s.creditRatePaise / 100).toStringAsFixed(2)]))
+                              : (askodoxWords(te, 'ఒక ఊరి బులెటిన్ = ఒక AI Credits ఉపయోగం — ఇప్పటికి ఛార్జ్ లేదు. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.', 'One town bulletin uses AI Credits once — no charge for now. Nothing found = nothing charged.')),
                           key: const Key('askodoxRadioTownCost'),
                           style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4E3C2A))),
                         ),

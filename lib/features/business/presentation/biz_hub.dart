@@ -17,6 +17,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// The ONE business hub (owner 2026-11-18, design "నా బిజినెస్ — అన్ని పేజీల ప్లాన్"):
 ///   hub -> 6 groups -> inner page -> one thing.
@@ -215,7 +216,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         service ? 'Orders & bookings' : 'Orders', service ? 'ఆర్డర్లు & బుకింగ్స్' : 'ఆర్డర్లు',
         sub: (h, te) => te
             ? 'కొత్తవి ${askodoxPosInt(askodoxPosMap(h['orders'])['new'])} · పిలుపులు ${askodoxPosInt(h['calls'])}'
-            : 'New ${askodoxPosInt(askodoxPosMap(h['orders'])['new'])} · calls ${askodoxPosInt(h['calls'])}',
+            : askodoxFill('New {0} · calls {1}', [askodoxPosInt(askodoxPosMap(h['orders'])['new']), askodoxPosInt(h['calls'])]),
         strip: (h) {
           final o = askodoxPosMap(h['orders']);
           return [
@@ -227,7 +228,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         history: ('Order history', 'ఆర్డర్ల చరిత్ర', 'Search by date, table, customer', 'తేదీ, టేబుల్, కస్టమర్‌తో వెతకండి', 'orders.incoming'),
         tiles: [
           AskodoxBizTileSpec('orders.incoming', Icons.receipt_long_outlined, 'Incoming orders', 'వచ్చిన ఆర్డర్లు',
-              'Accept / refuse', 'ఒప్పుకో / తిరస్కరించు', tone: 'blue', key: 'askodoxMyBusinessDesk',
+              'Accept / refuse', 'ఒప్పుకో / వద్దు', tone: 'blue', key: 'askodoxMyBusinessDesk',
               badge: (h) => _n(askodoxPosMap(h['orders'])['new'])),
           // Business Kit ways 3 + 4 (owner 2026-11-24): bookings and job cards for the shops that work that way.
           if (flows.contains('3'))
@@ -258,10 +259,11 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
               key: 'askodoxMyBusinessOrderAlerts', perm: 'settings'),
         ]),
     AskodoxBizGroupSpec('money', Icons.account_balance_wallet_outlined, 'Bills & money', 'బిల్లులు & డబ్బు',
-        sub: (h, te) => [
-              askodoxWords(te, 'బిల్లు, బాకీ, పేమెంట్ సౌండ్', 'Bill, dues, payment sound'),
-              if (askodoxHubShows(h, 'sales')) '${askodoxWords(te, 'ఈ రోజు', 'today')} ${_rs(askodoxPosMap(h['sales'])['paise'])}',
-            ].join(' · '),
+        sub: (h, te) => !askodoxHubShows(h, 'sales')
+            ? askodoxWords(te, 'బిల్లు, బాకీ, పేమెంట్ సౌండ్', 'Bill, dues, payment sound')
+            : te
+                ? 'బిల్లు, బాకీ, పేమెంట్ సౌండ్ · ఈ రోజు ${_rs(askodoxPosMap(h['sales'])['paise'])}'
+                : askodoxFill('Bill, dues, payment sound · today {0}', [_rs(askodoxPosMap(h['sales'])['paise'])]),
         strip: (h) {
           final s = askodoxPosMap(h['split']);
           return [
@@ -286,7 +288,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
                 'Milk, tuition, gym, PG', 'పాలు, ట్యూషన్, జిమ్, PG', tone: 'purple', perm: 'customers'),
           if (flows.contains('5'))
             const AskodoxBizTileSpec('money.members', Icons.badge_outlined, 'Members & attendance', 'సభ్యులు & హాజరు',
-                'Term fee, end day, who came', 'ఫీజు, ముగింపు తేదీ, ఎవరు వచ్చారు', tone: 'teal', perm: 'customers'),
+                'Fee, end date, who came', 'ఫీజు, ముగింపు తేదీ, ఎవరు వచ్చారు', tone: 'teal', perm: 'customers'),
           if (flows.contains('7'))
             const AskodoxBizTileSpec('money.school', Icons.school_outlined, 'Classes & attendance', 'క్లాసులు & హాజరు',
                 'Register, gate, health room', 'హాజరు, గేట్, హెల్త్ రూమ్', tone: 'teal', perm: 'customers'),
@@ -302,7 +304,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
           const AskodoxBizTileSpec('money.gst', Icons.description_outlined, 'GST report', 'GST రిపోర్ట్', 'For monthly filing',
               'నెలవారీ ఫైలింగ్‌కి', tone: 'gray', setup: true, perm: 'reports'),
           const AskodoxBizTileSpec('money.yield', Icons.balance_outlined, 'Yield & rates', 'యీల్డ్ & రేట్లు',
-              'Real cost of a kg, profit, day stock', 'కిలో అసలు ఖర్చు, లాభం, రోజు స్టాక్', tone: 'teal', perm: 'purchases'),
+              'Real cost per kg, profit, day stock', 'కిలో అసలు ఖర్చు, లాభం, రోజు స్టాక్', tone: 'teal', perm: 'purchases'),
           const AskodoxBizTileSpec('money.purchases', Icons.local_shipping_outlined, 'Purchases',
               'కొనుగోళ్లు', 'Purchase bills, stock in', 'కొనుగోలు బిల్లులు, స్టాక్', tone: 'gray', setup: true,
               perm: 'purchases'),
@@ -316,8 +318,8 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         sub: (h, te) {
           final m = askodoxPosMap(h['menu']);
           return te
-              ? '${askodoxPosInt(m['items'])} ఐటమ్స్ · ${askodoxPosInt(m['sections'])} విభాగాలు'
-              : '${askodoxPosInt(m['items'])} items · ${askodoxPosInt(m['sections'])} sections';
+              ? '${askodoxHowMany(askodoxPosInt(m['items']), 'ఐటమ్', 'ఐటమ్స్')} · ${askodoxHowMany(askodoxPosInt(m['sections']), 'విభాగం', 'విభాగాలు')}'
+              : askodoxFill('{0} items · {1} sections', [askodoxPosInt(m['items']), askodoxPosInt(m['sections'])]);
         },
         strip: (h) {
           final m = askodoxPosMap(h['menu']);
@@ -343,7 +345,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
               'Quantity, batches, GST', 'పరిమాణం, బ్యాచ్‌లు, GST', tone: 'gray', setup: true, perm: 'stock'),
         ]),
     AskodoxBizGroupSpec('staff', Icons.groups_outlined, 'Staff & attendance', 'సిబ్బంది & హాజరు',
-        sub: (h, te) => te ? '${askodoxPosInt(h['staff'])} మంది' : '${askodoxPosInt(h['staff'])} people',
+        sub: (h, te) => te ? '${askodoxPosInt(h['staff'])} మంది' : askodoxFill('{0} people', [askodoxPosInt(h['staff'])]),
         strip: (h) => [
               ('Staff', 'సిబ్బంది', '${askodoxPosInt(h['staff'])}', AskodoxLook.adapt(const Color(0xFF0F5E63))),
               ('Calls answered', 'పిలుపులు ఉన్నవి', '${askodoxPosInt(h['calls'])}', AskodoxLook.adapt(const Color(0xFFC15315))),
@@ -361,7 +363,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         sub: (h, te) {
           final r = askodoxPosMap(h['reviews']);
           final avg = r['average'] is num ? '★ ${(r['average'] as num).toStringAsFixed(1)} · ' : '';
-          return te ? '$avg${askodoxPosInt(r['count'])} రివ్యూలు' : '$avg${askodoxPosInt(r['count'])} reviews';
+          return te ? '$avg${askodoxPosInt(r['count'])} రివ్యూలు' : askodoxFill('{0}{1} reviews', [avg, askodoxPosInt(r['count'])]);
         },
         strip: (h) {
           final r = askodoxPosMap(h['reviews']);
@@ -929,13 +931,13 @@ class AskodoxBizHubBody extends ConsumerWidget {
               ),
             ),
           ],
-          AskodoxBizSection(te ? '${groups.length} విభాగాలు — ఒకటి నొక్కితే దాని పనులన్నీ' : 'Tap a group to see everything in it'),
+          AskodoxBizSection(te ? '${askodoxHowMany(groups.length, 'విభాగం', 'విభాగాలు')} — ఒకటి నొక్కితే దాని పనులన్నీ' : 'Tap a group to see everything in it'),
           AskodoxBizGrid(children: [
             for (final g in groups)
               AskodoxBizTile(
                 key: Key('askodoxBizGroup-${g.id}'),
                 icon: g.icon,
-                title: te ? g.te : g.en,
+                title: te ? g.te : askodoxInWords(g.en),
                 sub: g.sub(hub, te),
                 tone: g.tone,
                 minHeight: 104,
@@ -1009,8 +1011,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
       businessId: businessId,
       tone: group.tone,
       icon: group.icon,
-      title: te ? group.te : group.en,
-      trail: [te ? group.te : group.en],
+      title: te ? group.te : askodoxInWords(group.en),
+      trail: [te ? group.te : askodoxInWords(group.en)],
       page: group.id,
       onRefresh: refresh,
       children: data.when(
@@ -1025,8 +1027,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
           Widget tile(AskodoxBizTileSpec t) => AskodoxBizTile(
                 key: Key(t.key ?? 'askodoxBizTile-${t.page}'),
                 icon: t.icon,
-                title: te ? t.te : t.en,
-                sub: te ? t.subTe : t.subEn,
+                title: te ? t.te : askodoxInWords(t.en),
+                sub: te ? t.subTe : askodoxInWords(t.subEn),
                 tone: askodoxBizTones[t.tone]!,
                 badge: t.badge?.call(hub),
                 minHeight: t.setup ? 80 : 92,
@@ -1036,7 +1038,7 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
           final setup = tiles.where((t) => t.setup).toList();
           final strip = group.strip(hub);
           return [
-            AskodoxBizStrip(cells: [for (final c in strip) (te ? c.$2 : c.$1, c.$3, c.$4)]),
+            AskodoxBizStrip(cells: [for (final c in strip) (te ? c.$2 : askodoxInWords(c.$1), c.$3, c.$4)]),
             if (daily.isNotEmpty) ...[
               AskodoxBizSection(askodoxWords(te, 'రోజూ వాడేవి', 'Every day')),
               AskodoxBizGrid(children: [for (final t in daily) tile(t)]),
@@ -1048,8 +1050,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
             ],
             if (group.history != null)
               AskodoxBizHistoryRow(
-                title: te ? group.history!.$2 : group.history!.$1,
-                sub: te ? group.history!.$4 : group.history!.$3,
+                title: te ? group.history!.$2 : askodoxInWords(group.history!.$1),
+                sub: te ? group.history!.$4 : askodoxInWords(group.history!.$3),
                 onTap: () => context.push(askodoxBizRoute(businessId, group.history!.$5)),
               ),
           ];

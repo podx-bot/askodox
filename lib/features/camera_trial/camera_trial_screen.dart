@@ -15,6 +15,7 @@ import 'camera_trial_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Camera trial page (boards 32-37, owner 2026-12-18): ask the shop's yes first, watch 2-3 days with the cameras the
 /// shop already has (this phone's camera is enough), then one report with graphs, findings and an estimate; the owner
@@ -55,7 +56,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     } catch (_) {
       _view = const {};
       if (mounted) {
-        _note = askodoxWords(_te, 'ట్రయల్ తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే). నెట్ చూడండి.', 'Could not open the trial (owner / manager only). Check the net.');
+        _note = askodoxWords(_te, 'ట్రయల్ తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే). నెట్ చూడండి.', 'Could not open the trial (owner / manager only). Check the internet.');
       }
     }
     _report = null;
@@ -109,7 +110,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       }
       await _load();
     } catch (_) {
-      if (mounted) setState(() => _note = askodoxWords(_te, 'చేయలేకపోయాను. నెట్ చూడండి.', 'Could not do it. Check the net.'));
+      if (mounted) setState(() => _note = askodoxWords(_te, 'చేయలేకపోయాను. నెట్ చూడండి.', 'Could not do it. Check the internet.'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -188,11 +189,11 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
               borderRadius: BorderRadius.circular(10)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-                '${askodoxTrialPlanName('${p['key']}', te: _te)}: ${p['cameras']} ${_te ? 'కెమెరాలు' : 'cameras'}'
-                '${(int.tryParse('${p['buy']}') ?? 0) > 0 ? (_te ? ' (${p['buy']} కొత్తవి)' : ' (${p['buy']} new)') : ''}',
+                '${askodoxTrialPlanName('${p['key']}', te: _te)}: ${p['cameras']} ${_te ? 'కెమెరాలు' : askodoxWordsFor('cameras')}'
+                '${(int.tryParse('${p['buy']}') ?? 0) > 0 ? (_te ? ' (${p['buy']} కొత్తవి)' : askodoxFill(' ({0} new)', [p['buy']])) : ''}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
             _muted(askodoxTrialMoney(p, te: _te)),
-            _muted(_te ? 'సెటప్: సుమారు ${p['setup_days']} రోజులు' : 'Setup: about ${p['setup_days']} days'),
+            _muted(_te ? 'సెటప్: సుమారు ${askodoxHowMany(p['setup_days'], 'రోజు', 'రోజులు')}' : askodoxFill('Setup: about {0} days', [p['setup_days']])),
             if (pick)
               Align(
                 alignment: Alignment.centerRight,
@@ -211,10 +212,10 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final kit = _kit;
     final days = kit['days'] ?? 3;
     return _card(key: const Key('askodoxTrialConsent'), [
-      _title(_te ? '$days రోజుల కెమెరా చూపు (ఉచితం)' : '$days-day camera look (free)'),
+      _title(_te ? '$days రోజుల కెమెరా చూపు (ఉచితం)' : askodoxFill('{0}-day camera trial (free)', [days])),
       _muted(_te
-          ? 'మీ దగ్గర ఉన్న కెమెరాలు / ఈ ఫోన్ కెమెరాతో $days రోజులు చూసి, బొమ్మలు, గ్రాఫ్‌లతో ఒక రిపోర్ట్ ఇస్తాం. చూసేది: ${kit['focus_te'] ?? ''}'
-          : 'For $days days we watch with your cameras / this phone\'s camera and give one report with graphs. We look at: ${kit['focus_en'] ?? ''}'),
+          ? 'మీ దగ్గర ఉన్న కెమెరాలు / ఈ ఫోన్ కెమెరాతో ${askodoxHowMany(days, 'రోజు', 'రోజులు')} చూసి, బొమ్మలు, గ్రాఫ్‌లతో ఒక రిపోర్ట్ ఇస్తాం. చూసేది: ${kit['focus_te'] ?? ''}'
+          : askodoxFill("For {0} days we watch with your cameras / this phone's camera and give one report with graphs. We look at: {1}", [days, kit['focus_en'] ?? ''])),
       _line(askodoxWords(_te, 'ఎవరి ముఖమూ గుర్తు పట్టం. మనుషులను లెక్కపెడతాం, పేర్లు కాదు.', 'No face is ever recognised. We count people, never names.')),
       _line(askodoxWords(_te, 'DVR / CCTV ని చదువుతాం మాత్రమే. ఏ సెట్టింగ్ మార్చం.', 'We only read your DVR / CCTV. No setting is changed.')),
       _line(askodoxWords(_te, 'రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు మాత్రమే ఉంచుతాం. ముఖాలు, రాతలు ముందే ఈ ఫోన్‌లో మసకబారుస్తాం (అరుదుగా ఒకటి తప్పిపోవచ్చు). మీరు, మేనేజర్లు మాత్రమే చూస్తారు. 30 రోజులకు తొలగిస్తాం.', 'Only up to 8 small pictures of busy or empty-rack moments are kept. Faces and writing are blurred on the phone first (it can rarely miss one). Only you and managers see them. Deleted after 30 days.')),
@@ -250,10 +251,10 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final days = _view['days'] ?? _kit['days'] ?? 3;
     final waiting = '${_view['started_at'] ?? ''}'.isEmpty;
     return _card(key: const Key('askodoxTrialWatching'), [
-      _title(askodoxWords(_te, 'కెమెరా చూపు నడుస్తోంది', 'The camera look is running')),
+      _title(askodoxWords(_te, 'కెమెరా చూపు నడుస్తోంది', 'The camera trial is running')),
       _muted(waiting
           ? (askodoxWords(_te, 'మొదటి కెమెరా కలవగానే లెక్క మొదలవుతుంది.', 'The count starts when the first camera joins.'))
-          : (_te ? 'రోజు $dayN / $days. కలిసిన కెమెరాలు: $cams' : 'Day $dayN of $days. Cameras joined: $cams')),
+          : (_te ? 'రోజు $dayN / $days. కలిసిన కెమెరాలు: $cams' : askodoxFill('Day {0} of {1}. Cameras joined: {2}', [dayN, days, cams]))),
       if (_view['no_camera_yet'] == true)
         _line(askodoxWords(_te, 'ఇంకా ఏ కెమెరా కలవలేదు. ఈ ఫోన్ కెమెరా ఒక్కటి చాలు.', 'No camera has joined yet. This phone\'s camera alone is enough.'),
             icon: Icons.info_outline, color: AskodoxLook.warnStrong),
@@ -313,7 +314,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       _card(key: const Key('askodoxTrialReport'), [
         _title(finalReport ? (askodoxWords(_te, 'మీ షాప్ రిపోర్ట్', 'Your shop report')) : (askodoxWords(_te, 'ఇప్పటి వరకు', 'So far'))),
         if (finds.isEmpty)
-          _muted(askodoxWords(_te, 'ఇంకా చెప్పదగ్గది ఏమీ కనిపించలేదు.', 'Nothing worth telling seen yet.'))
+          _muted(askodoxWords(_te, 'ఇంకా చెప్పదగ్గది ఏమీ కనిపించలేదు.', 'Nothing worth telling you has been seen yet.'))
         else
           for (final f in finds) _line(_txt(f), icon: Icons.lightbulb_outline, color: AskodoxLook.warnStrong),
       ]),
@@ -386,14 +387,14 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     String count(Map<String, Object?> m) {
       final people = m['people'] ?? 0;
       return switch ('${m['reason']}') {
-        'rack_empty' => _te ? '${m['rack']} ర్యాక్ ఖాళీ' : '${m['rack']} rack empty',
-        'counter_alone' => _te ? '$people మంది, కౌంటర్ దగ్గర ఎవరూ లేరు' : '$people people, nobody at the counter',
-        _ => _te ? '$people మంది ఒకేసారి' : '$people people at once',
+        'rack_empty' => _te ? '${m['rack']} ర్యాక్ ఖాళీ' : askodoxFill('{0} rack empty', [m['rack']]),
+        'counter_alone' => _te ? '$people మంది, కౌంటర్ దగ్గర ఎవరూ లేరు' : askodoxFill('{0} people, nobody at the counter', [people]),
+        _ => _te ? '$people మంది ఒకేసారి' : askodoxFill('{0} people at once', [people]),
       };
     }
 
     return _card(key: const Key('askodoxTrialMoments'), [
-      _title(_te ? 'ఫోటోలు (${moments.length} / $max)' : 'Pictures (${moments.length} of $max)'),
+      _title(_te ? 'ఫోటోలు (${moments.length} / $max)' : askodoxFill('Pictures ({0} of {1})', [moments.length, max])),
       _muted(askodoxWords(_te, 'ముఖాలు, రాతలు మసకబారుస్తాం. మీరు, మేనేజర్లు మాత్రమే చూస్తారు.', 'Faces and writing are blurred. Only you and managers see them.')),
       if (moments.isEmpty) _line(why(), icon: Icons.info_outline, color: AskodoxLook.accentText),
       for (final m in moments)
@@ -438,7 +439,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
           ]),
         ),
       if (moments.isNotEmpty && deleteOn.isNotEmpty)
-        _muted(_te ? 'ఈ ఫోటోలు $deleteOn న తొలగిస్తాం. "కాదు" అంటే ఇప్పుడే.' : 'These pictures are deleted on $deleteOn, or now if you say no.'),
+        _muted(_te ? 'ఈ ఫోటోలు $deleteOn న తొలగిస్తాం. "కాదు" అంటే ఇప్పుడే.' : askodoxFill('These pictures are deleted on {0}, or now if you say no.', [deleteOn])),
     ]);
   }
 
@@ -446,10 +447,10 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final s = _report?['setup'] is Map ? Map<String, Object?>.from(_report!['setup'] as Map) : const <String, Object?>{};
     final steps = _list(s['steps']);
     return _card(key: const Key('askodoxTrialSetup'), color: AskodoxLook.tealTint, [
-      _title(_te ? 'మీ సెటప్ ప్లాన్ (సుమారు ${s['days'] ?? ''} రోజులు)' : 'Your setup plan (about ${s['days'] ?? ''} days)'),
+      _title(_te ? 'మీ సెటప్ ప్లాన్ (సుమారు ${askodoxHowMany(s['days'] ?? '', 'రోజు', 'రోజులు')})' : askodoxFill('Your setup plan (about {0} days)', [s['days'] ?? ''])),
       if (s['have'] is Map) _muted('${askodoxWords(_te, 'ఉన్నవి', 'You have')}: ${_txt(Map<String, Object?>.from(s['have'] as Map))}'),
       if ((int.tryParse('${s['buy'] ?? 0}') ?? 0) > 0)
-        _muted(_te ? 'కొనాల్సినవి: ${s['buy']} కెమెరాలు' : 'To buy: ${s['buy']} cameras'),
+        _muted(_te ? 'కొనాల్సినవి: ${s['buy']} కెమెరాలు' : askodoxFill('To buy: {0} cameras', [s['buy']])),
       for (final st in steps)
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -476,7 +477,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final why = switch (_state) {
       'no' => askodoxWords(_te, 'మీరు "కాదు" అన్నారు. ట్రయల్ డేటా తొలగించాం.', 'You said no. The trial data was deleted.'),
       'stopped' => askodoxWords(_te, 'మీరు ట్రయల్ ముగించారు. ట్రయల్ డేటా తొలగించాం.', 'The trial was stopped. Its data was deleted.'),
-      _ => askodoxWords(_te, '30 రోజులు జవాబు రాలేదు, ట్రయల్ ముగిసింది.', 'No answer for 30 days, the trial ended.'),
+      _ => askodoxWords(_te, '30 రోజులు జవాబు రాలేదు, ట్రయల్ ముగిసింది.', 'No answer for 30 days, so the trial ended.'),
     };
     return _card(key: const Key('askodoxTrialEnded'), [
       _title(askodoxWords(_te, 'కెమెరా ట్రయల్ ముగిసింది', 'The camera trial ended')),
@@ -484,7 +485,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       if (s.isNotEmpty)
         _muted(_te
             ? 'మొత్తం బిల్లులు: ${s['bills'] ?? 0}, ఒకేసారి ఎక్కువ మంది: ${s['peak_people'] ?? 0}'
-            : 'Bills in all: ${s['bills'] ?? 0}, most people at once: ${s['peak_people'] ?? 0}'),
+            : askodoxFill('Bills in all: {0}, most people at once: {1}', [s['bills'] ?? 0, s['peak_people'] ?? 0])),
       for (final f in _list(s['findings'])) _line(_txt(f), icon: Icons.lightbulb_outline, color: AskodoxLook.warnStrong),
       const SizedBox(height: 10),
       FilledButton(

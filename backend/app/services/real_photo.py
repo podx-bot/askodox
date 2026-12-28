@@ -23,9 +23,9 @@ CONVERSATION (latest last):
 """
 
 LINES = {
-    "te": {"sign_in": "ఫోటోలా బొమ్మ కోసం ముందు sign in చేయండి.",
+    "te": {"sign_in": "ఫోటోలా బొమ్మ కోసం ముందు సైన్ ఇన్ చేయండి.",
            "limit": "ఈ రోజు ఫోటో బొమ్మలు అయిపోయాయి. రేపు మళ్ళీ అడగండి.",
-           "credits": "ఫోటో బొమ్మ కోసం AI Credits recharge చేయండి.",
+           "credits": "ఫోటో బొమ్మ కోసం AI Credits రీఛార్జ్ చేయండి.",
            "failed": "ఇప్పుడు ఫోటో బొమ్మ కుదరలేదు. కొంచెం సేపటి తర్వాత మళ్ళీ అడగండి.",
            "label": "ఫోటో చూడు", "ready": "ఫోటో బొమ్మ రెడీ, కింద బటన్ నొక్కండి."},
     "en": {"sign_in": "Please sign in first for a photo-like picture.",

@@ -153,14 +153,14 @@ void main() {
   test('purchase wording in three languages, with the hour as the camera phone wrote it', () {
     expect(
         askodoxEyesPurchaseAsk(trips: 6, kg: 0, at: '2026-12-11T09:40:00.000Z', last: '2026-12-11T10:05:00.000Z'),
-        'సరుకు సుమారు 6 trips వచ్చింది (9:40 AM - 10:05 AM). Purchase bill రాయనా?');
+        'సరుకు సుమారు 6 ట్రిప్పులు వచ్చింది (9:40 AM - 10:05 AM). కొనుగోలు బిల్లు రాయనా?');
     expect(askodoxEyesPurchaseAsk(trips: 6, kg: 42.5, at: '2026-12-11T09:40:00', lang: 'en'),
         'Stock came in, about 6 trips, about 42.5 kg (9:40 AM). Write the purchase bill?');
     expect(askodoxEyesPurchaseAsk(trips: 0, kg: 40, at: '2026-12-11T13:05:00', lang: 'hi'),
-        'सामान लगभग 40 kg आया (1:05 PM). खरीद बिल लिखूँ?');
+        'सामान लगभग 40 kg आया (1:05 PM). खरीद का बिल लिखूँ?');
     expect(
         askodoxEyesPurchaseNote(trips: 6, kg: 42.5, at: '2026-12-11T09:40:00', last: '2026-12-11T10:05:00'),
-        'కెమెరా: సరుకు సుమారు 6 trips, సుమారు 42.5 kg, 9:40 AM - 10:05 AM');
+        'కెమెరా: సరుకు సుమారు 6 ట్రిప్పులు, సుమారు 42.5 kg, 9:40 AM - 10:05 AM');
     expect(askodoxEyesMeatPurchaseLine('en'), 'If there is a supplier bill, write the purchase too.');
   });
 

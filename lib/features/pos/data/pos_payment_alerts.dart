@@ -619,7 +619,7 @@ String askodoxRupees(Object? paise) {
     // Owner 2026-11-19: a "money received" SMS from a person's mobile number -- banks never send from one.
     'suspect_sender' => ('⚠️ SMS from a person\'s number, not a bank — likely fake. Check your bank app.',
         '⚠️ ఇది బ్యాంక్ నుంచి కాదు, ఒక వ్యక్తి నంబర్ నుంచి వచ్చిన SMS — మోసం కావచ్చు. బ్యాంక్ యాప్‌లో చూసుకోండి.'),
-    'failed' => ('Failed', 'విఫలమైంది'),
+    'failed' => ('Failed', 'ఫెయిల్'),
     _ => ('Received (app notification) — check your bank app', 'నోటిఫికేషన్‌లో అందింది — బ్యాంక్ యాప్‌లో చూసుకోండి'),
   };
 }
@@ -1017,7 +1017,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       'pending' => (
           'ℹ️ Payment started / pending — not finished. Check your bank app before paying again.',
-          'ℹ️ పేమెంట్ మొదలైంది / pending — ఇంకా పూర్తి కాలేదు. మళ్ళీ కట్టే ముందు బ్యాంక్ యాప్‌లో చూడండి.'
+          'ℹ️ పేమెంట్ మొదలైంది / పెండింగ్, ఇంకా పూర్తి కాలేదు. మళ్ళీ కట్టే ముందు బ్యాంక్ యాప్‌లో చూడండి.'
         ),
       'failed' => (
           'ℹ️ Payment failed. If money was cut, it usually comes back; if not in a few days, ask your bank.',
@@ -1025,7 +1025,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       // Owner 2026-11-25 (the ❓ net): a bank SMS with an amount the phone could not read -- asked, never guessed.
       'ask' => (
-          '❓ Not understood — did this money come in or go out? Tap and say it once; the phone reads this kind by itself after that.',
+          '❓ Not understood — did this money come in or go out? Tap and say it once; after that the phone reads messages like this by itself.',
           '❓ ఈ బ్యాంక్ మెసేజ్ అర్థం కాలేదు — డబ్బు వచ్చిందా, వెళ్ళిందా? నొక్కి ఒకసారి చెప్పండి; తర్వాత నుంచి ఫోనే చదువుతుంది.'
         ),
       'bill' => askodoxBillNote(e),
@@ -1047,7 +1047,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       'suspect' => (
           '⚠️ Suspicious message — do not tap any link. Check your bank app to see if money really came.',
-          '⚠️ అనుమానాస్పద message — లింక్ నొక్కకండి. డబ్బు నిజంగా వచ్చిందో మీ బ్యాంక్ యాప్‌లో చూడండి.'
+          '⚠️ అనుమానంగా ఉన్న మెసేజ్. లింక్ నొక్కకండి. డబ్బు నిజంగా వచ్చిందో మీ బ్యాంక్ యాప్‌లో చూడండి.'
         ),
       _ => null,
     };
@@ -1072,15 +1072,15 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 /// The ❓ note of a doubtful row (en, te), or null.
 (String, String)? askodoxRowDoubt(Map<String, Object?> e) => askodoxNoticeNote(e) ?? switch ('${e['doubt'] ?? ''}') {
       'bank_opposite' => (
-          '❓ The bank SMS says the opposite — this app message was read wrongly; not counted',
-          '❓ బ్యాంక్ SMS వేరేగా చెప్పింది — ఈ యాప్ message తప్పుగా చదివాం; లెక్కలో వేయలేదు'
+          '❓ The bank SMS says the opposite — this app message was read wrongly, so it is not counted',
+          '❓ బ్యాంక్ SMS వేరేగా చెప్పింది. ఈ యాప్ మెసేజ్ తప్పుగా చదివాను; లెక్కలో వేయలేదు'
         ),
-      'not_payment' => ('❓ Marked "not a payment" — not counted', '❓ "payment కాదు" అన్నారు — లెక్కలో వేయలేదు'),
+      'not_payment' => ('❓ Marked "not a payment" — not counted', '❓ "పేమెంట్ కాదు" అన్నారు, లెక్కలో వేయలేదు'),
       'mail_sender' => (
-          '❓ A bank mail from a sender name without the bank in it — say if the money came',
+          "❓ A bank mail, but the sender's name does not show the bank — tell us if the money came",
           '❓ బ్యాంక్ పేరు లేని చిరునామా నుంచి వచ్చిన బ్యాంక్ మెయిల్ — డబ్బు వచ్చిందో లేదో చెప్పండి'
         ),
-      'wording' => ('❓ Not sure it went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా లేదు — తప్పైతే సరిచేయండి'),
+      'wording' => ('❓ Not sure the money went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా తెలియదు. తప్పైతే సరిచేయండి'),
       _ => null,
     };
 
@@ -1088,11 +1088,11 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 /// default and bank alerts often land in Updates, so no notification comes -- the phone can read only what is notified.
 String askodoxBankMailHint(String package, bool te) {
   if (package == 'com.google.android.gm') {
-    return askodoxWords(te, 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
-            'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
+    return askodoxWords(te, 'Gmail → Settings → మీ అకౌంట్ → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
+            'బ్యాంక్ అలర్ట్ మెయిల్ నోటిఫికేషన్ రాకపోతే ASKODOX చదవలేదు. బ్యాంక్ పంపిన మెయిల్ మాత్రమే చదువుతుంది, మీ అకౌంట్ నంబర్ ఉన్నదే.', 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
             'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.');
   }
-  return askodoxWords(te, 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.');
+  return askodoxWords(te, 'ఈ యాప్‌లో బ్యాంక్ అలర్ట్ మెయిల్‌కి నోటిఫికేషన్ ఆన్ చేయండి. బ్యాంక్ పంపిన మెయిల్ మాత్రమే చదువుతుంది, మీ అకౌంట్ నంబర్ ఉన్నదే.', 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.');
 }
 
 /// Owner 2026-12-14: the apps this person switched OFF on this phone (My phone payments → Apps). The shop config this

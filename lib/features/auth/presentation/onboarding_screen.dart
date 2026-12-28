@@ -40,6 +40,7 @@ import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeWatchOn, 
 import '../domain/signup_voice.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/show_me_pulse.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 
 /// Digits of the server's account id ("app-phone-919876543210" ->
@@ -63,7 +64,7 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 /// Roles a new person can pick at sign-up (server key, app role, en, te).
 /// "Buy & request" is always on; the others add sections later in Profile.
 const askodoxSignUpRoles = <(String, AskodoxUserRole, String, String)>[
-  ('buyer', AskodoxUserRole.buyer, 'Buy & request', 'కొనడం & అభ్యర్థించడం'),
+  ('buyer', AskodoxUserRole.buyer, 'Buy & request', 'కొనడం & అడగడం'),
   ('seller', AskodoxUserRole.seller, 'Sell products', 'ఉత్పత్తులు అమ్మడం'),
   ('service_provider', AskodoxUserRole.serviceProvider, 'Offer services', 'సేవలు అందించడం'),
   ('job_seeker', AskodoxUserRole.jobSeeker, 'Find work', 'పని వెతకడం'),
@@ -405,18 +406,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'hi': 'आपके पास की दुकानें और काम दिखाने के लिए आपकी जगह चाहिए।',
       },
       'locAuto': {'en': 'Taken automatically', 'te': 'ఆటోమేటిక్‌గా తీసుకున్నాం', 'hi': 'अपने-आप ले ली गई'},
-      'locWaiting': {'en': 'Allow location when the phone asks', 'te': 'ఫోన్ అడిగినప్పుడు లొకేషన్ అనుమతించండి', 'hi': 'फोन पूछे तो लोकेशन की अनुमति दें'},
+      'locWaiting': {'en': 'Allow location when the phone asks', 'te': 'ఫోన్ అడిగినప్పుడు లొకేషన్‌కు అనుమతి ఇవ్వండి', 'hi': 'फ़ोन पूछे तो लोकेशन की अनुमति दें'},
       'locKept': {
         'en': 'Your place stays on your phone (your shop’s place, if you have one, is for customers). You can change it later by hand.',
         'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది (షాప్ ఉంటే, షాప్ చోటు మాత్రం కస్టమర్లకు). తర్వాత చేత్తో మార్చుకోవచ్చు.',
-        'hi': 'आपकी जगह आपके फोन में ही रहती है (दुकान हो तो दुकान की जगह ग्राहकों को दिखती है)। बाद में हाथ से बदल सकते हैं।',
+        'hi': 'आपकी जगह आपके फ़ोन में ही रहती है (दुकान हो तो दुकान की जगह ग्राहकों को दिखती है)। बाद में खुद बदल सकते हैं।',
       },
-      'locAllow': {'en': 'Allow location', 'te': 'లొకేషన్ అనుమతించండి', 'hi': 'लोकेशन की अनुमति दें'},
+      'locAllow': {'en': 'Allow location', 'te': 'లొకేషన్ ఇవ్వండి', 'hi': 'लोकेशन की अनुमति दें'},
       'introHello': {'en': 'Hello', 'te': 'నమస్కారం', 'hi': 'नमस्ते'},
       'introBody1': {
         'en': 'I am your assistant. I will explain this app in full and help you get ready to use it.',
         'te': 'నేను మీ సహాయకురాలిని. ఈ యాప్ గురించి పూర్తిగా వివరంగా చెప్పి, మీరు వాడుకోవడానికి రెడీ చేయడంలో సహాయం చేస్తాను.',
-        'hi': 'मैं आपकी सहायक हूँ। मैं इस ऐप के बारे में पूरी तरह समझाकर आपको तैयार करने में मदद करूँगी।',
+        'hi': 'मैं आपकी सहायक हूँ। मैं आपको यह ऐप पूरा समझाऊँगी और इसे चलाने के लिए तैयार होने में मदद करूँगी।',
       },
       'introBody2': {
         'en': 'If you like, let us begin.',
@@ -433,12 +434,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       },
       'termsMore': {'en': 'More below. Read to the end to tick.', 'te': 'ఇంకా కింద ఉంది. చివరి వరకు చదివితే టిక్ చేయగలరు.', 'hi': 'नीचे और है। अंत तक पढ़ें, फिर टिक करें।'},
       'termsDone': {'en': 'You have read it all.', 'te': 'చివరి వరకు చదివారు.', 'hi': 'आपने पूरा पढ़ लिया।'},
-      'termsCheck': {'en': 'I have read and I agree', 'te': 'నేను చదివాను, అంగీకరిస్తున్నాను', 'hi': 'मैंने पढ़ा, मैं सहमत हूँ'},
+      'termsCheck': {'en': 'I have read and I agree', 'te': 'నేను చదివాను, అంగీకరిస్తున్నాను', 'hi': 'मैंने पढ़ लिया, मैं सहमत हूँ'},
       'termsAccept': {'en': 'I agree', 'te': 'అంగీకరిస్తున్నాను', 'hi': 'मैं सहमत हूँ'},
       'terms1': {
         'en': 'This app uses your details only to help you.',
         'te': 'ఈ యాప్ మీకు సహాయం చేయడానికి మాత్రమే మీ వివరాలు వాడుతుంది.',
-        'hi': 'यह ऐप आपके विवरण सिर्फ आपकी मदद के लिए इस्तेमाल करता है।',
+        'hi': 'यह ऐप आपकी जानकारी सिर्फ़ आपकी मदद के लिए इस्तेमाल करता है।',
       },
       'terms2': {
         'en': 'Your data is never sold or given to anyone.',
@@ -447,13 +448,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       },
       'terms3': {
         'en': 'If you ask, all your data is deleted and does not stay in our database.',
-        'te': 'మీరు కోరితే మీ డేటా మొత్తం తొలగిస్తాం, మా డేటాబేస్ లో ఉండదు.',
+        'te': 'మీరు కోరితే మీ డేటా మొత్తం తొలగిస్తాం, మా డేటాబేస్‌లో ఉండదు.',
         'hi': 'आप कहें तो आपका सारा डेटा हटा दिया जाता है, हमारे डेटाबेस में नहीं रहता।',
       },
       'terms4': {
         'en': 'ASKODOX never holds your money. Payment goes straight to the other person.',
         'te': 'మీ డబ్బు ASKODOX దగ్గర ఉండదు. చెల్లింపు నేరుగా అవతలి వారికే వెళ్తుంది.',
-        'hi': 'आपका पैसा ASKODOX के पास नहीं रहता। भुगतान सीधे सामने वाले को जाता है।',
+        'hi': 'आपका पैसा ASKODOX के पास नहीं रहता। पेमेंट सीधे सामने वाले को जाता है।',
       },
       'terms5': {
         'en': 'You choose what to tell. Anything you do not want to share can be left out.',
@@ -465,68 +466,68 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'te': 'ఈ నిబంధనలు మారితే మీకు ముందే చెప్తాం.',
         'hi': 'ये शर्तें बदलें तो हम पहले बताएँगे।',
       },
-      'step': {'en': 'Step', 'te': 'దశ', 'hi': 'चरण'},
-      'of': {'en': 'of', 'te': 'లో', 'hi': 'में से'},
+      'step': {'en': 'Step', 'te': 'దశ', 'hi': 'स्टेप'},
+      'of': {'en': 'of', 'te': '/', 'hi': '/'},
       'languageTitle': {'en': 'Language', 'te': 'భాష', 'hi': 'भाषा'},
       'autoSelected': {
         'en': 'Device language selected automatically',
-        'te': 'డివైస్ భాష ఆటోమేటిక్‌గా ఎంపికైంది',
+        'te': 'ఫోన్ భాష ఆటోమేటిక్‌గా ఎంపికైంది',
         'hi': 'डिवाइस की भाषा अपने-आप चुनी गई है',
       },
       'changeLanguage': {'en': 'Or choose another language', 'te': 'లేదా మరో భాషను ఎంచుకోండి', 'hi': 'या दूसरी भाषा चुनें'},
       'continue': {'en': 'Continue', 'te': 'కొనసాగించండి', 'hi': 'जारी रखें'},
-      'mobileTitle': {'en': 'Sign in or create your account', 'te': 'సైన్ ఇన్ చేయండి లేదా ఖాతా సృష్టించండి', 'hi': 'साइन इन करें या खाता बनाएं'},
+      'mobileTitle': {'en': 'Sign in or create your account', 'te': 'సైన్ ఇన్ చేయండి లేదా కొత్త ఖాతా తెరవండి', 'hi': 'साइन इन करें या खाता बनाएँ'},
       'otpInfo': {
         'en': 'Enter your mobile number. We will send a 6-digit verification code.',
-        'te': 'మీ మొబైల్ నంబర్ నమోదు చేయండి. 6 అంకెల వెరిఫికేషన్ కోడ్ పంపిస్తాము.',
-        'hi': 'अपना मोबाइल नंबर दर्ज करें। हम 6 अंकों का सत्यापन कोड भेजेंगे।',
+        'te': 'మీ మొబైల్ నంబర్ టైప్ చేయండి. 6 అంకెల వెరిఫికేషన్ కోడ్ పంపిస్తాము.',
+        'hi': 'अपना मोबाइल नंबर दर्ज करें। हम 6 अंकों का वेरिफ़िकेशन कोड भेजेंगे।',
       },
       'countryHint': {
         'en': 'India: just the 10 digits. Other countries: start with + and the country code.',
-        'te': 'భారత్: 10 అంకెలు చాలు. ఇతర దేశాలు: + మరియు కంట్రీ కోడ్‌తో మొదలుపెట్టండి.',
+        'te': 'భారత్: 10 అంకెలు చాలు. వేరే దేశాలు: +, కంట్రీ కోడ్‌తో మొదలుపెట్టండి.',
         'hi': 'भारत: सिर्फ़ 10 अंक। दूसरे देश: + और देश कोड से शुरू करें।',
       },
       'mobile': {'en': 'Mobile number', 'te': 'మొబైల్ నంబర్', 'hi': 'मोबाइल नंबर'},
       'sendOtp': {'en': 'Send OTP', 'te': 'OTP పంపండి', 'hi': 'OTP भेजें'},
       'sending': {'en': 'Sending…', 'te': 'పంపుతోంది…', 'hi': 'भेज रहे हैं…'},
-      'verifyTitle': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP सत्यापित करें'},
-      'codeSent': {'en': 'Enter the code sent to', 'te': 'ఈ నంబర్‌కు పంపిన కోడ్ నమోదు చేయండి', 'hi': 'इस नंबर पर भेजा गया कोड दर्ज करें'},
+      'verifyTitle': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP वेरिफ़ाई करें'},
+      'codeSent': {'en': 'Enter the code sent to', 'te': 'ఈ నంబర్‌కు పంపిన కోడ్ టైప్ చేయండి', 'hi': 'इस नंबर पर भेजा गया कोड दर्ज करें'},
       'otp': {'en': '6-digit OTP', 'te': '6 అంకెల OTP', 'hi': '6 अंकों का OTP'},
-      'verifyOtp': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP सत्यापित करें'},
-      'verifying': {'en': 'Verifying…', 'te': 'వెరిఫై అవుతోంది…', 'hi': 'सत्यापित हो रहा है…'},
+      'verifyOtp': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP वेरिफ़ाई करें'},
+      'verifying': {'en': 'Verifying…', 'te': 'వెరిఫై అవుతోంది…', 'hi': 'वेरिफ़ाई हो रहा है…'},
       'resend': {'en': 'Resend OTP', 'te': 'OTP మళ్లీ పంపండి', 'hi': 'OTP फिर भेजें'},
-      'resendIn': {'en': 'Resend OTP in', 'te': 'OTP మళ్లీ పంపడానికి', 'hi': 'OTP फिर भेजें'},
+      'resendIn': {'en': 'Resend OTP in', 'te': 'OTP మళ్లీ పంపడానికి', 'hi': 'OTP दोबारा भेजने में'},
       'changeNumber': {'en': 'Change number', 'te': 'నంబర్ మార్చండి', 'hi': 'नंबर बदलें'},
       'retry': {'en': 'Try again', 'te': 'మళ్లీ ప్రయత్నించండి', 'hi': 'फिर कोशिश करें'},
-      'profileTitle': {'en': 'Create your profile', 'te': 'మీ ప్రొఫైల్ సృష్టించండి', 'hi': 'अपना प्रोफ़ाइल बनाएं'},
+      'profileTitle': {'en': 'Create your profile', 'te': 'మీ ప్రొఫైల్ తయారు చేయండి', 'hi': 'अपनी प्रोफ़ाइल बनाएँ'},
       'profileInfo': {
         'en': 'You can add or change your photo and other details later in Profile.',
-        'te': 'ఫోటో మరియు ఇతర వివరాలను తర్వాత Profileలో జోడించవచ్చు లేదా మార్చవచ్చు.',
-        'hi': 'फोटो और दूसरी जानकारी बाद में Profile में जोड़ या बदल सकते हैं।',
+        'te': 'ఫోటో, మిగతా వివరాలు తర్వాత ప్రొఫైల్‌లో చేర్చవచ్చు, మార్చవచ్చు.',
+        'hi': 'फ़ोटो और दूसरी जानकारी बाद में Profile में जोड़ या बदल सकते हैं।',
       },
       'name': {'en': 'Your name', 'te': 'మీ పేరు', 'hi': 'आपका नाम'},
       'roleTitle': {'en': 'What will you use ASKODOX for?', 'te': 'ASKODOX ని దేనికి వాడతారు?', 'hi': 'आप ASKODOX किसलिए इस्तेमाल करेंगे?'},
       'roleInfo': {
         'en': 'Pick all that fit. You can change this any time in Profile -> My roles.',
-        'te': 'సరిపోయేవన్నీ ఎంచుకోండి. Profile -> నా పాత్రలు లో ఎప్పుడైనా మార్చవచ్చు.',
+        'te': 'సరిపోయేవన్నీ ఎంచుకోండి. ప్రొఫైల్ -> నా పాత్రలు పేజీలో ఎప్పుడైనా మార్చవచ్చు.',
         'hi': 'जो भी लागू हों चुनें। Profile में कभी भी बदल सकते हैं।',
       },
-      'toAskodox': {'en': 'Continue to ASKODOX', 'te': 'ASKODOXకి కొనసాగండి', 'hi': 'ASKODOX पर जारी रखें'},
+      'toAskodox': {'en': 'Continue to ASKODOX', 'te': 'ASKODOXలోకి వెళ్ళండి', 'hi': 'ASKODOX में जाएँ'},
       'invalidMobile': {
         'en': 'Enter a valid mobile number with country code.',
-        'te': 'కంట్రీ కోడ్‌తో సరైన మొబైల్ నంబర్ నమోదు చేయండి.',
+        'te': 'కంట్రీ కోడ్‌తో సరైన మొబైల్ నంబర్ టైప్ చేయండి.',
         'hi': 'देश कोड के साथ सही मोबाइल नंबर दर्ज करें।',
       },
-      'invalidOtp': {'en': 'Enter the 6-digit OTP.', 'te': '6 అంకెల OTP నమోదు చేయండి.', 'hi': '6 अंकों का OTP दर्ज करें।'},
-      'invalidName': {'en': 'Enter your name.', 'te': 'మీ పేరు నమోదు చేయండి.', 'hi': 'अपना नाम दर्ज करें।'},
+      'invalidOtp': {'en': 'Enter the 6-digit OTP.', 'te': '6 అంకెల OTP టైప్ చేయండి.', 'hi': '6 अंकों का OTP दर्ज करें।'},
+      'invalidName': {'en': 'Enter your name.', 'te': 'మీ పేరు టైప్ చేయండి.', 'hi': 'अपना नाम दर्ज करें।'},
       'network': {
         'en': 'No connection. Check the internet and try again.',
         'te': 'కనెక్షన్ లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
-        'hi': 'कनेक्शन नहीं है। इंटरनेट जांचें और फिर कोशिश करें।',
+        'hi': 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
       },
       'waitResend': {
         'en': 'A code was sent a moment ago. Enter it, or wait to request a new one.',
-        'te': 'కొద్దిసేపటి క్రితం కోడ్ పంపాం. దాన్ని నమోదు చేయండి, లేదా కొత్తది కోసం కొంచెం ఆగండి.',
+        'te': 'కొద్దిసేపటి క్రితం కోడ్ పంపాం. దాన్ని టైప్ చేయండి, లేదా కొత్తది కోసం కొంచెం ఆగండి.',
         'hi': 'अभी-अभी कोड भेजा गया। उसे दर्ज करें, या नए के लिए थोड़ा रुकें।',
       },
       'welcomeBack': {'en': 'Welcome back', 'te': 'మళ్లీ స్వాగతం', 'hi': 'फिर से स्वागत है'},
@@ -535,11 +536,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       'sessionLost': {
         'en': 'That code session was lost. Sending you a new code by SMS now.',
         'te': 'ఆ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ ఇప్పుడే SMS లో పంపుతున్నాం.',
-        'hi': 'वह कोड सत्र खो गया। अभी SMS से नया कोड भेज रहे हैं।',
+        'hi': 'वह कोड अब काम नहीं करेगा। अभी SMS से नया कोड भेज रहे हैं।',
       },
       'newCodeSent': {
         'en': 'New code sent. Enter the code from the newest SMS.',
-        'te': 'కొత్త కోడ్ పంపాం. కొత్తగా వచ్చిన SMS లోని కోడ్ నమోదు చేయండి.',
+        'te': 'కొత్త కోడ్ పంపాం. కొత్తగా వచ్చిన SMS లోని కోడ్ టైప్ చేయండి.',
         'hi': 'नया कोड भेजा गया। सबसे नए SMS का कोड दर्ज करें।',
       },
       'sentFirebase': {'en': 'Code sent by SMS (Google).', 'te': 'SMS ద్వారా కోడ్ పంపాం (Google).', 'hi': 'SMS से कोड भेजा गया (Google)।'},
@@ -549,7 +550,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'hi': 'कोड भेजते समय समस्या हुई। फिर कोशिश करें।',
       },
     };
-    return values[key]?[_languageCode] ?? values[key]?['en'] ?? key;
+    return askodoxTalk(values[key]?[_languageCode] ?? values[key]?['en'] ?? key);
   }
 
   String _languageName(String code) => AskodoxLanguageCatalog.byCode(code).name;

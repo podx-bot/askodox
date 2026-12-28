@@ -15,7 +15,8 @@ import json
 from datetime import date as Date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import IST, PosError, PosStore
+from app.services.how_many import how_many
+from app.services.pos_store import IST, PERMISSIONS, PosError, PosStore
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_report_settings (business_id TEXT PRIMARY KEY, night_push INTEGER NOT NULL DEFAULT 1,"
@@ -311,11 +312,11 @@ class PosReports:
             worst = max(o["repeat_calls"], key=lambda x: x["times"])
             out.append(_problem(
                 "repeat_calls", "high", len(o["repeat_calls"]),
-                f"{len(o['repeat_calls'])} tables had to call {REPEAT_CALLS}+ times",
+                f"Tables that had to call {REPEAT_CALLS}+ times: {len(o['repeat_calls'])}",
                 f"{len(o['repeat_calls'])} టేబుల్స్ {REPEAT_CALLS} సార్లు పైగా పిలవాల్సి వచ్చింది",
                 f"Table {worst['where']} called {worst['times']} times ({', '.join(worst['asked'])}).",
                 f"టేబుల్ {worst['where']} {worst['times']} సార్లు పిలిచింది ({', '.join(worst['asked'])}).",
-                "Give each waiter fixed tables, keep water / onions on the table at busy time.",
+                "Give each waiter fixed tables, and keep water / onions on the table at busy times.",
                 "ఒక్కో వెయిటర్‌కి కొన్ని టేబుల్స్ ఇవ్వండి; రద్దీ టైంలో నీళ్ళు / ఉల్లిపాయలు ముందే టేబుల్‌పై పెట్టండి.",
                 "orders.calls"))
         if o["slow_ready"]:
@@ -323,8 +324,8 @@ class PosReports:
             names = ", ".join(t["name"] for t in top[:2])
             out.append(_problem(
                 "slow_food", "high" if len(o["slow_ready"]) >= 3 else "mid", len(o["slow_ready"]),
-                f"{len(o['slow_ready'])} orders took over {SLOW_READY_MIN} min",
-                f"{len(o['slow_ready'])} ఆర్డర్లు {SLOW_READY_MIN} నిమిషాలు దాటాయి",
+                f"Orders that took over {SLOW_READY_MIN} min: {len(o['slow_ready'])}",
+                f"{how_many(len(o['slow_ready']), 'ఆర్డర్', 'ఆర్డర్లు')} {SLOW_READY_MIN} నిమిషాలు దాటాయి",
                 f"Slowest: {worst['where']} — {worst['minutes']} min.",
                 f"ఎక్కువ ఆలస్యం: {worst['where']} — {worst['minutes']} ని.",
                 f"Prepare the top items ({names}) ahead before {peak['hour'] if peak else 12}:00." if names else
@@ -335,8 +336,8 @@ class PosReports:
         if o["slow_accept"]:
             out.append(_problem(
                 "slow_accept", "mid", len(o["slow_accept"]),
-                f"{len(o['slow_accept'])} orders waited over {SLOW_ACCEPT_MIN} min for someone to accept",
-                f"{len(o['slow_accept'])} ఆర్డర్లు {SLOW_ACCEPT_MIN} ని. పైగా ఎవరూ ఒప్పుకోలేదు",
+                f"Orders that waited over {SLOW_ACCEPT_MIN} min for someone to accept: {len(o['slow_accept'])}",
+                f"{how_many(len(o['slow_accept']), 'ఆర్డర్', 'ఆర్డర్లు')} {SLOW_ACCEPT_MIN} ని. పైగా ఎవరూ ఒప్పుకోలేదు",
                 f"Longest wait {max(x['minutes'] for x in o['slow_accept'])} min.",
                 f"ఎక్కువ వేచి ఉంది {max(x['minutes'] for x in o['slow_accept'])} ని.",
                 "Let one more person accept orders and keep the shop phone's sound on.",
@@ -345,7 +346,7 @@ class PosReports:
         if o["slow_calls"] and not o["repeat_calls"]:
             out.append(_problem(
                 "slow_calls", "mid", o["slow_calls"],
-                f"{o['slow_calls']} table requests were answered late",
+                f"Table requests answered late: {o['slow_calls']}",
                 f"{o['slow_calls']} టేబుల్ పిలుపులకు ఆలస్యంగా వెళ్ళారు",
                 f"Average answer time {o['avg_call_min']} min.", f"సగటున {o['avg_call_min']} ని. పట్టింది.",
                 "Turn on the table-call sound on the waiters' phones.",
@@ -354,7 +355,7 @@ class PosReports:
             reasons = ", ".join(sorted({x["reason"] for x in o["lost"] if x["reason"]})[:3]) or "—"
             out.append(_problem(
                 "lost_orders", "high" if len(o["lost"]) >= 3 else "mid", len(o["lost"]),
-                f"{len(o['lost'])} orders were rejected / cancelled", f"{len(o['lost'])} ఆర్డర్లు రద్దు అయ్యాయి",
+                f"Orders rejected / cancelled: {len(o['lost'])}", f"{how_many(len(o['lost']), 'ఆర్డర్ రద్దు అయ్యింది', 'ఆర్డర్లు రద్దు అయ్యాయి')}",
                 f"Reasons: {reasons}.", f"కారణాలు: {reasons}.",
                 "Switch finished items off early so customers do not order them.",
                 "అయిపోయిన ఐటమ్స్ వెంటనే ఆఫ్ చేయండి — కస్టమర్ ఆర్డర్ చేయరు.", "menu.today"))
@@ -376,12 +377,12 @@ class PosReports:
                 "తరచూ ఆలస్యం వచ్చేవారి నెల పేజీ చూడండి.", "staff.attendance"))
         if staff["tasks_late"]:
             out.append(_problem(
-                "tasks_late", "low", staff["tasks_late"], f"{staff['tasks_late']} tasks were late",
-                f"{staff['tasks_late']} పనులు ఆలస్యం", "", "", "Give a time with each task.",
+                "tasks_late", "low", staff["tasks_late"], f"Late tasks: {staff['tasks_late']}",
+                f"{how_many(staff['tasks_late'], 'పని', 'పనులు')} ఆలస్యం", "", "", "Give a time with each task.",
                 "ప్రతి పనికి టైం పెట్టండి.", "staff.tasks"))
         if reviews["low"]:
             out.append(_problem(
-                "low_reviews", "high", reviews["low"], f"{reviews['low']} low ratings (1-2 stars)",
+                "low_reviews", "high", reviews["low"], f"Low ratings (1-2 stars): {reviews['low']}",
                 f"{reviews['low']} తక్కువ రేటింగ్స్ (1-2 స్టార్)", "", "",
                 "Reply to them politely today.", "ఈ రోజే మర్యాదగా రిప్లై ఇవ్వండి.", "customers.reviews"))
         if money["expense_paise"] > money["cash_paise"] + money["online_paise"] + money["other_in_paise"] and money["expense_paise"]:
@@ -397,7 +398,7 @@ class PosReports:
         if len(not_selling) >= 5:
             out.append(_problem(
                 "not_selling", "low", len(not_selling), f"{len(not_selling)} items did not sell this week",
-                f"{len(not_selling)} ఐటమ్స్ ఈ వారం అమ్ముడు కాలేదు",
+                f"{how_many(len(not_selling), 'ఐటమ్', 'ఐటమ్స్')} ఈ వారం అమ్ముడు కాలేదు",
                 ", ".join(x["name"] for x in not_selling[:4]), ", ".join(x["name"] for x in not_selling[:4]),
                 "Make fewer of these, or offer them as a combo.", "ఇవి తక్కువ చేయండి, లేదా కాంబోగా పెట్టండి.", "menu"))
         order = {"high": 0, "mid": 1, "low": 2}
@@ -409,7 +410,7 @@ class PosReports:
         top = r["items"]["top"][0]["name"] if r["items"]["top"] else ""
         if te:
             mood = {"good": "ఈ రోజు బాగుంది.", "ok": "ఈ రోజు పర్వాలేదు.", "bad": "ఈ రోజు కొన్ని సమస్యలు ఉన్నాయి."}[r["mood"]]
-            parts = [mood, f"{s['bills']} బిల్లులు, మొత్తం {_rupees(s['paise'])}."]
+            parts = [mood, f"{how_many(s['bills'], 'బిల్లు', 'బిల్లులు')}, మొత్తం {_rupees(s['paise'])}."]
             if s["change_pct"] is not None:
                 parts.append(f"గత వారం కంటే {abs(s['change_pct'])}% {'ఎక్కువ' if s['change_pct'] >= 0 else 'తక్కువ'}.")
             if top:
@@ -547,7 +548,7 @@ class PosReports:
                 if report["sales"]["bills"] or report["orders"]["count"] or report["staff"]["present"]:
                     face = {"good": "😊", "ok": "😐", "bad": "😟"}[report["mood"]]
                     title = f"{face} {shop['name']} — {day.strftime('%d/%m')} రిపోర్ట్"
-                    body = (f"{report['sales']['bills']} బిల్లులు · {_rupees(report['sales']['paise'])}"
+                    body = (f"{how_many(report['sales']['bills'], 'బిల్లు', 'బిల్లులు')} · {_rupees(report['sales']['paise'])}"
                             + (f" · సమస్యలు {len(report['problems'])}" if report["problems"] else " · సమస్యలు లేవు"))
                     for u in dict.fromkeys(users):
                         try:

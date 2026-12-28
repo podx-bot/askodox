@@ -617,7 +617,7 @@ class AskodoxEyesRunner {
       if (out == 'stopped') _counterStopped = _day(ist);
       if (out == 'seen') {
         counterAsks++;
-        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked to bill');
+        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked whether to make the bill');
       }
     }());
   }
@@ -908,7 +908,7 @@ class AskodoxEyesRunner {
     if (c.returns.length >= 6) {
       c.ptzOff = true;
       c.turnedSince = null;
-      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆఫ్ చేశాను',
+      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, తిరిగి పెట్టడం ఆఫ్ చేశాను',
           'Someone keeps turning ${c.cam.label(false)}; auto-return stopped');
       return false;
     }
@@ -945,7 +945,7 @@ class AskodoxEyesRunner {
         animal = await io.holdBack?.call(c.cam.no) ?? false;
       } catch (_) {}
       if (animal) {
-        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm మోగించలేదు',
+        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), అలారం మోగించలేదు',
             'Only an animal at ${c.cam.label(false)} (cat / dog / bird), alarm held back');
         continue;
       }
@@ -964,7 +964,7 @@ class AskodoxEyesRunner {
   Future<void> offline(String camName, DateTime since, {bool stopped = false}) async {
     await _seal({'t': 'offline', 'cam': camName, 'at': _wall(since), if (stopped) 'why': 'stopped'}, news: true);
     if (stopped) {
-      onNote?.call('$camName చూడటం లేదు: ఈ page తెరిచి ఉంచండి', '$camName is not watching: keep this page open');
+      onNote?.call('$camName చూడటం లేదు: ఈ పేజీ తెరిచి ఉంచండి', '$camName is not watching: keep this page open');
     } else {
       onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
     }
@@ -992,7 +992,7 @@ class AskodoxEyesRunner {
           if (e.value['visits'] != null)
             te
                 ? '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} సార్లు, మొత్తం ${((e.value['busy_s'] as int? ?? 0) / 60).round()} ని'
-                : '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} times, ${((e.value['busy_s'] as int? ?? 0) / 60).round()} min in all'
+                : askodoxFill('{0} ({1}): {2} times, {3} min in all', [e.key.split('#').first, e.value['place'], e.value['visits'], ((e.value['busy_s'] as int? ?? 0) / 60).round()])
           else if (te)
             '${e.key}: లోపలికి ${e.value['in']}, బయటకి ${e.value['out']}${e.value['zone'] != null ? ', ఒకేసారి ${e.value['zone']}' : ''}'
           else

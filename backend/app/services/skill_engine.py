@@ -48,7 +48,7 @@ BLOCKS: Dict[str, Dict[str, str]] = {
                    "params": "want (what to find in what was read, e.g. 'tomato price per kg in rupees')"},
     "condition": {"en": "Only if", "te": "ఇలా అయితేనే",
                   "params": "op (one of < <= > >= == != contains), value (number or short text)"},
-    "code": {"en": "New tool", "te": "కొత్త tool", "params": "(uses the skill's code tool; see code)"},
+    "code": {"en": "New tool", "te": "కొత్త టూల్", "params": "(uses the skill's code tool; see code)"},
     "notify": {"en": "Tell me", "te": "నాకు చెప్పు",
                "params": "text_te, text_en (short; may use {value} and {result})"},
     "message_draft": {"en": "Message draft", "te": "Message draft",
@@ -306,13 +306,13 @@ def describe(recipe: Dict[str, Any], te: bool) -> List[str]:
                         "!=": "not", "contains": "containing"}
             lines.append(f"{v} {words_te[s['op']]} మాత్రమే" if te else f"Only when {words_en[s['op']]} {v}")
         elif b == "code":
-            about = code.get("about_te" if te else "about_en") or ("కొత్త tool లెక్క చేస్తుంది" if te else "A new tool works it out")
+            about = code.get("about_te" if te else "about_en") or ("కొత్త టూల్ లెక్క చేస్తుంది" if te else "A new tool works it out")
             lines.append(about)
         elif b == "notify":
             lines.append(f"మీకు చెప్తుంది: \"{s['text_te' if te else 'text_en']}\"" if te
                          else f"Tells you: \"{s['text_en']}\"")
         elif b == "message_draft":
-            lines.append("Message draft రెడీ చేస్తుంది (తానే పంపదు)" if te else "Gets a message draft ready (never sends it)")
+            lines.append("మెసేజ్ డ్రాఫ్ట్ రెడీ చేస్తుంది (తానే పంపదు)" if te else "Gets a message draft ready (never sends it)")
         elif b == "open_page":
             lines.append(f"\"{_page_label(s['key'], te)}\" పేజీ తెరవమంటుంది" if te
                          else f"Offers to open \"{_page_label(s['key'], te)}\"")
@@ -320,10 +320,10 @@ def describe(recipe: Dict[str, Any], te: bool) -> List[str]:
 
 
 def _notes(recipe: Dict[str, Any], te: bool) -> List[str]:
-    out = ["మీ data మీకే", "ఎప్పుడైనా కాదు అనొచ్చు", "ఏమీ కొనదు, పంపదు"] if te else [
+    out = ["మీ డేటా మీకే", "ఎప్పుడైనా కాదు అనొచ్చు", "ఏమీ కొనదు, పంపదు"] if te else [
         "Your data stays yours", "Stop it any time", "Never buys or sends anything"]
     if (recipe.get("code") or {}):
-        out.insert(0, "ASKODOX server లో నడుస్తుంది, phone లో కాదు" if te else "Runs on the ASKODOX server, not on your phone")
+        out.insert(0, "ASKODOX సర్వర్‌లో నడుస్తుంది, ఫోన్‌లో కాదు" if te else "Runs on the ASKODOX server, not on your phone")
     return out
 
 
@@ -492,7 +492,7 @@ class SkillEngine:
                 (("వివరాలు: " if te else "Details: ") + kit["details"]) if kit.get("details") else "",
                 (("Customers అడిగేవి: " if te else "Customers ask: ") + " · ".join(kit.get("customer_questions") or []))
                 if kit.get("customer_questions") else ""] if x]
-            out["notes"] = (["మీ shop కి ఇవే పేజీలు వస్తాయి", "ఇలాంటి business ఇంకొకరు చెప్తే ఇదే kit వెంటనే"] if te else
+            out["notes"] = (["మీ షాప్‌కి ఇవే పేజీలు వస్తాయి", "ఇలాంటి బిజినెస్ ఇంకొకరు చెప్తే ఇదే కిట్ వెంటనే"] if te else
                             ["Your shop gets these pages", "The next person with this business gets it at once"])
             out["next_route"] = "/me/auto-setup"
         else:
@@ -815,10 +815,10 @@ class SkillEngine:
         messages = messages or []
         title = row["title_te"] if te else row["title_en"]
         if outcome == "no_credits":
-            messages = ["AI Credits అయిపోయాయి. Recharge చేస్తే ఈ skill మళ్ళీ నడుస్తుంది." if te else
-                        "AI Credits ran out. Recharge and this skill runs again."]
+            messages = ["AI Credits అయిపోయాయి. రీఛార్జ్ చేస్తే ఈ స్కిల్ మళ్ళీ నడుస్తుంది." if te else
+                        "AI Credits ran out. Recharge and this skill will run again."]
         elif drafts:
-            messages.append("Message draft రెడీ: తెరిచి మీరే పంపండి." if te else "Message draft ready: open it and send it yourself.")
+            messages.append("మెసేజ్ డ్రాఫ్ట్ రెడీ: తెరిచి మీరే పంపండి." if te else "Message draft ready: open it and send it yourself.")
         body = " ".join(m for m in messages if m)[:300]
         if body and notify is not None:
             try:

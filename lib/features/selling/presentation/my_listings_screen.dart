@@ -14,6 +14,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/net_picture.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -39,7 +41,7 @@ class MyListingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final listings = ref.watch(_myListingsProvider);
 
     Future<void> remove(Map<String, Object?> item) async {
@@ -48,7 +50,7 @@ class MyListingsScreen extends ConsumerWidget {
         context: context,
         builder: (dialog) => AlertDialog(
           title: Text(t('Remove this listing?', 'ఈ లిస్టింగ్ తీసివేయాలా?')),
-          content: Text('${item['subject'] ?? ''}\n${t('Buyers will no longer see it.', 'కొనుగోలుదారులకు ఇక కనిపించదు.')}'),
+          content: Text('${item['subject'] ?? ''}\n${t('Buyers will no longer see it.', 'కొనేవాళ్ళకు ఇక కనిపించదు.')}'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(t('Keep', 'ఉంచండి'))),
             FilledButton(style: askodoxDangerStyle(),
@@ -68,8 +70,8 @@ class MyListingsScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(result is ApiSuccess
-            ? t('Removed. Buyers will no longer see it.', 'తీసివేశాం. కొనుగోలుదారులకు ఇక కనిపించదు.')
-            : t('Could not remove it right now.', 'ఇప్పుడు తీసివేయలేకపోయాం.')),
+            ? t('Removed. Buyers will no longer see it.', 'తీసేశాం. కొనేవాళ్ళకు ఇక కనిపించదు.')
+            : t('Could not remove it right now.', askodoxTalk('ఇప్పుడు తీసివేయలేకపోయాం.'))),
       ));
       ref.invalidate(_myListingsProvider);
     }
@@ -137,9 +139,12 @@ class MyListingsScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('askodoxEditListingResult'),
         content: Text(result is ApiSuccess
-            ? t('Saved. Buyers see the new details now.', 'సేవ్ అయింది. కొనుగోలుదారులకు కొత్త వివరాలు కనిపిస్తాయి.')
-            : t('Could not save -- contact details and links are not allowed in a listing.',
-                'సేవ్ కాలేదు -- లిస్టింగ్‌లో ఫోన్ నంబర్లు, లింకులు అనుమతించబడవు.')),
+            ? t('Saved. Buyers see the new details now.', 'సేవ్ అయింది. కొనేవాళ్ళకు కొత్త వివరాలు కనిపిస్తాయి.')
+            // Only the server's own "no" is about the words; no net is not.
+            : result is ApiError<Map<String, Object?>> && const {400, 409, 422}.contains(result.failure.statusCode)
+                ? t('Could not save -- contact details and links are not allowed in a listing.',
+                    askodoxTalk('సేవ్ కాలేదు -- లిస్టింగ్‌లో ఫోన్ నంబర్లు, లింకులు అనుమతించబడవు.'))
+                : t('Could not save. Check the net and try again.', AskodoxSay.notSaved)),
       ));
       ref.invalidate(_myListingsProvider);
     }
@@ -155,7 +160,7 @@ class MyListingsScreen extends ConsumerWidget {
       if (templates.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(t('Ready-made catalogues are not available right now.',
-                'రెడీమేడ్ కేటలాగ్‌లు ఇప్పుడు అందుబాటులో లేవు.'))));
+                askodoxTalk('రెడీమేడ్ కేటలాగ్‌లు ఇప్పుడు అందుబాటులో లేవు.')))));
         return;
       }
       final key = await showModalBottomSheet<String>(
@@ -211,8 +216,8 @@ class MyListingsScreen extends ConsumerWidget {
         key: const Key('askodoxCatalogPublished'),
         content: Text(result.ok
             ? t('${result.published} published · ${result.drafts} saved as drafts.',
-                '${result.published} ప్రచురించబడ్డాయి · ${result.drafts} డ్రాఫ్ట్‌లుగా సేవ్.')
-            : t('Could not publish (${result.error}).', 'ప్రచురించలేకపోయాం (${result.error}).')),
+                '${result.published} పబ్లిష్ అయ్యాయి · ${result.drafts} డ్రాఫ్ట్‌లుగా సేవ్.')
+            : t('Could not publish (${result.error}).', 'పబ్లిష్ కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.')),
       ));
       ref.invalidate(_myListingsProvider);
     }
@@ -265,7 +270,7 @@ class MyListingsScreen extends ConsumerWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(
                 t('Could not load your listings. If you were signed out, sign in again.',
-                    'మీ లిస్టింగ్‌లు లోడ్ కాలేదు. సైన్ అవుట్ అయి ఉంటే మళ్లీ సైన్ ఇన్ చేయండి.'),
+                    askodoxTalk('మీ లిస్టింగ్‌లు లోడ్ కాలేదు. సైన్ అవుట్ అయి ఉంటే మళ్లీ సైన్ ఇన్ చేయండి.')),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),

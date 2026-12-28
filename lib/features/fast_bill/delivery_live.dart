@@ -333,7 +333,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                       style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w900, color: ink)),
                   Text(
                       [
-                        if (token > 0) te ? 'టోకెన్ $token' : 'Token $token',
+                        if (token > 0) te ? 'టోకెన్ $token' : askodoxFill('Token {0}', [token]),
                         askodoxPaise(askodoxPosInt(r['total_paise'])).replaceFirst(RegExp(r'\.00$'), ''),
                         askodoxDeliveryMoney(r, te),
                         if (place.isNotEmpty) place,
@@ -510,7 +510,7 @@ class AskodoxComingMap extends StatelessWidget {
             live['state'] == 'picked'
                 ? askodoxWords(te, 'మీ దగ్గరికి తెస్తున్నారు', 'On the way to you')
                 : askodoxWords(te, 'మీ ఆర్డర్ తీసుకోవడానికి వెళ్తున్నారు', 'Going to pick up your order'),
-            if (minutes > 0) te ? 'సుమారు $minutes నిమిషాలు' : 'about $minutes min',
+            if (minutes > 0) te ? 'సుమారు $minutes నిమిషాలు' : askodoxFill('about {0} min', [minutes]),
             if (askodoxLatLngOf(live['rider_at']) == null)
               askodoxWords(te, 'వాళ్ళు ఎక్కడ ఉన్నారో ఇప్పుడు కనబడటం లేదు', 'where they are is not known right now'),
           ].join(' · '),

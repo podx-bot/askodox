@@ -46,6 +46,7 @@ import '../../services/push_registration.dart' show askodoxPushBackendProvider;
 import 'yield_math.dart';
 import 'yield_store.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Owner 2026-12-16: "the old phone is an extra; I keep my OWN phone live while I unload the birds, and the recording is
 /// saved on my phone". The phone's back camera records (with sound) while each trip's count and weight go in on the
@@ -571,11 +572,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
 
   String _restLine(bool te) => switch (_rest) {
         '' => '',
-        'hot' when _live?.ordered ?? false => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది. చల్లారగానే నేనే మళ్ళీ చూస్తాను.', 'The phone is very hot. As soon as it is cooler I look again by myself.'),
+        'hot' when _live?.ordered ?? false => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది. చల్లారగానే నేనే మళ్ళీ చూస్తాను.', 'The phone is very hot. I will look again by myself as soon as it is cooler.'),
         'hot' => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది, చూడటం ఆపాను. చల్లారాక ఇక్కడ నొక్కండి.', 'The phone is very hot, so I stopped looking. Tap here when it is cooler.'),
-        'stopped' when _live?.ordered ?? false => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. నేనే మళ్ళీ తెరుస్తాను. వెంటనే కావాలంటే ఇక్కడ నొక్కండి.', 'The camera stopped. I open it again by myself. Tap here to have it at once.'),
+        'stopped' when _live?.ordered ?? false => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. నేనే మళ్ళీ తెరుస్తాను. వెంటనే కావాలంటే ఇక్కడ నొక్కండి.', 'The camera stopped. I will open it again by myself. Tap here to open it now.'),
         'stopped' => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. ఇక్కడ నొక్కితే మళ్ళీ తెరుస్తాను.', 'The camera stopped. Tap here and I open it again.'),
-        _ => askodoxWords(te, 'ఎవరూ లేరని చూడటం మానేశాను. నొక్కితే మళ్ళీ చూస్తాను.', 'Nobody was here, so I rest. Tap and I look again.'),
+        _ => askodoxWords(te, 'ఎవరూ లేరని చూడటం మానేశాను. నొక్కితే మళ్ళీ చూస్తాను.', 'Nobody was here, so I stopped looking. Tap and I will look again.'),
       };
 
   // ---------------------------------------------------------------------------- what happened in this video (2026-12-25)
@@ -634,13 +635,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       } on AskodoxPosException catch (e) {
         off = e.code == 'no_guess' || e.kind == 'permission' || e.code == 'permission';
         why = switch (e.code) {
-          'daily_cap' => askodoxWords(te, 'ఈ రోజుకి చూడగలిగిన వీడియోలు అయిపోయాయి. రేపు మళ్ళీ చూస్తాను.', 'The videos I can look at today are used up. Tomorrow again.'),
+          'daily_cap' => askodoxWords(te, 'ఈ రోజుకి చూడగలిగిన వీడియోలు అయిపోయాయి. రేపు మళ్ళీ చూస్తాను.', "Today's limit for looking at videos is reached. I will look again tomorrow."),
           'no_guess' => askodoxWords(te, 'మీ వ్యాపారంలో కెమెరా ఫోటోలు AI కి పంపము (పిల్లలు, రోగులు, ప్రైవేట్ గదులు).', 'In your kind of business no camera picture goes to an AI (children, patients, private rooms).'),
           _ when off => askodoxWords(te, 'వీడియో ఓనర్ లేదా మేనేజర్ ఫోన్‌లోనే చూసి చెప్పగలను.', 'Only the owner\'s or a manager\'s phone can have a video looked at.'),
-          _ => askodoxWords(te, 'ఇప్పుడు చూడలేకపోయాను. నెట్ చూసి మళ్లీ ప్రయత్నించండి.', 'I could not look just now. Check the net and try again.'),
+          _ => askodoxWords(te, 'ఇప్పుడు చూడలేకపోయాను. నెట్ చూసి మళ్లీ ప్రయత్నించండి.', 'I could not look just now. Check the internet and try again.'),
         };
       } catch (_) {
-        why = askodoxWords(te, 'ఇప్పుడు చూడలేకపోయాను. నెట్ చూసి మళ్లీ ప్రయత్నించండి.', 'I could not look just now. Check the net and try again.');
+        why = askodoxWords(te, 'ఇప్పుడు చూడలేకపోయాను. నెట్ చూసి మళ్లీ ప్రయత్నించండి.', 'I could not look just now. Check the internet and try again.');
       }
     }
     if (story != null) {
@@ -686,8 +687,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           for (final j in story.jobs)
             ActionChip(
                 key: ValueKey('askodoxClipJob-${j.key}'),
-                label: Text('${j.rings ? '🔔 ' : ''}${te ? j.te : j.en}', style: const TextStyle(fontSize: 15)),
-                onPressed: () => _job(te ? j.te : j.en)),
+                label: Text('${j.rings ? '🔔 ' : ''}${te ? j.te : askodoxInWords(j.en)}', style: const TextStyle(fontSize: 15)),
+                onPressed: () => _job(te ? j.te : askodoxInWords(j.en))),
         ]),
         const SizedBox(height: 8),
       ]);
@@ -697,7 +698,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           key: const Key('askodoxClipLookBusy'),
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(askodoxWords(te, 'వీడియో చూస్తున్నాను, ఏం జరిగిందో చెప్తాను…', 'Looking at the video, I will tell you what happened…'),
+            Text(askodoxWords(te, 'వీడియో చూస్తున్నాను, ఏం జరిగిందో చెప్తాను…', 'Looking at the video. I will tell you what happened…'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             const LinearProgressIndicator(),
@@ -1097,10 +1098,10 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           .eyesOwnAlert(widget.businessId, people: people, pushToken: token);
       final sent = out['reason'] == 'sent';
       _rushLine = sent
-          ? (te ? 'రద్దీ: $people మంది. యజమాని ఫోన్‌కి ASKODOX అలర్ట్ పంపాను.' : 'Rush: $people people. Sent an ASKODOX alert to the owner\'s phone.')
-          : (te ? 'రద్దీ: $people మంది. (అలర్ట్ కొద్దిసేపటి క్రితమే వెళ్ళింది.)' : 'Rush: $people people. (An alert went a short while ago.)');
+          ? (te ? 'రద్దీ: $people మంది. యజమాని ఫోన్‌కి ASKODOX అలర్ట్ పంపాను.' : askodoxFill("Rush: {0} people. Sent an ASKODOX alert to the owner's phone.", [people]))
+          : (te ? 'రద్దీ: $people మంది. (అలర్ట్ కొద్దిసేపటి క్రితమే వెళ్ళింది.)' : askodoxFill('Rush: {0} people. (An alert went a short while ago.)', [people]));
     } catch (_) {
-      _rushLine = te ? 'రద్దీ: $people మంది. నెట్ లేక అలర్ట్ వెళ్ళలేదు.' : 'Rush: $people people. No net, the alert did not go.';
+      _rushLine = te ? 'రద్దీ: $people మంది. నెట్ లేక అలర్ట్ వెళ్ళలేదు.' : askodoxFill('Rush: {0} people. No internet, the alert did not go.', [people]);
     }
     if (mounted) setState(() {});
   }
@@ -1156,7 +1157,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
               _addEdit == null
                   ? (te
                       ? 'కెమెరా ${r.ins} ట్రిప్పులు చూసింది, మీరు ${_trips.length} నొక్కారు. మిగతా $missing చివరి ట్రిప్ లాగే చేర్చనా?'
-                      : 'The camera saw ${r.ins} trips, you typed ${_trips.length}. Add the other $missing like the last trip?')
+                      : askodoxFill('The camera saw {0} trips, you typed {1}. Add the other {2} like the last trip?', [r.ins, _trips.length, missing]))
                   : (askodoxWords(te, 'ఎన్ని ట్రిప్పులు చేర్చాలి? ', 'How many trips to add? ')),
               key: const Key('askodoxUnloadSeenAsk'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -1238,7 +1239,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                 ? (askodoxWords(te, 'కదలిక మాత్రమే చూశాను. ఇది ఏ వీడియో?', 'I only saw movement. What is this video?'))
                 : (te
                     ? 'ASKODOX అనుకుంటోంది: ఇది ${askodoxClipKindName(guess, true)}. అవునా?'
-                    : 'ASKODOX thinks this is: ${askodoxClipKindName(guess, false)}. Right?'),
+                    : askodoxFill('ASKODOX thinks this is: {0}. Right?', [askodoxClipKindName(guess, false)])),
             key: const Key('askodoxClipKindLine'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         if (!pick && guess == 'unload')
@@ -1299,8 +1300,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             child: Text(askodoxWords(te, 'ఈ వీడియోలో ఏం జరిగిందో చెప్పు', 'Tell me what happened in this video'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
         Text(
             te
-                ? 'వీడియో నుంచి ${_stillCount()} ఫోటోలు, ముఖాలు మసక చేసి, AI కి చూపిస్తాను. వీడియో మీ ఫోన్‌లోనే ఉంటుంది.'
-                : 'I show the AI ${_stillCount()} pictures from it, faces blurred. The video stays on your phone.',
+                ? 'వీడియో నుంచి ${askodoxHowMany(_stillCount(), 'ఫోటో', 'ఫోటోలు')}, ముఖాలు మసక చేసి, AI కి చూపిస్తాను. వీడియో మీ ఫోన్‌లోనే ఉంటుంది.'
+                : askodoxFill('I show the AI {0} pictures from it, faces blurred. The video stays on your phone.', [_stillCount()]),
             style: TextStyle(fontSize: 13.5, color: AskodoxLook.muted)),
       ],
       if (_lookCard(te) case final w?) w, // what happened, with its moments
@@ -1429,7 +1430,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                       'failed' => askodoxWords(te, 'కెమెరా తెరుచుకోలేదు. వేరే యాప్ వాడుతోందేమో చూడండి.', 'The camera did not open. Another app may be using it.'),
                       _ => te
                           ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.${_unloadOn ? ' లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.' : ''}'
-                          : 'The camera did not open. Allow the camera and the mic for ASKODOX in Settings.${_unloadOn ? ' You can still count here.' : ''}',
+                          : askodoxFill('The camera did not open. Allow the camera and the mic for ASKODOX in Settings.{0}', [_unloadOn ? askodoxWordsFor(' You can still count here.') : '']),
                     },
               key: const Key('askodoxUnloadNoCamera'),
               textAlign: TextAlign.center,
@@ -1476,7 +1477,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             child: Text(
                 te
                     ? 'ASKODOX చూస్తోంది${_watch!.movingNow ? ' · కదలిక' : ''}${_watch!.peopleNow > 0 ? ' · ${_watch!.peopleNow} మంది' : ''}'
-                    : 'ASKODOX is watching${_watch!.movingNow ? ' · movement' : ''}${_watch!.peopleNow > 0 ? ' · ${_watch!.peopleNow} people' : ''}',
+                    : askodoxFill('ASKODOX is watching{0}{1}', [_watch!.movingNow ? askodoxWordsFor(' · movement') : '', _watch!.peopleNow > 0 ? askodoxFill(' · {0} people', [_watch!.peopleNow]) : '']),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
@@ -1492,7 +1493,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
               foregroundColor: AskodoxLook.inkOn(_recording ? AskodoxLook.warnStrong : AskodoxLook.accent)),
           onPressed: _recording ? _stop : _start,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.videocam_rounded),
-          label: Text(_recording ? (te ? 'రికార్డ్ అవుతోంది $_clock · ముగించు' : 'Recording $_clock · Stop') : (askodoxWords(te, 'లైవ్ రికార్డింగ్ మొదలుపెట్టు', 'Start recording')),
+          label: Text(_recording ? (te ? 'రికార్డ్ అవుతోంది $_clock · ముగించు' : askodoxFill('Recording {0} · Stop', [_clock])) : (askodoxWords(te, 'లైవ్ రికార్డింగ్ మొదలుపెట్టు', 'Start recording')),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
         ),
       ),
@@ -1510,7 +1511,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             foregroundColor: AskodoxLook.camText),
         onPressed: live.listening ? null : (_recording ? _stop : _start),
         icon: Icon(_recording ? Icons.stop_rounded : Icons.videocam_rounded),
-        label: Text(_recording ? (te ? '$_clock · ముగించు' : '$_clock · Stop') : askodoxWords(te, 'వీడియో', 'Video'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        label: Text(_recording ? (te ? '$_clock · ముగించు' : askodoxFill('{0} · Stop', [_clock])) : askodoxWords(te, 'వీడియో', 'Video'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
       );
 
   List<Widget> _counting(bool te, ({int trips, int count, int grams}) total) => [
@@ -1523,7 +1524,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                 child: Text(
                     te
                         ? '${total.trips} ట్రిప్పులు · ${total.count} · ${askodoxYieldKg(total.grams)} కిలో'
-                        : '${total.trips} trips · ${total.count} · ${askodoxYieldKg(total.grams)} kg',
+                        : askodoxFill('{0} trips · {1} · {2} kg', [total.trips, total.count, askodoxYieldKg(total.grams)]),
                     key: const Key('askodoxUnloadTotal'),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
@@ -1588,9 +1589,9 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   List<Widget> _ended(bool te, ({int trips, int count, int grams}) total) => [
         Expanded(
           child: ListView(padding: const EdgeInsets.all(16), children: [
-            Text(te ? 'మొత్తం ${total.count} · ${askodoxYieldKg(total.grams)} కిలో' : '${total.count} in all · ${askodoxYieldKg(total.grams)} kg',
+            Text(te ? 'మొత్తం ${total.count} · ${askodoxYieldKg(total.grams)} కిలో' : askodoxFill('{0} in all · {1} kg', [total.count, askodoxYieldKg(total.grams)]),
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-            Text(te ? '${total.trips} ట్రిప్పులు' : '${total.trips} trips', style: TextStyle(color: AskodoxLook.muted)),
+            Text(te ? '${total.trips} ట్రిప్పులు' : askodoxFill('{0} trips', [total.trips]), style: TextStyle(color: AskodoxLook.muted)),
             if (_item.isEmpty) ...[
               const SizedBox(height: 14),
               Text(askodoxWords(te, 'ఏం దింపారు?', 'What was it?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -1608,7 +1609,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                   style: TextStyle(fontSize: 16, color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
             ] else ...[
               const SizedBox(height: 14),
-              Text(te ? '${askodoxYieldItemName(_item, te)}: కిలో ఎంతకి కొన్నారు?' : '${askodoxYieldItemName(_item, te)}: what did a kilo cost?',
+              Text(te ? '${askodoxYieldItemName(_item, te)}: కిలో ఎంతకి కొన్నారు?' : askodoxFill('{0}: what did a kilo cost?', [askodoxYieldItemName(_item, te)]),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               Text(_rate.isEmpty ? '₹' : '₹$_rate',
                   key: const Key('askodoxUnloadRate'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
@@ -1625,7 +1626,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             TextButton(
                 key: const Key('askodoxUnloadMore'),
                 onPressed: () => setState(() => _ending = false),
-                child: Text(askodoxWords(te, 'ఇంకా దింపాలి, వెనక్కి', 'More to unload, back'))),
+                child: Text(askodoxWords(te, 'ఇంకా దింపాలి, వెనక్కి', 'More to unload, go back'))),
           ]),
         ),
       ];

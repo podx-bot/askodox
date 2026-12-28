@@ -210,7 +210,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       title: '${c['name']}',
       sub: '${c['phone'] ?? ''}',
       more: [
-        AskodoxStepMore('askodoxCrmCustomerStepsLead', askodoxWords(te, 'కొత్త Lead', 'New lead'), Icons.trending_up, () async {
+        AskodoxStepMore('askodoxCrmCustomerStepsLead', askodoxWords(te, 'కొత్త ఎంక్వైరీ', 'New lead'), Icons.trending_up, () async {
           final id = await askodoxCrmAddLeadDialog(context, ref, widget.businessId, customerId: widget.customerId, customerName: '${c['name']}');
           if (id != null && mounted) await _load();
         }),
@@ -222,13 +222,13 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: askodoxWords(te, 'మొత్తం కొన్నది', 'Bought in all'), size: 40),
+          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: askodoxWords(te, 'మొత్తం కొన్నది', 'Total bought'), size: 40),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 te
-                    ? 'బిల్లులు ${s['bills'] ?? 0} · బాకీ ${askodoxPaise(due)} · ఓపెన్ Leads ${s['open_leads'] ?? 0} · ఫిర్యాదులు ${s['open_complaints'] ?? 0}'
-                    : 'Bills ${s['bills'] ?? 0} · Due ${askodoxPaise(due)} · Open leads ${s['open_leads'] ?? 0} · Complaints ${s['open_complaints'] ?? 0}',
+                    ? 'బిల్లులు ${s['bills'] ?? 0} · బాకీ ${askodoxPaise(due)} · ఓపెన్ ఎంక్వైరీలు ${s['open_leads'] ?? 0} · ఫిర్యాదులు ${s['open_complaints'] ?? 0}'
+                    : askodoxFill('Bills {0} · Due {1} · Open leads {2} · Complaints {3}', [s['bills'] ?? 0, askodoxPaise(due), s['open_leads'] ?? 0, s['open_complaints'] ?? 0]),
                 key: const Key('askodoxCrmCustomerStepsSplit'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),

@@ -10,6 +10,8 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../shared/widgets/guess_chips.dart';
+import '../../../config/theme/askodox_look.dart';
 
 /// Owner 2026-11-28 (agent team): the list is the team map (pending count, history, owner settings); OK inbox / History / Settings
 /// are in `agent_team_screens.dart`.
@@ -86,26 +88,26 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
               color: pending == 0 ? askodoxStepDone : askodoxStepWarn,
               size: 44),
           const SizedBox(height: 10),
-          if (agents.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'మీ role కి ఏజెంట్లు లేవు.', 'No agents for your role.'), textAlign: TextAlign.center)),
+          if (agents.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'మీ పాత్రకి ఏజెంట్లు లేవు.', 'No agents for your role.'), textAlign: TextAlign.center)),
           for (final a in agents)
             AskodoxStepPersonRow(
               key: ValueKey('askodoxAgentsStepsAgent-${a['id']}'),
-              name: '${te ? a['name_te'] : a['name_en']}',
-              sub: a['enabled'] == false ? (askodoxWords(te, 'ఆఫ్ లో ఉంది', 'Switched off')) : '${te ? a['about_te'] : a['about_en']}',
+              name: '${te ? a['name_te'] : askodoxInWords(a['name_en'])}',
+              sub: a['enabled'] == false ? (askodoxWords(te, 'ఆఫ్‌లో ఉంది', 'Switched off')) : '${te ? a['about_te'] : askodoxInWords(a['about_en'])}',
               amount: '›',
               amountColor: askodoxStepMuted,
               onTap: () => a['enabled'] == false ? _open('settings') : _open('${a['id']}'),
             ),
           const SizedBox(height: 10),
           Text(
-              askodoxWords(te, 'ఏజెంట్లు ఎప్పుడూ: డబ్బు కదపవు · కస్టమర్ కి మెసేజ్ పంపవు · ఏదీ డిలీట్ చేయవు.', 'Agents never move money, message customers or delete anything.'),
+              askodoxWords(te, 'ఏజెంట్లు ఎప్పుడూ: డబ్బు కదపవు · కస్టమర్‌కి మెసేజ్ పంపవు · ఏదీ డిలీట్ చేయవు.', 'Agents never move money, message customers or delete anything.'),
               key: const Key('askodoxAgentsStepsRule'),
               style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ]),
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxAgentsStepsReview'),
-        label: pending == 0 ? (askodoxWords(te, 'OK ఇన్బాక్స్', 'OK inbox')) : (te ? 'OK ఇన్బాక్స్ ($pending)' : 'OK inbox ($pending)'),
+        label: pending == 0 ? (askodoxWords(te, 'OK ఇన్‌బాక్స్', 'OK inbox')) : (te ? 'OK ఇన్‌బాక్స్ ($pending)' : askodoxFill('OK inbox ({0})', [pending])),
         icon: Icons.check_circle_outline,
         onPressed: () => _open('inbox'),
       ),
@@ -167,7 +169,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
           context,
           switch ('${out['status']}') {
             'DONE' => askodoxWords(te, 'అయింది.', 'Done.'),
-            'PENDING_APPROVAL' => askodoxWords(te, 'Owner / manager approval కోసం పంపాం.', 'Sent for owner / manager approval.'),
+            'PENDING_APPROVAL' => askodoxWords(te, 'ఓనర్ / మేనేజర్ ఒప్పుకోవడానికి పంపాం.', 'Sent for owner / manager approval.'),
             _ => '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}',
           });
       await _ask();
@@ -176,17 +178,33 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
     }
   }
 
+  static const _names = {
+    'owner': 'ఓనర్ ఏజెంట్', 'sales': 'సేల్స్ ఏజెంట్', 'support': 'సపోర్ట్ ఏజెంట్', 'finance': 'డబ్బు లెక్కల ఏజెంట్',
+    'inventory': 'స్టాక్ ఏజెంట్', 'hr': 'సిబ్బంది ఏజెంట్', 'tax': 'GST / టాక్స్ ఏజెంట్',
+  };
+
+  /// Ready questions for each agent (new look), so nobody has to think what to ask.
+  static const _asks = <String, List<(String, String)>>{
+    'owner': [('ఈ రోజు ఎలా ఉంది?', 'How is today going?'), ('ఎవరు బాకీ ఉన్నారు?', 'Who owes me?')],
+    'sales': [('ఈ రోజు ఎవరికి కాల్ చేయాలి?', 'Who should I call today?'), ('కొత్త ఎంక్వైరీలు ఏవి?', 'Which enquiries are new?')],
+    'support': [('ఏ ఫిర్యాదులు మిగిలాయి?', 'Which complaints are open?')],
+    'finance': [('ఎవరు బాకీ ఉన్నారు?', 'Who owes me?'), ('ఈ రోజు వచ్చింది ఎంత?', 'How much came in today?')],
+    'inventory': [('ఏ సరుకు తక్కువగా ఉంది?', 'What is running low?')],
+    'hr': [('ఈ రోజు ఎవరు రాలేదు?', 'Who is absent today?')],
+    'tax': [('ఈ నెల GST ఎంత?', 'How much GST this month?')],
+  };
+
   Future<void> _writeNote(AskodoxJson params) async {
     final te = _te;
     _note.clear();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(askodoxWords(te, 'Note రాయండి', 'Write a note')),
+        title: Text(askodoxWords(te, 'నోట్ రాయండి', 'Write a note')),
         content: TextField(key: const Key('askodoxAgentStepsNote'), controller: _note, maxLength: 500, autofocus: true),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'Save చేయండి', 'Save'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్ చేయండి', 'Save'))),
         ],
       ),
     );
@@ -197,13 +215,15 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final name = '${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent';
+    final name = te && AskodoxLook.fresh && _names.containsKey(widget.agent)
+        ? _names[widget.agent]!
+        : '${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent';
     final answer = _answer;
     return AskodoxStepScaffold(
       key: const Key('askodoxAgentSteps'),
       title: name,
       question: askodoxWords(te, 'ఏం అడగాలి?', 'What do you want to ask?'),
-      hint: askodoxWords(te, 'ఉదా: ఈరోజు ఎవరికి call చేయాలి?', 'e.g. who should I call today?'),
+      hint: askodoxWords(te, 'ఉదా: ఈరోజు ఎవరికి కాల్ చేయాలి?', 'e.g. who should I call today?'),
       more: const [],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         TextField(
@@ -212,6 +232,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
           onSubmitted: (_) => _ask(),
           decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి', 'Type here or tap the mic')),
         ),
+        AskodoxGuessChips(box: _question, te: te, guesses: _asks[widget.agent] ?? _asks['owner']!, onPick: (_) => unawaited(_ask())),
         const SizedBox(height: 12),
         if (_busy) const LinearProgressIndicator(),
         if (answer != null) ...[
@@ -220,12 +241,12 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${answer['answer']}', style: const TextStyle(fontSize: 16)),
+              Text('${answer['answer'] ?? askodoxWords(te, 'ఈ ప్రశ్నకి షాప్ రికార్డుల్లో ఏమీ దొరకలేదు. ఇంకోలా అడగండి.', 'Nothing in the shop records for that. Ask it another way.')}', style: const TextStyle(fontSize: 16)),
               const SizedBox(height: 6),
               Text(
                   answer['answer_source'] == 'ai'
-                      ? (askodoxWords(te, 'AI shop records ని మాటల్లో చెప్పింది.', 'AI re-worded your shop records.'))
-                      : (askodoxWords(te, 'Shop records నుండి నేరుగా.', 'Straight from your shop records.')),
+                      ? (askodoxWords(te, 'షాప్ రికార్డులను AI మాటల్లో చెప్పింది.', 'AI re-worded your shop records.'))
+                      : (askodoxWords(te, 'నేరుగా షాప్ రికార్డుల నుండి.', 'Straight from your shop records.')),
                   style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
               // The facts the AI re-worded (moved from the old agent page, tester advice 25).
               if (answer['answer_source'] == 'ai')
@@ -245,7 +266,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: () => s['action'] == 'complaint_note' ? _writeNote(askodoxPosMap(s['params'])) : _propose('${s['action']}', askodoxPosMap(s['params'])),
                 icon: Icon(askodoxAgentIcon(widget.agent), size: 18),
-                label: Text('${te ? s['label_te'] : s['label_en']}'),
+                label: Text('${te ? s['label_te'] : askodoxInWords(s['label_en'])}'),
               ),
             ),
         ],

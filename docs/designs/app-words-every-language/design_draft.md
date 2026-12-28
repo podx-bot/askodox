@@ -51,8 +51,12 @@ gets the English side. The owner's rule: every Indian language on screen and in 
   asset.
 - Telugu and English screens behave exactly as today; `askodoxWords(true, ...)` is the same expression.
 
-## 3. Not in v1
-- Lines with `$` (1,278 of them). Next step: a template form that keeps the `$name` holes.
+## 3. Added 2026-12-28 (PR #1211)
+- Lines with `$`: `askodoxFill('Bill {0}', [n])`; chat lines: `askodoxSaid`; tables and helpers: `askodoxInWords`.
+- `assets/app_words/<lang>.json`: lines read one by one, they win over the model's (Hindi so far).
+- The phone sends the `mark` of its words, so a corrected line arrives even when the count is the same.
+
+## 3b. Not yet
 - Hard-coded English with no Telugu side.
 - Hindi lines that already have their own `'hi'` branch are kept untouched.
 
@@ -84,3 +88,9 @@ gets the English side. The owner's rule: every Indian language on screen and in 
 - MERGE RULE: on a conflict in a rewritten file, take the branch's side and run `python3 tool/app_words.py --rewrite`
   again (it only touches what is left). On a patch base (`claude/patch-2016-p1`) run the tool there, never
   cherry-pick the codemod commit.
+
+Lines the SERVER sends in Telugu and English (`te` / `en`, `about_en`, `title` ...) and pages show as they come: listed by hand in
+`tool/server_words.json` (1,150 on 2026-12-28; also a few app lines kept in tables the tool cannot see), merged into the allow-list, and put in the person's language when the answer
+arrives (`askodoxServerWords` in the API client). `name_en`, short titles and chat words are never touched: people write those.
+A page that knows only Telugu / English still speaks and listens in the person's language (`askodoxVoiceLanguage`, `askodoxMicLanguage`).
+

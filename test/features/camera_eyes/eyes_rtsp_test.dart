@@ -191,7 +191,7 @@ void main() {
       expect(await hub.look(1801, 4, 2), isNull);
       expect(hub.needsNewVersion, isTrue);
       expect(hub.trouble(1801), AskodoxRtspTrouble.newVersion);
-      expect(askodoxRtspTroubleWords(AskodoxRtspTrouble.newVersion, 'te'), 'ఈ camera కి కొత్త ASKODOX version కావాలి');
+      expect(askodoxRtspTroubleWords(AskodoxRtspTrouble.newVersion, 'te'), 'ఈ కెమెరాకి కొత్త ASKODOX వెర్షన్ కావాలి');
       final (pic, why) = await askodoxRtspPreview(src, 1, native: fake);
       expect(pic, isNull);
       expect(why, AskodoxRtspTrouble.newVersion);

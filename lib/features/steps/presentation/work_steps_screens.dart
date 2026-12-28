@@ -15,6 +15,7 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 ("3-step design for the remaining pages"): the Business Kit work pages in 3 pieces -- ONE set of
 /// pages for every business that works that way: bookings (rooms, chairs, doctor's OP, hall, rentals), job cards
@@ -42,7 +43,7 @@ String _statusName(String s, bool te) => switch (s) {
       'booked' => askodoxWords(te, 'బుక్ అయింది', 'Booked'),
       'arrived' => askodoxWords(te, 'వచ్చారు', 'Arrived'),
       'done' => askodoxWords(te, 'అయిపోయింది', 'Done'),
-      'no_show' => askodoxWords(te, 'రాలేదు', 'No-show'),
+      'no_show' => askodoxWords(te, 'రాలేదు', 'Did not come'),
       _ => s,
     };
 
@@ -457,7 +458,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: _pickReady,
               icon: const Icon(Icons.event),
-              label: Text(te ? 'రెడీ: ${_dayWords(_ready, te)}' : 'Ready by ${_dayWords(_ready, te)}'),
+              label: Text(te ? 'రెడీ: ${_dayWords(_ready, te)}' : askodoxFill('Ready by {0}', [_dayWords(_ready, te)])),
             ),
           ]),
           bottom: AskodoxStepBottom(
@@ -483,7 +484,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: _askAdvance,
               child: Text(_advance > 0
-                  ? (te ? 'అడ్వాన్స్ ${askodoxStepRupees(_advance)} తీసుకున్నాం · మార్చు' : 'Advance ${askodoxStepRupees(_advance)} taken · change')
+                  ? (te ? 'అడ్వాన్స్ ${askodoxStepRupees(_advance)} తీసుకున్నాం · మార్చు' : askodoxFill('Advance {0} taken · change', [askodoxStepRupees(_advance)]))
                   : (askodoxWords(te, 'అడ్వాన్స్ తీసుకున్నారా? ఎంతో రాయండి', 'Took an advance? Type how much'))),
             ),
           ]),
@@ -522,7 +523,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
                 child: AskodoxStepPill(
                     te
                         ? 'మిగతా ${askodoxStepRupees(balance)} — జాబ్ మీద నొక్కి UPI QR.'
-                        : 'Balance ${askodoxStepRupees(balance)} — tap the job for UPI QR.',
+                        : askodoxFill('Balance {0} — tap the job for UPI QR.', [askodoxStepRupees(balance)]),
                     kind: 'warn'),
               ),
           ]),
@@ -538,9 +539,9 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
     final counts = askodoxPosMap(_data?['counts']);
     final open = askodoxPosInt(counts['received']) + askodoxPosInt(counts['working']) + askodoxPosInt(counts['ready']);
     String tabName(String t) => switch (t) {
-          'open' => te ? 'జరుగుతున్నవి ($open)' : 'Open ($open)',
-          'delivered' => te ? 'ఇచ్చేశాం (${askodoxPosInt(counts['delivered'])})' : 'Delivered (${askodoxPosInt(counts['delivered'])})',
-          _ => te ? 'రద్దు (${askodoxPosInt(counts['cancelled'])})' : 'Cancelled (${askodoxPosInt(counts['cancelled'])})',
+          'open' => te ? 'జరుగుతున్నవి ($open)' : askodoxFill('In progress ({0})', [open]),
+          'delivered' => te ? 'ఇచ్చేశాం (${askodoxPosInt(counts['delivered'])})' : askodoxFill('Delivered ({0})', [askodoxPosInt(counts['delivered'])]),
+          _ => te ? 'రద్దు (${askodoxPosInt(counts['cancelled'])})' : askodoxFill('Cancelled ({0})', [askodoxPosInt(counts['cancelled'])]),
         };
     return AskodoxStepScaffold(
       key: const Key('askodoxJobSteps0'),
@@ -717,7 +718,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
     };
     while (mounted) {
       final pick = await _askSheet(context, '$name · ${m['plan']}', now, [
-        if (status == 'active' && left > 0) ('waive', askodoxWords(te, 'ఈ నెల వదిలేయి', 'Let this month go'), 'askodoxMemberWaive', false),
+        if (status == 'active' && left > 0) ('waive', askodoxWords(te, 'ఈ నెల వదిలేయి', "Let this month's fee go"), 'askodoxMemberWaive', false),
         if (status == 'active') ('paused', askodoxWords(te, 'కొన్నాళ్లు విరామం', 'Pause for a while'), 'askodoxMemberPause', false),
         if (status != 'active') ('active', askodoxWords(te, 'మళ్ళీ మొదలు', 'Start again'), 'askodoxMemberStart', false),
         if (status != 'stopped') ('stopped', askodoxWords(te, 'పూర్తిగా ముగించు', 'Stop for good'), 'askodoxMemberStop', false),
@@ -725,23 +726,23 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
       if (pick == null || !mounted) return;
       final (question, line, yes) = switch (pick) {
         'waive' => (
-            te ? '$name ఈ నెల ($_month) వదిలేయాలా?' : 'Let $name\'s month ($_month) go?',
-            te ? 'ఈ నెల ${askodoxStepRupees(left)} అడగము.' : '${askodoxStepRupees(left)} will not be asked this month.',
-            askodoxWords(te, 'అవును, వదిలేయి', 'Yes, let it go'),
+            te ? '$name ఈ నెల ($_month) వదిలేయాలా?' : askodoxFill("Let {0}'s fee for this month ({1}) go?", [name, _month]),
+            te ? 'ఈ నెల ${askodoxStepRupees(left)} అడగము.' : askodoxFill('We will not ask for {0} this month.', [askodoxStepRupees(left)]),
+            askodoxWords(te, 'అవును, వదిలేయి', 'Yes, do not collect it'),
           ),
         'paused' => (
-            te ? '$name కి కొన్నాళ్లు విరామం ఇవ్వాలా?' : 'Pause $name?',
-            askodoxWords(te, 'విరామంలో ఉన్నంత కాలం కొత్త నెల బాకీ రాదు. ఎప్పుడైనా మళ్ళీ మొదలు పెట్టొచ్చు.', 'No new month is asked while paused. Start again any time.'),
+            te ? '$name కి కొన్నాళ్లు విరామం ఇవ్వాలా?' : askodoxFill('Pause {0}?', [name]),
+            askodoxWords(te, 'విరామంలో ఉన్నంత కాలం కొత్త నెల బాకీ రాదు. ఎప్పుడైనా మళ్ళీ మొదలు పెట్టొచ్చు.', 'No new monthly fee is asked for while paused. Start again any time.'),
             askodoxWords(te, 'అవును, విరామం', 'Yes, pause'),
           ),
         'stopped' => (
-            te ? '$name ని పూర్తిగా ముగించాలా?' : 'Stop $name for good?',
-            askodoxWords(te, 'ఇక ఏ నెలా అడగము. కావాలంటే మళ్ళీ మొదలు పెట్టొచ్చు.', 'No more months are asked. You can start again later.'),
+            te ? '$name ని పూర్తిగా ముగించాలా?' : askodoxFill('Stop {0} for good?', [name]),
+            askodoxWords(te, 'ఇక ఏ నెలా అడగము. కావాలంటే మళ్ళీ మొదలు పెట్టొచ్చు.', 'The monthly fee will not be asked for any more. You can start again later.'),
             askodoxWords(te, 'అవును, ముగించు', 'Yes, stop'),
           ),
         _ => (
-            te ? '$name ని మళ్ళీ మొదలు పెట్టాలా?' : 'Start $name again?',
-            askodoxWords(te, 'ఈ నెల నుంచి మళ్ళీ బాకీ వస్తుంది.', 'Months are asked again from this month.'),
+            te ? '$name ని మళ్ళీ మొదలు పెట్టాలా?' : askodoxFill('Start {0} again?', [name]),
+            askodoxWords(te, 'ఈ నెల నుంచి మళ్ళీ బాకీ వస్తుంది.', 'The monthly fee will be asked for again from this month.'),
             askodoxWords(te, 'అవును, మొదలు', 'Yes, start'),
           ),
       };
@@ -866,7 +867,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
 
   String _planLine(AskodoxJson p, bool te) =>
       '${askodoxStepRupees(askodoxPosInt(p['amount_paise']))}${askodoxWords(te, ' నెలకి', ' a month')}'
-      ' · ${askodoxPosInt(p['members'])} ${te ? 'మంది' : 'members'}';
+      ' · ${askodoxPosInt(p['members'])} ${te ? 'మంది' : askodoxWordsFor('members')}';
 
   Widget _adding(String title) {
     final te = _te;
@@ -886,7 +887,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
             child: AskodoxStepPill(
                 te
                     ? '${plan['name']} · ${askodoxStepRupees(askodoxPosInt(plan['amount_paise']))} నెలకి · ప్రతి నెల $_dueDay వ తేదీకి'
-                    : '${plan['name']} · ${askodoxStepRupees(askodoxPosInt(plan['amount_paise']))} a month · pays by day $_dueDay',
+                    : askodoxFill('{0} · {1} a month · pays by date {2}', [plan['name'], askodoxStepRupees(askodoxPosInt(plan['amount_paise'])), _dueDay]),
                 kind: 'info'),
           ),
         ]),
@@ -925,7 +926,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
                 labelText: askodoxWords(te, 'ఫోన్ నంబర్ (గుర్తు చేయడానికి)', 'Phone (for reminders)'), border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 8),
-          _stepper(te ? 'ప్రతి నెల $_dueDay వ తేదీకి కట్టాలి' : 'Pays by day $_dueDay each month',
+          _stepper(te ? 'ప్రతి నెల $_dueDay వ తేదీకి కట్టాలి' : askodoxFill('Pays by date {0} of each month', [_dueDay]),
               _dueDay > 1 ? () => setState(() => _dueDay--) : null, _dueDay < 28 ? () => setState(() => _dueDay++) : null,
               keyBase: 'askodoxMemberDueDay'),
         ]),
@@ -1023,7 +1024,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
           AskodoxStepAmountPad(
             value: _typed,
             onChanged: (v) => setState(() => _typed = v),
-            quick: [(te ? 'మొత్తం ${askodoxStepRupees(askodoxPosInt(m['left_paise']))}' : 'All ${askodoxStepRupees(askodoxPosInt(m['left_paise']))}', '${askodoxPosInt(m['left_paise']) ~/ 100}')],
+            quick: [(te ? 'మొత్తం ${askodoxStepRupees(askodoxPosInt(m['left_paise']))}' : askodoxFill('All {0}', [askodoxStepRupees(askodoxPosInt(m['left_paise']))]), '${askodoxPosInt(m['left_paise']) ~/ 100}')],
           ),
         ]),
         bottom: AskodoxStepBottom(
@@ -1047,11 +1048,11 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 22),
-          AskodoxStepBigNumber(te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} వచ్చింది' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} received',
+          AskodoxStepBigNumber(te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} వచ్చింది' : askodoxFill('{0} received', [askodoxStepRupees(askodoxKeypadPaise(_typed))]),
               label: '${m['name']}', size: 32),
           const SizedBox(height: 10),
           Center(
-              child: AskodoxStepPill(_left > 0 ? (te ? 'ఇంకా ${askodoxStepRupees(_left)}' : 'Still ${askodoxStepRupees(_left)}') : (askodoxWords(te, 'ఈ నెల పూర్తి ✓', 'This month done ✓')),
+              child: AskodoxStepPill(_left > 0 ? (te ? 'ఇంకా ${askodoxStepRupees(_left)}' : askodoxFill('{0} still to pay', [askodoxStepRupees(_left)])) : (askodoxWords(te, 'ఈ నెల పూర్తి ✓', 'This month done ✓')),
                   kind: _left > 0 ? 'warn' : 'good')),
         ]),
         bottom: AskodoxStepBottom(
@@ -1086,7 +1087,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
                       const SizedBox(height: 6),
                       Center(
                         child: AskodoxStepPill(
-                            te ? 'ఈ నెల వచ్చింది ${askodoxStepRupees(collected)}' : 'Received this month ${askodoxStepRupees(collected)}',
+                            te ? 'ఈ నెల వచ్చింది ${askodoxStepRupees(collected)}' : askodoxFill('Received this month {0}', [askodoxStepRupees(collected)]),
                             key: const Key('askodoxMonthlyStepsCollected'),
                             kind: 'good'),
                       ),
@@ -1229,7 +1230,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(askodoxWords(te, 'బుక్ చేసేది', 'Bookable thing'),
+              Text(askodoxWords(te, 'బుక్ చేసేది', 'What can be booked'),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 10),
               _sheetBox(askodoxWords(te, 'పేరు (రూమ్ 101, కుర్చీ 1, డా. రావు OP, హాల్)', 'Name (Room 101, Chair 1, Dr Rao OP, Hall)'), name,
@@ -1321,8 +1322,8 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
   String _itemLine(AskodoxJson it, bool te) => [
         it['mode'] == 'day'
             ? (askodoxWords(te, 'రోజుల ప్రకారం', 'By day'))
-            : (te ? '${it['slot_minutes']} నిమి' : '${it['slot_minutes']} min'),
-        te ? '${it['capacity']} మంది' : '${it['capacity']} people',
+            : (te ? '${it['slot_minutes']} నిమి' : askodoxFill('{0} min', [it['slot_minutes']])),
+        te ? '${it['capacity']} మంది' : askodoxFill('{0} people', [it['capacity']]),
         if (askodoxPosInt(it['price_paise']) > 0)
           '${askodoxStepRupees(askodoxPosInt(it['price_paise']))}${it['mode'] == 'day' ? (askodoxWords(te, ' / రోజు', ' / day')) : ''}',
       ].join(' · ');
@@ -1388,7 +1389,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
     final line = [
       _when(b),
       if ('${b['customer_phone'] ?? ''}'.isNotEmpty) '${b['customer_phone']}',
-      te ? '${b['people']} మంది' : '${b['people']} people',
+      te ? '${b['people']} మంది' : askodoxFill('{0} people', [b['people']]),
       if (b['from_app'] == true) 'ASKODOX',
     ].join(' · ');
     await showModalBottomSheet<void>(
@@ -1470,7 +1471,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
               const SizedBox(height: 10),
             ],
             if (item != null && item['mode'] == 'day')
-              _stepper(te ? 'రాత్రులు: $_nights' : 'Nights: $_nights', _nights > 1 ? () => setState(() => _nights--) : null,
+              _stepper(te ? 'రాత్రులు: $_nights' : askodoxFill('Nights: {0}', [_nights]), _nights > 1 ? () => setState(() => _nights--) : null,
                   _nights < 60 ? () => setState(() => _nights++) : null,
                   keyBase: 'askodoxBookingNights')
             else if (item != null)
@@ -1523,7 +1524,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
               decoration: InputDecoration(labelText: askodoxWords(te, 'ఫోన్ నంబర్', 'Phone number'), border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 8),
-            _stepper(te ? '$_people మంది' : '$_people people', _people > 1 ? () => setState(() => _people--) : null,
+            _stepper(te ? '$_people మంది' : askodoxFill('{0} people', [_people]), _people > 1 ? () => setState(() => _people--) : null,
                 _people < 5000 ? () => setState(() => _people++) : null,
                 keyBase: 'askodoxBookingPeople'),
           ]),
@@ -1587,7 +1588,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
                   const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())
                 else ...[
                   AskodoxStepBigNumber('${list.length}',
-                      label: te ? '${_dayWords(_day, te)} బుకింగ్స్' : 'Bookings · ${_dayWords(_day, te)}', size: 44),
+                      label: te ? '${_dayWords(_day, te)} బుకింగ్స్' : askodoxFill('Bookings · {0}', [_dayWords(_day, te)]), size: 44),
                   const SizedBox(height: 10),
                   if (_items.isEmpty)
                     AskodoxStepChoice(
@@ -1626,7 +1627,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                          te ? 'తర్వాతి రోజుల్లో ఇంకా $upcoming బుకింగ్స్ ఉన్నాయి.' : '$upcoming more bookings on later days.',
+                          te ? 'తర్వాతి రోజుల్లో ఇంకా ${askodoxHowMany(upcoming, 'బుకింగ్ ఉంది', 'బుకింగ్స్ ఉన్నాయి')}.' : askodoxFill('{0} more bookings on later days.', [upcoming]),
                           key: const Key('askodoxBookingStepsUpcoming'),
                           textAlign: TextAlign.center),
                     ),

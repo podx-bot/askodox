@@ -67,12 +67,12 @@ class AskodoxTalkPage {
 }
 
 String askodoxTalkProblemText(String code, bool te) => switch (code) {
-      'muted' => askodoxWords(te, 'మీ కొన్ని messages నియమాలకు విరుద్ధంగా ఉన్నాయి. 24 గంటలు మీరు పంపలేరు, చదవగలరు.', 'Some of your messages broke the rules. You can read, but not send, for 24 hours.'),
-      'topic_not_allowed' => askodoxWords(te, 'ఈ topic పేరులో అనుమతి లేని మాటలు / నంబర్లు ఉన్నాయి. వేరే పేరు ఇవ్వండి.', 'This topic name has words or contacts that are not allowed. Try another name.'),
-      'topic_length' => askodoxWords(te, 'topic పేరు 2 నుంచి 80 అక్షరాలు ఉండాలి.', 'A topic needs 2 to 80 characters.'),
+      'muted' => askodoxWords(te, 'మీ మెసేజ్‌లు కొన్ని రూల్స్ దాటాయి. 24 గంటలు మీరు చదవొచ్చు, పంపలేరు.', 'Some of your messages broke the rules. You can read, but not send, for 24 hours.'),
+      'topic_not_allowed' => askodoxWords(te, 'ఈ టాపిక్ పేరులో పెట్టకూడని మాటలు / నంబర్లు ఉన్నాయి. వేరే పేరు ఇవ్వండి.', 'This topic name has words or contacts that are not allowed. Try another name.'),
+      'topic_length' => askodoxWords(te, 'టాపిక్ పేరు 2 నుంచి 80 అక్షరాలు ఉండాలి.', 'A topic needs 2 to 80 characters.'),
       'too_long' => askodoxWords(te, 'message చాలా పెద్దది (500 అక్షరాలు వరకు).', 'The message is too long (up to 500 characters).'),
       'AI_CREDITS_LOW' => askodoxWords(te, 'వినడానికి AI Credits సరిపోవు. టెక్స్ట్ చదవడం ఉచితం.', 'Not enough AI Credits to listen. Reading the text is free.'),
-      'rate' => askodoxWords(te, 'కొంచెం నెమ్మదిగా — కొద్దిసేపు ఆగి మళ్ళీ పంపండి.', 'A little slower — wait a moment and send again.'),
+      'rate' => askodoxWords(te, 'కొంచెం నెమ్మదిగా — కొద్దిసేపు ఆగి మళ్ళీ పంపండి.', 'Please go a little slower — wait a moment and send again.'),
       'signin' => askodoxWords(te, 'సైన్ ఇన్ చేయండి.', 'Please sign in.'),
       _ => askodoxWords(te, 'ఇప్పుడు అందుబాటులో లేదు. మళ్ళీ ప్రయత్నించండి.', 'Not available right now. Please try again.'),
     };

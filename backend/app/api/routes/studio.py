@@ -303,9 +303,9 @@ def auto_edit(purchase_id: int, body: EditBody, request: Request) -> dict:
     principal = _principal(request)
     row = _mine(request, principal, purchase_id)
     if not row.get("video_file"):
-        raise HTTPException(status_code=422, detail="ముందు షూట్ చేసిన వీడియో upload చేయండి")
+        raise HTTPException(status_code=422, detail="ముందు షూట్ చేసిన వీడియో అప్‌లోడ్ చేయండి")
     if not row.get("show_price_paise"):
-        raise HTTPException(status_code=422, detail="ముందు ఈరోజు యాప్‌లో ఉన్న ధర పెట్టండి (checklist లో)")
+        raise HTTPException(status_code=422, detail="ముందు ఈరోజు యాప్‌లో ఉన్న ధర పెట్టండి (చెక్‌లిస్ట్‌లో)")
     if row.get("edit_status") == "MAKING":
         raise HTTPException(status_code=409, detail="ఇప్పటికే తయారవుతోంది -- కొంచెం ఆగండి")
     rate_limit.check(request, "studio_edit", limit=30)

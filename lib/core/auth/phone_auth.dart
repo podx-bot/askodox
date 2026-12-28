@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/push_registration.dart' show AskodoxFirebaseConfig;
 import 'auth_log.dart';
+import '../i18n/talk_lines.dart';
 
 /// Firebase phone sign-in behind one seam (tests use a fake).
 ///
@@ -366,22 +367,22 @@ final askodoxPhoneAuthProvider =
 
 /// What to tell the person for a Firebase error code (English, Telugu).
 (String, String) askodoxPhoneAuthMessage(String code) => switch (code) {
-      'invalid-verification-code' => ('Incorrect OTP.', 'OTP తప్పు.'),
+      'invalid-verification-code' => ('Incorrect OTP.', askodoxTalk('OTP తప్పు.')),
       'invalid-verification-id' || 'missing-verification-id' || 'session-lost' => (
           'This code step lost its session. Tap Resend OTP for a new code.',
-          'ఈ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ కోసం "OTP మళ్లీ పంపండి" నొక్కండి.'
+          askodoxTalk('ఈ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ కోసం "OTP మళ్లీ పంపండి" నొక్కండి.')
         ),
       'session-expired' || 'code-expired' => ('OTP expired. Request a new OTP.', 'OTP గడువు ముగిసింది. కొత్త OTP అడగండి.'),
       'too-many-requests' || 'quota-exceeded' => (
           'Too many attempts. Please wait and try again.',
-          'చాలా ప్రయత్నాలు. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.'
+          askodoxTalk('చాలా ప్రయత్నాలు. కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.')
         ),
       'network-request-failed' || 'timeout' => (
           'The connection to Google broke while sending the code. Check the internet, stay in ASKODOX until the code '
               'arrives, and try again.',
-          'కోడ్ పంపుతున్నప్పుడు Googleతో కనెక్షన్ తెగిపోయింది. ఇంటర్నెట్ చూసి, కోడ్ వచ్చే వరకు ASKODOXలోనే ఉండి, మళ్లీ ప్రయత్నించండి.'
+          askodoxTalk('కోడ్ పంపుతున్నప్పుడు Googleతో కనెక్షన్ తెగిపోయింది. ఇంటర్నెట్ చూసి, కోడ్ వచ్చే వరకు ASKODOXలోనే ఉండి, మళ్లీ ప్రయత్నించండి.')
         ),
-      'invalid-phone-number' => ('Enter a valid mobile number with country code.', 'కంట్రీ కోడ్‌తో సరైన మొబైల్ నంబర్ నమోదు చేయండి.'),
+      'invalid-phone-number' => ('Enter a valid mobile number with country code.', 'కంట్రీ కోడ్‌తో సరైన మొబైల్ నంబర్ టైప్ చేయండి.'),
       'app-not-authorized' || 'invalid-app-credential' || 'missing-client-identifier' => (
           'This app is not yet authorised for phone sign-in in Firebase (release SHA fingerprints).',
           'Firebaseలో ఈ యాప్‌కు ఫోన్ సైన్-ఇన్ అనుమతి ఇంకా లేదు (release SHA fingerprints).'
@@ -390,7 +391,7 @@ final askodoxPhoneAuthProvider =
           'Phone sign-in is not switched on in Firebase.',
           'Firebaseలో ఫోన్ సైన్-ఇన్ ఆన్ చేయలేదు.'
         ),
-      _ => ('Verification failed. Try again.', 'ధృవీకరణ విఫలమైంది. మళ్లీ ప్రయత్నించండి.'),
+      _ => ('Verification failed. Try again.', askodoxTalk('ధృవీకరణ విఫలమైంది. మళ్లీ ప్రయత్నించండి.')),
     };
 
 /// A Firebase failure caused by the network connection itself (the request

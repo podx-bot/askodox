@@ -262,7 +262,7 @@ def announcement(amount_paise: Optional[int], language: str, verified: bool = Fa
 
 
 _MISSED_REASON = {
-    "te": {"no_answer": "ఫోన్ స్పందించలేదు (ఫోన్ ఆఫ్ / నెట్ లేదు / ఫోన్ యాప్‌ను ఆపేసింది)",
+    "te": {"no_answer": "ఫోన్ జవాబు ఇవ్వలేదు (ఫోన్ ఆఫ్ / నెట్ లేదు / ఫోన్ యాప్‌ను ఆపేసింది)",
            "needs_access": "నోటిఫికేషన్ అనుమతి ఆఫ్", "no_listener": "యాప్ పాత వెర్షన్", "no_apps": "పేమెంట్ యాప్ ఎంచుకోలేదు",
            "off": "ఆ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్", "no_voice": "ఫోన్ వాయిస్ పనిచేయలేదు"},
     "en": {"no_answer": "the phone did not answer (switched off / no internet / the phone stopped the app)",

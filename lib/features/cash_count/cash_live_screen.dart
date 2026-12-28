@@ -126,7 +126,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(askodoxWords(te, 'Live లెక్క', 'Live count')),
+        title: Text(askodoxWords(te, 'లైవ్ లెక్క', 'Live count')),
       ),
       body: SafeArea(
         child: Column(children: [
@@ -183,7 +183,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-                askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
+                askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one currency note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
           ),
@@ -212,7 +212,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                 const Divider(color: AskodoxLook.camLine),
                 Row(children: [
                   Expanded(
-                      child: Text('${askodoxCashPieces(lines)} ${te ? 'పీసులు' : 'pieces'}',
+                      child: Text('${askodoxCashPieces(lines)} ${te ? 'పీసులు' : askodoxWordsFor('pieces')}',
                           style: const TextStyle(color: AskodoxLook.camMuted))),
                   Text(askodoxCashRupees(askodoxCashTotalPaise(lines)),
                       key: const Key('askodoxCashLiveTotal'),

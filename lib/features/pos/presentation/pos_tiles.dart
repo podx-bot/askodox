@@ -227,7 +227,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     final minText = _minimum.text.trim();
     final minimum = minText.isEmpty ? null : askodoxParseMilli(minText);
     if (minText.isNotEmpty && (minimum == null || minimum <= 0)) {
-      askodoxPosSnack(context, askodoxWords(te, 'కనీస పరిమాణం సరిగ్గా రాయండి.', 'Type the least quantity as a number.'));
+      askodoxPosSnack(context, askodoxWords(te, 'కనీస పరిమాణం సరిగ్గా రాయండి.', 'Type the minimum quantity as a number.'));
       return;
     }
     final confirm = widget.confirmSave;
@@ -277,8 +277,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         content: Text(te
             ? '${wear ? 'మీ బట్ట ఫోటో నుంచి మోడల్ వేసుకున్నట్టు ఫోటో' : 'మీ ఐటమ్ ఫోటో నుంచి షాప్-స్టైల్ శుభ్రమైన ఫోటో'} తయారవుతుంది.\n\n'
                 '💰 ఖర్చు: ఒక్కో ఫోటోకి 1 AI క్రెడిట్ (ఛార్జింగ్ ఆఫ్ ఉన్నప్పుడు రోజుకి కొన్ని ఉచితం). నచ్చితేనే సేవ్ చేయండి.'
-            : 'Makes ${wear ? 'a photo of a model wearing it' : 'a clean shop-style photo'} from your own photo of the item.\n\n'
-                '💰 Cost: 1 AI Credit per picture (a few free each day while charging is off). Save it only if you like it.'),
+            : askodoxFill('Makes {0} from your own photo of the item.\n\n💰 Cost: 1 AI Credit per picture (a few are free each day while no money is being charged). Save it only if you like it.', [wear ? askodoxWordsFor('a photo of a model wearing it') : askodoxWordsFor('a clean shop-style photo')])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           OutlinedButton(onPressed: () => Navigator.pop(dialog, 'camera'), child: Text(askodoxWords(te, 'ఫోటో తీయి', 'Take photo'))),
@@ -307,7 +306,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         askodoxPosSnack(
             context,
             switch (out.code) {
-              'daily_limit' => askodoxWords(te, 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి.', "Today's free pictures are used up. Try tomorrow."),
+              'daily_limit' => askodoxWords(te, 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ చూడండి.', "Today's free pictures are used up. Try tomorrow."),
               'credits_low' => askodoxWords(te, 'AI క్రెడిట్స్ సరిపోవు — కొంచెం రీఛార్జ్ చేయండి.', 'Not enough AI Credits — please recharge a little.'),
               'sign_in' => askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Please sign in first.'),
               _ => askodoxWords(te, 'ఈసారి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The picture could not be made this time. Please try again.'),
@@ -400,7 +399,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 key: const Key('askodoxPosSameRate'),
                 contentPadding: EdgeInsets.zero,
                 value: true,
-                title: Text(te ? 'ఒకే ధర — $price / $_unit నుండి లెక్క' : 'One rate — work it out from $price / $_unit'),
+                title: Text(te ? 'ఒకే ధర — $price / $_unit నుండి లెక్క' : askodoxFill('One rate — work it out from {0} / {1}', [price, _unit])),
               ),
               RadioListTile<bool>(
                 key: const Key('askodoxPosTieredRate'),
@@ -421,7 +420,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     key: ValueKey('askodoxPosTierQty-$i'),
                     controller: _rows[i].qty,
                     number: true,
-                    label: te ? 'పరిమాణం ($_unit)' : 'Quantity ($_unit)',
+                    label: te ? 'పరిమాణం ($_unit)' : askodoxFill('Quantity ({0})', [_unit]),
                     guideEn: 'How much the customer buys for this rate, in $_unit. A quarter kilo is 0.25.',
                     guideTe: 'ఈ ధరకు కస్టమర్ ఎంత కొంటారో ($_unit లో). పావు కిలో = 0.25.',
                     exampleEn: '0.25 · 1 · 10 · 100',
@@ -457,7 +456,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
             key: const Key('askodoxPosMinQty'),
             controller: _minimum,
             number: true,
-            label: te ? 'కనీసం ఎంత అమ్ముతారు ($_unit, ఖాళీ = ఎంతైనా)' : 'Least you sell ($_unit, empty = any)',
+            label: te ? 'కనీసం ఎంత అమ్ముతారు ($_unit, ఖాళీ = ఎంతైనా)' : askodoxFill('Smallest quantity you sell ({0}, empty = any)', [_unit]),
             guideEn: 'The smallest amount you sell of this item. The bill refuses less. Leave empty to sell any amount.',
             guideTe: 'ఈ సరుకు కనీసం ఎంత అమ్ముతారో. అంతకంటే తక్కువ బిల్లులో రాదు. ఎంతైనా అమ్మితే ఖాళీగా ఉంచండి.',
             exampleEn: '0.25',

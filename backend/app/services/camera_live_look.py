@@ -121,20 +121,20 @@ def line(thing: Dict[str, Any], state: str, moves: Sequence[str] = ()) -> Dict[s
     te, en = thing["te"], thing["en"]
     scale = thing["key"] == "scale"
     if state == "far":
-        return {"te": f"{te} దూరంగా ఉంది. కొంచెం దగ్గరగా రండి.", "en": f"The {en} is far. Please come a little closer."}
+        return {"te": f"{te} దూరంగా ఉంది. కొంచెం దగ్గరగా రండి.", "en": f"The {en} is too far away. Please come a little closer."}
     if state == "dark":
-        return {"te": f"{te} దగ్గర చీకటిగా ఉంది. లైట్ వేయండి.", "en": f"It is dark near the {en}. Please put on a light."}
+        return {"te": f"{te} దగ్గర చీకటిగా ఉంది. లైట్ వేయండి.", "en": f"It is dark near the {en}. Please turn on a light."}
     if state == "blurred":
         return ({"te": "కాటా అంకెలు మసకగా ఉన్నాయి. ఫోన్ కదలకుండా, అంకెల ఎదురుగా పట్టుకోండి.",
                  "en": "The scale digits are blurred. Hold the phone still, facing the digits."} if scale else
                 {"te": f"{te} మసకగా ఉంది. ఫోన్ కదలకుండా పట్టుకోండి.", "en": f"The {en} is blurred. Hold the phone still."})
     if state == "hidden":
         return {"te": f"{te} ముందు ఏదో అడ్డుగా ఉంది. కొంచెం పక్కకి జరగండి.",
-                "en": f"Something stands in front of the {en}. Please move a little to the side."}
+                "en": f"Something is in front of the {en}. Please move a little to the side."}
     if state == "half":
         side = _TURN.get(moves[0] if moves else "", ("ఆ వైపు", "towards it"))
         return {"te": f"{te} సగమే కనిపిస్తోంది. ఫోన్‌ని కొంచెం {side[0]} తిప్పండి.",
-                "en": f"Only half of the {en} is seen. Turn the phone a little {side[1]}."}
+                "en": f"I can see only half of the {en}. Turn the phone a little {side[1]}."}
     if state == "no_digits":
         return {"te": "కాటా అంకెలు కనిపించడం లేదు. అంకెల వైపు నుంచి చూపించండి.",
                 "en": "I cannot see the scale digits. Show me the side with the digits."}

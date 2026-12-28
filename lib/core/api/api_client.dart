@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
+import '../i18n/app_words.dart';
 import '../net/kept_http.dart';
 import '../net/net_quality.dart';
 import '../net/server_restart.dart';
@@ -176,7 +177,9 @@ class RestApiClient implements ApiClient {
     if (answer is ApiError<http.Response>) return ApiError<T>(answer.failure);
     final response = (answer as ApiSuccess<http.Response>).data;
     try {
-      return ApiSuccess<T>(await _decode(response) as T);
+      final decoded = await _decode(response);
+      askodoxServerWords(decoded);
+      return ApiSuccess<T>(decoded as T);
     } on FormatException catch (error) {
       return ApiError<T>(ApiFailure(ApiFailureType.server, message: 'Backend returned invalid JSON.', cause: error));
     } catch (error) {

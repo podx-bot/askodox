@@ -297,7 +297,7 @@ abstract class AppLocalizations {
   /// No description provided for @noRealBilling.
   ///
   /// In en, this message translates to:
-  /// **'Mock and local data only. No real billing or buyer charges.'**
+  /// **'Demo data on this phone only. No real billing or buyer charges.'**
   String get noRealBilling;
 
   /// No description provided for @monthly.
@@ -447,7 +447,7 @@ abstract class AppLocalizations {
   /// No description provided for @multiShop.
   ///
   /// In en, this message translates to:
-  /// **'Multi-shop access placeholder'**
+  /// **'Multi-shop access (sample only)'**
   String get multiShop;
 
   /// No description provided for @sellerUsage.
@@ -501,7 +501,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeholder.
   ///
   /// In en, this message translates to:
-  /// **'Placeholder only'**
+  /// **'Sample only'**
   String get placeholder;
 
   /// No description provided for @limitReached.
@@ -513,7 +513,7 @@ abstract class AppLocalizations {
   /// No description provided for @limitExplanation.
   ///
   /// In en, this message translates to:
-  /// **'You are using {used} of {limit}. Upgrade to continue without silently blocking your work.'**
+  /// **'You are using {used} of {limit}. Upgrade to continue your work without a stop.'**
   String limitExplanation(int used, int limit);
 
   /// No description provided for @currentSubscription.
@@ -561,7 +561,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentMethod.
   ///
   /// In en, this message translates to:
-  /// **'Payment method placeholder'**
+  /// **'Payment method (sample only)'**
   String get paymentMethod;
 
   /// No description provided for @downgradeScheduled.
@@ -573,7 +573,7 @@ abstract class AppLocalizations {
   /// No description provided for @nextRenewal.
   ///
   /// In en, this message translates to:
-  /// **'Effective at next renewal'**
+  /// **'Starts at the next renewal'**
   String get nextRenewal;
 
   /// No description provided for @invoiceHistory.
@@ -585,7 +585,7 @@ abstract class AppLocalizations {
   /// No description provided for @restorePurchase.
   ///
   /// In en, this message translates to:
-  /// **'Restore purchase placeholder'**
+  /// **'Restore purchase (sample only)'**
   String get restorePurchase;
 
   /// No description provided for @planUnavailable.
@@ -645,7 +645,7 @@ abstract class AppLocalizations {
   /// No description provided for @upi.
   ///
   /// In en, this message translates to:
-  /// **'UPI placeholder'**
+  /// **'UPI (sample)'**
   String get upi;
 
   /// No description provided for @card.
@@ -657,13 +657,13 @@ abstract class AppLocalizations {
   /// No description provided for @netBanking.
   ///
   /// In en, this message translates to:
-  /// **'Net banking placeholder'**
+  /// **'Net banking (sample only)'**
   String get netBanking;
 
   /// No description provided for @wallet.
   ///
   /// In en, this message translates to:
-  /// **'Wallet placeholder'**
+  /// **'Wallet (sample)'**
   String get wallet;
 
   /// No description provided for @confirmDemoPayment.
@@ -675,19 +675,19 @@ abstract class AppLocalizations {
   /// No description provided for @simulateFailure.
   ///
   /// In en, this message translates to:
-  /// **'Simulate payment failure'**
+  /// **'Test a failed payment'**
   String get simulateFailure;
 
   /// No description provided for @paymentSuccessful.
   ///
   /// In en, this message translates to:
-  /// **'Mock payment successful'**
+  /// **'Demo payment successful'**
   String get paymentSuccessful;
 
   /// No description provided for @entitlementsRefreshed.
   ///
   /// In en, this message translates to:
-  /// **'Subscription activated and entitlements refreshed. Production confirmation must happen on the backend.'**
+  /// **'Your subscription is on and your plan features are updated. The final confirmation must come from our server.'**
   String get entitlementsRefreshed;
 
   /// No description provided for @done.
@@ -741,7 +741,7 @@ abstract class AppLocalizations {
   /// No description provided for @taxPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Tax placeholder'**
+  /// **'Tax (sample)'**
   String get taxPlaceholder;
 
   /// No description provided for @downloadPlaceholder.
@@ -813,7 +813,7 @@ abstract class AppLocalizations {
   /// No description provided for @revenueTrend.
   ///
   /// In en, this message translates to:
-  /// **'Revenue trend (mock)'**
+  /// **'Revenue trend (demo)'**
   String get revenueTrend;
 
   /// No description provided for @filterStatus.
@@ -867,13 +867,13 @@ abstract class AppLocalizations {
   /// No description provided for @markPaymentReceived.
   ///
   /// In en, this message translates to:
-  /// **'Mark payment received placeholder'**
+  /// **'Mark payment received (sample only)'**
   String get markPaymentReceived;
 
   /// No description provided for @mockRefund.
   ///
   /// In en, this message translates to:
-  /// **'Mock refund action'**
+  /// **'Demo refund action'**
   String get mockRefund;
 
   /// No description provided for @paymentFailures.
@@ -885,7 +885,7 @@ abstract class AppLocalizations {
   /// No description provided for @noPaymentFailures.
   ///
   /// In en, this message translates to:
-  /// **'No payment failures'**
+  /// **'No failed payments'**
   String get noPaymentFailures;
 
   /// No description provided for @trialUnavailable.
@@ -903,7 +903,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminReasonRequired.
   ///
   /// In en, this message translates to:
-  /// **'Admin reason required'**
+  /// **'Reason needed (admin)'**
   String get adminReasonRequired;
 
   /// No description provided for @adminReason.
@@ -1011,7 +1011,7 @@ abstract class AppLocalizations {
   /// No description provided for @ocrProductMatching.
   ///
   /// In en, this message translates to:
-  /// **'OCR product matching'**
+  /// **'Matching products by reading photos'**
   String get ocrProductMatching;
 
   /// No description provided for @imageSearch.
@@ -1077,19 +1077,19 @@ abstract class AppLocalizations {
   /// No description provided for @privacySafeDemo.
   ///
   /// In en, this message translates to:
-  /// **'Privacy-safe local demo data. Your individual activity is never shown to sellers.'**
+  /// **'Private demo data on this phone. Your own activity is never shown to sellers.'**
   String get privacySafeDemo;
 
   /// No description provided for @activitySummary.
   ///
   /// In en, this message translates to:
-  /// **'Activity peaked this week; summaries remain understandable without the chart.'**
+  /// **'This week was the busiest; you can read the summary without the chart.'**
   String get activitySummary;
 
   /// No description provided for @aggregatedDemoData.
   ///
   /// In en, this message translates to:
-  /// **'Aggregated demo data only · no individual buyer information'**
+  /// **'Only total demo numbers · no information about any one buyer'**
   String get aggregatedDemoData;
 
   /// No description provided for @engagementTrendSummary.
@@ -1191,7 +1191,7 @@ abstract class AppLocalizations {
   /// No description provided for @analyticsPrivacyExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Analytics stays on this device, uses aggregated demo data, and never records phone numbers, addresses, OTPs, tokens, documents, identities, or exact locations.'**
+  /// **'Analytics stays on this device, uses only total demo numbers, and never records phone numbers, addresses, OTPs, tokens, documents, identities, or exact locations.'**
   String get analyticsPrivacyExplanation;
 
   /// No description provided for @basicUsageAnalytics.
@@ -1203,7 +1203,7 @@ abstract class AppLocalizations {
   /// No description provided for @basicUsageExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Records privacy-safe event categories to improve the demo experience.'**
+  /// **'Records only general types of use, without private details, to improve the demo.'**
   String get basicUsageExplanation;
 
   /// No description provided for @recommendationAnalytics.
@@ -1221,13 +1221,13 @@ abstract class AppLocalizations {
   /// No description provided for @marketComparisonAnalytics.
   ///
   /// In en, this message translates to:
-  /// **'Allow aggregated market comparisons'**
+  /// **'Allow comparing with the market (totals only)'**
   String get marketComparisonAnalytics;
 
   /// No description provided for @collectedCategories.
   ///
   /// In en, this message translates to:
-  /// **'View collected event categories'**
+  /// **'View the kinds of activity we collect'**
   String get collectedCategories;
 
   /// No description provided for @clearLocalAnalytics.
@@ -1239,7 +1239,7 @@ abstract class AppLocalizations {
   /// No description provided for @localAnalyticsCleared.
   ///
   /// In en, this message translates to:
-  /// **'Local analytics history cleared.'**
+  /// **'Usage history on this phone cleared.'**
   String get localAnalyticsCleared;
 
   /// No description provided for @offlineCopy.
@@ -1317,7 +1317,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearStaleData.
   ///
   /// In en, this message translates to:
-  /// **'Clear stale data'**
+  /// **'Clear old data'**
   String get clearStaleData;
 
   /// No description provided for @clearAnalyticsCache.
@@ -1335,7 +1335,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearLocalDataConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'Clear caches and queued changes? Authentication and preferences are kept.'**
+  /// **'Clear saved copies and waiting changes? Your sign-in and settings are kept.'**
   String get clearLocalDataConfirmation;
 
   /// No description provided for @clear.
@@ -1371,7 +1371,7 @@ abstract class AppLocalizations {
   /// No description provided for @memoryUsagePlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Memory usage placeholder'**
+  /// **'Memory usage (sample only)'**
   String get memoryUsagePlaceholder;
 
   /// No description provided for @pendingChanges.
@@ -1425,7 +1425,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewConflict.
   ///
   /// In en, this message translates to:
-  /// **'View conflict'**
+  /// **'View what does not match'**
   String get viewConflict;
 
   /// No description provided for @remove.
@@ -1443,19 +1443,19 @@ abstract class AppLocalizations {
   /// No description provided for @priceConflictExample.
   ///
   /// In en, this message translates to:
-  /// **'Price changed locally and remotely'**
+  /// **'Price changed on this phone and on the server'**
   String get priceConflictExample;
 
   /// No description provided for @localValue.
   ///
   /// In en, this message translates to:
-  /// **'Local value'**
+  /// **'Value on this phone'**
   String get localValue;
 
   /// No description provided for @remoteValue.
   ///
   /// In en, this message translates to:
-  /// **'Remote value'**
+  /// **'Value on the server'**
   String get remoteValue;
 
   /// No description provided for @recommendedAction.
@@ -1479,7 +1479,7 @@ abstract class AppLocalizations {
   /// No description provided for @applyResolution.
   ///
   /// In en, this message translates to:
-  /// **'Apply resolution'**
+  /// **'Use this solution'**
   String get applyResolution;
 
   /// No description provided for @privacyCenter.
@@ -1515,7 +1515,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacySharingBody.
   ///
   /// In en, this message translates to:
-  /// **'Sellers receive only request details and approximate, aggregated demand—not buyer contact details.'**
+  /// **'Sellers receive only request details and a rough total of demand—not buyer contact details.'**
   String get privacySharingBody;
 
   /// No description provided for @privacyLocation.
@@ -1527,7 +1527,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyLocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Location finds nearby shops. Clear saved locations or disable history at any time.'**
+  /// **'Your location is used to find nearby shops. You can clear saved locations or turn off the history at any time.'**
   String get privacyLocationBody;
 
   /// No description provided for @privacyAnalytics.
@@ -1539,7 +1539,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyAnalyticsBody.
   ///
   /// In en, this message translates to:
-  /// **'Optional analytics consent is off until you choose it and can be withdrawn.'**
+  /// **'Sharing usage data is optional. It is off until you turn it on, and you can turn it off again.'**
   String get privacyAnalyticsBody;
 
   /// No description provided for @privacySellerVisibility.
@@ -1551,19 +1551,19 @@ abstract class AppLocalizations {
   /// No description provided for @privacySellerVisibilityBody.
   ///
   /// In en, this message translates to:
-  /// **'Sellers never receive your phone, exact home address, saved locations, private history or device identifiers.'**
+  /// **'Sellers never receive your phone number, exact home address, saved locations, private history or device ID.'**
   String get privacySellerVisibilityBody;
 
   /// No description provided for @privacyRetention.
   ///
   /// In en, this message translates to:
-  /// **'Retention summary'**
+  /// **'How long data is kept'**
   String get privacyRetention;
 
   /// No description provided for @privacyRetentionBody.
   ///
   /// In en, this message translates to:
-  /// **'Local mock data can be cleared. Production retention rules still require approval.'**
+  /// **'Demo data on this phone can be cleared. Rules for how long real data is kept still need approval.'**
   String get privacyRetentionBody;
 
   /// No description provided for @consentHistory.
@@ -1587,7 +1587,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeholderOnly.
   ///
   /// In en, this message translates to:
-  /// **'Placeholder only—no request leaves this device.'**
+  /// **'Sample only—no request leaves this device.'**
   String get placeholderOnly;
 
   /// No description provided for @deleteAccount.
@@ -1599,7 +1599,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeletionWarning.
   ///
   /// In en, this message translates to:
-  /// **'Mock workflow. Some data may be retained for legal or fraud-prevention duties in production.'**
+  /// **'This is a demo. In real use, some data may be kept to follow the law or to prevent fraud.'**
   String get accountDeletionWarning;
 
   /// No description provided for @priceBenchmarkTitle.
@@ -1671,7 +1671,7 @@ abstract class AppLocalizations {
   /// No description provided for @deliveryAndFeesIncluded.
   ///
   /// In en, this message translates to:
-  /// **'Mock delivery and platform fees included'**
+  /// **'Demo delivery and platform fees included'**
   String get deliveryAndFeesIncluded;
 
   /// No description provided for @comparisonUnavailable.
@@ -1683,7 +1683,7 @@ abstract class AppLocalizations {
   /// No description provided for @insufficientObservations.
   ///
   /// In en, this message translates to:
-  /// **'Insufficient observations'**
+  /// **'Not enough data'**
   String get insufficientObservations;
 
   /// No description provided for @potentialSavings.
@@ -1707,7 +1707,7 @@ abstract class AppLocalizations {
   /// No description provided for @priceStandard.
   ///
   /// In en, this message translates to:
-  /// **'Price standard and fair range'**
+  /// **'Usual price and fair range'**
   String get priceStandard;
 
   /// No description provided for @observedAverage.
@@ -1737,13 +1737,13 @@ abstract class AppLocalizations {
   /// No description provided for @volatility.
   ///
   /// In en, this message translates to:
-  /// **'Price volatility'**
+  /// **'Price ups and downs'**
   String get volatility;
 
   /// No description provided for @onlineSources.
   ///
   /// In en, this message translates to:
-  /// **'Mock online price sources'**
+  /// **'Demo online price sources'**
   String get onlineSources;
 
   /// No description provided for @onlineSourceUnavailable.
@@ -1761,7 +1761,7 @@ abstract class AppLocalizations {
   /// No description provided for @mockPriceHistory.
   ///
   /// In en, this message translates to:
-  /// **'Mock price history'**
+  /// **'Demo price history'**
   String get mockPriceHistory;
 
   /// No description provided for @mockHistoryDisclosure.

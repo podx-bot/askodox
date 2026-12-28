@@ -393,11 +393,11 @@ class Real:
                     if at.get("label") and at["label"] != at.get("words"):
                         p["rows"].append({"left": word(a, b), "right": at["label"]})
                 if side == "customer" and job.get("code_first") and job["stage"] in ("coming", "there"):
-                    p["rows"].append({"left": word("తీసుకునేటప్పుడు మీరు చెప్పే నంబర్", "The number you tell at pick-up"), "right": job["code_first"]})
+                    p["rows"].append({"left": word("తీసుకునేటప్పుడు మీరు చెప్పే నంబర్", "The number to tell at pick-up"), "right": job["code_first"]})
         if side == "customer" and (job.get("may_wait") or job.get("looking")):
             out.insert(0, {"which": "retry", "id": "retry", "card": card_of(job, "retry"), "place": "ASKODOX", "state": "open" if job.get("may_wait") and job["stage"] == "nobody" else "done", "rows": [],
                            "title": word("ఇంకో 10 నిమిషాలు వెతకమంటారా?", "Shall I look for 10 more minutes?") if job["stage"] == "nobody" else word("ఇంకా వెతుకుతున్నాను", "Still looking"),
-                           "note": word("ఎవరైనా దొరకగానే వెంటనే చెప్తాను. ఎప్పుడైనా వద్దు అనొచ్చు.", "I tell you as soon as somebody takes it. You can stop it any time.")})
+                           "note": word("ఎవరైనా దొరకగానే వెంటనే చెప్తాను. ఎప్పుడైనా వద్దు అనొచ్చు.", "I will tell you as soon as somebody takes it. You can stop it any time.")})
         return out
 
     def apps(self, job: dict[str, Any], e: Optional[dict[str, Any]] = None) -> list[dict[str, Any]]:
@@ -1056,33 +1056,33 @@ def card_of(job: dict[str, Any], which: str) -> str:
 # ---------------------------------------------------------------- lines without a model --
 _LINES: dict[str, dict[str, str]] = {
     "said": {"te": "{who} చెప్పారు: {words}", "hi": "{who} ने कहा: {words}", "en": "{who} says: {words}"},
-    "c_finding": {"te": "దగ్గర్లో ఉన్నవాళ్ళని అడుగుతున్నాను. ఎవరైనా ఒప్పుకోగానే చెప్తాను.", "hi": "पास के लोगों से पूछ रहा हूँ। किसी के मानते ही बताऊँगा।", "en": "I am asking the people near you. I will tell you as soon as someone takes it."},
-    "c_looking": {"te": "ఇంకా వెతుకుతున్నాను. ఎవరైనా ఒప్పుకోగానే చెప్తాను.", "hi": "अभी भी ढूँढ रहा हूँ। किसी के मानते ही बताऊँगा।", "en": "I am still looking. I will tell you as soon as someone takes it."},
+    "c_finding": {"te": "దగ్గర్లో ఉన్నవాళ్ళని అడుగుతున్నాను. ఎవరైనా ఒప్పుకోగానే చెప్తాను.", "hi": "पास के लोगों से पूछ रही हूँ। किसी के मानते ही बताऊँगी।", "en": "I am asking the people near you. I will tell you as soon as someone takes it."},
+    "c_looking": {"te": "ఇంకా వెతుకుతున్నాను. ఎవరైనా ఒప్పుకోగానే చెప్తాను.", "hi": "अभी भी ढूँढ रही हूँ। किसी के मानते ही बताऊँगी।", "en": "I am still looking. I will tell you as soon as someone takes it."},
     "c_quoted": {"te": "{name} ₹{wants} అడుగుతున్నారు. సరేనా?", "hi": "{name} ₹{wants} माँग रहे हैं। ठीक है?", "en": "{name} asks for ₹{wants}. Is that all right?"},
     "c_retry": {"te": "ఇప్పుడు దగ్గర్లో ఎవరూ ఖాళీగా దొరకలేదండి. ఇంకో పది నిమిషాలు వెతుకుతూ ఉండమంటారా?", "hi": "अभी पास में कोई खाली नहीं मिला। दस मिनट और ढूँढूँ?", "en": "Nobody near you is free right now, sorry. Shall I keep looking for ten more minutes?"},
     "c_nobody": {"te": "ఇప్పుడు ఎవరూ దొరకలేదండి.{apps}", "hi": "अभी कोई नहीं मिला।{apps}", "en": "Nobody was free, sorry.{apps}"},
     "c_coming": {"te": "{name} వస్తున్నారు{minutes}.{number}", "hi": "{name} आ रहे हैं{minutes}।{number}", "en": "{name} is coming{minutes}.{number}"},
     "c_there": {"te": "{name} వచ్చారు.{number}", "hi": "{name} आ गए।{number}", "en": "{name} has arrived.{number}"},
-    "c_work": {"te": "{found} దీనికి ₹{total} అవుతుంది. చేయమని చెప్పనా?", "hi": "{found} इसमें ₹{total} लगेंगे। करने को कहूँ?", "en": "{found} It costs ₹{total}. Shall he do it?"},
+    "c_work": {"te": "{found} దీనికి ₹{total} అవుతుంది. చేయమని చెప్పనా?", "hi": "{found} इसमें ₹{total} लगेंगे। करने को कहूँ?", "en": "{found} It costs ₹{total}. Shall I ask them to do it?"},
     "c_moving_ride": {"te": "బయలుదేరారు. ఏదైనా ఇబ్బంది అనిపిస్తే వెంటనే నాకు చెప్పండి.", "hi": "सफ़र शुरू हो गया। कुछ ठीक न लगे तो तुरंत बताइए।", "en": "You are on the way. If anything feels wrong, tell me at once."},
     "c_moving_parcel": {"te": "మీ పార్సిల్ బయలుదేరింది.{number}", "hi": "आपका पार्सल निकल गया।{number}", "en": "Your parcel is on the way.{number}"},
     "c_working": {"te": "పని మొదలైంది.", "hi": "काम शुरू हो गया।", "en": "The work has begun."},
-    "c_end_ride": {"te": "చేరుకున్నారు. ₹{due} ఇవ్వాలి.", "hi": "आप पहुँच गए। ₹{due} देने हैं।", "en": "You have arrived. ₹{due} is to be paid."},
-    "c_end_parcel": {"te": "పార్సిల్ చేరింది. ₹{due} ఇవ్వాలి.{number}", "hi": "पार्सल पहुँच गया। ₹{due} देने हैं।{number}", "en": "The parcel has arrived. ₹{due} is to be paid.{number}"},
-    "c_end_visit": {"te": "అయిపోయింది. ₹{due} ఇవ్వాలి.", "hi": "हो गया। ₹{due} देने हैं।", "en": "It is finished. ₹{due} is to be paid."},
+    "c_end_ride": {"te": "చేరుకున్నారు. ₹{due} ఇవ్వాలి.", "hi": "आप पहुँच गए। ₹{due} देने हैं।", "en": "You have arrived. Please pay ₹{due}."},
+    "c_end_parcel": {"te": "పార్సిల్ చేరింది. ₹{due} ఇవ్వాలి.{number}", "hi": "पार्सल पहुँच गया। ₹{due} देने हैं।{number}", "en": "The parcel has arrived. Please pay ₹{due}.{number}"},
+    "c_end_visit": {"te": "అయిపోయింది. ₹{due} ఇవ్వాలి.", "hi": "हो गया। ₹{due} देने हैं।", "en": "It is finished. Please pay ₹{due}."},
     "c_over": {"te": "అంతా పూర్తయింది, ధన్యవాదాలండి. ఎలా జరిగింది?", "hi": "सब पूरा हुआ, धन्यवाद। कैसा रहा?", "en": "All done, thank you. How did it go?"},
     "c_cancelled": {"te": "ఇది రద్దయింది.{fee}", "hi": "यह रद्द हो गया।{fee}", "en": "This is cancelled.{fee}"},
     "w_offer_road": {"te": "కొత్త పని{what}: {from} నుంచి {to}, సుమారు {km} కి.మీ. ₹{p1}. వెళ్తారా?", "hi": "नया काम{what}: {from} से {to}, लगभग {km} कि.मी. ₹{p1}। जाएँगे?", "en": "New job{what}: {from} to {to}, about {km} km. ₹{p1}. Will you take it?"},
-    "w_offer_visit": {"te": "కొత్త పని: {what}. {to}, మీ నుంచి {away} కి.మీ. వచ్చి చూడటానికి ₹{p1}. వెళ్తారా?", "hi": "नया काम: {what}. {to}, आपसे {away} कि.मी. आकर देखने के ₹{p1}। जाएँगे?", "en": "New work: {what}. {to}, {away} km from you. ₹{p1} for coming and looking. Will you take it?"},
-    "w_quoted": {"te": "₹{wants} అని కస్టమర్‌ని అడుగుతున్నాను, కొంచెం ఆగండి.", "hi": "ग्राहक से ₹{wants} के लिए पूछ रहा हूँ, थोड़ा रुकिए।", "en": "I am asking the customer about ₹{wants}, please wait a moment."},
-    "w_none": {"te": "ఈ పని ఇప్పుడు మీ దగ్గర లేదండి. కొత్తది రాగానే చెప్తాను.", "hi": "यह काम अब आपके पास नहीं है। नया आते ही बताऊँगा।", "en": "This work is not open for you any more. I will tell you when a new one comes."},
+    "w_offer_visit": {"te": "కొత్త పని: {what}. {to}, మీ నుంచి {away} కి.మీ. వచ్చి చూడటానికి ₹{p1}. వెళ్తారా?", "hi": "नया काम: {what}. {to}, आपसे {away} कि.मी. दूर। जाकर देखने के ₹{p1}। जाएँगे?", "en": "New work: {what}. {to}, {away} km from you. ₹{p1} for the visit. Will you take it?"},
+    "w_quoted": {"te": "₹{wants} అని కస్టమర్‌ని అడుగుతున్నాను, కొంచెం ఆగండి.", "hi": "ग्राहक से ₹{wants} के लिए पूछ रही हूँ, थोड़ा रुकिए।", "en": "I am asking the customer about ₹{wants}, please wait a moment."},
+    "w_none": {"te": "ఈ పని ఇప్పుడు మీ దగ్గర లేదండి. కొత్తది రాగానే చెప్తాను.", "hi": "यह काम अब आपके पास नहीं है। नया आते ही बताऊँगी।", "en": "This work is not open for you any more. I will tell you when a new one comes."},
     "w_coming": {"te": "ఈ పని మీదే, ₹{rupees}. ముందు {first} కి వెళ్ళండి.{change}", "hi": "यह काम आपका है, ₹{rupees}। पहले {first} जाइए।{change}", "en": "The work is yours for ₹{rupees}. First go to {first}.{change}"},
     "w_there_visit": {"te": "చూసి, ఏం చేయాలో, ఎంత అవుతుందో చెప్పండి.", "hi": "देखकर बताइए क्या करना है और कितना लगेगा।", "en": "Have a look, then tell me what it needs and how much."},
     "w_there": {"te": "కస్టమర్‌ని నంబర్ అడిగి నాకు చెప్పండి.", "hi": "ग्राहक से नंबर पूछकर मुझे बताइए।", "en": "Ask the customer for the number and tell it to me."},
-    "w_asking": {"te": "₹{total} అని కస్టమర్‌ని అడుగుతున్నాను. వాళ్ళు సరే అనే వరకు ఆగండి.", "hi": "ग्राहक से ₹{total} के लिए पूछ रहा हूँ। उनके हाँ कहने तक रुकिए।", "en": "I am asking the customer about ₹{total}. Please wait for their yes."},
+    "w_asking": {"te": "₹{total} అని కస్టమర్‌ని అడుగుతున్నాను. వాళ్ళు సరే అనే వరకు ఆగండి.", "hi": "ग्राहक से ₹{total} के लिए पूछ रही हूँ। उनके हाँ कहने तक रुकिए।", "en": "I am asking the customer about ₹{total}. Please wait for their yes."},
     "w_moving": {"te": "{to} కి వెళ్ళండి. చేరగానే చెప్పండి.", "hi": "{to} जाइए। पहुँचते ही बताइए।", "en": "Go to {to}. Tell me when you are there."},
     "w_working": {"te": "కస్టమర్ సరే అన్నారు, పని చేయండి. అవ్వగానే చెప్పండి.", "hi": "ग्राहक ने हाँ कहा, काम कीजिए। होते ही बताइए।", "en": "The customer said yes, please do the work. Tell me when it is done."},
-    "w_end": {"te": "₹{due} తీసుకోవాలి. వచ్చాక చెప్పండి.{change}", "hi": "₹{due} लेने हैं। मिलते ही बताइए।{change}", "en": "₹{due} is to be paid to you. Tell me when it came.{change}"},
+    "w_end": {"te": "₹{due} తీసుకోవాలి. వచ్చాక చెప్పండి.{change}", "hi": "₹{due} लेने हैं। मिलते ही बताइए।{change}", "en": "₹{due} is to be paid to you. Tell me when you get it.{change}"},
     "w_over": {"te": "పూర్తయింది, ధన్యవాదాలండి.", "hi": "पूरा हुआ, धन्यवाद।", "en": "It is done, thank you."},
     "w_cancelled": {"te": "కస్టమర్ రద్దు చేశారండి.{fee}", "hi": "ग्राहक ने रद्द कर दिया।{fee}", "en": "The customer cancelled it.{fee}"},
     "hello": {"te": "నమస్కారం! ఎక్కడికి వెళ్ళాలో మ్యాప్‌లో చూపించండి. పార్సిల్, ఇంట్లో ఏదైనా పని అయినా ఇక్కడే చెప్పండి.", "hi": "नमस्ते! कहाँ जाना है, नक्शे पर दिखाइए। पार्सल या घर का कोई काम हो तो यहीं बताइए।", "en": "Hello! Show me on the map where you want to go. A parcel or some work at home? Just say it here."},
@@ -1090,19 +1090,19 @@ _LINES: dict[str, dict[str, str]] = {
     "set": {"te": "సరే, పెట్టాను.", "hi": "ठीक है, लगा दिया।", "en": "All right, it is set."},
     "same_spot": {"te": "రెండూ ఒకే చోటు లాగా ఉన్నాయి. ఒకదాన్ని మ్యాప్‌లో మార్చండి.", "hi": "दोनों एक ही जगह लगती हैं। एक को नक्शे पर बदलिए।", "en": "Both look like the same spot. Change one of them on the map."},
     "not_booked": {"te": "సరేనండి, బుక్ చేయలేదు. వేరే చోటు ఉంటే చూపించండి.", "hi": "ठीक है, बुक नहीं किया। कोई और जगह हो तो दिखाइए।", "en": "All right, nothing is booked. Show me another place if you like."},
-    "no_thanks": {"te": "సరేనండి, పర్లేదు. కొత్తది రాగానే చెప్తాను.", "hi": "ठीक है, कोई बात नहीं। नया आते ही बताऊँगा।", "en": "All right, no problem. I will tell you when a new one comes."},
-    "changed": {"te": "ఇది ఇప్పుడే మారిందండి, ఒకసారి చూడండి.", "hi": "यह अभी बदल गया, एक बार देख लीजिए।", "en": "This has just changed, please look once."},
+    "no_thanks": {"te": "సరేనండి, పర్లేదు. కొత్తది రాగానే చెప్తాను.", "hi": "ठीक है, कोई बात नहीं। नया आते ही बताऊँगी।", "en": "All right, no problem. I will tell you when a new one comes."},
+    "changed": {"te": "ఇది ఇప్పుడే మారిందండి, ఒకసారి చూడండి.", "hi": "यह अभी बदल गया, एक बार देख लीजिए।", "en": "This has just changed. Please look at it again."},
     "range": {"te": "₹{minimum} నుంచి ₹{max} లోపల చెప్పండి.", "hi": "₹{minimum} से ₹{max} के बीच बताइए।", "en": "Please say an amount between ₹{minimum} and ₹{max}."},
 }
 _BITS = {
     "minutes": {"te": ", సుమారు {n} నిమిషాల్లో", "hi": ", लगभग {n} मिनट में", "en": ", in about {n} minutes"},
-    "ride": {"te": " ఎక్కేటప్పుడు ఈ నంబర్ చెప్పండి: {code}.", "hi": " बैठते समय यह नंबर बताइए: {code}।", "en": " Tell him this number when you get in: {code}."},
-    "pick": {"te": " పార్సిల్ ఇచ్చేటప్పుడు ఈ నంబర్ చెప్పండి: {code}.", "hi": " पार्सल देते समय यह नंबर बताइए: {code}।", "en": " Tell him this number when you hand the parcel over: {code}."},
-    "drop": {"te": " తీసుకునేవాళ్ళు చెప్పాల్సిన నంబర్: {code}. వాళ్ళకి పంపండి.", "hi": " लेने वाले यह नंबर बताएँगे: {code}। उन्हें भेज दीजिए।", "en": " The one who receives it tells this number: {code}. Please send it to them."},
-    "apps": {"te": " కింద ఉన్న యాప్‌లలో చూడొచ్చు, ధర వాళ్ళదే.", "hi": " नीचे के ऐप में देख सकते हैं, दाम उनका।", "en": " You can look in the apps below; the price is theirs."},
-    "fee_c": {"te": " బయలుదేరిన వాళ్ళకి ₹{n} ఇవ్వాలి.", "hi": " जो निकल चुके थे उन्हें ₹{n} देने हैं।", "en": " ₹{n} is for the one who had started."},
+    "ride": {"te": " ఎక్కేటప్పుడు ఈ నంబర్ చెప్పండి: {code}.", "hi": " बैठते समय यह नंबर बताइए: {code}।", "en": " Tell the driver this number when you get in: {code}."},
+    "pick": {"te": " పార్సిల్ ఇచ్చేటప్పుడు ఈ నంబర్ చెప్పండి: {code}.", "hi": " पार्सल देते समय यह नंबर बताइए: {code}।", "en": " Tell the delivery person this number when you hand the parcel over: {code}."},
+    "drop": {"te": " తీసుకునేవాళ్ళు చెప్పాల్సిన నంబర్: {code}. వాళ్ళకి పంపండి.", "hi": " लेने वाले यह नंबर बताएँगे: {code}। उन्हें भेज दीजिए।", "en": " The person who receives it must tell this number: {code}. Please send it to them."},
+    "apps": {"te": " కింద ఉన్న యాప్‌లలో చూడొచ్చు, ధర వాళ్ళదే.", "hi": " नीचे दिए ऐप में देख सकते हैं, दाम उन्हीं का होगा।", "en": " You can look in the apps below; they set the price."},
+    "fee_c": {"te": " బయలుదేరిన వాళ్ళకి ₹{n} ఇవ్వాలి.", "hi": " जो निकल चुके थे उन्हें ₹{n} देने हैं।", "en": " ₹{n} is for the person who had already started."},
     "fee_w": {"te": " మీకు ₹{n} వస్తుంది.", "hi": " आपको ₹{n} मिलेंगे।", "en": " ₹{n} is for you."},
-    "change": {"te": " ₹{n} చిల్లర ఇవ్వాలి.", "hi": " ₹{n} छुट्टे देने हैं।", "en": " ₹{n} change goes back."},
+    "change": {"te": " ₹{n} చిల్లర ఇవ్వాలి.", "hi": " ₹{n} छुट्टे देने हैं।", "en": " Give back ₹{n} change."},
 }
 
 
@@ -1286,5 +1286,5 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
 def _consent(error: JobError, language: str) -> str:
     """The one refusal he can put right himself."""
     if "place is shared" in str(error):
-        return {"te": "ముందు ఆన్‌లైన్‌కి వచ్చే పేజీలో, ట్రిప్ సమయంలో మీ లొకేషన్ పంచుకోవడానికి సరే అనండి.", "hi": "पहले ऑनलाइन वाले पेज पर, ट्रिप के दौरान लोकेशन साझा करने को हाँ कहिए।"}.get(language, "First agree, on the page where you go online, that your place is shared during a trip.")
+        return {"te": "ముందు ఆన్‌లైన్‌కి వచ్చే పేజీలో, ట్రిప్ సమయంలో మీ లొకేషన్ పంచుకోవడానికి సరే అనండి.", "hi": "पहले ऑनलाइन वाले पेज पर, ट्रिप के दौरान लोकेशन शेयर करने के लिए हाँ कहिए।"}.get(language, "First agree, on the page where you go online, that your place is shared during a trip.")
     return {"te": "ఇది ఇప్పుడు కుదరలేదండి. మీ దగ్గర ఇంకో పని నడుస్తుంటే అది పూర్తి చేయండి.", "hi": "यह अभी नहीं हो पाया। कोई काम चल रहा हो तो पहले वह पूरा कीजिए।"}.get(language, "That did not work now. If another work of yours is running, please finish that first.")

@@ -17,6 +17,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -135,7 +136,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
       setState(() {
         _billLines = lines;
         _billNote = lines.isEmpty
-            ? (askodoxWords(te, 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.', 'No kg lines could be read from this photo. Type it, or take it again, clear.'))
+            ? (askodoxWords(te, 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.', 'No kg lines could be read from this photo. Type them, or take a clear photo again.'))
             : (askodoxWords(te, 'బిల్లులో వచ్చిన బరువు ఇది. ఇప్పుడు షాప్‌లో ఉన్నది మీరే చెక్ చేసి సరిచేయండి.', 'This is the weight that came on the bill. Check what is in the shop now and correct it.'));
       });
     } catch (_) {
@@ -161,14 +162,14 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    final titles = te ? ['ఐటమ్ + ఇప్పటి స్టాక్', 'కొలత', 'క్లోజింగ్ టైమ్ + అలర్ట్'] : ['Item + stock now', 'Measure', 'Closing time + alert'];
+    final titles = te ? ['ఐటమ్ + ఇప్పటి స్టాక్', 'కొలత', 'క్లోజింగ్ టైమ్ + అలర్ట్'] : askodoxInWords(const ['Item + stock now', 'Measure', 'Closing time + alert']);
     final isOwn = !askodoxYieldItems.any((r) => r.$1 == _item);
     return Scaffold(
       key: const Key('askodoxStockSetup'),
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్టాక్ సెటప్', 'Stock setup'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: TextStyle(color: AskodoxLook.muted)),
+          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : askodoxFill('3 steps · step {0}', [_step + 1]), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 4),
           Text(titles[_step], key: const Key('askodoxStockSetupTitle'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
@@ -177,7 +178,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
               for (final r in askodoxYieldItems)
                 ChoiceChip(
                     key: ValueKey('askodoxSetupItem-${r.$1}'),
-                    label: Text(te ? r.$3 : r.$2),
+                    label: Text(te ? r.$3 : askodoxInWords(r.$2)),
                     selected: _item == r.$1,
                     onSelected: (_) => setState(() => _item = r.$1)),
               ChoiceChip(
@@ -244,6 +245,12 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     if (g > 0) setState(() => _stock.text = askodoxYieldKg(g));
                   }),
             ]),
+            AskodoxGuessChips(box: _stock, te: te, fill: const ['5', '10', '20', '50'], guesses: const [
+              ('5 కేజీలు', '5 kg'),
+              ('10 కేజీలు', '10 kg'),
+              ('20 కేజీలు', '20 kg'),
+              ('50 కేజీలు', '50 kg'),
+            ]),
           ] else if (_step == 1) ...[
             SegmentedButton<bool>(
               key: const Key('askodoxSetupMeasure'),
@@ -287,7 +294,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ]),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
+                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we have noted your request. We will contact you soon and update the app for it.'),
                 key: const Key('askodoxSetupAlertNote'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],

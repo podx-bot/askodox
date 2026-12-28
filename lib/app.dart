@@ -32,6 +32,7 @@ import 'features/notifications/application/notification_opener.dart';
 import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
 import 'core/i18n/app_words.dart';
+import 'core/i18n/l10n_words.dart';
 import 'core/api/api_models.dart';
 import 'core/providers/backend_providers.dart';
 
@@ -96,7 +97,7 @@ class PodxApp extends ConsumerWidget {
       localeResolutionCallback: (locale, supportedLocales) =>
           askodoxUiLocale(locale, supportedLocales),
       localizationsDelegates: const [
-        AppLocalizations.delegate,
+        AskodoxL10nDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

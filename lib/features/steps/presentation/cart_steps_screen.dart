@@ -14,6 +14,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-12-11: ONE cart from many shops `/cart`. Top = the total, middle = each shop's lines with its promise
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
@@ -186,7 +187,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
             final most = left == null || left > 50 ? 50.0 : left;
             final name = te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}';
             final reason = switch (why) {
-              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : 'Only ${askodoxQtyText(left ?? 0)} left',
+              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : askodoxFill('Only {0} left', [askodoxQtyText(left ?? 0)]),
               'ask_price' => askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price'),
               'not_on_menu' => askodoxWords(te, 'ఈ రోజు మెనూలో లేదు', 'Not on the menu today'),
               _ => askodoxWords(te, 'ఈ రోజు అయిపోయింది', 'Finished for today'),
@@ -282,7 +283,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       step: 1,
       total: 1,
       question: shops.isEmpty ? null : askodoxStepPaise(askodoxPosInt(cart?['total_paise'])),
-      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, '${shops.length} షాపులు', AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
+      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, askodoxHowMany(shops.length, 'షాపు', 'షాపులు'), AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
       body: _error != null && cart == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : cart == null

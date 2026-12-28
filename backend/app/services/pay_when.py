@@ -146,8 +146,8 @@ def view(conn: sqlite3.Connection, row: Any) -> Dict[str, Any]:
     if row["refund_state"]:
         amount = rupees(int(row["refund_paise"] or 0))
         te, en = {"owed": (f"షాప్ మీకు {amount} తిరిగి ఇవ్వాలి", f"The shop must return {amount} to you"),
-                  "claimed": (f"మీరు కట్టిన {amount} వచ్చిందా అని షాపుని అడిగాం", f"The shop was asked whether the {amount} you paid came"),
-                  "denied": (f"{amount} రాలేదని షాప్ అంటోంది", f"The shop says {amount} did not come"),
+                  "claimed": (f"మీరు కట్టిన {amount} వచ్చిందా అని షాపుని అడిగాం", f"We asked the shop if it received the {amount} you paid"),
+                  "denied": (f"{amount} రాలేదని షాప్ అంటోంది", f"The shop says it did not receive {amount}"),
                   }.get(row["refund_state"], (f"షాప్ {amount} తిరిగి ఇచ్చానని చెప్పింది", f"The shop says it returned {amount}"))
         out["refund"] = {"state": row["refund_state"], "amount_paise": int(row["refund_paise"] or 0), "te": te, "en": en}
     if not is_first(row):

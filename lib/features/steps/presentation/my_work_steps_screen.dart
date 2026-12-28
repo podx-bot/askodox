@@ -20,6 +20,7 @@ import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../../core/share/own_copies.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -80,7 +81,7 @@ class _TownRow extends StatelessWidget {
             te: te),
         const SizedBox(height: 4),
         Text(
-            askodoxWords(te, 'మ్యాప్‌లో మీ చోటు ఎవరికీ చూపించం. పని ఎంత దూరమో లెక్కకే.', 'Nobody else sees your place on the map. It only tells how far a work is.'),
+            askodoxWords(te, 'మ్యాప్‌లో మీ చోటు ఎవరికీ చూపించం. పని ఎంత దూరమో లెక్కకే.', 'Nobody else sees your place on the map. It only tells how far the work is.'),
             style: TextStyle(color: askodoxStepMuted)),
       ]);
 }
@@ -158,7 +159,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         'udyam': '',
         'upi': '',
       });
-      if (mounted) askodoxPosSnack(context, askodoxWords(_te, '✓ మీ కార్డ్ పెట్టాం', '✓ Your card is up'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(_te, '✓ మీ కార్డ్ పెట్టాం', '✓ Your card is posted'));
       await _load();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
@@ -288,7 +289,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       [
         '${o['place'] ?? ''}',
         if (o['money_mode'] == 'cash') askodoxWords(te, 'క్యాష్ – మీరే తీసుకోండి', 'Cash – you collect'),
-        if (o['money_mode'] == 'upi') askodoxWords(te, 'డబ్బు business UPI కి', 'Money to the business UPI'),
+        if (o['money_mode'] == 'upi') askodoxWords(te, 'డబ్బు బిజినెస్ UPI కి', 'Money to the business UPI'),
         if (share > 0) '${askodoxWords(te, 'మీకు', 'You got')} ${askodoxRupee(share)}',
       ].where((x) => x.isNotEmpty).join(' · '),
       done ? [('got', askodoxWords(te, 'డబ్బు అందింది', 'Money received'), true)] : [('done', askodoxWords(te, 'పని అయింది', 'Job done'), true)],
@@ -306,7 +307,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       final asks = '${l['asks'] ?? ''}';
       final v = await _ask(
         '${l['name'] ?? ''}',
-        '${askodoxWords(te, 'మిమ్మల్ని చేర్చుకోవాలనుకుంటోంది', 'Wants you to join')}${asks.isEmpty ? '' : ' · ${te ? 'అడుగుతున్నవి' : 'asks'}: $asks'}',
+        '${askodoxWords(te, 'మిమ్మల్ని చేర్చుకోవాలనుకుంటోంది', 'Wants you to join')}${asks.isEmpty ? '' : ' · ${te ? 'అడుగుతున్నవి' : askodoxWordsFor('asks')}: $asks'}',
         [('join', askodoxWords(te, 'చేరుతా', 'Join'), true), ('no', askodoxWords(te, 'వద్దు', 'No'), false)],
         'askodoxMyWorkStepsInvite-$id',
       );
@@ -317,7 +318,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final v = await _ask(
       '${l['name'] ?? ''}',
       askodoxWords(te, 'మీరు ఇక్కడ చేరారు', 'You joined here'),
-      [('code', askodoxWords(te, 'Documents చూపించే కోడ్', 'Code to show documents'), true), ('leave', askodoxWords(te, 'వదిలేయి', 'Leave'), false)],
+      [('code', askodoxWords(te, 'పత్రాలు చూపించే కోడ్', 'Code to show documents'), true), ('leave', askodoxWords(te, 'వదిలేయి', 'Leave it'), false)],
       'askodoxMyWorkStepsLink-$id',
     );
     if (v == null || !mounted) return;
@@ -325,13 +326,13 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       final sure = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: Text(te ? '${l['name']} వదిలేయాలా?' : 'Leave ${l['name']}?'),
+          title: Text(te ? '${l['name']} వదిలేయాలా?' : askodoxFill('Leave {0}?', [l['name']])),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
             FilledButton(
                 key: const Key('askodoxMyWorkStepsLeaveYes'),
                 onPressed: () => Navigator.pop(d, true),
-                child: Text(askodoxWords(te, 'వదిలేయి', 'Leave'))),
+                child: Text(askodoxWords(te, 'వదిలేయి', 'Leave it'))),
           ],
         ),
       );
@@ -344,8 +345,8 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       await showDialog<void>(
         context: context,
         builder: (d) => AlertDialog(
-          title: Text(askodoxWords(te, 'Documents చూపించే కోడ్', 'Code to show documents')),
-          content: Text('${r['code']}\n${te ? '${r['minutes']} నిమిషాలు, ఒక్కసారే' : '${r['minutes']} minutes, one time'}',
+          title: Text(askodoxWords(te, 'పత్రాలు చూపించే కోడ్', 'Code to show documents')),
+          content: Text('${r['code']}\n${te ? '${r['minutes']} నిమిషాలు, ఒక్కసారే' : askodoxFill('{0} minutes, one time', [r['minutes']])}',
               key: const Key('askodoxMyWorkStepsDocCode'),
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 4)),
           actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],
@@ -373,7 +374,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             Text('${w['name'] ?? ''}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             Text([
               askodoxPosList(w['work_types']).map(_work).join(', '),
-              '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+              (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [w['jobs'] ?? 0])),
               if (w['rating'] != null) '${w['rating']} ⭐',
             ].join(' · ')),
             const SizedBox(height: 14),
@@ -381,9 +382,9 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             for (final e in askodoxPosMap(badge['steps']).entries)
               Text('${e.value == true ? '✓' : '○'} ${switch (e.key) {
-                'days' => te ? '${need['days']} రోజులు ఒక business కింద' : '${need['days']} days under a business',
-                'jobs' => te ? '${need['jobs']} పనులు' : '${need['jobs']} jobs',
-                'rating' => te ? 'రేటింగ్ ${need['rating']}+' : 'Rating ${need['rating']}+',
+                'days' => te ? '${askodoxHowMany(need['days'], 'రోజు', 'రోజులు')} ఒక బిజినెస్ కింద' : askodoxFill('{0} days of work under a business', [need['days']]),
+                'jobs' => te ? askodoxHowMany(need['jobs'], 'పని', 'పనులు') : askodoxFill('{0} jobs', [need['jobs']]),
+                'rating' => te ? 'రేటింగ్ ${need['rating']}+' : askodoxFill('Rating {0}+', [need['rating']]),
                 'complaints' => askodoxWords(te, 'ఫిర్యాదులు లేవు', 'No open complaints'),
                 _ => askodoxWords(te, 'మీ Udyam నంబర్', 'Your Udyam number'),
               }}'),
@@ -431,8 +432,8 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(askodoxWords(te, 'నా documents', 'My documents'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text(askodoxWords(te, 'మీరు ఇచ్చే కోడ్ తోనే చూస్తారు. ఫోటో తీయడానికి నొక్కండి.', 'Seen only with your code. Tap to take a photo.'),
+            Text(askodoxWords(te, 'నా పత్రాలు', 'My documents'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(askodoxWords(te, 'మీరు ఇచ్చే కోడ్‌తోనే చూస్తారు. ఫోటో తీయడానికి నొక్కండి.', 'They can see it only with your code. Tap to take a photo.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             for (final k in _docKinds)
@@ -500,7 +501,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       title: title,
       step: 2,
       question: askodoxWords(te, 'మీ పేరు, ఊరు?', 'Your name and town?'),
-      hint: askodoxWords(te, 'Businesses కి కార్డ్ మాత్రమే, ఫోన్ నంబర్ కాదు', 'Businesses see your card, never your number'),
+      hint: askodoxWords(te, 'బిజినెస్‌లకి కార్డ్ మాత్రమే, ఫోన్ నంబర్ కాదు', 'Businesses see your card, never your number'),
       onBack: () => setState(() => _setupStep = 1),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         TextField(
@@ -555,8 +556,8 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final joined = [for (final l in links) if ('${l['status']}' != 'invited') l];
     final waiting = offers.length + open.length + invites.length;
     final more = [
-      AskodoxStepMore('askodoxMyWorkStepsCard', askodoxWords(te, 'నా కార్డ్ & badge', 'My card & badge'), Icons.badge_outlined, () => _cardSheet(me)),
-      AskodoxStepMore('askodoxMyWorkStepsDocs', askodoxWords(te, 'నా documents', 'My documents'), Icons.folder_shared_outlined, () => _docsSheet(me)),
+      AskodoxStepMore('askodoxMyWorkStepsCard', askodoxWords(te, 'నా కార్డ్ & బ్యాడ్జ్', 'My card & badge'), Icons.badge_outlined, () => _cardSheet(me)),
+      AskodoxStepMore('askodoxMyWorkStepsDocs', askodoxWords(te, 'నా పత్రాలు', 'My documents'), Icons.folder_shared_outlined, () => _docsSheet(me)),
     ];
     Widget head(String text) => Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 4),
@@ -596,7 +597,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
               padding: const EdgeInsets.all(24),
               child: Center(
                   child: Text(
-                      askodoxWords(te, 'ఇంకా ఎవరూ అడగలేదు. మీ కార్డ్ దగ్గరి businesses కి వెళ్ళింది.', 'No invites yet. Your card reached nearby businesses.'),
+                      askodoxWords(te, 'ఇంకా ఎవరూ అడగలేదు. మీ కార్డ్ దగ్గరి బిజినెస్‌లకి వెళ్ళింది.', 'No invites yet. Your card reached nearby businesses.'),
                       textAlign: TextAlign.center)),
             ),
           if (offers.isNotEmpty) head(askodoxWords(te, 'పని అడుగుతున్నారు', 'Work offered')),
@@ -627,7 +628,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
               key: ValueKey('askodoxMyWorkStepsPosting-${p['id']}'),
               name: '${p['site'] ?? ''}',
               sub: '${p['agency'] ?? ''} · ${p['shift'] == 'night' ? (te ? 'రాత్రి' : 'night') : (te ? 'పగలు' : 'day')}',
-              amount: askodoxWords(te, 'హాజరు', 'In'),
+              amount: askodoxWords(te, 'హాజరు', 'Attendance'),
               amountColor: askodoxStepGreen,
               onTap: () => _siteIn('${p['id']}'),
             ),
@@ -636,7 +637,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             AskodoxStepPersonRow(
               key: ValueKey('askodoxMyWorkStepsLinkRow-${l['business_id']}'),
               name: '${l['name'] ?? ''}',
-              sub: '${l['status']}' == 'invited' ? (askodoxWords(te, 'మిమ్మల్ని అడుగుతోంది', 'Wants you')) : (askodoxWords(te, 'చేరారు', 'Joined')),
+              sub: '${l['status']}' == 'invited' ? (askodoxWords(te, 'మిమ్మల్ని అడుగుతోంది', 'Wants you to join')) : (askodoxWords(te, 'చేరారు', 'Joined')),
               amount: '${l['status']}' == 'invited' ? '?' : '✓',
               amountColor: '${l['status']}' == 'invited' ? askodoxStepWarn : askodoxStepDone,
               onTap: () => _link(l),
@@ -724,7 +725,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                 onPoint: (p) => setState(() => _home = p),
                 te: te),
             const SizedBox(height: 6),
-            Text(te ? 'ఎంత దూరం వెళ్తారు: ${_km.round()} km' : 'How far you go: ${_km.round()} km',
+            Text(te ? 'ఎంత దూరం వెళ్తారు: ${_km.round()} km' : askodoxFill('How far you go: {0} km', [_km.round()]),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             Slider(
                 key: const Key('askodoxWorkKm'),
@@ -740,7 +741,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                   key: ValueKey('askodoxWorkWhen-$w'),
                   selected: _when.contains(w),
                   label: Text(switch (w) {
-                    'day' => askodoxWords(te, 'పగలు', 'Day'),
+                    'day' => askodoxWords(te, 'పగలు', 'Daytime'),
                     'night' => askodoxWords(te, 'రాత్రి', 'Night'),
                     _ => askodoxWords(te, 'ఆదివారాలు', 'Sundays'),
                   }),
@@ -768,7 +769,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
               subtitle: Text(askodoxWords(te, 'పిల్లలతో పని చేయించడం చట్ట విరుద్ధం', 'Child labour is illegal')),
             ),
             Text(
-                askodoxWords(te, 'మీ కార్డ్ (పేరు, పని, ఊరు, రేటింగ్) మాత్రమే businesses కి వెళ్తుంది. ఫోన్ నంబర్ మీరు చేరిన తర్వాతే.', 'Only your card (name, work, town, rating) goes to businesses. Your number only after you join.'),
+                askodoxWords(te, 'మీ కార్డ్ (పేరు, పని, ఊరు, రేటింగ్) మాత్రమే బిజినెస్‌లకి వెళ్తుంది. ఫోన్ నంబర్ మీరు చేరిన తర్వాతే.', 'Only your card (name, work, town, rating) goes to businesses. They get your number only after you join.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
             FilledButton(

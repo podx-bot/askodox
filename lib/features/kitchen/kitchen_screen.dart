@@ -197,7 +197,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
             key: const Key('askodoxKitchenLow'),
             controller: _low,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)', 'Put on the list at or below (your own level)'))),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)', 'Add to the list at or below this (you set it)'))),
         const SizedBox(height: 16),
         FilledButton(key: const Key('askodoxKitchenSave'), onPressed: _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         if (_editId.isNotEmpty)

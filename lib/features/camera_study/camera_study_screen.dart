@@ -169,13 +169,13 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
             key: const Key('askodoxCameraStudyRecord'),
             onPressed: _busy ? null : _record,
             icon: const Icon(Icons.videocam_rounded),
-            label: Text(te ? 'వీడియో తీయి / పంపు ($clips)' : 'Record / send a video ($clips)')),
+            label: Text(te ? 'వీడియో తీయి / పంపు ($clips)' : askodoxFill('Record / send a video ({0})', [clips]))),
         if (code.isNotEmpty) ...[
           const SizedBox(height: 14),
           Card(
             child: ListTile(
               key: const Key('askodoxCameraStudyCode'),
-              title: Text(te ? 'వేరే ఫోన్ / CCTV క్లిప్: కోడ్ $code' : 'Another phone / CCTV clip: code $code'),
+              title: Text(te ? 'వేరే ఫోన్ / CCTV క్లిప్: కోడ్ $code' : askodoxFill('Another phone / CCTV clip: code {0}', [code])),
               subtitle: Text(askodoxWords(te, 'ఆ ఫోన్‌లో admin.askodox.com/study తెరిచి ఈ కోడ్ వేసి వీడియో పంపండి. యాప్ అవసరం లేదు.', 'On that phone open admin.askodox.com/study, enter this code and send the video. No app needed.')),
               trailing: const Icon(Icons.copy_rounded),
               onTap: () => Clipboard.setData(ClipboardData(text: code)),

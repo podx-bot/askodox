@@ -193,8 +193,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
         final chosen = _chosen(step.$1);
         return SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-            Text(te ? step.$3 : step.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-            Text(askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.', 'Choose nobody and the people of that role are told.'),
+            Text(te ? step.$3 : askodoxInWords(step.$2), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+            Text(askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.', 'If you choose nobody, the people of that role are told.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 6),
             for (final p in people)
@@ -253,7 +253,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       key: const Key('askodoxDeskSettingsSteps'),
       title: title,
       question: askodoxWords(te, 'ఏ స్టెప్ ఎవరికి వినిపించాలి?', 'Who hears each step?'),
-      hint: askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.', 'Choose nobody and the people of that role (and you) are told.'),
+      hint: askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.', 'If you choose nobody, the people of that role (and you) are told.'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxFairRuleCard(businessId: widget.businessId, te: te),
@@ -265,7 +265,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
                 ? askodoxWords(te, 'అందినప్పుడే', 'On arrival')
                 : [
                     if (_payFirst!.contains('delivery')) askodoxWords(te, 'డెలివరీ: ముందే', 'Delivery: first'),
-                    if (_payFirst!.contains('takeaway')) askodoxWords(te, 'పార్సిల్: ముందే', 'Takeaway: first'),
+                    if (_payFirst!.contains('takeaway')) askodoxWords(te, 'పార్సిల్: ముందే', 'Takeaway: pay first'),
                   ].join(', '),
             amount: '₹',
             onTap: () => setState(() => _view = 'pay'),
@@ -275,7 +275,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
             final names = _chosenNames(step.$1, people);
             return AskodoxStepPersonRow(
               key: Key('askodoxDeskStepsPick-${step.$1}'),
-              name: te ? step.$3 : step.$2,
+              name: te ? step.$3 : askodoxInWords(step.$2),
               sub: names.isEmpty ? (askodoxWords(te, 'పాత్ర ప్రకారం', 'By role')) : names.join(', '),
               amount: names.isEmpty ? (askodoxWords(te, 'పాత్ర', 'Role')) : '${names.length}',
               amountColor: names.isEmpty ? askodoxStepMuted : askodoxStepGreen,
@@ -306,7 +306,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               ChoiceChip(
                 key: Key('askodoxDeskStepsPayArrival-$id'),
-                label: Text(askodoxWords(te, 'అందినప్పుడే డబ్బు', 'Money on arrival')),
+                label: Text(askodoxWords(te, 'అందినప్పుడే డబ్బు', 'Pay when it arrives')),
                 selected: !now.contains(id),
                 onSelected: (_) => _setPay(id, false),
               ),
@@ -324,7 +324,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       title: title,
       question: askodoxWords(te, 'కస్టమర్ డబ్బు ఎప్పుడు కట్టాలి?', 'When does the customer pay?'),
       hint: askodoxWords(te, 'ముందే అంటే: మీరు ఆర్డర్ ఒప్పుకున్నాక కస్టమర్ మీ UPI కి కడతారు, తర్వాత మీరు మొదలుపెడతారు. కస్టమర్‌కి ఇది ఆర్డర్ ముందే కనిపిస్తుంది.',
-          'First means: after you accept, the customer pays to your UPI, then you start. The customer sees this before ordering.'),
+          '"First" means: after you accept, the customer pays to your UPI, then you start. The customer sees this before ordering.'),
       onBack: () => setState(() => _view = 'main'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -346,7 +346,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       key: const Key('askodoxDeskStepsTable'),
       title: title,
       question: askodoxWords(te, 'టేబుల్ దగ్గర ఏవి అడగవచ్చు?', 'What can a table ask for?'),
-      hint: askodoxWords(te, 'ఆర్డర్ అంగీకరించాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.', 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.'),
+      hint: askodoxWords(te, 'ఆర్డర్ ఒప్పుకున్నాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.', 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.'),
       onBack: () => setState(() => _view = 'main'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
