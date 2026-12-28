@@ -24,15 +24,15 @@ void askodoxInstallBuildErrorView(Uri? apiBase) {
               body: jsonEncode({'screen': where.length > 80 ? where.substring(0, 80) : where, 'error': first.length > 500 ? first.substring(0, 500) : first}))
           .then((_) {}, onError: (_) {}));
     }
-    return const Material(
-      color: Color(0xFF382C14),
+    return Material(
+      color: const Color(0xFF382C14),
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Center(
           child: Text(
             askodoxTalk('ఈ భాగం చూపించలేకపోయాం. వెనక్కి వెళ్ళి మళ్ళీ తెరవండి.\nThis part could not be shown. Go back and open it again.'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFFFA980), fontSize: 13),
+            style: const TextStyle(color: Color(0xFFFFA980), fontSize: 13),
           ),
         ),
       ),

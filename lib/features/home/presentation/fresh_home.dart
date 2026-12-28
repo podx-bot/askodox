@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/talk_lines.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
@@ -24,13 +25,7 @@ import 'chat_confirm_row.dart' show askodoxConfirmWords;
 
 /// A wish for the time of day, never a remark on the hour (owner 2026-12-25).
 String askodoxDayGreeting(DateTime now, String lang, [String name = '']) {
-  final h = now.hour;
-  final part = h >= 4 && h < 12 ? 0 : (h >= 12 && h < 16 ? 1 : (h >= 16 && h < 21 ? 2 : 3));
-  final wish = switch (lang) {
-    'te' => const ['శుభోదయం', 'శుభ మధ్యాహ్నం', 'శుభ సాయంత్రం', 'నమస్తే'],
-    'hi' => const ['सुप्रभात', 'नमस्ते', 'शुभ संध्या', 'नमस्ते'],
-    _ => const ['Good morning', 'Good afternoon', 'Good evening', 'Hello'],
-  }[part];
+  final wish = askodoxDayWish(now, lang);
   final first = name.trim().split(RegExp(r'\s+')).first;
   return first.isEmpty ? wish : '$wish, $first';
 }

@@ -3,6 +3,8 @@
 library;
 
 import '../../core/i18n/app_words.dart';
+import '../../config/theme/askodox_look.dart';
+import '../../core/i18n/talk_lines.dart';
 
 class AskodoxBriefTask {
   const AskodoxBriefTask({
@@ -62,7 +64,9 @@ const _daysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturd
 /// "శుభోదయం · శుక్రవారం" before noon, "నమస్తే · శుక్రవారం" after. [weekday] 0 = Monday (the server's India day).
 String askodoxBriefGreeting(int weekday, int hour, bool te) {
   final day = (te ? _daysTe : _daysEn)[weekday.clamp(0, 6)];
-  final hello = hour < 12 ? (askodoxWords(te, 'శుభోదయం', 'Good morning')) : (askodoxWords(te, 'నమస్తే', 'Hello'));
+  final hello = AskodoxLook.fresh && te
+      ? askodoxDayWish(DateTime(2026, 1, 1, hour.clamp(0, 23)), 'te')
+      : hour < 12 ? (askodoxWords(te, 'శుభోదయం', 'Good morning')) : (askodoxWords(te, 'నమస్తే', 'Hello'));
   return '$hello · $day';
 }
 

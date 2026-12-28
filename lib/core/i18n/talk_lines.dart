@@ -9,6 +9,23 @@ import '../../config/theme/askodox_look.dart';
 /// Same meaning = the same words: look here before writing a new one.
 String askodoxTalk(String line) => AskodoxLook.fresh ? (askodoxTalkLines[line] ?? line) : line;
 
+/// The wish for the time of day, the ONE greeting of the app: never a remark on the hour, never "come, sit" (owner 2026-12-25).
+/// 4 to 12, 12 to 4, 4 to 9, then నమస్తే (never శుభ రాత్రి: that is a goodbye).
+String askodoxDayWish(DateTime now, String lang) {
+  final h = now.hour;
+  final part = h >= 4 && h < 12 ? 0 : (h >= 12 && h < 16 ? 1 : (h >= 16 && h < 21 ? 2 : 3));
+  return switch (lang) {
+    'te' => const ['శుభోదయం', 'శుభ మధ్యాహ్నం', 'శుభ సాయంత్రం', 'నమస్తే'],
+    'hi' => const ['सुप्रभात', 'नमस्ते', 'शुभ संध्या', 'नमस्ते'],
+    _ => const ['Good morning', 'Good afternoon', 'Good evening', 'Hello'],
+  }[part];
+}
+
+/// A first line that starts with [old] ("నమస్తే") starts with the wish of the hour in the new look; the rest stays.
+String askodoxOpening(String line, String old, String lang, {DateTime? now}) => AskodoxLook.fresh && line.startsWith(old)
+    ? '${askodoxDayWish(now ?? DateTime.now(), lang)}${line.substring(old.length)}'
+    : line;
+
 /// The phrases to use on a new page.
 abstract final class AskodoxSay {
   static const couldNotShow = 'ఇప్పుడు చూపలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.';

@@ -24,6 +24,7 @@ import 'desk_kiosk_logic.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../shared/widgets/icon_tips.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// ASKODOX Desk (owner 2026-12-04, design canvas XihJBk8qG1vv3md6rwWirN): the shop's own phone or tablet on the
 /// entrance desk. A customer walks up -> reads / talks -> the order fills itself -> one "Confirm" -> the OWNER's UPI QR
@@ -192,7 +193,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
 
   void _start() {
     _go(AskodoxDeskStage.order);
-    unawaited(_say(_t('నమస్తే! ఏం కావాలో చెప్పండి, లేదా కింద నొక్కండి.', 'Hello! Tell me what you would like, or tap below.',
+    unawaited(_say(_t(askodoxOpening('నమస్తే! ఏం కావాలో చెప్పండి, లేదా కింద నొక్కండి.', 'నమస్తే', 'te'), 'Hello! Tell me what you would like, or tap below.',
         'नमस्ते! बताइए क्या चाहिए, या नीचे दबाइए।')));
   }
 
@@ -515,7 +516,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_t('నమస్తే!\nఏం కావాలి?', 'Hello!\nWhat would you like?', 'नमस्ते!\nक्या चाहिए?'),
+            Text(_t(askodoxOpening('నమస్తే!\nఏం కావాలి?', 'నమస్తే', 'te'), 'Hello!\nWhat would you like?', 'नमस्ते!\nक्या चाहिए?'),
                 key: const Key('askodoxDeskWelcome'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, height: 1.25, color: AskodoxLook.text)),

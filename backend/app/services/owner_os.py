@@ -508,7 +508,7 @@ STAGING_GREETINGS = (
     ("signoff", "", "Thank you{name_sep}!"),
     ("morning", "te", "శుభోదయం{name_sep}! ఈ రోజు మీకు ఏం కావాలి?"),
     ("afternoon", "te", "నమస్కారం{name_sep}! ఏం కావాలో చెప్పండి."),
-    ("evening", "te", "శుభ సాయంత్రం{name_sep}! ఎలా సహాయం చేయగలను?"),
+    ("evening", "te", "శుభ సాయంత్రం{name_sep}! ఏం కావాలో చెప్పండి."),
     ("night", "te", "నమస్తే{name_sep}! ఏం కావాలో చెప్పండి."),
     ("returning", "te", "మళ్లీ స్వాగతం{name_sep}! కొనసాగిద్దామా?"),
     ("signoff", "te", "ధన్యవాదాలు{name_sep}! ఎప్పుడైనా మళ్లీ రండి."),
