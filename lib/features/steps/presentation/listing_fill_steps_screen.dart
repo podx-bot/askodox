@@ -77,7 +77,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       step: 1,
       total: 1,
       question: askodoxBoth(_te, 'ప్యాక్ ముందు, వెనక, లేబుల్ ఫోటోలు', 'Front, back, label'),
-      hint: askodoxBoth(_te, 'పేరు, ధర, బరువు నేనే నింపుతాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు', 'I fill it; you say yes / change / no'),
+      hint: askodoxBoth(_te, 'పేరు, ధర, బరువు నేనే నింపుతాను', 'I fill the name, price and weight'),
       more: [
         AskodoxStepMore('askodoxListingFillCamera', askodoxBoth(_te, 'కెమెరాతో', 'With camera'), Icons.photo_camera_outlined,
             () => unawaited(_fill(camera: true))),

@@ -384,6 +384,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
     final more = _asks.length - 1;
     final news = askodoxPosList(ask['new_items']);
     final teach = ask['can_teach'] == true;
+    bool guessed(AskodoxJson n) => askodoxPosInt(n['guess_paise'] ?? 0) > 0;
     final onlyNew = lines.isEmpty && questions.isEmpty && news.isNotEmpty;
     final moving = askodoxPosInt(ask['moving']);
     final pieces = moving > 0 ? askodoxCounterPieces(ask, _picks, _counts) : null;
@@ -465,18 +466,19 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                   ),
                 ),
               if (n['from_buy'] == true && askodoxPosInt(n['guess_paise'] ?? 0) > 0)
-                Text(askodoxWords(te, 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చి అవును చెప్పండి.', 'I guessed the price from your last purchase bill. If it is wrong, change it and say yes.'),
+                Text(askodoxWords(te, 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చండి.', 'I guessed the price from your last purchase bill. If it is wrong, change it.'),
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
               Wrap(spacing: 8, children: [
                 FilledButton.tonal(
                   key: Key('askodoxCounterNewYes-$i'),
                   onPressed: _sending ? null : () => unawaited(_teach(n, 'yes')),
-                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
+                  // "Remember it at ₹40?" is approved; "what is the price?" has no yes.
+                  child: Text(guessed(n) ? askodoxWords(te, 'అవును', 'Yes') : askodoxWords(te, 'ఈ ధర పెట్టు', 'Set this price')),
                 ),
                 OutlinedButton(
                   key: Key('askodoxCounterNewNo-$i'),
                   onPressed: _sending ? null : () => unawaited(_teach(n, 'no')),
-                  child: Text(askodoxWords(te, 'కాదు', 'No')),
+                  child: Text(guessed(n) ? askodoxWords(te, 'కాదు', 'No') : askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now')),
                 ),
               ]),
             ],

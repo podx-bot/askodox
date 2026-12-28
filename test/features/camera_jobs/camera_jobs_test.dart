@@ -6,6 +6,8 @@ import 'package:podx/features/camera_jobs/camera_jobs_screen.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/domain/pos_staff_tools.dart';
 import 'package:podx/features/pos/domain/shop_page_names.dart';
+import 'package:podx/shared/widgets/teach_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Camera jobs (boards 16, 17, 21-25). Made-up shop data only.
 class _Repo extends AskodoxPosRepository {
@@ -166,6 +168,11 @@ Future<_Repo> _pump(WidgetTester tester, _Repo repo) async {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AskodoxTeachBook.instance.reset();
+  });
+
   test('the tool, the tile name and the page name exist for every role', () {
     for (final role in ['manager', 'cashier', 'attendant', 'waiter', 'kitchen', 'delivery', 'accountant']) {
       expect(askodoxStaffToolsFor(role), contains('camerajobs'), reason: role);
@@ -186,14 +193,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxJobsEdit')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Tap the jobs above'), findsOneWidget);
+    expect(find.text('Done changing'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('askodoxJobsChip-m2-bill')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxJobsYes')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['assign yes m1=bill,m2=bill+goods_in']);
     expect(find.byKey(const Key('askodoxJobsStop')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('askodoxJobsStop')), matching: find.text('No')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('askodoxJobsStop')), matching: find.text('Send it to nobody')), findsOneWidget);
+    // jobs are given already: each button says what it does, no line explains them (owner 2026-12-29)
+    expect(find.text('Save it like this'), findsOneWidget);
+    expect(find.text('Change who does what'), findsOneWidget);
+    for (final w in ['Yes', 'Change', 'No']) {
+      expect(find.descendant(of: find.byKey(const Key('askodoxJobsAssign')), matching: find.text(w)), findsNothing, reason: w);
+    }
     await tester.tap(find.byKey(const Key('askodoxJobsStop')));
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'assign stop ');
@@ -243,7 +256,7 @@ void main() {
     expect(find.textContaining('about 6 minutes to finish'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxJobsNightStop')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxJobsNightYes')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('askodoxJobsNightYes')), matching: find.text('Turn on')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxJobsNightYes')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['night stop', 'night yes']);
@@ -284,6 +297,9 @@ void main() {
     final q = {'q': 'goods:9', 'route': 'purchase/new', 'te': 'సప్లయర్ బిల్లు', 'en': 'No supplier bill yet. Enter the bill now?'};
     final repo = await _pump(tester, _Repo(withTeam(questions: [q])));
     expect(find.text('No supplier bill yet. Enter the bill now?'), findsOneWidget);
+    for (final w in ['Enter it', 'See supplier bills', 'Not now']) {
+      expect(find.text(w), findsOneWidget);
+    }
     await tester.tap(find.byKey(const Key('askodoxTeamNo')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxTeamNo')), findsNothing);
@@ -322,13 +338,46 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxChecksNightYes')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('askodoxChecksNightStop')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('askodoxChecksNightStop')), matching: find.text('Turn off')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxChecksSmokeStop')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxChecksSmokeYes')), findsOneWidget);
+    expect(find.text('Change this check'), findsOneWidget);
+    expect(find.text('The camera was wrong'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('askodoxJobsRedNo-9')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['checks queue_people=5', 'checks night=on,open=09:00,close=21:00', 'checks smoke=off', 'red no 9']);
+  });
+
+  testWidgets('explaining lines ask once and can be taken away; privacy, limits and fire words stay', (tester) async {
+    final boss = {
+      ...withTeam(),
+      'gate_ok': true,
+      'needs': <Object>[],
+      'waits': {'bill': 10},
+      'checks': {'dvr': 0, 'counters': 0, 'smoke_on': true, 'night_watch': false, 'open': '', 'close': '',
+                 'queue_people': 4, 'queue_ready': false},
+    };
+    await _pump(tester, _Repo(boss));
+    expect(find.text('Understood?'), findsOneWidget, reason: 'one question for the page');
+    await tester.tap(find.byKey(const Key('askodoxTeachAway-camera-jobs')));
+    await tester.pumpAndSettle();
+    for (final gone in ['Each camera is like a helper', 'If nobody takes a DVR', 'Half an hour after closing', 'Coming (not built yet)',
+      'Camera eyes on a phone already', 'when a camera sees smoke', 'Only with two or more counter', 'One photo with the cart', 'Type the item',
+      'Understood?']) {
+      expect(find.textContaining(gone), findsNothing, reason: gone);
+    }
+    expect(find.byKey(const Key('askodoxJobsNeeds')), findsNothing, reason: 'no empty card is left');
+    for (final stays in ["no one's name", 'These need a DVR / IP camera', 'This is not a fire alarm', 'Faces are blurred', 'It never stops anyone',
+      'leave this off', 'never recognises a face']) {
+      expect(find.textContaining(stays), findsOneWidget, reason: stays);
+    }
+  });
+
+  testWidgets('without the team card the item search asks', (tester) async {
+    await _pump(tester, _Repo(_boss(on: true)));
+    expect(find.descendant(of: find.byKey(const Key('askodoxJobsWhere')), matching: find.text('Understood?')), findsOneWidget);
+    expect(find.text('Understood?'), findsOneWidget);
   });
 
   testWidgets('slice 4: a phone-only shop is told plainly that these checks need a DVR', (tester) async {

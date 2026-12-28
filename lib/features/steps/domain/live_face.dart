@@ -52,7 +52,7 @@ List<AskodoxLiveMove> askodoxLiveMoves([Random? random]) => [...AskodoxLiveMove.
 enum AskodoxLiveState { lookStraight, moving, done, failed }
 
 /// What the person should do now (shown big + said), or a hint about the frame.
-enum AskodoxLiveHint { none, noFace, oneFace, closer, backStraight }
+enum AskodoxLiveHint { none, noFace, oneFace, closer, backStraight, again }
 
 class AskodoxLiveCheck {
   AskodoxLiveCheck(this.moves, {this.timeout = const Duration(seconds: 40), this.minFacePx = 120});
@@ -66,11 +66,17 @@ class AskodoxLiveCheck {
   int? _face;
   bool _needStraight = false;
   bool _closed = false;
+
+  /// The face was lost half-way and the moves start again: said for a moment, never a silent "0 / 3".
+  DateTime? _lostAt;
   AskodoxLiveState state = AskodoxLiveState.lookStraight;
   AskodoxLiveHint hint = AskodoxLiveHint.none;
 
   /// Moves finished so far (0..moves.length).
   int get done => _index < 0 ? 0 : (_index > moves.length ? moves.length : _index);
+
+  /// How much of the asked move the camera has seen so far, 0..1 (the ring on the screen fills with it; it decides nothing).
+  double seen = 0;
 
   /// The move asked now, null while a straight look is wanted.
   AskodoxLiveMove? get current => _index >= 0 && _index < moves.length && !_needStraight ? moves[_index] : null;
@@ -78,6 +84,7 @@ class AskodoxLiveCheck {
   /// Feeds one frame. Returns true when this frame is the final straight look -- the still to keep.
   bool feed(AskodoxFaceSample s, DateTime at) {
     if (state == AskodoxLiveState.done || state == AskodoxLiveState.failed) return false;
+    seen = 0;
     _start ??= at;
     if (at.difference(_start!) > timeout) {
       state = AskodoxLiveState.failed;
@@ -98,6 +105,7 @@ class AskodoxLiveCheck {
     if (s.trackingId != null) {
       if (_face != null && _face != s.trackingId) {
         // Another face (or the same one lost and found again): start over -- never count moves of two faces as one.
+        if (_index > 0) _lostAt = at;
         _index = -1;
         _needStraight = false;
         _closed = false;
@@ -105,7 +113,7 @@ class AskodoxLiveCheck {
       }
       _face = s.trackingId;
     }
-    hint = AskodoxLiveHint.none;
+    hint = _lostAt != null && at.difference(_lostAt!) < const Duration(seconds: 3) ? AskodoxLiveHint.again : AskodoxLiveHint.none;
     if (_index < 0) {
       if (s.straight && s.eyesOpen) {
         _index = 0;
@@ -129,6 +137,12 @@ class AskodoxLiveCheck {
       }
       return false;
     }
+    seen = switch (moves[_index]) {
+      AskodoxLiveMove.turn => s.yaw.abs() / 20,
+      AskodoxLiveMove.nod => s.pitch.abs() / 14,
+      AskodoxLiveMove.blink => _closed || s.eyesClosed ? .6 : 0.0,
+    }
+        .clamp(0.0, 1.0);
     final did = switch (moves[_index]) {
       AskodoxLiveMove.turn => s.yaw.abs() > 20,
       AskodoxLiveMove.nod => s.pitch.abs() > 14,
@@ -158,10 +172,18 @@ class AskodoxLiveCheck {
       AskodoxLiveMove.blink => ('Close and open your eyes', 'కళ్ళు మూసి తెరవండి'),
     };
 
+/// The same, for the one who holds the phone and marks somebody else (the back camera: that person cannot see the screen).
+(String, String) askodoxLiveTellWords(AskodoxLiveMove m) => switch (m) {
+      AskodoxLiveMove.turn => ('Tell them: turn your head to one side', 'వాళ్ళకి చెప్పండి: తల ఒక వైపు తిప్పండి'),
+      AskodoxLiveMove.nod => ('Tell them: tilt your head up or down', 'వాళ్ళకి చెప్పండి: తల పైకి లేదా కిందకి వంచండి'),
+      AskodoxLiveMove.blink => ('Tell them: close and open your eyes', 'వాళ్ళకి చెప్పండి: కళ్ళు మూసి తెరవండి'),
+    };
+
 (String, String) askodoxLiveHintWords(AskodoxLiveHint h) => switch (h) {
       AskodoxLiveHint.noFace => ('Put your face in the oval', 'ముఖాన్ని ఓవల్‌లో పెట్టండి'),
       AskodoxLiveHint.oneFace => ('Only one person, please', 'ఒక్కరే ఉండాలి'),
       AskodoxLiveHint.closer => ('Bring the phone closer', 'ఫోన్ దగ్గరగా పెట్టండి'),
+      AskodoxLiveHint.again => ('Your face went out of sight. Again, a little slower', 'ముఖం కనబడకుండా పోయింది. మళ్ళీ, కొంచెం మెల్లగా'),
       AskodoxLiveHint.backStraight => ('Now look straight again', 'ఇప్పుడు మళ్ళీ నేరుగా చూడండి'),
       AskodoxLiveHint.none => ('', ''),
     };

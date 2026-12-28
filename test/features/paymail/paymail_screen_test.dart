@@ -8,6 +8,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import 'package:podx/features/paymail/paymail_logic.dart';
 import 'package:podx/features/paymail/paymail_screen.dart';
 import 'package:podx/features/pos/data/pos_payment_alerts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,9 +77,10 @@ void main() {
     expect(find.byKey(const Key('askodoxPayMailGuide')), findsOneWidget, reason: 'no separate bank screen when banks were found');
     expect(find.byKey(const Key('askodoxPayMailBanks')), findsNothing);
     expect(server.posts, containsAll(['/api/me/paymail', '/api/me/paymail/filter']));
-    // సరిచెయ్యి on a Gmail step = the step before (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు, no stop answer)
+    // "Back" on a Gmail step = the step before; "Done, next" / "Back" / "Later", no stop answer
     expect(find.byKey(const Key('askodoxPayMailStepStop')), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxPayMailStepEdit')), 200);
+    expect(find.text(askodoxPayMailWord('doneNext', 'te')).evaluate().length + find.text(askodoxPayMailWord('doneNext', 'en')).evaluate().length, 1);
     await tester.tap(find.byKey(const Key('askodoxPayMailStepEdit')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxPayMailBanks')), findsOneWidget, reason: 'step 1 -> back to the banks');

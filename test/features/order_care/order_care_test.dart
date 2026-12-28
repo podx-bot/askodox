@@ -71,6 +71,16 @@ void main() {
     expect(read, 1);
   });
 
+  testWidgets('a question the server takes only yes or no for has no middle button, and its own words', (tester) async {
+    final api = _Api((m, p) => <String, dynamic>{'open': false});
+    for (final (state, yes, no) in const [('gave', 'It came', 'Not come'), ('no', 'Yes, please', 'No'), ('ok', 'It is fine', 'Not enough')]) {
+      await _pump(tester, api, AskodoxOrderCareCard(key: ValueKey(state), orderId: 'o1', cases: [_case(state, ['yes', 'no'])], te: false, onChanged: () async {}));
+      expect(find.text(yes), findsOneWidget);
+      expect(find.text(no), findsOneWidget);
+      expect(find.byKey(const Key('askodoxCare-c1-Edit')), findsNothing);
+    }
+  });
+
   testWidgets('another amount for an offer, and customer care by words', (tester) async {
     final api = _Api((m, p) => p.endsWith('/talk') ? <String, dynamic>{'talk_id': 't1', 'reply': 'The shop was asked.'} : <String, dynamic>{'open': true});
     await _pump(tester, api, AskodoxOrderCareCard(orderId: 'o1', cases: [_case('offer', ['yes', 'change', 'no'])], te: false, onChanged: () async {}));
@@ -99,6 +109,12 @@ void main() {
         });
     await _pump(tester, api, const AskodoxShopCareStrip(businessId: 'b1', te: false));
     expect(find.text('Question c'), findsNothing); // the pay-less strip asks that one
+    // "How soon?" has one answer: the shop's own words. "Did it come?" says so on its buttons.
+    expect(find.text('I will answer'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxShopCare-b-No')), findsNothing);
+    for (final w in ['It came', 'Only part', 'Not come']) {
+      expect(find.text(w), findsOneWidget);
+    }
     await tester.tap(find.byKey(const Key('askodoxShopCare-b-Yes')));
     await tester.pumpAndSettle();
     expect(api.calls.containsKey('POST /api/pos/businesses/b1/care/b'), isFalse);

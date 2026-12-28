@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/early_access.dart' show askodoxEarlyAccessSoon;
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../camera_eyes/eyes_clips.dart';
 import '../camera_eyes/eyes_recordings.dart';
@@ -250,6 +251,9 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget _words(String s) => Padding(
       padding: const EdgeInsets.only(top: 8), child: Text(s, style: TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)));
 
+  /// The page's explaining lines share one id; the card on top asks "అర్థమైందా?", without it step 2.
+  Widget _teach(Widget child, {bool ask = false}) => AskodoxTeach(id: 'camera-one', te: _te, ask: ask, child: child);
+
   bool get _liveHere => !askodoxEarlyAccessSoon('/pos/$_id/unload-live');
 
   Future<void> _openLive({String say = '', String consent = ''}) async {
@@ -267,8 +271,10 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget _live() => _card(key: const ValueKey('askodoxCameraLive'), children: [
         Text(askodoxWords(_te, 'కెమెరాని షాప్ వైపు పెట్టండి', 'Point the camera at your shop'),
             style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-        _words(askodoxWords(_te, 'ఏం కనిపిస్తుందో నేను చెప్తాను. మీరు అవును, కాదు అనండి. తర్వాత మీరు చెప్పింది చూస్తాను.',
-            'I tell you what I see. You say yes or no. Then I watch what you tell me.')),
+        _teach(
+            _words(askodoxWords(_te, 'ఏం కనిపిస్తుందో నేను చెప్తాను. తర్వాత మీరు చెప్పింది చూస్తాను.',
+                'I tell you what I see. Then I watch what you tell me.')),
+            ask: true),
         _button('askodoxCameraLookVideo', askodoxWords(_te, 'కెమెరా ఆన్ చెయ్యి', 'Turn the camera on'), () => unawaited(_openLive(consent: 'yes'))),
         if (_consent != 'yes') ...[
           _words(askodoxLiveConsentLine(_te)),
@@ -394,9 +400,11 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       _head('2', askodoxWords(_te, 'కెమెరా ఏ పని చూడాలి?', 'What should the camera watch?')),
       if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
       if (j == null) ...[
-        _words(_note.isNotEmpty
-            ? _note
-            : askodoxWords(_te, 'కింద మైక్‌లో మీ మాటల్లో చెప్పండి, లేదా ఒకటి నొక్కండి.', 'Say it in your own words on the mic below, or tap one.')),
+        if (_note.isNotEmpty)
+          _words(_note)
+        else
+          _teach(_words(askodoxWords(_te, 'కింద మైక్‌లో మీ మాటల్లో చెప్పండి, లేదా ఒకటి నొక్కండి.', 'Say it in your own words on the mic below, or tap one.')),
+              ask: !_liveHere),
         const SizedBox(height: 10),
         _chips(_near.isNotEmpty && !_all ? _near : (_all ? jobs : jobs.take(_few).toList())),
         if (!_all && jobs.length > (_near.isEmpty ? _few : 0))
@@ -462,15 +470,20 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             _shown = _page;
           }),
         );
-    return _card(key: const ValueKey('askodoxCameraMoments'), children: [
+    final elsewhere = !_phone.registered && (_plan['device'] != null || _paired);
+    final soon = _words(askodoxWords(_te, 'కెమెరా పని మొదలుపెట్టాక, అక్కడ జరిగినవి చిన్న బొమ్మలుగా ఇక్కడ వస్తాయి.',
+        'Once a camera is watching, what happens there comes here as small pictures.'));
+    final onlyTells = _clips.isEmpty && !elsewhere && _videos.isEmpty; // nothing in the card but that line
+    final card = _card(key: const ValueKey('askodoxCameraMoments'), children: [
       Text(askodoxWords(_te, 'మూమెంట్స్', 'Moments'),
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
       if (_clips.isEmpty)
-        _words(!_phone.registered && (_plan['device'] != null || _paired)
-            ? askodoxWords(_te, 'మూమెంట్స్ షాప్‌లో చూస్తున్న ఫోన్‌లో ఉంటాయి. ఆ ఫోన్‌లో ఇదే పేజీ తెరవండి.',
-                'The moments are on the phone that watches at the shop. Open this same page there.')
-            : askodoxWords(_te, 'కెమెరా పని మొదలుపెట్టాక, అక్కడ జరిగినవి చిన్న బొమ్మలుగా ఇక్కడ వస్తాయి.',
-                'Once a camera is watching, what happens there comes here as small pictures.'))
+        elsewhere
+            ? _words(askodoxWords(_te, 'మూమెంట్స్ షాప్‌లో చూస్తున్న ఫోన్‌లో ఉంటాయి. ఆ ఫోన్‌లో ఇదే పేజీ తెరవండి.',
+                'The moments are on the phone that watches at the shop. Open this same page there.'))
+            : onlyTells
+                ? soon
+                : _teach(soon)
       else ...[
         if (asked.isNotEmpty)
           Wrap(spacing: 8, children: [
@@ -498,6 +511,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       ],
       ..._videosTaken(),
     ]);
+    return onlyTells ? _teach(card) : card;
   }
 
   /// The videos he recorded himself, with what happened in them.

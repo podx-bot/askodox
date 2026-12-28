@@ -198,3 +198,6 @@ Third round (two fresh readers checked the repairs of the second one: 14 more fa
 - A limit for an account over many shops (today's limits are for a shop): before the page is opened to everybody.
 - Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
 - The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.
+
+### 8.x Answers that fit (2026-12-29)
+A running order ends with "ఇది ముగించు", not కాదు (what runs is ended with ముగించు). What he says is heard as before.

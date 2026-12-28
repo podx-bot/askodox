@@ -16,7 +16,7 @@ import '../../core/i18n/app_words.dart';
 
 /// Screen 4 (owner 2026-12-08): ONE time setup. ASKODOX asks for each permission and SAYS what it is for; the brand's
 /// own battery / autostart words come from `phone_health`. The person only presses Allow on the phone's own pages and
-/// answers అవును / సరిచెయ్యి (this one later, the next one now) / కాదు (not now; owner 2026-12-20: no ఆపు). Every
+/// answers అవును / ఇది తర్వాత (this one later, the next one now) / ఇప్పుడు వద్దు (not now). Every
 /// switch can be turned off later in Settings.
 class AskodoxPhoneOsSetupScreen extends ConsumerStatefulWidget {
   const AskodoxPhoneOsSetupScreen({super.key});
@@ -178,26 +178,26 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
                       onPressed: () => _yes(current.id),
                       child: Text(askodoxWords(te, 'అవును', 'Yes')))),
               const SizedBox(width: 8),
-              // సరిచెయ్యి: this one later, the next one now (the old "No" job, so its key stays on it)
+              // This one later, the next one now (the old "No" job, so its key stays on it)
               Expanded(
                   child: KeyedSubtree(
                       key: const Key('askodoxPhoneOsEdit'),
                       child: OutlinedButton(
                           key: const Key('askodoxPhoneOsNo'),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size.fromHeight(56)),
                           onPressed: _next,
-                          child: Text(askodoxWords(te, 'సరిచెయ్యి: ఇది తర్వాత', 'Change: this one later'))))),
+                          child: Text(askodoxWords(te, 'ఇది తర్వాత', 'This one later'), textAlign: TextAlign.center)))),
               const SizedBox(width: 8),
-              // కాదు: not now, nothing lost (the old "Stop" job, so its key stays on it)
+              // Not now, nothing lost (the old "Stop" job, so its key stays on it)
               Expanded(
                   child: OutlinedButton(
                       key: const Key('askodoxPhoneOsStop'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size.fromHeight(56)),
                       onPressed: () {
                         askodoxHushGuide();
                         setState(() => _stopped = true);
                       },
-                      child: Text(askodoxWords(te, 'కాదు', 'No')))),
+                      child: Text(askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'), textAlign: TextAlign.center))),
             ]),
           ] else
             Text(askodoxWords(te, 'అయిపోయింది ✓', 'All done ✓'), key: const Key('askodoxPhoneOsDone')),

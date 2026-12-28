@@ -79,6 +79,11 @@ void main() {
     expect(askodoxUnpaidWordOf('అవును')!.said, 'yes');
     expect(askodoxUnpaidWordOf('కాదు')!.said, 'no');
     expect(askodoxUnpaidWordOf('సరిచెయ్యి')!.said, 'edit');
+    // the buttons' own words
+    expect((askodoxUnpaidWordOf('క్యాష్ వచ్చింది')!.said, askodoxUnpaidWordOf('క్యాష్ వచ్చింది')!.method), ('yes', 'cash'));
+    expect((askodoxUnpaidWordOf('వేరేలా ఇచ్చారు')!.said, askodoxUnpaidWordOf('వేరేలా ఇచ్చారు')!.how), ('edit', ''));
+    expect(askodoxUnpaidWordOf('ఇంకా రాలేదు')!.said, 'no');
+    expect((askodoxUnpaidWordOf('Cash came')!.said, askodoxUnpaidWordOf('Another way')!.said, askodoxUnpaidWordOf('Not yet')!.said), ('yes', 'edit', 'no'));
     expect(askodoxUnpaidWordOf('UPI లో ఇచ్చాడు')!.method, 'upi');
     expect(askodoxUnpaidWordOf('క్యాష్ ఇచ్చారు')!.method, 'cash');
     final part = askodoxUnpaidWordOf('500 ఇచ్చాడు, మిగతాది బాకీ')!;

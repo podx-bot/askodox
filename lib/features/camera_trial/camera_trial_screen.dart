@@ -124,7 +124,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
             FilledButton(
                 key: const Key('askodoxTrialSure'),
                 onPressed: () => Navigator.pop(c, true),
-                child: Text(askodoxWords(_te, 'అవును', 'Yes'))),
+                child: Text(askodoxWords(_te, 'ముగించి తీసేయి', 'End and delete'))),
           ],
         ),
       ) ==
@@ -224,7 +224,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       if (_view['private_rooms'] == true)
         _line(askodoxWords(_te, 'ట్రయల్ / బట్టలు మార్చే గదిలో కెమెరా పెట్టవద్దు.', 'Never point a camera into a trial / changing room.'),
             icon: Icons.block, color: AskodoxLook.warnStrong),
-      _line(askodoxWords(_te, '"కాదు" అంటే ట్రయల్‌లో చూసినవన్నీ తొలగిస్తాం.', 'Say "no" and everything seen in the trial is deleted.')),
+      _line(askodoxWords(_te, 'వద్దంటే ట్రయల్‌లో చూసినవన్నీ తొలగిస్తాం.', 'If you do not want it, everything seen in the trial is deleted.')),
       const SizedBox(height: 10),
       Text(askodoxWords(_te, 'ఖర్చు అంచనా (ముందుగానే)', 'Cost estimate (up front)'),
           style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
@@ -438,7 +438,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
           ]),
         ),
       if (moments.isNotEmpty && deleteOn.isNotEmpty)
-        _muted(_te ? 'ఈ ఫోటోలు $deleteOn న తొలగిస్తాం. "కాదు" అంటే ఇప్పుడే.' : askodoxFill('These pictures are deleted on {0}, or now if you say no.', [deleteOn])),
+        _muted(_te ? 'ఈ ఫోటోలు $deleteOn న తొలగిస్తాం. వద్దంటే ఇప్పుడే.' : askodoxFill('These pictures are deleted on {0}, or now if you say no.', [deleteOn])),
     ]);
   }
 

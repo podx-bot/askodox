@@ -15,6 +15,7 @@ import 'cash_count_store.dart';
 import 'cash_live_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Cash count (owner 2026-12-01, design canvas "ASKODOX క్యాష్ లెక్క"): a photo of notes / coins spread out -> how many
 /// of each value and the total -> fix by hand with - / + -> share the slip on WhatsApp or keep it on this phone.
@@ -183,42 +184,45 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(askodoxWords(te, 'ఫోటో ఎలా తీయాలి', 'How to take the photo'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            for (final (i, (title, body)) in [
-              te
-                  ? ('పేక ముక్కల్లా విప్పండి', 'ప్రతి నోటు మూల అంకె కనిపించాలి. ఒక ఫోటోలో 20–30 నోట్లు.')
-                  : ('Fan them like playing cards', 'Every note\'s corner number must show. 20-30 notes per photo.'),
-              te
-                  ? ('మెట్ల లాగా టేబుల్ మీద', 'అంకెలు మాత్రమే కనిపిస్తే చాలు. 30–40 నోట్లు.')
-                  : ('Step them on a table', 'Only the numbers need to show. 30-40 notes.'),
-              te
-                  ? ('ఎక్కువ ఉంటే — గుత్తికి ఒక ఫోటో', 'ప్రతి ఫోటో లెక్క పాత మొత్తానికి కలుస్తుంది.')
-                  : ('More money: one photo per bunch', 'Each photo is added to the total.'),
-            ].indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  CircleAvatar(
-                      radius: 14,
-                      backgroundColor: AskodoxLook.tealTint,
-                      child: Text('${i + 1}', style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w800))),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text(body, style: TextStyle(color: AskodoxLook.muted)),
+            _CashPhotoHow(
+              te: te,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SizedBox(height: 12),
+                for (final (i, (title, body)) in [
+                  te
+                      ? ('పేక ముక్కల్లా విప్పండి', 'ప్రతి నోటు మూల అంకె కనిపించాలి. ఒక ఫోటోలో 20–30 నోట్లు.')
+                      : ('Fan them like playing cards', 'Every note\'s corner number must show. 20-30 notes per photo.'),
+                  te
+                      ? ('మెట్ల లాగా టేబుల్ మీద', 'అంకెలు మాత్రమే కనిపిస్తే చాలు. 30–40 నోట్లు.')
+                      : ('Step them on a table', 'Only the numbers need to show. 30-40 notes.'),
+                  te
+                      ? ('ఎక్కువ ఉంటే — గుత్తికి ఒక ఫోటో', 'ప్రతి ఫోటో లెక్క పాత మొత్తానికి కలుస్తుంది.')
+                      : ('More money: one photo per bunch', 'Each photo is added to the total.'),
+                ].indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      CircleAvatar(
+                          radius: 14,
+                          backgroundColor: AskodoxLook.tealTint,
+                          child: Text('${i + 1}', style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w800))),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                          Text(body, style: TextStyle(color: AskodoxLook.muted)),
+                        ]),
+                      ),
                     ]),
                   ),
-                ]),
-              ),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
-              child: Text(
-                  askodoxWords(te, 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.', 'A bundle of notes photographed from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.'),
-                  style: TextStyle(color: AskodoxLook.warnText)),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
+                  child: Text(
+                      askodoxWords(te, 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.', 'A bundle of notes photographed from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.'),
+                      style: TextStyle(color: AskodoxLook.warnText)),
+                ),
+              ]),
             ),
             const SizedBox(height: 14),
             Row(children: [
@@ -598,15 +602,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                     onPressed: _reading ? null : _photoGuide,
                     icon: const Icon(Icons.photo_camera_outlined),
                   ),
-                ])
-              else
-                FilledButton.icon(
-                  key: const Key('askodoxCashStartVideo'),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                  onPressed: _reading ? null : () => _fromVideo('cashvideo'),
-                  icon: const Icon(Icons.fiber_manual_record),
-                  label: Text(askodoxWords(te, 'వీడియో తీయండి', 'Record a video')),
-                ),
+                ]),
               if (hasCount) ...[
                 const SizedBox(height: 8),
                 Row(children: [
@@ -641,6 +637,38 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// "How to take the photo", above the camera / gallery choice: after అవును or "take this card away" the choice comes alone,
+/// and one line opens the words again.
+class _CashPhotoHow extends StatelessWidget {
+  const _CashPhotoHow({required this.te, required this.child});
+  final bool te;
+  final Widget child;
+
+  static const id = 'cash-photo';
+
+  @override
+  Widget build(BuildContext context) {
+    final title = askodoxWords(te, 'ఫోటో ఎలా తీయాలి', 'How to take the photo');
+    return ListenableBuilder(
+      listenable: AskodoxTeachBook.instance,
+      builder: (context, _) => AskodoxTeachBook.instance.of(id) == AskodoxTeachState.gone
+          ? TextButton(
+              key: const Key('askodoxCashPhotoHow'),
+              onPressed: () => AskodoxTeachBook.instance.set(id, AskodoxTeachState.open),
+              child: Text(title, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)))
+          : AskodoxTeach(
+              id: id,
+              te: te,
+              title: title,
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                child,
+              ]),
+            ),
     );
   }
 }

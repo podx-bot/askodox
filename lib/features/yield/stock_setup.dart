@@ -18,6 +18,7 @@ import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/guess_chips.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -270,8 +271,13 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             if (_recipe)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(askodoxWords(te, 'ప్లేట్ గ్రాములు యీల్డ్ పేజీలోని కొలత కార్డ్‌లో పెట్టండి.', 'Put the plate grams on the measure card of the Yield page.'),
-                    key: const Key('askodoxSetupRecipeNote'), style: TextStyle(color: AskodoxLook.muted)),
+                child: AskodoxTeach(
+                  id: 'stock-setup',
+                  te: te,
+                  ask: false,
+                  child: Text(askodoxWords(te, 'ప్లేట్ గ్రాములు యీల్డ్ పేజీలోని కొలత కార్డ్‌లో పెట్టండి.', 'Put the plate grams on the measure card of the Yield page.'),
+                      key: const Key('askodoxSetupRecipeNote'), style: TextStyle(color: AskodoxLook.muted)),
+                ),
               ),
           ] else ...[
             ListTile(
@@ -286,17 +292,13 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                 if (p != null) setState(() => _time = askodoxClosingText(p.hour, p.minute));
               },
             ),
-            Text(askodoxWords(te, 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.', 'At that time we ask for a stock photo.'), style: TextStyle(color: AskodoxLook.muted)),
+            AskodoxTeach(
+                id: 'stock-setup',
+                te: te,
+                ask: false,
+                child: Text(askodoxWords(te, 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.', 'At that time we ask for a stock photo.'), style: TextStyle(color: AskodoxLook.muted))),
             const SizedBox(height: 8),
-            Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(askodoxWords(te, 'అలర్ట్ ఎవరికి:', 'Alert to:')),
-              FilterChip(key: const Key('askodoxSetupAlertOwner'), label: Text(askodoxWords(te, 'ఓనర్', 'Owner')), selected: true, onSelected: (_) {}),
-            ]),
-            const SizedBox(height: 6),
-            Text(
-                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we have noted your request. We will contact you soon and update the app for it.'),
-                key: const Key('askodoxSetupAlertNote'),
-                style: TextStyle(color: AskodoxLook.muted)),
+            Text(askodoxWords(te, 'అలర్ట్ ఓనర్‌కి వస్తుంది.', 'The alert goes to the owner.'), key: const Key('askodoxSetupAlertOwner')),
           ],
           const SizedBox(height: 20),
           Row(children: [
@@ -310,7 +312,10 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ),
           ]),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు', 'You can change this any time'), style: TextStyle(color: AskodoxLook.muted)),
+          AskodoxTeach(
+              id: 'stock-setup',
+              te: te,
+              child: Text(askodoxWords(te, 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు', 'You can change this any time'), style: TextStyle(color: AskodoxLook.muted))),
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
         ]),

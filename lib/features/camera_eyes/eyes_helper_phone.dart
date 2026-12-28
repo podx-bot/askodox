@@ -18,6 +18,7 @@ import 'eyes_logic.dart';
 import 'eyes_source.dart';
 import 'eyes_widgets.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -41,14 +42,14 @@ Future<bool> askodoxEyesHelperPaired() async {
 String askodoxEyesHelperLine({required bool paired, required String main, required bool te, DateTime? lastSeen,
     DateTime? now}) {
   if (!paired) {
-    return askodoxWords(te, 'మెయిన్ ఫోన్ కోసం ఎదురు చూస్తున్నాను. మెయిన్ ఫోన్‌లో ASKODOX → కెమెరా కళ్ళు → "పాత ఫోన్లు కెమెరాలుగా" లో ఈ ఫోన్ కనిపిస్తుంది. రెండు ఫోన్లు ఒకే Wi-Fi (లేదా మెయిన్ ఫోన్ హాట్‌స్పాట్) లో ఉండాలి.', 'Waiting for the main phone. On the main phone open ASKODOX → Camera eyes → "Old phones as cameras"; this phone shows there. Both phones must be on the same Wi-Fi (or the main phone\'s hotspot).');
+    return askodoxWords(te, 'మెయిన్ ఫోన్ కోసం ఎదురు చూస్తున్నాను. మెయిన్ ఫోన్‌లో ASKODOX → కెమెరా → "పాత ఫోన్లు కెమెరాలుగా" లో ఈ ఫోన్ కనిపిస్తుంది. రెండు ఫోన్లు ఒకే Wi-Fi (లేదా మెయిన్ ఫోన్ హాట్‌స్పాట్) లో ఉండాలి.', 'Waiting for the main phone. On the main phone open ASKODOX → Camera → "Old phones as cameras"; this phone shows there. Both phones must be on the same Wi-Fi (or the main phone\'s hotspot).');
   }
   final ago = lastSeen == null ? null : (now ?? DateTime.now()).difference(lastSeen);
   final who = main.isEmpty ? (askodoxWords(te, 'మెయిన్ ఫోన్', 'The main phone')) : main;
   if (ago == null || ago > const Duration(minutes: 1)) {
     return te
-        ? '$who తో జత ఉంది, కానీ ఇప్పుడు చూడటం లేదు. రెండూ ఒకే Wi-Fi లో ఉన్నాయా, మెయిన్ ఫోన్‌లో కెమెరా కళ్ళు నడుస్తోందా చూడండి.'
-        : askodoxFill('Paired with {0}, but it is not looking now. Check that both are on the same Wi-Fi and camera eyes is running on the main phone.', [who]);
+        ? '$who తో జత ఉంది, కానీ ఇప్పుడు చూడటం లేదు. రెండూ ఒకే Wi-Fi లో ఉన్నాయా, మెయిన్ ఫోన్‌లో కెమెరా నడుస్తోందా చూడండి.'
+        : askodoxFill('Paired with {0}, but it is not looking now. Check that both are on the same Wi-Fi and the camera is running on the main phone.', [who]);
   }
   return te ? '$who చూస్తోంది ✓ ఈ ఫోన్ కెమెరాగా పని చేస్తోంది.' : askodoxFill('{0} is watching ✓ This phone works as a camera.', [who]);
 }
@@ -263,21 +264,26 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       title: askodoxWords(te, 'ఈ ఫోన్ = కెమెరా', 'This phone = a camera'),
       line: '${askodoxEyesStandLine(_stand, te).split('.').first}.\n'
           '${askodoxEyesHelperLine(paired: paired, main: _main, te: te, lastSeen: _server?.lastSeen)}',
-      // కాదు = this phone is not a camera any more: the pairing is removed (owner 2026-12-20: no ఆపు)
+      // this phone is not a camera any more: the pairing is removed
+      noLabel: askodoxWords(te, 'కెమెరాగా వద్దు', 'Remove as camera'),
       no: _stopAll,
-      chips: [
-        for (final (k, tTe, tEn) in const [
-          ('high', 'ఎత్తుగా: గోడ / స్టాండ్', 'High: wall or stand'),
-          ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
-          ('wifi', 'మెయిన్ ఫోన్ ఉన్న Wi-Fi లోనే', 'Same Wi-Fi as the main phone'),
-        ])
-          Chip(key: ValueKey('askodoxEyesHelperTip-$k'), label: Text(te ? tTe : askodoxInWords(tEn))),
-      ],
-      child: ctrl == null || !ctrl.value.isInitialized
-          ? null
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(ctrl))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (ctrl != null && ctrl.value.isInitialized)
+          ClipRRect(
+              borderRadius: BorderRadius.circular(12), child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(ctrl))),
+        AskodoxTeach(
+          id: 'camera-helper',
+          te: te,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (k, tTe, tEn) in const [
+              ('high', 'ఎత్తుగా: గోడ / స్టాండ్', 'High: wall or stand'),
+              ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
+              ('wifi', 'మెయిన్ ఫోన్ ఉన్న Wi-Fi లోనే', 'Same Wi-Fi as the main phone'),
+            ])
+              Text('• ${te ? tTe : askodoxInWords(tEn)}', key: ValueKey('askodoxEyesHelperTip-$k')),
+          ]),
+        ),
+      ]),
     ));
     final muted = TextStyle(color: AskodoxLook.muted, fontSize: 12);
     if (_charging == false) {
@@ -288,11 +294,21 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
           key: const ValueKey('askodoxEyesHelperCharge')));
     }
     if (_ips.isNotEmpty) cards.add(Text('${askodoxWords(te, 'ఈ ఫోన్ Wi-Fi అడ్రస్', 'This phone\'s Wi-Fi address')}: ${_ips.join(', ')}', style: muted));
+    // where the picture goes always stands; how the screen behaves is only a tip
     cards.add(Text(
-        te
-            ? 'ఈ ఫోన్‌లో ఏమీ సేవ్ అవ్వదు. బొమ్మ షాప్ Wi-Fi లోనే మెయిన్ ఫోన్‌కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'స్క్రీన్ ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ పేజీ తెరిచే ఉంచండి.' : 'స్క్రీన్ ఆన్‌లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.'}'
-            : askodoxFill('Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. {0}', [_keep.on ? askodoxWordsFor('I keep watching with the screen off; keep this page open.') : askodoxWordsFor('The screen stays on; untouched for 5 minutes it gets dim.')]),
+        askodoxWords(te, 'ఈ ఫోన్‌లో ఏమీ సేవ్ అవ్వదు. బొమ్మ షాప్ Wi-Fi లోనే మెయిన్ ఫోన్‌కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు.',
+            'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX.'),
         style: muted));
+    cards.add(AskodoxTeach(
+      id: 'camera-helper',
+      te: te,
+      ask: false, // the tips above ask
+      child: Text(
+          _keep.on
+              ? askodoxWords(te, 'స్క్రీన్ ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ పేజీ తెరిచే ఉంచండి.', 'I keep watching with the screen off; keep this page open.')
+              : askodoxWords(te, 'స్క్రీన్ ఆన్‌లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.', 'The screen stays on; untouched for 5 minutes it gets dim.'),
+          style: muted),
+    ));
     if (_note.isNotEmpty) cards.add(Text(_note, key: const ValueKey('askodoxEyesHelperNote')));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cards);
   }

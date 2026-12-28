@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// The kinds of shop offered first (the server's own templates; "Other" = general). The kind decides which pages the
 /// Seller side shows (a hotel gets tables + kitchen) and the ready catalogue.
@@ -162,9 +163,13 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
               Text(askodoxWords(te, 'మీ షాప్ మొదలుపెట్టండి', 'Start your shop'),
                   style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w900, fontSize: 18)),
               const SizedBox(height: 2),
-              Text(
-                  askodoxWords(te, 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.', 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.'),
-                  style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+              AskodoxTeach(
+                id: 'shop-setup',
+                te: te,
+                child: Text(
+                    askodoxWords(te, 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.', 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.'),
+                    style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+              ),
             ]),
           ),
         ]),

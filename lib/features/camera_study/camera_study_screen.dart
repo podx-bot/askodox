@@ -8,8 +8,10 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
+import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Camera Study (owner 2026-11-30): ASKODOX watches the shop's real work once and proposes the setup.
 /// The owner allows it (a request from ASKODOX staff waits here), records with this phone or gives a spare phone the
@@ -30,6 +32,10 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
   String _error = '';
   final _answers = <int, TextEditingController>{};
 
+  /// His own change to the setup: a box, kept with his OK beside the answers.
+  final _changeBox = TextEditingController();
+  bool _changing = false;
+
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
@@ -44,6 +50,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
     for (final c in _answers.values) {
       c.dispose();
     }
+    _changeBox.dispose();
     super.dispose();
   }
 
@@ -100,6 +107,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
         final answers = {
           for (final e in _answers.entries)
             if (e.value.text.trim().isNotEmpty) '${e.key}': e.value.text.trim(),
+          if (_changing && _changeBox.text.trim().isNotEmpty) 'edit': _changeBox.text.trim(),
         };
         final done = await _repo.cameraStudyApply(widget.businessId, _id, answers);
         _study = {...?_study, ...Map<String, dynamic>.from(done)};
@@ -114,10 +122,14 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(key: const Key('askodoxCameraStudy'), padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
+                AskodoxTeach(
+                  id: 'camera-study',
+                  te: te,
+                  child: Text(askodoxWords(te, 'మీ షాప్‌లో పని ఎలా జరుగుతుందో ఒక్కసారి వీడియో చూసి, ASKODOX మీ యాప్‌ని సెటప్ చేసి చూపిస్తుంది.', 'ASKODOX watches how your shop works once and shows you a ready setup.'),
+                      style: TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
+                ),
                 Text(
-                    askodoxWords(te, 'మీ షాప్‌లో పని ఎలా జరుగుతుందో ఒక్కసారి వీడియో చూసి, ASKODOX మీ యాప్‌ని సెటప్ చేసి చూపిస్తుంది. '
-                            'మీరు సరే అంటేనే ఏదైనా మారుతుంది. వీడియో చదివిన వెంటనే తొలగిస్తాం; ఎవరి ముఖమూ గుర్తించం.', 'ASKODOX watches how your shop works once and shows you a ready setup. Nothing changes until '
-                            'you say OK. Videos are deleted right after reading; no faces are recognised.'),
+                    askodoxWords(te, 'మీరు సరే అంటేనే ఏదైనా మారుతుంది. వీడియో చదివిన వెంటనే తొలగిస్తాం; ఎవరి ముఖమూ గుర్తించం.', 'Nothing changes until you say OK. Videos are deleted right after reading; no faces are recognised.'),
                     style: TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
                 const SizedBox(height: 14),
                 if (_error.isNotEmpty)
@@ -223,12 +235,33 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
             ),
           ),
       ],
+      if (_changing && (!applied || _changeBox.text.trim().isNotEmpty))
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: TextField(
+            key: const Key('askodoxCameraStudyChange'),
+            controller: _changeBox,
+            autofocus: !applied,
+            readOnly: applied,
+            maxLength: applied ? null : 300,
+            maxLines: null,
+            decoration: InputDecoration(labelText: askodoxWords(te, 'ఏం మార్చాలి?', 'What should change?')),
+          ),
+        ),
       const SizedBox(height: 16),
       if (!applied)
-        FilledButton(
-            key: const Key('askodoxCameraStudyApply'),
-            onPressed: _busy ? null : _apply,
-            child: Text(askodoxWords(te, 'సరే, ఇలా సెటప్ చేయి', 'OK, set it up like this')))
+        AskodoxYesNoStop(
+          keyPrefix: 'askodoxCameraStudy',
+          yesLabel: askodoxWords(te, 'సరే, ఇలా సెటప్ చేయి', 'OK, set it up like this'),
+          editLabel: askodoxWords(te, 'మార్పు చెప్తాను', 'I want a change'),
+          noLabel: askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'),
+          busy: _busy,
+          editing: _changing,
+          onYes: _apply,
+          onEdit: () => setState(() => _changing = !_changing),
+          // the setup waits here for another day
+          onNo: () => context.canPop() ? context.pop() : context.go('/pos/${widget.businessId}'),
+        )
       else
         Text(askodoxWords(te, 'సరే అన్నారు ✓ ఒక్కోటి తాకితే దాని సెటప్ పేజీ తెరుచుకుంటుంది.', 'Approved ✓ Tap each part to finish its setup.'),
             key: const Key('askodoxCameraStudyDone'), style: const TextStyle(fontWeight: FontWeight.w700)),

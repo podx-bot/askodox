@@ -303,11 +303,15 @@ void main() {
             'k1', {'my_role': 'cashier', 'template': 'kirana', 'tools': ['payalerts', 'sale'], 'permissions': ['view', 'sell']}))
           p.id: p
       };
-      expect(cashier.keys, containsAll(['s.bill', 's.counter', 's.voice', 's.checkin', 's.attendance', 's.tasks', 's.mymonth']));
+      expect(cashier.keys, containsAll(['s.bill', 's.counter', 's.voice', 's.checkin', 's.tasks', 's.mymonth']));
       for (final hidden in ['s.reports', 's.people', 's.salary', 's.details', 's.qr', 's.menu', 's.customers', 's.post']) {
         expect(cashier.containsKey(hidden), isFalse, reason: hidden);
       }
-      expect(cashier['s.attendance']!.en, 'My attendance today');
+      expect(cashier.containsKey('s.attendance'), isFalse, reason: 'their own attendance has one page, not two (owner 2026-12-28)');
+      final marks = {
+        for (final p in askodoxSellerPages('k1', {'my_role': 'manager', 'template': 'kirana', 'permissions': ['view', 'members']})) p.id: p
+      };
+      expect(marks['s.attendance']!.en, "Today's attendance");
       expect(cashier['s.mymonth']!.route, '/biz/k1/staff/person/me');
 
       final noSound = askodoxSellerPages('k1', {'my_role': 'waiter', 'template': 'restaurant', 'tools': ['tables']}).map((p) => p.id);

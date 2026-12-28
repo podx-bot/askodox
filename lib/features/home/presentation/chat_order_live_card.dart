@@ -226,13 +226,15 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
   }
 
   Future<void> _cancel() async {
+    final canChange = widget.onChange != null; // a card with nowhere to change the list offers no change
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxChatOrderCancel',
-        text: widget.onChange == null
-            ? askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా?', 'Cancel this order?')
-            : askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా? సరిచెయ్యి అంటే ఇది రద్దు చేసి, అవే ఐటమ్స్ మార్చి మళ్ళీ పంపవచ్చు.',
-                'Cancel this order? Change = cancel it, then change the same items and send again.'));
-    if (!mounted || (answer != 'yes' && answer != 'edit')) return;
+        text: askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా?', 'Cancel this order?'),
+        yesLabel: askodoxWords(_te, 'అవును, రద్దు చేయి', 'Yes, cancel'),
+        editLabel: askodoxWords(_te, 'రద్దు చేసి మార్చు', 'Cancel and change'),
+        noLabel: askodoxWords(_te, 'వద్దు, ఉంచు', 'No, keep it'),
+        noEdit: !canChange);
+    if (!mounted || (answer != 'yes' && !(answer == 'edit' && canChange))) return;
     final said = await _do(() => _repo.deskCancelMine(widget.orderId), askodoxWords(_te, 'ఆర్డర్ రద్దయింది.', 'The order is cancelled.'));
     if (!mounted) return;
     _say(said);

@@ -13,6 +13,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// Supplier bill PHOTO -> one review screen -> saved (owner 2026-11-19): the photo fills the supplier, the bill number
 /// and every line; items the shop does not have yet are marked NEW and are added with the bill. Only what the photo
@@ -338,9 +339,13 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'))),
       body: ListView(key: const Key('askodoxPosBillPhoto'), padding: const EdgeInsets.all(12), children: [
-        Text(
-            askodoxWords(te, 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.', 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.'),
-            style: const TextStyle(fontSize: 13)),
+        AskodoxTeach(
+          id: 'bill-photo',
+          te: te,
+          child: Text(
+              askodoxWords(te, 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.', 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.'),
+              style: const TextStyle(fontSize: 13)),
+        ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(

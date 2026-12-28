@@ -48,7 +48,15 @@ class AskodoxChatConfirmRow extends StatelessWidget {
     required this.onAnswer,
     this.onEdit,
     this.enabled = true,
+    this.yesLabel,
+    this.editLabel,
+    this.noLabel,
+    this.noEdit = false,
   });
+
+  /// A question that is not about approving something says its own answers (owner 2026-12-28).
+  final String? yesLabel, editLabel, noLabel;
+  final bool noEdit;
 
   /// cart / option / listing / order_rule (part of each button's key).
   final String kind;
@@ -74,17 +82,18 @@ class AskodoxChatConfirmRow extends StatelessWidget {
           FilledButton(
             key: ValueKey('askodoxChatConfirm-$kind-yes'),
             onPressed: enabled ? () => onAnswer(AskodoxConfirmAnswer.yes) : null,
-            child: Text(words.yes),
+            child: Text(yesLabel ?? words.yes),
           ),
-          OutlinedButton(
+          if (!noEdit)
+            OutlinedButton(
             key: ValueKey('askodoxChatConfirm-$kind-edit'),
             onPressed: enabled ? (onEdit ?? () => onAnswer(AskodoxConfirmAnswer.no)) : null,
-            child: Text(words.edit),
+            child: Text(editLabel ?? words.edit),
           ),
           TextButton(
             key: ValueKey('askodoxChatConfirm-$kind-no'),
             onPressed: enabled ? () => onAnswer(AskodoxConfirmAnswer.no) : null,
-            child: Text(words.no),
+            child: Text(noLabel ?? words.no),
           ),
         ],
       ),

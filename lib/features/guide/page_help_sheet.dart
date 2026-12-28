@@ -18,6 +18,9 @@ enum AskodoxPageHelpNext {
 
   /// Their own question: the cursor goes to the bottom bar (the only text box).
   type,
+
+  /// Still not clear after the explanation: say what is unclear (page_feedback.dart).
+  tell,
 }
 
 /// One word of an answer appears every this long (like very fast typing; the words are already on the phone).
@@ -26,23 +29,29 @@ const askodoxTypeEvery = Duration(milliseconds: 32);
 /// "ఈ పేజీ గురించి అడగండి" (owner 2026-12-16, help modes): ready questions, the answer typed out at once. Opens only when the
 /// person asks for it. [here] = the page is the one under the sheet (then "show me" and "type" make sense).
 Future<AskodoxPageHelpNext?> askodoxOpenPageHelp(BuildContext context,
-        {required String pattern, required String lang, bool here = true, bool canShow = false, AskodoxPageQuestion? first}) =>
+        {required String pattern,
+        required String lang,
+        bool here = true,
+        bool canShow = false,
+        bool canTell = false,
+        AskodoxPageQuestion? first}) =>
     showModalBottomSheet<AskodoxPageHelpNext>(
       context: context,
       backgroundColor: AskodoxLook.sheet,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => AskodoxPageHelpSheet(pattern: pattern, lang: lang, here: here, canShow: canShow, first: first),
+      builder: (_) => AskodoxPageHelpSheet(pattern: pattern, lang: lang, here: here, canShow: canShow, canTell: canTell, first: first),
     );
 
 class AskodoxPageHelpSheet extends ConsumerStatefulWidget {
   const AskodoxPageHelpSheet(
-      {super.key, required this.pattern, required this.lang, this.here = true, this.canShow = false, this.first});
+      {super.key, required this.pattern, required this.lang, this.here = true, this.canShow = false, this.canTell = false, this.first});
 
   final String pattern;
   final String lang;
   final bool here;
   final bool canShow;
+  final bool canTell;
   final AskodoxPageQuestion? first;
 
   @override
@@ -224,6 +233,13 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
           icon: const Icon(Icons.volume_up_rounded, size: 18),
           label: Text(_say('Hear it', 'వినిపించు')),
         ),
+        if (widget.canTell)
+          OutlinedButton.icon(
+            key: const Key('askodoxPageHelpTell'),
+            onPressed: () => Navigator.of(context).pop(AskodoxPageHelpNext.tell),
+            icon: const Icon(Icons.mic_rounded, size: 18),
+            label: Text(_say('Still not clear, I will tell you', 'ఇంకా అర్థం కాలేదు, చెప్తాను')),
+          ),
         TextButton(
           key: const Key('askodoxPageHelpBack'),
           onPressed: _back,

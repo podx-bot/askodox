@@ -21,6 +21,10 @@ every shop, every staff phone, owner, manager and staff alike.
   app whose finger it was, and a photo of a photo passes a selfie. The moves stay in a new random order every time,
   with a straight look between moves and the same tracking id throughout; a still photo must never pass
   (`test/features/steps/live_face_test.dart`).
+- Whose camera (owner 2026-12-28): a person marking THEMSELVES = the front camera; somebody marking another person (the
+  shop phone's list) = the back camera (`askodoxLiveFaceCheck(someoneElse: true)`, one button switches and is remembered). The
+  move is SHOWN by a moving drawn face (`live_move_face.dart`), not only told, and each move that was seen gets a clear green
+  tick with a buzz at once. Faces are read from the live camera stream, about 8 times a second; photos are only the fallback.
 - Location is compulsory when `require_location` is on: no GPS = not marked; a fake-GPS fix (`GeoPoint.mocked`) is
   sent as such and the server refuses it (403 `mock_location`) and tells the owner / managers; never drop the
   `mocked` field from a check-in body.

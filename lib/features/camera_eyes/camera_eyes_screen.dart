@@ -23,6 +23,7 @@ import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/i18n/how_many.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// The yield page item an eyes item is written under (country chicken is a chicken lot).
 String askodoxEyesYieldItem(String eyesItem) => switch (eyesItem) {
@@ -90,6 +91,9 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   String? _askingCount;
   final Set<String> _savedLots = {};
 
+  /// "Open the yield page?" put off: that arrival is asked again when the page is opened next.
+  final Set<String> _laterLots = {};
+
   // phase 2 fills (design section 4)
   AskodoxEyesSalesCard? _salesCard;
   bool _salesShowing = false, _salesBusy = false, _openBusy = false;
@@ -151,7 +155,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       _plan = await _repo.eyesPlan(widget.businessId);
       _listening = _plan['listening'] != false;
     } catch (_) {
-      _note = askodoxWords(_te, 'కెమెరా కళ్ళు తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే, నెట్ చూడండి).', 'Could not open camera eyes (owner / manager only; check the internet).');
+      _note = askodoxWords(_te, 'కెమెరా తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే, నెట్ చూడండి).', 'Could not open the camera page (owner / manager only; check the internet).');
     }
     final phone = AskodoxEyesPhone.fromJson(await askodoxEyesRead(askodoxEyesPhonePrefs, widget.businessId));
     _key = '${(await askodoxEyesRead(askodoxEyesKeyPrefs, widget.businessId))['key'] ?? ''}';
@@ -356,7 +360,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     }
     if (made > 0) {
       _salesNote = _te
-          ? '$made ${method == 'upi' ? 'UPI' : 'cash'} బిల్లులు చేశాను (కెమెరా కాటా).${failed > 0 ? ' $failed కాలేదు.' : ''}'
+          ? '$made ${method == 'upi' ? 'UPI' : 'క్యాష్'} బిల్లులు చేశాను (కెమెరా కాటా).${failed > 0 ? ' $failed కాలేదు.' : ''}'
           : askodoxFill('Made {0} {1} bills (camera weighing).{2}', [made, method == 'upi' ? 'UPI' : askodoxWordsFor('cash'), failed > 0 ? askodoxFill(' {0} failed.', [failed]) : '']);
     }
     if (c.missing.every((s) => _book.rowAnswers.containsKey(s.key))) _book.salesAnswers[c.day] = 'yes';
@@ -459,6 +463,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         title: askodoxWords(te, 'షాప్ తెరిచారు · హాజరు', 'Shop open · check-in'),
         line: askodoxEyesOpenLine(oc, te),
         yesLabel: askodoxWords(te, 'గుర్తుచేయి', 'Remind them'),
+        noLabel: askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'),
         busy: _openBusy,
         yes: _remind,
         no: () => _openAnswer('no'),
@@ -539,9 +544,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         line: lines.isEmpty
             ? (askodoxWords(te, 'ఈ రోజు కెమెరాకి పెద్దగా కదలిక కనబడలేదు. సరేనా?', 'The camera saw little today. OK?'))
             : (askodoxWords(te, 'ఇవి కెమెరా అంచనాలు. సరిగ్గా ఉన్నాయా?', 'These are camera estimates. Do they look right?')),
-        yesLabel: askodoxWords(te, 'సరే, చూశాను', 'Right, seen'),
+        yesLabel: askodoxWords(te, 'సరే, చూశాను', 'OK, seen'),
+        editLabel: askodoxWords(te, 'తప్పుగా ఉన్నాయి', 'They are wrong'),
+        noLabel: askodoxWords(te, 'రిపోర్ట్‌లు వద్దు', 'No reports'),
         yes: () => _reportAnswer(fresh, 'yes'),
-        // సరిచెయ్యి = the numbers are off: how to fix the spots on the camera phone; కాదు = day report cards off
+        // wrong numbers: how to fix the spots on the camera phone; no reports = day report cards off
         // ("Show day report cards again" brings them back)
         edit: () => _reportAnswer(fresh, 'no'),
         no: () => _reportAnswer(fresh, 'stop'),
@@ -611,9 +618,12 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           te: te,
           title: title,
           line: line,
+          yesLabel: askodoxWords(te, 'సరిగ్గా ఉంది', 'Right'),
+          editLabel: askodoxWords(te, 'తప్పు', 'Wrong'),
+          noLabel: askodoxWords(te, 'ఇవి చూపించొద్దు', 'Do not show these'),
           yes: () => _salesAnswer('ok',
               note: askodoxWords(te, 'సరే ✓ ఇలా ఇంకొన్ని రోజులు సరిచూస్తాను.', 'OK ✓ I will check like this for a few more days.')),
-          // సరిచెయ్యి = the camera was wrong (it learns; check the display box); కాదు = these cards off
+          // wrong = the camera was wrong (it learns; check the display box); the last one = these cards off
           edit: () => _salesAnswer('notok',
               note: askodoxWords(te, 'సరే, నేర్చుకుంటాను. కాటా డిస్‌ప్లే బాక్స్ సరిగ్గా ఉందో కెమెరా ఫోన్‌లో చూడండి.', 'OK, I will learn. Check the scale display box on the camera phone.')),
           no: () => _salesAnswer('stop'),
@@ -625,6 +635,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           title: title,
           line: line,
           yesLabel: askodoxWords(te, 'సరే, చూశాను', 'OK, seen'),
+          noLabel: askodoxWords(te, 'ఇవి చూపించొద్దు', 'Do not show these'),
           yes: () => _salesAnswer('seen'),
           no: () => _salesAnswer('stop'),
         );
@@ -636,6 +647,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             title: title,
             line: line,
             yesLabel: askodoxWords(te, 'చూపించు', 'Show them'),
+            noLabel: askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'),
             yes: () => setState(() => _salesShowing = true),
             no: () => _salesAnswer('no', note: askodoxWords(te, 'సరే, ఈ రోజు వదిలేస్తాను.', 'OK, I will skip this day.')),
           );
@@ -651,6 +663,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
               ? 'బిల్లు లేని కాటాలు ${open.length}. ప్రతి దానికి: క్యాష్ బిల్లు / UPI బిల్లు / అమ్మకం కాదు. (బిల్లులో "కెమెరా కాటా" అని ఉంటుంది)'
               : askodoxFill('{0} weighings with no bill. For each: cash bill / UPI bill / not a sale. (The bill says "camera weighing")', [open.length]),
           yesLabel: askodoxWords(te, 'అన్నీ క్యాష్ బిల్లులు', 'All cash bills'),
+          noLabel: askodoxWords(te, 'మిగతావి వదిలేయి', 'Leave the rest'),
           busy: _salesBusy,
           yes: open.any((s) => _rowItem(s).isNotEmpty) ? () => _bill(open, 'cash') : null,
           no: () => _salesAnswer('yes', note: askodoxWords(te, 'సరే, మిగతావి వదిలేశాను.', 'OK, I left the rest.')),
@@ -692,11 +705,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             OutlinedButton(
                 key: ValueKey('askodoxEyesSaleCash-${s.key}'),
                 onPressed: _salesBusy ? null : () => _bill([s], 'cash'),
-                child: Text(te ? 'cash bill' : 'Cash bill')),
+                child: Text(askodoxWords(te, 'క్యాష్ బిల్లు', 'Cash bill'))),
             OutlinedButton(
                 key: ValueKey('askodoxEyesSaleUpi-${s.key}'),
                 onPressed: _salesBusy ? null : () => _bill([s], 'upi'),
-                child: Text(te ? 'UPI bill' : 'UPI bill')),
+                child: Text(askodoxWords(te, 'UPI బిల్లు', 'UPI bill'))),
             TextButton(
                 key: ValueKey('askodoxEyesSaleNo-${s.key}'),
                 onPressed: _salesBusy ? null : () => _notSale(s),
@@ -760,8 +773,9 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (mounted) setState(() {});
   }
 
-  Future<void> _stopArrivals(AskodoxEyesBookArrival a) async {
-    _book.answer(a.id, 'stop');
+  /// 'no' = this arrival only; 'stop' = no stock lines any more ("Show stock lines again" brings them back).
+  Future<void> _endArrival(AskodoxEyesBookArrival a, String answer) async {
+    _book.answer(a.id, answer);
     await _saveBook();
     if (mounted) setState(() {});
   }
@@ -800,7 +814,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         te: te,
         title: askodoxWords(te, 'కెమెరా ఫోన్‌తో జత', 'Pair with the camera phone'),
         line: askodoxWords(te, 'కెమెరా ఫోన్‌లో కనిపిస్తున్న QR ని స్కాన్ చేయనా?', 'Scan the QR shown on the camera phone?'),
-        yesLabel: te ? 'QR scan' : 'Scan QR',
+        yesLabel: askodoxWords(te, 'QR స్కాన్ చేయి', 'Scan QR'),
+        noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
         yes: _pairScan,
         no: () => setState(() => _side = ''),
       ));
@@ -808,12 +823,13 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     }
     final yieldBook = ref.watch(askodoxYieldProvider).book(widget.businessId);
     final factor = _book.factor;
-    for (final a in _book.waiting.where((a) => _meatShop && a.kg > 0).take(5)) {
+    for (final a in _book.waiting.where((a) => _meatShop && a.kg > 0 && !_laterLots.contains(a.id)).take(5)) {
       final item = askodoxEyesItem(a.item);
       final birds = askodoxEyesBirds(a.trips, a.perTrip, factor);
       final lots = yieldBook.of(askodoxEyesYieldItem(a.item));
       final rate = lots.isEmpty ? null : lots.last.ratePaise;
       final asking = _askingCount == a.id;
+      final sane = askodoxEyesSane(a.kg, birds, item);
       out.add(AskodoxEyesAsk(
         key: ValueKey('askodoxEyesArrival-${a.id}'),
         te: te,
@@ -826,19 +842,31 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
                 trips: a.trips,
                 item: item,
                 ratePaise: rate,
-                sane: askodoxEyesSane(a.kg, birds, item),
+                sane: sane,
                 aiRead: a.ai,
                 te: te),
-        yes: asking ? null : () => _yes(a, birds, rate),
-        // సరిచెయ్యి = say the real count (the chips); కాదు = stock lines off ("Show stock lines again"), or back
+        // a count that looks wrong is never written as a lot: it is an offer to open the yield page
+        yesLabel: sane ? null : askodoxWords(te, 'తెరువు', 'Open'),
+        noLabel: asking
+            ? askodoxWords(te, 'వెనక్కి', 'Back')
+            : (sane ? null : askodoxWords(te, 'తర్వాత', 'Later')),
+        yes: asking ? null : () => _yes(a, birds, sane ? rate : null),
+        // సరిచెయ్యి = say the real count (the chips); కాదు = not this arrival; its own button = no stock lines any more
         edit: asking ? null : () => setState(() => _askingCount = a.id),
-        no: asking ? () => setState(() => _askingCount = null) : () => _stopArrivals(a),
+        no: asking
+            ? () => setState(() => _askingCount = null)
+            : (sane ? () => _endArrival(a, 'no') : () => setState(() => _laterLots.add(a.id))),
         chips: asking
             ? [
                 for (final n in askodoxEyesCountChips(birds))
                   ActionChip(key: ValueKey('askodoxEyesReal-$n'), label: Text('$n'), onPressed: () => _real(a, n)),
               ]
-            : const [],
+            : [
+                ActionChip(
+                    key: ValueKey('askodoxEyesArrivalsOff-${a.id}'),
+                    label: Text(askodoxWords(te, 'ఇవి చూపించొద్దు', 'Do not show these')),
+                    onPressed: () => _endArrival(a, 'stop')),
+              ],
       ));
     }
     for (final a in _book.purchaseWaiting(askodoxYieldDayKey(_nowIst)).take(3)) {
@@ -931,15 +959,20 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
               te ? '${_clock('${a['at']}')} · ${a['cam_name']} లో కదలిక' : askodoxFill('{0} · movement at {1}', [_clock('${a['at']}'), a['cam_name']])
         ].join('\n'),
         yesLabel: askodoxWords(te, 'చూశాను, సరే', 'Seen, OK'),
+        noLabel: askodoxWords(te, 'ఈ రాత్రికి అలర్ట్‌లు వద్దు', 'No alerts tonight'),
         yes: () => setState(() => _seenAlerts.addAll([for (final a in tonight) '${a['id']}'])),
         no: _quietTonight ? null : _quiet,
         child: _quietTonight ? Text(askodoxWords(te, 'ఈ రాత్రికి అలర్ట్‌లు ఆఫ్ చేశాను.', 'Alerts are off for tonight.')) : null,
       ));
-      // owner 2026-12-20 (no ఆపు): కాదు = quiet tonight; every night off = the "Night alert on this phone" switch below
-      out.add(Text(
-          askodoxWords(te, 'కాదు = ఈ రాత్రికి అలర్ట్‌లు వద్దు · ఎప్పటికీ వద్దంటే కింద "రాత్రి అలర్ట్ ఈ ఫోన్‌లో" ఆఫ్ చేయండి', 'No = quiet tonight · For every night, turn off "Night alert on this phone" below'),
+      // quiet tonight is a button; every night off = the "Night alert on this phone" switch below
+      out.add(AskodoxTeach(
+        id: 'camera-eyes',
+        te: te,
+        child: Text(
+          askodoxWords(te, 'ఎప్పటికీ వద్దంటే కింద "రాత్రి అలర్ట్ ఈ ఫోన్‌లో" ఆఫ్ చేయండి', 'For every night, turn off "Night alert on this phone" below'),
           key: const ValueKey('askodoxEyesAlertsHelp'),
-          style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+          style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+      ));
     }
     for (final o in _book.offline.reversed.take(3)) {
       final parts = o.split('|');
@@ -949,8 +982,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         child: Text(
             parts.length > 2 && parts[2] == 'stopped'
                 ? (te
-                    ? '⚠ ${parts.first} $at నుండి చూడటం లేదు (ఆ ఫోన్‌లో ASKODOX కెమెరా కళ్ళు పేజీ తెరవండి). ఆ సమయం లెక్కలు రావు.'
-                    : askodoxFill('⚠ {0} not watching since {1} (open the ASKODOX camera eyes page on that phone). No counts for that time.', [parts.first, at]))
+                    ? '⚠ ${parts.first} $at నుండి చూడటం లేదు (ఆ ఫోన్‌లో ASKODOX కెమెరా పేజీ తెరవండి). ఆ సమయం లెక్కలు రావు.'
+                    : askodoxFill('⚠ {0} not watching since {1} (open the ASKODOX camera page on that phone). No counts for that time.', [parts.first, at]))
                 : (te
                     ? '⚠ ${parts.first} $at నుండి Wi-Fi లో లేదు (ఛార్జింగ్ / Wi-Fi చూడండి). ఆ సమయం లెక్కలు రావు.'
                     : askodoxFill('⚠ {0} off the Wi-Fi since {1} (check its charger / Wi-Fi). No counts for that time.', [parts.first, at])),
@@ -997,9 +1030,14 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             // owner 2026-12-20: any video (shop, counter, people, unloading, rack…), not only unloading
             Text(askodoxWords(te, 'మీ ఫోన్‌తో లైవ్‌లో చూపించండి', 'Show it live with your own phone'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
-            Text(
-                askodoxWords(te, 'మనుషులు, వస్తువులు, కాటా ఎక్కడున్నాయో లైవ్‌లో చూసి చెప్తాను. వీడియో కూడా తీయొచ్చు: ముగించగానే ఏం జరిగిందో చెప్తాను. అది మీ గ్యాలరీలోనే ఉంటుంది.', 'I look live and tell where the people, the things and the scale are. You can record too: when you stop, I tell you what happened. The video stays in your gallery.'),
-                style: const TextStyle(fontSize: 16)),
+            AskodoxTeach(
+              id: 'camera-eyes',
+              te: te,
+              child: Text(
+                  askodoxWords(te, 'మనుషులు, వస్తువులు, కాటా ఎక్కడున్నాయో లైవ్‌లో చూసి చెప్తాను. వీడియో కూడా తీయొచ్చు: ముగించగానే ఏం జరిగిందో చెప్తాను.', 'I look live and tell where the people, the things and the scale are. You can record too: when you stop, I tell you what happened.'),
+                  style: const TextStyle(fontSize: 16)),
+            ),
+            Text(askodoxWords(te, 'వీడియో మీ గ్యాలరీలోనే ఉంటుంది.', 'The video stays in your gallery.'), style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const ValueKey('askodoxEyesMyPhone'),
@@ -1019,8 +1057,9 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         key: const ValueKey('askodoxEyesWhich'),
         te: te,
         title: askodoxWords(te, 'రోజంతా చూసే కెమెరా', 'A camera that watches all day'),
-        line: askodoxWords(te, 'షాప్‌లోనే ఉంచే ఫోన్ / CCTV కావాలి. ఇది ఆ ఫోనా? మీరు లెక్కలు, అలర్ట్స్ మాత్రమే చూస్తే కాదు నొక్కండి.', 'It needs a phone / CCTV that stays at the shop. Is this that phone? Tap No if you only look at the counts and alerts here.'),
+        line: askodoxWords(te, 'ఇది షాప్‌లోనే ఉంచే ఫోనా?', 'Is this the phone that stays at the shop?'),
         yesLabel: askodoxWords(te, 'అవును, ఇదే', 'Yes, this one'),
+        noLabel: askodoxWords(te, 'కాదు, లెక్కలు చూస్తాను', 'No, I will see the counts'),
         yes: () => setState(() => _side = 'camera'),
         no: () {
           setState(() => _side = 'owner');

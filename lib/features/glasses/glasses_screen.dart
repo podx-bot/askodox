@@ -6,6 +6,7 @@ import '../../shared/widgets/more_note.dart';
 import 'glasses_mode.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Glasses Mode page: ONE switch + a press test + how a press works. Any Bluetooth glasses / earbuds / neckband with
 /// a play / pause button or touch area (owner 2026-12-03: "every phone, every device").
@@ -70,21 +71,25 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
           style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.4),
         ),
         const SizedBox(height: 14),
-        _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (var i = 0; i < steps.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: AskodoxLook.accentText,
-                  child: Text('${i + 1}', style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 12)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(steps[i], style: TextStyle(color: AskodoxLook.text, height: 1.35))),
-              ]),
-            ),
-        ])),
+        AskodoxTeach(
+          id: 'glasses',
+          te: te,
+          child: _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  CircleAvatar(
+                    radius: 12,
+                    backgroundColor: AskodoxLook.accentText,
+                    child: Text('${i + 1}', style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 12)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(steps[i], style: TextStyle(color: AskodoxLook.text, height: 1.35))),
+                ]),
+              ),
+          ])),
+        ),
         const SizedBox(height: 12),
         _card(SwitchListTile(
           key: const Key('askodoxGlassesSwitch'),
@@ -120,23 +125,30 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             ),
           ])),
         ],
-        const SizedBox(height: 16),
-        Text(askodoxWords(te, 'బటన్ నొక్కితే', 'A press'),
-            style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 16)),
-        const SizedBox(height: 6),
-        _card(Column(children: [
-          for (final (moment, what) in presses)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                    width: 110,
-                    child: Text(moment,
-                        style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700))),
-                Expanded(child: Text(what, style: TextStyle(color: AskodoxLook.text))),
-              ]),
-            ),
-        ])),
+        AskodoxTeach(
+          id: 'glasses',
+          te: te,
+          ask: false,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(height: 16),
+            Text(askodoxWords(te, 'బటన్ నొక్కితే', 'A press'),
+                style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 6),
+            _card(Column(children: [
+              for (final (moment, what) in presses)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                        width: 110,
+                        child: Text(moment,
+                            style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700))),
+                    Expanded(child: Text(what, style: TextStyle(color: AskodoxLook.text))),
+                  ]),
+                ),
+            ])),
+          ]),
+        ),
         const SizedBox(height: 14),
         AskodoxMoreNote(te: te, lines: te
             ? const [

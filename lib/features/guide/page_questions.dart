@@ -203,3 +203,12 @@ List<AskodoxPageQuestion> askodoxQuestionsFor(String pattern) {
           help.stepsEn, help.stepsTe),
   ];
 }
+
+/// "అర్థం కాలేదు" (owner 2026-12-28): what the page is for, then everything one can do on it, one short step each. Null = a page
+/// with no help of its own.
+AskodoxPageQuestion? askodoxExplainPage(String pattern) {
+  final help = askodoxEyeHelpFor(pattern);
+  if (help == null || help.stepsEn.isEmpty) return null;
+  return AskodoxPageQuestion('I did not understand this page', 'ఈ పేజీ అర్థం కాలేదు', 'This is ${help.titleEn}. You can do these here.',
+      'ఇది ${help.titleTe}. ఇక్కడ ఇవి చేయొచ్చు.', help.stepsEn, help.stepsTe);
+}

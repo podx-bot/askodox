@@ -81,6 +81,9 @@ void main() {
         AskodoxChangeCard(orderId: 'o1', change: _change(door: 'asked', given: 100000, back: 60000, can: false), te: true, onChanged: () async {}));
     expect(find.text('₹600'), findsOneWidget);
     expect(find.textContaining('ఆపు'), findsNothing);
+    for (final w in ['వచ్చింది', 'నేను ఇచ్చింది వేరే', 'ఇంకా రాలేదు']) {
+      expect(find.text(w), findsOneWidget); // "did it come?" is answered, not approved (owner 2026-12-28)
+    }
     await tester.tap(find.byKey(const Key('askodoxChangeEdit')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxCashNote-50000')));

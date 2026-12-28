@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import '../home/presentation/question_mic.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/card_away.dart';
 
 /// A rough share: a 2 kg bird gives about 1.5 kg WITH skin (250 g a kg goes) and about 1.3 kg WITHOUT skin (350 g a kg
 /// goes); one bird can be 100 g up or down (liver, gizzard). Offered as a STARTING ESTIMATE: used only after the owner's
@@ -215,6 +218,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
             yes: (bp) => ref
                 .read(askodoxYieldProvider.notifier)
                 .setGuide(widget.businessId, widget.item, bp == tip.withSkinBp ? tip : _at(tip, bp, 'own'))),
+        // For good, in the shop's own yield book; a lot is still written with "New lot came in".
+        AskodoxAwayButton(
+            id: 'yield-tip', te: te, onPressed: () => unawaited(ref.read(askodoxYieldProvider.notifier).stopGuide(widget.businessId, widget.item))),
       ]);
     }
     final lot = _lot;

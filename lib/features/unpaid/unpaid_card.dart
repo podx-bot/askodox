@@ -45,6 +45,7 @@ AskodoxUnpaidWord? askodoxUnpaidWordOf(String words) {
     return const AskodoxUnpaidWord('edit', how: 'cancel');
   }
   if (RegExp(r'^(డబ్బు )?(ఇంకా )?(రాలేదు|ఇవ్వలేదు|not yet|not paid|नहीं आया)$').hasMatch(w)) return const AskodoxUnpaidWord('no');
+  if (RegExp(r'^(వేరేలా|వేరే విధంగా|another way|दूसरे तरीके से)( (ఇచ్చారు|ఇచ్చాడు|ఇచ్చింది|కట్టారు|दिया))?$').hasMatch(w)) return const AskodoxUnpaidWord('edit');
   final upi = _upiWords.hasMatch(w), cash = _cashWords.hasMatch(w), due = _dueWords.hasMatch(w), gave = _gaveWords.hasMatch(w);
   final numbers = RegExp(r'\d+').allMatches(w.replaceAll(RegExp(r'(?<=\d),(?=\d)'), '')).map((m) => int.parse(m[0]!)).toList();
   // every word must be explained; one unknown word = not for the card (a question, another job)
@@ -560,13 +561,16 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
                           key: const Key('askodoxUnpaidBack'), onPressed: () => _me.ask4(''), child: Text(askodoxWords(te, 'వెనక్కి', 'Back')))),
                 ] else ...[
                   if (upi == null)
-                    Text(askodoxWords(te, 'డబ్బు వచ్చిందా? (అవును = క్యాష్)', 'Did the money come? (Yes = cash)'),
+                    Text(askodoxWords(te, 'డబ్బు వచ్చిందా?', 'Did the money come?'),
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   AskodoxYesNoStop(
                       keyPrefix: 'askodoxUnpaid',
                       busy: _me.busy,
                       editing: _me.editing,
+                      yesLabel: upi == null ? askodoxWords(te, 'క్యాష్ వచ్చింది', 'Cash came') : null,
+                      editLabel: upi == null ? askodoxWords(te, 'వేరేలా ఇచ్చారు', 'Another way') : null,
+                      noLabel: upi == null ? askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet') : null,
                       onYes: () => unawaited(_say(AskodoxUnpaidWord('yes', method: upi == null ? 'cash' : 'upi'))),
                       onEdit: _me.edit,
                       onNo: () => unawaited(_say(const AskodoxUnpaidWord('no')))),

@@ -1516,7 +1516,10 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
     if (_asks.isEmpty) return const SizedBox.shrink();
     final a = _asks.first;
     final te = widget.te;
-    Widget button(String key, String label, VoidCallback onTap, {bool main = false}) => Expanded(
+    // Two side by side in a narrow drawer: a little room at the sides, or the words break into three lines.
+    const tight = EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+    Widget button(String key, String label, VoidCallback onTap, {bool main = false}) => SizedBox(
+          width: double.infinity,
           child: main
               ? FilledButton(
                   key: ValueKey(key),
@@ -1531,10 +1534,11 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
                   style: OutlinedButton.styleFrom(
                       foregroundColor: AskodoxLook.text,
                       minimumSize: const Size.fromHeight(48),
+                      padding: tight,
                       side: BorderSide(color: AskodoxLook.line, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: onTap,
-                  child: Text(label)),
+                  child: Text(label, textAlign: TextAlign.center)),
         );
     return Container(
       key: const Key('askodoxMenuMeetingAsk'),
@@ -1550,14 +1554,18 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
         const SizedBox(height: 4),
         Text(a.ask, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
         const SizedBox(height: 10),
+        button('askodoxMenuMeetingYes', askodoxWords(te, 'అవును', 'Yes'), () => widget.pick(a.yesRoute), main: true),
+        const SizedBox(height: 8),
         Row(children: [
-          button('askodoxMenuMeetingYes', askodoxWords(te, 'అవును', 'Yes'), () => widget.pick(a.yesRoute), main: true),
-          const SizedBox(width: 8),
-          // సరిచెయ్యి (registry key 'askodoxMenuMeetingNo' kept: its job): this ask goes, the next one shows.
-          button('askodoxMenuMeetingNo', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => _sayNo([a.id])),
-          const SizedBox(width: 8),
-          // కాదు (registry key 'askodoxMenuMeetingStop' moved here): no asks today, nothing lost.
-          button('askodoxMenuMeetingStop', askodoxWords(te, 'కాదు', 'No'), () => _sayNo([for (final x in _asks) x.id])),
+          // Another one (registry key 'askodoxMenuMeetingNo'): this ask goes, the next one shows. With one ask it is "not today".
+          if (_asks.length > 1) ...[
+            Expanded(child: button('askodoxMenuMeetingNo', askodoxWords(te, 'వేరేది చూపు', 'Another one'), () => _sayNo([a.id]))),
+            const SizedBox(width: 8),
+          ],
+          // Not today (registry key 'askodoxMenuMeetingStop'): no asks today, nothing lost.
+          Expanded(
+              child: button('askodoxMenuMeetingStop', askodoxWords(te, 'ఈ రోజు వద్దు', 'Not today'),
+                  () => _sayNo([for (final x in _asks) x.id]))),
         ]),
       ]),
     );

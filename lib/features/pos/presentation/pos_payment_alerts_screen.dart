@@ -30,6 +30,7 @@ import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import '../../../shared/widgets/card_away.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
 String askodoxPayAlertTime(Object? iso) {
@@ -404,16 +405,28 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     if (url.isEmpty || _settings['can_edit'] != true || _settings['verified_provider'] == true || _phoneOnly) {
       return const SizedBox.shrink();
     }
-    return Card(
+    void open() => unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
+    return AskodoxCardAway(
+      id: 'razorpay-signup',
+      te: te,
+      // The only door to joining: one plain line stays above "Connect".
+      gone: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+            key: const Key('askodoxPayAlertRazorpayJoin'),
+            onPressed: open,
+            child: Text(askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్‌లో చేరండి', 'Join the ASKODOX payment profile'))),
+      ),
+      builder: (context, away) => Card(
       key: const Key('askodoxPayAlertRazorpaySignup'),
-      child: ListTile(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ListTile(
         leading: const Icon(Icons.verified_outlined),
         title: Text(askodoxWords(te, 'Razorpay ద్వారా అలర్ట్ కావాలా? ASKODOX పేమెంట్ ప్రొఫైల్‌లో చేరండి', 'Want alerts from Razorpay? Join the ASKODOX payment profile')),
         subtitle: Text(askodoxWords(te, 'ప్రొఫైల్ QR కి వచ్చిన డబ్బు Razorpay "అందింది" అని చెప్పాకే మాట్లాడుతుంది, డబ్బు నేరుగా మీ బ్యాంక్‌కి. చేరాక కింద "కనెక్ట్ చేయి".', 'Money paid to the profile QR is spoken once Razorpay reports it received; money goes straight to your bank. After joining, use "Connect" below.')),
         trailing: const Icon(Icons.open_in_new),
-        onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-      ),
-    );
+        onTap: open,
+      ), away]),
+    ));
   }
 
   Future<void> _registerDevice() async {

@@ -36,7 +36,7 @@ class AskodoxPageAsk {
 }
 
 class AskodoxPageAnswer {
-  const AskodoxPageAnswer(this.reply, {this.chips = const [], this.action, this.openPage = '', this.toChat = false});
+  const AskodoxPageAnswer(this.reply, {this.chips = const [], this.action, this.openPage = '', this.toChat = false, this.wrote = false});
   final String reply;
   final List<String> chips;
 
@@ -46,6 +46,9 @@ class AskodoxPageAnswer {
 
   /// Results, a card or a file: only the chat room shows those, so the same words go there.
   final bool toChat;
+
+  /// Something was written into the shop's records just now: the page in front shows old figures until it is read again.
+  final bool wrote;
 }
 
 /// Null = the brain gave nothing (no net, no model): the page's own help answers.
@@ -85,7 +88,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
           unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${said.entities['billed_shop'] ?? ''}')); // a bill made by talk
           if (said.reply.trim().isEmpty && '${data['open_page'] ?? ''}'.isEmpty && said.appAction == null) return null;
           return AskodoxPageAnswer(said.reply.trim(),
-              chips: said.suggestions, action: said.appAction, openPage: '${data['open_page'] ?? ''}');
+              chips: said.suggestions, action: said.appAction, openPage: '${data['open_page'] ?? ''}', wrote: '${said.entities['wrote'] ?? ''}'.isNotEmpty);
         }
       } catch (_) {}
       return null;

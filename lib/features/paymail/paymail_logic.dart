@@ -130,6 +130,14 @@ const Map<String, Map<String, String>> _words = {
   'yes': {'te': 'అవును', 'en': 'Yes', 'hi': 'हाँ'},
   'no': {'te': 'కాదు', 'en': 'No', 'hi': 'नहीं'},
   'edit': {'te': 'సరిచెయ్యి', 'en': 'Change', 'hi': 'बदलें'},
+  // Answers in their own words where the question is not "shall I set this up?" (owner 2026-12-28).
+  'notWanted': {'te': 'వద్దు', 'en': 'No', 'hi': 'नहीं'},
+  'otherGmail': {'te': 'వేరే Gmail', 'en': 'Another Gmail', 'hi': 'दूसरा Gmail'},
+  'doneNext': {'te': 'అయింది, తర్వాత', 'en': 'Done, next', 'hi': 'हो गया, आगे'},
+  'back': {'te': 'వెనక్కి', 'en': 'Back', 'hi': 'पीछे'},
+  'doLater': {'te': 'తర్వాత చేస్తా', 'en': 'Later', 'hi': 'बाद में'},
+  'blockIt': {'te': 'బ్లాక్ చేయి', 'en': 'Block', 'hi': 'Block करें'},
+  'myBank': {'te': 'ఇది నా బ్యాంకే', 'en': 'It is my bank', 'hi': 'यह मेरा bank है'},
   // Owner 2026-12-20 (no ఆపు): the old "stop" word is now the payment mail's own off switch, for good.
   'stop': {'te': 'పూర్తిగా ముగించు', 'en': 'Turn off for good', 'hi': 'पूरी तरह बंद करें'},
   'copy': {'te': 'Copy', 'en': 'Copy', 'hi': 'Copy'},

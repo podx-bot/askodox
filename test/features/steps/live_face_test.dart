@@ -74,6 +74,9 @@ void main() {
     c.feed(face(id: 9), at(2));
     expect(c.done, 0);
     expect(c.state, AskodoxLiveState.moving, reason: 'the new face looked straight, so it starts at move one');
+    expect(c.hint, AskodoxLiveHint.again, reason: 'the person is told why the count went back');
+    c.feed(face(id: 9), at(9));
+    expect(c.hint, AskodoxLiveHint.none);
   });
 
   test('every move and hint has words in English and Telugu', () {
@@ -85,5 +88,18 @@ void main() {
       final (en, te) = askodoxLiveHintWords(h);
       expect(en.isNotEmpty && te.isNotEmpty, isTrue);
     }
+  });
+
+  test('the ring fills with the asked move only, and is empty while a straight look is wanted', () {
+    final c = AskodoxLiveCheck([AskodoxLiveMove.turn, AskodoxLiveMove.nod, AskodoxLiveMove.blink]);
+    c.feed(straight, at(0));
+    c.feed(face(yaw: 10), at(1));
+    expect(c.seen, closeTo(.5, .01));
+    c.feed(face(pitch: 13), at(2));
+    expect(c.seen, 0, reason: 'a nod is not a turn');
+    c.feed(face(yaw: 25), at(3));
+    expect((c.done, c.seen), (1, 1.0));
+    c.feed(face(yaw: 25), at(4));
+    expect(c.seen, 0);
   });
 }

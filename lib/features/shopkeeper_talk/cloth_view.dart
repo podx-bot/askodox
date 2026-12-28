@@ -15,6 +15,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxHushGuide;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'see_on_me.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// The language the words are written in, by their letters.
 String askodoxClothLanguage(String words) => RegExp(r'[\u0C00-\u0C7F]').hasMatch(words)
@@ -337,7 +338,7 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
             child: shown
                 ? ref.watch(askodoxClothCanvasProvider)(_view, shot: true, onEvent: _event)
                 : Center(
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
                       child: _at == _Make.busy
                           ? Column(mainAxisSize: MainAxisSize.min, children: [
@@ -345,11 +346,14 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                               const SizedBox(height: 16),
                               Text(askodoxWords(te, 'మీ చీరని 360 వ్యూలోకి మారుస్తున్నాను…', 'Turning your saree into a 360 view…'), style: big()),
                             ])
-                          : Text(
-                              askodoxWords(te, 'చీరని విప్పి పట్టుకుని ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి, వెనక నుంచి కాదు. నేను దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
-                                  'Hold the saree open and take one photo. The light should fall on the saree, not come from behind it. I turn it into a view all round.'),
-                              textAlign: TextAlign.center,
-                              style: big()),
+                          : AskodoxTeach(
+                              id: 'cloth-view',
+                              te: te,
+                              child: Text(
+                                  askodoxWords(te, 'చీరని విప్పి పట్టుకుని ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి, వెనక నుంచి కాదు. నేను దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
+                                      'Hold the saree open and take one photo. The light should fall on the saree, not come from behind it. I turn it into a view all round.'),
+                                  textAlign: TextAlign.center,
+                                  style: big())),
                     ),
                   ),
           ),
@@ -409,7 +413,7 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                           child: Text(askodoxWords(te, 'సరే', 'OK'))),
                     ],
                   _Make.price => [
-                      Text(askodoxWords(te, 'డెమో షాప్‌లో పెట్టనా? ధర ఎంత?', 'Shall I put it in the demo shop? At what price?'), style: big()),
+                      Text(askodoxWords(te, 'ధర ఎంత?', 'What is the price?'), style: big()),
                       const SizedBox(height: 8),
                       TextField(
                           key: const Key('askodoxClothPrice'),
@@ -418,7 +422,11 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                           decoration: InputDecoration(prefixText: '₹ ', labelText: askodoxWords(te, 'ధర', 'Price'))),
                       const SizedBox(height: 8),
                       AskodoxYesNoStop(
-                          keyPrefix: 'askodoxClothKeep', busy: _saving, onYes: () => unawaited(_keep()), onEdit: () => setState(() => _at = _Make.voice), onNo: () => unawaited(_drop())),
+                          keyPrefix: 'askodoxClothKeep',
+                          yesLabel: askodoxWords(te, 'డెమో షాప్‌లో పెట్టు', 'Put it in the demo shop'),
+                          editLabel: askodoxWords(te, 'వాయిస్ మార్చు', 'Change the voice'),
+                          noLabel: askodoxWords(te, 'తీసేయి', 'Remove'),
+                          busy: _saving, onYes: () => unawaited(_keep()), onEdit: () => setState(() => _at = _Make.voice), onNo: () => unawaited(_drop())),
                     ],
                   _Make.done => [
                       Text(askodoxWords(te, 'పెట్టాను. డెమో షాప్‌కి వెళ్ళి "చీర కావాలి" అని అడిగి చూడండి.', 'It is there. Go to the demo shop and ask for a saree.'),
