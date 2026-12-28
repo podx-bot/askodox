@@ -18,6 +18,7 @@ import 'package:podx/app.dart';
 import 'package:podx/config/router/app_router.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/config/theme/askodox_new_look.dart';
+import 'package:podx/config/theme/askodox_theme_choice.dart';
 import 'package:podx/core/flags/askodox_release_phase.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
@@ -112,6 +113,7 @@ void main() {
   });
   tearDownAll(() {
     AskodoxLook.setFresh(false);
+    AskodoxLook.setDark(false);
     File('build/all_pages/report-$shard.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(report));
   });
 
@@ -121,7 +123,7 @@ void main() {
       final me = RegExp(r'^/(me|cart|order-desk|shops|posts|jobs)').hasMatch(pattern);
       final server = DemoServer.open(buyer: me);
       final place = _location(pattern, server);
-      for (final (size, w, h, scale) in const [('phone', 390.0, 844.0, 1.0), ('small', 320.0, 640.0, 1.3)]) {
+      for (final (size, w, h, scale) in const [('phone', 390.0, 844.0, 1.0), ('dark', 390.0, 844.0, 1.0), ('small', 320.0, 640.0, 1.3)]) {
         final errors = <String>{};
         final previous = FlutterError.onError;
         FlutterError.onError = (d) => errors.add('${d.exceptionAsString().split('\n').first} @ ${_where(d)}');
@@ -130,6 +132,7 @@ void main() {
           tester.view.devicePixelRatio = 1;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           AskodoxLook.setFresh(true);
+          AskodoxLook.setDark(size == 'dark');
           askodoxNewLookMay.value = true;
           SharedPreferences.setMockInitialValues({
             'askodox.onboarding.complete': true,
@@ -138,6 +141,7 @@ void main() {
             'askodox.profile.name': 'రవి',
             'askodox.locale': 'te',
             askodoxNewLookMayKey: true,
+            askodoxThemeChoiceKey: size == 'dark' ? 'dark' : 'light',
           });
           AskodoxStartupHint.onboardingComplete = true;
           await tester.pumpWidget(RepaintBoundary(
@@ -156,13 +160,13 @@ void main() {
           final router = box.read(appRouterProvider);
           if (place != '/') unawaited(router.push(place)); // as on a phone: over Home, with its back arrow
           await _frames(tester, 24);
-          if (size == 'phone') {
+          if (size != 'small') {
             await tester.runAsync(() async {
               final painted = shot.currentContext!.findRenderObject()! as dynamic;
               final ui.Image image = await painted.toImage(pixelRatio: 1.0) as ui.Image;
               final data = await image.toByteData(format: ui.ImageByteFormat.png);
               final name = pattern.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
-              File('build/all_pages/p$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+              File('build/all_pages/${size == 'dark' ? 'd' : 'p'}$name.png').writeAsBytesSync(data!.buffer.asUint8List());
             });
           }
           final landed = router.routerDelegate.currentConfiguration.uri.path;

@@ -27,6 +27,9 @@ class AskodoxOpenActions extends StatelessWidget {
   /// On a coloured header (white words).
   final bool onDark;
 
+  /// The new look has no coloured headers: its chips are the calm white ones everywhere.
+  bool get _dark => onDark && !AskodoxLook.fresh;
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: padding,
@@ -37,17 +40,17 @@ class AskodoxOpenActions extends StatelessWidget {
               label: Text(a.label,
                   style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AskodoxLook.fresh && !a.selected ? FontWeight.w400 : FontWeight.w700,
                       color: a.danger
                           ? AskodoxLook.bad
-                          : onDark && !a.selected
+                          : _dark && !a.selected
                               ? AskodoxLook.sheet
                               : AskodoxLook.text)),
               selected: a.selected,
               showCheckmark: false,
-              selectedColor: AskodoxLook.raised,
-              backgroundColor: onDark ? AskodoxLook.sheet.withValues(alpha: 0.16) : AskodoxLook.cardB,
-              side: BorderSide(color: onDark ? AskodoxLook.sheet54 : AskodoxLook.line),
+              selectedColor: AskodoxLook.fresh ? AskodoxLook.saidTint : AskodoxLook.raised,
+              backgroundColor: _dark ? AskodoxLook.sheet.withValues(alpha: 0.16) : AskodoxLook.cardB,
+              side: BorderSide(color: _dark ? AskodoxLook.sheet54 : AskodoxLook.line),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               onSelected: a.onTap == null ? null : (_) => a.onTap!(),
