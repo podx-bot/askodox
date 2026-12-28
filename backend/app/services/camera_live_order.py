@@ -88,11 +88,11 @@ _ASKED = {"names": "\"are these names right?\"", "what": "\"what shall I watch?\
 
 # Who somebody is, and how he or she looks, never goes in or comes out. The prompts say it; this is the net under them: a man
 # or a woman becomes "a person" (the order still stands), a line that describes somebody is dropped.
-_PERSON = ((re.compile(r"\b(?:wo)?man\b|\bgentleman\b|\blady\b", re.I), "person"), (re.compile(r"\b(?:wo)?men\b|\bladies\b", re.I), "people"),
+_PERSON = ((re.compile(r"\b(?:wo)?man\b|\bgentleman\b|\blady\b|\b(?:boy|girl|(?:fe)?male)\b", re.I), "person"), (re.compile(r"\b(?:wo)?men\b|\bladies\b|\b(?:boy|girl|(?:fe)?male)s\b", re.I), "people"),
            (re.compile(r"\bs?he\b", re.I), "they"), (re.compile(r"\b(?:his|her)\b", re.I), "their"), (re.compile(r"\bhim\b", re.I), "them"))
-_LOOKS = re.compile(r"\b(girls?|boys?|(?:fe)?males?|beautiful|pretty|handsome|(?:in|wearing) (?:a |an |the )?\w+ (?:shirt|dress|saree|t-?shirt)|years? old|"
+_LOOKS = re.compile(r"\b(beautiful|pretty|handsome|(?:in|wearing) (?:a |an |the )?\w+ (?:shirt|dress|saree|t-?shirt)|years? old|"
                     r"elderly|caste|religion|muslim|hindu|christian|skin colou?r|face recognition|identify (?:them|the person)|whose face)\b", re.I)
-_LOOKS_TE = re.compile("ఆడ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ామె)|మగ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ాయన)|అమ్మాయి|అబ్బాయి|ముసలి|ఆవిడ|ఆమె|కులం|మతం|చొక్కా వేసుక|చీర కట్టుక")
+_LOOKS_TE = re.compile("ఆడ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ామె)|మగ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ాయన)|అమ్మాయి|అబ్బాయి|అందమైన|ముసలి|ఆవిడ|ఆమె|కులం|మతం|చొక్కా వేసుక|చీర కట్టుక")
 
 
 def plain_people(text: Any) -> str:
@@ -104,6 +104,12 @@ def plain_people(text: Any) -> str:
 
 def about_looks(text: Any) -> bool:
     return bool(_LOOKS.search(plain_people(text)) or _LOOKS_TE.search(str(text or "")))
+
+
+def _worker(row: Dict[str, Any]) -> Dict[str, Any]:
+    """"డెలివరీ అబ్బాయి" in his own order is a shop word for a worker: the order stands. (What was SEEN is never put that way.)"""
+    te = re.sub("(?:అమ్మాయి|అబ్బాయి)లు", "మనుషులు", str(row.get("te") or ""))
+    return {**row, "te": re.sub("అమ్మాయి|అబ్బాయి", "మనిషి", te)}
 
 
 def _text(raw: Any, most: int) -> str:
@@ -151,11 +157,13 @@ def _json(raw: Any) -> Optional[Dict[str, Any]]:
 # ------------------------------------------------------------------------------------------------ his words
 
 def order_prompt(words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]], facts: Sequence[str], asked: str,
-                 things: Sequence[Dict[str, Any]], about: int = 0) -> str:
+                 things: Sequence[Dict[str, Any]], about: int = 0, changing: str = "") -> str:
     lines = [f"{int(m['n'])} = {_plain(m.get('te'), 40)} ({_plain(m.get('en'), 40)})" + ("" if m.get("seen", True) else ", not in view just now")
              for m in marks[:MARKS]]
     running = [f"{_plain(o.get('id'), 2)}: {_plain(o.get('te'), 80)} ({_plain(o.get('en'), 80)})" for o in orders[:ORDERS]]
     ask = _ASKED.get(asked, "nothing")
+    if any(o.get("id") == changing for o in orders if changing):
+        ask = f"\"how shall I change order {_plain(changing, 2)}?\" His words are only about that order: give it back in \"orders\", whole and changed"
     return ORDER_PROMPT % {
         "marks": "\n".join(lines) or "(nothing yet)", "orders": "\n".join(running) or "(none)", "most": ORDERS,
         "keys": ", ".join(f"{t['key']}: {t['en']}" for t in things) or "(none)",
@@ -185,17 +193,23 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         key = str(row.get("key") or "").strip().lower()
         names.append({"n": n[0], "gone": gone, "key": key if key in keys and not gone else "", **name})
     orders: List[Dict[str, Any]] = []
+    left = 0
     for row in data.get("orders") if isinstance(data.get("orders"), list) else ():
         if not isinstance(row, dict) or len(orders) >= ORDERS:
+            left += 1
             continue
-        kind, name = str(row.get("kind") or "").strip().lower(), _pair(row, 90)
+        kind, name = str(row.get("kind") or "").strip().lower(), _pair(_worker(row), 90)
         what = plain_people(_plain(row.get("what"), 400))
         if kind not in KINDS or not name["te"] or (kind == "happens" and not what) or about_looks(what):
+            left += 1
             continue
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name})
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
     say = _pair(data.get("say"), 160)
+    if left:  # a promise for something nobody will watch is worse than none
+        say = ({"te": "ఇది చూస్తాను: %s. మిగతాది చూడలేను." % ", ".join(o["te"] for o in orders), "en": "I watch this: %s. The rest I cannot see." % ", ".join(o["en"] for o in orders)}
+               if orders else {"te": "అది నేను చూడలేను. ఇంకోలా చెప్పండి.", "en": "I cannot watch for that. Please say it another way."})
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}

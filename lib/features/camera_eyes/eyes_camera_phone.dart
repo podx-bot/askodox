@@ -258,7 +258,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     super.dispose();
   }
 
-  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch() : AskodoxScreenRest.instance.stop();
+  // the hold, not the page: it goes on watching when the page is left
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch(_h) : AskodoxScreenRest.instance.stop(_h);
 
   /// While watching: with the keep service the screen may go dark (still dimmed while it shows); without it the
   /// screen stays on, as before.
@@ -266,7 +267,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     // five minutes of light after every touch (owner 2026-12-28); the whole window is dimmed only while the camera eyes page
     // shows (phase 3 F)
     final plan = askodoxEyesKeepPlan(_h._keep.on);
-    await AskodoxScreenRest.instance.watch(keepOn: plan.keepScreenOn, dim: plan.dim && _session.shown);
+    await AskodoxScreenRest.instance.watch(_h, keepOn: plan.keepScreenOn, dim: plan.dim && _session.shown);
   }
 
   @override

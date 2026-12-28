@@ -121,8 +121,8 @@ class AskodoxLivePanel extends StatefulWidget {
   final ValueChanged<String> onChat;
   final Future<File?> Function(AskodoxLiveMoment) picture;
 
-  /// A box of this page lies over it (true), and is gone again (false): the camera stays open under it.
-  final ValueChanged<bool> onOver;
+  /// A box of this page lies over it (its own context), and is gone again (null): the camera stays open under it.
+  final ValueChanged<BuildContext?> onOver;
 
   /// Lines of the page itself above everything, and the last video's story under the moments.
   final List<Widget> top, story;
@@ -174,19 +174,23 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
             child: Text(askodoxWords(te, 'మైక్ అనుమతి లేదు. ఇవ్వడానికి నొక్కండి.', 'The mic is not allowed. Tap to allow it.'))),
       if (off) ..._off(),
       if (!off && live.motion.sideways) Text(askodoxWords(te, 'ఫోన్ నిలువుగా పట్టుకోండి.', 'Hold the phone upright.'), key: const Key('askodoxLiveSideways'), style: _warn),
-      if (live.stage == AskodoxLiveStage.looking && live.waitsForLook)
+      if (live.turnFirst)
+        Text(AskodoxLiveLook.turnLine(te), key: const Key('askodoxLiveTurn'), style: _big)
+      else if (live.stage == AskodoxLiveStage.looking && live.waitsForLook)
         Text(askodoxWords(te, 'ఒక్క క్షణం, ముందు చూస్తాను…', 'One moment, first I look…'), style: _big)
       else if (live.stage == AskodoxLiveStage.looking && (q == null || live.tapped))
         Text(askodoxWords(te, 'చూస్తున్నాను, ఏం కనిపిస్తుందో చెప్తాను…', 'I am looking, I will tell you what I see…'), key: const Key('askodoxLiveLooking'), style: _big),
       if (live.fixing) ..._fix() else if (live.stage == AskodoxLiveStage.names) ..._names(),
       if (!live.fixing && live.recall != null) Text(live.recallLine(te), key: const Key('askodoxLiveRecall'), style: _big),
       if (q != null && !live.fixing) Text(q.$1, key: Key('askodoxLiveQuiet-${live.quiet.name}'), style: q.$2 ? _warn : _muted),
+      // it watches by itself while he says nothing: what it watches comes first, the question after it
+      if (live.watching && !live.ordered) ..._watching(),
       ..._heard(),
       if (!live.fixing && live.recall == null && live.asksWhat) ..._what(),
-      if (live.watching) ..._watching(),
+      if (live.watching && live.ordered) ..._watching(),
       if (widget.noAi && off)
         Text(askodoxWords(te, 'ఈ ఫోన్‌లో మనుషుల చుట్టూ బాక్సులు రావు; కదలిక చూపిస్తాను.', 'This phone cannot box people; I show movement.'), key: const Key('askodoxLiveNoFinder'), style: _muted),
-      if (!live.fixing && live.stage != AskodoxLiveStage.names && live.moments.isNotEmpty) ..._moments(),
+      if (!live.fixing && live.stage != AskodoxLiveStage.names) ..._moments(),
       ...widget.story,
       if (!off && !live.fixing && !live.listening && live.stage != AskodoxLiveStage.names)
         Align(
@@ -226,9 +230,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         Text(askodoxWords(te, 'నాకు ఇవి కనిపిస్తున్నాయి. కరెక్టేనా?', 'This is what I see. Right?'), key: const Key('askodoxLiveNames'), style: _big),
         _gap(6),
         Wrap(spacing: 8, runSpacing: 2, children: [for (final m in live.marks.rows) _chip(m)]),
-        for (final m in live.marks.rows)
-          if (m.say.$1.isNotEmpty) Text(te ? m.say.$1 : m.say.$2, key: ValueKey('askodoxLiveSay-${m.n}'), style: _warn),
-        _small('askodoxLiveAgain', askodoxWords(te, 'ఇంకో వైపు చూపిస్తాను', 'I will show you another side'), live.again),
+        _small('askodoxLiveAgain', askodoxWords(te, 'ఇంకో వైపు చూపిస్తాను', 'I will show you another side'), () => live.again(side: true)),
       ];
 
   List<Widget> _fix() {
@@ -283,9 +285,9 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       ];
 
   List<Widget> _what() => [
-        Text(AskodoxLiveLook.whatLine(te), key: const Key('askodoxLiveWhat'), style: _big),
+        Text(AskodoxLiveLook.whatLine(te), key: const Key('askodoxLiveWhat'), style: live.watching ? _line : _big),
         if (live.can.isNotEmpty) ...[
-          Text(askodoxWords(te, 'బటన్ పట్టుకుని మీ మాటల్లో చెప్పండి. ఇలా:', 'Hold the button and say it your way. For example:'), style: _muted),
+          if (!live.watching) Text(askodoxWords(te, 'బటన్ పట్టుకుని మీ మాటల్లో చెప్పండి. ఇలా:', 'Hold the button and say it your way. For example:'), style: _muted),
           _gap(4),
           // it watches by itself meanwhile: one row, so that what it watches stays in sight
           if (live.watching)
@@ -319,7 +321,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(te ? 'ఫోన్‌ని ${away.te} వైపు తిప్పండి.' : 'Turn the phone to the ${away.en}.', key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
         else if (live.noDisplay(o))
           Text(askodoxWords(te, 'అంకెలు కనిపించేలా ఫోన్ పెట్టండి.', 'Put the phone so that I can see the digits.'), key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
-        else if (o.number && value.isEmpty && o.digits.unread)
+        else if (o.number && value.isEmpty && (o.digits.unread || o.digits.told))
           Text(AskodoxLiveLook.unreadLine(te), key: ValueKey('askodoxLiveUnread-${o.id}'), style: _warn)
         else if (m != null && m.say.$1.isNotEmpty)
           Text(te ? m.say.$1 : m.say.$2, style: _warn),
@@ -364,13 +366,16 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
 
   List<Widget> _watching() => [
         KeyedSubtree(key: const Key('askodoxLiveOrders'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final o in live.orders) _order(o)])),
+        if (live.queued != null) Text(live.fullLine(te), key: const Key('askodoxLiveQueued'), style: _warn),
         if (live.missedLine.isNotEmpty) Text(live.missedLine, key: const Key('askodoxLiveMissed'), style: _warn),
         if (live.now.$1.isNotEmpty) Text(te ? 'ఇప్పుడు: ${live.now.$1}' : 'Now: ${live.now.$2}', key: const Key('askodoxLiveNow'), style: _line),
         _gap(6),
       ];
 
+  /// Today's only: the older ones, with their day, stand on the camera page. A weighing that its order still lists is not said twice.
   List<Widget> _moments() {
-    final rows = live.moments.take(_more ? 60 : 8).toList();
+    final rows = live.today.take(_more ? 60 : 8).toList();
+    if (rows.isEmpty) return const [];
     return [
       Text(askodoxWords(te, 'జరిగినవి', 'What happened'), key: const Key('askodoxLiveMoments'), style: _big.copyWith(fontSize: 18)),
       for (final (i, m) in rows.indexed)
@@ -418,8 +423,29 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
     return const [];
   }
 
-  /// The answers of a question with the talk button beside them: said or tapped, both at once in reach.
-  Widget _beside(Widget answers) => Row(children: [_micButton(), const SizedBox(width: 8), Expanded(child: answers)]);
+  /// The answers of a question with the talk button beside them: said or tapped, both at once in reach. The three answers are read
+  /// from a counter: on a small phone they keep the full size of their letters (less room at their sides).
+  Widget _beside(Widget answers) {
+    final t = Theme.of(context);
+    const tight = WidgetStatePropertyAll<EdgeInsetsGeometry>(EdgeInsets.symmetric(horizontal: 4));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(live.listening ? askodoxWords(te, 'వింటున్నాను…', 'I am listening…') : askodoxWords(te, 'నొక్కండి, లేదా మైక్ పట్టుకుని చెప్పండి', 'Tap, or hold the mic and say it'),
+          key: const Key('askodoxLiveHold'), maxLines: 1, overflow: TextOverflow.ellipsis, style: live.listening ? _line : _muted.copyWith(fontSize: 14)),
+      Row(children: [
+        _micButton(),
+        const SizedBox(width: 8),
+        Expanded(
+            child: Theme(
+                data: t.copyWith(
+                  filledButtonTheme: FilledButtonThemeData(style: (t.filledButtonTheme.style ?? const ButtonStyle()).copyWith(padding: tight)),
+                  outlinedButtonTheme: OutlinedButtonThemeData(style: (t.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(padding: tight)),
+                  textButtonTheme: TextButtonThemeData(style: (t.textButtonTheme.style ?? const ButtonStyle()).copyWith(padding: tight)),
+                ),
+                child: answers)),
+      ]),
+    ]);
+  }
+
   bool get _besideNow => live.fixing || live.stage == AskodoxLiveStage.names || live.recall != null;
 
   Widget _typeLink(String label) => InkWell(
@@ -431,10 +457,11 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
   Future<void> _type() async {
     live.listen(true);
     final box = TextEditingController();
-    widget.onOver(true);
     final words = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) {
+        widget.onOver(context);
+        return AlertDialog(
         title: Text(askodoxWords(te, 'కెమెరా ఏం చేయాలి?', 'What should the camera do?')),
         content: TextField(
             key: const Key('askodoxLiveTypeBox'),
@@ -449,10 +476,11 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           TextButton(onPressed: () => Navigator.pop(context), child: Text(askodoxWords(te, 'వద్దు', 'Leave it'))),
           FilledButton(key: const Key('askodoxLiveTypeSend'), onPressed: () => Navigator.pop(context, box.text), child: Text(askodoxWords(te, 'పంపు', 'Send'))),
         ],
-      ),
+      );
+      },
     );
     live.listen(false);
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onOver(false));
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onOver(null));
     if (words != null) await live.hear(words);
   }
 
@@ -483,7 +511,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
               Text(askodoxWords(te, 'మాట వినిపించకపోతే వీడియో ముగించి చెప్పండి', 'If I do not hear you, end the video first'), key: const Key('askodoxLiveHoldVideo'), style: _muted.copyWith(fontSize: 13)),
           ]),
         ),
-        if (live.watching) _wide('askodoxLiveEnd', askodoxWords(te, 'ముగించు', 'Finish'), live.endAll),
+        if (live.watching) ...[const SizedBox(width: 10), _wide('askodoxLiveEnd', askodoxWords(te, 'ముగించు', 'Finish'), live.endAll)],
       ]);
 
   @override
@@ -504,10 +532,17 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       ]);
 }
 
+/// "ఉదయం 7:05": a time a person reads without doubt.
+String askodoxLiveWhen(DateTime d, bool te) {
+  final h = d.hour, t = _AskodoxLivePanelState.clock(d);
+  if (!te) return '$t ${h < 12 ? 'AM' : 'PM'}';
+  return '${h < 4 || h >= 20 ? 'రాత్రి' : h < 12 ? 'ఉదయం' : h < 16 ? 'మధ్యాహ్నం' : 'సాయంత్రం'} $t';
+}
+
 /// One thing that happened: its small picture, the time, the line. A tap makes the picture big.
 class AskodoxLiveMomentRow extends StatefulWidget {
   const AskodoxLiveMomentRow({super.key, required this.moment, required this.te, required this.picture, this.day = false, this.onOver});
-  final ValueChanged<bool>? onOver;
+  final ValueChanged<BuildContext?>? onOver;
   final AskodoxLiveMoment moment;
   final bool te, day;
   final Future<File?> Function(AskodoxLiveMoment) picture;
@@ -527,9 +562,13 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
 
   Future<void> _show(File picture) async {
     final over = widget.onOver;
-    over?.call(true);
-    await showDialog<void>(context: context, builder: (_) => Dialog(child: InteractiveViewer(child: Image.file(picture))));
-    WidgetsBinding.instance.addPostFrameCallback((_) => over?.call(false));
+    await showDialog<void>(
+        context: context,
+        builder: (box) {
+          over?.call(box);
+          return Dialog(child: InteractiveViewer(child: Image.file(picture)));
+        });
+    WidgetsBinding.instance.addPostFrameCallback((_) => over?.call(null));
   }
 
   @override
@@ -555,7 +594,7 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text('${widget.day ? '${m.at.day}/${m.at.month} ' : ''}${_AskodoxLivePanelState.clock(m.at)}  $line',
+              child: Text('${widget.day ? '${m.at.day}/${m.at.month} ' : ''}${askodoxLiveWhen(m.at, te)}  $line',
                   style: TextStyle(fontSize: 16, height: 1.3, fontWeight: m.sure ? FontWeight.w700 : FontWeight.w400, color: m.sure ? AskodoxLook.text : AskodoxLook.muted)),
             ),
           ]),

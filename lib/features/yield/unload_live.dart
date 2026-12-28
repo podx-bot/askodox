@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show compute;
@@ -158,6 +159,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
 
   // the AI's look at the stills of the recorded video (owner 2026-12-25)
   AskodoxClipStills? _stills;
+  int _partsBefore = 0; // seconds of this video in the parts saved already
   bool _stillBusy = false;
   _Look _look = _Look.none;
   List<(int, List<int>)> _lookStills = const [];
@@ -167,10 +169,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   AskodoxLiveLook? _live;
   late final AskodoxPaymentAlertsBridge _payments;
   AskodoxLiveMomentStore _moments = const AskodoxLiveMomentStore();
-  bool _over = false; // something of this page lies on it (a typed order, a big picture)
+  BuildContext? _over; // something of this page lies on it (a typed order, a big picture)
   StreamSubscription<Object?>? _turns, _leans;
   Timer? _guard;
-  bool _away = false, _front = true, _appFront = true, _opening = false, _streamBusy = false, _reopened = false;
+  bool _away = false, _front = true, _appFront = true, _opening = false, _streamBusy = false;
+  DateTime? _reopenedAt;
   bool _noMic = false, _noAi = false, _voice = true;
 
   /// Words for the camera from the page before, or a work of the video's story: given to it once pictures may go.
@@ -352,7 +355,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   void _onLive(CameraImage f) {
     final live = _live, now = _now();
     _frameAt = now;
-    if (live == null || f.planes.isEmpty || now.difference(_liveAt) < const Duration(milliseconds: 100)) return;
+    if (live == null || _unloadOn || f.planes.isEmpty || now.difference(_liveAt) < const Duration(milliseconds: 100)) return;
     _liveAt = now;
     live.frame(_liveFrame(f));
   }
@@ -372,11 +375,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     if (_away || !widget.look) return;
     _away = true;
     _live?.pause();
+    unawaited(_screenOn(false));
     await _stop();
     if (_camera == null) return;
     await _close();
     askodoxCameraDone();
-    unawaited(_screenOn(false));
     if (!_away && mounted) unawaited(_open()); // he was back before the camera was closed
   }
 
@@ -411,12 +414,30 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     if (!widget.look) return;
     final front = ModalRoute.of(context)?.isCurrent ?? true;
     // the question about the camera, a typed order or a moment's picture lies on this page: it is not another page
-    if (_claiming || _over || front == _front) return;
+    if (_claiming || _over != null || front == _front) return;
+    _inFront(front);
+  }
+
+  void _inFront(bool front) {
     _front = front;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _front ? _back() : unawaited(_leave());
     });
+  }
+
+  /// A box of this page opened (its own context) or closed (null): the camera stays open under it, unless another page came over both.
+  void _overIt(BuildContext? box) {
+    _over = box;
+    if (box != null || !mounted) return;
+    final front = ModalRoute.of(context)?.isCurrent ?? true;
+    if (front != _front) _inFront(front);
+  }
+
+  void _underBox() {
+    final box = _over;
+    if (box == null || !_front || !box.mounted || (ModalRoute.of(box)?.isCurrent ?? true)) return;
+    _inFront(false);
   }
 
   void _restNow(String why) {
@@ -426,14 +447,14 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     unawaited(_quietStream(_camera));
     // the phone may go to sleep; then the camera is closed like behind another app. With work given it stays awake: it goes on
     // by itself when it is cooler.
-    if (!(why == 'hot' && (_live?.ordered ?? false))) unawaited(_screenOn(false));
+    if (why == 'idle' || !(_live?.ordered ?? false)) unawaited(_screenOn(false));
   }
 
   /// [still] = by itself, he did not touch it.
   Future<void> _wake({bool still = false}) async {
     if (!still) _touched = _now();
     final stopped = _rest == 'stopped';
-    _reopened = false;
+    _reopenedAt = still && stopped ? _now() : null;
     setState(() => _rest = '');
     if (stopped) return _reopen();
     unawaited(_screenOn(true));
@@ -450,8 +471,9 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
 
   /// No pictures come: opened again once by itself, then said with a tap to open it.
   void _lost() {
-    if (_reopened) return _restNow('stopped');
-    _reopened = true;
+    final at = _reopenedAt;
+    if (at != null && _now().difference(at) < const Duration(minutes: 1)) return _restNow('stopped');
+    _reopenedAt = _now();
     unawaited(_reopen());
   }
 
@@ -472,11 +494,17 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
 
   /// Once a second: has the camera stopped, is the phone hot, is anybody still here?
   void _check() {
-    if (!mounted || _unloadOn || _away || _camera == null) return;
-    final now = _now(), live = _live;
+    if (!mounted || _unloadOn || _away) return;
+    _underBox();
+    final now = _now(), live = _live, work = live?.ordered ?? false;
+    if (_camera == null) {
+      // another app had the camera: with work given it is tried again every half minute
+      if (work && _noCamera && _shut == 'failed' && !_opening && ++_checks % 30 == 0) unawaited(_open());
+      return;
+    }
     if (_rest.isNotEmpty) {
-      // too hot, with work given: looked at every half minute, and on again by itself
-      if (_rest == 'hot' && (live?.ordered ?? false) && ++_checks % 30 == 0) unawaited(_health());
+      // too hot, or no pictures, with work given: tried every half minute, and on again by itself
+      if (work && _rest != 'idle' && ++_checks % 30 == 0) unawaited(_rest == 'hot' ? _health() : _wake(still: true));
       return;
     }
     if (++_checks % 30 == 1) unawaited(_health());
@@ -506,6 +534,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         '' => '',
         'hot' when _live?.ordered ?? false => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది. చల్లారగానే నేనే మళ్ళీ చూస్తాను.', 'The phone is very hot. As soon as it is cooler I look again by myself.'),
         'hot' => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది, చూడటం ఆపాను. చల్లారాక ఇక్కడ నొక్కండి.', 'The phone is very hot, so I stopped looking. Tap here when it is cooler.'),
+        'stopped' when _live?.ordered ?? false => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. నేనే మళ్ళీ తెరుస్తాను. వెంటనే కావాలంటే ఇక్కడ నొక్కండి.', 'The camera stopped. I open it again by myself. Tap here to have it at once.'),
         'stopped' => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. ఇక్కడ నొక్కితే మళ్ళీ తెరుస్తాను.', 'The camera stopped. Tap here and I open it again.'),
         _ => askodoxWords(te, 'ఎవరూ లేరని చూడటం మానేశాను. నొక్కితే మళ్ళీ చూస్తాను.', 'Nobody was here, so I rest. Tap and I look again.'),
       };
@@ -561,7 +590,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       why = askodoxWords(te, 'ముఖాలు మసక చేయలేకపోయాను, అందుకే ఏ ఫోటో పంపలేదు.', 'The faces could not be blurred, so no picture was sent.');
     } else {
       try {
-        story = AskodoxClipStory.from(await repo.eyesClipLook(id, sent, record.seconds));
+        story = AskodoxClipStory.from(await repo.eyesClipLook(id, sent, math.max(record.seconds, _partsBefore)));
         if (story == null) why = askodoxWords(te, 'చూశాను, కానీ ఏం జరిగిందో స్పష్టంగా తెలియలేదు. దగ్గరగా, కదలకుండా తీసి చూడండి.', 'I looked, but could not tell what happened. Try closer, holding the phone still.');
       } on AskodoxPosException catch (e) {
         off = e.code == 'no_guess' || e.kind == 'permission' || e.code == 'permission';
@@ -752,12 +781,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     return 'askodox-${look ? 'clip' : 'unload'}-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}.mp4';
   }
 
-  Future<void> _screenOn(bool on) async {
-    if (widget.look) return on ? AskodoxScreenRest.instance.watch() : AskodoxScreenRest.instance.stop();
-    try {
-      await _device.invokeMethod<bool>('keepScreenOn', {'on': on});
-    } catch (_) {}
-  }
+  Future<void> _screenOn(bool on) => on ? AskodoxScreenRest.instance.watch(this, dim: widget.look) : AskodoxScreenRest.instance.stop(this);
 
   Future<bool> _smallPhone() async {
     try {
@@ -831,6 +855,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       askodoxCameraDone();
       _shut = e is CameraException && e.code.contains('AccessDenied') || e is CameraException && e.code.contains('Restricted') ? '' : 'failed';
       if (mounted) setState(() => _noCamera = true);
+      if (!(_live?.ordered ?? false)) unawaited(_screenOn(false)); // no camera: the phone may sleep
     } finally {
       _opening = _claiming = false;
     }
@@ -881,8 +906,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _record = null; // a new video: the last one's story is kept with it on the camera page
       _look = _Look.none;
       _lookNote = '';
-      live.record(true); // only the voice is silent: marks, orders and looks go on
+      live
+        ..resume() // it may have rested (nobody here, or hot)
+        ..record(true); // only the voice is silent: marks, orders and looks go on
     }
+    _stills = widget.look && !_unloadOn ? AskodoxClipStills() : null;
+    _lookStills = const [];
+    _partsBefore = 0;
     try {
       await _quietStream(camera);
       await _record0(camera);
@@ -914,8 +944,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     // no video came (stopped before its first picture, or the camera was lost): this camera is of no use any more
     final broken = path == null;
     final watched = _endWatch(name), record = broken ? null : watched;
-    final stills = [...?_stills?.kept];
-    _stills = null;
+    _partsBefore += watched?.seconds ?? 0; // a long video is saved in parts; its story is about all of it
     if (record != null) {
       unawaited(_keep(widget.businessId, record));
       _record = record;
@@ -936,7 +965,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _took.stop();
       _part?.cancel();
       _part = null;
-      if (record != null) _lookStills = stills;
+      _lookStills = [...?_stills?.kept];
+      _stills = null;
     }
     _changing = false;
     if (!_recording) _live?.record(false);
@@ -964,7 +994,6 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   /// Starts recording with the phone watching the frames; a phone that can't stream while recording just records.
   Future<void> _record0(CameraController camera) async {
     _watch = AskodoxClipWatch();
-    _stills = widget.look && !_unloadOn ? AskodoxClipStills() : null;
     _rushSent = false;
     _rushLine = '';
     _clipStart = _now();
@@ -972,7 +1001,6 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       await camera.startVideoRecording(onAvailable: _onFrame);
     } catch (_) {
       _watch = null;
-      _stills = null;
       await camera.startVideoRecording();
     }
   }
@@ -990,7 +1018,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     final y = f.planes.first;
     watch.look(askodoxEyesYToGrey(y.bytes, f.width, f.height, y.bytesPerRow, askodoxEyesGridW, askodoxEyesGridH, rotate: _rotate),
         sec);
-    _still(f, sec);
+    _still(f, _partsBefore + sec);
     if (live != null) return; // the live look asks the finder and hands the people over (_countPeople)
     final vision = AskodoxAiVision.instance;
     if (_aiBusy || f.planes.length < 3 || !vision.loaded(AskodoxAiKind.detect)) return;
@@ -1139,6 +1167,12 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _kindEdit = false;
       if (kind == 'unload') _unloadOn = true;
     });
+    if (kind == 'unload') {
+      // the trip pad: nothing is looked at or said behind it, and the app's own bar is back
+      _live?.pause();
+      unawaited(_quietStream(_camera));
+      AskodoxEyeBarAway.back(this);
+    }
     unawaited(_keep(widget.businessId, kept));
   }
 
@@ -1268,7 +1302,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                 onAllow: (how) => unawaited(_allow(how)),
                 onMic: () => unawaited(_giveMic()),
                 onChat: _toChat,
-                onOver: (on) => _over = on,
+                onOver: _overIt,
                 picture: _moments.picture),
       ),
     ];
@@ -1563,7 +1597,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     return Scaffold(
       key: const Key('askodoxUnloadLive'),
       appBar: AskodoxAppBar(
-          title: Text(_unloadOn ? (askodoxWords(te, 'సరుకు దింపడం · లైవ్', 'Unloading · live')) : (askodoxWords(te, 'నా ఫోన్ కెమెరా · లైవ్', 'My phone camera · live')),
+          title: Text(_unloadOn ? (askodoxWords(te, 'సరుకు దింపడం · లైవ్', 'Unloading · live')) : (askodoxWords(te, 'లైవ్ కెమెరా', 'Live camera')),
               key: const Key('askodoxUnloadTitle'))),
       body: Listener(
         onPointerDown: (_) {
@@ -1571,8 +1605,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           _touched = _now();
           _live?.touched();
         },
-        child: SafeArea(
-            child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
+        // the touch that brings the light back is no tap on a thing or a button
+        child: ValueListenableBuilder<bool>(
+          valueListenable: AskodoxScreenRest.instance.rests,
+          builder: (context, dark, child) => AbsorbPointer(absorbing: dark && widget.look, child: child),
+          child: SafeArea(
+              child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
+        ),
       ),
     );
   }

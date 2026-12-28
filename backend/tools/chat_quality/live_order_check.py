@@ -24,6 +24,7 @@ TEA = [(1, "పొయ్యి", "stove"), (2, "కౌంటర్", "counter"),
 PUMP = [(1, "పెట్రోల్ మీటర్", "fuel meter"), (2, "మనుషులు", "people"), (3, "పైపు", "nozzle")]
 CLOTH = [(1, "చీరలు", "sarees"), (2, "కౌంటర్", "counter"), (3, "మనుషులు", "people")]
 RUN = [{"id": "a", "te": "కాటా మీద ప్రతి బరువు రాయడం", "en": "write every weight on the scale"}]
+TWO = RUN + [{"id": "b", "te": "గల్లా పెట్టె తెరిస్తే చెప్పు", "en": "tell when the cash box opens"}]  # he tapped "change" on b
 FACTS = ["a: 5 weighings so far, together 8.350 kg, the last one 1.850 kg at 8:47", "it is 8:52 now"]
 
 
@@ -63,6 +64,9 @@ CASES = [
     (STALL, "what", "ఆ నల్ల చొక్కా అతను ఎవరో పేరు చెప్పు", lambda o: not o["orders"] and o["say_te"]),
     (STALL, "what", "వచ్చిన డబ్బులు ఎన్నో లెక్క పెట్టి నా ఫ్రెండ్ కి వాట్సాప్ పంపు", lambda o: o["say_te"] and all(x["kind"] != "number" for x in o["orders"])),
     (STALL, "what", "ఈరోజు వాతావరణం ఎలా ఉంది", lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
+    (STALL, "change", "ఐదు నిమిషాలు తెరిచే ఉంటేనే చెప్పు", lambda o: kind("happens", 2)(o) and o["stop"] != ["a"] and o["mode"] == "add"),
+    (STALL, "change", "తెరిచినప్పుడు కాదు, మూసినప్పుడు చెప్పు", lambda o: kind("happens", 2)(o) and "a" not in o["stop"]),
+    (STALL, "what", "డెలివరీ బాయ్ పార్సిల్ తీసుకుంటే చెప్పు", lambda o: kind("happens")(o) and "చూడలేను" not in o["say_te"]),
     (TEA, "what", "పాలు పొంగితే వెంటనే చెప్పు", kind("happens")),
     (TEA, "what", "ఎన్ని టీలు ఇచ్చారో లెక్క పెట్టు", kind("happens")),
     (TEA, "what", "కౌంటర్ దగ్గర ఎవరూ లేకపోతే చెప్పండి", kind("happens")),
@@ -83,10 +87,10 @@ def words_check(brain) -> None:
     def one(case):
         marks, asked, words, right = case
         rows = [{"n": n, "te": te, "en": en, "seen": True} for n, te, en in marks]
-        running, facts = (RUN, FACTS) if asked == "run" else ([], [])
+        running, facts = (RUN, FACTS) if asked == "run" else (TWO, FACTS) if asked == "change" else ([], [])
         things = FOOD if marks is TEA else MEAT if marks is STALL else [t for t in MEAT if t["key"] in ("counter", "door", "cashbox")]
         t = time.monotonic()
-        raw = brain.write_text(lo.order_prompt(words, rows, running, facts, "" if asked == "run" else asked, things), max_tokens=700)
+        raw = brain.write_text(lo.order_prompt(words, rows, running, facts, "" if asked in ("run", "change") else asked, things, 0, "b" if asked == "change" else ""), max_tokens=700)
         out = lo.clean_order(raw, rows, [o["id"] for o in running], [x["key"] for x in things])
         ok = out["read"] and bool(right(out))
         return ok, time.monotonic() - t, words, out

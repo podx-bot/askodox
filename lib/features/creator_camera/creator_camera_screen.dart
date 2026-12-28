@@ -19,6 +19,7 @@ import 'creator_upload.dart';
 import 'frame_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import 'package:podx/features/camera_eyes/screen_rest.dart';
 import '../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
@@ -140,11 +141,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     super.dispose();
   }
 
-  Future<void> _keepScreenOn(bool on) async {
-    try {
-      await _device.invokeMethod<bool>('keepScreenOn', {'on': on});
-    } catch (_) {}
-  }
+  Future<void> _keepScreenOn(bool on) => on ? AskodoxScreenRest.instance.watch(this, dim: false) : AskodoxScreenRest.instance.stop(this);
 
   /// The filter is known first, so the camera opens once (with or without its own sound).
   Future<void> _boot() async {

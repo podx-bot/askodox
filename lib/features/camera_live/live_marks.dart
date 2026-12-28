@@ -271,13 +271,24 @@ class AskodoxLiveMarks {
     return best;
   }
 
-  /// Said aloud: the shop's things and people first, at most four names.
+  /// Said aloud: the shop's things and people first, at most four names, then "right?".
   String aloud(bool te, {Set<int> only = const {}}) {
+    final names = _list(te, only);
+    return names.isEmpty ? '' : '$names. ${askodoxWords(te, 'కరెక్టేనా?', 'Right?')}';
+  }
+
+  /// "I see: ..." before "the same as last time?".
+  String seen(bool te) {
+    final names = _list(te, const {});
+    return names.isEmpty ? '' : (te ? 'కనిపిస్తున్నవి: $names.' : 'I see: $names.');
+  }
+
+  String _list(bool te, Set<int> only) {
     final list = [for (final m in rows) if (m.te.isNotEmpty && (only.isEmpty || only.contains(m.n))) m];
     final first = [...list.where((m) => m.key.isNotEmpty), ...list.where((m) => m.key.isEmpty)].take(4).toList()..sort((a, b) => a.n.compareTo(b.n));
     if (first.isEmpty) return '';
     final names = first.map((m) => askodoxLiveNth(m.n, m.name(te), te)).join(', ');
-    return '$names${list.length > first.length ? askodoxWords(te, ', ఇంకా కొన్ని', ', and some more') : ''}. ${askodoxWords(te, 'కరెక్టేనా?', 'Right?')}';
+    return '$names${list.length > first.length ? askodoxWords(te, ', ఇంకా కొన్ని', ', and some more') : ''}';
   }
 }
 

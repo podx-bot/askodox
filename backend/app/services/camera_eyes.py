@@ -1169,11 +1169,8 @@ class CameraEyes:
         things of this kind of shop are, what to ask and what to do. ASKODOX pays (capped). Picture dropped."""
         from app.services import camera_live_look
 
-        self._role(business_id, user, "reports")
+        plan = self._open_shop(business_id, user)
         self._picture(picture)
-        plan = self._plan(business_id)
-        if plan["no_guess"] or plan.get("private_rooms"):
-            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
         rows = camera_live_look.things_of(plan)
         if images is None:
             return camera_live_look.clean({}, rows)
@@ -1190,14 +1187,15 @@ class CameraEyes:
 
     # ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md): he speaks to the live camera, it watches and reads
     def _open_shop(self, business_id: str, user: str) -> Dict[str, Any]:
-        self._role(business_id, user, "reports")
+        """The owner or a manager, and a kind of shop whose pictures may go to an AI."""
+        self._reader(business_id, user)
         plan = self._plan(business_id)
         if plan["no_guess"] or plan.get("private_rooms"):
             raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
         return plan
 
     def live_order(self, business_id: str, user: str, words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]],
-                   facts: Sequence[str], asked: str, about: int, writer: Any) -> Dict[str, Any]:
+                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "") -> Dict[str, Any]:
         """What he said to the live camera -> names put right, orders for it, or an answer. No picture; the words are not kept."""
         from app.services import camera_live_look, camera_live_order as lo
 
@@ -1211,7 +1209,7 @@ class CameraEyes:
         self._use(business_id, user, "orders")
         with ai_usage_meter.collect() as rows:
             try:
-                raw = writer(lo.order_prompt(words, marks, orders, facts, asked, things, about))
+                raw = writer(lo.order_prompt(words, marks, orders, facts, asked, things, about, changing))
             except Exception:
                 raw = ""
         camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)

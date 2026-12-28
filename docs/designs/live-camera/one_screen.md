@@ -64,7 +64,7 @@ B. `happens` orders. The phone keeps copies of the last 3 frames, 1.5 s apart. D
    `POST .../live-watch` with the orders, the marks, and what was already told (line + seconds ago). Out: `{read, now_te, now_en, events:[{id, sure, te, en}]}`.
    Only a `sure` event becomes a moment; an unsure one is written grey ("అనిపిస్తోంది: ...") without a sound and is not counted. The same thing going on is not a new event: the prompt gets what was told, and code drops the same
    line of the same order within 8 s.
-C. A moment = time, line, order, clear picture (480 px, not blurred, on this phone only), kept in `live_moments.dart`: last 200 of this shop, 7 days, in the same private folder family as the event clips; shown here and first under "మూమెంట్స్" on the camera page.
+C. A moment = time, line, order, clear picture (480 px, not blurred, on this phone only), kept in `live_moments.dart`: last 200 (built: 400, weighings too) of this shop, 7 days, in the same private folder family as the event clips; shown here and first under "మూమెంట్స్" on the camera page.
 D. The ordered thing is out of view or too far / dark / blurred: one line, said once ("కాటా కనిపించడం లేదు, దాని వైపు పెట్టండి"), and the watching of that order rests until it is found again.
 E. Not in the way: heat / low battery = three times slower, very hot = rest with its reason; background or another page = everything stops (said on the page when he is back: "పేజీ మూసినప్పుడు చూడలేదు"). While an order runs the 10-minute rest does not come.
    Caps a shop a day: looks 300, watch looks 1200, reads 1200, words 150; used up = one written line, the phone's own reader goes on.
@@ -170,7 +170,21 @@ Fast things between two looks (5 s) can be missed; a count of birds is "what I s
 - After 20 s his words and the answer leave the panel, so that the order, the count and the newest moment stand in sight without scrolling.
 - The word "అవును" to a work out of the video's story is not a yes for pictures: it waits for that yes.
 
+Second round, after four fresh readers of the finished code (2026-12-28, each point has its test):
+- Every finished weighing is put away as a moment with its picture (also at Finish, No, Back); while its order runs only the order lists it. 400 moments are kept, in the folder Android never backs up; pictures older than a week go when the app starts.
+- Finish, No on the last work and "enough" are an end: nothing starts by itself. Only a question he never answered goes on by itself.
+- "I show you another side" waits for the turn (20 s at most). How to hold the phone is said on the work's row, never beside "right?".
+- A display nobody can read: said once, one extra look, then the phone tries every 5 s and the AI every 30 s.
+- Only unsure names and no answer: on to "what shall I watch?", never the same question again.
+- Looks, watch looks and reads each have their own share of the day; a new day begins by itself; without looks the phone reads a weight anywhere on the picture.
+- A fourth work waits and says so. New words about the same display carry its list on. The order he taps "change" on is named to the brain (`changing`).
+- "No pictures" and Finish also stop what is on its way. No net = tried every half minute without an end. Refused words are never sent again.
+- The touch that wakes the dim screen does nothing else. The camera that fails is opened again by itself, every half minute while work is given.
+- An order that cannot be watched is never promised: the server answers with a plain line. "Delivery boy" is a worker, not a description. Owner and manager only.
+- Several pages may need the screen at once (`AskodoxScreenRest.watch(who)`): each takes back only its own.
+
 ### 8.10 Not taken, with the reason
 - A cloth shop / salon choosing the counter only ("picked"): a decision of his own, later; until then camera only, said on the card.
+- A limit for an account over many shops (today's limits are for a shop): before the page is opened to everybody.
 - Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
 - The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.

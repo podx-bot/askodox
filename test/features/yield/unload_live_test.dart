@@ -91,7 +91,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxUnloadTitle'))).data, 'My phone camera · live');
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxUnloadTitle'))).data, 'Live camera');
     expect(find.byKey(const Key('askodoxUnloadAdd')), findsNothing);
     expect(find.byKey(const Key('askodoxUnloadCount')), findsNothing);
     expect(find.byKey(const Key('askodoxUnloadDone')), findsNothing);

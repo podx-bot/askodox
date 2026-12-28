@@ -271,8 +271,26 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+      // the demos grow with every round: they scroll, "Send" never leaves the screen
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: _above(context)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const ValueKey('askodoxClaudeTestSend'),
+          onPressed: _sending ? null : _send,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          child: Text(_sending ? (askodoxWords(_te, 'పంపుతున్నాం…', 'Sending…')) : (askodoxWords(_te, 'పంపు', 'Send'))),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _above(BuildContext context) => [
         Text(askodoxWords(_te, 'Claude కి చూపించు', 'Show Claude'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
@@ -385,14 +403,5 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           const SizedBox(height: 8),
           Text(_note, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ],
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const ValueKey('askodoxClaudeTestSend'),
-          onPressed: _sending ? null : _send,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          child: Text(_sending ? (askodoxWords(_te, 'పంపుతున్నాం…', 'Sending…')) : (askodoxWords(_te, 'పంపు', 'Send'))),
-        ),
-      ]),
-    );
-  }
+      ];
 }

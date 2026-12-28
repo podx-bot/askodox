@@ -98,7 +98,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     super.dispose();
   }
 
-  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch() : AskodoxScreenRest.instance.stop();
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch(this) : AskodoxScreenRest.instance.stop(this);
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
@@ -172,7 +172,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
   /// With the screen-off service the screen may go dark (dimmed while it shows); without it, on as before.
   Future<void> _screenRun() async {
     final plan = askodoxEyesKeepPlan(_keep.on);
-    await AskodoxScreenRest.instance.watch(keepOn: plan.keepScreenOn, dim: plan.dim);
+    await AskodoxScreenRest.instance.watch(this, keepOn: plan.keepScreenOn, dim: plan.dim);
   }
 
   Future<void> _checkHealth() async {

@@ -46,7 +46,7 @@ def test_his_words_become_orders_only_about_things_on_the_picture():
                             {"n": [], "kind": "sing", "what": "x", "te": "పాడు"}, {"n": [], "kind": "happens", "what": "", "te": "ఏదో"}],
                  "say": {"te": "సరే, కాటా మీద ప్రతి బరువు రాస్తాను.", "en": "I will write each weight."}, "mode": "replace"})
     assert [(o["n"], o["kind"]) for o in out["orders"]] == [([1], "number"), ([2], "happens")]
-    assert out["read"] and out["mode"] == "replace" and out["say_te"].startswith("సరే")
+    assert out["read"] and out["mode"] == "replace" and out["say_te"].startswith("ఇది చూస్తాను: ప్రతి బరువు రాయి")  # two rows were junk: no promise for them
 
 
 def test_names_yes_stop_and_not_camera():
@@ -200,3 +200,66 @@ def test_the_live_looks_never_reload_the_shops_other_phones_or_count_as_his_work
         assert shop_of("POST", f"/api/pos/businesses/biz_1/camera-eyes/live-{call}") == ""
         assert bool(_BACKGROUND_RE.match(f"/api/pos/businesses/biz_1/camera-eyes/live-{call}")) == (call != "order")
     assert shop_of("POST", "/api/pos/businesses/biz_1/camera-eyes/sales-bills") == "biz_1"
+
+
+def test_shop_words_for_a_worker_are_no_description_and_no_empty_promise():
+    out = order({"orders": [{"n": [], "kind": "happens", "what": "TOLD WHEN a delivery boy picks up a parcel", "te": "డెలివరీ అబ్బాయి వస్తే చెప్పు", "en": "tell when the delivery boy comes"}],
+                 "say": {"te": "సరే, చెప్తాను.", "en": "Yes, I will."}})
+    assert [(o["what"], o["te"], o["en"]) for o in out["orders"]] == [("TOLD WHEN a delivery person picks up a parcel", "డెలివరీ మనిషి వస్తే చెప్పు", "tell when the delivery person comes")]
+    assert out["say_te"] == "సరే, చెప్తాను."
+    bad = {"n": [], "kind": "happens", "what": "a beautiful girl comes", "te": "ఎవరైనా వస్తే చెప్పు", "en": "x"}
+    out = order({"orders": [bad], "say": {"te": "సరే, చెప్తాను.", "en": "Yes, I will."}})
+    assert out["read"] and not out["orders"] and out["say_te"].startswith("అది నేను చూడలేను")
+    out = order({"orders": [bad, {"n": [2], "kind": "happens", "what": "the box is open", "te": "గల్లా తెరిస్తే చెప్పు", "en": "the box"}], "say": {"te": "సరే, రెండూ.", "en": "Both."}})
+    assert len(out["orders"]) == 1 and "గల్లా తెరిస్తే చెప్పు" in out["say_te"] and "చూడలేను" in out["say_te"]
+
+
+def test_the_order_he_is_changing_is_named_to_the_ai():
+    text = lo.order_prompt("ఐదు నిమిషాలు దాటితేనే", MARKS, [BOX, {**BOX, "id": "b"}], [], "", [], 0, "b")
+    assert "how shall I change order b?" in text and "order a?" not in text
+    assert "how shall I change" not in lo.order_prompt("x", MARKS, [BOX], [], "", [], 0, "z")
+
+
+def test_the_routes_take_what_the_phones_send(monkeypatch):
+    """Every body as the app sends it, also the one of an app from before (2026-12-28: a missing model was a 500 on every call)."""
+    import base64
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api.routes import camera_eyes as routes
+
+    calls = []
+
+    class Service:
+        def __getattr__(self, name):
+            return lambda *a: calls.append((name, a)) or {"ok": name}
+
+    monkeypatch.setattr(routes, "_service", lambda request: Service())
+    monkeypatch.setattr(routes, "_user", lambda request: OWNER)
+    app = FastAPI()
+    app.state.container = object()
+    app.include_router(routes.router)
+    client, pic = TestClient(app), base64.b64encode(JPEG).decode()
+    at = "/api/pos/businesses/b1/camera-eyes/"
+    order_row = {"id": "a", "te": "గల్లా", "en": "box", "what": "x", "n": [2]}
+    for path, body, name in (("live-look", {"data": pic, "mime": "image/jpeg", "want": ""}, "live_look"), ("live-look", {"data": pic, "marks": MARKS}, "live_look"),
+                             ("view-look", {"data": pic, "want": "scale"}, "view_look"),
+                             ("live-order", {"words": "బరువు రాయి", "marks": MARKS, "orders": [order_row], "facts": ["x"], "asked": "what", "about": 0, "changing": "a"}, "live_order"),
+                             ("live-order", {"words": "బరువు రాయి"}, "live_order"),
+                             ("live-watch", {"pictures": [pic], "ago": [0.0], "orders": [order_row], "marks": MARKS, "told": [{"id": "a", "en": "x", "ago": 3}]}, "live_watch"),
+                             ("live-read", {"data": pic, "name": "scale"}, "live_read")):
+        out = client.post(at + path, json=body)
+        assert out.status_code == 200 and out.json() == {"ok": name}, (path, out.text)
+    assert len([c for c in calls if c[0] == "view_look"][0][1]) == 6  # what CameraEyes.view_look takes
+
+
+def test_only_the_owner_or_a_manager(tmp_path, monkeypatch):
+    eyes, biz = shop(tmp_path, monkeypatch)
+    eyes.store.set_member(biz, OWNER, "9000000002", "accountant")
+    for call in (lambda u: eyes.live_look(biz, u, JPEG, "image/jpeg", "", None), lambda u: eyes.live_order(biz, u, "x", [], [], [], "", 0, None),
+                 lambda u: eyes.live_read(biz, u, JPEG, "image/jpeg", "scale", None)):
+        with pytest.raises(EyesError) as e:
+            call("app-phone-9000000002")
+        assert e.value.status == 403
+        call(OWNER)

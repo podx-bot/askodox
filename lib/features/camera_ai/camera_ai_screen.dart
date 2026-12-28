@@ -378,7 +378,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
     } catch (_) {}
   }
 
-  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch() : AskodoxScreenRest.instance.stop();
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch(this) : AskodoxScreenRest.instance.stop(this);
 
   Future<void> _stop({bool say = true}) async {
     final was = _running;

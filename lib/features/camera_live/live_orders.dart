@@ -29,9 +29,16 @@ class AskodoxLiveOrder {
   /// The newest one: when, and what was seen.
   DateTime? last;
   (String, String) told = ('', '');
-  final AskodoxLiveWeighs weighs = AskodoxLiveWeighs();
-  final List<AskodoxLiveReading> readings = [];
-  final AskodoxLiveDigits digits = AskodoxLiveDigits();
+  AskodoxLiveWeighs weighs = AskodoxLiveWeighs();
+  List<AskodoxLiveReading> readings = [];
+  AskodoxLiveDigits digits = AskodoxLiveDigits();
+
+  /// The same display goes on being read under his new words.
+  void takeBook(AskodoxLiveOrder was) {
+    weighs = was.weighs;
+    readings = was.readings;
+    digits = was.digits;
+  }
 
   bool get number => kind == 'number';
   String line(bool t) => t ? te : en;
@@ -52,6 +59,10 @@ class AskodoxLiveWeigh {
   bool said = false;
   final int _from; // the value it opened with
   bool _fell = false; // opened by a drop from a bigger one: the tray, perhaps
+
+  /// Put away on the phone; [frame] = the camera's picture of the moment it stood, until then.
+  bool kept = false;
+  Object? frame;
 }
 
 /// Every weighing once. It knows the number that comes back between weighings (0, or a tray that was not set to zero).
@@ -145,6 +156,10 @@ class AskodoxLiveWeighs {
 
   int _times(int g) => _seen.where((s) => (s.$1 - g).abs() <= _near).fold(0, (n, s) => math.max(n, s.$2));
 
+  /// Finished and not put away yet ([all] = also what lies on the scale now). What was perhaps only the tray stays out.
+  List<AskodoxLiveWeigh> toKeep({bool all = false}) =>
+      [for (final r in rows) if (!r.kept && (all || !identical(r, _open)) && !(r._fell && r.grams == r._from)) r];
+
   /// A weighing that stands for 3 seconds and was not said yet.
   AskodoxLiveWeigh? toSay(DateTime now) {
     final row = _open;
@@ -168,7 +183,13 @@ String askodoxLiveKgSaid(int g, bool te) {
 class AskodoxLiveDigits {
   final AskodoxLiveScale scale = AskodoxLiveScale();
   bool ai = false;
-  DateTime? at;
+
+  /// The AI may be asked now (his yes, the net, today's share).
+  bool mayAsk = true;
+
+  /// "I cannot read the digits" was said; not again until they were read or the phone was turned.
+  bool told = false;
+  DateTime? at, _aiAt;
   int missed = 0;
   String _plain = '', _before = '';
   List<int> _cells = const [];
@@ -185,9 +206,10 @@ class AskodoxLiveDigits {
   void clear({bool all = false}) {
     ai = false;
     at = null;
-    missed = 0;
     _second = false;
     _cells = const [];
+    if (all) told = false;
+    if (!told) missed = 0; // the same unreadable display after a new look: still the slow pace
     if (all) {
       scale.forget();
       _plain = _before = '';
@@ -206,9 +228,15 @@ class AskodoxLiveDigits {
   /// [cells] = the display's picture in small grey cells now (asked only when it matters: the AI reads only what changed).
   bool due(DateTime now, int slow, bool weight, List<int> Function() cells) {
     final since = at == null ? const Duration(days: 1) : now.difference(at!);
+    if (unread) {
+      // the phone tries every five seconds (free), the AI once in half a minute
+      if (since < Duration(seconds: 5 * slow)) return false;
+      final ask = mayAsk && (_aiAt == null || now.difference(_aiAt!) >= const Duration(seconds: 30));
+      ai = ask || !weight; // the phone's own reader knows weights only
+      return ask || weight;
+    }
     if (!ai) return since >= Duration(milliseconds: 1500 * slow);
     if (since < const Duration(seconds: 1)) return false;
-    if (unread) return since >= const Duration(seconds: 30);
     if (_second || at == null) return true;
     if (stands(weight).isEmpty) return since >= Duration(seconds: 3 * slow);
     return changed(_cells, cells());
@@ -217,6 +245,7 @@ class AskodoxLiveDigits {
   /// A read goes out now.
   void start(DateTime now, List<int> cells) {
     at = now;
+    if (ai) _aiAt = now;
     if (cells.isNotEmpty) _cells = cells;
   }
 
@@ -242,8 +271,9 @@ class AskodoxLiveDigits {
         _before = v;
       }
     }
+    if (missed == 0) told = false;
     _second = fromAi && missed == 0 && stands(weight).isEmpty;
-    if (!fromAi && missed >= 3) {
+    if (!fromAi && missed >= 3 && mayAsk && !told && !unread) {
       ai = true;
       missed = 0;
       at = null;

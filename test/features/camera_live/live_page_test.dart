@@ -14,7 +14,6 @@ import 'package:podx/features/camera_ai/ai_detect.dart';
 import 'package:podx/features/camera_ai/ai_vision.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart' show AskodoxEyesBox;
 import 'package:podx/features/camera_eyes/eyes_session.dart';
-import 'package:podx/features/camera_eyes/screen_rest.dart';
 import 'package:podx/features/camera_live/live_look.dart';
 import 'package:podx/features/camera_live/live_painter.dart';
 import 'package:podx/features/camera_live/live_pictures.dart';
@@ -145,7 +144,7 @@ class _Repo extends AskodoxPosRepository {
   AskodoxPosException? refuse, refuseWords, refuseWatch;
   AskodoxJson? answer;
   AskodoxJson clip = const {'read': false};
-  Completer<void>? wait;
+  Completer<void>? wait, waitWords;
 
   /// What the next words and the next looks bring (the last one stays).
   final words = <AskodoxJson>[], seen = <AskodoxJson>[];
@@ -171,6 +170,7 @@ class _Repo extends AskodoxPosRepository {
   @override
   Future<AskodoxJson> eyesLiveOrder(String id, Map<String, Object?> body) async {
     asked.add(jsonDecode(jsonEncode(body)) as Map<String, Object?>);
+    if (waitWords case final w?) await w.future;
     if (refuseWords case final e?) throw e;
     return words.length > 1 ? words.removeAt(0) : (words.firstOrNull ?? _said);
   }
@@ -233,6 +233,7 @@ class _World {
   String digits = '';
   int made = 0;
   bool blurs = true, finder = true;
+  Completer<void>? blurring;
   Map<String, Object?> health = {'deviceTotalMb': 6000, 'thermalStatus': 0, 'batteryPercent': 80};
   final upright = <int>[];
   final dim = <bool>[];
@@ -260,6 +261,7 @@ class _World {
     router = GoRouter(initialLocation: '/pos/b1/unload-live?look=1', routes: [
       GoRoute(path: '/', builder: (_, __) => const Text('HOME'), routes: [
         GoRoute(path: 'pos/:id/unload-live', builder: (_, s) => AskodoxUnloadLiveScreen(businessId: s.pathParameters['id']!, look: look, say: say)),
+        GoRoute(path: 'other', builder: (_, __) => const Text('OTHER')),
         GoRoute(path: 'pos/:id/camera-eyes', builder: (_, s) => Text('EYES ${s.uri.queryParameters['on']}')),
       ]),
     ]);
@@ -278,7 +280,10 @@ class _World {
             made++;
             return blurs ? Uint8List.fromList(kTransparentImage) : null;
           },
-          parts: (frames, visible, part, {bool small = false}) async => blurs ? [for (final _ in frames) Uint8List.fromList(kTransparentImage)] : null,
+          parts: (frames, visible, part, {bool small = false}) async {
+            if (blurring case final b?) await b.future;
+            return blurs ? [for (final _ in frames) Uint8List.fromList(kTransparentImage)] : null;
+          },
           small: (f, visible) async => Uint8List.fromList(kTransparentImage),
           cells: (f, box) => const [],
           digits: (f, scale, display, _) async => [AskodoxLiveText(digits, display), const AskodoxLiveText('Max 30kg e=0.005kg', AskodoxEyesBox(0.1, 0.1, 0.2, 0.105))],
@@ -354,8 +359,6 @@ final kTransparentImage = <int>[
 ];
 
 void main() {
-  tearDown(AskodoxScreenRest.instance.stop);
-
   testWidgets('the camera is on at once, people are boxed; no picture leaves before his yes', (tester) async {
     final w = _World(tester);
     await w.open(const {});
@@ -1118,5 +1121,360 @@ void main() {
     })!;
     expect(story.say(false), endsWith('Which alert?'));
     expect(AskodoxClipStory.from(story.toJson())!.rings, isTrue);
+  });
+
+  // Found by fresh readers on 2026-12-28, before the owner saw the page.
+
+  /// The names confirmed and [orders] given.
+  Future<_World> working(WidgetTester tester, List<AskodoxJson> orders, {Map<String, Object> prefs = _yes}) async {
+    final w = _World(tester);
+    w.repo.words.addAll(orders);
+    await w.open(prefs);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    for (final o in orders) {
+      await w.talk('${((o['orders'] as List).first as Map)['te']}');
+    }
+    return w;
+  }
+
+  final weights = _order('ప్రతి బరువు రాయి', 'Write every weight', kind: 'number', n: [1]);
+
+  testWidgets('weights he asked to be written stay after Finish and after Back, each once', (tester) async {
+    final w = await working(tester, [weights]);
+    w.digits = '1.850';
+    await w.run(6);
+    w.digits = '0.000';
+    await w.run(4);
+    expect(w.kept, ['b1 1.850 kg +picture']);
+    expect(w.there('askodoxLiveMoment-0'), isFalse, reason: 'the order itself lists it');
+    w.digits = '2.400';
+    await w.run(6);
+    await w.tap('askodoxLiveEnd');
+    expect(w.kept, ['b1 1.850 kg +picture', 'b1 2.400 kg +picture'], reason: 'also the one still on the scale');
+    expect(w.there('askodoxLiveMoment-1'), isTrue);
+    expect(find.textContaining('7:00 PM  2.400 kg', skipOffstage: false), findsOneWidget);
+    await w.talk('ప్రతి బరువు రాయి');
+    w.digits = '0.000';
+    await w.run(4);
+    w.digits = '0.750';
+    await w.run(6);
+    w.router.go('/');
+    await tester.pumpAndSettle();
+    expect(w.kept.last, startsWith('b1 0.750 kg'));
+    expect(w.kept.length, 3);
+  });
+
+  testWidgets('new words about the same display: the list goes on, nothing is counted twice', (tester) async {
+    final w = await working(tester, [weights, {...weights, 'mode': 'replace'}]);
+    w.digits = '1.850';
+    await w.run(6);
+    await w.tap('askodoxLiveOrderEdit-b');
+    await w.talk('బరువులన్నీ');
+    expect(w.repo.asked.last['changing'], 'b');
+    await w.run(4);
+    expect(w.words('askodoxLiveSum-c'), '1 weighing · 1.850 kg in all');
+    expect(w.kept, isEmpty);
+  });
+
+  testWidgets('Finish, No and "enough" are an end: nothing starts again by itself', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    await w.tap('askodoxLiveEnd');
+    final looked = w.repo.watched.length, said = w.spoken.length;
+    await w.run(60);
+    expect((w.repo.watched.length, w.spoken.length), (looked, said));
+    expect(w.there('askodoxLiveWhat'), isTrue);
+    w.repo.words.insert(0, _order('మళ్ళీ', 'Again'));
+    await w.talk('మళ్ళీ');
+    expect(w.watches('Again'), isTrue);
+    w.repo.words
+      ..clear()
+      ..add({..._said, 'stop': [for (final o in w.repo.asked.last['orders'] as List) (o as Map)['id'], 'b'], 'say_en': 'All right, no more.'});
+    await w.talk('చాలు, ఇంక వద్దు');
+    expect(w.spoken.last, 'All right, no more.');
+    await w.run(60);
+    expect(w.watches('What goes on here'), isFalse);
+  });
+
+  testWidgets('"another side": it waits until the phone was turned', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveAgain');
+    expect(w.words('askodoxLiveTurn'), 'All right, turn the phone to that side.');
+    await w.run(8);
+    expect(w.repo.looks, 1, reason: 'the old side is not taken again');
+    await w.run(1, turning: 0.6);
+    await w.run(3);
+    expect(w.repo.looks, 2);
+    expect(w.there('askodoxLiveNames'), isTrue);
+    // and if he never turns it, it looks as it is
+    await w.tap('askodoxLiveAgain');
+    await w.run(24);
+    expect(w.repo.looks, 3);
+  });
+
+  testWidgets('one question at a time: how to hold the phone is said with the work, not beside "right?"', (tester) async {
+    final w = _World(tester);
+    w.repo
+      ..places = [{..._scale, 'say_te': 'కొంచెం కుడికి', 'say_en': 'A little to the right.'}]
+      ..words.add(weights);
+    await w.open(_yes);
+    await w.run(3);
+    expect(find.text('A little to the right.', skipOffstage: false), findsNothing);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('బరువు');
+    expect(find.text('A little to the right.', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a display nobody can read: said once, and it does not eat up the day', (tester) async {
+    final w = await working(tester, [weights]);
+    await w.run(300);
+    expect(w.spoken.where((l) => l.startsWith('I cannot read the digits')).length, 1);
+    expect(w.words('askodoxLiveUnread-a'), isNotEmpty);
+    expect(w.repo.looks, lessThanOrEqualTo(4));
+    expect(w.repo.reads, lessThanOrEqualTo(20));
+    w.digits = '1.850';
+    await w.run(20);
+    expect(w.words('askodoxLiveValue-a'), '1.850', reason: 'the phone itself goes on trying');
+  });
+
+  testWidgets('only unsure things and nobody answers: asked once, then it goes on', (tester) async {
+    final w = _World(tester);
+    w.things = const [];
+    w.repo.places = [{..._scale, 'sure': false}];
+    await w.open(_yes);
+    await w.run(3);
+    await w.run(120);
+    expect(w.repo.looks, 1);
+    expect(w.spoken.where((l) => l.endsWith('Right?')).length, 1);
+    expect(w.watches('What goes on here'), isTrue);
+  });
+
+  testWidgets('no net for minutes: it looks by itself when it is back, as the page says', (tester) async {
+    final w = _World(tester);
+    w.repo.refuse = const AskodoxPosException('network');
+    await w.open(_yes);
+    await w.run(240);
+    expect(w.words('askodoxLiveQuiet-noNet'), startsWith('No net'));
+    w.repo.refuse = null;
+    await w.run(35);
+    expect(w.there('askodoxLiveNames'), isTrue);
+  });
+
+  testWidgets('the touch that wakes the dim screen opens nothing; a fix step left alone closes by itself', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    await w.run(305);
+    expect(w.dim, [true]);
+    final scale = tester.getRect(find.byKey(const Key('askodoxLiveTouch')));
+    final at = Offset(scale.left + scale.width * 0.5, scale.top + scale.height * 0.45);
+    await tester.tapAt(at);
+    await w.run(1);
+    expect(w.dim, [true, false]);
+    expect(w.there('askodoxLiveFixName'), isFalse);
+    await tester.tapAt(at);
+    await w.run(1);
+    expect(w.there('askodoxLiveFixName'), isTrue);
+    await w.run(22);
+    expect(w.there('askodoxLiveFixName'), isFalse);
+    expect(w.watches('Tell when somebody comes'), isTrue);
+  });
+
+  testWidgets('it watches by itself: what it watches stands above the question, and its line goes', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(46);
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key), skipOffstage: false)).dy;
+    expect(top('askodoxLiveOrders'), lessThan(top('askodoxLiveWhat')));
+    await w.run(22);
+    expect(w.there('askodoxLiveAnswer'), isFalse);
+    expect(w.there('askodoxLiveWhat'), isTrue);
+  });
+
+  testWidgets('a small phone: the three answers keep the size of their letters, and it says that it listens', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    tester.view.physicalSize = const Size(360, 640);
+    await w.run(3);
+    for (final word in ['Yes', 'Change', 'No']) {
+      final at = find.text(word);
+      // the test's letters are square, far wider than real ones: there they were a third of their size before
+      expect(tester.getRect(at).height / tester.getSize(at).height, greaterThan(0.8), reason: word);
+    }
+    expect(w.words('askodoxLiveHold'), contains('hold the mic'));
+    tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onListening!(true);
+    await w.run(0.3);
+    expect(w.words('askodoxLiveHold'), startsWith('I am listening'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('only what happened today stands here', (tester) async {
+    await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')], prefs: {
+      ..._yes,
+      askodoxLiveMomentsPrefs: '{"b1":[{"at":"2026-12-27T07:05:00","te":"ఈరోజు","en":"Today it was"},{"at":"2026-12-23T07:05:00","te":"పాతది","en":"Four days ago"}]}',
+    });
+    expect(find.textContaining('7:05 AM  Today it was', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('Four days ago', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('names he gave before: it still tells first what it sees', (tester) async {
+    final w = _World(tester);
+    await w.open({..._yes, askodoxLiveKnownPrefs: '{"b1":{"scale":"కాటా","cashbox":"గల్లా పెట్టె"}}'});
+    await w.run(3);
+    expect(w.spoken.single, endsWith('Right?'));
+    expect(w.there('askodoxLiveNames'), isTrue);
+  });
+
+  testWidgets('his no while a picture is being blurred, or while his words are on their way: nothing goes, nothing starts', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    await w.run(10);
+    w.blurring = Completer<void>();
+    w.camera.walker = 1;
+    await w.run(12);
+    final sent = w.repo.watched.length;
+    await w.reach('askodoxLiveNoMore');
+    await w.tap('askodoxLiveNoMore');
+    w.blurring!.complete();
+    await w.run(5);
+    expect(w.repo.watched.length, sent);
+    expect(w.there('askodoxLiveOn'), isTrue);
+    expect(w.there('askodoxLiveOrders'), isFalse);
+  });
+
+  testWidgets('a shop whose pictures may not go: his words are not sent again and again', (tester) async {
+    final w = _World(tester);
+    w.say = 'write the weights';
+    w.repo.refuse = w.repo.refuseWords = const AskodoxPosException('permission', '', 'no_guess');
+    await w.open(_yes);
+    await w.run(60);
+    expect(w.repo.asked.length, lessThanOrEqualTo(1));
+    expect(w.there('askodoxLiveUnsent'), isFalse);
+    expect(w.words('askodoxLiveQuiet-notHere'), isNotEmpty);
+  });
+
+  testWidgets('words that failed on the net go together with the newer ones, never after them', (tester) async {
+    final w = await working(tester, [_order('ఒకటి', 'First')]);
+    w.repo
+      ..waitWords = Completer<void>()
+      ..refuseWords = const AskodoxPosException('network');
+    await w.talk('count the birds'); // a slow net: no answer yet
+    await w.talk('no, only the weights');
+    w.repo.waitWords!.complete();
+    await tester.pump();
+    w.repo
+      ..waitWords = null
+      ..refuseWords = null;
+    await w.run(25);
+    expect(w.repo.asked.last['words'], 'count the birds. no, only the weights');
+    expect(w.repo.asked.length, lessThanOrEqualTo(4));
+    expect(w.there('askodoxLiveUnsent'), isFalse);
+  });
+
+  testWidgets('a fourth work waits; none of his three is ended for him', (tester) async {
+    final w = await working(tester, [for (final n in ['One', 'Two', 'Three', 'Four']) _order(n, n)]);
+    expect([for (final n in ['One', 'Two', 'Three', 'Four']) w.watches(n)], [true, true, true, false]);
+    expect(w.words('askodoxLiveQueued'), contains('Four'));
+    expect(w.spoken.last, w.words('askodoxLiveQueued'));
+    await w.tap('askodoxLiveOrderNo-b');
+    expect([for (final n in ['One', 'Two', 'Three', 'Four']) w.watches(n)], [true, false, true, true]);
+    expect(w.there('askodoxLiveQueued'), isFalse);
+  });
+
+  testWidgets('today\'s looks used up: the phone goes on reading after a nudge, the other work goes on, and tomorrow it looks again', (tester) async {
+    final w = await working(tester, [weights, _order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    w.repo.refuse = const AskodoxPosException('failed', '', 'daily_cap');
+    await w.run(8);
+    await w.run(1, turning: 0.4);
+    await w.run(8);
+    final looks = w.repo.looks, watched = w.repo.watched.length;
+    w.digits = '2.500';
+    w.camera.walker = 1;
+    await w.run(30);
+    expect(w.words('askodoxLiveValue-a'), '2.500');
+    expect(w.repo.looks, looks);
+    expect(w.repo.watched.length, greaterThan(watched), reason: 'that has a share of its own');
+    w.repo.refuse = null;
+    w.now = w.now.add(const Duration(hours: 14));
+    await w.run(10);
+    expect(w.repo.looks, greaterThan(looks));
+    expect(w.there('askodoxLiveQuiet-dayCap'), isFalse);
+  });
+
+  testWidgets('the camera fails for a moment twice a day: healed each time; for good with work given: tried again by itself', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    for (var i = 0; i < 2; i++) {
+      w.camera.dead = true;
+      await w.run(5);
+      w.camera.dead = false;
+      await w.run(70);
+      expect(w.there('askodoxLiveRest'), isFalse, reason: 'time ${i + 1}');
+    }
+    w.camera.dead = true;
+    await w.run(14);
+    expect(find.textContaining('I open it again by myself'), findsOneWidget);
+    expect(w.lit, isTrue);
+    w.camera.dead = false;
+    await w.run(34);
+    expect(w.there('askodoxLiveRest'), isFalse);
+    expect(w.watches('Tell when somebody comes'), isTrue);
+  });
+
+  testWidgets('a video started while it rests is watched too', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    w.health = {'deviceTotalMb': 6000, 'thermalStatus': 4, 'batteryPercent': 80};
+    await w.run(32);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    w.health = {'deviceTotalMb': 6000, 'thermalStatus': 0, 'batteryPercent': 80};
+    final watched = w.repo.watched.length;
+    await w.tap('askodoxUnloadRecord');
+    w.camera.walker = 1;
+    await w.run(20);
+    expect(w.repo.watched.length, greaterThan(watched));
+    expect(w.boxes, isNotEmpty);
+    await w.tap('askodoxUnloadRecord');
+  });
+
+  testWidgets('another page comes over the open typing box: the camera is given back', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.tap('askodoxLiveType');
+    await w.run(2);
+    expect(w.camera.open, 1);
+    unawaited(w.router.push('/other'));
+    await w.run(3);
+    expect(w.camera.open, 0);
+    w.router.pop();
+    await w.run(1);
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await w.run(3);
+    expect(w.camera.open, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the video was an unloading: behind the trip pad nothing is looked at or said', (tester) async {
+    addTearDown(() => AskodoxUnloadLiveScreen.debugRecord = AskodoxUnloadLiveScreen.debugStills = null);
+    AskodoxClipPictures.base = () async => throw const FileSystemException('no folder in a test');
+    AskodoxUnloadLiveScreen.debugStills = [(0, <int>[1])];
+    AskodoxUnloadLiveScreen.debugRecord = AskodoxClipRecord(
+        clip: 'c.mp4', at: DateTime(2026, 12, 28), seconds: 6, movingSeconds: 6, peopleMost: 1, ai: true, ins: 0, outs: 0, lineFound: false, events: const []);
+    final w = _World(tester);
+    w.repo
+      ..words.add(_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes'))
+      ..clip = const {'read': true, 'place': {'te': 'x', 'en': 'Shop'}, 'story': {'te': 'దింపారు', 'en': 'Goods were unloaded'}, 'moments': <Object?>[], 'jobs': <Object?>[], 'kind': 'unload'};
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('ఎవరైనా వస్తే చెప్పు');
+    await w.reach('askodoxClipLookAsk');
+    await w.tap('askodoxClipLookAsk');
+    await w.reach('askodoxClipKindYes');
+    await w.tap('askodoxClipKindYes');
+    expect(w.there('askodoxUnloadTotal'), isTrue);
+    final watched = w.repo.watched.length, looks = w.repo.looks, said = w.spoken.length;
+    w.camera.walker = 1;
+    await w.run(60);
+    expect((w.repo.watched.length, w.repo.looks, w.spoken.length), (watched, looks, said));
   });
 }

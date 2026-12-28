@@ -59,6 +59,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/live-camera': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-trial': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-jobs': 'finds the shop and opens that tool page (which has its own help)',
@@ -2236,7 +2237,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఆ ఫోన్ లోని QR ని మీ ఫోన్ తో scan చేయండి. లెక్కలు తాళం వేసి మీకు వస్తాయి; ఫోటో, వీడియో, ముఖాలు షాప్ లోనే.',
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, సరిచెయ్యి = లెక్క నేర్పు, కాదు = ఈ లైన్లు వద్దు.',
   ]),
-  '/pos/:id/unload-live': _H('My phone camera, live', 'నా ఫోన్ కెమెరా, లైవ్', [
+  '/pos/:id/unload-live': _H('Live camera', 'లైవ్ కెమెరా', [
     'The camera is on: hold it at your shop. It tells what it sees and marks each thing in red with a number: 1 scale, 2 cash box, 3 people. Say yes, or touch the wrong one and give its right name.',
     'Then it asks what to watch. Hold the button and say it in your own words: "write down every weight", "tell me when the cash box is opened", "is anybody waiting". It does that from then on, shows it on the picture and tells you.',
     'What it catches is written below with its time and a picture. These pictures stay on this phone only, for 7 days. Change alters an order, no ends it.',

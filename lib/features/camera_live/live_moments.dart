@@ -3,8 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../camera_eyes/eyes_recorder.dart' show askodoxEyesRecordDir;
 
 // ONE SCREEN, what happened (owner 2026-12-28): "a moment is what I told you to catch". A line, its time and a small picture,
 // ON THIS PHONE only: the list moves with the account (sign-out), the pictures are shown only through that list, a week long.
@@ -14,11 +15,11 @@ const askodoxLiveMomentsPrefs = 'askodox.live.moments.v1';
 
 /// {shop: {kind, te, en, what}}: what he told the camera last. On `askodoxAccountScopedKeys`.
 const askodoxLiveOrdersPrefs = 'askodox.live.orders.v1';
-const askodoxLiveMomentsMost = 200;
+const askodoxLiveMomentsMost = 400; // weighings too: a busy counter's day
 const askodoxLiveMomentsDays = Duration(days: 7);
 
 class AskodoxLiveMoment {
-  const AskodoxLiveMoment(this.at, this.te, this.en, {this.order = '', this.sure = true, this.count = 1, this.picture = ''});
+  const AskodoxLiveMoment(this.at, this.te, this.en, {this.order = '', this.sure = true, this.count = 1, this.picture = '', this.grams = 0});
   final DateTime at;
   final String te, en;
 
@@ -29,15 +30,18 @@ class AskodoxLiveMoment {
   final bool sure;
   final int count;
 
+  /// A weighing (0 = something else that happened).
+  final int grams;
+
   /// The file's name in the moments folder ('' = none).
   final String picture;
   String line(bool t) => t ? te : en;
 
-  AskodoxLiveMoment withPicture(String name) => AskodoxLiveMoment(at, te, en, order: order, sure: sure, count: count, picture: name);
+  AskodoxLiveMoment withPicture(String name) => AskodoxLiveMoment(at, te, en, order: order, sure: sure, count: count, picture: name, grams: grams);
 
   Map<String, Object?> toJson() => {
         'at': at.toIso8601String(), 'te': te, 'en': en, if (order.isNotEmpty) 'order': order, if (!sure) 'sure': false, if (count != 1) 'count': count,
-        if (picture.isNotEmpty) 'picture': picture, //
+        if (picture.isNotEmpty) 'picture': picture, if (grams > 0) 'grams': grams, //
       };
 
   static AskodoxLiveMoment? from(Object? raw) {
@@ -45,7 +49,7 @@ class AskodoxLiveMoment {
     final at = DateTime.tryParse('${raw['at'] ?? ''}'), te = '${raw['te'] ?? ''}';
     if (at == null || te.isEmpty) return null;
     return AskodoxLiveMoment(at, te, '${raw['en'] ?? te}',
-        order: '${raw['order'] ?? ''}', sure: raw['sure'] != false, count: raw['count'] is int ? raw['count'] as int : 1, picture: '${raw['picture'] ?? ''}');
+        order: '${raw['order'] ?? ''}', sure: raw['sure'] != false, count: raw['count'] is int ? raw['count'] as int : 1, picture: '${raw['picture'] ?? ''}', grams: raw['grams'] is int ? raw['grams'] as int : 0);
   }
 }
 
@@ -68,7 +72,8 @@ class AskodoxLiveMomentStore {
   final Future<Directory> Function() folder;
 
   static Future<Directory> _folder() async {
-    final dir = Directory('${(await getApplicationSupportDirectory()).path}/askodox_live_moments');
+    // beside the camera recordings: Android copies nothing from there to a cloud backup or a new phone
+    final dir = Directory('${(await askodoxEyesRecordDir()).parent.path}/askodox_live_moments');
     await dir.create(recursive: true);
     return dir;
   }
@@ -126,7 +131,8 @@ class AskodoxLiveMomentStore {
     } catch (_) {}
   }
 
-  /// Pictures older than a week go, whoever was signed in when they were taken.
+  /// Pictures older than a week go, whoever was signed in when they were taken; asked for when the app starts, so also when the
+  /// camera page is never opened again.
   Future<void> tidy(DateTime now) async {
     try {
       await for (final f in (await folder()).list()) {

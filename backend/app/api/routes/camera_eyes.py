@@ -278,8 +278,14 @@ def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
     """A phone just stood somewhere (owner 2026-12-25): one picture, faces blurred on the phone -> what it sees, can and
     cannot catch from there, and which way to move it for the wanted work. ASKODOX pays (capped); picture dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
-    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images,
-                [m.model_dump() for m in body.marks])
+    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+
+
+class LiveMarkIn(BaseModel):
+    n: int = Field(ge=1, le=99)
+    te: str = Field(default="", max_length=60)
+    en: str = Field(default="", max_length=60)
+    seen: bool = True
 
 
 class LiveLookIn(ViewLookIn):
@@ -310,6 +316,7 @@ class LiveOrderIn(BaseModel):
     facts: List[str] = Field(default_factory=list, max_length=12)
     asked: Literal["", "names", "what", "fix"] = ""
     about: int = Field(default=0, ge=0, le=99)
+    changing: str = Field(default="", max_length=2)  # the running order he tapped "change" on
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-order")
@@ -319,7 +326,7 @@ def live_order(business_id: str, body: LiveOrderIn, request: Request) -> dict:
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
     writer = (lambda prompt: service.write_text(prompt, max_tokens=700)) if hasattr(service, "write_text") else None
     return _run(_service(request).live_order, business_id, _user(request), body.words, [m.model_dump() for m in body.marks],
-                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer)
+                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing)
 
 
 class LiveToldIn(BaseModel):

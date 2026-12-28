@@ -331,7 +331,7 @@ void main() {
       expect(due(two), isTrue);
     });
 
-    test('five empty reads = said, then only one try in half a minute', () {
+    test('five empty reads = said; then the phone tries every five seconds, the AI once in half a minute', () {
       final d = AskodoxLiveDigits()..ai = true;
       final t0 = DateTime(2026, 12, 28, 10);
       for (var i = 0; i < 5; i++) {
@@ -340,8 +340,16 @@ void main() {
           ..got('', weight: true);
       }
       expect(d.unread, isTrue);
-      expect(d.due(t0.add(const Duration(seconds: 20)), 1, true, () => const [9]), isFalse);
-      expect(d.due(t0.add(const Duration(seconds: 45)), 1, true, () => const [9]), isTrue);
+      expect(d.due(t0.add(const Duration(seconds: 15)), 1, true, () => const [9]), isFalse);
+      expect((d.due(t0.add(const Duration(seconds: 20)), 1, true, () => const [9]), d.ai), (true, false));
+      expect((d.due(t0.add(const Duration(seconds: 45)), 1, true, () => const [9]), d.ai), (true, true));
+      d.told = true;
+      d.clear(); // a new look at the same view: no quick round of AI reads again
+      expect(d.unread, isTrue);
+      d
+        ..start(t0.add(const Duration(seconds: 45)), const [1])
+        ..got('1.850', weight: true);
+      expect((d.unread, d.told), (false, false));
     });
 
     test('another display (a pump, a thermometer) stands after two equal reads', () {

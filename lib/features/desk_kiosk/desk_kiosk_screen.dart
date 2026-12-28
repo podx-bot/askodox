@@ -13,6 +13,7 @@ import '../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../core/net/shop_changes_watch.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/askodox_breakpoints.dart';
+import '../camera_eyes/screen_rest.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
@@ -97,11 +98,8 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     super.dispose();
   }
 
-  Future<void> _screenOn(bool on) async {
-    try {
-      await _device.invokeMethod<bool>('keepScreenOn', {'on': on});
-    } catch (_) {}
-  }
+  // through the one keeper of the screen: a camera watching behind this page never lets it go dark
+  Future<void> _screenOn(bool on) => on ? AskodoxScreenRest.instance.watch(this, dim: false) : AskodoxScreenRest.instance.stop(this);
 
   Future<void> _load() async {
     try {
