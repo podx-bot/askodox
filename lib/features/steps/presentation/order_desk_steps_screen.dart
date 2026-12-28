@@ -801,6 +801,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final visits = askodoxPosInt(welcome['visits_this_month']);
     final usual = '${welcome['favourite'] ?? ''}'.trim();
     final usualItem = _usualItem(usual);
+    final usualName = AskodoxLook.fresh && usualItem != null ? _itemName(usualItem) : usual; // the menu's own words
     final rating = biz['rating'] is Map ? biz['rating'] as Map : const {};
     final named = [for (final g in groups) if (g.isNotEmpty) g];
     return [
@@ -816,8 +817,8 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : 'Visit $visits this month',
                 if (usual.isNotEmpty)
                   te
-                      ? 'మీ ఇష్టం: $usual${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
-                      : 'Your usual: $usual${usualItem == null ? '' : ' (tap to add)'}',
+                      ? 'మీ ఇష్టం: $usualName${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
+                      : 'Your usual: $usualName${usualItem == null ? '' : ' (tap to add)'}',
               ].join(' · '),
               style: AskodoxLook.fresh
                   ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)

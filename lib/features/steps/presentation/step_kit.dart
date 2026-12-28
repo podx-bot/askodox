@@ -201,7 +201,7 @@ class AskodoxStepScaffold extends StatelessWidget {
                   onPressed: () => onBack != null ? onBack!() : Navigator.of(context).maybePop(),
                 ),
                 Expanded(
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Padding(padding: EdgeInsets.symmetric(vertical: _fresh ? 5 : 0), child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: _fresh ? MainAxisSize.min : MainAxisSize.max, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -213,7 +213,7 @@ class AskodoxStepScaffold extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: _fresh ? 14.5 : 12, color: _fresh ? AskodoxLook.muted : askodoxStepMuted)),
-                  ]),
+                  ])),
                 ),
                 const SizedBox(width: 8),
               ]),
