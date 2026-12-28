@@ -172,6 +172,10 @@ void main() {
     final total = tester.getTopLeft(find.byKey(const Key('askodoxOrderTrackStepsTotal'))).dy;
     expect(step, lessThan(total));
     expect(find.byKey(const Key('askodoxOrderTrackStepsTotal')), findsOneWidget);
+    // The step it is at now stands out, not the one it waits for.
+    final now = tester.widget<Text>(find.descendant(
+        of: find.byKey(const Key('askodoxOrderTrackStepsStep-preparing')), matching: find.text('తయారవుతోంది')));
+    expect(now.style!.fontWeight, FontWeight.w700);
     expect(find.text('₹360 · ఎలా కడతారు?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
@@ -195,6 +199,7 @@ void main() {
   testWidgets('finding a shop: no net is said, not shown as "no orders"', (tester) async {
     await _pump(tester, _Api(own: (m, p, b) => p.endsWith('/mine') ? const ApiFailure(ApiFailureType.network, message: 'no net') : null),
         const AskodoxOrderCodeStepsScreen());
+    await tester.pump(const Duration(milliseconds: 1500)); // a read is tried once more by itself first
     expect(find.byKey(const Key('askodoxOrderCodeStepsNoneYet')), findsOneWidget);
     expect(find.textContaining('ఇప్పుడు రాలేదు'), findsOneWidget);
   });

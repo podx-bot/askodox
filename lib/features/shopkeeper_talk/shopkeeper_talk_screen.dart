@@ -551,6 +551,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final lastSaid = _lines.lastIndexWhere((l) => !l.news); // news never closes the bill or card before it
     return Scaffold(
       appBar: AskodoxAppBar(
+        brandTile: !AskodoxLook.fresh,
         title: Text(_shop.isNotEmpty ? _shop : _real ? askodoxWords(te, 'షాపు', 'Shop') : askodoxWords(te, 'డెమో షాప్', 'Demo shop')),
         actions: [
           TextButton(

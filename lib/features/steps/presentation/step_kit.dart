@@ -181,8 +181,9 @@ class AskodoxStepScaffold extends StatelessWidget {
         backgroundColor: background,
         body: SafeArea(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              height: 56,
+            ConstrainedBox(
+              // The new look's letters are bigger: the bar grows with them, nothing is cut.
+              constraints: _fresh ? const BoxConstraints(minHeight: 56) : const BoxConstraints.tightFor(height: 56),
               child: Row(children: [
                 IconButton(
                   key: const Key('askodoxStepBack'),
@@ -196,7 +197,7 @@ class AskodoxStepScaffold extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _fresh
-                            ? TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AskodoxLook.text)
+                            ? TextStyle(fontSize: 19, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)
                             : TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                     if (sub.isNotEmpty)
                       Text(sub,
@@ -209,7 +210,7 @@ class AskodoxStepScaffold extends StatelessWidget {
               ]),
             ),
             if (more.isNotEmpty) AskodoxStepMoreRow(more: more),
-            if (step > 0) AskodoxStepBar(step: step, total: total, color: color),
+            if (step > 0 && !(_fresh && total == 1)) AskodoxStepBar(step: step, total: total, color: color),
             if (question != null) AskodoxStepQuestion(question!, hint: hint),
             Expanded(child: body),
             if (bottom != null) bottom!,
@@ -227,10 +228,27 @@ class AskodoxStepMoreRow extends StatelessWidget {
   final List<AskodoxStepMore> more;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final chips = _chips();
+    // A short phone: one line that slides, or the buttons take the page's own room (the new look).
+    if (_fresh && MediaQuery.sizeOf(context).height < 700) {
+      return SingleChildScrollView(
         key: const Key('askodoxStepMore'),
+        scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-        child: Wrap(spacing: 8, runSpacing: 6, children: [
+        child: Row(children: [
+          for (final (i, c) in chips.indexed) ...[if (i > 0) const SizedBox(width: 8), c],
+        ]),
+      );
+    }
+    return Padding(
+      key: const Key('askodoxStepMore'),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      child: Wrap(spacing: 8, runSpacing: 6, children: chips),
+    );
+  }
+
+  List<Widget> _chips() => [
           for (final m in more)
             ActionChip(
               key: Key(m.key),
@@ -246,8 +264,7 @@ class AskodoxStepMoreRow extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               onPressed: m.onTap,
             ),
-        ]),
-      );
+      ];
 }
 
 /// The 1·2·3 bar: where am I in this job.
@@ -854,7 +871,7 @@ class AskodoxStepPersonRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,
                   style: _fresh
-                      ? TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)
+                      ? TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)
                       : TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
               if (sub.isNotEmpty)
                 Text(sub, maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,

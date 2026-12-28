@@ -811,12 +811,12 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Text('${_kindName(o, te)}${_tokenOf(o)}${who.isEmpty ? '' : ' · $who'}',
-                      style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                      style: TextStyle(fontSize: 18, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                 ),
                 const SizedBox(width: 8),
                 Text(askodoxStepPaise(askodoxPosInt(o['estimate_paise'])),
                     style: TextStyle(
-                        fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
+                        fontSize: 18, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
               ]),
               Text(
                   [

@@ -690,7 +690,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 Text('${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                    style: TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                 Text(under, style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.muted)),
               ]),
             ),
@@ -706,15 +706,21 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             ],
           ]),
           if (extra != null || (q > 0 && !ask))
-            Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Padding(
+                padding: const EdgeInsetsDirectional.only(start: 56),
+                child: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (extra != null) extra,
               if (q > 0 && !ask)
                 TextButton(
+                  style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   key: Key('askodoxOrderDeskStepsNote-$id'),
                   onPressed: () => _itemSheet(id),
                   child: Text(said.isEmpty ? askodoxWords(te, 'నోట్, బేరం, కార్ట్', 'Note, bargain, cart') : '✏️ $said'),
                 ),
-            ]),
+            ])),
         ]),
       ),
     );
@@ -1059,7 +1065,8 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   ? null
                   : (askodoxWords(te, 'నొక్కితే ఒకటి · నొక్కి పట్టుకుంటే తగ్గించు / నోట్ · మైక్‌తో చెప్పొచ్చు', 'Tap = one more · hold = less / note · or say it')))
           : null,
-      more: [
+      // The new look: on "how" and "send" only that question stands (back brings the menu and its buttons).
+      more: AskodoxLook.fresh && _step > 1 ? const [] : [
         if (_step == 1 && _hasFoodMarks)
           AskodoxStepMore('askodoxOrderDeskStepsVeg', _vegOnly ? (askodoxWords(te, 'అన్నీ చూపించు', 'Show everything')) : (askodoxWords(te, 'వెజ్ మాత్రమే', 'Veg only')),
               Icons.eco_rounded, () => setState(() => _vegOnly = !_vegOnly)),

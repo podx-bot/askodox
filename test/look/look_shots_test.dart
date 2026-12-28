@@ -313,6 +313,10 @@ void main() {
             // Part 3: placing an order, both sides.
             Future<void> tap(String key) async {
               final at = find.byKey(Key(key));
+              for (var i = 0; i < 8 && at.evaluate().isEmpty; i++) {
+                await tester.dragFrom(Offset(w / 2, h * .62), const Offset(0, -90));
+                await _frames(tester, 2);
+              }
               if (at.evaluate().isEmpty) {
                 errors.add('$tag: no $key');
                 return;
@@ -335,6 +339,10 @@ void main() {
                 await tap('askodoxOrderDeskStepsItem-m1');
                 await tap('askodoxOrderDeskStepsItem-m1');
                 await tap('askodoxOrderDeskStepsItem-m3');
+              }
+              if (name == 'b-menu') {
+                await tester.dragFrom(Offset(w / 2, h * .62), const Offset(0, 2000)); // back to the top
+                await _frames(tester, 12);
               }
               await _save(tester, '$tag-$name');
               if (name == 'b-menu') {

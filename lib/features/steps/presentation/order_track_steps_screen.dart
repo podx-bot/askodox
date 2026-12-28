@@ -253,9 +253,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     }
   }
 
-  /// The new look: how far it is, top to bottom, with the times; the waiting ones stay quiet.
+  /// The new look: how far it is, top to bottom, with the times. The step it is at NOW stands out (the same words as the
+  /// big line above); the waiting ones stay quiet.
   Widget _calmWay(AskodoxJson o, bool te) {
     final steps = askodoxOrderSteps(o);
+    final closed = const ['done', 'rejected', 'cancelled'].contains('${o['stage']}');
+    final here = closed ? -1 : steps.lastIndexWhere((s) => s.state == AskodoxStepState.done);
     return AskodoxStepCard(
       child: Column(children: [
         for (final (i, st) in steps.indexed)
@@ -264,34 +267,38 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Column(children: [
                 Icon(
-                    switch (st.state) {
-                      AskodoxStepState.done => Icons.check_circle,
-                      AskodoxStepState.now => Icons.radio_button_checked,
-                      AskodoxStepState.next => Icons.radio_button_unchecked,
-                    },
+                    i == here
+                        ? Icons.radio_button_checked
+                        : st.state == AskodoxStepState.done
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
                     size: 24,
-                    color: switch (st.state) {
-                      AskodoxStepState.done => AskodoxLook.good,
-                      AskodoxStepState.now => AskodoxLook.accentInk,
-                      AskodoxStepState.next => AskodoxLook.line,
-                    }),
+                    color: i == here
+                        ? AskodoxLook.accentInk
+                        : st.state == AskodoxStepState.done
+                            ? AskodoxLook.good
+                            : AskodoxLook.line),
                 if (i < steps.length - 1)
-                  Expanded(child: Container(width: 2, color: st.state == AskodoxStepState.done ? AskodoxLook.good : AskodoxLook.line)),
+                  Expanded(
+                      child: Container(
+                          width: 2, color: st.state == AskodoxStepState.done && i != here ? AskodoxLook.good : AskodoxLook.line)),
               ]),
               const SizedBox(width: 12),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(bottom: i < steps.length - 1 ? 14 : 0),
-                  child: Text(askodoxOrderStepName(st.stage, te),
-                      style: TextStyle(
-                          fontSize: 17,
-                          height: 1.35,
-                          fontWeight: st.state == AskodoxStepState.now ? FontWeight.w700 : FontWeight.w400,
-                          color: st.state == AskodoxStepState.next ? AskodoxLook.muted : AskodoxLook.text)),
+                  // The time beside the words, or under them when the letters are big.
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [
+                    Text(askodoxOrderStepName(st.stage, te),
+                        style: TextStyle(
+                            fontSize: 17,
+                            height: 1.4,
+                            fontWeight: i == here ? FontWeight.w700 : FontWeight.w400,
+                            color: st.state == AskodoxStepState.done ? AskodoxLook.text : AskodoxLook.muted)),
+                    Text(askodoxClockWords(st.at, te), style: TextStyle(fontSize: 15, height: 1.55, color: AskodoxLook.muted)),
+                  ]),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(askodoxClockWords(st.at, te), style: TextStyle(fontSize: 15, height: 1.55, color: AskodoxLook.muted)),
             ]),
           ),
       ]),
