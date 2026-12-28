@@ -73,15 +73,16 @@ Already told him:
 %(told)s
 First compare: what is in a later picture that was not in the one before it, what is gone, what was opened, closed, moved, given or cut? Write that into "diff". Hands, tools, goods and boxes first.
 A thing that was not there in picture 1 and is there in picture 2, at a spot that BOTH pictures show, WAS PUT THERE; a thing that is gone from such a spot WAS TAKEN. That counts as seen, also when no hand is in the picture.
-Mostly nothing happened between such pictures: then "events" is []. A wrong "somebody came" is worse than a missed one: he looks up and nobody is there.
-Then for each order: did it happen between the first and the last picture, or is it so in the last one?
-- "sure": true only when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen = no event at all: never write that something did NOT happen.
+Count the people who are IN this shop or right at its counter, picture by picture ("people"): more of them = somebody came, fewer = somebody left; as many in all = nobody came or left.
+Then for each order: did it happen between the FIRST and the LAST picture (what changed from 1 to 2 counts, also when 2 and 3 are the same), or is it so in the last one?
+- "sure": true when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen, or everything as it was = no event at all: never write that something did NOT happen.
 - The same happening that was already told is not told again; only a NEW one is. An order about a state (somebody waits, nobody is there, the tray is empty) is told when it is so now and was not told lately.
 - Say what happened exactly as seen, with the thing or goods when clear. Never guess an amount of money, a weight or a count that cannot be counted.
 - "at": the number of the picture that shows it best. "count": how many NEW ones are clearly seen (1 when unsure).
 - People are only "అమ్మేవారు / కస్టమర్ / పనివారు / ఒకరు" ("the seller", "a customer", "a worker", "a person"): never gender, age, clothes, looks or a name; in Telugu always the respectful -రు / -న్నారు.
 Reply ONLY with JSON:
-{"diff": "what changed from picture to picture, in at most 25 English words; or same",
+{"diff": "what changed from picture 1 to the last one, in at most 25 English words; or same",
+ "people": [how many people in this shop or at its counter in picture 1, in picture 2 ...],
  "now": {"te": "what is going on right now in front, at most 7 simple spoken Telugu words", "en": "..."},
  "events": [{"id": "the order's letter", "sure": true or false, "at": 1, "count": 1, "about": "came" when a person came, "left" when a person went, else "other", "te": "what happened, at most 9 simple spoken Telugu words", "en": "..."}]}"""
 
@@ -96,7 +97,8 @@ Only this shop counts: people and vehicles on the road, passing by or at other s
 Look for yourself, claim by claim, at the very spot the claim is about, in %(which)s. Then decide:
 - "yes" only when the claimed thing itself is plain to see, so that nobody who holds the pictures could doubt it.
 - "no" when the pictures show the same people and the same things there, or the claim is not to be seen.
-- "unclear" when it is small, half hidden, blurred, dark, out of the picture in one of them, or could be the moved view.
+- "unclear" when it is small, half hidden, blurred, dark, or that spot is out of the picture in one of them, so that the moved view could be all there is to it.
+A person or a thing that stands plainly in one picture and is not at that spot in the other, though the spot is seen in both, IS plain: "yes".
 Reply ONLY with JSON:
 {"claims": [{"n": 1, "first": "what is at that spot in picture 1, at most 12 words", "then": "the same for the last picture",
   "people_first": how many people are IN this shop or right at its counter in picture 1, "people_then": the same in the last picture, "verdict": "yes" or "no" or "unclear"}]}"""

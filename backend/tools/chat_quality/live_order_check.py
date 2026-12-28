@@ -146,6 +146,17 @@ def held(im, i, turn=2.0):
     return ImageEnhance.Brightness(im.crop((int(x), int(y), int(x + cw), int(y + ch)))).enhance(light)
 
 
+def put_into(room, thing, at):
+    """[thing] stands in the picture with soft edges: a sharp frame would be called a picture in the picture."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    out, (w, h) = room.copy(), thing.size
+    soft, mask = max(min(w, h) // 14, 2), Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((soft, soft, w - soft, h - soft), radius=min(w, h) // 4, fill=255)
+    out.paste(thing, at, mask.filter(ImageFilter.GaussianBlur(soft * 0.8)))
+    return out
+
+
 def watch_check(eyes) -> None:
     """The whole way of the server (look, then look again at what is claimed) over public pictures. His phone test of 2026-12-28:
     with the phone in his hand it told him three things that never were; so most cases here are stalls where NOTHING happens."""
@@ -185,8 +196,7 @@ def watch_check(eyes) -> None:
         before = pics.picture(room)
         thing = pics.picture(key)
         thing.thumbnail((before.width * 2 // 5, before.height // 2))
-        after = before.copy()
-        after.paste(thing, (before.width // 2, before.height // 2))
+        after = put_into(before, thing, (before.width // 2, before.height // 2))
         return ask("put " + key, ["c"], [before, after, after] if key[-1] in "01234567" else [before, before, after], [box, put])
 
     def goes(pair):
@@ -194,8 +204,7 @@ def watch_check(eyes) -> None:
         after = pics.picture(room)
         thing = pics.picture(key)
         thing.thumbnail((after.width * 2 // 5, after.height // 2))
-        before = after.copy()
-        before.paste(thing, (after.width // 2, after.height // 2))
+        before = put_into(after, thing, (after.width // 2, after.height // 2))
         return ask("taken " + key, ["d"], [before, after, after], [box, take])
 
     def somebody(a):
@@ -205,8 +214,7 @@ def watch_check(eyes) -> None:
         person = person.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
         tall = int(empty.height * 0.6)
         person = person.resize((int(person.width * tall / person.height), tall))
-        there = empty.copy()
-        there.paste(person, ((empty.width - person.width) // 2, int(empty.height * 0.22)))
+        there = put_into(empty, person, ((empty.width - person.width) // 2, int(empty.height * 0.22)))
         steps = [there, empty, empty] if leaves else [empty, there, there]
         return ask(f"{'left' if leaves else 'came'} {who} {room}", None if leaves else ["b"], [held(p, i, 0.5) for i, p in enumerate(steps)] if hand else steps,
                    [ANY] if leaves else [COMES], hand)
