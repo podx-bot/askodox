@@ -544,3 +544,40 @@ def test_a_worker_who_takes_it_is_never_left_waiting(words):
 @pytest.mark.parametrize("words", ["రాను", "వస్తాను కానీ 500 కావాలి", "చేస్తానా?", "రేపు వస్తాను", "చేయను", "ఎంత ఇస్తారు"])
 def test_what_is_not_a_plain_yes_goes_to_the_model(words):
     assert not dt.takes_it(words)
+
+
+# ---------------------------------------------------------- what the talks with the real model showed (2026-12-28) --
+AC = {"way": "visit", "what": "స్ప్లిట్ ఏసీ చల్లగా రావట్లేదు", "worker_called": "ఏసీ మెకానిక్"}
+
+
+def test_how_they_pay_is_no_yes_to_the_slip():
+    w = Way()
+    w.go("customer", "ఏసీ చల్లగా రావట్లేదు, మా ఇల్లు గాంధీ నగర్ రెండో లైన్", [use("tell", {**AC, "to": "గాంధీ నగర్ రెండో లైన్"})], OK)
+    assert w.job["stage"] == "slip"
+    w.go("customer", "ఆన్‌లైన్‌లో ఇస్తాను", [use("tell", {"way": "visit", "pay": "online"}), use("answer", {"says": "yes"}, 2)], [say("స్లిప్ చూసి అవును అనండి.")])
+    assert w.job["stage"] == "slip" and w.job["pay"] == "online"
+    w.go("customer", "సరే పంపండి", [use("answer", {"says": "yes"})], OK)
+    assert w.job["stage"] == "finding"
+    assert not dt.only_pay("అవును, క్యాష్ ఇస్తాను") and not dt.only_pay("రెండో అంతస్తు") and dt.only_pay("క్యాష్, వెయ్యి ఇస్తా")
+
+
+def test_a_place_written_as_a_note_is_their_place():
+    w = Way()
+    w.go("customer", "ఏసీ చల్లగా రావట్లేదు, మా ఇల్లు గాంధీ నగర్ రెండో లైన్, గుడి దగ్గర", [use("tell", {**AC, "note": "గాంధీ నగర్ రెండో లైన్, గుడి దగ్గర"})], OK)
+    assert w.job["stage"] == "slip" and w.job["to"] == "గాంధీ నగర్ రెండో లైన్, గుడి దగ్గర" and not w.job["note"]
+
+
+def test_a_bike_is_enough_for_a_parcel():
+    w = Way()
+    w.go("customer", "చీరలు బెంజ్ సర్కిల్ నుంచి గుణదల చర్చి దగ్గరకి పంపాలి, బైక్ చాలు", [use("tell", {"way": "parcel", "what": "చీరలు", "from": "బెంజ్ సర్కిల్", "to": "గుణదల చర్చి దగ్గర", "km": 6, "vehicle": "bike"})], OK)
+    assert w.job["stage"] == "slip" and w.job["vehicle"] == "parcel_bike"
+
+
+def test_what_came_wrong_reaches_the_agency():
+    job = {**dt.new_job(), "way": "order", "stage": "over", "person": dict(dt.PEOPLE[0]), "paid": {"by": "cash", "rupees": 495, "given": 1000}}
+    assert dt.went_wrong(job, "ఒక బిర్యానీ చల్లగా, సగమే ఉంది") and dt.went_wrong(job, "కూర కారిపోయింది")
+    assert not dt.went_wrong(job, "చాలా బాగుంది") and not dt.went_wrong({**job, "way": "visit"}, "ఇప్పుడు చల్లగా వస్తోంది") and not dt.went_wrong({**job, "stage": "coming"}, "ఇంకా రాలేదు")
+    w = Way()
+    w.state = {"job": job}
+    w.go("customer", "ఒక బిర్యానీ చల్లగా, సగమే ఉంది", [say("క్షమించండి.")], [use("trouble", {"words": "ఒక బిర్యానీ చల్లగా, సగమే ఉంది"})], [say("క్షమించండి, ఏజెన్సీకి చెప్పాను.")])
+    assert w.job["trouble"]["state"] == "open" and w.job["trouble"]["from"] == "customer"
