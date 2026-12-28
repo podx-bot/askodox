@@ -22,11 +22,12 @@ He speaks to the camera in Telugu, Hindi, English or another Indian language, of
 makes mistakes: work out what he MEANS, like a sensible helper standing next to him who sees what he sees. Nobody knows what he will ask next: whatever it is, answer it or do it.
 %(picture)s
 Fill this JSON (leave a field empty when it does not apply; more than one may apply):
-{"seen": "only when he asks about what is in front: what is plainly there on the picture at the spot he means, in at most 15 English words, nothing supposed; else empty",
+{"does": what his words need: "work" = the camera does, tells or works out something from now on, or a running work changes (then "orders" is never empty); "answer" = a question answered in "say"; "ask" = you miss a figure or a thing and ask for it in "say"; "end" = he ends work; "names" = the names or the place on the picture; "books" = "not_camera",
+ "seen": "only when he asks about what is in front: what is plainly there on the picture at the spot he means, in at most 15 English words, nothing supposed; else empty",
  "yes": true when he agrees that the names on the picture are right,
  "names": [{"n": number of the thing, "te": "its right name", "en": "...", "key": "a key from the list or empty", "gone": true when he says it is not there / not needed}],
  "orders": [{"n": [numbers of the things it is about; empty = the whole picture],
-   "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"; "when the meter is not at zero" is "happens"),
+   "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"),
    "what": "short English for the one who looks at the pictures: TOLD WHEN <what is seen at that moment>; NOT <what only looks like it>",
    "te": "the order in at most 7 simple Telugu words, as the camera's work", "en": "the same in English",
    "calc": null, or how to work out what he wants from the number: {"f": "a sum over x", "only_if": "", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": true, "heard": "his words with the figure", "from": "words"}}],
@@ -49,7 +50,7 @@ Rules:
   How such sums look (these figures are only examples, put HIS in): "a kilo is 73" -> "x*73", also when he says "total": the money for what lies on the scale; "73, five percent less" -> "x*73*(1-5/100)"; "a quarter kilo is 19" -> "x/0.25*19";
   "73 a kilo and 6 for the bag" -> "x*73+6"; "7 for each glass" -> "n*7"; "the empty bowl is 410 grams, take it off" -> "x-0.41" with "{v} కిలోలు". x is already in kilos: never divide it by 1000. Anything with x or total is a "number" order about the display.
   "heard": copy the exact words of his that tell the figure. He said no figure = "calc" null, and "say" asks for it ("కిలో ధర ఎంత?"): NEVER a figure of your own or out of these examples. "from": "picture" only when he tells you to take it from the board and you can read it there.
-  "only_if": when he wants to hear it only then: over two kilos -> "x>2" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
+  "only_if": when he wants to hear it only then: over two kilos -> "x>2", not at zero -> "x>0" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
   "say" for it: only that you will work it out and tell him. Another price or sum for a running order = its id in "stop" and the same order again with the new "calc". He changes only something else of it: give its "calc" back as it was.
 - A QUESTION is answered in "say", no order. First look into SEEN SO FAR: how much, how many, when, "so far" is there = answer from it, never "not_camera". About what is in front of the camera = LOOK at the picture and answer exactly what
   he asks, concretely, only with what you wrote into "seen": never add a thing, a quality (fresh, clean, cheap) or a doing that is not plain to see. What every sensible shop helper knows (how to keep fish fresh, how to stand the scale) = answer it.
@@ -265,7 +266,7 @@ def clean_calc(raw: Any, words: str, before: Sequence[str] = (), pictured: bool 
     if only and (spoken_sum.holds(only, names) is None or not spoken_sum.names_in(only)):
         only = ""
     said = _figures(words)
-    known = said + [n for b in before for n in spoken_sum.figures(b)] + list(_KNOWN)
+    known = said + [n / 1000 for n in said] + [n * 1000 for n in said] + [n for b in before for n in spoken_sum.figures(b)] + list(_KNOWN)
     if any(all(abs(n - k) > 1e-6 for k in known) for n in spoken_sum.figures(f + " " + only)):
         heard = _bare(raw.get("heard"))
         if not ((pictured and raw.get("from") == "picture") or (not said and len(heard) > 2 and heard in _bare(words))):
@@ -335,8 +336,31 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}
+    if data.get("does") == "work" and not orders and not left and not out["look"]:
+        out["promised"] = True  # "yes, I will work it out", and no work with it
     # an answer that says and does nothing is no answer
     return out if say["te"] or out["yes"] or names or orders or stop or out["look"] or out["not_camera"] else dict(NO_ORDER, names=[], orders=[], stop=[])
+
+
+_AGAIN = """
+
+You answered before: %s
+That is WRONG: "say" promises work, but "orders" is empty, so nothing would happen. Answer again with the whole JSON, the work in "orders" (with its "calc" when something is to be worked out); or, when a figure or a thing is missing, "does": "ask" and ask for it."""
+
+
+def understood(ask: Any, prompt: str, *args: Any, **kwargs: Any) -> Dict[str, Any]:
+    """His words -> what the phone does. ``ask(prompt)`` = one AI call. A promise with no work behind it is sent back once, and is
+    never given to him (the real model did that with a discount, 2026-12-28)."""
+    raw = ask(prompt)
+    out = clean_order(raw, *args, **kwargs)
+    if out.pop("promised", False):
+        before = _json(raw) or {}
+        again = clean_order(ask(prompt + _AGAIN % json.dumps({"say": before.get("say"), "orders": []}, ensure_ascii=False)[:400]), *args, **kwargs)
+        if again["read"] and not again.pop("promised", False):
+            return again
+        if not out["stop"]:
+            return {**out, "say_te": "అది సరిగ్గా అర్థం కాలేదు. ఇంకోలా చెప్పండి.", "say_en": "I did not quite get that. Please say it another way."}
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ did it happen

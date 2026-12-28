@@ -1214,17 +1214,18 @@ class CameraEyes:
         self._use(business_id, user, "orders")
 
         def answer(seen: bool) -> Dict[str, Any]:
-            prompt = lo.order_prompt(words, marks, orders, facts, asked, things, about, changing, talk, seen)
-            if seen:
-                raw = self._ask(business_id, "live_order", images, [(picture, "image/jpeg")], prompt, think=False)
-            else:
+            def ask(prompt: str) -> Any:
+                if seen:
+                    return self._ask(business_id, "live_order", images, [(picture, "image/jpeg")], prompt, think=False)
                 with ai_usage_meter.collect() as rows:
                     try:
                         raw = writer(prompt)
                     except Exception:
                         raw = ""
                 camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
-            return lo.clean_order(raw, marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
+                return raw
+
+            return lo.understood(ask, lo.order_prompt(words, marks, orders, facts, asked, things, about, changing, talk, seen), marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
                                   [f"{(o.get('calc') or {}).get('f') or ''} {(o.get('calc') or {}).get('only_if') or ''}" for o in orders], sums, seen)
 
         seen = bool(picture) and images is not None

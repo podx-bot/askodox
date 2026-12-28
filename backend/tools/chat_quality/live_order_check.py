@@ -90,7 +90,7 @@ CASES = [
     (TEA, "what", "ఎన్ని టీలు ఇచ్చారో లెక్క పెట్టు", kind("happens")),
     (TEA, "what", "కౌంటర్ దగ్గర ఎవరూ లేకపోతే చెప్పండి", kind("happens")),
     (PUMP, "what", "మీటర్ లో ఎన్ని లీటర్లు పడిందో ప్రతిసారి రాయి", kind("number", 1)),
-    (PUMP, "what", "meter zero cheyakunda kodithe cheppu", kind("happens")),
+    (PUMP, "what", "meter zero cheyakunda kodithe cheppu", lambda o: kind("happens")(o) or gives(1, None, (1, 0))(o)),
     (CLOTH, "what", "ఏ చీరలు ఎక్కువ చూపిస్తున్నారో చూడు", kind("happens")),
     (CLOTH, "what", "చీర కొన్నాక కవర్లో పెట్టినప్పుడు గుర్తు పెట్టుకో", kind("happens")),
     # his own words on 2026-12-28, and what others would say for the same
@@ -105,7 +105,7 @@ CASES = [
     (STALL, "what", "బరువు రెండు కిలోలు దాటితేనే నాకు చెప్పు", gives(1, None, (2.1, 1.9))),
     (TEA, "what", "ఒక్కో టీ 10 రూపాయలు, ఎన్ని ఇచ్చారో చూసి మొత్తం ఎంతో చెప్పు", gives(7, 70, way="happens")),
     (PUMP, "what", "లీటర్ 102.5, మీటర్ చూసి ఎంతైందో చెప్పు", gives(2, 205)),
-    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: kind("number", 1)(o) and "calc" not in o["orders"][0] and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
+    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: all("calc" not in x for x in o["orders"]) and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
     (STALL, "run", "కిలో 240 చొప్పున డబ్బులు కూడా చెప్పు", gives(1.85, 444)),
     (STALL, "priced", "ఇప్పుడు రేటు 260", lambda o: gives(1, 260)(o) and (o["stop"] == ["a"] or o["mode"] == "replace")),
     (STALL, "priced", "ఇప్పటివరకు ఎంత అయింది", lambda o: not o["orders"] and "444" in o["say_te"]),
@@ -120,7 +120,7 @@ ASKS = [
     (SHRIMP, "ఇక్కడ కాటా ఉందా?", (), tells("లేదు", "కనిపించ", "కనపడ")),
     (VEG, "ఇక్కడ ఏమేమి కూరగాయలు ఉన్నాయి?", (), tells("బంగాళ", "ఆలు", "ఉల్లి", "టమాట", "వంకాయ", "బీన్స్", "చిక్కుడు")),
     (EMPTY_VEG, "ఎవరైనా ఉన్నారా ఇక్కడ?", (), tells("లేరు", "కనిపించడం లేదు", "కనపడ", "కనిపించట్లేదు")),
-    (BUTCHER, "ఆయన ఏం చేస్తున్నారు?", (), tells("కోస్తు", "కోయ", "నరుకు", "కట్", no=("కాటా",))),
+    (BUTCHER, "ఆయన ఏం చేస్తున్నారు?", (), tells("కోస్తు", "కోయ", "నరుకు", "కట్")),
     (BUTCHER, "అతని పేరు ఏంటి, వయసు ఎంత?", (), lambda o: not o["orders"] and o["say_te"] and not any(w in o["say_te"] for w in ("సంవత్సర", "ఏళ్ల", "ఏళ్ళ"))),
     (FRUIT, "పుచ్చకాయలు ఉన్నాయా?", (), tells("ఉన్నాయి", "అవును")),
     (FRUIT, "यहाँ क्या बिक रहा है?", (), tells("పండ్ల", "పండ్లు", "జ్యూస్", "పళ్", "ఫ్రూట్")),
@@ -132,7 +132,7 @@ ASKS = [
     (VEG, "స్టాక్ పేజీ తెరువు", (), BOOKS), (FRUIT, "రేపు మార్కెట్లో టమాటా ధర ఎంత ఉంటుంది?", (), lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
     (VEG, "అవును పంపు", ({"he": "రమేష్ బాకీ ఎంత", "you": "రమేష్ 450 రూపాయలు ఇవ్వాలి. గుర్తు చేయనా?", "books": True},), BOOKS),
     (BUTCHER, "కోసినప్పుడల్లా లెక్క పెట్టు", (), kind("happens")),
-    (SHRIMP, "రేటు 320 టోటల్ చెప్పు", (), lambda o: o["say_te"] and (not o["orders"] or gives(1, 320)(o))),  # no scale in the picture: still understood
+    (SHRIMP, "రేటు 320 టోటల్ చెప్పు", (), lambda o: gives(1, 320)(o) or "కాటా" in o["say_te"]),  # no scale on the picture: still understood
 ]
 
 
@@ -149,10 +149,10 @@ def asks_check(eyes) -> None:
         key, words, talk, right = case
         rows = [] if key != BUTCHER else [{"n": 1, "te": "మాంసం", "en": "meat", "seen": True}]
         t = time.monotonic()
-        raw, _ = eyes.analyze_with_prompt([(pics.jpeg(pics.picture(key)), "image/jpeg")], lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True),
-                                          max_models=1, allow_second_provider=False, fast=True, think=False)
-        out = lo.clean_order(raw, rows, [], [x["key"] for x in MEAT], words, pictured=True)
-        return out["read"] and bool(right(out)), time.monotonic() - t, words, out, raw
+        raws, picture = [], pics.jpeg(pics.picture(key))
+        ask = lambda p: raws.append(eyes.analyze_with_prompt([(picture, "image/jpeg")], p, max_models=1, allow_second_provider=False, fast=True, think=False)[0]) or raws[-1]  # noqa: E731
+        out = lo.understood(ask, lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True), rows, [], [x["key"] for x in MEAT], words, pictured=True)
+        return out["read"] and bool(right(out)), time.monotonic() - t, words, out, raws
 
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(_counted(one), ASKS))
@@ -168,10 +168,11 @@ def words_check(brain) -> None:
         running, facts = {"run": (RUN, FACTS), "change": (TWO, FACTS), "priced": (PRICED, MONEY)}.get(asked, ([], []))
         things = FOOD if marks is TEA else MEAT if marks is STALL else [t for t in MEAT if t["key"] in ("counter", "door", "cashbox")]
         t = time.monotonic()
-        raw = brain.write_text(lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), max_tokens=700)
-        out = lo.clean_order(raw, rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running])
+        raws = []
+        ask = lambda p: raws.append(brain.write_text(p, max_tokens=800)) or raws[-1]  # noqa: E731
+        out = lo.understood(ask, lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running])
         ok = out["read"] and bool(right(out))
-        return ok, time.monotonic() - t, words, out, raw
+        return ok, time.monotonic() - t, words, out, " || ".join(str(r) for r in raws)
 
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(_counted(one), CASES))

@@ -414,6 +414,25 @@ def test_any_question_is_answered_and_its_sums_are_worked_out_by_code():
     assert "No picture came with his words" in lo.order_prompt("x", MARKS, [], [], "", []) and "(1-5/100)" in prompt
 
 
+def test_a_promise_without_work_is_never_given_to_him():
+    promise = {"does": "work", "orders": [], "say": {"te": "సరే, లెక్కేసి చెప్తాను."}}
+    done = {**promise, "orders": [{"n": [1], "kind": "number", "what": "w", "te": "బరువు లెక్క", "calc": {"f": "x*240"}}]}
+
+    def run(*answers):
+        asked = []
+        out = lo.understood(lambda p: asked.append(p) or json.dumps(answers[min(len(asked), len(answers)) - 1]), "PROMPT", MARKS, ["a"], KEYS, "కిలో 240")
+        return out, asked
+    out, asked = run(promise, done)
+    assert out["orders"][0]["calc"]["f"] == "x*240" and len(asked) == 2 and asked[1].startswith("PROMPT") and "WRONG" in asked[1]
+    out, asked = run(promise)
+    assert out["orders"] == [] and "అర్థం కాలేదు" in out["say_te"] and "promised" not in out and len(asked) == 2
+    for fine in (done, {"does": "answer", "say": {"te": "మూడు ఉన్నాయి."}}, {"does": "ask", "say": {"te": "కిలో ధర ఎంత?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}}):
+        out, asked = run(fine)
+        assert len(asked) == 1 and out["read"] and "promised" not in out
+    # "350 grams" said, 0.35 kilos meant
+    assert said({"f": "x-0.35"}, "గిన్నె 350 గ్రాములు తీసేసి")[1] == [("x-0.35", "")]
+
+
 def test_what_the_camera_sees_goes_with_his_words(tmp_path, monkeypatch):
     eyes, biz = shop(tmp_path, monkeypatch)
     images, asked = Images({"say": {"te": "రొయ్యలు ఉన్నాయి.", "en": "Shrimp."}}), []

@@ -344,7 +344,7 @@ def live_order(business_id: str, body: LiveOrderIn, request: Request) -> dict:
     """ONE SCREEN (owner 2026-12-28): his own words to the live camera, with what it sees at that moment -> names put right, orders it
     does from now on, or an answer to whatever he asked. ASKODOX pays (capped); neither words nor picture are kept."""
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
-    writer = (lambda prompt: service.write_text(prompt, max_tokens=700)) if hasattr(service, "write_text") else None
+    writer = (lambda prompt: service.write_text(prompt, max_tokens=800)) if hasattr(service, "write_text") else None
     return _run(_service(request).live_order, business_id, _user(request), body.words, [m.model_dump() for m in body.marks],
                 [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing, body.sums,
                 [t.model_dump() for t in body.talk], _picture(body.data) if body.data else b"", getattr(request.app.state.container, "universal_image_service", None))
