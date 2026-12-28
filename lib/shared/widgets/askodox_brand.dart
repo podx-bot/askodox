@@ -34,7 +34,7 @@ class AskodoxBrand extends StatelessWidget {
 
   /// The line under the name (owner 2026-12-28), in the new look, where the name is big enough for it to be read. Never on a
   /// small bar logo, beside a suffix or on paper.
-  static const String tagline = 'AI ecommerce';
+  static const String tagline = 'Buy and sell anything with AI';
   static const double _taglineFrom = 28;
 
   /// The brand's own letter style -- the ONE place it is defined.
@@ -108,7 +108,7 @@ class AskodoxBrand extends StatelessWidget {
                         fontSize: size < 34 ? 11.5 : size * 0.34,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: tagline.length > 20 ? 0 : 0.4,
+                        letterSpacing: 0,
                         color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
                   ),
                 ),
