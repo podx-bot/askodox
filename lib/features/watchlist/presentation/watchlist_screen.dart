@@ -129,8 +129,8 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('historyNewAsk'),
-        backgroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)),
-        foregroundColor: AskodoxLook.sheet,
+        backgroundColor: AskodoxLook.fresh ? AskodoxLook.accent : AskodoxLook.adapt(const Color(0xFF0F5E63)),
+        foregroundColor: AskodoxLook.fresh ? AskodoxLook.onAccent : AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),
         label: Text(t('New ask', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
