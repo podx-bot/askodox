@@ -661,6 +661,19 @@ def test_packages_with_known_holes_are_looked_for_every_week(tmp_path, capsys):
     capsys.readouterr()
 
 
+def test_a_hole_read_by_hand_is_quiet_only_while_it_has_no_repair_and_cannot_reach_us():
+    def pillow(fixes):
+        return {"dependencies": [{"name": "pillow", "version": "13.0.0", "vulns": [
+            {"id": "CVE-2026-137940", "fix_versions": fixes, "aliases": ["GHSA-x"]}]}]}
+    assert old_packages.rows(pillow([])) == []
+    assert old_packages.rows(pillow(["13.0.1"])) == [("pillow", "13.0.0", "13.0.1", 1)]
+    # Why it cannot reach us: the one sum we make with ImageMath is made of a["float"] numbers.
+    uses = [(path.name, line) for path in (ROOT / "backend" / "app").rglob("*.py")
+            for line in path.read_text(encoding="utf-8").splitlines() if "ImageMath." in line]
+    assert [name for name, _ in uses] == ["cloth_view.py"]
+    assert 'a["float"](a["c"])' in uses[0][1] and 'aim / (a["float"](a["s"]) + 6)' in uses[0][1] and "%" not in uses[0][1]
+
+
 # --------------------------------------------------------------------------------------------- askodox.com, the text --
 
 def test_every_page_of_the_server_goes_through_one_careful_place():

@@ -176,7 +176,9 @@ jobs:
                   deliveries=deliveries,
                   condition_evaluator=evaluator,
               )
-              checked = evaluating_worker.run_once(now=watch_at + timedelta(seconds=2))
+              # A watch that failed waits ten minutes: it used to ask the paid search again at once (full audit 2026-12-28).
+              assert evaluating_worker.run_once(now=watch_at + timedelta(seconds=2))['claimed'] == 0
+              checked = evaluating_worker.run_once(now=watch_at + timedelta(minutes=11))
               assert checked['delivered'] == 1
               assert service.get(task_id=watch['id'])['last_status'] == 'delivered'
 

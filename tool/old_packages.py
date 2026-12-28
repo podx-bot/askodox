@@ -13,6 +13,12 @@ import re
 import sys
 from typing import Dict, List, Tuple
 
+# Holes with no repair out yet that were read by hand and cannot be reached in our server: the hole -> why. A hole that gets
+# a repair is asked for again, whatever stands here. Guard: test_audit_release.py keeps the "why" true.
+CANNOT_REACH_US = {
+    "CVE-2026-137940": "Pillow ImageMath, whole numbers divided by -1; we only divide with a[\"float\"] (cloth_view.py)",
+}
+
 
 def _parts(version: str) -> Tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"\d+", version.split("+")[0]))
@@ -35,7 +41,7 @@ def rows(said: Dict) -> List[Tuple[str, str, str, int]]:
     """(package, what we have, the lowest version that shuts every hole that can be shut, how many holes)."""
     out = []
     for package in said["dependencies"]:
-        holes = _holes(package.get("vulns") or [])
+        holes = [hole for hole in _holes(package.get("vulns") or []) if hole["fixes"] or not hole["names"] & set(CANNOT_REACH_US)]
         if not holes:
             continue
         have = _parts(package["version"])
