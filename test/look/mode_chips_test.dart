@@ -151,12 +151,23 @@ void main() {
     return box;
   }
 
-  Future<void> close(WidgetTester tester) async {
-    for (var e = tester.takeException(); e != null; e = tester.takeException()) {}
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 1));
-    for (var e = tester.takeException(); e != null; e = tester.takeException()) {}
+  /// Closes the app and gives back what went wrong while it closed (a page that lives on after it is gone).
+  Future<List<String>> close(WidgetTester tester) async {
+    final wrong = <String>{};
+    final previous = FlutterError.onError;
+    FlutterError.onError = (d) => wrong.add(
+        '${d.exceptionAsString().split('\n').first} @ ${'${d.stack}'.split('\n').where((l) => l.contains('package:podx')).take(2).join(' < ')}');
+    try {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
+      for (var e = tester.takeException(); e != null; e = tester.takeException()) {
+        wrong.add('$e'.split('\n').first);
+      }
+    } finally {
+      FlutterError.onError = previous;
+    }
     tester.view.reset();
+    return wrong.toList();
   }
 
   Future<void> picture(WidgetTester tester, String name) => tester.runAsync(() async {
@@ -392,7 +403,7 @@ void main() {
         }
         row['errors'] = errors.toList();
         report.add(row);
-        await close(tester);
+        row['closing'] = await close(tester);
       }
     });
   }
