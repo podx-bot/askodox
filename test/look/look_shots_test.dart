@@ -31,6 +31,8 @@ import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'order_demo.dart';
+
 final _now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // the shop's day is India's
 String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
@@ -39,6 +41,8 @@ class _ShopApi implements ApiClient {
 
   Object? _answer(String path) {
     asked.add(path);
+    final order = orderDemoAnswer(path, now: _now);
+    if (order != null) return order;
     if (path == '/api/pos/businesses') {
       return {
         'businesses': [
@@ -96,8 +100,9 @@ class _ShopApi implements ApiClient {
     if (path.endsWith('/desk/orders')) {
       return {
         'orders': [
+          ...orderDemoShop(),
           {
-            'id': 'o1', 'stage': 'delivered', 'kind': 'delivery', 'customer_name': 'కృష్ణ', 'bill_paise': 60000,
+            'id': 'o1', 'stage': 'done', 'kind': 'delivery', 'customer_name': 'కృష్ణ', 'bill_paise': 60000,
             'placed_at': DateTime(_now.year, _now.month, _now.day - 1, 13, 20).toIso8601String(),
           },
         ],
@@ -302,6 +307,43 @@ void main() {
               router.go(page);
               await _frames(tester, 20);
               await _save(tester, '$tag-$name');
+            }
+          }
+          if (size != 'tablet') {
+            // Part 3: placing an order, both sides.
+            Future<void> tap(String key) async {
+              final at = find.byKey(Key(key));
+              if (at.evaluate().isEmpty) {
+                errors.add('$tag: no $key');
+                return;
+              }
+              await tester.ensureVisible(at.first);
+              await _frames(tester, 2);
+              await tester.tap(at.first, warnIfMissed: false);
+              await _frames(tester, 12);
+            }
+
+            for (final (name, page) in const [
+              ('a-enter', '/order-desk/enter'), ('b-menu', '/order-desk?code=ASKODOX-ORDER:S2'), ('e-cart', '/cart'),
+              ('f-track', '/order-desk/track/o7'), ('g-shop', '/desk/S1'), ('h-talk', '/shopkeeper-talk'),
+            ]) {
+              router.go('/');
+              await _frames(tester, 4);
+              unawaited(router.push(page));
+              await _frames(tester, 24);
+              if (name == 'b-menu') {
+                await tap('askodoxOrderDeskStepsItem-m1');
+                await tap('askodoxOrderDeskStepsItem-m1');
+                await tap('askodoxOrderDeskStepsItem-m3');
+              }
+              await _save(tester, '$tag-$name');
+              if (name == 'b-menu') {
+                await tap('askodoxOrderDeskStepsNext');
+                await _save(tester, '$tag-c-how');
+                await tap('askodoxOrderDeskStepsKind-takeaway');
+                await tap('askodoxOrderDeskStepsNext');
+                await _save(tester, '$tag-d-send');
+              }
             }
           }
           final pill = find.byKey(const Key('askodoxAgentPill'));

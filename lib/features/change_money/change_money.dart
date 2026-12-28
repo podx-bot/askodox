@@ -63,7 +63,9 @@ class AskodoxCashNoteChips extends StatelessWidget {
             selectedColor: AskodoxLook.accent,
             labelPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             labelStyle: TextStyle(
-                fontSize: 17, fontWeight: FontWeight.w800, color: value == v ? AskodoxLook.onAccent : AskodoxLook.text),
+                fontSize: 17,
+                fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800,
+                color: value == v ? AskodoxLook.onAccent : AskodoxLook.text),
             label: Text(switch (v) {
               askodoxCashExact => askodoxWords(te, 'సరిగ్గా ఇస్తా', 'Exact amount'),
               askodoxCashUpi => askodoxWords(te, 'యూపీఐ చేస్తా', 'By UPI'),

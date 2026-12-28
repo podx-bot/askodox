@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "backend/app/assets/app_words_en.json"
 SKIP = {"lib/core/i18n/app_words.dart"}
 _COND = re.compile(r"(?<![\w.$!])(te|_te|isTe)\s*\?\s*")
-_DONE = re.compile(r"askodoxWords\(\s*(?:te|_te|isTe)\s*,\s*")
+_DONE = re.compile(r"(?:askodoxWords|askodoxBoth)\(\s*(?:te|_te|isTe)\s*,\s*")
 # A file whose `te` comes from a reply / voice / guide language, not the screen: left as it is (design review A.3).
 _OTHER_LANG = re.compile(r"\bte\s*=\s*(?:\(?\s*)?(?:widget\.)?(?:lang|language|_lang|_language|reply\w*|voice\w*|locale)\b\s*==")
 _ID_LIKE = re.compile(r"^(?:[a-z_]{1,12}|[a-z]{2,3}-[A-Z]{2})$")

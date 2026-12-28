@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_collect_screens.dart' show askodoxQrReaderProvider;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 32): order at a shop / table `/order-desk/enter`.
@@ -28,6 +29,8 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
   List<AskodoxJson> _mine = const [];
   List<AskodoxJson> _shops = const [];
   bool _searched = false;
+  bool _mineLooked = false;
+  bool _mineFailed = false;
   Timer? _debounce;
 
   bool get _te => askodoxPosTe(context);
@@ -50,8 +53,16 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
   Future<void> _loadMine() async {
     try {
       final rows = await _repo.deskMine();
-      if (mounted) setState(() => _mine = rows);
-    } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _mine = rows;
+          _mineLooked = true;
+        });
+      }
+    } catch (_) {
+      // the new look says so instead of showing nothing
+      if (mounted) setState(() => _mineFailed = true);
+    }
   }
 
   void _searchSoon(String text) {
@@ -183,10 +194,21 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text(askodoxWords(te, 'ఈ పేరుతో ASKODOX లో షాప్ గానీ వస్తువు గానీ కనబడలేదు.', 'No shop or item with this name on ASKODOX.'))),
         ] else ...[
+          if (AskodoxLook.fresh && _mine.isEmpty && (_mineLooked || _mineFailed))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+              child: Text(
+                  _mineFailed
+                      ? askodoxWords(te, 'నా పాత ఆర్డర్లు ఇప్పుడు రాలేదు. షాప్ వెతకడం, QR ఇప్పుడే పని చేస్తాయి.',
+                          'My old orders did not come just now. Searching a shop and the QR still work.')
+                      : askodoxWords(te, 'మీ ఆర్డర్లు ఇక్కడ కనిపిస్తాయి.', 'Your orders will show here.'),
+                  key: const Key('askodoxOrderCodeStepsNoneYet'),
+                  style: TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.muted)),
+            ),
           if (_mine.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 4),
-              child: Text(askodoxWords(te, 'నా ఆర్డర్లు', 'My orders'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              child: AskodoxStepHeading(askodoxWords(te, 'నా ఆర్డర్లు', 'My orders')),
             ),
           for (final o in _mine)
             AskodoxStepPersonRow(

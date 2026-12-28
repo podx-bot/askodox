@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
-import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
@@ -72,7 +72,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       final c = await _repo.cartSet(businessId, productId, 0);
       if (mounted) setState(() => _cart = c);
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
+      if (mounted) askodoxPosSnack(context, e.message(!AskodoxLook.fresh || askodoxPosTe(context)));
     }
   }
 
@@ -96,7 +96,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         if (!mounted) return;
         final answer = await askodoxAskYesNoStop(context,
             keyPrefix: 'askodoxCartPreview',
-            title: 'ఇలా ఆర్డర్ చేయనా? (Order like this?)',
+            title: askodoxBoth(askodoxPosTe(context), 'ఇలా ఆర్డర్ చేయనా?', 'Order like this?'),
             text: '${preview['reply'] ?? ''}');
         if (!mounted) return;
         if (answer == 'no') {
@@ -105,7 +105,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         }
         if (answer == 'edit') {
           // సరిచెయ్యి: the cart stays open -- counts, lines, delivery / address are changed right here.
-          askodoxPosSnack(context, 'ఇక్కడే మార్చండి, తర్వాత మళ్ళీ ఆర్డర్ నొక్కండి (Change it here, then order again)');
+          askodoxPosSnack(context, askodoxBoth(askodoxPosTe(context), 'ఇక్కడే మార్చండి, తర్వాత మళ్ళీ ఆర్డర్ నొక్కండి', 'Change it here, then order again'));
           return;
         }
         if (answer != 'yes') return;
@@ -118,11 +118,11 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
           final fresh = askodoxChangedPreview(e);
           if (fresh == null || e.code == 'nothing') rethrow;
           preview = fresh;
-          if (mounted) askodoxPosSnack(context, 'కార్ట్ మారింది, కొత్తది చూడండి (The cart changed)');
+          if (mounted) askodoxPosSnack(context, askodoxBoth(askodoxPosTe(context), 'కార్ట్ మారింది, కొత్తది చూడండి', 'The cart changed'));
         }
       }
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
+      if (mounted) askodoxPosSnack(context, e.message(!AskodoxLook.fresh || askodoxPosTe(context)));
     } finally {
       if (mounted) setState(() => _busy = false);
       unawaited(_load());
@@ -140,7 +140,78 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     }
   }
 
+  /// One less / one more, on the line itself (the new look). The line's note stays with it.
+  Future<void> _count(String businessId, AskodoxJson line, double qty) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final c = await _repo.cartSet(businessId, '${line['product_id']}', qty, note: '${line['note'] ?? ''}');
+      if (mounted) setState(() => _cart = c);
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(askodoxPosTe(context)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The new look: the shop, its promise, then one line for each thing with "− 2 +".
+  Widget _calmShop(AskodoxJson s) {
+    final te = askodoxPosTe(context);
+    final bid = '${s['business_id']}';
+    final said = askodoxPosMap(s['promise_text']);
+    final promise = !te && '${said['en'] ?? ''}'.isNotEmpty ? '${said['en']}' : askodoxCartPromiseTe(s);
+    TextStyle words(Color c, [FontWeight w = FontWeight.w400]) => TextStyle(fontSize: 16, height: 1.35, fontWeight: w, color: c);
+    return AskodoxStepCard(
+      key: Key('askodoxCartShop_$bid'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Text('${s['name'] ?? ''}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
+          const SizedBox(width: 8),
+          Text(askodoxStepPaise(askodoxPosInt(s['total_paise'])),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
+        ]),
+        if (promise.isNotEmpty) Text(promise, key: Key('askodoxCartPromise_$bid'), style: words(AskodoxLook.accentText)),
+        for (final l in askodoxPosList(s['lines']))
+          Builder(builder: (context) {
+            final qty = (l['qty'] as num?)?.toDouble() ?? 0;
+            final fine = l['ok'] != false;
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name']}', style: words(AskodoxLook.text)),
+                    Text(fine ? askodoxStepPaise(askodoxPosInt(l['line_paise'] ?? l['price_paise'])) : '${l['why'] ?? ''}',
+                        style: TextStyle(fontSize: 15, color: fine ? AskodoxLook.muted : AskodoxLook.bad)),
+                  ]),
+                ),
+                if (fine && qty == qty.roundToDouble())
+                  AskodoxStepCount(
+                    count: askodoxQtyText(qty),
+                    lessKey: Key('askodoxCartRemove_${l['product_id']}'),
+                    moreKey: Key('askodoxCartMore_${l['product_id']}'),
+                    onLess: _busy ? null : () => unawaited(_count(bid, l, qty - 1)),
+                    onMore: _busy ? null : () => unawaited(_count(bid, l, qty + 1)),
+                  )
+                else ...[
+                  if (fine) Text('× ${askodoxQtyText(qty)}', style: words(AskodoxLook.text)),
+                  TextButton(
+                    key: Key('askodoxCartRemove_${l['product_id']}'),
+                    onPressed: () => _remove(bid, '${l['product_id']}'),
+                    child: Text(askodoxWords(te, 'తీసేయి', 'Remove')),
+                  ),
+                ],
+              ]),
+            );
+          }),
+        for (final p in askodoxPosList(s['problems']))
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text('${p['text'] ?? ''}', style: words(AskodoxLook.warnStrong))),
+      ]),
+    );
+  }
+
   Widget _shop(AskodoxJson s) {
+    if (AskodoxLook.fresh) return _calmShop(s);
     final bid = '${s['business_id']}';
     final promise = askodoxCartPromiseTe(s);
     return Card(
@@ -153,7 +224,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
             Expanded(
                 child: Text('${s['name'] ?? ''}',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: askodoxStepInk))),
-            Text(askodoxPaise(askodoxPosInt(s['total_paise'])), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(askodoxStepPaise(askodoxPosInt(s['total_paise'])), style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           if (promise.isNotEmpty)
             Padding(
@@ -170,7 +241,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
                   style: TextStyle(color: l['ok'] == false ? askodoxStepBad : askodoxStepInk),
                 ),
               ),
-              Text(askodoxPaise(askodoxPosInt(l['line_paise'] ?? l['price_paise']))),
+              Text(askodoxStepPaise(askodoxPosInt(l['line_paise'] ?? l['price_paise']))),
               TextButton(
                 key: Key('askodoxCartRemove_${l['product_id']}'),
                 onPressed: () => _remove(bid, '${l['product_id']}'),
@@ -190,17 +261,26 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     final te = askodoxPosTe(context);
     final shops = cart == null ? const <AskodoxJson>[] : askodoxCartShops(cart);
     return AskodoxStepScaffold(
-      title: 'నా కార్ట్ (My cart)',
+      title: askodoxBoth(te, 'నా కార్ట్', 'My cart'),
       step: 1,
       total: 1,
-      question: shops.isEmpty ? null : askodoxPaise(askodoxPosInt(cart?['total_paise'])),
-      hint: shops.isEmpty ? null : '${shops.length} షాపులు (shops)',
+      question: shops.isEmpty ? null : askodoxStepPaise(askodoxPosInt(cart?['total_paise'])),
+      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, '${shops.length} షాపులు', AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
       body: _error != null && cart == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : cart == null
               ? const Center(child: CircularProgressIndicator())
               : shops.isEmpty
-                  ? const Center(child: Text('కార్ట్ ఖాళీ (The cart is empty)', key: Key('askodoxCartEmpty')))
+                  ? AskodoxLook.fresh
+                      ? AskodoxStepEmpty(
+                          title: askodoxWords(te, 'కార్ట్ ఖాళీగా ఉంది', 'Your cart is empty'),
+                          titleKey: const Key('askodoxCartEmpty'),
+                          why: askodoxWords(te, 'షాప్ మెనూలో నచ్చినవి కార్ట్‌లో పెడితే, ఇక్కడ అన్నీ ఒకేసారి ఆర్డర్ చేయవచ్చు.',
+                              'Put what you like from a shop menu in the cart, then order it all from here at once.'),
+                          actionLabel: askodoxWords(te, 'షాప్ వెతకనా?', 'Find a shop'),
+                          actionKey: const Key('askodoxCartFindShop'),
+                          onAction: () => context.push('/order-desk/enter'))
+                      : const Center(child: Text('కార్ట్ ఖాళీ (The cart is empty)', key: Key('askodoxCartEmpty')))
                   : ListView(padding: const EdgeInsets.all(12), children: [
                       for (final s in shops) _shop(s),
                       const SizedBox(height: 8),
@@ -208,7 +288,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
                         for (final k in const ['takeaway', 'delivery'])
                           ChoiceChip(
                             key: Key('askodoxCartKind_$k'),
-                            label: Text(k == 'delivery' ? 'డెలివరీ (Delivery)' : 'పార్సిల్ (Takeaway)'),
+                            label: Text(k == 'delivery' ? askodoxBoth(te, 'డెలివరీ', 'Delivery') : askodoxBoth(te, 'పార్సిల్', 'Takeaway')),
                             selected: _kind == k,
                             onSelected: (_) => setState(() => _kind = k),
                           ),
@@ -231,14 +311,14 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
                         key: const Key('askodoxCartPhone'),
                         controller: _phone,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(labelText: 'ఫోన్ (Phone)'),
+                        decoration: InputDecoration(labelText: askodoxBoth(te, 'ఫోన్', 'Phone')),
                       ),
                     ]),
       bottom: shops.isEmpty
           ? null
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxCartCheckout'),
-              label: 'ఆర్డర్ చూడు (Check the order)',
+              label: askodoxBoth(te, 'ఆర్డర్ చూడు', 'Check the order'),
               icon: Icons.shopping_bag_outlined,
               busy: _busy,
               onPressed: _checkout,
