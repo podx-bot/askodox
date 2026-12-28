@@ -167,7 +167,7 @@ def watch_check(eyes) -> None:
     put = {"id": "c", "te": "ఏదైనా పెడితే చెప్పు", "what": "TOLD WHEN a thing that was not there is put down; NOT when nothing new is there", "n": []}
     take = {"id": "d", "te": "ఏదైనా తీస్తే చెప్పు", "what": "TOLD WHEN a thing is taken away; NOT when everything is still there", "n": []}
 
-    def ask(name, want, frames, orders, hand=False):
+    def ask(name, want, frames, orders, hand=False, people=()):
         """[want]: what must be told; None = whatever, only not nothing (the order "what goes on here")."""
         t, said = time.monotonic(), []
 
@@ -176,7 +176,7 @@ def watch_check(eyes) -> None:
             said.append(raw)
             return raw
 
-        out = lo.watch(call, [pics.jpeg(f) for f in frames], [6.0, 3.0, 0.0], orders, [], [], (), hand)
+        out = lo.watch(call, [pics.jpeg(f) for f in frames], [6.0, 3.0, 0.0], orders, [], [], people, hand)
         got = [e["id"] for e in out["events"]]
         ok = out["read"] and (bool(got) if want is None else got == want)
         return ok, name, want, out, said, time.monotonic() - t
@@ -217,7 +217,7 @@ def watch_check(eyes) -> None:
         there = put_into(empty, person, ((empty.width - person.width) // 2, int(empty.height * 0.22)))
         steps = [there, empty, empty] if leaves else [empty, there, there]
         return ask(f"{'left' if leaves else 'came'} {who} {room}", None if leaves else ["b"], [held(p, i, 0.5) for i, p in enumerate(steps)] if hand else steps,
-                   [ANY] if leaves else [COMES], hand)
+                   [ANY] if leaves else [COMES], hand, [1, 0, 0] if leaves else [0, 1, 1])  # as the phone's own finder counts them
 
     pairs = list(zip(list(pics.SCALES)[:6], pics.OTHERS[6:12]))
     jobs = ([(quiet, k) for k in pics.OTHERS[6:14]] + [(in_hand, (k, [ANY], i)) for i, k in enumerate(STALLS)] + [(in_hand, (k, [COMES, MEAT_MOVES], i + 1)) for i, k in enumerate(STALLS)]
