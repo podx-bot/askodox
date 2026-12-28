@@ -39,6 +39,7 @@ class Night:
 
     def __init__(self, container: Any, now: datetime) -> None:
         self.container, self.now = container, now
+        self.today = now.astimezone(IST).date().isoformat()  # not over yet: "yesterday" is the day before it
         self.db = container.settings.database_path
         self.letters: Dict[str, str] = {}
         self.unread: List[str] = []
@@ -106,7 +107,7 @@ class Sheet:
 def _ai_cost(n: Night, s: Sheet) -> None:
     from app.services import ai_usage_meter as meter
 
-    day, week = meter.report(n.db, days=1), meter.report(n.db, days=7)
+    day, week = meter.report(n.db, days=1, before=n.today), meter.report(n.db, days=7, before=n.today)
     total = lambda r: sum(f["cost_inr"] for f in r["features"])  # noqa: E731
     if total(week) <= 0:
         return
@@ -273,7 +274,7 @@ def _unhappy(n: Night, s: Sheet) -> None:
 def _ai_failures(n: Night, s: Sheet) -> None:
     from app.services import ai_usage_meter as meter
 
-    rows = meter.report(n.db, days=1)["rows"]
+    rows = meter.report(n.db, days=1, before=n.today)["rows"]
     calls, bad = sum(r["calls"] for r in rows), sum(r["errors"] for r in rows)
     if bad:
         s.add(f"నిన్న AI / వాయిస్ / వెతకడం {calls} సార్లు, అందులో పని చేయనివి {bad}")

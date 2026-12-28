@@ -276,6 +276,8 @@ def test_every_reader_reads_real_rows_and_a_broken_one_is_named(box, monkeypatch
     monkeypatch.setitem(ai_usage_meter._state, "db", db)
     ai_usage_meter.record(provider="elevenlabs", model="v4", feature="voice_out", chars=10000)
     ai_usage_meter.record(provider="anthropic", model="claude-haiku-5-5", feature="chat", ok=False)
+    with sqlite3.connect(db) as conn:  # it was yesterday: today's hours are no whole day yet
+        conn.execute("UPDATE ai_usage_daily SET day = ?", ((now.astimezone(cf.IST).date() - timedelta(days=1)).isoformat(),))
     night = Night(container, now)
     text = {role: " | ".join(f["text"] for f in cf.sheet(night, role).facts) for role in cf.READS}
     assert night.unread == []
@@ -312,3 +314,21 @@ def test_pages_exist_and_a_deleted_account_takes_its_rows(box):
     assert {r["id"]: r.get("days") for r in data_notices.RETENTION}["company_reports"] == ca.KEEP_DAYS
     assert client.get("/admin/cc/company-agents").status_code in (401, 403)
     assert client.put("/admin/cc/company-agents/settings", json={"on": True}).status_code in (401, 403)
+
+
+@pytest.mark.parametrize("hour", [3, 11])
+def test_yesterday_is_the_whole_day_before_whatever_the_hour(box, hour):
+    """2026-12-28: at 03:10 "yesterday's AI cost" held the three hours since midnight (the meter had moved to India days)."""
+    from app.services import ai_usage_meter as meter
+
+    container, _ = box
+    db = container.settings.database_path
+    now = datetime(2026, 12, 28, hour, 10, tzinfo=cf.IST)
+    with sqlite3.connect(db) as conn:
+        meter._schema(conn)
+        for day, calls in (("2026-12-20", 1000), ("2026-12-21", 7), ("2026-12-27", 40), ("2026-12-28", 9)):
+            conn.execute("INSERT INTO ai_usage_daily(day, feature, provider, model, calls, errors, input_tokens, output_tokens) VALUES(?, 'chat', 'anthropic', 'claude-haiku', ?, 1, 1000000, 0)", (day, calls))
+    one, week = meter.report(db, days=1, before="2026-12-28"), meter.report(db, days=7, before="2026-12-28")
+    assert (one["features"][0]["calls"], week["features"][0]["calls"]) == (40, 47)
+    said = "\n".join(f["text"] for role in ("cfo", "audit") for f in cf.sheet(Night(container, now), role).facts)
+    assert "40 సార్లు, అందులో పని చేయనివి 1" in said and "47 సార్లు" in said

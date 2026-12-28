@@ -44,7 +44,7 @@ from app.services import ai_usage_meter, platform_settings
 from app.services.company_facts import IST, Night, sheet
 from app.services.pii_mask import has_contact, mask_sensitive
 
-HOURS = ((3, 0), (5, 30))  # India time; before 05:30 the meter's own day is still the day we report
+HOURS = ((3, 0), (5, 30))  # India time; reported is the day that ended at midnight
 AGAIN_DAYS = 14
 KEEP_DAYS = 180
 STUCK = timedelta(minutes=30)  # a night cut short by a restart is finished by the next look

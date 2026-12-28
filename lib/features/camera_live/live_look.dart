@@ -74,8 +74,8 @@ class AskodoxLiveServer {
 }
 
 /// One question and its answer. [books] = the one brain gave it, not the camera's.
-class AskodoxLiveTalk {
-  const AskodoxLiveTalk(this.he, this.you, this.at, {this.books = false});
+class AskodoxLiveSaid {
+  const AskodoxLiveSaid(this.he, this.you, this.at, {this.books = false});
   final String he, you;
   final DateTime at;
   final bool books;
@@ -175,7 +175,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   DateTime _saidAt = DateTime(2000);
 
   /// The last three things that were said, five minutes long: "and for two kilos?" goes on with them.
-  final List<AskodoxLiveTalk> _talk = [];
+  final List<AskodoxLiveSaid> _talk = [];
 
   /// What the camera saw when he let the button go: whatever he asks is about that.
   Future<Uint8List?>? _sight;
@@ -1104,7 +1104,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   void _keepTalk(String he, String you, {bool books = false}) {
     if (you.isEmpty) return;
     String most(String t, int n) => t.length > n ? t.substring(0, n) : t;
-    _talk.add(AskodoxLiveTalk(most(he, 400), most(you, 800), _clock(), books: books));
+    _talk.add(AskodoxLiveSaid(most(he, 400), most(you, 800), _clock(), books: books));
     if (_talk.length > 3) _talk.removeAt(0);
   }
 
