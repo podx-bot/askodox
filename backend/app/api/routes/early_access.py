@@ -100,6 +100,8 @@ def early_access(request: Request, install_id: str = "", role: str = "guest", ci
     if answer["active"] and identity:
         key, day = _hash(identity), datetime.now(timezone.utc).date().isoformat()
         if _SEEN.get(key) != day:
+            if len(_SEEN) >= 20_000:  # never grows without an end (full audit 2026-12-28)
+                _SEEN.clear()
             _SEEN[key] = day
             try:
                 pf.repo.record_event("early_access_seen", detail={"who": key, "role": role[:20]})

@@ -65,7 +65,9 @@ def new_look_for(app_user: str) -> bool:
         return bool(app_user)
     if not str(app_user or "").startswith("app-phone-"):
         return False
-    mine = re.sub(r"\D", "", app_user[len("app-phone-"):])[-10:]
+    from app.services.account_identity import indian_key
+
+    mine = indian_key(app_user)
     allowed = {re.sub(r"\D", "", p)[-10:] for p in extra.split(",")} | {owner_phone()}
     return len(mine) == 10 and mine in allowed
 

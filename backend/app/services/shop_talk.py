@@ -367,7 +367,7 @@ class Desk:
     def _dues_words(self, shop: dict[str, Any]) -> str:
         if not self._may(shop, "collect"):
             return "DUES: not allowed"
-        found = self.bills.history(shop["id"], self.user, only_due=True, limit=1000)["bills"]
+        found = self.bills.due_bills(shop["id"], self.user)
         dates: dict[str, str] = {}
         try:
             if self._may(shop, "sell"):
@@ -1270,7 +1270,7 @@ class Desk:
         if not self._may(p["shop"], "sell"):
             raise ToolError("This person's role may not send reminders.")
         mine = {b["id"] for b in p["bills"]}
-        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user)["items"] if r["invoice_id"] in mine]
+        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user, only=mine)["items"]]
         to = next((r["whatsapp_to"] for r in rows if r.get("whatsapp_to")), "")
         if not to:
             raise ToolError(f"There is no phone number for {p['name'] or 'this bill'}: a message cannot be made. Tell them.")

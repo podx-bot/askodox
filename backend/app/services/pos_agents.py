@@ -21,7 +21,7 @@ import hashlib
 import json
 import re
 import sqlite3
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_crm import PosCrm
@@ -107,6 +107,8 @@ _SKILL_WORDS = {
 }
 
 MAX_PAYMENT_PAISE = 10_000_000  # Rs 1 lakh per agent-proposed payment record
+STOPPED_AFTER_S = 600  # an action takes a second; longer = the server stopped in the middle
+NOT_DONE = "This was not finished. Please check once and do it again."
 
 
 def _short(value: Any) -> str:
@@ -486,12 +488,35 @@ class PosAgents:
             status, error = "DONE", None
         except PosError as failure:
             result, status, error = None, "FAILED", failure.message
+        except Exception as failure:  # a busy database must not leave it "running" for ever (full audit 2026-12-28)
+            print(f"ASKODOX AGENT ACTION failed: {row['action']} {type(failure).__name__}", flush=True)
+            result, status, error = None, "FAILED", NOT_DONE
         now = self.store.clock().isoformat()
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_agent_actions SET status = ?, result = ?, error = ? WHERE id = ?",
                          (status, json.dumps(result, default=str) if result is not None else None, error, action_id))
             self.store._audit(conn, business_id, actor, "agent.execute", action_id, {"status": status}, now)
         return self.action(business_id, actor, action_id)
+
+    def unfinished(self, now: Optional[datetime] = None) -> int:
+        """Actions the server stopped in the middle of. Never run by themselves: what the shop's books already hold is
+        done, the rest is said to have failed and the person decides again."""
+        now = now or self.store.clock()
+        before = (now - timedelta(seconds=STOPPED_AFTER_S)).isoformat()
+        with self.store._tx() as conn:
+            rows = conn.execute("SELECT id, business_id, action FROM pos_agent_actions WHERE status IN ('RUNNING', 'APPROVED')"
+                                " AND COALESCE(decided_at, proposed_at) < ? LIMIT 200", (before,)).fetchall()
+            for row in rows:
+                table, key = {"record_payment": ("pos_payments", "payment_id"),
+                              "stock_adjust": ("pos_stock_moves", "move_id")}.get(row["action"], ("", ""))
+                found = conn.execute(f"SELECT id FROM {table} WHERE business_id = ? AND client_txn_id = ?",
+                                     (row["business_id"], f"agent-{row['id']}")).fetchone() if table else None
+                conn.execute("UPDATE pos_agent_actions SET status = ?, result = ?, error = ? WHERE id = ?",
+                             ("DONE" if found else "FAILED", json.dumps({key: found["id"]}) if found else None,
+                              None if found else NOT_DONE, row["id"]))
+                self.store._audit(conn, row["business_id"], "system:unfinished", "agent.execute", row["id"],
+                                  {"status": "DONE" if found else "FAILED", "after": "restart"}, now.isoformat())
+        return len(rows)
 
     def decide(self, business_id: str, user: str, action_id: str, approve: bool, note: str = "") -> Dict[str, Any]:
         """Owner / manager approve or reject a sensitive proposal; approving runs it as the approver."""

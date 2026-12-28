@@ -4,6 +4,10 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+import '../core/share/own_copies.dart';
+import '../core/auth/session_token.dart';
+
 class DocumentIntelligenceResult {
   const DocumentIntelligenceResult({
     required this.filename,
@@ -77,7 +81,7 @@ class DocumentIntelligenceService {
         allowedExtensions: const ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'json'],
       );
       if (file == null) return null;
-      final bytes = await file.readAsBytes();
+      final bytes = await askodoxTakePicked(file.path, file.readAsBytes);
       if (bytes.isEmpty) return null;
       return await analyzeBytes(
         bytes: bytes,
@@ -95,13 +99,13 @@ class DocumentIntelligenceService {
     required String mimeType,
   }) async {
     if (bytes.isEmpty || filename.trim().isEmpty) return null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     final ownsClient = _client == null;
     try {
       final response = await client
           .post(
             Uri.parse('${_baseUrl.replaceAll(RegExp(r'/+$'), '')}/documents/analyze'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: {'Content-Type': 'application/json', ...askodoxTokenHeader()},
             body: jsonEncode({
               'file_base64': base64Encode(bytes),
               'filename': filename.trim(),
@@ -110,7 +114,7 @@ class DocumentIntelligenceService {
                   : mimeType.trim(),
             }),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(askodoxSendTime(const Duration(seconds: 30), bytes.length * 4 ~/ 3));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic> || decoded['status'] != 'success') {

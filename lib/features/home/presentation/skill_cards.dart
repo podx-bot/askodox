@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/navigation/said_words.dart' show askodoxSaidRoute;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../camera_jobs/camera_jobs_screen.dart' show askodoxJobsRoleWord;
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
@@ -751,6 +752,7 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
   bool _loading = true, _busy = false, _editing = false, _done = false, _fromLow = false;
   String _line = '';
   final _words = TextEditingController();
+  final _stamp = 'chat-stock-${DateTime.now().millisecondsSinceEpoch}';
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -812,13 +814,13 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
 
   Future<void> _save() async {
     setState(() => _busy = true);
-    final stamp = DateTime.now().millisecondsSinceEpoch;
     var n = 0;
     try {
-      for (final e in _qty.entries) {
+      for (final e in _qty.entries.toList()) {
         if (e.value <= 0) continue;
+        // One id for this card, item and count: tapped again after a lost answer (or when half of them went), nothing goes twice.
         await _repo.stock(widget.businessId,
-            {'product_id': e.key, 'kind': 'purchase', 'qty_milli': e.value, 'client_txn_id': 'chat-stock-$stamp-$n'});
+            {'product_id': e.key, 'kind': 'purchase', 'qty_milli': e.value, 'client_txn_id': '$_stamp-${e.key.hashCode.toRadixString(36)}-${e.value}'});
         n++;
       }
       if (!mounted) return;

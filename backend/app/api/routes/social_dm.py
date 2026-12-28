@@ -13,10 +13,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
+from app.api.read_first import raw_body
 from app.api.routes.command_center import _require
 from app.api.routes.platform import _audit, platform
 from app.services import social_dm
@@ -47,13 +48,12 @@ def verify(request: Request, hub_mode: str = Query("", alias="hub.mode"),
 
 
 @router.post("/webhooks/meta-messaging")
-async def inbound(request: Request) -> dict:
+def inbound(request: Request, raw: bytes = Depends(raw_body)) -> dict:
     container = request.app.state.container
     pf = platform(container)
     secret = pf.registry.secret(social_dm.PROVIDER, "app_secret")
     if not secret:
         raise HTTPException(status_code=503, detail="EXTERNAL SETUP REQUIRED: Meta messaging app_secret is not set")
-    raw = await request.body()
     if not social_dm.verify_signature(secret, raw, request.headers.get("x-hub-signature-256") or ""):
         raise HTTPException(status_code=403, detail="bad signature")
     from app.api.routes.in_app_deal import _flag_on

@@ -20,6 +20,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/server.py backend/serve.py ./
 
+# Our code is compiled here, once, and not at every start: a start is about a second shorter (full audit 2026-12-28).
+# A file with a mistake stops the build, not the server.
+RUN python -m compileall -q --invalidation-mode unchecked-hash app server.py serve.py
+
 EXPOSE 8000
 
 # One process; serve.py opens more beside it only while the crowd is here (ASKODOX_PROCESSES_MAX, 1 = never).

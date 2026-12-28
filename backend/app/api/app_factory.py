@@ -97,7 +97,9 @@ def create_app() -> FastAPI:
     # On the real server the list of every address is nobody's business (full audit 2026-12-28); tests still read
     # `app.openapi()` directly.
     shut = {"docs_url": None, "redoc_url": None, "openapi_url": None} if on_real_server() else {}
-    app = FastAPI(title="ASKODOX", version="2.0.0", **shut)
+    # strict_content_type: a newer FastAPI refuses JSON sent without its content type; phones, payment companies and old
+    # links that send it so must keep working (full audit 2026-12-28).
+    app = FastAPI(title="ASKODOX", version="2.0.0", strict_content_type=False, **shut)
     try:  # Telugu next to the server's English error sentences (owner 2026-12-04); never blocks start-up
         from app.services import error_words
 
@@ -106,12 +108,18 @@ def create_app() -> FastAPI:
         pass
 
     container = UniversalCommerceAppContainer()
+    from app.database.sqlite_defaults import pool_file
+
+    pool_file(container.settings.database_path)  # its connections are used again instead of opened anew (audit 2026-12-28)
     try:  # AI usage metering (counts only) -> AI Credit rates from evidence; never blocks start-up
         from app.services import ai_usage_meter
 
         ai_usage_meter.install(container.settings.database_path)
     except Exception:
         pass
+    from app.services import company_rest
+
+    company_rest.install()  # an outside company that does not answer is not waited for again and again (audit 2026-12-28)
     try:  # test servers only (env ASKODOX_LOCK_WATCH): who holds the database write lock too long
         from app.database.sqlite_defaults import start_lock_watch
 
@@ -328,8 +336,10 @@ def create_app() -> FastAPI:
     app.add_middleware(AiUsageUserMiddleware, container=container)
     # In front of everything: how big a request may be, and the words that keep a browser careful (full audit 2026-12-28).
     from app.api.body_limit import BodyLimitMiddleware
+    from app.api.hands import HandsMiddleware
     from app.api.safe_headers import SafeHeadersMiddleware
 
+    app.add_middleware(HandsMiddleware)  # quick work always finds a free hand (full audit 2026-12-28)
     app.add_middleware(BodyLimitMiddleware, signed_in=lambda headers: _known_sender(container, headers))
     app.add_middleware(SafeHeadersMiddleware)
     # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).

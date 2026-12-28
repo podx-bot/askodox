@@ -41,7 +41,8 @@ def _say(text: str) -> None:
 
 
 def strain(cpu: float, late_s: float, hands: float) -> float:
-    """1.0 = this process cannot take more. `cpu` = share of one processor, `hands` = share of its threads in use."""
+    """1.0 = this process cannot take more. `cpu` = share of one processor, `hands` = how full its threads and the lines of
+    slow work are (app/api/hands.py)."""
     return max(cpu / CPU_FULL, late_s / LATE_FULL, hands / HANDS_FULL)
 
 
@@ -105,11 +106,9 @@ def most_processes() -> int:
 
 async def _tell_load(server: object) -> None:
     """Every few seconds: how hard this process works, into the shared memory."""
-    import anyio.to_thread
-
+    from app.api import hands as server_hands
     from app.services.shared_memory import shared
 
-    limiter = anyio.to_thread.current_default_thread_limiter()
     cpu_before, wall_before = time.process_time(), time.monotonic()
     while True:
         late = 0.0
@@ -120,7 +119,7 @@ async def _tell_load(server: object) -> None:
         cpu, wall = time.process_time(), time.monotonic()
         share = (cpu - cpu_before) / max(wall - wall_before, 0.001)
         cpu_before, wall_before = cpu, wall
-        hands = limiter.borrowed_tokens / max(limiter.total_tokens, 1)
+        hands = server_hands.share()
         try:
             shared().put("load", str(os.getpid()), {
                 "strain": round(strain(share, late, hands), 3), "cpu": round(share, 3), "late_ms": round(late * 1000),
@@ -258,6 +257,9 @@ class Top:
 def main() -> int:
     if os.getenv(FD_ENV):
         return run_process(int(os.environ[FD_ENV]))
+    from app.services.before_start import start_after
+
+    start_after(os.path.dirname(os.path.abspath(__file__)))  # a copy of the database before a new version changes it
     port = int(os.getenv("PORT") or 8000)
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../../core/navigation/said_words.dart';
 import '../../product_check/product_check.dart';
 import '../../auto_setup/auto_setup_screen.dart';
 import '../../signup_interview/interview_screen.dart';
@@ -150,17 +151,17 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-01: law points for a run-in with police / an officer, both sides, from the law library.
   // Owner 2026-12-07: money study library -- insurance, loans, cards, score, frauds, savings; and for agents.
   GoRoute(path: '/learn/money', builder: (context, state) => AskodoxMoneyStudyScreen(
-      topic: state.uri.queryParameters['topic'] ?? '', say: state.uri.queryParameters['say'] ?? '')),
+      topic: state.uri.queryParameters['topic'] ?? '', say: askodoxSaidHere(state.uri))),
   GoRoute(path: '/learn/agents', builder: (context, state) => AskodoxMoneyStudyScreen(side: 'agent',
-      topic: state.uri.queryParameters['topic'] ?? '', say: state.uri.queryParameters['say'] ?? '')),
+      topic: state.uri.queryParameters['topic'] ?? '', say: askodoxSaidHere(state.uri))),
   GoRoute(path: '/rights', builder: (context, state) => AskodoxRightsHelpScreen(
-      say: state.uri.queryParameters['say'] ?? '', situation: state.uri.queryParameters['situation'] ?? '')),
+      say: askodoxSaidHere(state.uri), situation: state.uri.queryParameters['situation'] ?? '')),
   // Owner 2026-12-01: face-to-face talk (phone between two people, each in their own language) and AI ask links
   // (a link instead of a call for people not on ASKODOX).
   GoRoute(path: '/face-talk', builder: (context, state) =>
       AskodoxFaceTalkScreen(other: state.uri.queryParameters['lang'] ?? '')),
   GoRoute(path: '/ask-links', builder: (context, state) => AskodoxAskLinksScreen(
-      open: state.uri.queryParameters['open'] ?? '', ask: state.uri.queryParameters['ask'] ?? '')),
+      open: state.uri.queryParameters['open'] ?? '', ask: askodoxSaidHere(state.uri, 'ask'))),
   GoRoute(path: '/me/tell-business', builder: (context, state) => const AskodoxBusinessStoryScreen()),
   GoRoute(path: '/me/solutions', builder: (context, state) => AskodoxExplainersScreen(only: state.uri.queryParameters['card'] ?? '')),
   GoRoute(path: '/me/home', builder: (context, state) => const AskodoxHomeHubScreen()),

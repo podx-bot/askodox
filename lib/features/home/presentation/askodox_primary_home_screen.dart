@@ -77,7 +77,9 @@ import '../../location/domain/geo_models.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../orders/data/order_repository.dart';
 import '../../selling/data/seller_listing_repository.dart';
+import '../../../shared/widgets/net_picture.dart';
 import '../application/conversation_archive.dart';
+import '../application/history_files.dart';
 import '../application/match_action_executor.dart';
 import '../../companion/companion_hub.dart';
 import '../application/saved_options.dart';
@@ -129,6 +131,7 @@ import '../data/taxonomy_repository.dart';
 import 'video_viewer_screen.dart';
 import 'video_study_panel.dart';
 import '../../guide/in_app_guide.dart';
+import '../../../core/navigation/said_words.dart';
 import '../../../core/navigation/top_route.dart';
 import '../../staff/askodox_staff_access.dart';
 import '../domain/result_board_tabs.dart';
@@ -177,7 +180,9 @@ bool askodoxReplyFollowsInput = false;
 
 /// The route to open for a chat request: a new bill carries the spoken items (with a number in them) so the bill
 /// screen starts with them in its review sheet ("chicken biryani 2, cash bill").
-String askodoxAppActionRoute(String route, String said) {
+String askodoxAppActionRoute(String route, String said) => askodoxSaidRoute(_withWords(route, said));
+
+String _withWords(String route, String said) {
   // Canvas StaffAdd / Order (owner 2026-11-29): today's attendance and the order split page get the words too.
   final carriesWords = route == '/my-shop/attendance' ||
       route == '/catalog-site' ||
@@ -259,7 +264,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Where the latest question starts in the chat (see [_scrollBottom]).
   final _exchangeTop = GlobalKey();
-  final _store = ConversationTurnStore();
+  final _store = ConversationTurnStore(time: AskodoxHistoryFiles.instance.time);
   final List<ConversationTurnRecord> _turns = [];
 
   // Rich results embedded in the conversation, keyed by the index of the
@@ -1474,16 +1479,14 @@ class _AskodoxPrimaryHomeScreenState
                 : 'Ask me anything about "$title" -- I answer only from what the video shows, what the seller says, or their listing.',
             isUser: false));
       });
-      await _store.save(_turns);
-      await _saveSnapshot();
+      _keepChat();
       _scrollBottom();
       return;
     }
     final id = request.conversationId;
     if (id != null) {
       final archive = ref.read(askodoxConversationArchiveProvider.notifier);
-      await archive.ready();
-      final snapshot = archive.byId(id);
+      final snapshot = await archive.open(id);
       if (snapshot != null) await _applySnapshot(snapshot);
       return;
     }
@@ -1511,9 +1514,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     // Same app session (Main Chat remounted): reopen the exact current
     // conversation (results, deal, role); else the legacy turn store.
-    await archive.ready();
     final currentId = await archive.currentId();
-    final snapshot = currentId == null ? null : archive.byId(currentId);
+    final snapshot = currentId == null ? null : await archive.open(currentId);
     if (!mounted) return;
     if (snapshot != null) {
       await _applySnapshot(snapshot);
@@ -1650,6 +1652,13 @@ class _AskodoxPrimaryHomeScreenState
       },
       'lastQuery': _lastGoodProductQuery,
     };
+  }
+
+  /// The chat as it stands goes to the disk by itself: the answer is spoken and the next words are taken without waiting for
+  /// it (full audit 2026-12-28: three whole rewrites of the settings stood before every spoken answer).
+  void _keepChat() {
+    unawaited(_store.save(_turns).catchError((Object _) {}));
+    unawaited(_saveSnapshot());
   }
 
   Future<void> _saveSnapshot() async {
@@ -2341,8 +2350,7 @@ class _AskodoxPrimaryHomeScreenState
       _turns.add(ConversationTurnRecord(
           text: _te ? 'ఫలితాలను $label కోసం నవీకరించాను.' : 'Updated the results for $label.', isUser: false));
     });
-    await _store.save(_turns);
-    unawaited(_saveSnapshot());
+    _keepChat();
     _scrollBottom();
   }
 
@@ -4024,8 +4032,7 @@ class _AskodoxPrimaryHomeScreenState
       }
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom(answered: true);
     if (speakResponse) await _speakReply(askodoxCardSpokenReply(reply), userText: text);
   }
@@ -4056,8 +4063,7 @@ class _AskodoxPrimaryHomeScreenState
   /// After a card answered: saved, scrolled, spoken.
   Future<void> _finishCardTurn(String reply, String userText, bool speakResponse) async {
     if (mounted && _sending) setState(() => _sending = false);
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
     if (speakResponse && reply.trim().isNotEmpty && reply != '…') unawaited(_speakCardReply(reply, userText));
   }
@@ -4489,7 +4495,7 @@ class _AskodoxPrimaryHomeScreenState
       if (slot != null) _openSkillSlot = (turn: i, slot: slot);
     });
     if (!alreadyShown) {
-      await _store.save(_turns);
+      unawaited(_store.save(_turns).catchError((Object _) {}));
       _scrollBottom();
     }
     return line;
@@ -4789,8 +4795,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     // No single active deal: a follow-up names the category it is about.
     notifier.reset();
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
     if (speakResponse) await _speakReply(intro, userText: text);
   }
@@ -4918,8 +4923,7 @@ class _AskodoxPrimaryHomeScreenState
         _catalogueSelected.clear();
       }
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
   }
 
@@ -5045,8 +5049,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     if (!mounted) return;
     setState(() => _turns.add(ConversationTurnRecord(text: reply, isUser: false)));
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
   }
 
@@ -5078,8 +5081,7 @@ class _AskodoxPrimaryHomeScreenState
             : 'I will send you a notification when "$subject" is available (for up to 30 days).');
     if (!mounted) return;
     setState(() => _turns.add(ConversationTurnRecord(text: reply, isUser: false)));
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
   }
 
@@ -5122,8 +5124,7 @@ class _AskodoxPrimaryHomeScreenState
       _turns.add(ConversationTurnRecord(text: reply, isUser: false));
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
     if (speakResponse) await _speakReply(reply, userText: userText);
   }
@@ -5276,8 +5277,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     if (!mounted) return;
     setState(() => _turns.add(ConversationTurnRecord(text: lines.join('\n'), isUser: false)));
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
   }
 
@@ -5360,8 +5360,7 @@ class _AskodoxPrimaryHomeScreenState
       _sending = false;
       _turns.add(ConversationTurnRecord(text: text, isUser: false));
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
   }
 
@@ -7292,8 +7291,7 @@ class _AskodoxPrimaryHomeScreenState
       _turns.add(ConversationTurnRecord(text: text, isUser: false));
       _sending = false;
     });
-    await _store.save(_turns);
-    await _saveSnapshot();
+    _keepChat();
     _scrollBottom();
     if (speakResponse) unawaited(_speakReply(text, userText: question));
   }
@@ -8564,7 +8562,7 @@ class _AskodoxPrimaryHomeScreenState
       ),
     );
     if (reason == null || !mounted) return;
-    final result = await ref.read(apiClientProvider).post<Map<String, Object?>>(
+    final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(
       '/api/in-app/answer-feedback',
       body: {
         'question': question.length > 2000 ? question.substring(0, 2000) : question,
@@ -10081,10 +10079,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   width: 112,
                   height: 63,
                   child: Stack(fit: StackFit.expand, children: [
-                    Image.network(match.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+                    AskodoxNetPicture(match.imageUrl!,
+                        width: 112, height: 63, fallback: ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
                     Center(
                       child: Icon(Icons.play_circle_fill_rounded,
                           size: 28, color: AskodoxLook.sheet),
@@ -10107,9 +10103,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   width: 88,
                   height: 50,
                   child: Stack(fit: StackFit.expand, children: [
-                    Image.network(match.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+                    AskodoxNetPicture(match.imageUrl!,
+                        width: 88, height: 50, fallback: ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
                     Center(child: Icon(Icons.play_circle_fill_rounded, size: 24, color: AskodoxLook.sheet)),
                   ]),
                 ),
@@ -10125,7 +10120,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       // Lite mode (slow net): the photo waits for a tap; the card itself comes at once.
-                      child: AskodoxLiteImage(_resolvedImage(_match.imageUrl!), fallback: _sourceIcon()))
+                      child: AskodoxLiteImage(_resolvedImage(_match.imageUrl!), width: compact ? 60 : 72, height: compact ? 40 : 48, fallback: _sourceIcon()))
                   : _sourceIcon()),
           SizedBox(width: compact ? 8 : 10),
           Expanded(

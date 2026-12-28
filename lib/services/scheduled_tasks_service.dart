@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+
 class ScheduledTaskModel {
   const ScheduledTaskModel({required this.id, required this.userId, required this.title, required this.prompt, required this.kind, required this.recurrence, required this.timezone, required this.enabled, this.nextRunAt, this.condition, this.lastRunAt, this.lastStatus});
   final String id; final String userId; final String title; final String prompt; final String kind; final String recurrence; final String timezone; final bool enabled; final String? nextRunAt; final Map<String, dynamic>? condition; final String? lastRunAt; final String? lastStatus;
@@ -32,5 +34,5 @@ class ScheduledTasksService {
 
   ScheduledTaskModel? _taskFromResponse(http.Response response) { if (!_ok(response)) return null; final decoded = jsonDecode(response.body); if (decoded is! Map<String, dynamic> || decoded['status'] != 'success') return null; final task = decoded['task']; return task is Map<String, dynamic> ? ScheduledTaskModel.fromJson(task) : null; }
   bool _ok(http.Response response) => response.statusCode >= 200 && response.statusCode < 300;
-  Future<T?> _withClient<T>(Future<T> Function(http.Client client) action) async { final client = _client ?? http.Client(); try { return await action(client); } catch (_) { return null; } finally { if (_client == null) client.close(); } }
+  Future<T?> _withClient<T>(Future<T> Function(http.Client client) action) async { final client = _client ?? askodoxKeptHttp; try { return await action(client); } catch (_) { return null; } finally { if (_client == null) client.close(); } }
 }

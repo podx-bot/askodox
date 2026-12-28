@@ -32,8 +32,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
-from app.services.pos_store import IST, PosError
+from app.services.account_identity import account_of, indian_key
+from app.services.pos_store import IST, PosError, tables_once
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_seat_units (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, name TEXT NOT NULL,"
@@ -53,8 +53,8 @@ SCHEMA = [
 ]
 # Added after the first release: safe on an existing database (duplicate column = already there).
 COLUMNS = [
-    "ALTER TABLE pos_seat_tickets ADD COLUMN entry_token TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE pos_seat_tickets ADD COLUMN used_at TEXT NOT NULL DEFAULT ''",
+    ("pos_seat_tickets", "entry_token", "TEXT NOT NULL DEFAULT ''"),
+    ("pos_seat_tickets", "used_at", "TEXT NOT NULL DEFAULT ''"),
 ]
 ENTRY_PREFIX = "ASKODOX-TICKET:"
 DEFAULT_CANCEL_HOURS, MAX_CANCEL_HOURS = 1, 72
@@ -146,14 +146,7 @@ class PosSeats:
         self.store = store
         self.notify = notify or (lambda user, title, body, route, key: None)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            for statement in COLUMNS:
-                try:
-                    conn.execute(statement)
-                except sqlite3.OperationalError:
-                    pass
+        tables_once(store, "pos_seats", SCHEMA, COLUMNS)
 
     def _now(self) -> str:
         return self.clock().isoformat()
@@ -188,6 +181,8 @@ class PosSeats:
             self.store._require(conn, business_id, user, "settings")
             existing = conn.execute("SELECT * FROM pos_seat_units WHERE id = ? AND business_id = ?",
                                     (unit_id, business_id)).fetchone()
+            if data.get("id") and existing is None:  # an id of another shop: the public shows page names them (full audit 2026-12-28)
+                raise PosError(404, "unit", "Pick a screen / bus first.")
             if existing is not None and (rows, per_row) != (existing["rows"], existing["per_row"]):
                 busy = conn.execute("SELECT COUNT(*) AS n FROM pos_seat_shows WHERE unit_id = ? AND status = 'open'",
                                     (unit_id,)).fetchone()["n"]
@@ -196,7 +191,8 @@ class PosSeats:
             conn.execute(
                 "INSERT INTO pos_seat_units(id, business_id, name, rows, per_row, classes, active, updated_at) "
                 "VALUES (?,?,?,?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, rows = excluded.rows, "
-                "per_row = excluded.per_row, classes = excluded.classes, updated_at = excluded.updated_at",
+                "per_row = excluded.per_row, classes = excluded.classes, updated_at = excluded.updated_at "
+                "WHERE pos_seat_units.business_id = excluded.business_id",
                 (unit_id, business_id, name, rows, per_row, _clean(data.get("classes"), 200), self._now()))
             row = conn.execute("SELECT * FROM pos_seat_units WHERE id = ?", (unit_id,)).fetchone()
             return self._unit_view(row)
@@ -315,9 +311,8 @@ class PosSeats:
                                   " AND status = 'booked'", (user, show_id)).fetchone()["n"]
             if open_n >= MAX_OPEN_PER_SHOW:
                 raise PosError(409, "too_many", "You already have tickets for this show.")
-            key = phone_key(user)
             ticket = self._hold(conn, business_id, show_id, seats, by=user, customer_user=user, name="",
-                                phone=key[-10:] if key else "")
+                                phone=indian_key(user))
             owner = shop["owner_user_id"]
         self.notify(owner, f"టికెట్ బుక్ / Ticket booked: {ticket['title']}",
                     f"{', '.join(ticket['seats'])} · {ticket['when']}", f"/biz/{business_id}/seats", f"ticket:{ticket['id']}")
@@ -330,7 +325,7 @@ class PosSeats:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
             return self._hold(conn, business_id, show_id, seats, by=user,
-                              customer_user=f"app-phone-{digits}" if len(digits) == 10 else "",
+                              customer_user=account_of(conn, digits),
                               name=_clean(name, 60), phone=digits if len(digits) == 10 else "")
 
     def _set(self, conn: sqlite3.Connection, ticket: sqlite3.Row, status: str) -> None:
@@ -360,8 +355,8 @@ class PosSeats:
         with self.store._tx() as conn:
             rows = conn.execute("SELECT t.*, s.title, s.starts_at, b.name AS venue, b.address AS venue_address FROM"
                                 " pos_seat_tickets t JOIN pos_seat_shows s ON s.id = t.show_id LEFT JOIN pos_businesses b"
-                                " ON b.id = t.business_id WHERE t.customer_user = ? ORDER BY s.starts_at DESC LIMIT 50",
-                                (user,)).fetchall()
+                                " ON b.id = t.business_id WHERE t.customer_user = ? OR (? != '' AND t.phone = ?) ORDER BY"
+                                " s.starts_at DESC LIMIT 50", (user, indian_key(user), indian_key(user))).fetchall()
             places = {b: profile_place(conn, b) for b in {r["business_id"] for r in rows}}
             out = []
             for r in rows:
@@ -384,7 +379,8 @@ class PosSeats:
     def cancel_mine(self, user: str, ticket_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
             row = conn.execute("SELECT t.*, s.starts_at FROM pos_seat_tickets t JOIN pos_seat_shows s ON s.id ="
-                               " t.show_id WHERE t.id = ? AND t.customer_user = ?", (ticket_id, user)).fetchone()
+                               " t.show_id WHERE t.id = ? AND (t.customer_user = ? OR (? != '' AND t.phone = ?))",
+                               (ticket_id, user, indian_key(user), indian_key(user))).fetchone()
             if row is None:
                 raise PosError(404, "ticket", "Ticket not found.")
             if row["status"] != "booked":

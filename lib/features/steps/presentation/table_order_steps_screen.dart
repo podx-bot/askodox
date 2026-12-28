@@ -40,6 +40,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+  final _once = AskodoxSaveOnce();
 
   @override
   void initState() {
@@ -72,12 +73,21 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     }
   }
 
-  Future<void> _run(Future<AskodoxJson> Function() action) async {
+  Set<String> _lineIds(Object? product) =>
+      {for (final i in askodoxPosList(_order?['items'])) if (i['product_id'] == product) '${i['id']}'};
+
+  /// [arrived]: no answer came, so the order is read again: is it in there already? Then nobody is asked to tap again (the next
+  /// tea is really one more), and the kitchen never gets it twice.
+  Future<void> _run(Future<AskodoxJson> Function() action, {bool Function()? arrived}) async {
     setState(() => _busy = true);
     try {
       final o = await action();
       if (mounted) setState(() => _order = o['order'] is Map ? askodoxPosMap(o['order']) : o);
     } on AskodoxPosException catch (e) {
+      if (e.retryable && arrived != null) {
+        await _refresh();
+        if (mounted && arrived()) return _once.startOver();
+      }
       if (mounted) askodoxPosSnack(context, e.message(_te));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -169,10 +179,11 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     );
     final milli = askodoxParseMilli(_qty.text);
     if (ok != true || milli == null || milli <= 0 || !mounted) return;
-    final note = _note.text.trim();
-    await _run(() => _repo.addOrderItems(widget.businessId, widget.orderId, [
-          {'product_id': product['id'], 'qty_milli': milli, 'note': note, 'client_txn_id': askodoxNewTxnId()},
-        ]));
+    final line = {'product_id': product['id'], 'qty_milli': milli, 'note': _note.text.trim()};
+    final before = _lineIds(product['id']);
+    await _run(() => _once.save(line, (id) => _repo.addOrderItems(widget.businessId, widget.orderId, [
+          {...line, 'client_txn_id': id},
+        ])), arrived: () => _lineIds(product['id']).difference(before).isNotEmpty);
   }
 
   Future<String?> _askReason(String title) async {
@@ -361,7 +372,6 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     setState(() => _busy = true);
     try {
       final invoice = await _repo.billOrder(widget.businessId, widget.orderId, {
-        'client_txn_id': askodoxNewTxnId(),
         if (only.isNotEmpty) 'item_ids': only.toList(),
         'payments': payments,
         'include_unsent': includeUnsent,

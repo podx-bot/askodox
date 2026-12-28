@@ -177,10 +177,7 @@ class AgentsMeeting:
             with store._connect() as conn:
                 store._require(conn, business_id, user, "reports")
                 day = store._day(conn, business_id, yesterday)
-                owed = 0
-                for inv in conn.execute("SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND doc_kind = 'invoice'"
-                                        " AND balance_paise > 0", (business_id,)).fetchall():
-                    owed += max(0, int(dues.bills._due(conn, inv)))
+                owed = int(dues.bills.dues_total(conn, business_id)["paise"])
         except PosError as error:
             if error.status == 404:
                 raise

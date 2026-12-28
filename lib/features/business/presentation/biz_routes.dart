@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import '../../../core/navigation/said_words.dart';
 
 import '../../steps/presentation/att_setup_steps_screens.dart';
 import '../../steps/presentation/biz_menu_steps_screens.dart';
@@ -67,7 +68,7 @@ final askodoxBizRoutes = <GoRoute>[
   // salary lines and "given" for any person live in them.
   GoRoute(
       path: '/biz/:id/staff/today',
-      builder: (c, s) => AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
+      builder: (c, s) => AskodoxAttendanceStepsScreen(businessId: s.pathParameters['id']!, said: askodoxSaidHere(s.uri))),
   GoRoute(
       path: '/biz/:id/staff/checkin',
       builder: (c, s) => AskodoxCheckInStepsScreen(businessId: s.pathParameters['id']!)),
@@ -81,7 +82,7 @@ final askodoxBizRoutes = <GoRoute>[
   // Canvas "Order" (owner 2026-11-29): a spoken order split into tasks for the people who usually do each part.
   GoRoute(
       path: '/biz/:id/staff/split',
-      builder: (c, s) => AskodoxOrderSplitScreen(businessId: s.pathParameters['id']!, said: s.uri.queryParameters['say'] ?? '')),
+      builder: (c, s) => AskodoxOrderSplitScreen(businessId: s.pathParameters['id']!, said: askodoxSaidHere(s.uri))),
   GoRoute(path: '/biz/:id/staff/tasks', builder: (c, s) => AskodoxBizTasksScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/staff/setup',

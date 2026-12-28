@@ -8,17 +8,19 @@ Nothing is fixed, paid, recharged or switched off from here.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import threading
 import time
+import traceback
 from collections import deque
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
-from app.services import shared_memory
+from app.services import shared_memory, volume
 
 IST = timezone(timedelta(hours=5, minutes=30))
 QUIET = (22, 7)  # orange alerts wait for the morning; red ones do not
@@ -72,6 +74,89 @@ def note_error(where: str, path: str, *, at: Optional[float] = None) -> None:
             shared_memory.shared().count("errors", key, ERROR_WINDOW, limit=500)
     except Exception:
         pass
+
+
+SLOW_S, SLOW_MIN = 8.0, 20  # nineteen of twenty answers within this many seconds; fewer visits in an hour say nothing
+ERROR_KEEP_DAYS = 30
+_times: Dict[str, Deque[Tuple[float, float]]] = {}
+_WAITS_ON_PURPOSE = re.compile(r"/changes$|^/admin/|^/media/|/video$|/stream$")
+
+
+def note_time(path: str, seconds: float, *, at: Optional[float] = None) -> None:
+    """How long a page took to answer. Pages that ask an AI or wait on purpose are left out: they are slow by nature."""
+    try:
+        from app.api.hands import lane_of
+
+        if _WAITS_ON_PURPOSE.search(path) or lane_of(path) is not None:
+            return
+        shape = _shape(path)
+        with _errors_lock:
+            if shape not in _times and len(_times) >= 400:
+                return
+            _times.setdefault(shape, deque(maxlen=200)).append((at if at is not None else time.time(), seconds))
+    except Exception:
+        pass
+
+
+def slow_now(now: float) -> Dict[str, float]:
+    """page -> the time in which 95 of 100 answers came, for pages used enough in the last hour."""
+    out: Dict[str, float] = {}
+    with _errors_lock:
+        for shape in list(_times):
+            seen = _times[shape]
+            while seen and seen[0][0] < now - ERROR_WINDOW:
+                seen.popleft()
+            if not seen:
+                _times.pop(shape)
+            elif len(seen) >= SLOW_MIN:
+                out[shape] = sorted(s for _, s in seen)[int(len(seen) * 0.95) - 1]
+    return out
+
+
+def _own_line(error: BaseException) -> str:
+    """Where in our own code it went wrong: file, line, function. Never a value."""
+    here = ""
+    for frame in traceback.extract_tb(error.__traceback__):
+        name = frame.filename.replace("\\", "/")
+        if "/app/" in name and "site-packages" not in name and "/app/api/ai_usage_user" not in name:
+            here = f"{name.rsplit('/app/', 1)[-1]}:{frame.lineno} {frame.name}"
+    return here[:160]
+
+
+_written: Dict[str, float] = {}
+
+
+def keep_error(db_path: str, path: str, error: BaseException, *, at: Optional[float] = None) -> None:
+    """One line per fault in the database: page, kind of error, our own line, how often, first and last time. The server's
+    log is gone after some days and nobody reads it; words of a person, ids and values are never written here."""
+    now = at if at is not None else time.time()
+    try:
+        shape, kind, line = _shape(path), type(error).__name__[:80], _own_line(error)
+        key = f"{shape}|{kind}|{line}"
+        with _errors_lock:
+            if at is None and now - _written.get(key, 0) < 5:  # a storm of the same fault must not load the database too
+                return
+            if len(_written) > 500:
+                _written.clear()
+            _written[key] = now
+        with closing(sqlite3.connect(db_path, timeout=2)) as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS server_errors (page TEXT NOT NULL, error TEXT NOT NULL, line TEXT NOT NULL,"
+                         " n INTEGER NOT NULL, first_at REAL NOT NULL, last_at REAL NOT NULL, PRIMARY KEY (page, error, line))")
+            conn.execute("INSERT INTO server_errors VALUES (?,?,?,1,?,?) ON CONFLICT (page, error, line) DO UPDATE SET n = n + 1,"
+                         " last_at = excluded.last_at", (shape, kind, line, now, now))
+            conn.execute("DELETE FROM server_errors WHERE last_at < ?", (now - ERROR_KEEP_DAYS * 86400,))
+            conn.commit()
+    except Exception:
+        pass
+
+
+def kept_errors(db_path: str, limit: int = 30) -> List[Dict[str, Any]]:
+    try:
+        with closing(sqlite3.connect(db_path, timeout=5)) as conn:
+            conn.row_factory = sqlite3.Row
+            return [dict(r) for r in conn.execute("SELECT * FROM server_errors ORDER BY last_at DESC LIMIT ?", (limit,))]
+    except sqlite3.Error:
+        return []
 
 
 def errors_now(now: float) -> Dict[str, int]:
@@ -366,6 +451,79 @@ def check_errors(now: float) -> Tuple[List[Found], Callable[[str], bool]]:
     return found, lambda key: True
 
 
+def _mb(size: float) -> str:
+    return f"{size / volume.MB / 1024:.1f} GB" if size >= 1024 * volume.MB else f"{size / volume.MB:.0f} MB"
+
+
+# What a folder on the disk is called for the owner.
+PARTS = {"database": "bills, orders (database)", "wal": "database పని ఫైల్", "video_uploads": "వీడియోలు", "tts_cache": "మాటల ఆడియో",
+         "answer_pictures": "చాట్ బొమ్మలు, కథలు", "own_pet_videos": "పెట్ వీడియోలు", "staff_uploads": "items ఫోటోలు",
+         "photo_videos": "ఫోటో వీడియోలు", "print_files": "print ఫైల్స్"}
+
+
+def check_disk(disk: Dict[str, Any], memory: Optional[int] = None) -> Tuple[List[Found], Callable[[str], bool]]:
+    """Everything is on one small disk: when it is full, no shop can save a bill. So the owner hears it long before."""
+    found = []
+    if disk["free_pct"] < 25:
+        most = ", ".join(f"{PARTS.get(name, name)} {_mb(size)}" for name, size in list(disk["parts"].items())[:3])
+        red = disk["free_pct"] < 10
+        found.append(Found("disk:low", "red" if red else "orange",
+                           f"Server disk నిండుతోంది: {_mb(disk['free'])} మాత్రమే ఖాళీ ({disk['free_pct']:.0f}%)",
+                           ("నిండితే ఏ షాపూ బిల్ చేయలేదు. " if red else "") + f"ఎక్కువ ఉన్నవి: {most}. Railway లో volume size పెంచండి, Claude కి చెప్పండి.",
+                           link="https://railway.com/dashboard", button="Railway తెరవండి"))
+    if memory is not None and memory < 150 * volume.MB:
+        found.append(Found("memory:low", "orange", f"Server memory తక్కువగా ఉంది: {_mb(max(0, memory))} మిగిలింది",
+                           "ఇలాగే ఉంటే server ఆగి మళ్ళీ మొదలవుతుంది. Railway లో memory పెంచండి, Claude కి చెప్పండి.",
+                           link="https://railway.com/dashboard", button="Railway తెరవండి", looks=2))
+    return found, lambda key: key == "disk:low" or (key == "memory:low" and memory is not None)
+
+
+def check_slow(slow: Dict[str, float]) -> Tuple[List[Found], Callable[[str], bool]]:
+    return [Found("slow:" + page, "orange", f"పేజీ నెమ్మదిగా వస్తోంది: {page}", f"కొందరికి {seconds:.0f} సెకన్లు పడుతోంది. Claude కి ఈ పేరు చెప్పండి.",
+                  view="incidents", looks=2) for page, seconds in slow.items() if seconds > SLOW_S], lambda key: True
+
+
+# The work that goes on by itself: what the owner knows it as.
+JOBS = {"db_backup": "backup", "media_store": "వీడియోలు bucket కి పంపడం", "tidy_up": "పాతవి తీసేయడం", "dispatch_tick": "delivery / ride అడగడం",
+        "payalert_missed": "payment sound", "dues_followup": "బాకీ గుర్తు చేయడం", "night_reports": "రాత్రి రిపోర్ట్", "reel_machine": "ఆటో రీల్స్",
+        "due_reminders": "గుర్తు చేయడం", "desk_escalate": "కొత్త order చెప్పడం", "care_tick": "order సాయం", "online_plans": "నెల plans"}
+
+
+def check_jobs(results: Dict[str, Any]) -> Tuple[List[Found], Callable[[str], bool]]:
+    """Reminders, reports, backups ...: a job that stopped with an error two looks in a row."""
+    bad = {name: str(r["error"]) for name, r in list(results.items()) if isinstance(r, dict) and r.get("error")}
+    return [Found(f"job:{name}", "orange", f"వెనక జరిగే పని ఆగింది: {JOBS.get(name, name)}",
+                  f"తనంతట తను జరగాల్సిన పని జరగట్లేదు ({name}: {error}). Claude కి ఇది చెప్పండి.", view="incidents", looks=2)
+            for name, error in bad.items()], lambda key: key.partition(":")[2] in results
+
+
+PAID = {"say": "మాట్లాడే voice", "say_short": "payment sound voice", "listen": "మాట వినడం", "read": "ఫోటో చదవడం", "search": "web లో వెతకడం",
+        "map": "map", "ask": "AI జవాబులు", "deep": "పెద్ద AI పనులు"}
+
+
+def check_paid(reached: List[str]) -> Tuple[List[Found], Callable[[str], bool]]:
+    """All guests together asked for more paid work than an hour allows (paid_guard.py): a flood, or really many people."""
+    return [Found(f"paid:{job}", "orange", f"Sign in చేయని వాళ్ళు చాలా వాడారు: {PAID.get(job, job)}",
+                  "ఖర్చు పెరగకుండా వాళ్ళకి కాసేపు ఆపాం; sign in చేసినవాళ్ళకి మామూలుగా ఉంది. నిజంగా కొత్తవాళ్ళు వస్తే Claude కి చెప్పండి, పెంచుతుంది.",
+                  view="usage") for job in reached], lambda key: True
+
+
+def check_crowd(now: Optional[Dict[str, Any]], day: str) -> Tuple[List[Found], Callable[[str], bool]]:
+    """serve.py opened more of the server by itself because people came. Good news, told once a day each: the line stays
+    until the next day is over, so opening and closing again is not told again and a night's news still comes at seven."""
+    running, most = int((now or {}).get("running") or 1), int((now or {}).get("most") or 1)
+    found = []
+    if running >= 2:
+        found.append(Found(f"crowd:more:{day}", "orange", "చాలామంది ఒకేసారి వచ్చారు: server రెండోది తెరిచింది",
+                           "మంచి విషయం, ఏమీ చేయక్కర్లేదు: అందరికీ త్వరగా వచ్చేలా తనే తెరుచుకుంది, జనం తగ్గాక తనే మూసుకుంటుంది.", view="usage"))
+    if running >= most > 1:
+        found.append(Found(f"crowd:most:{day}", "red", f"Server తెరవగలిగినన్నీ తెరిచింది ({most})",
+                           "ఇంకా ఎక్కువమంది వస్తే నెమ్మదిస్తుంది. Railway లో CPU, memory పెంచండి, Claude కి చెప్పండి.",
+                           link="https://railway.com/dashboard", button="Railway తెరవండి"))
+    before = (datetime.fromisoformat(day) - timedelta(days=1)).date().isoformat()
+    return found, lambda key: key.rpartition(":")[2] < before
+
+
 def check_backup(status: Dict[str, Any], now: float) -> Tuple[List[Found], Callable[[str], bool]]:
     last = status.get("last_ok") or {}
     at = last.get("at")
@@ -375,9 +533,10 @@ def check_backup(status: Dict[str, Any], now: float) -> Tuple[List[Found], Calla
         when = 0.0
     if not status.get("recent"):
         return [], lambda key: False  # this server never made one (a test server): nothing to say
-    if now - when < 36 * 3600:
+    if now - when < 14 * 3600:  # one every six hours: two in a row did not work
         return [], lambda key: True
-    return [Found("backup:late", "red", "రాత్రి backup కాలేదు", "36 గంటలుగా కొత్త backup లేదు. Claude కి చెప్పండి.", view="testreset",
+    return [Found("backup:late", "red", "Backup కావట్లేదు", f"{(now - when) / 3600:.0f} గంటలుగా కొత్త backup లేదు. Claude కి చెప్పండి."
+                  if when else "ఒక్క backup కూడా కాలేదు. Claude కి చెప్పండి.", view="testreset",
                   button="చూడండి")], lambda key: True
 
 
@@ -405,10 +564,37 @@ def ops_alerts(container: Any) -> OpsAlerts:
     return found
 
 
+def _memory_left() -> Optional[int]:
+    try:
+        from serve import memory_left
+
+        return memory_left()
+    except Exception:
+        return None
+
+
+def look_at_machine(container: Any, store: OpsAlerts) -> None:
+    """The server itself: disk, memory, slow pages, work that stopped, floods, and how many of it run."""
+    from app.services import paid_guard
+
+    db = container.settings.database_path
+
+    def disk() -> Tuple[List[Found], Callable[[str], bool]]:
+        picture = volume.picture_of(db)
+        print("ASKODOX DISK free_mb=%d free_pct=%s %s" % (picture["free"] // volume.MB, picture["free_pct"], " ".join(
+            f"{name}_mb={size // volume.MB}" for name, size in picture["parts"].items())), flush=True)
+        return check_disk(picture, _memory_left())
+
+    store.look("disk", disk)
+    store.look("slow", lambda: check_slow(slow_now(store.clock())))
+    store.look("jobs", lambda: check_jobs(dict(getattr(getattr(container, "periodic_jobs", None), "last_results", None) or {})))
+    store.look("paid", lambda: check_paid(paid_guard.reached()))
+    store.look("crowd", lambda: check_crowd(shared_memory.shared().get("processes", "now"),
+                                            datetime.fromtimestamp(store.clock(), IST).date().isoformat()))
+
+
 def run(container: Any) -> Dict[str, Any]:
     """All checks that are due, then the push. Only one run at a time."""
-    import os
-
     import httpx
 
     from app.api.routes.affiliate_catalog import catalog
@@ -434,6 +620,7 @@ def run(container: Any) -> Dict[str, Any]:
 
         if store.due("elevenlabs", 3600):
             store.look("elevenlabs", ask_elevenlabs)
+        look_at_machine(container, store)
         store.look("providers", lambda: check_providers(api_billing.overview(container, db)["providers"]))
         store.look("errors", lambda: check_errors(store.clock()))
         store.look("bills", lambda: check_bills(bills))

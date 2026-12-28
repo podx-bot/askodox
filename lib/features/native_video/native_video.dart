@@ -15,6 +15,7 @@ import 'video_commerce.dart';
 import '../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/net_picture.dart';
 
 /// ASKODOX-native videos: record or pick a video, add a title / caption /
 /// category / product, upload, and staff review it before anyone sees it.
@@ -479,8 +480,7 @@ class _NativeBuyCard extends StatelessWidget {
         leading: thumbnail.startsWith('https://')
             ? ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(thumbnail, width: 56, height: 56, fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.shopping_bag_outlined)))
+                child: AskodoxNetPicture(thumbnail, width: 56, height: 56, fallback: const Icon(Icons.shopping_bag_outlined)))
             : const Icon(Icons.shopping_bag_outlined),
         title: Text(buy.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(buy.price.isEmpty ? '' : '₹${buy.price}'),

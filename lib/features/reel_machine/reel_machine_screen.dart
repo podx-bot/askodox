@@ -20,6 +20,7 @@ import 'reel_machine_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/net_picture.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -390,9 +391,19 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
 
   Future<void> _addPhotos(Map plan) async {
     final picked = await ref.read(askodoxMediaPickerProvider).pick('photos');
-    for (final photo in picked.where((p) => p.isImage).take(6)) {
-      await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/photos',
+    final photos = picked.where((p) => p.isImage).take(6).toList();
+    final lost = <int>[];
+    for (final (i, photo) in photos.indexed) {
+      if (!mounted) return;
+      final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(
+          '/api/me/reels/auto/plans/${plan['id']}/photos',
           body: {'data': base64Encode(photo.bytes)});
+      if (out is! ApiSuccess) lost.add(i + 1);
+    }
+    if (lost.isNotEmpty && mounted) {
+      setState(() => _note = _te
+          ? 'ఫోటో ${lost.join(', ')} వెళ్ళలేదు (మొత్తం ${photos.length}). ఆ ఫోటో మళ్ళీ ఎంచుకోండి.'
+          : 'Photo ${lost.join(', ')} of ${photos.length} did not go. Please choose it again.');
     }
     await _load();
   }
@@ -572,8 +583,8 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
                 height: 52,
                 child: item.photo.isEmpty
                     ? ColoredBox(color: AskodoxLook.line)
-                    : Image.network(_videoUri(item.photo).toString(),
-                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.line)),
+                    : AskodoxNetPicture(_videoUri(item.photo).toString(),
+                        width: 52, height: 52, fallback: ColoredBox(color: AskodoxLook.line)),
               ),
             ),
             const SizedBox(width: 10),

@@ -30,7 +30,7 @@ class AskodoxJunction {
 typedef AskodoxJunctionLookup = Future<AskodoxJunction?> Function(double latitude, double longitude);
 
 final askodoxJunctionLookupProvider = Provider<AskodoxJunctionLookup>((ref) {
-  final client = ref.watch(apiClientProvider);
+  final client = ref.watch(askodoxSignedApiProvider);
   return (latitude, longitude) async {
     try {
       final result = await client.get<Map<String, Object?>>(
@@ -141,7 +141,7 @@ class ApiGrowthRepository implements GrowthRepository {
       if (latitude != null) 'latitude=$latitude',
       if (longitude != null) 'longitude=$longitude',
     ].join('&');
-    final data = _data(await _client.get<Map<String, Object?>>('/api/discover/places?$params'));
+    final data = _data(await _client.get<Map<String, Object?>>('/api/discover/places?$params', options: ApiRequestOptions(authToken: authToken)));
     return [
       for (final item in (data?['items'] as List? ?? const []))
         if (item is Map && _num(item['latitude']) != null && _num(item['longitude']) != null)
@@ -159,7 +159,7 @@ class ApiGrowthRepository implements GrowthRepository {
     final data = _data(await _client.post<Map<String, Object?>>('/api/discover/route', body: {
       'pickup': {'latitude': pickup.latitude, 'longitude': pickup.longitude, 'label': pickup.label},
       'drop': {'latitude': drop.latitude, 'longitude': drop.longitude, 'label': drop.label},
-    }));
+    }, options: ApiRequestOptions(authToken: authToken)));
     if (data == null) return null;
     return AskodoxRouteQuote(
       distanceKm: _num(data['distance_km']),

@@ -23,6 +23,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
 
@@ -591,6 +592,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     }
   }
 
+  /// "Finished for today" / "back on the menu", seen at once while it is being saved.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  AskodoxJson _shown(AskodoxJson m) => _now.of('${m['id']}') == null ? m : {...m, 'available': _now.of('${m['id']}')};
+
   String _rupees(int paise) => askodoxPaise(paise);
 
   Future<void> _item(AskodoxJson m) async {
@@ -643,8 +651,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     );
     if (action == null || !mounted) return;
     if (action == 'avail') {
-      await _do(() => _repo.deskAvailability(widget.businessId, id, !on));
-      await _load();
+      final repo = _repo;
+      await _now.tap(id, !on, () async {
+        await repo.deskAvailability(widget.businessId, id, !on);
+        await _load();
+      }, refused: (e) {
+        if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+      }, lane: id);
     } else if (action == 'today') {
       await _do(() => _repo.deskTodayOnly(widget.businessId, id, !today));
       await _load();
@@ -1079,7 +1092,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     if (_error != null) {
       return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     }
-    final items = _items;
+    final items = _items == null ? null : [for (final m in _items!) _shown(m)];
     if (items == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
     final q = _search.text.trim().toLowerCase();
     final shown = [for (final m in items) if (q.isEmpty || '${m['name']}'.toLowerCase().contains(q) || '#${m['item_no']}' == q) m];

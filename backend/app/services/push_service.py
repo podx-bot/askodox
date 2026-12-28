@@ -80,6 +80,20 @@ class PushService:
         with closing(sqlite3.connect(self.database_path)) as conn:
             return [r[0] for r in conn.execute("SELECT token FROM push_tokens WHERE user_id=?", (user_id,))]
 
+    def _person(self, user_id: str) -> str:
+        """The account behind an id that was built from a number. "app-phone-<ten digits>" is not the account of somebody
+        who signed in by Firebase ("app-phone-91..."): news about a repair, a booking, a delivery went to nobody
+        (full audit 2026-12-28)."""
+        if len(user_id) == 20 and user_id.startswith("app-phone-") and not self.tokens(user_id):
+            from app.services.account_identity import account_of
+
+            try:
+                with closing(sqlite3.connect(self.database_path)) as conn:
+                    return account_of(conn, user_id) or user_id
+            except sqlite3.Error:
+                pass
+        return user_id
+
     # ----------------------------------------------------- preferences --
 
     KINDS = ("requests", "replies", "leads", "opportunities", "notices", "offers")
@@ -162,6 +176,7 @@ class PushService:
         configured, no device, already sent, or FCM refused)."""
         if not self.configured or not user_id:
             return 0
+        user_id = self._person(user_id)
         if not self.allows(user_id, event_key, route):
             return 0  # the user switched this kind (or all) off in the app
         with closing(sqlite3.connect(self.database_path)) as conn:
@@ -201,6 +216,7 @@ class PushService:
         must NOT get it (camera eyes: the shop's own camera phone never sounds the night alarm)."""
         if not self.configured or not user_id:
             return 0
+        user_id = self._person(user_id)
         if not self.allows(user_id, event_key):
             return 0
         with closing(sqlite3.connect(self.database_path)) as conn:
@@ -257,6 +273,12 @@ class PushService:
                 pass
 
         threading.Thread(target=run, daemon=True).start()
+
+    def already_sent(self, user_id: str, event_key: str) -> bool:
+        """This person was already sent this event (what goes on after a restart asks nobody twice)."""
+        with closing(sqlite3.connect(self.database_path)) as conn:
+            return conn.execute("SELECT 1 FROM push_sent WHERE user_id=? AND event_key=?",
+                                (self._person(user_id), event_key[:120])).fetchone() is not None
 
     def notify_async(self, user_id: str, **kwargs: Any) -> None:
         """Fire and forget: a push never slows down or breaks the request."""

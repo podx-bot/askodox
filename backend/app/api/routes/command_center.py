@@ -1308,7 +1308,10 @@ def check_integration(name: str, request: Request) -> dict[str, Any]:
             elif name in ("gemini", "openai"):
                 # Provider-specific: the Gemini check never falls back to
                 # OpenAI (or the reverse), so LIVE means THAT provider answered.
-                probe = container.universal_ai_assistant_service.provider_health_check(name)
+                from app.services import company_rest
+
+                with company_rest.ask_anyway():  # after a recharge: really asked, also while it rests
+                    probe = container.universal_ai_assistant_service.provider_health_check(name)
                 outcome = "NEEDS_CONFIGURATION" if probe["state"] == "NEEDS_CONFIGURATION" else probe["state"]
                 detail = probe["detail"]
             elif name == "youtube_data_api":
@@ -1383,7 +1386,11 @@ def _analytics(request: Request, days: int, domain: str) -> dict[str, Any]:
     bump(escalations, "escalations")
     orders_rows = _rows(request, "SELECT status, created_at FROM orders WHERE created_at>=?", (since,))
     bump(orders_rows, "orders")
-    source_usage = _rows(request, "SELECT source, status, COUNT(*) n FROM discovery_events WHERE created_at>=? GROUP BY source, status", (since,))
+    # Older than two months: one number a day is kept instead of a row per search (tidy_up.py).
+    source_usage = _rows(request, "SELECT source, status, SUM(n) n FROM (SELECT source, status, COUNT(*) n FROM discovery_events"
+                                  " WHERE created_at>=? GROUP BY source, status UNION ALL SELECT source, status, SUM(n) n FROM"
+                                  " discovery_daily WHERE day>=? GROUP BY source, status) GROUP BY source, status",
+                         (since, since[:10]))
     return {
         "days": days,
         "domain": domain or None,
@@ -1663,10 +1670,12 @@ def update_staff(staff_id: int, payload: StaffUpdate, request: Request) -> Any:
         if mobile and _is_test_mobile(mobile):
             raise HTTPException(status_code=422, detail="Demo / test numbers cannot sign in as staff")
         if mobile and not gov.is_super(principal):
+            from app.services.account_identity import same_number
+
             # Whoever's number stands on an account signs in with that account's rights: linking a number gives rights.
             _no_escalation(principal, set(current["permissions"]))
             own = cc.get_staff(_staff_no(principal)) or {}
-            if principal["id"] != f"staff-{staff_id}" and own.get("app_user_id") == f"app-phone-{mobile}":
+            if principal["id"] != f"staff-{staff_id}" and same_number(own.get("app_user_id") or "", f"app-phone-{mobile}"):
                 raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} Your own number stays on your own account.")
         try:
             updated = cc.link_staff_app_user(staff_id, f"app-phone-{mobile}" if mobile else None)

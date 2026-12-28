@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/providers/backend_providers.dart' show authSessionProvider;
+import '../../../core/providers/backend_providers.dart' show appConfigProvider, authSessionProvider;
 import '../../../services/image_studio_service.dart' show imageStudioServiceProvider;
 import '../../../services/media_picker.dart';
 import '../data/pos_repository.dart';
@@ -14,24 +14,21 @@ import '../domain/pos_item_icons.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../shared/widgets/net_picture.dart';
 import '../../../core/i18n/app_words.dart';
 
-/// An item's photo, keyed "business|product|photo_at" so a new photo is fetched
-/// once and an item without one never calls the server.
-final askodoxPosPhotoProvider = FutureProvider.family<Uint8List?, String>((ref, key) async {
-  final parts = key.split('|');
-  if (parts.length < 3 || parts[2].isEmpty || parts[2] == 'null') return null;
-  try {
-    final out = await ref.read(askodoxPosRepositoryProvider).photo(parts[0], parts[1]);
-    final data = '${out['image_base64'] ?? ''}';
-    return data.isEmpty ? null : base64Decode(data);
-  } catch (_) {
-    return null;
-  }
-});
-
-String askodoxPosPhotoKey(String businessId, AskodoxJson product) =>
-    '$businessId|${product['id']}|${product['photo_at'] ?? ''}';
+/// An item's own photo: the public address of the shop page, the same as on the customer's menu, so it is kept on the phone and
+/// comes small (net_picture.dart). It was a JSON answer with the picture as text, asked again after every start of the app and
+/// counted with the shop's bills; one failed try left the item without a photo until the app was closed. A new photo has a
+/// new address. '' = no photo.
+String askodoxPosPhotoUrl(WidgetRef ref, String businessId, AskodoxJson product) {
+  final at = '${product['photo_at'] ?? ''}';
+  final base = ref.watch(appConfigProvider).apiBaseUrl;
+  if (at.isEmpty || base == null) return '';
+  return base
+      .resolve('/api/pos/shops/$businessId/photo/product/${product['id']}?v=${Uri.encodeQueryComponent(at)}')
+      .toString();
+}
 
 /// One picture tile on the bill screen (the item's photo, else its first letter).
 class AskodoxPosProductTile extends ConsumerWidget {
@@ -61,10 +58,20 @@ class AskodoxPosProductTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final te = askodoxPosTe(context);
     final name = te && '${product['name_te'] ?? ''}'.isNotEmpty ? '${product['name_te']}' : '${product['name']}';
-    final photo = ref.watch(askodoxPosPhotoProvider(askodoxPosPhotoKey(businessId, product))).valueOrNull;
+    final photo = askodoxPosPhotoUrl(ref, businessId, product);
     final color = _colors[name.hashCode.abs() % _colors.length];
     final stock = product['stock_milli'];
     final low = product['low_stock'] == true;
+    final icon = Container(
+      // Owner 2026-11-20: a picture that fits the name (free emoji), never a bare letter.
+      key: const Key('askodoxPosTileIcon'),
+      color: color,
+      alignment: Alignment.center,
+      child: Text(
+          askodoxItemIcon('${product['name'] ?? ''}',
+              nameTe: '${product['name_te'] ?? ''}', category: '${product['category'] ?? ''}'),
+          style: const TextStyle(fontSize: 34)),
+    );
     return Material(
       color: AskodoxLook.sheet,
       elevation: 1,
@@ -76,18 +83,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
-              photo != null
-                  ? Image.memory(photo, fit: BoxFit.cover, gaplessPlayback: true)
-                  : Container(
-                      // Owner 2026-11-20: a picture that fits the name (free emoji), never a bare letter.
-                      key: const Key('askodoxPosTileIcon'),
-                      color: color,
-                      alignment: Alignment.center,
-                      child: Text(
-                          askodoxItemIcon('${product['name'] ?? ''}',
-                              nameTe: '${product['name_te'] ?? ''}', category: '${product['category'] ?? ''}'),
-                          style: const TextStyle(fontSize: 34)),
-                    ),
+              photo.isEmpty ? icon : AskodoxNetPicture(photo, width: 120, height: 100, fallback: icon, waiting: icon),
               if (askodoxPosInt(product['item_no']) > 0)
                 Positioned(
                   top: 4,
@@ -360,7 +356,8 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     final te = askodoxPosTe(context);
     final p = widget.product;
     final price = askodoxPaise(askodoxPosInt(p['price_paise']));
-    final photo = ref.watch(askodoxPosPhotoProvider(askodoxPosPhotoKey(widget.businessId, p))).valueOrNull;
+    final photo = askodoxPosPhotoUrl(ref, widget.businessId, p);
+    final none = Container(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), child: const Icon(Icons.image_outlined));
     return Card(
       key: const Key('askodoxPosRatesCard'),
       child: Padding(
@@ -372,9 +369,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
               child: SizedBox(
                 width: 64,
                 height: 64,
-                child: photo != null
-                    ? Image.memory(photo, fit: BoxFit.cover)
-                    : Container(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), child: const Icon(Icons.image_outlined)),
+                child: photo.isEmpty ? none : AskodoxNetPicture(photo, width: 64, height: 64, fallback: none, waiting: none),
               ),
             ),
             const SizedBox(width: 10),

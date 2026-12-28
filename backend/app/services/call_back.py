@@ -26,7 +26,7 @@ SCHEMA = "CREATE TABLE IF NOT EXISTS call_backs (id INTEGER PRIMARY KEY AUTOINCR
 
 def owner_user() -> str:
     digits = re.sub(r"\D", "", os.getenv("ASKODOX_OWNER_PHONE") or "")[-10:]
-    return f"app-phone-{digits}" if len(digits) == 10 else ""
+    return f"app-phone-{digits}" if len(digits) == 10 else ""  # the push finds the real account (PushService._person)
 
 
 def people(container: Any, *, owner_too: bool = False) -> List[str]:

@@ -92,18 +92,24 @@ int askodoxEyesFreeHelperNo(Iterable<int> taken) {
 /// How the main phone reaches one old phone: its id (kept when the Wi-Fi gives it a new address), the address
 /// it was last seen at, the pairing token (only these two phones know it) and the phone's model name.
 class AskodoxEyesHelperLink {
-  const AskodoxEyesHelperLink({required this.id, required this.host, required this.token, this.name = ''});
+  const AskodoxEyesHelperLink({required this.id, required this.host, required this.token, this.name = '', this.proves = false});
   final String id, host, token, name;
 
-  AskodoxEyesHelperLink moved(String host) => AskodoxEyesHelperLink(id: id, host: host, token: token, name: name);
+  /// This old phone can show that it holds the key without sending it (its app is of 2026-12-28 or later). From then on the
+  /// key goes only to an address that showed it: the id alone is told to everybody on the Wi-Fi.
+  final bool proves;
 
-  Map<String, Object?> toJson() => {'id': id, 'host': host, 'token': token, 'name': name};
+  AskodoxEyesHelperLink moved(String host) =>
+      AskodoxEyesHelperLink(id: id, host: host, token: token, name: name, proves: proves);
+  AskodoxEyesHelperLink proven() => AskodoxEyesHelperLink(id: id, host: host, token: token, name: name, proves: true);
+
+  Map<String, Object?> toJson() => {'id': id, 'host': host, 'token': token, 'name': name, if (proves) 'proves': true};
 
   static AskodoxEyesHelperLink? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final id = '${raw['id'] ?? ''}', host = '${raw['host'] ?? ''}', token = '${raw['token'] ?? ''}';
     if (id.isEmpty || host.isEmpty || token.isEmpty) return null;
-    return AskodoxEyesHelperLink(id: id, host: host, token: token, name: '${raw['name'] ?? ''}');
+    return AskodoxEyesHelperLink(id: id, host: host, token: token, name: '${raw['name'] ?? ''}', proves: raw['proves'] == true);
   }
 }
 

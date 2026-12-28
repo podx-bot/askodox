@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/within.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
@@ -48,7 +49,10 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     setState(() {
       _data = null;
       _error = null;
@@ -57,7 +61,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       final prefs = await SharedPreferences.getInstance();
       final no = prefs.getStringList(askodoxMeetingNoKey(_scope, DateTime.now())) ?? const [];
       final data = _shop == null ? await _repo.myMeeting() : await _repo.shopMeeting(_shop!);
-      if (!mounted) return;
+      if (!mounted || !_latest.isNow(turn)) return;
       setState(() {
         _data = data;
         _no = no.toSet();
@@ -67,7 +71,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
         unawaited(_say(askodoxMeetingSpeech(data, te: _te)));
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
   }
 

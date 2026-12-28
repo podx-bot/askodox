@@ -33,6 +33,41 @@ def phone_key(value: str) -> str:
     return digits
 
 
+def indian_key(value: Any) -> str:
+    """The 10 digits of an Indian mobile (also from a sign-in id "app-phone-..."), or "". THE way to match a person
+    with a number written in a shop's book: never "the last 10 digits", because +1 984 801 2345 ends like the Indian
+    9848012345 and would open that person's hospital visits, repairs and staff rights (full audit 2026-12-28)."""
+    text = str(value or "")
+    if text.startswith("app-") and not text.startswith("app-phone-"):
+        return ""
+    key = phone_key(text)
+    return key if len(key) == 10 and key[0] in "6789" else ""
+
+
+def account_of(conn: sqlite3.Connection, phone: Any) -> str:
+    """The account that signs in with this Indian number, or "" (nobody yet: tell them on WhatsApp instead). An id is
+    never built from a number: whoever signed in by Firebase is app-phone-91<number>, so news sent to
+    app-phone-<number> reached nobody."""
+    key = indian_key(phone)
+    if not key:
+        return ""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'auth_accounts'").fetchone():
+        row = conn.execute("SELECT user_id FROM auth_accounts WHERE phone_key = ?", (key,)).fetchone()
+        if row and row[0]:
+            return str(row[0])
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'push_tokens'").fetchone():
+        user = f"app-phone-{key}"
+        if conn.execute("SELECT 1 FROM push_tokens WHERE user_id = ?", (user,)).fetchone():
+            return user
+    return ""
+
+
+def foreign_lookalike(phone_number: str) -> bool:
+    """A verified foreign number that has 10 digits in all (+960 7xxxxxx) would be taken for an Indian mobile."""
+    text = str(phone_number or "").strip()
+    return text.startswith("+") and not text.startswith("+91") and len(phone_key(text)) == 10
+
+
 def same_number(a: str, b: str) -> bool:
     """Two phone-based app ids for the same 10-digit number."""
     a, b = str(a or ""), str(b or "")

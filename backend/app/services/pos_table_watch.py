@@ -34,6 +34,7 @@ import re
 import sqlite3
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import PERMISSIONS, PosError, PosStore, _id
 
 SCHEMA = [
@@ -94,10 +95,7 @@ class PosTableWatch:
             for statement in SCHEMA:
                 conn.execute(statement)
             for statement in MIGRATIONS:
-                try:
-                    conn.execute(statement)
-                except sqlite3.OperationalError:
-                    pass  # the column is already there
+                add_column(conn, statement)
 
     # ------------------------------------------------------------------ helpers
     def _floor(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:

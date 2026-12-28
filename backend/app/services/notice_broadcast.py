@@ -45,7 +45,10 @@ SCHEMA = (
 
 # ref = the shop's item it is about, auto = ASKODOX wrote it from the shop's records (notice_offers.py)
 MIGRATIONS = (("ref", "TEXT NOT NULL DEFAULT ''"), ("auto", "INTEGER NOT NULL DEFAULT 0"),
-              ("lang", "TEXT NOT NULL DEFAULT ''"), ("result_told_at", "TEXT"))
+              ("lang", "TEXT NOT NULL DEFAULT ''"), ("result_told_at", "TEXT"),
+              # how many people were paid for, and when it last moved: a restart in the middle is finished later
+              ("people", "INTEGER NOT NULL DEFAULT 0"), ("moved_at", "TEXT"))
+STUCK_AFTER_S = 600  # "sending" that did not move for this long = the server stopped in the middle
 
 
 class NoticeError(Exception):
@@ -64,6 +67,14 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dp, dl = p2 - p1, math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.asin(math.sqrt(a))
+
+
+def give_back(credits: Any, user: str, notice_id: str) -> Callable[[int], None]:
+    """What was paid for people it did not reach goes back to the sender's AI Credits, once per notification."""
+    def back(paise: int) -> None:
+        credits.refund_unused(user, f"notice:{notice_id}", paise, feature="notice")
+
+    return back
 
 
 def clean_text(text: Any, limit: int) -> str:
@@ -90,6 +101,8 @@ class NoticeBroadcast:
             for name, ddl in MIGRATIONS:
                 if name not in have:
                     add_column(conn, f"ALTER TABLE notices ADD COLUMN {name} {ddl}")
+            if "sent_at" not in {r[1] for r in conn.execute("PRAGMA table_info(notice_deliveries)")}:
+                add_column(conn, "ALTER TABLE notice_deliveries ADD COLUMN sent_at TEXT")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -220,6 +233,10 @@ class NoticeBroadcast:
         txn = str(client_txn_id or "")[:64]
         if not txn:
             raise NoticeError(400, "client_txn_id", "client_txn_id is required.")
+        if image:  # an AI-made PNG of 2-3 MB is kept (and sent to every phone) as a JPEG of about 200 KB
+            from app.services import small_picture
+
+            image, image_mime = small_picture.small(image, side=1080, quality=84)
         with closing(self._connect()) as conn:
             old = conn.execute("SELECT * FROM notices WHERE sender = ? AND client_txn_id = ?", (user, txn)).fetchone()
         if old:  # the same tap twice is the same notification
@@ -239,12 +256,12 @@ class NoticeBroadcast:
         with closing(self._connect()) as conn:
             try:
                 conn.execute("INSERT INTO notices (id, sender, business_id, title, body, image, image_mime, audience,"
-                             " radius_km, reached, cost_paise, status, client_txn_id, created_at, ref, auto, lang) VALUES"
-                             " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                             " radius_km, reached, cost_paise, status, client_txn_id, created_at, ref, auto, lang, people)"
+                             " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                              (notice_id, user, business_id or None, title, body, sqlite3.Binary(image) if image else None,
                               image_mime if image else "", audience, float(radius_km or 0), 0,
                               int(paid.get("paise") or 0) if paid.get("charged") else 0, "sending", txn, now,
-                              str(ref or "")[:64], int(bool(auto)), str(lang or "")[:8]))
+                              str(ref or "")[:64], int(bool(auto)), str(lang or "")[:8], len(people)))
             except sqlite3.IntegrityError:
                 return self.get_own(notice_id, user)
             day = self._day()
@@ -253,39 +270,81 @@ class NoticeBroadcast:
             conn.commit()
         return {**self.get_own(notice_id, user), "people": people}
 
-    def deliver(self, notice_id: str, push: Any, *, on_unused: Optional[Callable[[int], None]] = None) -> int:
+    def deliver(self, notice_id: str, push: Any, *, on_unused: Optional[Callable[[int], None]] = None,
+                again: bool = False, only_settle: bool = False) -> int:
         """Send to every person stored for it (push obeys each person's switches). Records how many phones took it;
-        the charge for people it could not reach goes back through ``on_unused(paise)``."""
+        the charge for people it could not reach goes back through ``on_unused(paise)``.
+
+        ``again`` = a restart cut it and it goes on (``unfinished``): whoever has it already is counted, never asked a
+        second time. ``only_settle`` = too late to send more: who did not get it is given back."""
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT * FROM notices WHERE id = ?", (notice_id,)).fetchone()
-            people = [r[0] for r in conn.execute("SELECT user_id FROM notice_deliveries WHERE notice_id = ?", (notice_id,))]
-        if not row:
-            return 0
-        reached = 0
-        for person in people:
+            waiting = [r[0] for r in conn.execute("SELECT user_id FROM notice_deliveries WHERE notice_id = ? AND"
+                                                  " sent_at IS NULL", (notice_id,))]
+        if not row or row["status"] != "sending":
+            return int(row["reached"]) if row else 0
+        had_it = getattr(push, "already_sent", None) if again else None
+        for person in waiting:
             try:
-                sent = push.notify(person, title=row["title"], body=row["body"], route=f"/notice/{notice_id}",
-                                   event_key=f"notice:{notice_id}") if push is not None else 0
+                sent = bool(had_it and had_it(person, f"notice:{notice_id}"))
+                if not sent and not only_settle and push is not None:
+                    sent = bool(push.notify(person, title=row["title"], body=row["body"], route=f"/notice/{notice_id}",
+                                            event_key=f"notice:{notice_id}"))
             except Exception:
-                sent = 0
-            if sent:
-                reached += 1
-            else:
-                with closing(self._connect()) as conn:
+                sent = False
+            now = self.clock().isoformat()
+            with closing(self._connect()) as conn:  # written person by person: a restart loses nobody and repeats nobody
+                if sent:
+                    conn.execute("UPDATE notice_deliveries SET sent_at = ? WHERE notice_id = ? AND user_id = ?",
+                                 (now, notice_id, person))
+                else:
                     conn.execute("DELETE FROM notice_deliveries WHERE notice_id = ? AND user_id = ?", (notice_id, person))
-                    conn.commit()
-        rate = int(self.setting("notices.rate_paise"))
-        unused = (len(people) - reached) * rate if row["cost_paise"] else 0
+                conn.execute("UPDATE notices SET moved_at = ? WHERE id = ?", (now, notice_id))
+                conn.commit()
         with closing(self._connect()) as conn:
-            conn.execute("UPDATE notices SET reached = ?, status = 'sent', cost_paise = MAX(0, cost_paise - ?) WHERE id = ?",
-                         (reached, unused, notice_id))
-            conn.commit()
+            reached = int(conn.execute("SELECT COUNT(*) FROM notice_deliveries WHERE notice_id = ?",
+                                       (notice_id,)).fetchone()[0])
+        paid = int(row["cost_paise"] or 0)
+        # What one person cost WHEN it was paid (a later price change must not touch it); before 2026-12-28: today's price.
+        each = paid / int(row["people"]) if int(row["people"] or 0) > 0 else float(self.setting("notices.rate_paise"))
+        unused = max(0, paid - round(reached * each))
         if unused and on_unused:
-            on_unused(unused)
+            on_unused(unused)  # first the money (given back once, whatever happens), then "sent"
+        with closing(self._connect()) as conn:
+            conn.execute("UPDATE notices SET reached = ?, status = 'sent', cost_paise = MAX(0, cost_paise - ?) WHERE id = ?"
+                         " AND status = 'sending'", (reached, unused, notice_id))
+            conn.commit()
         return reached
 
     def deliver_async(self, notice_id: str, push: Any, **kw: Any) -> None:
         threading.Thread(target=lambda: self.deliver(notice_id, push, **kw), daemon=True).start()
+
+    def unfinished(self, push: Any, credits: Any, *, wait: bool = False) -> int:
+        """Notifications a restart cut in the middle (full audit 2026-12-28): the rest is sent on the same day and in
+        the hours notifications may go out; later only the money for who did not get it goes back."""
+        now = self.clock()
+        before = (now - timedelta(seconds=STUCK_AFTER_S)).isoformat()
+        stuck = " status = 'sending' AND COALESCE(moved_at, created_at) < ?"
+        with closing(self._connect()) as conn:
+            rows = conn.execute(f"SELECT id, sender, created_at FROM notices WHERE{stuck} ORDER BY created_at LIMIT 20",
+                                (before,)).fetchall()
+        taken = 0
+        for row in rows:
+            with closing(self._connect()) as conn:  # two processes: only one goes on with it
+                mine = conn.execute(f"UPDATE notices SET moved_at = ? WHERE id = ? AND{stuck}",
+                                    (now.isoformat(), row["id"], before)).rowcount
+                conn.commit()
+            if not mine:
+                continue
+            taken += 1
+            same_day = datetime.fromisoformat(row["created_at"]).astimezone(IST).date() == now.astimezone(IST).date()
+            how = {"on_unused": give_back(credits, row["sender"], row["id"]), "again": True,
+                   "only_settle": self.quiet_now() or not same_day}
+            if wait:
+                self.deliver(row["id"], push, **how)
+            else:
+                self.deliver_async(row["id"], push, **how)
+        return taken
 
     # ----------------------------------------------------------------- read --
 

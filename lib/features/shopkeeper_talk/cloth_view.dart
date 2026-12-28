@@ -15,6 +15,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxHushGuide;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'see_on_me.dart';
+import '../../shared/widgets/net_picture.dart';
 
 /// The language the words are written in, by their letters.
 String askodoxClothLanguage(String words) => RegExp(r'[\u0C00-\u0C7F]').hasMatch(words)
@@ -133,7 +134,7 @@ class _AskodoxClothViewScreenState extends ConsumerState<AskodoxClothViewScreen>
             child: _failed
                 ? Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      if (widget.picture.isNotEmpty) Flexible(child: Image.network(widget.picture, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                      if (widget.picture.isNotEmpty) Flexible(child: AskodoxNetPicture(widget.picture, fit: BoxFit.contain)),
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Text(askodoxWords(te, 'ఈ ఫోన్‌లో 360 వ్యూ తెరుచుకోలేదు. ఫోటో చూడండి.', 'The 360 view did not open on this phone. See the photo.'),

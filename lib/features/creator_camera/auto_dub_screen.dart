@@ -238,6 +238,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   }
 
   Future<void> _make() async {
+    final library = AskodoxCreatorLibrary(account: ref.read(authSessionProvider).user?.id);
     setState(() {
       _step = _Step.making;
       _note = '';
@@ -264,7 +265,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       final tmp = await getTemporaryDirectory();
       final file = await File('${tmp.path}/askodox-dub-${DateTime.now().millisecondsSinceEpoch}.mp4')
           .writeAsBytes(video.bodyBytes, flush: true);
-      final kept = await AskodoxCreatorLibrary().keep(file.path); // ASKODOX "నా వీడియోలు" (never the gallery)
+      final kept = await library.keep(file.path); // ASKODOX "నా వీడియోలు" (never the gallery)
       final player = VideoPlayerController.file(kept.file);
       if (!mounted) return;
       setState(() {

@@ -12,12 +12,13 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from app.api.read_first import raw_body
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import pos_tax, rate_limit
-from app.services.pos_store import PAY_METHODS, PERMISSIONS, ROLES, TEMPLATES, UNITS, PosError, PosStore
+from app.services.pos_store import LIST_MOST, PAY_METHODS, PERMISSIONS, ROLES, TEMPLATES, UNITS, PosError, PosStore
 
 router = APIRouter(prefix="/api/pos", tags=["POS"])
 
@@ -120,6 +121,7 @@ class CustomerIn(BaseModel):
     address: str = Field(default="", max_length=240)
     state_code: Optional[str] = Field(default=None, max_length=2)
     credit_limit_paise: int = Field(default=0, ge=0)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class PriceIn(BaseModel):
@@ -355,7 +357,7 @@ def device_series(business_id: str, body: DeviceSeriesIn, request: Request) -> d
 @router.get("/businesses/{business_id}/products")
 def products(business_id: str, request: Request, q: str = "", include_inactive: bool = False) -> dict:
     rows = _call(_store(request).products, business_id, _user(request), q, include_inactive)
-    return {"products": _named(request, business_id, rows)}
+    return {"products": _named(request, business_id, rows), "more": len(rows) >= LIST_MOST}  # more = ask again with ?q=
 
 
 def _item_names(request: Request):
@@ -454,7 +456,8 @@ def stock_moves(business_id: str, product_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/customers")
 def customers(business_id: str, request: Request, q: str = "") -> dict:
-    return {"customers": _call(_store(request).customers, business_id, _user(request), q)}
+    rows = _call(_store(request).customers, business_id, _user(request), q)
+    return {"customers": rows, "more": len(rows) >= LIST_MOST}  # more = the list was cut: ask again with ?q=
 
 
 @router.get("/businesses/{business_id}/customers/suggestions")
@@ -1651,10 +1654,11 @@ def set_product_photo(business_id: str, product_id: str, body: PhotoIn, request:
 
 @router.get("/businesses/{business_id}/products/{product_id}/photo")
 def get_product_photo(business_id: str, product_id: str, request: Request) -> dict:
-    """JSON (the app's API client speaks JSON): base64 image + its type."""
+    """JSON (the app's API client speaks JSON): base64 image + its type. Counted apart: a page of 200 tiles used up the "too many
+    questions" allowance the bills need (full audit 2026-12-28)."""
     import base64
 
-    image, mime = _call(_catalogue(request).photo, business_id, _user(request), product_id)
+    image, mime = _call(_catalogue(request).photo, business_id, _user(request, "photo", 600), product_id)
     return {"image_base64": base64.b64encode(image).decode("ascii"), "mime": mime}
 
 
@@ -2037,10 +2041,11 @@ def create_provider_qr(business_id: str, request: Request) -> dict:
 
 
 @router.post("/payment-webhooks/{provider}/{business_id}")
-async def payment_provider_webhook(provider: str, business_id: str, request: Request) -> dict:
+def payment_provider_webhook(provider: str, business_id: str, request: Request,
+                             body: bytes = Depends(raw_body)) -> dict:
     """Razorpay -> ASKODOX. Public, but counts only with a valid signature AND Razorpay's own API confirming capture."""
+    rate_limit.check(request, "pos_webhook", limit=1200)  # a fixed name first: made-up shop ids each opened a new count
     rate_limit.check(request, f"pos_webhook:{business_id}", limit=300)
-    body = await request.body()
     return _call(_payment_providers(request).webhook, provider, business_id, body,
                  request.headers.get("x-razorpay-signature", ""), request.headers.get("x-razorpay-event-id", ""))
 

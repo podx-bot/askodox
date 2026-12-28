@@ -16,6 +16,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
 from app.services.governance import all_permissions, redact
 
 # ------------------------------------------------------------ permissions --
@@ -379,6 +380,13 @@ class CommandCenterRepository:
                     created_at TEXT NOT NULL,
                     UNIQUE(demand_id, source)
                 );
+                CREATE TABLE IF NOT EXISTS discovery_daily (
+                    day TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    n INTEGER NOT NULL,
+                    PRIMARY KEY (day, source, status)
+                );
                 CREATE TABLE IF NOT EXISTS integration_checks (
                     name TEXT PRIMARY KEY,
                     ok INTEGER NOT NULL,
@@ -404,6 +412,7 @@ class CommandCenterRepository:
                     read INTEGER NOT NULL DEFAULT 0,
                     created_at TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_admin_notifications_day ON admin_notifications(kind, created_at);
                 -- 2026-09-30: reusable approvals (ORANGE / RED changes). The
                 -- proposed state is a safe, redacted description plus the
                 -- named executor's parameters -- never code, SQL or secrets.
@@ -439,13 +448,13 @@ class CommandCenterRepository:
             # 2026-09-30: who (role) / risk / result on every audit row.
             for column in ("actor_role TEXT", "risk TEXT", "result TEXT"):
                 try:
-                    conn.execute(f"ALTER TABLE admin_audit_log ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE admin_audit_log ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass  # already present
             # 2026-10-04: a staff member can sign in from the ASKODOX app /
             # a phone browser with their own OTP-verified number.
             try:
-                conn.execute("ALTER TABLE admin_staff ADD COLUMN app_user_id TEXT")
+                add_column(conn, "ALTER TABLE admin_staff ADD COLUMN app_user_id TEXT")
             except sqlite3.OperationalError:
                 pass
 
@@ -491,11 +500,13 @@ class CommandCenterRepository:
             row = conn.execute("SELECT * FROM admin_staff WHERE app_user_id=? AND active=1",
                                (app_user_id,)).fetchone()
             if row is None and app_user_id.startswith("app-phone-"):
-                # "+91 98..." and "98..." are the same person: match the last 10 digits.
-                tail = "".join(ch for ch in app_user_id if ch.isdigit())[-10:]
+                # "+91 98..." and "98..." are the same person; a foreign number that ends the same is not.
+                from app.services.account_identity import indian_key, same_number
+
+                tail = indian_key(app_user_id)
                 for candidate in conn.execute("SELECT * FROM admin_staff WHERE app_user_id LIKE ? AND active=1",
-                                              (f"%{tail}",)).fetchall():
-                    if len(tail) == 10 and "".join(ch for ch in candidate["app_user_id"] if ch.isdigit())[-10:] == tail:
+                                              (f"%{tail}",)).fetchall() if tail else []:
+                    if same_number(candidate["app_user_id"], app_user_id):
                         row = candidate
                         break
         return self._staff(row) if row else None
@@ -912,9 +923,13 @@ class CommandCenterRepository:
 
     # --------------------------------------------------------- notifications --
 
-    def notify_once(self, event_key: str, kind: str, title: str, entity_id: Any = None) -> bool:
-        """Admin notification for an event, at most once per event_key."""
+    def notify_once(self, event_key: str, kind: str, title: str, entity_id: Any = None, *, once_a_day: bool = False) -> bool:
+        """Admin notification for an event, at most once per event_key (and, when asked, once a day for the same words:
+        a hundred people looking for one missing thing are one line for the staff, not a hundred)."""
         with self._connect() as conn:
+            if once_a_day and conn.execute("SELECT 1 FROM admin_notifications WHERE kind=? AND title=? AND created_at>=?"
+                                           " LIMIT 1", (kind, title[:200], _now()[:10])).fetchone():
+                return False
             cur = conn.execute(
                 "INSERT OR IGNORE INTO admin_notifications(event_key,kind,title,entity_id,read,created_at) VALUES(?,?,?,?,0,?)",
                 (event_key, kind, title[:200], None if entity_id is None else str(entity_id), _now()),

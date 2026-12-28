@@ -19,7 +19,6 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _user
@@ -132,11 +131,11 @@ def mine(request: Request, language: str = "te") -> Dict[str, Any]:
 
 
 @router.post("/draft")
-async def draft(body: DraftIn, request: Request) -> Dict[str, Any]:
+def draft(body: DraftIn, request: Request) -> Dict[str, Any]:
     user = _user(request, "skills-draft", 30)
     eng = engine(request.app.state.container)
-    return await run_in_threadpool(_call, eng.draft, user, body.words, _writer(request), context=body.context,
-                                   language=body.language)
+    return _call(eng.draft, user, body.words, _writer(request), context=body.context,
+                 language=body.language)
 
 
 @router.post("/ready/{template_id}")
@@ -163,11 +162,11 @@ def yes(skill_id: str, body: LangIn, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/{skill_id}/no")
-async def no(skill_id: str, body: NoIn, request: Request) -> Dict[str, Any]:
+def no(skill_id: str, body: NoIn, request: Request) -> Dict[str, Any]:
     user = _user(request, "skills-draft", 30)
     eng = engine(request.app.state.container)
-    return await run_in_threadpool(_call, eng.no, user, skill_id, _writer(request), said=body.said,
-                                   language=body.language)
+    return _call(eng.no, user, skill_id, _writer(request), said=body.said,
+                 language=body.language)
 
 
 @router.post("/{skill_id}/stop")
@@ -193,13 +192,13 @@ def set_time(skill_id: str, body: TimeIn, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/{skill_id}/run")
-async def run_now(skill_id: str, body: LangIn, request: Request) -> Dict[str, Any]:
+def run_now(skill_id: str, body: LangIn, request: Request) -> Dict[str, Any]:
     user = _user(request, "skills-run", 30)
     container = request.app.state.container
     eng = engine(container)
     hooks = run_hooks(container)
     hooks["notify"] = None  # the person is looking at the result; no push for a run they tapped
-    return await run_in_threadpool(_call, eng.run, skill_id, owner=user, te=_te(body.language), **hooks)
+    return _call(eng.run, skill_id, owner=user, te=_te(body.language), **hooks)
 
 
 # ------------------------------------------------------------------------------------------------- staff --

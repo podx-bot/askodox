@@ -282,8 +282,9 @@ def _clean(value: Any, limit: int) -> str:
 
 
 def _phone_of(user: str) -> str:
-    digits = re.sub(r"\D", "", str(user or ""))[-10:]
-    return digits if len(digits) == 10 and str(user).startswith("app-phone-") else ""
+    from app.services.account_identity import indian_key
+
+    return indian_key(user) if str(user).startswith("app-phone-") else ""
 
 
 def _tables(conn: sqlite3.Connection) -> None:

@@ -24,7 +24,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
+from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -101,7 +101,7 @@ def _clean(value: Any, limit: int) -> str:
 
 
 def _phone(value: Any) -> str:
-    return (phone_key(value) or "")[-10:]
+    return indian_key(value)
 
 
 def _time(value: Any, default: str) -> str:
@@ -246,8 +246,8 @@ class HospitalKit:
             if doc is None:
                 raise PosError(404, "doctor", "Doctor not found.")
             if not by_staff and conn.execute(
-                    "SELECT 1 FROM hk_tokens WHERE business_id = ? AND day = ? AND phone = ? AND status IN ('waiting', 'in')",
-                    (business_id, today, key)).fetchone():
+                    "SELECT 1 FROM hk_tokens WHERE business_id = ? AND day = ? AND status IN ('waiting', 'in') AND"
+                    " (customer_user = ? OR (? != '' AND phone = ?))", (business_id, today, user, key, key)).fetchone():
                 raise PosError(409, "token", "You already have a token here today.")
             number = conn.execute("SELECT COALESCE(MAX(number), 0) + 1 FROM hk_tokens WHERE doctor_id = ? AND day = ?",
                                   (doc["id"], today)).fetchone()[0]
@@ -256,7 +256,7 @@ class HospitalKit:
             token_id = _id("hkt")
             conn.execute("INSERT INTO hk_tokens (id, business_id, doctor_id, day, number, name, phone, customer_user, complaint,"
                          " department, emergency, source, created_at, by_user) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                         (token_id, business_id, doc["id"], today, number, name, key, "" if by_staff else user, complaint,
+                         (token_id, business_id, doc["id"], today, number, name, key, account_of(conn, key) if by_staff else user, complaint,
                           doc["department"], 1 if found["emergency"] else 0, "desk" if by_staff else "app",
                           self._now().isoformat(), user))
             people = [biz["owner_user_id"]] if found["emergency"] and biz["owner_user_id"] else []

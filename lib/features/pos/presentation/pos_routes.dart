@@ -1,6 +1,7 @@
 import '../../camera_one/camera_one_screen.dart';
 import '../../today_board/today_board_screen.dart';
 import 'package:flutter/foundation.dart' show ValueKey;
+import '../../../core/navigation/said_words.dart';
 import '../../bargain/bargain.dart';
 import '../../print/print_customer_screen.dart';
 import '../../print/print_setup_screen.dart';
@@ -206,7 +207,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           startVideo: state.uri.queryParameters['video'] == '1',
           startPhoto: state.uri.queryParameters['photo'] == '1',
           startAdd: state.uri.queryParameters['add'] == '1',
-          startSite: state.uri.queryParameters['site'])),
+          startSite: state.uri.queryParameters.containsKey('site') ? askodoxSaidHere(state.uri, 'site') : null)),
   GoRoute(
       path: '/desk/:id/settings',
       builder: (context, state) => AskodoxDeskSettingsStepsScreen(businessId: state.pathParameters['id']!)),
@@ -257,7 +258,7 @@ final askodoxPosRoutes = <GoRoute>[
       builder: (context, state) => AskodoxShopToolScreen(
           tool: 'catalog-site',
           page: '/desk/<id>/menu',
-          query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
+          query: Uri(queryParameters: {'site': askodoxSaidHere(state.uri)}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera', query: state.uri.query)),
   // Owner 2026-12-28: this phone's camera at once ("put it in the demo, we test it with my phone").
@@ -360,7 +361,7 @@ final askodoxPosRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           leadId: state.uri.queryParameters['lead'],
           customerId: state.uri.queryParameters['customer'],
-          say: state.uri.queryParameters['say'],
+          say: askodoxSaidHere(state.uri),
           ask: state.uri.queryParameters['ask'])),
   // Tester advice 25 (owner 2026-12-11): the 3-step items page only; one item's stock, units, prices, offer and where it
   // is sold are rows on its own page below.
@@ -426,21 +427,21 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/reels/auto',
       builder: (context, state) => AskodoxReelMachineScreen(
-          say: state.uri.queryParameters['say'] ?? '',
+          say: askodoxSaidHere(state.uri),
           draftId: state.uri.queryParameters['draft'] ?? '',
           businessId: state.uri.queryParameters['shop'] ?? '')),
   // Owner 2026-12-07: ASKODOX Mentor -- advice from the person's real facts + ONE ready setup (yes / no / stop).
   GoRoute(
       path: '/mentor',
       builder: (context, state) => AskodoxMentorScreen(
-          say: state.uri.queryParameters['say'] ?? '',
+          say: askodoxSaidHere(state.uri),
           topic: state.uri.queryParameters['topic'] ?? '',
           from: state.uri.queryParameters['from'] ?? '')),
   GoRoute(
       path: '/pos/:id/mentor',
       builder: (context, state) => AskodoxMentorScreen(
           businessId: state.pathParameters['id']!,
-          say: state.uri.queryParameters['say'] ?? '',
+          say: askodoxSaidHere(state.uri),
           topic: state.uri.queryParameters['topic'] ?? '',
           from: state.uri.queryParameters['from'] ?? '')),
   // Owner 2026-12-04: Skill Engine -- the skills ASKODOX made for me, and one skill's yes / no / stop preview.
@@ -495,7 +496,7 @@ final askodoxPosRoutes = <GoRoute>[
           item: state.uri.queryParameters['item'] ?? '',
           // owner 2026-12-20: opened from camera eyes it is ANY video (no weight pad until it is unloading)
           look: state.uri.queryParameters['look'] == '1' || !state.uri.queryParameters.containsKey('item'),
-          say: state.uri.queryParameters['say'] ?? '')),
+          say: askodoxSaidHere(state.uri))),
   GoRoute(
       path: '/pos/:id/camera-work',
       builder: (context, state) => AskodoxCameraWorkScreen(

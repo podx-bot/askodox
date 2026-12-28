@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
+import '../../../core/net/kept_http.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -137,7 +138,7 @@ class AskodoxPttRepository {
 
   Future<Uint8List> audio(String clipId) async {
     _needToken();
-    final client = _http ?? http.Client();
+    final client = _http ?? askodoxKeptHttp;
     try {
       final response = await client
           .get(Uri.parse('$_baseUrl/api/ptt/clips/$clipId/audio'), headers: {'Authorization': 'Bearer $authToken'})

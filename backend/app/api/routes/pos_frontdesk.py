@@ -1057,7 +1057,7 @@ def dues_call(business_id: str, invoice_id: str, request: Request) -> dict:
     follow = dues_followup(request.app.state.container, _store(request), _bills(request))
     store = _store(request)
     with store._connect() as conn:
-        store._require(conn, business_id, user, "sell")
+        _call(store._require, conn, business_id, user, "sell")  # said as "not allowed", it was a server error (full audit 2026-12-28)
         inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ? AND business_id = ?", (invoice_id, business_id)).fetchone()
         if inv is None:
             raise HTTPException(status_code=404, detail="Bill not found.")
@@ -1578,45 +1578,46 @@ def report_review(review_id: str, request: Request) -> dict:
 def desk_menu_clip(business_id: str, token: str, request: Request):
     """The owner plays an item's reel in the video preview before saving (owner 2026-12-04). The token is a random
     32-hex draft id that lives 3 hours, so the in-app player needs no sign-in header."""
-    from fastapi.responses import Response
-
+    from app.api.ranged import ranged
     from app.services import rate_limit
 
     rate_limit.check(request, "desk-clip", limit=300)
     clip = _call(_desk(request).clip_draft, business_id, "", token)
-    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "private, max-age=600"})
+    return ranged(request, clip, "video/mp4", {"Cache-Control": "private, max-age=600"})
 
 
 @router.get("/shops/{business_id}/clip/{product_id}")
 def shop_clip(business_id: str, product_id: str, request: Request):
     """An item's own reel from the shop video, public like its photo (a video player carries no sign-in)."""
-    from fastapi.responses import Response
-
+    from app.api.ranged import ranged
     from app.services import rate_limit
 
     rate_limit.check(request, "shop-clip", limit=120)
     clip = _call(_desk(request).product_clip, business_id, product_id)
-    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
+    return ranged(request, clip, "video/mp4", {"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/shops/{business_id}/photo/{kind}/{photo_id}")
-def shop_photo(business_id: str, kind: str, photo_id: str, request: Request):
+def shop_photo(business_id: str, kind: str, photo_id: str, request: Request, w: int = 0):
+    """``?w=240`` = a small copy for a list (small_picture.py)."""
     from fastapi.responses import Response
 
-    from app.services import rate_limit
+    from app.services import rate_limit, small_picture
 
     # Public like the shop page photos on a map (an <img> carries no sign-in); limited per client.
     rate_limit.check(request, "shop-photo", limit=300)
     if kind == "review":
         out = _call(_desk(request).ratings.photo, photo_id)
-        return Response(out["image"], media_type=out["mime"], headers={"Cache-Control": "public, max-age=3600"})
+        image, mime = small_picture.tile(out["image"], w)
+        return Response(image, media_type=mime if w else out["mime"], headers={"Cache-Control": "public, max-age=3600"})
     store = _store(request)
     with store._connect() as conn:
         row = conn.execute("SELECT image, mime FROM pos_product_photos WHERE business_id = ? AND product_id = ?",
                            (business_id, photo_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Photo not found.")
-    return Response(bytes(row["image"]), media_type=row["mime"], headers={"Cache-Control": "public, max-age=3600"})
+    image, mime = small_picture.tile(bytes(row["image"]), w)
+    return Response(image, media_type=mime if w else row["mime"], headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/businesses/{business_id}/welcome")
@@ -1773,9 +1774,9 @@ def cashbook_remove(business_id: str, entry_id: str, request: Request, undo: boo
 
 @router.get("/businesses/{business_id}/dues")
 def dues(business_id: str, request: Request) -> dict:
-    """Everyone who still owes money, biggest first, with their bills (read from the bill history)."""
+    """Everyone who still owes money, biggest first, with ALL their open bills (oldest first)."""
     user = _user(request, "dues", 240)
-    bills = _call(_bills(request).history, business_id, user, only_due=True, limit=1000)["bills"]
+    bills = _call(_bills(request).due_bills, business_id, user)
     return _cashbook(request).dues(business_id, user, bills)
 
 
@@ -1824,6 +1825,7 @@ class PayIn(BaseModel):
 class StaffAdvanceIn(BaseModel):
     amount_paise: int = Field(ge=1, le=100_000_000)
     note: str = Field(default="", max_length=120)
+    client_txn_id: str = Field(default="", max_length=64)  # the same yes twice gives it once
 
 
 class TaskIn(BaseModel):
@@ -1893,7 +1895,8 @@ def staff_pay_set(business_id: str, ref: str, body: PayIn, request: Request) -> 
 
 @router.post("/businesses/{business_id}/staff/{ref}/advance")
 def staff_advance(business_id: str, ref: str, body: StaffAdvanceIn, request: Request) -> dict:
-    return _call(_att(request).advance, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note)
+    return _call(_att(request).advance, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note,
+                 txn=body.client_txn_id)
 
 
 class StaffBonusIn(StaffAdvanceIn):
@@ -1909,7 +1912,7 @@ class HolidayIn(BaseModel):
 @router.post("/businesses/{business_id}/staff/{ref}/bonus")
 def staff_bonus(business_id: str, ref: str, body: StaffBonusIn, request: Request) -> dict:
     return _call(_att(request).bonus, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note,
-                 body.month)
+                 body.month, txn=body.client_txn_id)
 
 
 @router.get("/businesses/{business_id}/attendance/holidays")

@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FLUTTER_VERSION: 3.47.0
+  FLUTTER_VERSION: 3.47.9
   PROOF_DIR: ${{ github.workspace }}/proof_out
 
 jobs:
@@ -39,9 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -65,7 +65,7 @@ jobs:
           curl -fsSL -o "$PROOF_DIR/NotoSansTelugu-Regular.ttf" \
             https://raw.githubusercontent.com/notofonts/notofonts.github.io/main/fonts/NotoSansTelugu/hinted/ttf/NotoSansTelugu-Regular.ttf
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -75,7 +75,7 @@ jobs:
         id: renders
         continue-on-error: true
         run: |
-          flutter pub get
+          bash tool/pub_get.sh
           ASKODOX_VIDEO_PROOF="$PROOF_DIR" flutter test --update-goldens \
             test/features/home/askodox_unified_chat_flow_test.dart --plain-name "Real video proof"
 
@@ -87,7 +87,7 @@ jobs:
           python report.py "$PROOF_DIR" "${{ github.run_id }}"
           cat "$PROOF_DIR/README.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: video-real-content-proof

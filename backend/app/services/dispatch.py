@@ -27,6 +27,8 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
+
 OFFER_SECONDS = 20
 QUOTE_SECONDS = 20
 SINGLE_MISSES = 2
@@ -100,7 +102,7 @@ class Dispatcher:
                 conn.execute(statement)
             cols = {r[1] for r in conn.execute("PRAGMA table_info(dispatch_ratings)")}
             if "reason" not in cols:  # 2026-12-22: why a low star (one chip)
-                conn.execute("ALTER TABLE dispatch_ratings ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
+                add_column(conn, "ALTER TABLE dispatch_ratings ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
 
     @contextmanager
     def _connect(self):

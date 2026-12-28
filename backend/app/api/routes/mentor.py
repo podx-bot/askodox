@@ -15,7 +15,6 @@ import uuid
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -114,7 +113,7 @@ def overview(request: Request) -> Dict[str, Any]:
 
 
 @router.post("/ask")
-async def ask(body: AskBody, request: Request) -> Dict[str, Any]:
+def ask(body: AskBody, request: Request) -> Dict[str, Any]:
     user = _user(request, "ask", limit=30)
     container = request.app.state.container
     service = mentor(container)
@@ -122,7 +121,7 @@ async def ask(body: AskBody, request: Request) -> Dict[str, Any]:
     facts: List[str] = []
     try:
         if shop:
-            facts = await run_in_threadpool(_shop_facts, request, user, shop)
+            facts = _shop_facts(request, user, shop)
         about = _about(container, user)
         if about:
             facts = facts + service.facts_lines(about=about)
@@ -143,8 +142,8 @@ async def ask(body: AskBody, request: Request) -> Dict[str, Any]:
                 raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
             raise
     try:
-        out = await run_in_threadpool(service.ask, user, text=body.text, topic_id=body.topic.strip(), shop=shop,
-                                      language=body.language, page=body.page, facts=facts)
+        out = service.ask(user, text=body.text, topic_id=body.topic.strip(), shop=shop,
+                          language=body.language, page=body.page, facts=facts)
     except MentorError as error:
         if credits is not None:
             credits.release(user, ref)

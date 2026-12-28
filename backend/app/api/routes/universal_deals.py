@@ -2055,7 +2055,7 @@ def _record_discovery(container, flags, demand, source_status, local_match_count
                     f"no_match:{demand.get('id')}",
                     "no_match",
                     f"No local match: {str(demand.get('subject') or demand.get('domain') or '')[:80]}",
-                    str(demand.get("id")),
+                    str(demand.get("id")), once_a_day=True,
                 )
     except Exception:
         pass

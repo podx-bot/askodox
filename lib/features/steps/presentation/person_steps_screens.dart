@@ -10,6 +10,8 @@ import '../../pos/domain/pos_money.dart' show askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/async/shown_at_once.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 7): one person's month `/biz/:id/staff/person/:ref` and the night report
@@ -47,36 +49,46 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = await _repo.attendanceMonth(widget.businessId, ref: widget.staffRef, month: _ym);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
   void _shift(int by) {
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
 
+  /// The mark just tapped, seen at once while it is being saved (the salary is worked out by the server).
+  late final _now = AskodoxShownAtOnce<String>(() {
+    if (mounted) setState(() {});
+  });
+
   Future<void> _mark(String date, String status, {int otMin = 0}) async {
-    try {
-      await _repo.attendanceMark(widget.businessId, widget.staffRef, date, status, otMin: otMin);
-      await _load();
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
-    }
+    final repo = _repo;
+    await _now.tap(date, status, () async {
+      await repo.attendanceMark(widget.businessId, widget.staffRef, date, status, otMin: otMin);
+      if (mounted) await _load();
+    }, refused: (e) {
+      if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+    }, lane: date);
   }
+
+  Object? _statusOf(AskodoxJson day) => _now.of('${day['date']}') ?? askodoxPosMap(day['att'])['status'];
 
   Future<void> _dayMenu(AskodoxJson day) async {
     if (_mine) return;
@@ -556,8 +568,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                         key: Key('askodoxPersonStepsDay-${day['date']}'),
                         name: '${day['date']}'.length >= 10 ? '${day['date']}'.substring(8, 10) : '${day['date']}',
                         sub: _daySub(day, te),
-                        amount: _status(askodoxPosMap(day['att'])['status'], te),
-                        amountColor: _statusColor(askodoxPosMap(day['att'])['status']),
+                        amount: _status(_statusOf(day), te),
+                        amountColor: _statusColor(_statusOf(day)),
                         onTap: () => _dayMenu(day),
                       ),
                   ]),

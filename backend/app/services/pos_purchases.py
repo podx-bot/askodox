@@ -18,6 +18,7 @@ import re
 import sqlite3
 from typing import Any, Dict, List
 
+from app.database.columns import add_column
 from app.services import pos_tax
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, _digest, _id, imei_valid
 
@@ -67,7 +68,7 @@ class PosPurchases:
             for table, column, decl in PURCHASE_MIGRATIONS:
                 have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
                 if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
 
     # ------------------------------------------------------------- suppliers
     def add_supplier(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:

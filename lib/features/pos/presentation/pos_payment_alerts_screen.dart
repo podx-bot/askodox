@@ -30,6 +30,7 @@ import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
 String askodoxPayAlertTime(Object? iso) {
@@ -530,7 +531,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     }
   }
 
-  String get _phoneOnlyKey => 'askodox.pos.payalert.phoneonly.$_id';
+  String get _phoneOnlyKey => askodoxPayAlertPhoneOnlyKey(_id);
 
   /// The shop's switch, turned by the person's own hand.
   Future<void> _switchShop(bool on) async {
@@ -591,7 +592,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         final text = '${askodoxPosMap(e['announcement'])[lang] ?? ''}';
         var state = 'seen';
         // Owner 2026-11-18: no amount = written only, never "amount not clear" aloud.
-        if (speaks && text.isNotEmpty && (e['amount_paise'] != null || e['test'] == true)) {
+        if (speaks && text.isNotEmpty && (e['amount_paise'] != null || e['test'] == true) &&
+            !askodoxPaymentTooLateToSay(e['detected_at'], DateTime.now())) {
           final out = await _bridge.speakRemote(id, text, lang);
           if (out == 'duplicate') continue; // already spoken (and acknowledged) from the push while closed
           if (out == 'unavailable' || out == 'not_set_up') await _bridge.speakText(text, lang);
@@ -1365,7 +1367,7 @@ class _AskodoxPosProviderCardState extends ConsumerState<AskodoxPosProviderCard>
                 icon: const Icon(Icons.copy, size: 16),
                 label: Text(askodoxWords(te, 'URL కాపీ', 'Copy URL'))),
             if (qr.isNotEmpty)
-              Center(child: Image.network(qr, key: const Key('askodoxPayAlertQr'), height: 220, errorBuilder: (context, error, stack) => SelectableText(qr))),
+              Center(child: AskodoxNetPicture(qr, key: const Key('askodoxPayAlertQr'), height: 220, fit: BoxFit.contain, fallback: SelectableText(qr))),
             if (qr.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

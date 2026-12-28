@@ -52,7 +52,7 @@ def caps(job: str) -> Dict[str, int]:
 
 def person(request: Request) -> str:
     """The signed-in person behind this call, or "" for a guest. A bad or old token is a guest here, never a 401."""
-    if not (request.headers.get("authorization") or "").strip():
+    if not str(getattr(request, "headers", {}).get("authorization") or "").strip():
         return ""
     try:
         from app.api.routes.in_app_deal import _authenticated_app_user

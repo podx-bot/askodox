@@ -44,7 +44,7 @@ def test_route_is_public_and_follows_language():
 def test_voice_note_stays_true_transcribe_route_keeps_no_audio():
     # The note says ASKODOX does not keep the audio: the route must never write the upload anywhere.
     src = (ROOT / "backend/app/api/routes/in_app_assistant.py").read_text(encoding="utf-8")
-    start = src.index("async def transcribe_in_app_voice")
+    start = src.index("def transcribe_in_app_voice")
     body = src[start:src.index("\n@router", start)]
     assert "open(" not in body and "write_bytes" not in body and ".save(" not in body
 

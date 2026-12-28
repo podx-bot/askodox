@@ -22,8 +22,14 @@ class SnapshotIn(BaseModel):
 
 
 @router.get("")
-def my_conversations(request: Request, limit: int = 50) -> dict:
+def my_conversations(request: Request, limit: int = 50, known: int = 0, ids: str = "") -> dict:
+    """``?known=1`` = only id and time of each chat, ``?ids=a,b`` = those chats whole: a phone asks for what it does not
+    have (full audit 2026-12-28; every start brought all 50 again). Neither = all of them, as older apps ask."""
     user = _authenticated_app_user(request)
+    if known:
+        return {"known": backup.known(_db(request), user)}
+    if ids:
+        return {"conversations": backup.some(_db(request), user, [i for i in ids.split(",") if i][:50])}
     return {"conversations": backup.list_all(_db(request), user, limit)}
 
 

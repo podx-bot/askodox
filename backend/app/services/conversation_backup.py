@@ -5,6 +5,9 @@ conversation here; after a fresh install it restores from here.
 Stored as the app's own opaque snapshot (the user's own conversations), at most
 MAX_CONVERSATIONS per account (oldest dropped) and MAX_BYTES each. Exported with
 the account (table has user_id) and deleted with it (account_privacy).
+
+Room (full audit 2026-12-28): a phone keeps and asks for 50 chats, so 60 are kept here, and never more than ACCOUNT_BYTES
+for one account. Each is packed small before it is sealed (field_crypt.seal), about 5 times less than before.
 """
 from __future__ import annotations
 
@@ -16,8 +19,9 @@ from typing import Any, Dict, List
 
 from app.services.field_crypt import open_, seal
 
-MAX_CONVERSATIONS = 200
+MAX_CONVERSATIONS = 60
 MAX_BYTES = 400_000
+ACCOUNT_BYTES = 8_000_000  # as stored; the newest chat always stays
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS conversation_backups (user_id TEXT NOT NULL, conversation_id TEXT NOT NULL,"
@@ -63,14 +67,43 @@ def save(db_path: str, user_id: str, conversation_id: str, snapshot: Dict[str, A
         conn.execute("DELETE FROM conversation_backups WHERE user_id=? AND conversation_id NOT IN (SELECT conversation_id"
                      " FROM conversation_backups WHERE user_id=? ORDER BY updated_at DESC LIMIT ?)",
                      (user_id, user_id, MAX_CONVERSATIONS))
+        room, gone = ACCOUNT_BYTES, []
+        for place, row in enumerate(conn.execute("SELECT conversation_id, length(snapshot) size FROM conversation_backups"
+                                                 " WHERE user_id=? ORDER BY updated_at DESC", (user_id,)).fetchall()):
+            room -= int(row["size"] or 0)
+            if room < 0 and place:
+                gone.append(row["conversation_id"])
+        conn.executemany("DELETE FROM conversation_backups WHERE user_id=? AND conversation_id=?", [(user_id, c) for c in gone])
         conn.commit()
     return {"saved": True, "id": cid}
+
+
+def known(db_path: str, user_id: str) -> List[Dict[str, str]]:
+    """Id and time of every kept chat, newest first: the phone then asks only for what it does not have."""
+    with closing(_connect(db_path)) as conn:
+        return [{"id": r["conversation_id"], "updated_at": r["updated_at"]} for r in conn.execute(
+            "SELECT conversation_id, updated_at FROM conversation_backups WHERE user_id=? ORDER BY updated_at DESC LIMIT ?",
+            (user_id, MAX_CONVERSATIONS))]
+
+
+def some(db_path: str, user_id: str, ids: List[str]) -> List[Dict[str, Any]]:
+    """These chats of this account, whole."""
+    if not ids:
+        return []
+    with closing(_connect(db_path)) as conn:
+        rows = conn.execute("SELECT snapshot FROM conversation_backups WHERE user_id=? AND conversation_id IN"
+                            f" ({','.join('?' * len(ids))}) ORDER BY updated_at DESC", (user_id, *ids)).fetchall()
+    return _opened(rows)
 
 
 def list_all(db_path: str, user_id: str, limit: int = 50) -> List[Dict[str, Any]]:
     with closing(_connect(db_path)) as conn:
         rows = conn.execute("SELECT snapshot FROM conversation_backups WHERE user_id=? ORDER BY updated_at DESC LIMIT ?",
                             (user_id, max(1, min(limit, MAX_CONVERSATIONS)))).fetchall()
+    return _opened(rows)
+
+
+def _opened(rows: List[sqlite3.Row]) -> List[Dict[str, Any]]:
     out = []
     for r in rows:
         try:

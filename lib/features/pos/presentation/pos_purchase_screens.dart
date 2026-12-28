@@ -160,7 +160,6 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
     if (ok != true || !mounted) return;
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).receivePurchaseOrder(widget.businessId, widget.poId, {
-        'client_txn_id': askodoxNewTxnId(),
         'supplier_bill_no': billNo.text.trim(),
         'lines': [
           for (final l in open)

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
 import '../features/matching/data/universal_match_repository.dart';
 
 /// Searches the real, seller-supplied `seller_products` catalog (seeded via
@@ -26,7 +27,7 @@ class RealProductMatchService {
     if (clean.isEmpty) return const [];
 
     final ownClient = _client == null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client
           .get(

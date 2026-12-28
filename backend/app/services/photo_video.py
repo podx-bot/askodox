@@ -17,12 +17,13 @@ import json
 import os
 import re
 import secrets
-import subprocess
 import tempfile
 import threading
 import time
 from typing import Any, Callable
 
+from app.services import video_turns
+from app.services import volume
 from app.services.shared_memory import one_at_a_time
 
 KEEP_SECONDS = 24 * 3600
@@ -343,8 +344,8 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
         with open(voice, "wb") as handle:
             handle.write(audio)
         try:
-            done = subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", voice, "-af", "apad=pad_dur=0.5",
-                                   "-ar", "44100", "-ac", "1", wav], timeout=60).returncode == 0
+            done = video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", voice, "-af", "apad=pad_dur=0.5",
+                                    "-ar", "44100", "-ac", "1", wav], timeout=60, quick=True).returncode == 0
             if done:
                 import wave
 
@@ -355,8 +356,8 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
     if seconds <= 0.3:
         seconds = 2.5 + len(scene["line"]) / 14
         try:
-            if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{seconds:.2f}", "-i",
-                               "anullsrc=r=44100:cl=mono", wav], timeout=60).returncode != 0:
+            if video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{seconds:.2f}", "-i",
+                                "anullsrc=r=44100:cl=mono", wav], timeout=60, quick=True).returncode != 0:
                 return None
         except Exception:
             return None
@@ -368,7 +369,7 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-r", str(FPS),
              "-c:a", "aac", "-ar", "44100", "-ac", "1", "-b:a", "96k", out]
     try:
-        if subprocess.run(args, timeout=180).returncode != 0:
+        if video_turns.run(args, timeout=180).returncode != 0:
             return None
     except Exception:
         return None
@@ -430,13 +431,12 @@ def _make(container: Any, database_path: str, token: str) -> bytes | None:
         with open(listing, "w") as handle:
             handle.write("".join(f"file '{p}'\n" for p in pieces))
         out = os.path.join(work, "video.mp4")
-        if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
-                           "-c", "copy", "-movflags", "+faststart", out], timeout=120).returncode != 0:
+        if video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
+                            "-c", "copy", "-movflags", "+faststart", out], timeout=120, quick=True).returncode != 0:
             return None
         with open(out, "rb") as handle:
             data = handle.read()
-        with open(cached, "wb") as handle:
-            handle.write(data)
+        volume.save_whole(cached, data)
         return data
     except Exception:
         return None

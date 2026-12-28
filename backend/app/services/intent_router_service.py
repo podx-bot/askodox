@@ -1,7 +1,7 @@
 import re
 from typing import Any
 
-from google import genai
+from app.services.gemini_client import gemini_client
 
 
 class IntentRouterService:
@@ -29,7 +29,7 @@ class IntentRouterService:
     def __init__(self, api_key: str, model: str = "gemini-3.6-flash") -> None:
         self.api_key = str(api_key or "").strip()
         self.model = str(model or "").strip() or "gemini-3.6-flash"
-        self._client = genai.Client(api_key=self.api_key) if self.api_key else None
+        self._client = gemini_client(self.api_key) if self.api_key else None
         self._last_classification_text: str | None = None
         self._last_classification_result: dict[str, Any] | None = None
 

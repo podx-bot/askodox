@@ -257,6 +257,12 @@ def verify_firebase(payload: FirebaseVerifyRequest, request: Request) -> dict:
         raise HTTPException(status_code=401, detail=f"Sign-in could not be verified ({error})") from None
     except Exception:
         raise HTTPException(status_code=503, detail="Sign-in could not be checked right now. Try again.") from None
+    from app.services import account_identity
+
+    if account_identity.foreign_lookalike(claims["phone_number"]):
+        raise HTTPException(status_code=422, detail={
+            "code": "country", "message": "ASKODOX works with Indian mobile numbers (+91) now.",
+            "message_te": "ఇప్పుడు ఇండియా మొబైల్ నంబర్‌తో (+91) మాత్రమే లోపలికి రావచ్చు."})
     return signed_in(request.app.state.container, _mobile(claims["phone_number"]))
 
 

@@ -3,6 +3,9 @@ import threading
 from pathlib import Path
 from typing import Iterable, Optional
 
+from app.database.columns import add_column
+from app.database import sqlite_defaults
+
 
 class Database:
     def __init__(self, database_path: str) -> None:
@@ -10,7 +13,8 @@ class Database:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         self._lock = threading.RLock()
-        self.connection = sqlite3.connect(
+        # Its own connection for as long as the server runs, never one of the pool's (pool.py).
+        self.connection = sqlite_defaults._original(
             str(path),
             check_same_thread=False
         )
@@ -74,10 +78,7 @@ class Database:
     ) -> None:
         if self._column_exists(table_name, column_name):
             return
-        self.execute(
-            f"ALTER TABLE {table_name} "
-            f"ADD COLUMN {column_name} {column_definition}"
-        )
+        add_column(self, f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_definition}")
 
     def create_tables(self) -> None:
         self.execute(

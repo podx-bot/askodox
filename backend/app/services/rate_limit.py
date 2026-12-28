@@ -38,20 +38,34 @@ def _one_line(address: str) -> str:
 
 
 def _address(request: Request) -> str:
+    headers = getattr(request, "headers", {})
     proxy_key = os.getenv("ASKODOX_PROXY_KEY", "").strip()
     if proxy_key:
-        sent = (request.headers.get("x-askodox-proxy-key") or "").strip()
-        visitor = (request.headers.get("x-askodox-client-ip") or "").strip()[:64]
+        sent = (headers.get("x-askodox-proxy-key") or "").strip()
+        visitor = (headers.get("x-askodox-client-ip") or "").strip()[:64]
         if sent and visitor and hmac.compare_digest(sent, proxy_key):
             return visitor
-    real = (request.headers.get("x-real-ip") or "").strip()[:64]
+    real = (headers.get("x-real-ip") or "").strip()[:64]
     if real:
         return real
     # No edge header (local runs, tests): the LAST forwarded hop is the one our nearest proxy added.
-    hops = [part.strip() for part in (request.headers.get("x-forwarded-for") or "").split(",") if part.strip()]
+    hops = [part.strip() for part in (headers.get("x-forwarded-for") or "").split(",") if part.strip()]
     if hops:
         return hops[-1][:64]
-    return request.client.host if request.client else "unknown"
+    client = getattr(request, "client", None)
+    return client.host if client else "unknown"
+
+
+def visitor_tag(request: Request) -> str:
+    """The caller's address as a tag that says nothing about it, or "" when the address is not really the visitor's (our
+    website passed the call on without the shared key: then everybody would look like one person)."""
+    headers = getattr(request, "headers", {})
+    address = client_key(request)
+    if (headers.get("x-askodox-client-ip") or "").strip() and _one_line(headers["x-askodox-client-ip"].strip()[:64]) != address:
+        return ""
+    from app.services.person_ref import ref
+
+    return ref(address, "visitor") if address != "unknown" else ""
 
 
 def check_key(key: str, bucket: str, *, limit: int, window_seconds: int = 60) -> None:

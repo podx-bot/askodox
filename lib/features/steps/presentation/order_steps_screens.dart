@@ -26,7 +26,10 @@ import 'step_kit.dart';
 import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
+import '../../../core/async/shown_at_once.dart';
+import '../../../core/async/within.dart';
 import '../../../core/net/shop_changes_watch.dart';
+import '../../../core/net/while_in_front.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -73,9 +76,17 @@ class AskodoxOrdersStepsScreen extends ConsumerStatefulWidget {
 class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   AskodoxJson? _data;
   Object? _error;
-  Timer? _timer;
   late final AskodoxShopWatch _watch;
-  bool _busy = false;
+  late final _again = AskodoxWhileInFront(const Duration(seconds: 6), () => _watch.pollDue() ? _load() : null, page: this);
+  /// The orders something is being saved for; the others stay open for a tap.
+  final Set<String> _busyIds = {};
+  final _latest = AskodoxLatest();
+
+  /// The step that was just tapped, shown before the server has it (never money).
+  late final _now = AskodoxShownAtOnce<String>(() {
+    if (mounted) setState(() {});
+  });
+
   /// Table requests waiting (water / gravy / bill / call the waiter): a banner on the page, one tap = brought it.
   List<AskodoxJson> _asks = const [];
 
@@ -92,22 +103,21 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
         onChange: _load)
       ..start();
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (_watch.pollDue()) unawaited(_load());
-    });
+    _again.start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _again.stop();
     _watch.stop();
     super.dispose();
   }
 
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = await _repo.deskOrders(widget.businessId);
-      if (mounted) {
+      if (mounted && _latest.isNow(turn)) {
         setState(() {
           _data = d;
           _error = null;
@@ -244,13 +254,13 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       if (answer != 'edit') return; // కాదు / closed: nothing sent
     }
     if (!mounted) return;
-    await _run(() => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions));
+    await _run(o, () => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions), shows: 'accepted');
   }
 
   /// Reject with the reason the customer sees.
   void _payAnswer(BuildContext sheet, AskodoxJson o, String answer) {
     Navigator.pop(sheet);
-    unawaited(_run(() => _repo.deskPayAnswer(widget.businessId, '${o['id']}', answer)));
+    unawaited(_run(o, () => _repo.deskPayAnswer(widget.businessId, '${o['id']}', answer)));
   }
 
   /// Owner 2026-12-22: this order is paid first. The shop looks in its bank and says yes / no; సరిచెయ్యి = this customer is
@@ -312,7 +322,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         ],
       ),
     );
-    if (go == true && mounted) await _run(() => _repo.deskReject(widget.businessId, '${o['id']}', text.trim()));
+    if (go == true && mounted) await _run(o, () => _repo.deskReject(widget.businessId, '${o['id']}', text.trim()), shows: 'rejected');
   }
 
   /// Bill with what was really paid: any amount (0 = not paid yet, the rest stays as balance), cash / UPI / card.
@@ -370,13 +380,13 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     final amount = askodoxParsePaise(paid) ?? 0;
     if (go != true || !mounted) return;
     if (due > 0 && amount <= 0) return;
-    await _run(() => _bill(o, amount > 0 ? [{'method': method, 'amount_paise': amount}] : const []));
+    await _run(o, () => _bill(o, amount > 0 ? [{'method': method, 'amount_paise': amount}] : const []));
   }
 
   Future<void> _assign(AskodoxJson o) async {
     final p = await _pickPerson(courierToo: false, current: '${o['assignee'] ?? ''}');
     if (p == null || '${p['label'] ?? ''}'.isEmpty || !mounted) return;
-    await _run(() => _repo.deskAssign(widget.businessId, '${o['id']}', '${p['label']}', userId: '${p['id'] ?? ''}'));
+    await _run(o, () => _repo.deskAssign(widget.businessId, '${o['id']}', '${p['label']}', userId: '${p['id'] ?? ''}'));
   }
 
   /// The bill / the money of an order; what was taken is said once the server has it.
@@ -392,17 +402,32 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     return out;
   }
 
-  Future<void> _run(Future<Object?> Function() action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await action();
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+  /// One thing at a time for one order. [shows] = the step it is on now, seen at once; it goes back when it was refused.
+  Future<void> _run(AskodoxJson o, Future<Object?> Function() action, {String? shows}) async {
+    final id = '${o['id']}';
+    if (!_busyIds.add(id)) return;
+    void refused(Object e) {
+      if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
     }
-    await _load();
+
+    var loaded = false;
+    if (shows != null) {
+      loaded = await _now.tap(id, shows, () async {
+        await action();
+        await _load();
+      }, refused: refused, lane: id);
+    } else {
+      setState(() {});
+      try {
+        await action();
+      } catch (e) {
+        refused(e);
+      }
+    }
+    _busyIds.remove(id);
+    if (!mounted) return;
+    setState(() {});
+    if (!loaded) await _load();
   }
 
   /// Which person: the people the desk offers (delivery people first when it goes out), or a typed name.
@@ -565,7 +590,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     final decisions = <String, bool>{
                       for (final i in askodoxPosList(o['items'])) '${i['product_id']}': true,
                     };
-                    unawaited(_run(() => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions)));
+                    unawaited(_run(o, () => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions), shows: 'accepted'));
                   },
                   child: Text(askodoxWords(te, 'అంగీకరించు', 'Accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
@@ -611,8 +636,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                           whoId = '${p['id']}';
                         }
                       }
-                      await _run(() => _repo.deskAdvance(widget.businessId, '${o['id']}', next,
-                          assignee: who, assigneeUser: whoId, courier: courier, awb: awb));
+                      await _run(o, () => _repo.deskAdvance(widget.businessId, '${o['id']}', next,
+                          assignee: who, assigneeUser: whoId, courier: courier, awb: awb), shows: next);
                     },
                     child: Text('→ ${_stage(next, te)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
@@ -623,7 +648,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskNotReady(widget.businessId, '${o['id']}')));
+                      unawaited(_run(o, () => _repo.deskNotReady(widget.businessId, '${o['id']}')));
                     },
                     child: Text(askodoxWords(te, 'ఇంకా సిద్ధం కాలేదు · +10 ని.', 'Not ready yet · +10 min')),
                   ),
@@ -634,7 +659,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     onPressed: () async {
                       Navigator.pop(ctx);
                       String? said;
-                      await _run(() async => said = await askodoxSendPackPhoto(ref, widget.businessId, '${o['id']}', te: te));
+                      await _run(o, () async => said = await askodoxSendPackPhoto(ref, widget.businessId, '${o['id']}', te: te));
                       if (said != null && mounted) askodoxPosSnack(context, said!);
                     },
                     icon: const Icon(Icons.photo_camera_rounded),
@@ -646,7 +671,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}',
+                      unawaited(_run(o, () => _repo.deskBill(widget.businessId, '${o['id']}',
                           estimate > 0 ? [{'method': 'cash', 'amount_paise': estimate}] : const [])));
                     },
                     child: Text(askodoxWords(te, 'బిల్లు · క్యాష్', 'Bill · cash')),
@@ -656,7 +681,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _repo.deskBill(widget.businessId, '${o['id']}',
+                      unawaited(_run(o, () => _repo.deskBill(widget.businessId, '${o['id']}',
                           estimate > 0 ? [{'method': 'upi', 'amount_paise': estimate}] : const [])));
                     },
                     child: const Text('Bill · UPI'),
@@ -666,7 +691,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _bill(o, const [])));
+                      unawaited(_run(o, () => _bill(o, const [])));
                     },
                     child: Text(askodoxWords(te, 'బిల్లు · తర్వాత', 'Bill · later')),
                   ),
@@ -688,7 +713,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _bill(o, [{'method': 'cash', 'amount_paise': due}])));
+                      unawaited(_run(o, () => _bill(o, [{'method': 'cash', 'amount_paise': due}])));
                     },
                     child: Text(askodoxWords(te, 'డబ్బు తీసుకున్నాను · క్యాష్', 'Money received · cash')),
                   ),
@@ -697,7 +722,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     style: FilledButton.styleFrom(minimumSize: const Size(110, 54)),
                     onPressed: () {
                       Navigator.pop(ctx);
-                      unawaited(_run(() => _bill(o, [{'method': 'upi', 'amount_paise': due}])));
+                      unawaited(_run(o, () => _bill(o, [{'method': 'upi', 'amount_paise': due}])));
                     },
                     child: Text(askodoxWords(te, 'డబ్బు తీసుకున్నాను · UPI', 'Money received · UPI')),
                   ),
@@ -739,18 +764,18 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   /// asks the shop's own people by itself.
   Future<void> _takeIn(AskodoxJson o, int minutes) async {
     var taken = false;
-    await _run(() async {
+    await _run(o, () async {
       await _repo.deskConfirm(widget.businessId, '${o['id']}', {for (final i in askodoxPosList(o['items'])) '${i['product_id']}': true});
       taken = true;
       return _repo.deskNotReady(widget.businessId, '${o['id']}', minutes: minutes);
-    });
+    }, shows: 'accepted');
     if (taken && o['kind'] == 'delivery') await _ride(o, ready: minutes);
   }
 
   /// Who takes it: ASKODOX asks the shop's own people; nobody = Porter / Rapido, in the same sheet.
   Future<void> _ride(AskodoxJson o, {int ready = 0}) async {
     AskodoxJson? out;
-    await _run(() async => out = await _repo.deskRide(widget.businessId, '${o['id']}'));
+    await _run(o, () async => out = await _repo.deskRide(widget.businessId, '${o['id']}'));
     if (out == null || !mounted) return;
     await showModalBottomSheet<void>(
       context: context,
@@ -762,7 +787,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   }
 
   /// Given / served / delivered, and the money with the same tap when [method] is said.
-  Future<void> _gone(AskodoxJson o, {String? stage, String? method}) => _run(() async {
+  Future<void> _gone(AskodoxJson o, {String? stage, String? method}) => _run(o, () async {
         if (stage != null) await _repo.deskAdvance(widget.businessId, '${o['id']}', stage);
         final due = _due(o);
         if (method != null && o['invoice'] is! Map) {
@@ -773,7 +798,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
           ]);
         }
         return null;
-      });
+      }, shows: method == null ? stage : null);
 
   /// Given to somebody who is not on the order yet: who, then it is on the way.
   Future<void> _sendOut(AskodoxJson o) async {
@@ -787,8 +812,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     } else if ('${p['label'] ?? ''}'.isEmpty) {
       return;
     }
-    await _run(() => _repo.deskAdvance(widget.businessId, '${o['id']}', 'out_for_delivery',
-        assignee: '${p['label'] ?? ''}', assigneeUser: '${p['id'] ?? ''}', courier: courier, awb: awb));
+    await _run(o, () => _repo.deskAdvance(widget.businessId, '${o['id']}', 'out_for_delivery',
+        assignee: '${p['label'] ?? ''}', assigneeUser: '${p['id'] ?? ''}', courier: courier, awb: awb), shows: 'out_for_delivery');
   }
 
   /// The new look: one order = one card. Whose it is and the money, what to make, then its one big answer.
@@ -841,6 +866,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   Widget _rowButtons(AskodoxJson o) {
     final te = _te;
     final id = '${o['id']}';
+    final busy = _busyIds.contains(id);
     final kind = '${o['kind']}', stage = '${o['stage']}';
     final due = _due(o);
     final rupees = askodoxPaise(due).replaceFirst(RegExp(r'\.00$'), '');
@@ -850,13 +876,13 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               ? FilledButton(
                   key: Key('askodoxOrdersQuick$key-$id'),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
-                  onPressed: _busy ? null : onTap,
+                  onPressed: busy ? null : onTap,
                   child: FittedBox(
                       child: Text(label, style: TextStyle(fontSize: 17, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900))))
               : OutlinedButton(
                   key: Key('askodoxOrdersQuick$key-$id'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
-                  onPressed: _busy ? null : onTap,
+                  onPressed: busy ? null : onTap,
                   child: FittedBox(
                       child: Text(label, style: TextStyle(fontSize: 16, fontWeight: AskodoxLook.fresh ? FontWeight.w400 : FontWeight.w800)))),
         );
@@ -867,14 +893,14 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             b('Upi', 'UPI', () => unawaited(_gone(o, stage: to, method: 'upi')), main: false, flex: 1),
           ]
         : const [];
-    final ready = b('Ready', askodoxWords(te, 'రెడీ ✓', 'Ready ✓'), () => unawaited(_run(() => _repo.deskAdvance(widget.businessId, id, 'ready'))));
+    final ready = b('Ready', askodoxWords(te, 'రెడీ ✓', 'Ready ✓'), () => unawaited(_run(o, () => _repo.deskAdvance(widget.businessId, id, 'ready'), shows: 'ready')));
     final rider = '${o['assignee'] ?? ''}';
     final cooking = stage == 'accepted' || stage == 'preparing';
     final buttons = <Widget>[
       ...switch ((kind, stage)) {
         (_, 'placed') => const [],
         ('takeaway', 'accepted' || 'preparing' || 'ready' || 'packed') => [
-            if (cooking) b('Ready', askodoxWords(te, 'రెడీ ✓', 'Ready ✓'), () => unawaited(_run(() => _repo.deskAdvance(widget.businessId, id, 'ready'))), main: false, flex: 1),
+            if (cooking) b('Ready', askodoxWords(te, 'రెడీ ✓', 'Ready ✓'), () => unawaited(_run(o, () => _repo.deskAdvance(widget.businessId, id, 'ready'), shows: 'ready')), main: false, flex: 1),
             if (due > 0)
               ...money(askodoxWords(te, 'ఇచ్చాను · ', 'Given · '), 'handed')
             else
@@ -907,7 +933,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       ? TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)
                       : TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
               SizedBox(height: AskodoxLook.fresh ? 8 : 4),
-              AskodoxReadyChips(prefix: 'askodoxOrdersQuickIn-$id', onTap: _busy ? null : (m) => unawaited(_takeIn(o, m))),
+              AskodoxReadyChips(prefix: 'askodoxOrdersQuickIn-$id', onTap: busy ? null : (m) => unawaited(_takeIn(o, m))),
             ])
           : Row(children: [
               for (final (i, w) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 8), w],
@@ -941,7 +967,9 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final all = askodoxPosList(_data?['orders'])
+    final all = [
+      for (final o in askodoxPosList(_data?['orders'])) _now.of('${o['id']}') == null ? o : {...o, 'stage': _now.of('${o['id']}')},
+    ]
         .where((o) => !const ['done', 'rejected', 'cancelled'].contains('${o['stage']}'))
         .toList();
     final waiting = all.where((o) => o['stage'] == 'placed').length;
@@ -1037,8 +1065,8 @@ class AskodoxKitchenStepsScreen extends ConsumerStatefulWidget {
 class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
   List<AskodoxJson>? _kots;
   Object? _error;
-  Timer? _timer;
   late final AskodoxShopWatch _watch;
+  late final _again = AskodoxWhileInFront(const Duration(seconds: 10), () => _watch.pollDue() ? _load() : null, page: this);
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -1053,22 +1081,28 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
         ask: askodoxShopAsk(ref.read(askodoxSignedApiProvider)),
         onChange: _load)
       ..start();
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (_watch.pollDue()) unawaited(_load());
-    });
+    _again.start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _again.stop();
     _watch.stop();
     super.dispose();
   }
 
+  final _latest = AskodoxLatest();
+
+  /// The step that was just tapped, shown before the server has it.
+  late final _now = AskodoxShownAtOnce<String>(() {
+    if (mounted) setState(() {});
+  });
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final k = await _repo.kitchen(widget.businessId);
-      if (mounted) {
+      if (mounted && _latest.isNow(turn)) {
         setState(() {
           _kots = k;
           _error = null;
@@ -1080,12 +1114,15 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
   }
 
   Future<void> _set(AskodoxJson k, String status) async {
-    try {
-      await _repo.setKotStatus(widget.businessId, '${k['id']}', status);
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
-    }
-    await _load();
+    final id = '${k['id']}';
+    final repo = _repo;
+    final saved = await _now.tap(id, status, () async {
+      await repo.setKotStatus(widget.businessId, id, status);
+      await _load();
+    }, refused: (e) {
+      if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+    }, lane: id);
+    if (!saved && mounted) await _load();
   }
 
   String _statusName(String s) => switch (s) {
@@ -1155,7 +1192,12 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final kots = _kots;
+    final kots = _kots == null
+        ? null
+        : [
+            for (final k in _kots!)
+              if (_now.of('${k['id']}') != 'served') _now.of('${k['id']}') == null ? k : {...k, 'status': _now.of('${k['id']}')},
+          ];
     final newOnes = kots?.where((k) => k['status'] == 'new').length ?? 0;
     return AskodoxStepScaffold(
       key: const Key('askodoxKitchenSteps'),

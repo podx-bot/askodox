@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+
 class SponsoredAdItem {
   const SponsoredAdItem({
     required this.id,
@@ -45,7 +47,7 @@ class SponsoredAdsService {
 
   Future<List<SponsoredAdItem>> fetch({String placement = 'explore_top'}) async {
     final ownClient = _client == null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client
           .get(

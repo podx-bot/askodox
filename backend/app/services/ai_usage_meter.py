@@ -35,6 +35,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterator, List, Optional
 from urllib.parse import urlparse
 
+from app.database.columns import add_column
+
 _log = logging.getLogger(__name__)
 
 SCHEMA = [
@@ -67,7 +69,7 @@ def _schema(conn: sqlite3.Connection) -> None:
     have = {row[1] for row in conn.execute("PRAGMA table_info(ai_usage_daily)")}
     for column in _ADDED:
         if column not in have:
-            conn.execute(f"ALTER TABLE ai_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+            add_column(conn, f"ALTER TABLE ai_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
 
 # What the user sees: four groups (the meter's own features fold into them).
 USER_FEATURES = ("chat", "voice", "web_search", "image")

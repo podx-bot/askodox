@@ -5,7 +5,9 @@ stop the only server for every shop. This stands in front of everything:
 
 * somebody signed in may send as much as the biggest page needs; the page's own smaller limit comes after;
 * a guest may send `GUEST` bytes, and more only at the doors where guests really send photos, sound or files (`DOORS`);
-* all JSON being received at one moment has one ceiling: above it the next big one waits its turn (503, "try again").
+* all JSON being received at one moment has one ceiling: above it the next big one waits its turn (503, "try again");
+* a `Range` header asks for one piece of a file, a few at most. A long one kept the whole server busy while it was read
+  (CVE-2025-62727: the time grows with the square of its length), so such a header is left out and the whole file goes.
 
 A new page where people WITHOUT sign-in send files needs one row in `DOORS`.
 """
@@ -23,6 +25,7 @@ DOORS: tuple[tuple[str, int], ...] = (
     ("/api/in-app/voice/transcribe", 12 * MB), ("/api/camera-study/", 130 * MB), ("/c/", 6 * MB), ("/b/", 14 * MB),
     ("/t/", 14 * MB), ("/s/", 30 * MB), ("/print", 30 * MB), ("/api/inbound/", 30 * MB), ("/ondc/", 5 * MB),
 )
+RANGE_LETTERS, RANGE_PIECES = 200, 5  # players and phones ask for ONE piece
 BIG = MB  # only what is bigger than this is counted together
 TOGETHER = 250 * MB
 TOO_BIG = {"detail": "This is too big to send. Please send a smaller photo or a shorter video.",
@@ -37,6 +40,14 @@ def limit_for(path: str, signed: bool, form: bool = False) -> int:
     return next((size for door, size in DOORS if path.startswith(door)), GUEST)
 
 
+def without_long_range(scope: Any) -> Any:
+    headers = scope.get("headers") or ()
+    if not any(name.lower() == b"range" and (len(value) > RANGE_LETTERS or value.count(b",") >= RANGE_PIECES)
+               for name, value in headers):
+        return scope
+    return {**scope, "headers": [(n, v) for n, v in headers if n.lower() != b"range"]}
+
+
 class BodyLimitMiddleware:
     def __init__(self, app: Any, signed_in: Callable[[dict[bytes, bytes]], bool]) -> None:
         self.app = app
@@ -44,6 +55,8 @@ class BodyLimitMiddleware:
         self.coming = 0  # bytes of big JSON requests being received now, in this process (one event loop: no lock)
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope.get("type") == "http":
+            scope = without_long_range(scope)
         if scope.get("type") != "http" or scope.get("method") in ("GET", "HEAD", "OPTIONS"):
             return await self.app(scope, receive, send)
         headers = dict(scope.get("headers") or ())

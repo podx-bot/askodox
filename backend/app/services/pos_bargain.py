@@ -19,7 +19,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import PosError, PosStore, _clean
+from app.services.pos_store import PosError, PosStore, _clean, tables_once
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_bargain_rules (business_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1,"
@@ -102,9 +102,7 @@ class PosBargain:
         self.store = store
         self.notify = notify
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
+        tables_once(store, "pos_bargain", SCHEMA)
 
     # ------------------------------------------------------------------ owner's rule
     def rules(self, conn, business_id: str) -> Optional[Dict[str, Any]]:

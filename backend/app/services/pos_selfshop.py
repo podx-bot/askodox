@@ -313,7 +313,7 @@ class PosSelfShop:
             if row["status"] != "OPEN":
                 raise PosError(409, "status", "This list is locked for checkout. Reopen it to add more.")
             code, product, pack = self._find_barcode(conn, row["business_id"], barcode)
-            stock = self.store._stock_map(conn, row["business_id"]).get(product["id"], 0)
+            stock = self.store._stock_of(conn, row["business_id"], product["id"])
             card = self._product_card(product, pack, stock)
             if pack is None and product["unit"] in WEIGHED_UNITS:
                 return {"added": False, "reason": "weigh_at_counter", "item": card, "session": self._view(conn, row)}

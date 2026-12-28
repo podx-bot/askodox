@@ -17,7 +17,6 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -92,10 +91,10 @@ def start(body: StartBody, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/answer")
-async def answer(body: AnswerBody, request: Request) -> Dict[str, Any]:
+def answer(body: AnswerBody, request: Request) -> Dict[str, Any]:
     user = _user(request, "answer", 40)
-    return await run_in_threadpool(_call, service(request.app.state.container).answer, user, body.text,
-                                   place=body.place, seen=body.seen)
+    return _call(service(request.app.state.container).answer, user, body.text,
+                 place=body.place, seen=body.seen)
 
 
 @router.post("/show")
@@ -104,10 +103,10 @@ def show(request: Request) -> Dict[str, Any]:
 
 
 @router.post("/change")
-async def change(body: AnswerBody, request: Request) -> Dict[str, Any]:
+def change(body: AnswerBody, request: Request) -> Dict[str, Any]:
     user = _user(request, "answer", 40)
-    return await run_in_threadpool(_call, service(request.app.state.container).back_to_talk, user, body.text,
-                                   place=body.place)
+    return _call(service(request.app.state.container).back_to_talk, user, body.text,
+                 place=body.place)
 
 
 @router.post("/remove")

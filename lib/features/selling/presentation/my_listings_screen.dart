@@ -12,6 +12,7 @@ import 'catalogue_widgets.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -222,9 +223,8 @@ class MyListingsScreen extends ConsumerWidget {
       if (base != null && media.startsWith('catalog-photo:')) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: Image.network(base.resolve('/api/catalog/photos/${item['id']}').toString(),
-              width: 48, height: 48, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
+          child: AskodoxNetPicture(base.resolve('/api/catalog/photos/${item['id']}').toString(),
+              width: 48, height: 48, fallback: const Icon(Icons.image_not_supported_outlined)),
         );
       }
       return Container(

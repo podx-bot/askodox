@@ -1,16 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../flags/early_access.dart';
 
+import '../../features/home/application/history_files.dart';
 import '../../features/pos/data/payment_history_keep.dart';
 import '../../features/pos/data/pos_payment_alerts.dart';
+import '../../features/shop_cameras/cam_sign_in.dart' show askodoxCamAuthKey;
 import '../../services/push_registration.dart';
 import '../api/api_client.dart';
 import '../api/api_models.dart';
+import '../navigation/said_words.dart' show askodoxMessageKeyPref;
 import '../providers/backend_providers.dart';
+import '../share/own_copies.dart';
 import 'app_restart.dart';
+import 'pending_code.dart';
 import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
 import '../../config/theme/askodox_look.dart';
@@ -116,12 +123,110 @@ const askodoxAccountScopedKeys = <String>[
   askodoxPayShopConfigKey,
   // Owner 2026-12-27 round: another number on this phone was treated as already asked about the payment voice.
   ...askodoxPayVoiceAccountKeys,
+  // Full audit 2026-12-28: these stayed for the next number on this phone (cameras' passwords, what the person was asked,
+  // what they opened last).
+  'askodox.eyes.onvif.v1',
+  'askodox.eyes.rtsp.v1',
+  'askodox.eyes.eventAi.v1',
+  askodoxCamAuthKey,
+  'askodox.camera.nolook.v1',
+  'askodox.services.sms_ok.v1',
+  'askodox.aboutyou.v1',
+  'askodox.profile.recent.v1',
+  'askodox.mode.seller.v1',
+  'askodox.payments.source.v1',
+  'askodox.pos.payalert.setup.confirmed.v1',
+  'askodox.mine.payalert.setup.v1',
+  'askodox.fiam.opt_in.v1',
+  'askodox.screen_guide.consent',
+  'askodox.terms.accepted.v1',
 ];
+
+/// The same for keys that end with a shop, a side or a day.
+const askodoxAccountScopedPrefixes = <String>[
+  'askodox.clipRecords.v1.',
+  'askodox.desk.pin.v1.',
+  'askodox.meeting.no.v1.',
+  'askodox.shopplace.quiet.v1.',
+  'askodox.pos.payalert.phoneonly.',
+  'askodox.sidenow.off.v1.',
+];
+
+/// Settings of the PHONE, whoever is signed in: they stay at a sign-out and also when an account is deleted. EVERY new
+/// `askodox.` key belongs in one of these lists (guard `test/audit/audit_private_test.dart`); one that holds anything a
+/// person said, chose about themselves or owns belongs above. A line that ends with a dot stands for all keys that begin so.
+const askodoxPhoneSettingKeys = <String>[
+  'askodox.locale',
+  'askodox.local.language',
+  'askodox.local.theme',
+  'askodox.theme.choice.v1',
+  'askodox.voice.preference',
+  'askodox.voice_mode.v1',
+  'askodox.voice_mode.v2',
+  'askodox.conversation.language.v1',
+  'askodox.conversation.language.lock.v1',
+  'askodox.companion.v2',
+  'askodox.companion.float.v1',
+  'askodox.bubble.enabled',
+  'askodox.eye.on.v1',
+  'askodox.eye.seen.v1',
+  'askodox.guide.on.v1',
+  'askodox.guide.done.v1',
+  'askodox.guide.intro_seen.v1',
+  'askodox.glasses.on.v1',
+  'askodox.heyasko.on.v1',
+  'askodox.live.voice.v1',
+  'askodox.livecamera.on.v1',
+  askodoxMessageKeyPref,
+  'askodox.location.asked_on_start.v1',
+  'askodox.flags.install_id',
+  'askodox.flags.v1',
+  'askodox.integrity.last.v1',
+  'askodox.patch.asked.v1',
+  'askodox.patch.seen.v1',
+  'askodox.appwords.v1.',
+  'askodox.payshapes.fetched.v1',
+  'askodox.pos.payalert.device.v1',
+  'askodox.eyes.batteryAsk.v1',
+  'askodox.eyes.crowdAsk.v1',
+  'askodox.eyes.peopleAsk.v1',
+  'askodox.eyes.tooManyAsk.v1',
+  'askodox.fiam.last_trigger.v1',
+  'askodox.print.downloads.v1',
+  'askodox.print.paper.v1.',
+  'askodox.shoplink.install.v1',
+  'askodox.testguide.run.v1',
+  'askodox.testguide.scripts.v1',
+  'askodox.tools.sound_offset.v1',
+];
+
+/// On this phone whoever is signed in, but about a person: they stay at a sign-out and go with a deleted account.
+const askodoxPhonePersonalKeys = <String>[
+  'askodox.selected_location.v1',
+  'askodox.location.picked_at.v1',
+  'askodox.location.away.no.v1',
+  'askodox.local.searchRadius',
+  AskodoxPendingCode.key,
+  askodoxPayAlertOwnerKey,
+  askodoxPayAlertAwayKey,
+  // an old phone that is a shop's camera goes on being one when somebody signs out on it
+  'askodox.eyes.helper.v1',
+  'askodox.shoplink.open.v1',
+];
+
+bool _in(String key, List<String> list) => list.any((k) => k.endsWith('.') ? key.startsWith(k) : key == k);
+
+/// Does [key] belong to the account that is signed in?
+bool askodoxIsAccountKey(String key) => _in(key, askodoxAccountScopedKeys) || _in(key, askodoxAccountScopedPrefixes);
+
+/// Is [key] a setting of the phone itself, nobody's own?
+bool askodoxIsPhoneSetting(String key) => _in(key, askodoxPhoneSettingKeys);
 
 /// Keys that only make sense for the session itself (never stashed).
 const _sessionOnlyKeys = {'askodox.auth.token', 'askodox.onboarding.complete', 'askodox.local.session'};
 
-const _stashIndex = 'askodox.stash.accounts';
+/// The numbers whose things are laid aside on this phone (at most [_maxStashedAccounts]).
+const askodoxStashAccountsKey = 'askodox.stash.accounts';
 const _maxStashedAccounts = 3;
 
 String _stashKey(String account, String key) => 'askodox.stash.$account.$key';
@@ -131,8 +236,8 @@ String _stashKey(String account, String key) => 'askodox.stash.$account.$key';
 Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) async {
   final id = (account ?? '').trim();
   if (id.isNotEmpty) {
-    for (final key in askodoxAccountScopedKeys) {
-      if (_sessionOnlyKeys.contains(key) || !prefs.containsKey(key)) continue;
+    for (final key in prefs.getKeys().where(askodoxIsAccountKey).toList()) {
+      if (_sessionOnlyKeys.contains(key)) continue;
       final value = prefs.get(key);
       final target = _stashKey(id, key);
       if (value is String) {
@@ -147,7 +252,7 @@ Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) a
         await prefs.setStringList(target, value.map((e) => '$e').toList());
       }
     }
-    final accounts = [...(prefs.getStringList(_stashIndex) ?? const <String>[])]..remove(id);
+    final accounts = [...(prefs.getStringList(askodoxStashAccountsKey) ?? const <String>[])]..remove(id);
     accounts.add(id);
     while (accounts.length > _maxStashedAccounts) {
       final dropped = accounts.removeAt(0);
@@ -155,9 +260,11 @@ Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) a
         await prefs.remove(key);
       }
     }
-    await prefs.setStringList(_stashIndex, accounts);
+    await prefs.setStringList(askodoxStashAccountsKey, accounts);
   }
-  for (final key in askodoxAccountScopedKeys) {
+  // The chats are files (history_files.dart): laid aside for this number, or deleted when there is no number.
+  await AskodoxHistoryFiles.instance.putAway(id, keep: prefs.getStringList(askodoxStashAccountsKey) ?? const []);
+  for (final key in prefs.getKeys().where(askodoxIsAccountKey).toList()) {
     await prefs.remove(key);
   }
   AskodoxStartupHint.onboardingComplete = false;
@@ -171,6 +278,7 @@ Future<bool> askodoxRestoreAccountData(SharedPreferences prefs, String? account)
   final id = (account ?? '').trim();
   if (id.isEmpty) return false;
   final prefix = 'askodox.stash.$id.';
+  final chats = await AskodoxHistoryFiles.instance.bringBack(id);
   final keys = prefs.getKeys().where((k) => k.startsWith(prefix)).toList();
   for (final stashed in keys) {
     final key = stashed.substring(prefix.length);
@@ -190,8 +298,8 @@ Future<bool> askodoxRestoreAccountData(SharedPreferences prefs, String? account)
     }
     await prefs.remove(stashed);
   }
-  await prefs.setStringList(_stashIndex, [...(prefs.getStringList(_stashIndex) ?? const <String>[])]..remove(id));
-  return keys.isNotEmpty;
+  await prefs.setStringList(askodoxStashAccountsKey, [...(prefs.getStringList(askodoxStashAccountsKey) ?? const <String>[])]..remove(id));
+  return keys.isNotEmpty || chats;
 }
 
 /// "Sign out?" -- explains that nothing is deleted.
@@ -227,6 +335,8 @@ enum AskodoxSignOutServer { revoked, alreadyInvalid, unreachable }
 
 /// The secure sign-out. The caller confirms first ([askodoxConfirmSignOut]).
 Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restartFrom}) async {
+  // Taken now: the page this was asked on may be gone by the time everything is put away.
+  final restart = restartFrom == null ? null : AskodoxAppRestart.of(restartFrom);
   final session = ref.read(authSessionProvider);
   final token = (session.tokenPlaceholder ?? '').trim();
   final account = session.user?.id;
@@ -265,8 +375,9 @@ Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restar
   askodoxResetNewLook(); // the next account opens in the old look until the server says otherwise
   askodoxResetEarlyAccess(); // the next account starts with no staff view and nothing opened
   await ref.read(authSessionProvider.notifier).logout();
-  final context = restartFrom;
-  if (context != null && context.mounted) AskodoxAppRestart.restart(context);
+  // Photos, bills and videos on their way through this phone are this person's too.
+  unawaited(askodoxCleanPassingCopies(olderThan: Duration.zero));
+  restart?.call();
   return server;
 }
 
@@ -275,9 +386,17 @@ Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restar
 /// (offline, server error -- the phone keeps the session and retries later).
 enum AskodoxSessionCheck { valid, invalid, unknown }
 
-Future<AskodoxSessionCheck> askodoxCheckSession(ApiClient client, String token) async {
+Future<AskodoxSessionCheck> askodoxCheckSession(ApiClient client, String token) async =>
+    (await askodoxReadSession(client, token)).check;
+
+/// The same one question, with the day the session was made ([issuedAt], seconds), so the renewal of an old session does
+/// not ask it again.
+Future<({AskodoxSessionCheck check, int? issuedAt})> askodoxReadSession(ApiClient client, String token) async {
   final result = await client.get<Map<String, Object?>>('/api/me/session', options: ApiRequestOptions(authToken: token));
-  if (result is ApiSuccess<Map<String, Object?>>) return AskodoxSessionCheck.valid;
-  if (result is ApiError<Map<String, Object?>> && result.failure.statusCode == 401) return AskodoxSessionCheck.invalid;
-  return AskodoxSessionCheck.unknown;
+  if (result is ApiSuccess<Map<String, Object?>>) {
+    final issued = result.data['issued_at'];
+    return (check: AskodoxSessionCheck.valid, issuedAt: issued is num ? issued.toInt() : null);
+  }
+  final over = result is ApiError<Map<String, Object?>> && result.failure.statusCode == 401;
+  return (check: over ? AskodoxSessionCheck.invalid : AskodoxSessionCheck.unknown, issuedAt: null);
 }

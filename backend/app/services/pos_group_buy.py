@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_bargain import DEAL_HOURS, PosBargain, floor_price
-from app.services.pos_store import PosError, PosStore, _clean
+from app.services.pos_store import PosError, PosStore, _clean, tables_once
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_group_buys (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, business_id TEXT NOT NULL,"
@@ -42,9 +42,7 @@ class PosGroupBuy:
         self.notify = notify
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.bargain = PosBargain(store, notify=notify, clock=self.clock)
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
+        tables_once(store, "pos_group_buy", SCHEMA)
 
     def info(self, business_id: str, product_id: str) -> Dict[str, Any]:
         """Does this item have a bulk price a group could reach? (the shop's own rule only)."""

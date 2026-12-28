@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/navigation/notification_target.dart';
 import '../../../core/navigation/open_route.dart';
+import '../../../core/navigation/said_words.dart';
 import '../../../services/push_registration.dart';
 import 'askodox_notifications.dart';
 
@@ -73,6 +74,8 @@ class _AskodoxNotificationOpenerState extends ConsumerState<AskodoxNotificationO
   /// Notifications this phone showed by itself (payments, updates, a push while the app was open).
   Future<void> _fromPhone() async {
     final route = await ref.read(askodoxDeviceNotificationsProvider).consumeLaunchRoute();
+    // Any app on the phone can hand over an address: a message's words need this phone's own mark.
+    if (route != null) await askodoxTakeMarkedMessage(route);
     if (mounted) _open(askodoxNotificationTarget(route: route));
   }
 

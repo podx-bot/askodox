@@ -11,6 +11,9 @@ on:
       - '.github/workflows/production-vision-verification.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   verify-production-vision:
     runs-on: ubuntu-latest

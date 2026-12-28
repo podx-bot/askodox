@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import video_turns
 from app.services import cash_video
 from app.services.pos_menu_photo import _crop, _norm
 
@@ -113,9 +113,10 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float, bytes]:
                "-frames:v", str(MAX_FRAMES), os.path.join(work, "f_%04d.jpg")]
         sound = os.path.join(work, "sound.wav")
         try:
-            subprocess.run(cmd, capture_output=True, timeout=150, check=False)
-            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS), "-vn",
-                            "-ac", "1", "-ar", "16000", sound], capture_output=True, timeout=90, check=False)
+            with video_turns.turn():
+                video_turns.run(cmd, capture_output=True, timeout=150, check=False)
+                video_turns.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS), "-vn",
+                                 "-ac", "1", "-ar", "16000", sound], capture_output=True, timeout=90, check=False)
         except Exception:
             pass
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))
@@ -158,7 +159,7 @@ def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> 
                    "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
                    "-movflags", "+faststart", dst]
             try:
-                subprocess.run(cmd, capture_output=True, timeout=60, check=False)
+                video_turns.run(cmd, capture_output=True, timeout=60, check=False, inside=True, cores=1)
                 if os.path.exists(dst) and 2000 < os.path.getsize(dst) <= CLIP_MAX_BYTES:
                     with open(dst, "rb") as handle:
                         return index, handle.read()
@@ -166,9 +167,12 @@ def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> 
                 pass
             return index, b""
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            for index, clip in pool.map(one, wanted):
-                out[index] = clip
+        try:
+            with video_turns.turn(), ThreadPoolExecutor(max_workers=video_turns.CORES) as pool:
+                for index, clip in pool.map(one, wanted):
+                    out[index] = clip
+        except video_turns.Busy:
+            pass  # the list of items is there; only the little reels are missing
     return out
 
 

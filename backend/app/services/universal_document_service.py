@@ -4,35 +4,83 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import subprocess
+import sys
+import threading
 import zipfile
 from pathlib import Path
 from typing import Any, Dict
 
-from docx import Document
-from openpyxl import load_workbook
-from pypdf import PdfReader
+# The three readers (docx, openpyxl, pypdf) are loaded only where a file is really read: in the small process below.
+_AT_ONCE = threading.BoundedSemaphore(2)
+READ_SECONDS = 25
+BUSY = "many files are being read now -- please send it again in a minute"
+UNREADABLE = "this file could not be read -- please send a simpler one or a photo"
+
+
+def _limits() -> None:  # pragma: no cover - runs in the small process
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CPU, (15, 15))
+        resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 * 1024,) * 2)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+    except Exception:
+        pass
 
 
 class UniversalDocumentService:
     MAX_TEXT_CHARS = 120_000
 
     def analyze(self, *, file_bytes: bytes, filename: str, mime_type: str | None = None) -> Dict[str, Any]:
+        """Reads one file somebody sent. A PDF, Word or Excel file is read in its own small process with a limit on time and
+        memory: a 75 KB file made to unpack for ever then stops only itself, never the server that every shop uses (full
+        audit 2026-12-28). Text, CSV and JSON are read here."""
         if not file_bytes:
             raise ValueError("empty file")
+        name, mime = Path(filename or "upload").name, str(mime_type or "").casefold().strip()
+        if self._kind(name, mime) not in ("pdf", "spreadsheet", "document"):
+            return self.read_here(file_bytes=file_bytes, filename=filename, mime_type=mime_type)
+        if not _AT_ONCE.acquire(timeout=READ_SECONDS):
+            raise ValueError(BUSY)
+        try:
+            done = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), name[:200], mime[:120]], input=file_bytes,
+                                  capture_output=True, timeout=READ_SECONDS, env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                                  preexec_fn=_limits if os.name == "posix" else None)
+            out = json.loads(done.stdout.decode("utf-8") or "{}")
+        except (subprocess.TimeoutExpired, OSError, ValueError) as error:
+            raise ValueError(UNREADABLE) from error
+        finally:
+            _AT_ONCE.release()
+        if not isinstance(out, dict) or "text" not in out:
+            raise ValueError(str((out or {}).get("error") or UNREADABLE) if isinstance(out, dict) else UNREADABLE)
+        return {**out, "mime_type": mime_type or None}
+
+    @staticmethod
+    def _kind(name: str, mime: str) -> str:
+        suffix = Path(name).suffix.casefold()
+        if suffix == ".pdf" or mime == "application/pdf":
+            return "pdf"
+        if suffix in {".xlsx", ".xlsm"} or "spreadsheet" in mime or "excel" in mime:
+            return "spreadsheet"
+        if suffix == ".docx" or "wordprocessingml" in mime:
+            return "document"
+        return ""
+
+    def read_here(self, *, file_bytes: bytes, filename: str, mime_type: str | None = None) -> Dict[str, Any]:
 
         name = Path(filename or "upload").name
         suffix = Path(name).suffix.casefold()
         mime = str(mime_type or "").casefold().strip()
+        kind = self._kind(name, mime)
 
-        if suffix == ".pdf" or mime == "application/pdf":
+        if kind == "pdf":
             text, metadata = self._pdf(file_bytes)
-            kind = "pdf"
-        elif suffix in {".xlsx", ".xlsm"} or "spreadsheet" in mime or "excel" in mime:
+        elif kind == "spreadsheet":
             text, metadata = self._xlsx(file_bytes)
-            kind = "spreadsheet"
-        elif suffix == ".docx" or "wordprocessingml" in mime:
+        elif kind == "document":
             text, metadata = self._docx(file_bytes)
-            kind = "document"
         elif suffix == ".csv" or mime in {"text/csv", "application/csv"}:
             text, metadata = self._csv(file_bytes)
             kind = "csv"
@@ -81,6 +129,8 @@ class UniversalDocumentService:
         return data.decode("utf-8", errors="replace")
 
     def _pdf(self, data: bytes) -> tuple[str, Dict[str, Any]]:
+        from pypdf import PdfReader
+
         reader = PdfReader(io.BytesIO(data))
         pages: list[str] = []
         size = 0
@@ -92,6 +142,8 @@ class UniversalDocumentService:
         return "\n\n".join(pages), {"pages": len(reader.pages)}
 
     def _xlsx(self, data: bytes) -> tuple[str, Dict[str, Any]]:
+        from openpyxl import load_workbook
+
         self._not_a_bomb(data)
         workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         blocks = []
@@ -112,6 +164,8 @@ class UniversalDocumentService:
         return "\n\n".join(blocks), {"sheets": list(sheet_rows), "rows_by_sheet": sheet_rows}
 
     def _docx(self, data: bytes) -> tuple[str, Dict[str, Any]]:
+        from docx import Document
+
         self._not_a_bomb(data)
         document = Document(io.BytesIO(data))
         paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
@@ -144,3 +198,18 @@ class UniversalDocumentService:
             shape = type(parsed).__name__
             items = 1
         return text, {"shape": shape, "items": items}
+
+
+def _main() -> None:  # the small process: file on stdin, name and kind as words, the answer as JSON
+    data = sys.stdin.buffer.read()
+    try:
+        out = UniversalDocumentService().read_here(file_bytes=data, filename=sys.argv[1], mime_type=sys.argv[2])
+    except ValueError as error:
+        out = {"error": str(error)[:300]}
+    except BaseException:  # noqa: BLE001 - out of memory, a broken file, anything: the server only hears "not readable"
+        out = {"error": UNREADABLE}
+    sys.stdout.write(json.dumps(out))
+
+
+if __name__ == "__main__":
+    _main()

@@ -96,7 +96,6 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     final refund = inv['customer_id'] == null ? {'method': 'cash', 'amount_paise': total} : null;
     try {
       final note = await _repo.creditNote(widget.businessId, widget.invoiceId, {
-        'client_txn_id': askodoxNewTxnId(),
         'reason': reason,
         'lines': lines,
         if (refund != null) 'refund': refund,

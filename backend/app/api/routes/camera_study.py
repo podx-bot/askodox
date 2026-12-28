@@ -9,7 +9,6 @@ from typing import Any, Dict
 import base64
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -51,12 +50,12 @@ def _writer(request: Request):
     return lambda prompt: service.write_text(prompt, max_tokens=2500)
 
 
-async def _save_upload(file: UploadFile) -> str:
+def _save_upload(file: UploadFile) -> str:
     fd, path = tempfile.mkstemp(suffix=".mp4")
     size = 0
     with os.fdopen(fd, "wb") as out:
         while True:
-            chunk = await file.read(1024 * 1024)
+            chunk = file.file.read(1024 * 1024)
             if not chunk:
                 break
             size += len(chunk)
@@ -97,14 +96,14 @@ def decide(business_id: str, study_id: str, body: DecideIn, request: Request) ->
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-study/{study_id}/clip")
-async def owner_clip(business_id: str, study_id: str, request: Request, file: UploadFile = File(...)) -> dict:
+def owner_clip(business_id: str, study_id: str, request: Request, file: UploadFile = File(...)) -> dict:
     user = _user(request, "camstudy", 30)
     service = _service(request)
     rows = _call(service.for_shop, business_id, user)["studies"]
     if not any(s["id"] == study_id for s in rows):
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "No such study."})
-    path = await _save_upload(file)
-    return await run_in_threadpool(_call, service.add_clip, study_id, path, _images(request))
+    path = _save_upload(file)
+    return _call(service.add_clip, study_id, path, _images(request))
 
 
 class ClipIn(BaseModel):
@@ -144,12 +143,12 @@ def apply(business_id: str, study_id: str, body: ApplyIn, request: Request) -> d
 
 # ------------------------------------------------------------- spare phone --
 @router.post("/api/camera-study/clip")
-async def code_clip(request: Request, code: str = Form(..., max_length=8), file: UploadFile = File(...)) -> dict:
+def code_clip(request: Request, code: str = Form(..., max_length=8), file: UploadFile = File(...)) -> dict:
     rate_limit.check(request, "camstudy_code", limit=20)
     service = _service(request)
     study_id = _call(service.by_code, code)
-    path = await _save_upload(file)
-    out = await run_in_threadpool(_call, service.add_clip, study_id, path, _images(request))
+    path = _save_upload(file)
+    out = _call(service.add_clip, study_id, path, _images(request))
     out.pop("note", None)  # the spare phone sees only that it was taken
     return out
 
@@ -207,10 +206,10 @@ def staff_view(study_id: str, request: Request) -> dict:
 
 
 @router.post("/admin/cc/workspace/camera-study/{study_id}/clip")
-async def staff_clip(study_id: str, request: Request, file: UploadFile = File(...)) -> dict:
+def staff_clip(study_id: str, request: Request, file: UploadFile = File(...)) -> dict:
     _staff(request)
-    path = await _save_upload(file)
-    return await run_in_threadpool(_call, _service(request).add_clip, study_id, path, _images(request))
+    path = _save_upload(file)
+    return _call(_service(request).add_clip, study_id, path, _images(request))
 
 
 @router.post("/admin/cc/workspace/camera-study/{study_id}/propose")

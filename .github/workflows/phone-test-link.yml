@@ -24,7 +24,7 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[main-mirror]') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read the request
         run: |
           set -euo pipefail
@@ -78,7 +78,7 @@ jobs:
       # white screen) must never be published. Fresh install on an Android 14
       # emulator, launch, 40 s, then: no unhandled Dart exception, no crash.
       - name: Emulator gate (fresh install, launch, no unhandled exception, reCAPTCHA return to the app)
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64

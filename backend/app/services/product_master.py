@@ -100,21 +100,44 @@ class ProductMaster:
             return None
         with self._connect() as conn:
             try:
-                rows = conn.execute(self._SHOP_SELECT + " WHERE p.barcode = ? AND p.active = 1 ORDER BY has_photo DESC,"
-                                    " p.updated_at DESC LIMIT 5", (code,)).fetchall()
+                rows = conn.execute(self._SHOP_SELECT.replace("p.attributes,", "p.attributes, (SELECT b.owner_user_id FROM"
+                                    " pos_businesses b WHERE b.id = p.business_id) AS owner,")
+                                    + " WHERE p.barcode = ? AND p.active = 1 ORDER BY p.created_at, p.id LIMIT 200", (code,)).fetchall()
             except sqlite3.OperationalError:
                 rows = []
-            if rows:
-                best = self._shop_row(rows[0])
-                for other in rows[1:]:  # fill what the first shop left empty
-                    extra = self._shop_row(other)
-                    for key in ("brand", "pack", "mrp_paise", "photo", "name_te"):
-                        best[key] = best[key] or extra[key]
-                return best
             kept = conn.execute("SELECT * FROM product_master WHERE barcode = ?", (code,)).fetchone()
-        if kept is not None:
-            return self._kept(kept) if kept["found"] else None
+        said = self._agreed(rows)
+        if kept is not None and kept["found"]:  # open data first; the shops fill what it does not say
+            best = self._kept(kept)
+            for key in ("name_te", "brand", "pack", "mrp_paise", "photo") if said else ():
+                best[key] = best[key] or said[key]
+            return best
+        if said or kept is not None:
+            return said
         return self._open_food_facts(code) if online else None
+
+    def _agreed(self, rows: List[sqlite3.Row]) -> Optional[Dict[str, Any]]:
+        """What the shops that sell this barcode call it. One word per OWNER, the word most owners use wins, and on a tie
+        the oldest: before 2026-12-28 the newest shop won, so one new free shop could rename a packet, change its picture
+        and its printed price for every other shop that scans it (full audit)."""
+        if not rows:
+            return None
+        items, owners = [self._shop_row(r) for r in rows], [r["owner"] or r["id"] for r in rows]
+
+        def most(key: str, among: List[int]) -> Any:
+            people: Dict[Any, set] = {}
+            for n in among:
+                if items[n][key]:
+                    people.setdefault(items[n][key], set()).add(owners[n])
+            return max(people, key=lambda word: len(people[word])) if people else None  # max keeps the first = the oldest
+
+        everybody = list(range(len(items)))
+        name = most("name", everybody)
+        same = [n for n in everybody if items[n]["name"] == name] or everybody
+        best = dict(items[same[0]])
+        for key in ("name_te", "brand", "pack", "mrp_paise", "photo"):
+            best[key] = most(key, same) or (most(key, everybody) if key != "photo" else None) or best[key]
+        return best
 
     def _kept(self, row: sqlite3.Row) -> Dict[str, Any]:
         return {"name": row["name"], "name_te": "", "unit": "pcs", "brand": row["brand"], "pack": row["pack"],

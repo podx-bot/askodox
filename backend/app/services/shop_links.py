@@ -46,7 +46,12 @@ SCHEMA = [
 
 # Owner 2026-11-23 ("orders come in the app; WhatsApp too?" -> "into the app + WhatsApp backup"): a customer WITHOUT
 # the app orders from the page with a name + phone; the order lands in the shop's Live orders like any app order.
-MAX_LINK_ORDERS_PER_DAY = 150  # per shop; a person is limited by the desk's 3 running orders per phone
+MAX_LINK_ORDERS_PER_DAY = 150  # per shop, only orders the shop took; a person is limited by the desk's 3 running orders per phone
+# The number on the form is not proven. Before 2026-12-28 one address with made-up numbers could use up a shop's 150 in 25
+# minutes and real customers were turned away. Now one address may leave this many orders that no shop has taken.
+MAX_WAITING_PER_VISITOR = 5  # in one shop, in one day
+MAX_WAITING_PER_VISITOR_ALL = 15  # over all shops
+NOT_TAKEN = ("placed", "rejected", "cancelled")
 WEB_CUSTOMER_PREFIX = "weblink-"
 
 # What the page counts (no person, only how many): a page view, the two order ways, call / map / pay taps,
@@ -256,6 +261,9 @@ class ShopLinks:
         with closing(store._connect()) as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            from app.database.columns import add_columns
+
+            add_columns(conn, [("shop_link_orders", "visitor", "TEXT NOT NULL DEFAULT ''")])
 
     # ------------------------------------------------------------------ helpers
     def _now(self) -> str:
@@ -591,7 +599,26 @@ class ShopLinks:
 
 
     # ------------------------------------------------------------------ orders into the shop's app
-    def place_order(self, page: Dict[str, Any], form: Dict[str, Any]) -> Dict[str, Any]:
+    def _room_for(self, conn: sqlite3.Connection, business_id: str, visitor: str) -> None:
+        """Refuses when the shop has taken its 150 of the day, or when this visitor (a tag, never the address itself) already
+        left orders that nobody took. An order a shop refused or never took does not use up the shop's day."""
+        printed = " AND o.order_id NOT IN (SELECT order_id FROM pos_print_jobs)" \
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_print_jobs'").fetchone() else ""
+        # print orders (QR print) have their own cap (pos_print.PRINT_ORDERS_PER_DAY), never these 150
+        idle = f"d.stage IN ({','.join('?' * len(NOT_TAKEN))})"
+        base = f" FROM shop_link_orders o JOIN pos_desk_orders d ON d.id = o.order_id WHERE o.day = ?{printed}"
+        taken = conn.execute(f"SELECT COUNT(*){base} AND o.business_id = ? AND NOT {idle}",
+                             (self._day(), business_id, *NOT_TAKEN)).fetchone()[0]
+        if taken >= MAX_LINK_ORDERS_PER_DAY:
+            raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
+        if not visitor:
+            return
+        here, everywhere = conn.execute(f"SELECT COALESCE(SUM(o.business_id = ?), 0), COUNT(*){base} AND o.visitor = ? AND {idle}",
+                                        (business_id, self._day(), visitor, *NOT_TAKEN)).fetchone()
+        if here >= MAX_WAITING_PER_VISITOR or everywhere >= MAX_WAITING_PER_VISITOR_ALL:
+            raise PosError(429, "busy", "ముందు పంపిన ఆర్డర్లను షాప్ ఇంకా తీసుకోలేదు — షాప్‌కి కాల్ చేయండి.")
+
+    def place_order(self, page: Dict[str, Any], form: Dict[str, Any], visitor: str = "") -> Dict[str, Any]:
         """The page's form -> one front desk order in the shop's app (source ``shop_link``). Returns {"token"}.
         The phone is the customer's own word (not OTP-checked): the shop sees that, calls before cooking if unsure, and
         the desk allows 3 running orders per phone; a shop gets at most MAX_LINK_ORDERS_PER_DAY link orders a day."""
@@ -618,27 +645,18 @@ class ShopLinks:
             txn = secrets.token_hex(8)
         business_id = page["business_id"]
         with closing(self.store._connect()) as conn:
-            # print orders (QR print) have their own cap (pos_print.PRINT_ORDERS_PER_DAY), never these 150
-            try:
-                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?"
-                                         " AND order_id NOT IN (SELECT order_id FROM pos_print_jobs)",
-                                         (business_id, self._day())).fetchone()["n"])
-            except sqlite3.OperationalError:  # no print table yet = no print orders
-                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?",
-                                         (business_id, self._day())).fetchone()["n"])
-        if today >= MAX_LINK_ORDERS_PER_DAY:
-            raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
+            self._room_for(conn, business_id, visitor)
         note = re.sub(r"\s+", " ", str(form.get("note") or "")).strip()[:120]
         payload = {"client_txn_id": f"link-{txn}", "kind": kind, "name": name, "phone": phone, "address": address,
                    "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో నిర్ధారించలేదు. " + note).strip(),
                    "items": [{"product_id": line["id"], "qty": line["qty"]} for line in lines]}
         view = self.desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")
-        token, fresh = self.link_token(business_id, view["id"])
+        token, fresh = self.link_token(business_id, view["id"], visitor)
         if fresh:
             self.count(business_id, "order_shop")
         return {"token": token, "order": view}
 
-    def link_token(self, business_id: str, order_id: str) -> tuple:
+    def link_token(self, business_id: str, order_id: str, visitor: str = "") -> tuple:
         """The random token of an order's public page (``/s/<slug>/o/<token>``): (token, made now). The same order sent
         twice keeps its first token."""
         with closing(self.store._connect()) as conn:
@@ -646,8 +664,8 @@ class ShopLinks:
             if row:
                 return row["token"], False
             token = secrets.token_urlsafe(16)
-            conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at) VALUES (?, ?, ?, ?, ?)",
-                         (token, order_id, business_id, self._day(), self._now()))
+            conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at, visitor) VALUES"
+                         " (?, ?, ?, ?, ?, ?)", (token, order_id, business_id, self._day(), self._now(), visitor))
         return token, True
 
     def said_paid(self, page: Dict[str, Any], token: str) -> Optional[Dict[str, Any]]:

@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from app.database.columns import add_column
+
 MAX_FAILS = 5
 MAX_ACTIVE = 40  # tasks one person may have waiting ...
 MAX_WATCHES = 5  # ... and of them, how many may ask the paid web search
@@ -98,9 +100,9 @@ class ScheduledTaskService:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(scheduled_tasks)")}
             for name in ("claim_token", "claim_until", "claim_scheduled_for"):
                 if name not in columns:
-                    db.execute(f"ALTER TABLE scheduled_tasks ADD COLUMN {name} TEXT")
+                    add_column(db, f"ALTER TABLE scheduled_tasks ADD COLUMN {name} TEXT")
             if "fails" not in columns:
-                db.execute("ALTER TABLE scheduled_tasks ADD COLUMN fails INTEGER NOT NULL DEFAULT 0")
+                add_column(db, "ALTER TABLE scheduled_tasks ADD COLUMN fails INTEGER NOT NULL DEFAULT 0")
                 # Watches made before 2026-12-28 were made without a sign-in, by nobody knows whom, and each one buys a web
                 # search every hour. No page of the app ever made one: they stop here, once.
                 db.execute("UPDATE scheduled_tasks SET enabled = 0, last_status = 'stopped_unsigned'"

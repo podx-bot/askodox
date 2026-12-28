@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
 
 /// Packing photo + the customer's yes / no BEFORE the order leaves (owner 2026-12-05, problem 1 of the e-commerce
 /// list: damaged fruits / vegetables found only at the door). The shop taps one camera button; ONE AI look says what it
@@ -34,7 +35,7 @@ AskodoxPackPhotoPicker askodoxPackPhotoPicker = () async {
   final file =
       await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
   if (file == null) return null;
-  return base64Encode(await file.readAsBytes());
+  return base64Encode(await askodoxReadPicked(file));
 };
 
 /// Shop side: take the photo, send it, tell the person what the AI saw. Returns the AI line, or null.

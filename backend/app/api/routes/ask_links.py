@@ -9,7 +9,6 @@ import uuid
 from typing import Any, List
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
@@ -143,37 +142,37 @@ def ask_page(token: str, request: Request) -> HTMLResponse:
 
 
 @router.post("/c/{token}/say")
-async def ask_page_say(token: str, request: Request, text: str = Form(default="")) -> Response:
+def ask_page_say(token: str, request: Request, text: str = Form(default="")) -> Response:
     rate_limit.check(request, "ask-link-say", limit=20)
     links = _links(request)
     if links.view(token) is None:
         raise HTTPException(status_code=404, detail="gone")
     charge, refund = _credits(request)
     try:
-        await run_in_threadpool(links.say, token, text, charge=charge, refund=refund)
+        links.say(token, text, charge=charge, refund=refund)
     except AskLinkError:
         pass  # the page shows the state (closed / empty) on reload
     return RedirectResponse(f"/c/{token}", status_code=303)
 
 
 @router.post("/c/{token}/voice")
-async def ask_page_voice(token: str, request: Request, audio: UploadFile = File(...)) -> dict:
+def ask_page_voice(token: str, request: Request, audio: UploadFile = File(...)) -> dict:
     rate_limit.check(request, "ask-link-say", limit=20)
     links = _links(request)
     if links.view(token) is None:
         raise HTTPException(status_code=404, detail="gone")
-    data = await audio.read(4_000_001)
+    data = audio.file.read(4_000_001)
     if not data or len(data) > 4_000_000:
         raise HTTPException(status_code=400, detail="audio")
     if not links.open_for_words(token):  # closed, or enough was said: nothing is paid for a talk that cannot go on
         raise HTTPException(status_code=409, detail="closed")
-    await run_in_threadpool(paid_guard.allow, request, "listen")
+    paid_guard.allow(request, "listen")
     container: Any = request.app.state.container
     mime = str(audio.content_type or "audio/webm").split(";")[0]
-    result = await run_in_threadpool(container.voice_assistant_service.transcribe, audio_bytes=data, mime_type=mime)
+    result = container.voice_assistant_service.transcribe(audio_bytes=data, mime_type=mime)
     said = str((result or {}).get("transcript") or (result or {}).get("text") or "").strip()
     if not said:
         raise HTTPException(status_code=422, detail="not_heard")
     charge, refund = _credits(request)
-    out = await run_in_threadpool(_call, links.say, token, said, charge=charge, refund=refund)
+    out = _call(links.say, token, said, charge=charge, refund=refund)
     return {"heard": said, **out}

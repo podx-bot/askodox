@@ -20,6 +20,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services import video_turns
 from app.services import cash_count
 
 MAX_SECONDS = 180          # a longer clip: count in parts (the app says so)
@@ -98,7 +99,7 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float]:
                "-vf", f"fps={fps:.3f},scale={FRAME_WIDTH}:-2", "-q:v", "6",
                "-frames:v", str(PART_FRAMES * MAX_PARTS), os.path.join(work, "f_%04d.jpg")]
         try:
-            subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+            video_turns.run(cmd, capture_output=True, timeout=120, check=False)
         except Exception:
             return [], seconds
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))

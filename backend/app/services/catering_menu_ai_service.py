@@ -5,8 +5,9 @@ import json
 import re
 from typing import Any, Dict, List, Optional
 
-from google import genai
 from google.genai import types
+
+from app.services.gemini_client import LONG, gemini_client, wait
 
 
 class CateringMenuAIService:
@@ -15,7 +16,7 @@ class CateringMenuAIService:
     def __init__(self, api_key: str, catalog_repository, pending_repository, client: Any | None = None) -> None:
         self.catalog = catalog_repository
         self.pending = pending_repository
-        self.client = client or (genai.Client(api_key=api_key) if api_key else None)
+        self.client = client or (gemini_client(api_key) if api_key else None)
 
     def process_text(self, sender_mobile: str, message: str) -> Optional[str]:
         clean = " ".join(str(message or "").casefold().strip().split())
@@ -78,7 +79,7 @@ class CateringMenuAIService:
                 response = self.client.models.generate_content(
                     model=model,
                     contents=[types.Part.from_bytes(data=content, mime_type=mime_type), prompt],
-                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                    config=types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(LONG)),  # a whole PDF
                 )
                 payload = self._parse_json(str(getattr(response, "text", "") or ""))
                 confidence = self._confidence(payload)

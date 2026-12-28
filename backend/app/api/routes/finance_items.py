@@ -23,7 +23,6 @@ from __future__ import annotations
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.affiliate_catalog import _audit, catalog
@@ -119,12 +118,12 @@ def set_kind(item_id: str, body: KindBody, request: Request) -> dict:
 
 
 @router.post("/admin/cc/workspace/finance/{item_id}/documents")
-async def add_document(item_id: str, request: Request, file: UploadFile = File(...)) -> dict:
+def add_document(item_id: str, request: Request, file: UploadFile = File(...)) -> dict:
     principal = _staff(request)
     rate_limit.check(request, "finance_documents", limit=60)
-    data = await file.read(fi.MAX_DOC_BYTES + 1)
-    out = await run_in_threadpool(_call, _service(request).add_document, item_id, file.filename or "document",
-                                  file.content_type or "", data, principal["id"])
+    data = file.file.read(fi.MAX_DOC_BYTES + 1)
+    out = _call(_service(request).add_document, item_id, file.filename or "document",
+                file.content_type or "", data, principal["id"])
     print(f"ASKODOX FINANCE DOC item={item_id} bytes={len(data)} docs={len(out['documents'])}", flush=True)
     return out
 

@@ -12,6 +12,7 @@ import '../../steps/presentation/step_kit.dart' show AskodoxStepPersonRow, askod
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// The person's orders from shops (`/order-desk`): the button "My orders & updates" opens this page, and until 2026-12-26
 /// the page never read them. Any failure = none: the rest of the page stays as it is.
@@ -283,7 +284,7 @@ class _PromotionCardState extends State<_PromotionCard> {
           SizedBox(
             height: imageHeight,
             width: double.infinity,
-            child: Image.network(p.imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+            child: AskodoxNetPicture(p.imageUrl!, width: double.infinity, height: imageHeight),
           ),
         ListTile(
           dense: p.size == 'compact',

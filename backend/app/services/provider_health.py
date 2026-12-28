@@ -72,6 +72,11 @@ def classify(status_code: int | None = None, reason: str = "") -> str:
 def record(provider: str, *, ok: bool = False, status_code: int | None = None, reason: str = "") -> str:
     """Record what a real call to ``provider`` returned. Never raises."""
     try:
+        if not ok and status_code is None:
+            from app.services import company_rest
+
+            if company_rest.rests(provider.split("_")[0]):
+                return ERROR  # not asked at all just now: what its last real answer said stays (e.g. "no money left")
         outcome = LIVE if ok else classify(status_code, reason)
         entry = {"outcome": outcome, "status_code": status_code, "reason": str(reason or "")[:80], "at": _now()}
         with _lock:

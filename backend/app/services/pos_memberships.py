@@ -25,7 +25,8 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
+from app.services import said_once
+from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -191,18 +192,23 @@ class PosMemberships:
         paid = bool(data.get("paid"))
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "collect" if paid else "customers")
-            if phone and conn.execute("SELECT 1 FROM pos_term_members WHERE business_id = ? AND phone = ? AND status = 'active'",
-                                      (business_id, phone)).fetchone():
-                raise PosError(409, "duplicate", "A member with this phone number is already here.")
-            member_id = _id("tmb")
-            conn.execute("INSERT INTO pos_term_members (id, business_id, name, phone, customer_user, months, fee_paise,"
-                         " start_date, end_date, status, note, created_by, created_at, updated_at) VALUES"
-                         " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
-                         (member_id, business_id, name, phone, f"app-phone-{phone}" if phone else "", months, fee,
-                          start.isoformat(), end.isoformat(), _clean(data.get("note"), 200), user, now, now))
-            if paid:
-                self._record(conn, business_id, member_id, user, "join", fee, months, start, end,
-                             str(data.get("method") or "cash"), today, now)
+            txn = data.get("client_txn_id")
+            was = said_once.seen(conn, business_id, "term.member", "", txn)
+            if was is None:
+                if phone and conn.execute("SELECT 1 FROM pos_term_members WHERE business_id = ? AND phone = ? AND"
+                                          " status = 'active'", (business_id, phone)).fetchone():
+                    raise PosError(409, "duplicate", "A member with this phone number is already here.")
+                was = {"id": _id("tmb")}
+                conn.execute("INSERT INTO pos_term_members (id, business_id, name, phone, customer_user, months, fee_paise,"
+                             " start_date, end_date, status, note, created_by, created_at, updated_at) VALUES"
+                             " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)",
+                             (was["id"], business_id, name, phone, account_of(conn, phone), months, fee,
+                              start.isoformat(), end.isoformat(), _clean(data.get("note"), 200), user, now, now))
+                if paid:
+                    self._record(conn, business_id, was["id"], user, "join", fee, months, start, end,
+                                 str(data.get("method") or "cash"), today, now)
+                said_once.keep(conn, business_id, "term.member", "", txn, was, now)
+            member_id = was["id"]
             shop = self.store._business_row(conn, business_id)["name"]
             row = self._member(conn, business_id, member_id)
         return self._view(row, shop, today)
@@ -223,18 +229,23 @@ class PosMemberships:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "collect")
             row = self._member(conn, business_id, member_id)
-            months = self._months(data.get("months") or row["months"])
-            amount = self._amount(data.get("amount_paise") or row["fee_paise"])
-            old_end = date.fromisoformat(row["end_date"])
-            start = old_end if old_end >= today else today
-            end = add_months(start, months)
-            conn.execute("UPDATE pos_term_members SET end_date = ?, months = ?, fee_paise = ?, status = 'active',"
-                         " updated_at = ? WHERE id = ?", (end.isoformat(), months, amount, now, member_id))
-            self._record(conn, business_id, member_id, user, "renew", amount, months, start, end,
-                         str(data.get("method") or "cash"), today, now)
+            txn = data.get("client_txn_id")
+            renewed = said_once.seen(conn, business_id, "term.renew", member_id, txn)
+            if renewed is None:
+                months = self._months(data.get("months") or row["months"])
+                amount = self._amount(data.get("amount_paise") or row["fee_paise"])
+                old_end = date.fromisoformat(row["end_date"])
+                start = old_end if old_end >= today else today
+                end = add_months(start, months)
+                conn.execute("UPDATE pos_term_members SET end_date = ?, months = ?, fee_paise = ?, status = 'active',"
+                             " updated_at = ? WHERE id = ?", (end.isoformat(), months, amount, now, member_id))
+                self._record(conn, business_id, member_id, user, "renew", amount, months, start, end,
+                             str(data.get("method") or "cash"), today, now)
+                renewed = {"from": row["end_date"], "to": end.isoformat(), "amount_paise": amount, "months": months}
+                said_once.keep(conn, business_id, "term.renew", member_id, txn, renewed, now)
             shop = self.store._business_row(conn, business_id)["name"]
             out = self._view(self._member(conn, business_id, member_id), shop, today)
-        out["renewed"] = {"from": row["end_date"], "to": end.isoformat(), "amount_paise": amount, "months": months}
+        out["renewed"] = renewed
         return out
 
     def set_status(self, business_id: str, user: str, member_id: str, status: str) -> Dict[str, Any]:
@@ -343,7 +354,7 @@ class PosMemberships:
 
     # ------------------------------------------------------------------ the member's own side
     def _mine_rows(self, conn: sqlite3.Connection, user: str) -> List[sqlite3.Row]:
-        key = (phone_key(user) or "")[-10:]
+        key = indian_key(user)
         return conn.execute("SELECT m.*, b.name AS shop FROM pos_term_members m JOIN pos_businesses b ON b.id = m.business_id"
                             " WHERE m.status = 'active' AND (m.customer_user = ? OR (? != '' AND m.phone = ?))"
                             " ORDER BY m.end_date", (user, key, key)).fetchall()

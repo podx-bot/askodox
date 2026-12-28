@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.services import business_kit
+from app.services import business_kit, small_picture
 from app.services.pos_store import PosError
 
 SCHEMA = (
@@ -64,6 +64,8 @@ PROFILE_PRIVATE = ("reg_number",)  # GST / Udyam number: for ASKODOX's check onl
 MAX_IMAGE_BYTES = 2_000_000  # an AI-designed post picture (owner 2026-11-24) fits
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_CAPTION = 300
+POSTS_KEPT = 10  # of one shop: the page never shows more than 10; older pictures only filled the disk and every backup
+POST_SIDE = 1080
 MAX_ANSWER = 300
 MAX_QUESTION = 200
 
@@ -479,6 +481,8 @@ class ShopFollows:
             raise PosError(400, "caption", "Caption is required (up to 300 characters).")
         if not image.startswith(PNG_MAGIC) or len(image) > MAX_IMAGE_BYTES:
             raise PosError(400, "image", "Send a PNG picture up to 900 KB.")
+        # Kept as JPEG: ten PNG cards made one page open 2 to 27 MB (full audit 2026-12-28). Every app reads both.
+        image = small_picture.small(image, side=POST_SIDE, quality=82)[0]
         with self._connect() as conn:
             shop = self._shop(conn, business_id)
             if shop["owner_user_id"] != user:
@@ -492,15 +496,20 @@ class ShopFollows:
             conn.execute("INSERT INTO shop_posts (id, business_id, caption, day, created_at, image)"
                          " VALUES (?, ?, ?, ?, ?, ?)", (post_id, business_id, caption, day, now.isoformat(),
                                                         sqlite3.Binary(image)))
+            conn.execute("DELETE FROM shop_posts WHERE business_id = ? AND id NOT IN (SELECT id FROM shop_posts WHERE"
+                         " business_id = ? ORDER BY created_at DESC LIMIT ?)", (business_id, business_id, POSTS_KEPT))
             return {"id": post_id, "business_id": business_id, "caption": caption, "day": day,
                     "created_at": now.isoformat()}
 
-    def feed(self, user: str, limit: int = 10) -> List[Dict[str, Any]]:
+    def feed(self, user: str, limit: int = 10, *, pictures: bool = True) -> List[Dict[str, Any]]:
         """Pictures from the shops this person follows, newest first (never the followers themselves).
-        The picture comes as base64 so the app needs no second request (at most 10 at a time)."""
+        The picture comes as base64 so the app needs no second request (at most 10 at a time); ``pictures=False`` = the
+        app loads each one by its id when it comes into view."""
+        picture = "p.image" if pictures else "x''"
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT p.id, p.caption, p.created_at, p.image, b.id AS business_id, b.name FROM shop_posts p"
+                f"SELECT p.id, p.caption, p.created_at, {picture} AS image,"
+                " b.id AS business_id, b.name FROM shop_posts p"
                 " JOIN shop_follows f ON f.business_id = p.business_id AND f.app_user_id = ?"
                 " JOIN pos_businesses b ON b.id = p.business_id"
                 " ORDER BY p.created_at DESC LIMIT ?", (user, max(1, min(int(limit), 10)))).fetchall()

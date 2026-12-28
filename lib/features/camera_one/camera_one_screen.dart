@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/early_access.dart' show askodoxEarlyAccessSoon;
 import '../../core/i18n/app_words.dart';
+import '../../core/navigation/said_words.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../camera_eyes/eyes_clips.dart';
 import '../camera_eyes/eyes_recordings.dart';
@@ -260,7 +261,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       } catch (_) {}
       if (!mounted) return;
     }
-    await _open('/pos/$_id/unload-live?look=1${say.isEmpty ? '' : '&say=${Uri.encodeQueryComponent(say)}'}');
+    await _open(askodoxSaidRoute('/pos/$_id/unload-live?look=1${say.isEmpty ? '' : '&say=${Uri.encodeQueryComponent(say)}'}'));
   }
 
   /// This phone's camera, the page's first and biggest thing; under it what it caught.

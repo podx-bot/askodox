@@ -10,7 +10,7 @@ bash tool/apply_android_live_device_bridge.sh
 if [ "${INCLUDE_SCREEN_GUIDE:-false}" = "true" ]; then bash tool/apply_android_screen_guide.sh; fi
 if [ "${INCLUDE_PAYMENT_ALERTS:-true}" = "true" ]; then bash tool/apply_android_payment_alerts.sh; fi
 
-flutter pub get
+bash tool/pub_get.sh
 flutter gen-l10n
 python3 tool/firebase_android_config.py write --require
 

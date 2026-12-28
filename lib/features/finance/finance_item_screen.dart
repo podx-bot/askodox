@@ -96,7 +96,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
     final text = (ready ?? _question.text).trim();
     if (text.length < 3 || _busy) return;
     setState(() => _busy = true);
-    final result = await ref.read(apiClientProvider).post<Map<String, Object?>>(
+    final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(
         '/api/finance/items/${widget.itemId}/ask',
         body: {'question': text, 'language': _te ? 'te' : 'en'},
         options: const ApiRequestOptions(timeout: Duration(seconds: 60)));

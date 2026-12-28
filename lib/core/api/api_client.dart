@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
+import '../net/kept_http.dart';
+import '../net/net_quality.dart';
 import '../net/server_restart.dart';
 import 'api_models.dart';
 
@@ -66,11 +69,34 @@ abstract interface class ApiClient {
   Future<ApiResult<Uri>> upload(String path, {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()});
 }
 
+/// Two askers of the same thing within this time share one question on its way (ONE FLIGHT, audit 2026-12-28). Short on
+/// purpose: a page that loads again because something changed (AskodoxShopWatch waits 500 ms) never gets an answer that
+/// was asked for before the change.
+const askodoxSameMoment = Duration(milliseconds: 400);
+
+/// A question on its way.
+class _Flight {
+  _Flight(this.answer, this.patience, this.retries);
+  final Future<ApiResult<http.Response>> answer;
+  final Duration patience;
+  final int retries;
+  final DateTime _at = DateTime.now();
+
+  bool fits(ApiRequestOptions o) =>
+      DateTime.now().difference(_at) < askodoxSameMoment && patience >= o.timeout && retries >= o.retryCount;
+}
+
+/// Answers larger than this are read on another thread, so the page goes on moving.
+const _bigAnswer = 200 * 1024;
+
+Object? _readBig(List<int> bytes) => const Utf8Decoder().fuse(const JsonDecoder()).convert(bytes);
+
 class RestApiClient implements ApiClient {
-  RestApiClient({required this.baseUrl, http.Client? httpClient}) : _http = httpClient ?? http.Client();
+  RestApiClient({required this.baseUrl, http.Client? httpClient}) : _http = httpClient ?? askodoxKeptHttp;
 
   final Uri baseUrl;
   final http.Client _http;
+  final Map<String, _Flight> _flights = {};
 
   Uri _uri(String path, ApiRequestOptions options) {
     final cleanBasePath = baseUrl.path.endsWith('/') ? baseUrl.path.substring(0, baseUrl.path.length - 1) : baseUrl.path;
@@ -119,10 +145,67 @@ class RestApiClient implements ApiClient {
     Object? body,
     ApiRequestOptions options = const ApiRequestOptions(),
   }) async {
-    final result = await _requestOnce<T>(method, path, body: body, options: options);
+    if (method == 'GET') return _read<T>(await _shared(path, options));
+    // Something is being changed: a question asked before or while that happens may still answer with the old state, so
+    // nobody who asks from now on is given it.
+    _flights.clear();
+    try {
+      return await _read<T>(await _ask(method, path, body: body, options: options));
+    } finally {
+      _flights.clear();
+    }
+  }
+
+  /// The same GET by the same person at the same moment is asked once; each asker reads its own copy of the answer.
+  Future<ApiResult<http.Response>> _shared(String path, ApiRequestOptions options) {
+    final key = '${_uri(path, options)}|${options.authToken ?? ''}|${options.requestId ?? ''}|${options.headers}';
+    final running = _flights[key];
+    if (running != null && running.fits(options)) return running.answer;
+    final flight = _Flight(_ask('GET', path, options: options), options.timeout, options.retryCount);
+    _flights[key] = flight;
+    void landed() {
+      if (identical(_flights[key], flight)) _flights.remove(key);
+    }
+
+    flight.answer.then((_) => landed(), onError: (Object _) => landed());
+    return flight.answer;
+  }
+
+  /// The answer in the caller's own type.
+  Future<ApiResult<T>> _read<T>(ApiResult<http.Response> answer) async {
+    if (answer is ApiError<http.Response>) return ApiError<T>(answer.failure);
+    final response = (answer as ApiSuccess<http.Response>).data;
+    try {
+      return ApiSuccess<T>(await _decode(response) as T);
+    } on FormatException catch (error) {
+      return ApiError<T>(ApiFailure(ApiFailureType.server, message: 'Backend returned invalid JSON.', cause: error));
+    } catch (error) {
+      return ApiError<T>(mapApiError(error));
+    }
+  }
+
+  /// Bytes to values ONCE (`response.body` turns all bytes into letters again at every use).
+  Future<Object?> _decode(http.Response response) async {
+    final kind = (response.headers['content-type'] ?? '').toLowerCase();
+    if (response.bodyBytes.length > _bigAnswer &&
+        kind.contains('json') &&
+        (!kind.contains('charset') || kind.contains('utf-8'))) {
+      return compute(_readBig, response.bodyBytes);
+    }
+    final text = response.body;
+    return text.trim().isEmpty ? null : jsonDecode(text);
+  }
+
+  Future<ApiResult<http.Response>> _ask(
+    String method,
+    String path, {
+    Object? body,
+    ApiRequestOptions options = const ApiRequestOptions(),
+  }) async {
+    final result = await _askOnce(method, path, body: body, options: options);
     final token = options.authToken?.trim() ?? '';
     final renewer = askodoxSessionRenewer;
-    if (result is! ApiError<T> || result.failure.statusCode != 401 || token.isEmpty || renewer == null ||
+    if (result is! ApiError<http.Response> || result.failure.statusCode != 401 || token.isEmpty || renewer == null ||
         !askodoxRenewsOn401(path)) {
       return result;
     }
@@ -134,7 +217,7 @@ class RestApiClient implements ApiClient {
     }
     if (fresh == null || fresh.isEmpty || fresh == token) return result;
     // The server refused the session before doing anything, so sending the same request again is safe (once).
-    return _requestOnce<T>(method, path, body: body, options: options.withToken(fresh));
+    return _askOnce(method, path, body: body, options: options.withToken(fresh));
   }
 
   /// How long a repeat-safe request may wait for a restarting server: about 3 of its own timeouts, 10-45 s.
@@ -154,7 +237,7 @@ class RestApiClient implements ApiClient {
     }
   }
 
-  Future<ApiResult<T>> _requestOnce<T>(
+  Future<ApiResult<http.Response>> _askOnce(
     String method,
     String path, {
     Object? body,
@@ -165,7 +248,15 @@ class RestApiClient implements ApiClient {
     final canRetry = _canRetry(method, options);
     final restart = AskodoxServerRestart.instance;
     final deadline = DateTime.now().add(_restartBudget(options.timeout));
-    var timeout = options.timeout;
+    final String? text;
+    try {
+      text = body == null ? null : jsonEncode(body);
+    } catch (error) {
+      return ApiError<http.Response>(mapApiError(error));
+    }
+    // The limit counts the way up too: a photo or a file gets the time its size needs.
+    final own = askodoxSendTime(options.timeout, text?.length ?? 0);
+    var timeout = own;
     // Speed fix 2: a repeat-safe request waits (one shared /health poll) while Railway swaps server versions, then is
     // sent again. True = sent again; false = the budget ran out.
     Future<bool> waitForServer() async {
@@ -176,24 +267,26 @@ class RestApiClient implements ApiClient {
       final after = deadline.difference(DateTime.now());
       if (after <= Duration.zero) return false;
       // The resend never runs past the budget by a whole extra timeout.
-      timeout = after < const Duration(seconds: 5)
-          ? const Duration(seconds: 5)
-          : (after < options.timeout ? after : options.timeout);
+      timeout = own > options.timeout
+          ? own
+          : after < const Duration(seconds: 5)
+              ? const Duration(seconds: 5)
+              : (after < own ? after : own);
       return true;
     }
 
     while (true) {
       try {
         final request = http.Request(method, uri)..headers.addAll(_headers(options, jsonBody: body != null));
-        if (body != null) request.body = jsonEncode(body);
-        final streamed = await _http.send(request).timeout(timeout);
-        final response = await http.Response.fromStream(streamed);
-        if (askodoxEdgeDown(response.statusCode, response.body)) {
+        if (text != null) request.body = text;
+        final response = await askodoxWholeAnswer(await askodoxSend(_http, request, timeout), options.timeout);
+        final code = response.statusCode;
+        if ((code == 502 || code == 503 || code == 504) && askodoxEdgeDown(code, response.body)) {
           restart.markDown();
           if (await waitForServer()) continue;
           // Not repeat-safe (it may have reached the old server) or waited long enough: plain words, not Railway's JSON.
           final words = askodoxRestartWords(askodoxErrorLanguage);
-          return ApiError<T>(ApiFailure(
+          return ApiError<http.Response>(ApiFailure(
             ApiFailureType.server,
             message: words,
             statusCode: response.statusCode,
@@ -203,21 +296,19 @@ class RestApiClient implements ApiClient {
         }
         // Any real answer from the app = the server is up.
         if (restart.waiting.value) restart.markUp();
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          final Object? decoded = response.body.trim().isEmpty ? null : jsonDecode(response.body);
-          return ApiSuccess<T>(decoded as T);
-        }
-        if (canRetry && _retryableStatus(response.statusCode) && retriesUsed < options.retryCount) {
+        AskodoxNetQuality.instance.heard();
+        if (code >= 200 && code < 300) return ApiSuccess<http.Response>(response);
+        if (canRetry && _retryableStatus(code) && retriesUsed < options.retryCount) {
           retriesUsed += 1;
           continue;
         }
-        final message = _errorMessage(response.body);
-        final failure = mapApiError(message, statusCode: response.statusCode);
-        return ApiError<T>(ApiFailure(
-          failure.type,
+        final said = response.body;
+        final message = _errorMessage(said);
+        return ApiError<http.Response>(ApiFailure(
+          mapApiError(message, statusCode: code).type,
           message: message,
-          statusCode: response.statusCode,
-          cause: response.body,
+          statusCode: code,
+          cause: said,
           headers: _responseHeaders(response),
         ));
       } on TimeoutException catch (error) {
@@ -227,21 +318,19 @@ class RestApiClient implements ApiClient {
           retriesUsed += 1;
           continue;
         }
-        return ApiError<T>(ApiFailure(ApiFailureType.timeout, message: 'The request timed out.', cause: error));
+        return ApiError<http.Response>(ApiFailure(ApiFailureType.timeout, message: 'The request timed out.', cause: error));
       } on http.ClientException catch (error) {
         if (canRetry && retriesUsed < options.retryCount) {
           retriesUsed += 1;
           continue;
         }
-        return ApiError<T>(ApiFailure(ApiFailureType.network, message: error.message, cause: error));
-      } on FormatException catch (error) {
-        return ApiError<T>(ApiFailure(ApiFailureType.server, message: 'Backend returned invalid JSON.', cause: error));
+        return ApiError<http.Response>(ApiFailure(ApiFailureType.network, message: error.message, cause: error));
       } catch (error) {
         if (canRetry && retriesUsed < options.retryCount) {
           retriesUsed += 1;
           continue;
         }
-        return ApiError<T>(mapApiError(error));
+        return ApiError<http.Response>(mapApiError(error));
       }
     }
   }
@@ -297,7 +386,10 @@ class RestApiClient implements ApiClient {
       final request = http.MultipartRequest('POST', uri)
         ..headers.addAll(_headers(options))
         ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
-      final response = await http.Response.fromStream(await _http.send(request).timeout(options.timeout));
+      _flights.clear();
+      final response = await askodoxWholeAnswer(
+          await askodoxSend(_http, request, askodoxSendTime(options.timeout, bytes.length)), options.timeout);
+      _flights.clear();
       if (response.statusCode < 200 || response.statusCode >= 300) {
         final message = _errorMessage(response.body);
         final failure = mapApiError(message, statusCode: response.statusCode);

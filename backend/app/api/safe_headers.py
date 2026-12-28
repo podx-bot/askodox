@@ -8,6 +8,18 @@ HEADERS: tuple[tuple[bytes, bytes], ...] = (
     (b"x-content-type-options", b"nosniff"),  # a kept photo is never run as a page
     (b"referrer-policy", b"strict-origin-when-cross-origin"),  # an order link is not told to other sites
 )
+# Our own pages are never shown inside somebody else's (the owner types a key, a customer pays there). A page that says it
+# itself, by this header or by `frame-ancestors`, keeps its own word; the print page's frame of itself still works.
+FRAME = (b"x-frame-options", b"SAMEORIGIN")
+
+
+def _to_add(headers: Any) -> list[tuple[bytes, bytes]]:
+    have = {name.lower(): value for name, value in headers}
+    more = [(n, v) for n, v in HEADERS if n not in have]
+    if (have.get(b"content-type") or b"").lower().startswith(b"text/html") and FRAME[0] not in have \
+            and b"frame-ancestors" not in (have.get(b"content-security-policy") or b"").lower():
+        more.append(FRAME)
+    return more
 
 
 class SafeHeadersMiddleware:
@@ -22,9 +34,8 @@ class SafeHeadersMiddleware:
 
         async def tell(message: Any) -> None:
             if message.get("type") == "http.response.start":
-                have = {name.lower() for name, _ in message.get("headers") or ()}
-                message = {**message, "headers": [*(message.get("headers") or ()),
-                                                  *((n, v) for n, v in HEADERS if n not in have)]}
+                headers = list(message.get("headers") or ())
+                message = {**message, "headers": headers + _to_add(headers)}
             await send(message)
 
         await self.app(scope, receive, tell)

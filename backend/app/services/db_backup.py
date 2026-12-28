@@ -4,7 +4,7 @@ Flow (``create_backup``):
 1. Consistent snapshot through SQLite's online backup API from a READ-ONLY
    connection (``mode=ro``) -- the live database is never written.
 2. ``PRAGMA integrity_check`` + per-table row counts of the snapshot.
-3. Encryption: scrypt(passphrase) -> AES-256-GCM in 4 MiB chunks. The header
+3. Packed (zlib) and then encrypted: scrypt(passphrase) -> AES-256-GCM in 4 MiB chunks. The header
    and each chunk's index + final flag are authenticated, so a reordered,
    truncated or altered file fails to decrypt. The passphrase is never
    stored, logged or returned; without it the file is unreadable.
@@ -28,8 +28,9 @@ import struct
 import tempfile
 import threading
 import time
+import zlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -37,12 +38,13 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 from app.services.shared_memory import SharedDict, many
 
-MAGIC = b"ASKODOXBK1\n"
+MAGIC = b"ASKODOXBK2\n"      # packed before it is encrypted (full audit 2026-12-28)
+MAGIC_PLAIN = b"ASKODOXBK1\n"  # copies made before that: opened just the same
 CHUNK = 4 * 1024 * 1024
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2 ** 15, 8, 1
 MIN_PASSPHRASE = 16
 TTL_SECONDS = 30 * 60
-DISK_FACTOR = 3.2  # snapshot + encrypted copy + restore test, with headroom
+DISK_FACTOR = 2.4  # snapshot + encrypted copy, then encrypted copy + restore test, with headroom
 
 
 class BackupError(Exception):
@@ -61,27 +63,40 @@ def encrypt_file(src: Path, dst: Path, passphrase: str) -> None:
     salt = os.urandom(16)
     header = MAGIC + salt + struct.pack(">III", SCRYPT_N, SCRYPT_R, SCRYPT_P)
     aead = AESGCM(_key(passphrase, salt, SCRYPT_N, SCRYPT_R, SCRYPT_P))
-    size = src.stat().st_size
     with src.open("rb") as fin, dst.open("wb") as fout:
         fout.write(header)
-        index, done = 0, 0
+        blocks = _packed(fin)
+        block, index = next(blocks), 0
         while True:
-            block = fin.read(CHUNK)
-            done += len(block)
-            final = done >= size
+            following = next(blocks, None)
             nonce = os.urandom(12)
-            sealed = aead.encrypt(nonce, block, header + struct.pack(">QB", index, 1 if final else 0))
+            sealed = aead.encrypt(nonce, block, header + struct.pack(">QB", index, 1 if following is None else 0))
             fout.write(struct.pack(">I", len(sealed)) + nonce + sealed)
-            index += 1
-            if final:
+            if following is None:
                 break
+            block, index = following, index + 1
+
+
+def _packed(fin: Any) -> Iterator[bytes]:
+    """The file as one packed stream, cut into chunks (at least one)."""
+    packer, waiting = zlib.compressobj(6), bytearray()
+    while True:
+        plain = fin.read(CHUNK)
+        waiting += packer.compress(plain) if plain else packer.flush()
+        while len(waiting) >= CHUNK:
+            yield bytes(waiting[:CHUNK])
+            del waiting[:CHUNK]
+        if not plain:
+            yield bytes(waiting)
+            return
 
 
 def decrypt_file(src: Path, dst: Path, passphrase: str) -> None:
     with src.open("rb") as fin, dst.open("wb") as fout:
         magic = fin.read(len(MAGIC))
-        if magic != MAGIC:
+        if magic not in (MAGIC, MAGIC_PLAIN):
             raise BackupError("Not an ASKODOX backup file")
+        opener = zlib.decompressobj() if magic == MAGIC else None
         salt = fin.read(16)
         params = fin.read(12)
         if len(salt) != 16 or len(params) != 12:
@@ -110,18 +125,34 @@ def decrypt_file(src: Path, dst: Path, passphrase: str) -> None:
                     continue
             if plain is None:
                 raise BackupError("Wrong passphrase or damaged backup file")
-            fout.write(plain)
             index += 1
-        if not finished:
+            if opener is None:
+                fout.write(plain)
+                continue
+            try:
+                while plain:  # a few MB at a time, whatever it unpacks to
+                    fout.write(opener.decompress(plain, CHUNK))
+                    plain = opener.unconsumed_tail
+            except zlib.error:
+                raise BackupError("Backup file is damaged") from None
+        if opener is not None:
+            fout.write(opener.flush())
+        if not finished or (opener is not None and not opener.eof):
             raise BackupError("Backup file is damaged (truncated)")
 
 
 # ---------------------------------------------------------------- sqlite --
 
 def snapshot(db_path: str | Path, dest: Path) -> None:
-    """Consistent copy of a live database; the source is opened read-only."""
+    """Consistent copy of a live database; the source is opened read-only. The copy is packed: the pages that removed rows
+    left empty are not in it (7 MB of data after a clean-up gave a copy of 105 MB before)."""
     source = sqlite3.connect(f"file:{Path(db_path).resolve()}?mode=ro", uri=True, timeout=30)
     try:
+        try:
+            source.execute("VACUUM INTO ?", (str(dest),))
+            return
+        except sqlite3.Error:
+            _unlink(Path(dest))  # then page by page, as before
         target = sqlite3.connect(str(dest))
         try:
             source.backup(target)
@@ -200,8 +231,9 @@ def create_backup(db_path: str | Path, passphrase: str) -> dict[str, Any]:
         source = inspect(snap)
         if source["integrity"] != "ok":
             raise BackupError("The database snapshot failed its integrity check")
-        snap_hash = sha256(snap)
+        snap_hash, snap_bytes = sha256(snap), snap.stat().st_size
         encrypt_file(snap, encrypted, passphrase)
+        _unlink(snap)  # its fingerprint is enough for the comparison; the disk needs the room
         os.chmod(encrypted, 0o600)
         decrypt_file(encrypted, restored, passphrase)
         restored_info = inspect(restored)
@@ -217,9 +249,9 @@ def create_backup(db_path: str | Path, passphrase: str) -> dict[str, Any]:
             "file_name": encrypted.name,
             "encrypted_bytes": encrypted.stat().st_size,
             "encrypted_sha256": sha256(encrypted),
-            "database_bytes": snap.stat().st_size,
+            "database_bytes": snap_bytes,
             "database_sha256": snap_hash,
-            "encryption": "AES-256-GCM, scrypt(n=2^15,r=8,p=1) passphrase key, 4 MiB authenticated chunks",
+            "encryption": "packed (zlib), then AES-256-GCM, scrypt(n=2^15,r=8,p=1) passphrase key, 4 MiB authenticated chunks",
             "restore_test": {"integrity_check": restored_info["integrity"], "row_counts_match": True,
                              "sha256_match": True, "verified": True},
             "table_count": len(source["tables"]),

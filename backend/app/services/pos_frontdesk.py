@@ -56,6 +56,7 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_biz ON pos_desk_orders(business_id, stage)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_user ON pos_desk_orders(customer_user, placed_at)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_stage ON pos_desk_orders(stage, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_desk_bill ON pos_desk_orders(invoice_id)",  # the order behind a bill (dues, reminders)
     "CREATE TABLE IF NOT EXISTS pos_desk_events (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL,"
     " business_id TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_events ON pos_desk_events(order_id)",
@@ -75,6 +76,17 @@ FLOWS: Dict[str, tuple] = {
     "delivery": ("placed", "accepted", "preparing", "ready", "packed", "out_for_delivery", "delivered", "done"),
 }
 CLOSED = ("done", "rejected", "cancelled")
+# The parts of the shop's live orders page: which stages, and only this kind of order ('' = every kind).
+LANES: Dict[str, tuple] = {
+    "new": (("placed",), ""),
+    "kitchen": (("accepted", "preparing"), ""),
+    "ready": (("ready", "packed", "served", "handed"), ""),
+    "delivery": (("packed", "out_for_delivery"), "delivery"),
+    "done": ((*CLOSED, "delivered"), ""),
+    "active": (("placed", "accepting", "accepted", "preparing", "ready", "packed", "served", "handed", "out_for_delivery", "delivered"), ""),
+}
+STEPS_EVERY = timedelta(seconds=5)
+ORDERS_MOST = 300  # orders in one answer; `more` says when there are others
 SOURCES = ("table_qr", "shop_qr", "counter", "reception", "shop_link",  # shop_link = the public askodox.com/s/<name> page
            "desk_phone",  # desk_phone = ASKODOX Desk: the shop's own phone / tablet at the entrance (owner 2026-12-04)
            "cart")  # cart = one shop's part of the buyer's many-shop cart (buyer_cart.py, owner 2026-12-11)
@@ -161,6 +173,7 @@ class PosFrontDesk:
                  pay_to: Optional[Callable[[str, int, str, str], List[Dict[str, Any]]]] = None,
                  bills: Optional[PosBills] = None) -> None:
         self.store = store
+        self._looked: Dict[str, datetime] = {}  # shop -> when its own steps were last moved by somebody looking
         # One short model call (prompt -> text) for the order desk; None = the word matcher only (set by the route).
         self.writer: Optional[Callable[[str], str]] = None
         self.names_writer: Optional[Callable[[str], str]] = None  # other names of items (`item_names`), longer answers
@@ -212,7 +225,7 @@ class PosFrontDesk:
             for statement in ("ALTER TABLE pos_desk_orders ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",  # a new shop's own trial of itself
                               "ALTER TABLE pos_order_rules ADD COLUMN delivery_fee_paise INTEGER NOT NULL DEFAULT 0"):
                 try:
-                    conn.execute(statement)
+                    add_column(conn, statement)
                 except sqlite3.OperationalError:
                     pass
             try:  # owner 2026-12-16: the real bill total (GST, offers), so the right money is asked for at the door
@@ -479,6 +492,8 @@ class PosFrontDesk:
                     "menu_group": (r["menu_group"] if "menu_group" in r.keys() else "") or "",
                     "food_type": (r["food_type"] if "food_type" in r.keys() else "") or "",
                     "has_photo": r["id"] in photos,
+                    # In the photo's address: a new photo is asked for at once, an old one stays kept on the phone.
+                    "photo_at": (r["photo_at"] if "photo_at" in r.keys() and r["id"] in photos else None) or "",
                     "has_clip": r["id"] in clips,
                     "ask_price": bool(r["ask_price"]) if "ask_price" in r.keys() else False}
             try:  # the shop's own offer on this item (shown to the customer; applied when the order is billed)
@@ -610,8 +625,10 @@ class PosFrontDesk:
     def _clip_drafts(self, business_id: str, data: bytes, mime: str, items: List[Dict[str, Any]]) -> None:
         """Each item's own short reel from the video, kept as a DRAFT (token on the item) until the owner saves it;
         drafts older than 3 hours go. A clip that cannot be cut is simply left out."""
-        from app.services import pos_menu_video
+        from app.services import pos_menu_video, volume
 
+        if not volume.room_for(self.store.db_path, 60 * volume.MB):
+            return  # no room on the disk: the items are read all the same, only without their reels
         try:
             clips = pos_menu_video.cut_clips(data, mime, [i.get("at_second") for i in items])
         except Exception:
@@ -1564,7 +1581,7 @@ class PosFrontDesk:
                 for line in json.loads(r["items_json"] or "[]"):
                     if line.get("product_id") == product_id and line.get("status") != "unavailable":
                         waiting += int(line.get("qty_milli") or 0)
-            now_stock = self.store._stock_map(conn, business_id).get(product_id, 0) if product["track_stock"] else None
+            now_stock = self.store._stock_of(conn, business_id, product_id) if product["track_stock"] else None
         target = max(0, seen_milli - waiting)
         out = {"product_id": product_id, "name": product["name"], "seen": seen_milli / 1000,
                "billed_waiting": waiting / 1000, "stock_now": None if now_stock is None else now_stock / 1000,
@@ -2006,16 +2023,16 @@ class PosFrontDesk:
         out["care"] = [] if staff else order_care.peek(self.store, conn, row)
         out["fair"] = fair_deal.peek(self.store, conn, row) if not staff and row.get("invoice_id") else None
         if row["invoice_id"]:
-            inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
+            inv = conn.execute("SELECT id, doc_kind, status, customer_id, number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
                                (row["invoice_id"],)).fetchone()
             if inv:
                 totals = json.loads(inv["totals"])
                 total = int(totals.get("grand_total_paise") or totals.get("total_paise") or 0)
-                # money the shop marked as received later (bill_settle) is off the balance
-                balance = max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]) - fair_deal.allowed(conn, row["invoice_id"]))
+                # as it stands now: money received later is off the balance
+                paid, balance = PosBills.money_now(conn, row["business_id"], [inv])[inv["id"]]
                 off = fair_deal.not_kept(conn, row["invoice_id"])
                 out["invoice"] = {"id": row["invoice_id"], "number": inv["number"], "total_paise": total,
-                                  "paid_paise": max(0, total - balance - off), "balance_paise": balance, "less_paise": off}
+                                  "paid_paise": paid, "balance_paise": balance, "less_paise": off}
                 if balance > 0 and business and (row.get("pay_choice") or "") != "escrow":  # safe-pay: paid already
                     try:
                         out["pay"] = self._pay_list(conn, row["business_id"], business["owner_user_id"], balance, f"Bill {inv['number']}", row["id"])
@@ -2163,9 +2180,7 @@ class PosFrontDesk:
             return False
         if (row.get("pay_choice") or "") == "escrow":
             return True
-        inv = conn.execute("SELECT status, balance_paise FROM pos_invoices WHERE id = ?", (row["invoice_id"],)).fetchone()
-        return inv is not None and inv["status"] == "issued" \
-            and int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]) - fair_deal.allowed(conn, row["invoice_id"]) <= 0
+        return pay_when.due_paise(conn, row["invoice_id"]) == 0
 
     def _auto_steps(self, conn: sqlite3.Connection, business_id: Optional[str] = None) -> List[tuple]:
         """One step per order per look (the buyer's page and the shop's page look every few seconds). Returns
@@ -2502,30 +2517,49 @@ class PosFrontDesk:
         return out
 
     # ------------------------------------------------------------------ staff side
+    def _look_again(self, business_id: str) -> bool:
+        """The steps that go by themselves are counted in minutes: opening the page moves them at most every ``STEPS_EVERY``. It took
+        the database for writing on every look of every phone, so the live orders stood still while one save was slow (full audit
+        2026-12-28); the job ``desk_escalate`` does the same steps when nobody looks."""
+        now = self._now()
+        last = self._looked.get(business_id)
+        if last is not None and timedelta(0) <= now - last < STEPS_EVERY:
+            return False
+        self._looked[business_id] = now
+        return True
+
     def orders(self, business_id: str, user: str, lane: str = "active") -> Dict[str, Any]:
         """lane: active (everything running), new, kitchen, ready, delivery, done."""
-        with self.store._tx() as conn:
-            role = self._floor(conn, business_id, user, delivery_ok=True)
-            self._escalate(conn, business_id)
-            moved = self._auto_steps(conn, business_id)
-        self._after_auto(moved)
         with self.store._connect() as conn:
-            rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE business_id = ? ORDER BY placed_at DESC"
-                                                  " LIMIT 300", (business_id,))]
-            rows = [r for r in rows if r["stage"] != "awaiting_pay"]  # not the shop's until the money is held
-            if role == "delivery":  # a delivery person sees only the orders assigned to them
-                rows = [r for r in rows if self._is_mine(r, user)]
-            lanes = {
-                "new": lambda r: r["stage"] == "placed",
-                "kitchen": lambda r: r["stage"] in ("accepted", "preparing"),
-                "ready": lambda r: r["stage"] in ("ready", "packed", "served", "handed"),
-                "delivery": lambda r: r["kind"] == "delivery" and r["stage"] in ("packed", "out_for_delivery"),
-                "done": lambda r: r["stage"] in CLOSED or r["stage"] in ("delivered",),
-                "active": lambda r: r["stage"] not in CLOSED,
-            }
-            pick = lanes.get(lane, lanes["active"])
-            counts = {k: sum(1 for r in rows if f(r)) for k, f in lanes.items()}
-            return {"orders": [self._for_role(self._view(conn, r, user, staff=True), role) for r in rows if pick(r)], "counts": counts}
+            role = self._floor(conn, business_id, user, delivery_ok=True)
+        if self._look_again(business_id) and self._anything_due(business_id):
+            with self.store._tx() as conn:
+                self._escalate(conn, business_id)
+                moved = self._auto_steps(conn, business_id)
+            self._after_auto(moved)
+        with self.store._connect() as conn:
+            # The stage is asked in the question itself: the newest 300 orders of any kind were read before, so on a busy day an order
+            # still waiting for its yes left the page behind 300 finished ones, and the count said 0 (full audit 2026-12-28).
+            sql, args = "FROM pos_desk_orders WHERE business_id = ? AND stage != 'awaiting_pay'", [business_id]  # not the shop's until the money is held
+            if role == "delivery":  # a delivery person sees only the orders assigned to them (== _is_mine)
+                sql += " AND kind = 'delivery' AND COALESCE(assignee_user, '') = ?"
+                args.append(user)
+            counts = {k: 0 for k in LANES}
+            for r in conn.execute(f"SELECT stage, kind, COUNT(*) AS n {sql} GROUP BY stage, kind", args):
+                for k, (stages, kind) in LANES.items():
+                    if r["stage"] in stages and kind in ("", r["kind"]):
+                        counts[k] += int(r["n"])
+            stages, kind = LANES.get(lane, LANES["active"])
+            whole = counts.get(lane, counts["active"])
+            rows = [dict(r) for r in conn.execute(  # when there are too many: those that still need the shop's hand first
+                f"SELECT * {sql} AND stage IN ({','.join('?' * len(stages))})" + (" AND kind = ?" if kind else "")
+                + " ORDER BY stage IN ('placed', 'accepting', 'accepted', 'preparing') DESC, placed_at DESC LIMIT ?",
+                (*args, *stages, *([kind] if kind else []), ORDERS_MOST))]
+            rows.sort(key=lambda r: r["placed_at"], reverse=True)
+            counts["done"] = min(counts["done"], ORDERS_MOST)  # finished ones: the newest, as before
+            may = self._may_share(conn, business_id, user, role)
+            return {"orders": [self._for_role(self._view(conn, r, user, staff=True), user, may) for r in rows], "counts": counts,
+                    "more": whole > len(rows)}
 
     def order(self, business_id: str, user: str, order_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -2533,12 +2567,16 @@ class PosFrontDesk:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
             if row is None or row["stage"] == "awaiting_pay" or (role == "delivery" and not self._is_mine(dict(row), user)):
                 raise PosError(404, "order", "Order not found.")
-            return self._for_role(self._view(conn, dict(row), user, staff=True), role)
+            return self._for_role(self._view(conn, dict(row), user, staff=True), user, self._may_share(conn, business_id, user, role))
+
+    def _may_share(self, conn: sqlite3.Connection, business_id: str, user: str, role: str) -> bool:
+        return role != "delivery" and "sell" in self.store.permissions_of(conn, business_id, user, role)
 
     @staticmethod
-    def _for_role(out: Dict[str, Any], role: str) -> Dict[str, Any]:
-        """The tracking link and its code are the CUSTOMER's voice: the person who carries the parcel never gets them."""
-        if role == "delivery":
+    def _for_role(out: Dict[str, Any], user: str, may: bool) -> Dict[str, Any]:
+        """The tracking link and its code are the CUSTOMER's voice: only who sends them to him gets them, and never the person who
+        carries this parcel, whatever his role (a waiter who took it read the code here, full audit 2026-12-28)."""
+        if not may or out.get("assignee_user") == user:
             out["track"] = None
         return out
 
@@ -2995,8 +3033,14 @@ class PosFrontDesk:
                 raise PosError(404, "order", "Order not found.")
             row = dict(row)
             is_print = self._is_print(conn, order_id)
+            # Said again after a lost answer: the bill (with what was paid) was made by the first try; the part payment is
+            # not a second one on top (full audit 2026-12-28).
+            again = conn.execute("SELECT number FROM pos_invoices WHERE id = ? AND client_txn_id = ?",
+                                 (row["invoice_id"], _clean(client_txn_id, 64))).fetchone() if row["invoice_id"] and client_txn_id else None
         if row.get("is_test"):
             raise PosError(409, "test_order", "This is a test order: nothing was sold, so no bill is made.")
+        if again:
+            return {**self.order(business_id, user, order_id), "invoice_number": again["number"]}
         if is_print and not row["invoice_id"] and pay_full is None and self.printer is not None:
             # QR print at the counter: a bill is made only when the money is taken, paid in full, walk-in
             method = str(((payments or [{}])[0] or {}).get("method") or "cash")

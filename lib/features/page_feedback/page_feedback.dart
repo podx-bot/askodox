@@ -11,6 +11,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/eye_bar.dart';
 import '../home/presentation/question_mic.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
 
 /// Page feedback (owner 2026-12-09, design `docs/designs/page-feedback/design_draft.md` section 10): after a page's
 /// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / సరిచెయ్యి / కాదు (owner
@@ -123,7 +124,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
         ? await picker.pickVideo(source: source, maxDuration: const Duration(seconds: 30))
         : await picker.pickImage(source: source, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
     if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
+    final bytes = await askodoxReadPicked(file);
     if (!mounted) return;
     final limit = video ? 8 * 1024 * 1024 : 700 * 1024;
     if (bytes.length > limit) {

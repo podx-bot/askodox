@@ -57,6 +57,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+  final _once = AskodoxSaveOnce();
 
   @override
   void initState() {
@@ -265,13 +266,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     );
     if (go != true || !mounted) return;
     try {
-      await _repo.stock(widget.businessId, {
-        'product_id': p['id'],
-        'kind': kind,
-        'qty_milli': askodoxParseMilli(qty),
-        'reason': reason.trim(),
-        'client_txn_id': askodoxNewTxnId(),
-      });
+      final move = {'product_id': p['id'], 'kind': kind, 'qty_milli': askodoxParseMilli(qty), 'reason': reason.trim()};
+      await _once.save(move, (id) => _repo.stock(widget.businessId, {...move, 'client_txn_id': id}));
       if (!mounted) return;
       askodoxPosSnack(context, askodoxWords(te, '✓ స్టాక్ మారింది.', '✓ Stock changed.'));
       await _refreshProduct();

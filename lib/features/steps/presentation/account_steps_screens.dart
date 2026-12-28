@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_advance_screens.dart' show AskodoxPosCustomer
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 6): Customer account `/pos/:id/customers/:cid` and Supplier account
@@ -73,30 +74,32 @@ class _AccountState extends ConsumerState<_AccountSteps> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = widget.supplier
           ? await _repo.supplierStatement(widget.businessId, widget.otherId, _ym)
           : await _repo.statement(widget.businessId, widget.otherId, _ym);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
       if (widget.supplier) {
         final bills = await _repo.purchases(widget.businessId, supplierId: widget.otherId);
         if (mounted) setState(() => _bills = bills);
       }
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
   void _shift(int by) {
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }

@@ -23,6 +23,7 @@ import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/filled_address_ask.dart';
 import '../../../shared/maps/place_row.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
 /// 1 what would you like (ONE list of the shop's menu: tap = one more, hold = less / note; the mic is the same
@@ -97,7 +98,8 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final shop = '${(_data?['business'] as Map?)?['id'] ?? ''}';
     if (shop.isEmpty) return '';
     final base = ref.read(appConfigProvider).apiBaseUrl;
-    final path = '/api/pos/shops/$shop/photo/product/${m['id']}';
+    final at = '${m['photo_at'] ?? ''}'; // a new photo has a new address, so the one kept on the phone is not shown for it
+    final path = '/api/pos/shops/$shop/photo/product/${m['id']}${at.isEmpty ? '' : '?v=${Uri.encodeQueryComponent(at)}'}';
     return base == null ? path : base.resolve(path).toString();
   }
 
@@ -682,7 +684,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   ? Center(child: icon)
                   : ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Center(child: icon))),
+                      child: AskodoxNetPicture(photo, width: 52, height: 52, fallback: Center(child: icon), waiting: Center(child: icon))),
             ),
             const SizedBox(width: 12),
             Expanded(

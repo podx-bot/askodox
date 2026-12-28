@@ -12,6 +12,7 @@ import 'video_study_panel.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// What the viewer returns when the user wants to discuss the video.
 const askodoxVideoAskResult = 'ask';
@@ -406,8 +407,8 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
                               width: 96,
                               height: 54,
                               child: other.imageUrl?.trim().isNotEmpty == true
-                                  ? Image.network(other.imageUrl!, fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF10204A)))
+                                  ? AskodoxNetPicture(other.imageUrl!,
+                                      width: 96, height: 54, fallback: const ColoredBox(color: Color(0xFF10204A)))
                                   : const ColoredBox(color: Color(0xFF10204A)),
                             ),
                           ),

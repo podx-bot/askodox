@@ -1131,6 +1131,9 @@ class PosPaymentAlerts:
         body = (f"{who}: " if who else "") + announcement(amount, settings["language"], test=test)
         speak = {"type": "payalert", "event_id": event_id, "business_id": business_id, "text": body, "title": title,
                  "language": settings["language"], "verified": "0", "test": "1" if test else "0"}
+        if not test and now - detected > timedelta(minutes=3):
+            # Sent long after it came (no net, a sign-in that was over): the phones show it, none says it as new money.
+            speak["sent_at"] = str(int(detected.timestamp() * 1000))
         logging.getLogger(__name__).info("payalert.fanout event=%s receivers=%d", event_id, len(receivers))
         for receiver in receivers:
             try:

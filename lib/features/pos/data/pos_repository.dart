@@ -11,6 +11,9 @@ import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
 import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../../../core/i18n/app_words.dart';
+import 'save_once.dart';
+
+export 'save_once.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
 
@@ -18,7 +21,7 @@ AskodoxJson askodoxPosMap(Object? v) => v is Map ? Map<String, Object?>.from(v) 
 List<AskodoxJson> askodoxPosList(Object? v) => v is List ? [for (final e in v) askodoxPosMap(e)] : const [];
 int askodoxPosInt(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 
-class AskodoxPosException implements Exception {
+class AskodoxPosException implements Exception, AskodoxSaveFailure {
   const AskodoxPosException(this.kind, [this.detail = '', this.code = '', this.extra = const {}]);
 
   /// sign_in | network | not_found | permission | rejected | conflict | failed
@@ -31,6 +34,7 @@ class AskodoxPosException implements Exception {
   final AskodoxJson extra;
 
   /// Retrying later can succeed (keep the sale in the offline queue).
+  @override
   bool get retryable => kind == 'network' || kind == 'failed';
 
   String message(bool te) => switch (kind) {
@@ -45,11 +49,6 @@ class AskodoxPosException implements Exception {
         _ when te && code == 'code' => 'ఇది షాప్ ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీద ఉన్న QR ఫోటో తీయండి.',
         _ => detail.isNotEmpty ? detail : (askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.')),
       };
-}
-
-String askodoxNewTxnId() {
-  final r = Random.secure();
-  return 'pos-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}-${List.generate(10, (_) => r.nextInt(36).toRadixString(36)).join()}';
 }
 
 /// All POS calls; every one is token-proven, the server checks the role.
@@ -122,7 +121,9 @@ class AskodoxPosRepository {
         };
     var result = await once();
     // A network blip on a read or a repeat-safe save (GET / PUT) is tried once more by itself before the person is told.
-    if (result is ApiError<Object?> && result.failure.statusCode == null && (method == 'GET' || method == 'PUT')) {
+    // Never a photo or a file: its first copy may still be going up on the same weak line.
+    if (result is ApiError<Object?> && result.failure.statusCode == null &&
+        (method == 'GET' || (method == 'PUT' && jsonEncode(body).length < 50 * 1024))) {
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       result = await once();
     }
@@ -131,6 +132,14 @@ class AskodoxPosRepository {
   }
 
   String _b(String id) => '/api/pos/businesses/$id';
+
+  final _saves = AskodoxSaveOnce();
+
+  /// A save that must never be made twice (a bill, money, stock, a new person): the caller's own `client_txn_id`, else the same
+  /// id for the same words until an answer came (save_once.dart).
+  Future<AskodoxJson> _once(String path, AskodoxJson body) => '${body['client_txn_id'] ?? ''}'.isNotEmpty
+      ? _send('POST', path, body: body)
+      : _saves.save([path, body], (id) => _send('POST', path, body: {...body, 'client_txn_id': id}));
 
   // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
   /// Shop plans (owner 2026-12-16).
@@ -573,8 +582,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskCourier(String biz, String id, String courier, String awb) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/courier', body: {'courier': courier, 'awb': awb});
   Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId, String payFull = ''}) =>
-      _send('POST', '${_b(biz)}/desk/orders/$id/bill',
-          body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId, if (payFull.isNotEmpty) 'pay_full': payFull});
+      _once('${_b(biz)}/desk/orders/$id/bill',
+          {'payments': payments, 'customer_id': customerId, if (payFull.isNotEmpty) 'pay_full': payFull});
   Future<AskodoxJson> deskAssign(String biz, String id, String who, {String userId = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/assign', body: {'assignee': who, 'assignee_user': userId});
   /// The staff an order can be assigned to ({id, label, role, you}).
@@ -661,16 +670,17 @@ class AskodoxPosRepository {
       _send('POST', '/api/pos/form-fill',
           body: {'fields': fields, 'text': text, 'locale': locale, if (want.isNotEmpty) 'want': want});
   /// The calculator bill as a REAL bill (items, GST only for a registered shop, advance, pending on the customer).
-  Future<AskodoxJson> quickBill(String biz, AskodoxJson body) => _made(biz, _send('POST', '${_b(biz)}/quick-bill', body: body));
+  Future<AskodoxJson> quickBill(String biz, AskodoxJson body) => _made(biz, _once('${_b(biz)}/quick-bill', body));
   // ---- Bills after the counter (pos_bills.py): send to the customer's number, settle later, history, customer inbox.
   /// -> {channel: askodox | whatsapp, text, url, whatsapp_to}. ASKODOX users get it in "My bills"; others on WhatsApp.
   Future<AskodoxJson> billSend(String biz, String invoiceId, String phone) =>
       _send('POST', '${_b(biz)}/bills/$invoiceId/send', body: {'phone': phone});
   /// [amountPaise] 0 = the whole balance of this bill; more than 0 = part of it (the dues steps split one payment
   /// over a person's bills, oldest first).
+  /// [txn] '' = the same id for the same money until an answer came.
   Future<AskodoxJson> billSettle(String biz, String invoiceId, String pay, String txn, {int amountPaise = 0}) =>
-      _send('POST', '${_b(biz)}/bills/$invoiceId/settle',
-          body: {'pay': pay, 'client_txn_id': txn, if (amountPaise > 0) 'amount_paise': amountPaise});
+      _once('${_b(biz)}/bills/$invoiceId/settle',
+          {'pay': pay, 'client_txn_id': txn, if (amountPaise > 0) 'amount_paise': amountPaise});
   /// Main chat bill by item numbers (owner 2026-11-19): {card, reply}; card null = not a number bill / not a seller.
   Future<AskodoxJson> chatBill(String text, {required bool te}) =>
       _send('POST', '/api/pos/chat-bill', body: {'text': text, 'te': te});
@@ -911,7 +921,7 @@ class AskodoxPosRepository {
   // Cashbook (money in from bills is read, not typed) + dues grouped by person.
   Future<AskodoxJson> cashbook(String biz, {String month = ''}) =>
       _send('GET', '${_b(biz)}/cashbook', query: {'month': month});
-  Future<AskodoxJson> cashbookAdd(String biz, AskodoxJson entry) => _send('POST', '${_b(biz)}/cashbook', body: entry);
+  Future<AskodoxJson> cashbookAdd(String biz, AskodoxJson entry) => _once('${_b(biz)}/cashbook', entry);
   Future<AskodoxJson> cashbookRemove(String biz, String entryId, {bool undo = false}) =>
       _send('DELETE', '${_b(biz)}/cashbook/$entryId', query: {'undo': undo ? 'true' : 'false'});
   Future<AskodoxJson> dues(String biz) => _send('GET', '${_b(biz)}/dues');
@@ -930,10 +940,10 @@ class AskodoxPosRepository {
       _send('GET', '${_b(biz)}/attendance/photo/$attendanceId');
   Future<AskodoxJson> staffPay(String biz, String ref, AskodoxJson body) => _send('PUT', '${_b(biz)}/staff/$ref/pay', body: body);
   Future<AskodoxJson> staffAdvance(String biz, String ref, int paise, {String note = ''}) =>
-      _send('POST', '${_b(biz)}/staff/$ref/advance', body: {'amount_paise': paise, 'note': note});
+      _once('${_b(biz)}/staff/$ref/advance', {'amount_paise': paise, 'note': note});
   /// Extra money for this month (festival bonus ...): added to the salary worked out for the month.
   Future<AskodoxJson> staffBonus(String biz, String ref, int paise, {String note = ''}) =>
-      _send('POST', '${_b(biz)}/staff/$ref/bonus', body: {'amount_paise': paise, 'note': note});
+      _once('${_b(biz)}/staff/$ref/bonus', {'amount_paise': paise, 'note': note});
   Future<List<AskodoxJson>> shopHolidays(String biz) async =>
       askodoxPosList((await _send('GET', '${_b(biz)}/attendance/holidays'))['holidays']);
   Future<List<AskodoxJson>> setShopHoliday(String biz, String date, {String name = '', bool remove = false}) async =>
@@ -964,8 +974,22 @@ class AskodoxPosRepository {
   Future<AskodoxJson> unfollowShop(String id) => _send('DELETE', '/api/shops/$id/follow');
   Future<List<AskodoxJson>> myFollows() async => askodoxPosList((await _send('GET', '/api/me/follows'))['follows']);
   /// The owner's one picture a day (the phone draws the brand into it). [imageBase64] is a PNG.
-  Future<AskodoxJson> createShopPost(String id, String caption, String imageBase64) =>
-      _send('POST', '/api/shops/$id/posts', body: {'caption': caption, 'image_base64': imageBase64});
+  /// A try whose answer never came may be posted all the same: "already posted today" on the next try is then the
+  /// answer that was lost, not a refusal.
+  Future<AskodoxJson> createShopPost(String id, String caption, String imageBase64) async {
+    try {
+      final out = await _send('POST', '/api/shops/$id/posts', body: {'caption': caption, 'image_base64': imageBase64});
+      _postUnanswered.remove(id);
+      return out;
+    } on AskodoxPosException catch (e) {
+      if (e.kind == 'network') _postUnanswered.add(id);
+      if (e.code == 'already_posted_today' && _postUnanswered.remove(id)) return const {'posted': true};
+      rethrow;
+    }
+  }
+
+  static final _postUnanswered = <String>{};
+
   /// The shop's own details (owner only). The answer is the shop state with its `profile`.
   /// Ready-to-pick shop categories with sub-categories (en + te labels).
   Future<List<AskodoxJson>> shopCategories() async =>
@@ -1107,16 +1131,16 @@ class AskodoxPosRepository {
   Future<AskodoxJson> monthly(String biz, {String month = ''}) =>
       _send('GET', '${_b(biz)}/monthly', query: {if (month.isNotEmpty) 'month': month});
   Future<AskodoxJson> addMonthlyMember(String biz, AskodoxJson body) =>
-      _send('POST', '${_b(biz)}/monthly/members', body: body);
+      _once('${_b(biz)}/monthly/members', body);
   Future<AskodoxJson> payMonthly(String biz, String member, AskodoxJson body) =>
-      _send('POST', '${_b(biz)}/monthly/members/$member/pay', body: body);
+      _once('${_b(biz)}/monthly/members/$member/pay', body);
   Future<AskodoxJson> monthlyMemberStatus(String biz, String member, String status) =>
       _send('POST', '${_b(biz)}/monthly/members/$member/status', body: {'status': status});
   /// Term memberships + attendance (owner 2026-11-27): a gym, a class, a pool ... Fees are records; reminders are drafts.
   Future<AskodoxJson> termMembers(String biz) => _send('GET', '${_b(biz)}/memberships');
-  Future<AskodoxJson> addTermMember(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/memberships', body: body);
+  Future<AskodoxJson> addTermMember(String biz, AskodoxJson body) => _once('${_b(biz)}/memberships', body);
   Future<AskodoxJson> renewTermMember(String biz, String member, AskodoxJson body) =>
-      _send('POST', '${_b(biz)}/memberships/$member/renew', body: body);
+      _once('${_b(biz)}/memberships/$member/renew', body);
   Future<AskodoxJson> termMemberStatus(String biz, String member, String status) =>
       _send('POST', '${_b(biz)}/memberships/$member/status', body: {'status': status});
   Future<AskodoxJson> termAttendance(String biz) => _send('GET', '${_b(biz)}/memberships/attendance');
@@ -1200,10 +1224,10 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/products/photo', body: {'images': images}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> updateProduct(String id, String productId, AskodoxJson body) =>
       _send('PATCH', '${_b(id)}/products/$productId', body: body);
-  Future<AskodoxJson> stock(String id, AskodoxJson body) => _send('POST', '${_b(id)}/stock', body: body);
+  Future<AskodoxJson> stock(String id, AskodoxJson body) => _once('${_b(id)}/stock', body);
   Future<List<AskodoxJson>> customers(String id, {String q = ''}) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/customers', query: {if (q.isNotEmpty) 'q': q}))['customers']);
-  Future<AskodoxJson> addCustomer(String id, AskodoxJson body) => _send('POST', '${_b(id)}/customers', body: body);
+  Future<AskodoxJson> addCustomer(String id, AskodoxJson body) => _once('${_b(id)}/customers', body);
   /// People who ordered / got a bill but are not in the list (owner 2026-11-24); saved only on a tap.
   Future<List<AskodoxJson>> customerSuggestions(String id) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/customers/suggestions'))['suggestions']);
@@ -1213,12 +1237,12 @@ class AskodoxPosRepository {
   Future<AskodoxJson> setCustomerPrice(String id, String customerId, String productId, int? paise) =>
       _send('PUT', '${_b(id)}/customers/$customerId/prices/$productId', body: {'price_paise': paise});
   Future<AskodoxJson> collect(String id, String customerId, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/customers/$customerId/payments', body: body);
+      _once('${_b(id)}/customers/$customerId/payments', body);
   Future<AskodoxJson> statement(String id, String customerId, String month) =>
       _send('GET', '${_b(id)}/customers/$customerId/statement', query: {'month': month});
   /// [here] false (or a bill made with no net) = sent later, maybe from another place.
   Future<AskodoxJson> createInvoice(String id, AskodoxJson body, {bool here = true}) =>
-      _made(id, _send('POST', '${_b(id)}/invoices', body: body), here: here && body['offline'] != true);
+      _made(id, _once('${_b(id)}/invoices', body), here: here && body['offline'] != true);
   Future<List<AskodoxJson>> invoices(String id, {String dateFrom = '', String dateTo = ''}) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/invoices', query: {
         if (dateFrom.isNotEmpty) 'date_from': dateFrom,
@@ -1226,7 +1250,7 @@ class AskodoxPosRepository {
       }))['invoices']);
   Future<AskodoxJson> invoice(String id, String invoiceId) => _send('GET', '${_b(id)}/invoices/$invoiceId');
   Future<AskodoxJson> creditNote(String id, String invoiceId, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/invoices/$invoiceId/credit-notes', body: body);
+      _once('${_b(id)}/invoices/$invoiceId/credit-notes', body);
   Future<AskodoxJson> cancel(String id, String invoiceId, String reason) =>
       _send('POST', '${_b(id)}/invoices/$invoiceId/cancel', body: {'reason': reason});
   Future<AskodoxJson> day(String id, String date) => _send('GET', '${_b(id)}/day/$date');
@@ -1323,7 +1347,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> moveOrder(String id, String orderId, String tableId) =>
       _send('POST', '${_b(id)}/orders/$orderId/move', body: {'table_id': tableId});
   Future<AskodoxJson> billOrder(String id, String orderId, AskodoxJson body) =>
-      _made(id, _send('POST', '${_b(id)}/orders/$orderId/bill', body: body));
+      _made(id, _once('${_b(id)}/orders/$orderId/bill', body));
   Future<AskodoxJson> voidOrder(String id, String orderId, String reason) =>
       _send('POST', '${_b(id)}/orders/$orderId/void', body: {'reason': reason});
   Future<List<AskodoxJson>> kitchen(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/kitchen'))['kots']);
@@ -1402,7 +1426,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> addSupplier(String id, AskodoxJson body) => _send('POST', '${_b(id)}/suppliers', body: body);
   Future<AskodoxJson> supplier(String id, String supplierId) => _send('GET', '${_b(id)}/suppliers/$supplierId');
   Future<AskodoxJson> paySupplier(String id, String supplierId, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/suppliers/$supplierId/payments', body: body);
+      _once('${_b(id)}/suppliers/$supplierId/payments', body);
   Future<AskodoxJson> supplierStatement(String id, String supplierId, String month) =>
       _send('GET', '${_b(id)}/suppliers/$supplierId/statement', query: {'month': month});
   Future<List<AskodoxJson>> purchases(String id, {String supplierId = ''}) async =>
@@ -1624,7 +1648,6 @@ class AskodoxPosRepository {
       _send('PUT', '${_b(id)}/products/$productId/pricing', body: {'tiers': tiers, 'min_qty_milli': minQtyMilli});
   Future<AskodoxJson> setPhoto(String id, String productId, String base64Image) =>
       _send('PUT', '${_b(id)}/products/$productId/photo', body: {'image_base64': base64Image});
-  Future<AskodoxJson> photo(String id, String productId) => _send('GET', '${_b(id)}/products/$productId/photo');
 
   // Where items are offered: pos / online / both (shop default + per item; null = follow the shop).
   Future<AskodoxJson> onlineStatus(String id) => _send('GET', '${_b(id)}/online');
@@ -1642,7 +1665,7 @@ class AskodoxPosRepository {
 
   /// kind = deposit | redeem | refund
   Future<AskodoxJson> requestAdvance(String id, String customerId, String kind, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/customers/$customerId/advance/$kind', body: body);
+      _once('${_b(id)}/customers/$customerId/advance/$kind', body);
   Future<AskodoxJson> withdrawAdvance(String id, String entryId) => _send('POST', '${_b(id)}/advance/$entryId/withdraw');
   Future<AskodoxJson> myAdvances() => _send('GET', '/api/pos/me/advances');
   Future<AskodoxJson> decideAdvance(String entryId, {required bool approve, String? acceptTermsVersion}) =>
@@ -1651,7 +1674,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> setPurchaseOrderStatus(String id, String poId, String status) =>
       _send('POST', '${_b(id)}/purchase-orders/$poId/status', body: {'status': status});
   Future<AskodoxJson> receivePurchaseOrder(String id, String poId, AskodoxJson body) =>
-      _send('POST', '${_b(id)}/purchase-orders/$poId/receive', body: body);
+      _once('${_b(id)}/purchase-orders/$poId/receive', body);
 
   Future<AskodoxJson> deviceSeries(String id, String deviceId) =>
       _send('POST', '${_b(id)}/device-series', body: {'device_id': deviceId});

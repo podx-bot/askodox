@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Union
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _payment_alerts, _store, _user
 from app.api.routes.pos_frontdesk import StaffOrderIn
 from app.services.pos_delivery_jobs import PosDeliveryJobs
@@ -186,9 +188,8 @@ def where_js():
 
 
 @router.post("/t/{token}/where", include_in_schema=False)
-async def track_place(token: str, request: Request):
+def track_place(token: str, request: Request, form: FormData = Depends(whole_form)):
     """The customer marks their own place (one tap on the phone's location, or the address in words)."""
-    from fastapi.concurrency import run_in_threadpool
     from fastapi.responses import RedirectResponse
     from app.api.routes.pos_frontdesk import _desk
     from app.services import rate_limit
@@ -196,7 +197,6 @@ async def track_place(token: str, request: Request):
     from app.services.shop_changes import bump
 
     rate_limit.check(request, "track-place", limit=10)
-    form = await request.form()
 
     def number(key: str) -> Optional[float]:
         try:
@@ -217,7 +217,7 @@ async def track_place(token: str, request: Request):
         bump(order["business_id"])
         return ""
 
-    return RedirectResponse(f"/t/{token}{await run_in_threadpool(save)}", status_code=303)
+    return RedirectResponse(f"/t/{token}{save()}", status_code=303)
 
 
 @router.get("/t/{token}", include_in_schema=False)

@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+import '../core/net/kept_http.dart';
+import '../core/auth/session_token.dart';
+
 class VisionApiService {
   const VisionApiService({http.Client? client}) : _client = client;
 
@@ -24,12 +27,12 @@ class VisionApiService {
       final bytes = await image.readAsBytes();
       if (bytes.isEmpty) return null;
       final mimeType = _mimeType(image);
-      final client = _client ?? http.Client();
+      final client = _client ?? askodoxKeptHttp;
       try {
         final response = await client
             .post(
               Uri.parse('$_baseUrl/vision/analyze'),
-              headers: const {'content-type': 'application/json'},
+              headers: {'content-type': 'application/json', ...askodoxTokenHeader()},
               body: jsonEncode({
                 'image_base64': base64Encode(bytes),
                 'mime_type': mimeType,
@@ -37,7 +40,7 @@ class VisionApiService {
                 'language': language,
               }),
             )
-            .timeout(const Duration(seconds: 20));
+            .timeout(askodoxSendTime(const Duration(seconds: 20), bytes.length * 4 ~/ 3));
         if (response.statusCode < 200 || response.statusCode >= 300) return null;
         final decoded = jsonDecode(response.body);
         if (decoded is! Map<String, dynamic>) return null;

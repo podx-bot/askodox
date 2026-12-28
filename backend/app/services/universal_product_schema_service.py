@@ -12,9 +12,9 @@ from dataclasses import dataclass, asdict
 from typing import Any, Callable, Optional
 
 try:
-    from google import genai
+    from app.services.gemini_client import gemini_client
 except Exception:  # pragma: no cover - safe import fallback
-    genai = None
+    gemini_client = None  # type: ignore[assignment]
 
 
 @dataclass
@@ -88,9 +88,9 @@ class UniversalProductSchemaService:
         self.api_key = str(api_key or "").strip()
         self.model = str(model or "").strip() or "gemini-3.6-flash"
         self._client = client
-        if self._client is None and self.api_key and genai is not None:
+        if self._client is None and self.api_key and gemini_client is not None:
             try:
-                self._client = genai.Client(api_key=self.api_key)
+                self._client = gemini_client(self.api_key)
             except Exception:
                 self._client = None
 

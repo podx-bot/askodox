@@ -12,9 +12,11 @@ import 'core/api/api_client.dart' show askodoxSessionRenewer;
 import 'core/auth/app_restart.dart';
 import 'core/auth/phone_auth.dart' show askodoxPhoneAuthProvider;
 import 'core/auth/session_renew.dart';
+import 'core/auth/session_token.dart';
 import 'core/auth/sign_out.dart';
 import 'core/diagnostics/build_error_view.dart';
 import 'core/persistence/startup_prefs.dart';
+import 'core/share/own_copies.dart';
 import 'core/flags/askodox_remote_flags.dart';
 import 'core/providers/backend_providers.dart';
 import 'core/update/askodox_update_service.dart';
@@ -42,6 +44,7 @@ import 'features/money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirs
 import 'features/guide/eye_bar.dart' show askodoxEyeWatchOn;
 import 'features/home/domain/result_board.dart';
 import 'features/camera_live/live_moments.dart' show AskodoxLiveMomentStore;
+import 'features/meeting/meeting_logic.dart' show askodoxTidyMeetingAnswers;
 import 'features/morning_brief/morning_brief_screen.dart';
 import 'features/shops/domain/shop_link_install.dart';
 import 'features/vault/vault_screen.dart';
@@ -93,7 +96,15 @@ void main() {
   // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
   unawaited(_startFontLoader());
   // Pictures of what the live camera caught are kept a week, also when its page is never opened again (2026-12-28).
-  Timer(const Duration(seconds: 12), () => unawaited(const AskodoxLiveMomentStore().tidy(DateTime.now())));
+  Timer(const Duration(seconds: 12), () => unawaited(_tidyPhone()));
+}
+
+/// Some seconds after the first page: what only passed through this phone goes (full audit 2026-12-28).
+Future<void> _tidyPhone() async {
+  final now = DateTime.now();
+  await const AskodoxLiveMomentStore().tidy(now);
+  await askodoxCleanPassingCopies(build: await const AskodoxUpdateService().installedBuildNumber());
+  await askodoxTidyMeetingAnswers(now);
 }
 
 Future<void> _startFontLoader() async {
@@ -133,6 +144,8 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     askodoxInstallBuildErrorView(ref.read(appConfigProvider).apiBaseUrl);
     // Owner 2026-12-07: a request answered 401 renews the session silently and is sent once more.
     askodoxSessionRenewer = _renewal.renew;
+    // The few services without a provider (voice, photo reading) send this person's sign-in too.
+    askodoxSessionTokenOf = _token;
     // Owner 2026-11-23 (ASKODOX Lite step 2): watch the net; slow / none -> Lite mode by itself.
     final netBase = ref.read(appConfigProvider).apiBaseUrl;
     if (netBase != null && netBase.hasScheme) AskodoxNetQuality.instance.start(askodoxHealthProbe(netBase));
@@ -171,6 +184,8 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     final token = (session.tokenPlaceholder ?? '').trim();
     return session.user != null && token.isNotEmpty && token != 'OTP_VERIFIED';
   }
+
+  String _token() => ref.read(authSessionProvider).tokenPlaceholder ?? '';
 
   Future<void> _shopLinkInstall() async {
     try {
@@ -246,15 +261,19 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
           mobile: mobile,
           displayName: name,
           token: (token == null || token.isEmpty) ? null : token,
+          atOnce: true,
         );
     _sessionTimer?.cancel();
     // A shop's staff phone joins its shop NOW: Home was built from the saved person, before the token was back.
-    if (mounted) {
-      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
-          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token ?? ''));
-    }
+    if (mounted) _joinShops(token ?? '');
     await _verifySession(token);
   }
+
+  /// This phone's shops get the sign-in of now: a staff phone speaks its shop's payments, the counter phone's listener goes
+  /// on reporting them. Once per sign-in.
+  void _joinShops(String token) =>
+      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token));
 
   /// Never show an authenticated profile without a valid identity: the
   /// stored session is checked with the server once per start. 401 (expired,
@@ -263,10 +282,10 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   Future<void> _verifySession(String? token) async {
     if (_sessionChecked || token == null || token.isEmpty || token == 'DEMO_ONLY') return;
     _sessionChecked = true;
-    final check = await askodoxCheckSession(ref.read(apiClientProvider), token);
+    final (:check, :issuedAt) = await askodoxReadSession(ref.read(apiClientProvider), token);
     if (check == AskodoxSessionCheck.valid) {
       // An active phone never reaches the 30-day end: a session older than a week gets a new token.
-      unawaited(_renewal.renewIfOld(token).then((_) {}, onError: (Object _) {}));
+      if (issuedAt != null) unawaited(_renewal.renewIfOld(token, issuedAt: issuedAt).then((_) {}, onError: (Object _) {}));
       return;
     }
     if (check != AskodoxSessionCheck.invalid || !mounted) return;
@@ -282,6 +301,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
       // still used for this run; saved on the next renewal
     }
     await ref.read(authSessionProvider.notifier).replaceToken(token);
+    if (mounted) _joinShops(token);
   }
 
   /// The server says this session cannot come back (account deleted / test reset / blocked, or no Firebase
@@ -354,6 +374,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   void dispose() {
     _sessionTimer?.cancel();
     if (askodoxSessionRenewer == _renewal.renew) askodoxSessionRenewer = null;
+    if (askodoxSessionTokenOf == _token) askodoxSessionTokenOf = null;
     super.dispose();
   }
 

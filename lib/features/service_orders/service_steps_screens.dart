@@ -15,6 +15,7 @@ import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import '../../core/share/own_copies.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
 /// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
@@ -30,7 +31,7 @@ typedef AskodoxPrintFilePicker = Future<(String, String)?> Function();
 AskodoxPrintFilePicker askodoxPrintFilePicker = () async {
   final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png']);
   if (file == null) return null;
-  final bytes = await file.readAsBytes();
+  final bytes = await askodoxTakePicked(file.path, file.readAsBytes);
   if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return null;
   return (file.name, base64Encode(bytes));
 };

@@ -18,6 +18,7 @@ import '../pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge;
 import '../pos/data/pos_hardware.dart' show askodoxDecodeForScan, askodoxDecodeAllBarcodesPixels;
 import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
+import '../shop_cameras/cam_sign_in.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
 import 'screen_rest.dart';
 import 'eyes_crypto.dart';
@@ -662,6 +663,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     } else {
       list[i] = src;
     }
+    for (final at in channels.values) {
+      await askodoxCamForgetWay(Uri.tryParse(at.$1)); // signed in by hand just now
+      await askodoxCamForgetWay(Uri.tryParse(at.$2));
+    }
     final dvr = AskodoxEyesDvr(brand: 'onvif', host: src.host, user: user, password: password, uris: channels);
     final pics = <int, List<int>>{};
     for (final ch in (channels.keys.toList()..sort()).take(16)) {
@@ -1089,6 +1094,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _h._busy = true;
       _h._note = '';
     });
+    // Typed by hand just now: whatever stands at this address is looked at anew.
+    await askodoxCamForgetWay(Uri.tryParse(askodoxEyesPictureUrl(_h._brand, _h._host, 1, custom: _h._custom)));
     final dvr = _newDvr();
     final pic = await dvr.picture(1);
     if (!mounted) return;

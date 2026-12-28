@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/net/kept_http.dart';
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -166,7 +167,7 @@ class ScreenGuideApi {
   final String baseUrl;
 
   Future<Map<String, Object?>?> _post(String path, Map<String, Object?> body, String token) async {
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final r = await client
           .post(Uri.parse('$baseUrl/api/companion/guide/$path'),
@@ -193,7 +194,7 @@ class ScreenGuideApi {
 
   /// Owner switches (companion / screen guide / accessibility / shield).
   Future<Map<String, Object?>?> status() async {
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final r = await client.get(Uri.parse('$baseUrl/api/companion/guide/status')).timeout(const Duration(seconds: 15));
       final decoded = jsonDecode(utf8.decode(r.bodyBytes));

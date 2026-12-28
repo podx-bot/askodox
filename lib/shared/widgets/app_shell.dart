@@ -2,6 +2,7 @@ import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
+import '../../core/net/while_in_front.dart';
 import '../../config/theme/askodox_new_look.dart';
 import 'look_marks.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
@@ -69,18 +70,17 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver {
-  Timer? _updatesTimer;
+  /// New request updates as silent notifications. Push brings them within seconds; this look is for a phone that gets no
+  /// push (no Google services, notifications refused): when the app comes to the front, then every 5 minutes while it is
+  /// open. It used to be 4 questions a minute from every phone, also behind other apps (audit 2026-12-28).
+  late final _updates = AskodoxWhileInFront(const Duration(minutes: 5), _checkUpdates);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onForeground());
-    // While the app is open, new request updates arrive as silent
-    // notifications (no push service yet: see CLAUDE.md known issues).
-    _updatesTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      unawaited(_checkUpdates());
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onForeground(first: true));
+    _updates.start();
     unawaited(_restoreMode());
   }
 
@@ -106,7 +106,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _updatesTimer?.cancel();
+    _updates.stop();
     super.dispose();
   }
 
@@ -127,39 +127,53 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
   }
 
-  Future<void> _onForeground() async {
-    unawaited(_earlyAccessWho());
-    unawaited(_newLookWho());
+  /// ASKODOX comes to the front. At an ordinary start the session is not back yet here (the saved person is, their token
+  /// is not): everything that needs it is asked by the token listener in [build] the moment it is.
+  Future<void> _onForeground({bool first = false}) async {
+    unawaited(_who());
     await _handleSharedText();
-    await _checkUpdates();
+    if (first) await _checkUpdates(); // later [_updates] looks by itself when the app comes back
     await _syncPush();
   }
 
-  /// The new look (owner 2026-12-27): the server says whether this account may have it; kept for the next start.
-  Future<void> _newLookWho() async {
-    if (!askodoxNewLookAsked) return;
-    try {
-      final api = ref.read(askodoxSignedApiProvider);
-      if (!api.signedIn) return;
-      final r = await api.get<Map<String, Object?>>('/api/me/tester').timeout(const Duration(seconds: 10));
-      if (r is ApiSuccess<Map<String, Object?>> && r.data['new_look'] is bool) {
-        await askodoxSetNewLookMay(r.data['new_look'] == true);
-      }
-    } catch (_) {} // no answer: what the phone kept stays
+  /// The session is there (start, sign-in), was renewed, or is gone.
+  void _sessionChanged(String? before, String? now) {
+    unawaited(_who());
+    if ((now ?? '').isEmpty) return;
+    if ((before ?? '').isEmpty) unawaited(_checkUpdates());
+    // A new push object is made for every token; the old one no longer listens.
+    unawaited(_syncPush());
   }
 
-  /// Early Access (owner 2026-12-09): ASKODOX staff numbers (the owner) see every page; everyone else sees 🚧 pages.
-  Future<void> _earlyAccessWho() async {
-    if (!askodoxEarlyAccessOn) return;
+  /// The last good answer of [_who]: whose token, and when.
+  String? _whoFor;
+  DateTime _whoAt = DateTime(2000);
+
+  /// WHO AM I, asked once (GET /api/me/tester) for everything that hangs on it: the staff doors and the new look; then what
+  /// waits for this person above the chat (manager questions, a new shop's checklist, goods given without money).
+  /// Never behind the early-access switch: with that off (2026-12-22) none of it was ever asked.
+  Future<void> _who() async {
+    final api = ref.read(askodoxSignedApiProvider);
+    if (!api.signedIn) {
+      // Nobody, or not yet: nothing of the last person stays on the screen.
+      askodoxFlowAsks.value = const [];
+      askodoxFlowChecklist.value = const [];
+      AskodoxUnpaid.instance.forget();
+      return;
+    }
+    final lang = Localizations.localeOf(context).languageCode;
+    unawaited(AskodoxUnpaid.instance.refresh(ref.read(askodoxPosRepositoryProvider)));
+    unawaited(askodoxRefreshFlowAsks(api, lang: lang));
+    unawaited(askodoxRefreshEarlyAccessPages(api));
+    if (_whoFor == api.token && DateTime.now().difference(_whoAt) < const Duration(minutes: 10)) return;
     try {
-      final api = ref.read(askodoxSignedApiProvider);
-      if (!api.signedIn) return;
-      final r = await api.get<Map<String, Object?>>('/api/me/tester').timeout(const Duration(seconds: 10));
-      if (r is ApiSuccess<Map<String, Object?>>) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
+      final r = await api.get<Map<String, Object?>>('/api/me/tester');
+      if (r is! ApiSuccess<Map<String, Object?>>) return; // no answer: what the phone kept stays
+      _whoFor = api.token;
+      _whoAt = DateTime.now();
+      if (r.data['staff'] is bool) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
+      if (askodoxNewLookAsked && r.data['new_look'] is bool) await askodoxSetNewLookMay(r.data['new_look'] == true);
     } catch (_) {}
-    await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
-    await askodoxRefreshFlowAsks(ref.read(askodoxSignedApiProvider));
-    if (ref.read(askodoxSignedApiProvider).signedIn) unawaited(AskodoxUnpaid.instance.refresh(ref.read(askodoxPosRepositoryProvider)));
   }
 
   /// FCM: register this phone's token (idempotent). A tapped notification is opened by AskodoxNotificationOpener.
@@ -189,7 +203,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
     if (!mounted) return;
     widget.shell.goBranch(0, initialLocation: true);
-    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(text);
+    // Into the box, not sent: the words are another app's, the person sends them (or changes them first).
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.edit(text);
   }
 
   Future<void> _checkUpdates() async {
@@ -218,10 +233,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
-    // Somebody signed in while the app was open: ask which look they may have.
-    ref.listen(authSessionProvider.select((s) => s.user?.id), (previous, next) {
-      if (next != null && next != previous) unawaited(_newLookWho());
-    });
+    // The TOKEN, not the person: at an ordinary start the saved person is there from the first frame, their session comes
+    // later (audit 2026-12-28).
+    ref.listen(askodoxSignedApiProvider.select((a) => a.token), _sessionChanged);
     // Glasses Mode: a press brings the Home chat to the front (the chat itself starts listening).
     ref.listen<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) context.go('/');

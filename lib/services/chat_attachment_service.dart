@@ -321,5 +321,5 @@ String askodoxAttachmentFacts(String kind, Map<String, Object?> data) {
 }
 
 final chatAttachmentServiceProvider = Provider<ChatAttachmentService>(
-  (ref) => ApiChatAttachmentService(ref.watch(apiClientProvider)),
+  (ref) => ApiChatAttachmentService(ref.watch(askodoxSignedApiProvider)),
 );

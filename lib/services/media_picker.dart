@@ -7,6 +7,7 @@ import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart
 
 import 'chat_attachment_service.dart';
 import 'multimodal_capture_service.dart';
+import '../core/share/own_copies.dart';
 
 /// Camera / Photos / Video / Files -> real attachments (bytes + MIME).
 /// Injectable so tests drive the same chat flow with real bytes.
@@ -36,7 +37,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       final out = <ChatAttachment>[];
       final List<String>? images = result.images;
       for (final (i, path) in (images ?? const <String>[]).indexed) {
-        out.add(ChatAttachment(name: 'scan-${i + 1}.jpg', bytes: await File(path).readAsBytes(), mimeType: 'image/jpeg'));
+        out.add(ChatAttachment(name: 'scan-${i + 1}.jpg', bytes: await askodoxTakePicked(path, File(path).readAsBytes), mimeType: 'image/jpeg'));
       }
       return out;
     } catch (e) {
@@ -56,7 +57,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       final picked = await FilePicker.pickFiles();
       return [
         for (final file in picked)
-          ChatAttachment(name: file.name, bytes: await file.readAsBytes()),
+          ChatAttachment(name: file.name, bytes: await askodoxTakePicked(file.path, file.readAsBytes)),
       ];
     }
     var way = source;
@@ -70,7 +71,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       // Multi-select: every chosen photo becomes its own attachment.
       return [
         for (final file in await capture.chooseGalleryMulti())
-          ChatAttachment(name: file.name, bytes: await file.readAsBytes(), mimeType: file.mimeType),
+          ChatAttachment(name: file.name, bytes: await askodoxReadPicked(file), mimeType: file.mimeType),
       ];
     }
     final file = switch (way) {
@@ -81,7 +82,7 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       _ => await capture.chooseGallery(),
     };
     if (file == null) return const [];
-    return [ChatAttachment(name: file.name, bytes: await file.readAsBytes(), mimeType: file.mimeType)];
+    return [ChatAttachment(name: file.name, bytes: await askodoxReadPicked(file), mimeType: file.mimeType)];
   }
 }
 

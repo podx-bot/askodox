@@ -17,6 +17,7 @@ import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// Ratings, reviews and the shop page (owner 2026-11-17).
 /// - After an order ends: stars for the shop + each item (no writing), asked once (+ once more the next day).
@@ -300,11 +301,10 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(_photoUrl('${ph['kind']}', '${ph['id']}'),
+                      child: AskodoxNetPicture(_photoUrl('${ph['kind']}', '${ph['id']}'),
                           width: 140,
                           height: 110,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 140, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
+                          fallback: Container(width: 140, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                     ),
                   ),
               ]),
@@ -512,8 +512,10 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                 for (final id in (r['photos'] as List? ?? const []))
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(_photoUrl('review', '$id'), width: 64, height: 52, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(width: 64, height: 52, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
+                    child: AskodoxNetPicture(_photoUrl('review', '$id'),
+                        width: 64,
+                        height: 52,
+                        fallback: Container(width: 64, height: 52, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                   ),
               ]),
             ),

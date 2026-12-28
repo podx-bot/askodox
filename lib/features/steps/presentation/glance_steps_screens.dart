@@ -16,6 +16,7 @@ import '../domain/step_logic.dart';
 import 'report_details.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
@@ -519,24 +520,26 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
 
   String get _ym => '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).cashbook(widget.businessId, month: _ym);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
   void _shift(int by) {
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
@@ -717,8 +720,11 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
 
   String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
     final repo = ref.read(askodoxPosRepositoryProvider);
+    final turn = _latest.next();
     try {
       final d = _range
           ? await repo.reportRange(widget.businessId, days: int.parse(_period))
@@ -726,14 +732,13 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
               date: _period == 'day'
                   ? widget.date
                   : _ymd(_period == 'yesterday' ? DateTime.now().subtract(const Duration(days: 1)) : DateTime.now()));
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
@@ -771,7 +776,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
     if (p == null || !mounted || p == _period) return;
     setState(() {
       _period = p;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }

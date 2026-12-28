@@ -7,6 +7,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
+
 
 class HybridSupportRepository:
     def __init__(self, db_path: str = "podx.db") -> None:
@@ -117,7 +119,7 @@ class SupportEscalationRepository:
                            "sla_due_at TEXT", "first_response_at TEXT", "resolved_at TEXT",
                            "attachments_json TEXT"):
                 try:
-                    conn.execute(f"ALTER TABLE support_escalations ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE support_escalations ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass  # already present
             conn.execute(

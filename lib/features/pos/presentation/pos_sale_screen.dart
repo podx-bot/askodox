@@ -321,6 +321,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   }
 
   void _newCart() {
+    _once.startOver();
     _billStart = null;
     _billWay = null;
     _cart.clear();
@@ -554,6 +555,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     setState(_newCart);
   }
 
+  /// The same bill tapped again after a lost answer is the same bill (short: the next customer may pay the same amount).
+  final _once = AskodoxSaveOnce(keep: const Duration(minutes: 3));
+
   /// Only an amount on the pad and no item: the bill is that amount (a GST shop needs the item, its tax rate is there).
   Future<void> _amountOnly(AskodoxJson? business, String method) async {
     if (business == null || _issuing) return;
@@ -566,7 +570,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
     setState(() => _issuing = true);
     try {
-      final out = await ref.read(askodoxPosRepositoryProvider).quickBill(widget.businessId, {
+      final out = await _once.save(['amount', paise, method], (id) => ref.read(askodoxPosRepositoryProvider).quickBill(widget.businessId, {
         'lines': [
           {'name': '', 'amount_paise': paise},
         ],
@@ -575,9 +579,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         'name': '',
         'phone': '',
         'rate_bp': 0,
-        'client_txn_id': askodoxNewTxnId(),
+        'client_txn_id': id,
         ..._billTiming(),
-      });
+      }));
       if (!mounted) return;
       setState(_newCart);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -1566,13 +1570,12 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final te = askodoxPosTe(context);
     final repo = ref.read(askodoxPosRepositoryProvider);
     final queue = ref.read(askodoxPosQueueProvider);
-    final body = <String, Object?>{
-      'client_txn_id': askodoxNewTxnId(),
+    final said = <String, Object?>{
       'lines': [for (final l in _cart) l.toRequest()],
       if (customerId != null || _customer != null) 'customer_id': customerId ?? _customer!['id'],
       'payments': payments,
-      ..._billTiming(),
     };
+    final body = <String, Object?>{'client_txn_id': _once.idFor(said), ...said, ..._billTiming()};
     setState(() {
       _issuing = true;
       _error = null;

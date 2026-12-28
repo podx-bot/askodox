@@ -140,8 +140,12 @@ class TripLive:
 
     def consent(self, user: str) -> Dict[str, Any]:
         with self._connect() as conn:
-            row = conn.execute("SELECT version, at FROM trip_location_consents WHERE user_id = ?", (user,)).fetchone()
-        return {"agreed": bool(row) and row["version"] == CONSENT_VERSION, "at": row["at"] if row else None,
+            return self.consent_in(conn, user)
+
+    @staticmethod
+    def consent_in(conn: sqlite3.Connection, user: str) -> Dict[str, Any]:
+        row = conn.execute("SELECT version, at FROM trip_location_consents WHERE user_id = ?", (user,)).fetchone()
+        return {"agreed": bool(row) and row[0] == CONSENT_VERSION, "at": row[1] if row else None,
                 "version": CONSENT_VERSION, "text": CONSENT_TEXT}
 
     def require(self, user: str) -> None:

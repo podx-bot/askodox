@@ -14,6 +14,7 @@ from datetime import timedelta
 import sqlite3
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import PosError, _clean, _id
 from app.services.shop_changes import bump as shop_changed
 
@@ -100,11 +101,11 @@ class PosDeskRequests:
                 conn.execute(statement)
             for statement in MIGRATIONS:
                 try:
-                    conn.execute(statement)
+                    add_column(conn, statement)
                 except sqlite3.OperationalError:
                     pass
             try:  # the shop's own choice of quick requests: {"off": [keys], "custom": [{key, en, te}]}
-                conn.execute("ALTER TABLE pos_desk_settings ADD COLUMN requests_json TEXT NOT NULL DEFAULT '{}'")
+                add_column(conn, "ALTER TABLE pos_desk_settings ADD COLUMN requests_json TEXT NOT NULL DEFAULT '{}'")
             except sqlite3.OperationalError:
                 pass
 

@@ -31,6 +31,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import httpx
 
+from app.services import video_turns
 from app.services import cash_video
 
 MAX_SECONDS = 180
@@ -347,7 +348,7 @@ class AutoDub:
             out = self._path(job, "mp4")
             cmd = mix_command(src, clips, out, has_audio(src))
             try:
-                run = subprocess.run(cmd, capture_output=True, timeout=240, check=False)
+                run = video_turns.run(cmd, capture_output=True, timeout=240, check=False)
             except Exception:
                 return {"ok": False, "code": "mix_failed"}
             if run.returncode != 0 or not os.path.exists(out):

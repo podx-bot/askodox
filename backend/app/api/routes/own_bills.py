@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.services.ops_alerts import ops_alerts
+from app.services.ops_alerts import kept_errors, ops_alerts
 from app.services.own_bills import MAX_FILE_BYTES, BillError, own_bills
 
 router = APIRouter(prefix="/admin/cc", tags=["command-center"])
@@ -64,14 +64,18 @@ def month(request: Request, month: str = "") -> Dict[str, Any]:
 @router.post("/own-bills/file")
 async def add_file(request: Request) -> Dict[str, Any]:
     """The file itself is the body (no form): read with a hard stop at the size limit."""
-    staff = _staff(request, "finance:manage")
+    staff = await run_in_threadpool(_staff, request, "finance:manage")
     data = bytearray()
     async for chunk in request.stream():
         data += chunk
         if len(data) > MAX_FILE_BYTES:
             raise HTTPException(status_code=413, detail="ఫైల్ 5 MB కన్నా పెద్దది. చిన్నది ఇవ్వండి.")
+    return await run_in_threadpool(_keep_file, request, staff, bytes(data))
+
+
+def _keep_file(request: Request, staff: Dict[str, Any], data: bytes) -> Dict[str, Any]:
     try:
-        out = await run_in_threadpool(_bills(request).add, bytes(data), str(staff["id"]))
+        out = _bills(request).add(data, str(staff["id"]))
     except BillError as error:
         raise _fail(error) from None
     _audit(request, staff, "own_bill.add", "own_bill", out["id"])
@@ -204,7 +208,8 @@ def alerts(request: Request) -> Dict[str, Any]:
 
     staff = _staff(request, "overview:view")
     can = lambda perm: _can(staff, perm)  # noqa: E731
-    return {**ops_alerts(request.app.state.container).list(can), "can_system": can("integrations:manage"),
+    store = ops_alerts(request.app.state.container)
+    return {**store.list(can), "server_errors": kept_errors(store.db_path) if can("health:view") else [], "can_system": can("integrations:manage"),
             "can_bills": can("finance:manage")}
 
 

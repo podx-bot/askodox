@@ -24,6 +24,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import video_turns
 from app.services import pos_tax
 from app.services.pos_bill_photo import _date, _number, _unit, norm
 from app.services.pos_store import PAY_METHODS, PERMISSIONS, PosError
@@ -657,8 +658,7 @@ class CameraWork:
                           "unit_price_paise": line["unit_price_paise"], "total_paise": line["total_paise"],
                           "restock": not (damage_seen or food or weighed),
                           "tick": bool(item_name) and _same_name(item_name, line["name"])})
-        paid = int(bill.get("paid_paise") or 0)
-        balance = int(bill.get("balance_paise") or 0)
+        paid, balance = int(bill["paid_now_paise"]), int(bill["due_paise"])  # now: a bill paid later is paid (full audit 2026-12-28)
         walk_in = not bill.get("customer_id")
         method = (bill.get("payments") or [{}])[0].get("method") or "cash"
         if walk_in:
@@ -700,7 +700,7 @@ class CameraWork:
         walk_in = not bill.get("customer_id")
         # Money goes back only when the bill was fully paid (a walk-in bill always is, and the store wants it refunded
         # in full); a customer who still owes on this bill gets the return off their dues instead (design 10).
-        if walk_in or (how == "refund" and int(bill.get("balance_paise") or 0) <= 0):
+        if walk_in or (how == "refund" and int(bill["due_paise"]) <= 0):
             method = str(data.get("refund_method") or "cash")
             if method not in PAY_METHODS:
                 raise PosError(400, "refund", "Choose how the money goes back.")
@@ -917,7 +917,7 @@ def build_reel(clips: Sequence[bytes], voice: Optional[bytes] = None, *, ffmpeg:
         gate = lock or threading.Semaphore(1)
         with gate:
             try:
-                subprocess.run(cmd, capture_output=True, timeout=timeout, check=True)
+                video_turns.run(cmd, capture_output=True, timeout=timeout, check=True)
             except Exception:
                 return b""
         try:

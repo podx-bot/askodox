@@ -98,7 +98,7 @@ class _CreatorVideos extends ConsumerStatefulWidget {
 }
 
 class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
-  final _library = AskodoxCreatorLibrary();
+  late final _library = AskodoxCreatorLibrary(account: ref.read(authSessionProvider).user?.id);
   List<AskodoxCreatorClip>? _clips;
   final Set<String> _busy = {};
   final Map<String, String> _notes = {};

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import base64
 import binascii
-import hashlib
 import os
 import threading
 from typing import Any, Dict, Optional
@@ -30,7 +29,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import rate_limit
+from app.services import rate_limit, video_turns
 from app.services.shared_memory import one_at_a_time
 from app.services.reel_machine import ReelError, ReelMachine, push_text
 
@@ -114,7 +113,7 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
             raise RuntimeError("photos could not be saved")
         token = photo_video.save_job(db, {"photos": tokens, "scenes": scenes, "lang": prepared["lang"],
                                           "mark": mark, "kind": "reel_machine"})
-        with _RENDER, one_at_a_time("video"):
+        with _RENDER, one_at_a_time("video"), video_turns.nobody_waits():
             video = photo_video.make_video(container, db, token)
         if not video:
             raise RuntimeError("no video")
@@ -426,7 +425,7 @@ def _publish(request: Request, service: ReelMachine, user: str, draft_view: Dict
         return False
     try:
         from app.api.routes.command_center import feature_enabled
-        from app.api.routes.native_video import _base, _folder, _pf
+        from app.api.routes.native_video import _base, _pf, _save
         from app.api.routes.platform import user_ref
         from app.services import photo_video, pii_mask
 
@@ -439,13 +438,7 @@ def _publish(request: Request, service: ReelMachine, user: str, draft_view: Dict
         data = photo_video.make_video(container, container.settings.database_path, token)
         if not data:
             return False
-        name = hashlib.sha256(data).hexdigest()[:32] + ".mp4"
-        folder = _folder(request)
-        os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, name)
-        if not os.path.exists(path):
-            with open(path, "wb") as handle:
-                handle.write(data)
+        name = _save(request, data, ".mp4")  # no room on the disk = not published, the reel itself is still shared
         caption = draft_view.get("caption") or ""
         title = (caption.split("\n", 1)[0] or "Reel")[:140]
         record = pf.resources.create("videos", {

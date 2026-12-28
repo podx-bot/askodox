@@ -14,6 +14,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/share/own_copies.dart';
 
 /// The person's OWN pet in real-looking videos (owner 2026-12-17, docs/designs/own-pet-videos): photos -> ASKODOX picks the
 /// best one and cuts people out -> yes / no -> tap what it should do -> the video comes in a minute or two and stays.
@@ -24,7 +25,7 @@ final askodoxPetPhotosProvider = Provider<Future<List<Uint8List>> Function({requ
       final files = camera
           ? [await picker.pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85)]
           : await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 85, limit: 5);
-      return [for (final file in files.whereType<XFile>().take(5)) await file.readAsBytes()];
+      return [for (final file in files.whereType<XFile>().take(5)) await askodoxReadPicked(file)];
     });
 
 String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (lang == 'hi' ? hi : en);

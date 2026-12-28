@@ -48,7 +48,9 @@ class PosQuickBill:
                         return row["id"]
         if not name and len(key) < 10:
             raise PosError(400, "customer", "Pending balance needs the customer's name or phone number.")
-        return self.store.add_customer(business_id, user, {"name": name or f"Customer {key[-4:]}", "phone": phone})["id"]
+        return self.store.add_customer(business_id, user, {"name": name or f"Customer {key[-4:]}", "phone": phone,
+                                                           "client_txn_id": f"{str(data.get('client_txn_id') or '')[:60]}-who"
+                                                           if data.get("client_txn_id") else ""})["id"]
 
     def _amount_item(self, business_id: str, user: str, rate_bp: int) -> Any:
         """The quiet item for an amount with no name; the first bill makes it, whoever is billing."""
@@ -156,7 +158,10 @@ class PosQuickBill:
             with self.store._connect() as conn:
                 old = conn.execute("SELECT number, status FROM pos_invoices WHERE id = ? AND business_id = ?",
                                    (revise_of, business_id)).fetchone()
-            if old is None or old["status"] != "issued":
+                # Said again after a lost answer: the new bill is there and the old one is cancelled already.
+                again = conn.execute("SELECT 1 FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?",
+                                     (business_id, txn)).fetchone()
+            if old is None or (old["status"] != "issued" and not again):
                 raise PosError(409, "revise", "That bill cannot be changed (not found or already cancelled).")
             old_number = old["number"]
         # GST can make the bill a little more or less than the typed total: the pending balance is whatever is left.
@@ -184,7 +189,8 @@ class PosQuickBill:
             # The new bill is made first; only then the old one is cancelled (same day only -- GST rule), so a failure
             # never leaves the customer without a bill.
             try:
-                self.store.cancel_invoice(business_id, user, revise_of, f"revised -> {result.get('number', '')}")
+                if old["status"] == "issued":
+                    self.store.cancel_invoice(business_id, user, revise_of, f"revised -> {result.get('number', '')}")
                 result["revised_from"] = old_number
             except PosError as error:
                 result["revise_note"] = error.message

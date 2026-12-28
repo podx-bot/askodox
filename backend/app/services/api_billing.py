@@ -34,7 +34,7 @@ PROVIDERS: dict[str, dict[str, Any]] = {
               "dashboard": "https://api-dashboard.search.brave.com/app/subscriptions"},
     "google_cse": {"label": "Google Programmable Search (web fallback)", "usage": ("google_cse",), "fallback": None,
                    "dashboard": "https://console.cloud.google.com/apis/dashboard"},
-    "google_maps": {"label": "Google Maps (Places / Geocoding / Routes)", "usage": ("google_places", "google_geocode"),
+    "google_maps": {"label": "Google Maps (Places / Geocoding / Routes)", "usage": ("google_places", "google_geocode", "google_routes"),
                     "fallback": None, "dashboard": "https://console.cloud.google.com/billing"},
     "gemini": {"label": "Gemini (conversation brain)", "usage": (), "fallback": "openai",
                "dashboard": "https://aistudio.google.com/usage"},

@@ -16,6 +16,8 @@ import json
 import sqlite3
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
+
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 STORES = ("Meesho", "Flipkart", "Myntra", "Amazon", "Ajio", "Other")
 STAGES = ("bought", "delivered", "shot", "edited", "posted")
@@ -162,7 +164,7 @@ class StudioStore:
             have = {r[1] for r in conn.execute("PRAGMA table_info(studio_purchases)").fetchall()}
             for column, kind in MIGRATIONS:
                 if column not in have:
-                    conn.execute(f"ALTER TABLE studio_purchases ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE studio_purchases ADD COLUMN {column} {kind}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -354,6 +356,12 @@ class StudioStore:
         if status == "READY" and row["stage"] in ("bought", "delivered", "shot"):
             changes["stage"] = "edited"
         return self._update(purchase_id, changes)
+
+    def stop_old_edits(self, before: str, reason: str) -> int:
+        """Edits "being made" since before that moment were cut by a restart: failed, so that it can be made again."""
+        with self._connect() as conn:
+            return conn.execute("UPDATE studio_purchases SET edit_status = 'FAILED', edit_reason = ?, updated_at = ?"
+                                " WHERE edit_status = 'MAKING' AND updated_at < ?", (reason, self.now(), before)).rowcount
 
     def set_checks(self, purchase_id: int, ticks: Dict[str, Any], show_price: Any = None) -> Dict[str, Any]:
         row = self._must(purchase_id)

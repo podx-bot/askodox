@@ -12,7 +12,6 @@ from __future__ import annotations
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -54,36 +53,36 @@ class DecideIn(BaseModel):
 
 
 @router.post("/api/me/payment-shapes")
-async def send_shapes(body: ShapesIn, request: Request) -> Dict[str, Any]:
+def send_shapes(body: ShapesIn, request: Request) -> Dict[str, Any]:
     user = _authenticated_app_user(request)
     rate_limit.check(request, f"payment-shapes-send:{user}", limit=30)
     store = shapes(request.app.state.container)
     try:
-        return await run_in_threadpool(store.take, user, [s.model_dump() for s in body.shapes])
+        return store.take(user, [s.model_dump() for s in body.shapes])
     except ShapeError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @router.get("/api/me/payment-shapes")
-async def get_shapes(request: Request) -> Dict[str, Any]:
+def get_shapes(request: Request) -> Dict[str, Any]:
     user = _authenticated_app_user(request)
     rate_limit.check(request, f"payment-shapes-get:{user}", limit=60)
     store = shapes(request.app.state.container)
-    return {"shapes": await run_in_threadpool(store.for_phones)}
+    return {"shapes": store.for_phones()}
 
 
 @router.get("/admin/cc/payment-shapes")
-async def review(request: Request) -> Dict[str, Any]:
+def review(request: Request) -> Dict[str, Any]:
     _require(request, "payments:view")
     store = shapes(request.app.state.container)
-    return {"shapes": await run_in_threadpool(store.review)}
+    return {"shapes": store.review()}
 
 
 @router.post("/admin/cc/payment-shapes")
-async def decide(body: DecideIn, request: Request) -> Dict[str, Any]:
+def decide(body: DecideIn, request: Request) -> Dict[str, Any]:
     staff = _require(request, "payments:manage")
     store = shapes(request.app.state.container)
     try:
-        return await run_in_threadpool(store.decide, body.s, body.k, body.state, body.c, str(staff.get("id", "")))
+        return store.decide(body.s, body.k, body.state, body.c, str(staff.get("id", "")))
     except ShapeError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error

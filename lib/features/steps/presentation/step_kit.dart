@@ -8,6 +8,7 @@ import '../../history/calm_words.dart';
 import '../../page_feedback/page_feedback.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
+import '../../../shared/widgets/net_picture.dart';
 
 // The 3-step page kit (owner 2026-11-22, design artifact RGYB6de8vhoNeDwY3DBG9z "3 స్టెప్స్"): every second page has
 // only three pieces -- (1) one big question or one big number on top, (2) big tiles or one list in the middle,
@@ -871,16 +872,15 @@ class AskodoxStepPersonRow extends StatelessWidget {
           else
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.network(photoUrl,
+              child: AskodoxNetPicture(photoUrl,
                   key: const Key('askodoxStepRowPhoto'),
                   width: 56,
                   height: 56,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => CircleAvatar(
-                        radius: 25,
-                        backgroundColor: bg,
-                        child: Text(letter, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w800)),
-                      )),
+                  fallback: CircleAvatar(
+                    radius: 25,
+                    backgroundColor: bg,
+                    child: Text(letter, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w800)),
+                  )),
             ),
           SizedBox(width: _fresh && photoUrl.isEmpty ? 4 : 14),
           Expanded(

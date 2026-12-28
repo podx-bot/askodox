@@ -7,9 +7,18 @@ class _Backup implements AskodoxHistoryBackup {
   final List<AskodoxConversationSnapshot> remote;
   final pushed = <String>[];
   @override
-  Future<void> push(AskodoxConversationSnapshot snapshot) async => pushed.add(snapshot.id);
+  bool get canSend => true;
   @override
-  Future<List<AskodoxConversationSnapshot>?> pull() async => remote;
+  Future<bool> push(AskodoxConversationSnapshot snapshot) async {
+    pushed.add(snapshot.id);
+    return true;
+  }
+
+  @override
+  Future<({Map<String, DateTime> known, List<AskodoxConversationSnapshot> all})?> known() async =>
+      (known: {for (final c in remote) c.id: c.updatedAt}, all: const <AskodoxConversationSnapshot>[]);
+  @override
+  Future<List<AskodoxConversationSnapshot>?> pull(List<String> ids) async => [for (final c in remote) if (ids.contains(c.id)) c];
 }
 
 AskodoxConversationSnapshot _s(String id, String title, String at) => AskodoxConversationSnapshot(
@@ -22,11 +31,14 @@ void main() {
     final archive = AskodoxConversationArchive(backup: backup);
     await archive.save(_s('b', 'Chicken (phone, older)', '2026-10-21T10:00:00'));
     await archive.save(_s('c', 'Only on this phone', '2026-10-23T10:00:00'));
+    expect(backup.pushed, isEmpty, reason: 'full audit 2026-12-28: several turns go up once, not the whole chat each time');
+    await archive.sendNow();
     expect(backup.pushed, ['b', 'c'], reason: 'every save is mirrored to the account');
     final added = await archive.restore();
     expect(added, 1);
     expect([for (final s in archive.state) s.title], ['Only on this phone', 'Chicken (server)', 'TV 43 inch']);
     expect(backup.pushed.last, 'c', reason: 'phone-only conversations go up too');
+    archive.dispose();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('askodox.conversation_archive.v1'), contains('TV 43 inch'), reason: 'kept on the phone too');
   });
@@ -38,8 +50,10 @@ void main() {
       called = true;
       return 'OTP_VERIFIED';
     });
-    expect(await backup.pull(), isNull);
-    await backup.push(_s('x', 'x', '2026-10-23T10:00:00'));
+    expect(backup.canSend, isFalse);
+    expect(await backup.known(), isNull);
+    expect(await backup.pull(['x']), isNull);
+    expect(await backup.push(_s('x', 'x', '2026-10-23T10:00:00')), isFalse);
     expect(called, isTrue);
   });
 }

@@ -225,6 +225,8 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     }
   }
 
+  final _once = AskodoxSaveOnce();
+
   Future<void> _request(String kind) async {
     final te = askodoxPosTe(context);
     final view = _view;
@@ -273,11 +275,11 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     final paise = askodoxParsePaise(amount.text);
     if (ok != true || paise == null || paise <= 0 || !mounted) return;
     try {
-      await ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
+      await _once.save([kind, paise, method], (id) => ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
         'amount_paise': paise,
         if (kind != 'redeem') 'method': method,
-        'client_txn_id': askodoxNewTxnId(),
-      });
+        'client_txn_id': id,
+      }));
       if (mounted) {
         askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం పంపాం.', 'Sent to the customer for approval.'));
         await _load();

@@ -19,6 +19,7 @@ import '../home/presentation/question_mic.dart';
 import '../page_feedback/page_feedback.dart';
 import '../staff/askodox_staff_access.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
 
 /// "Claude కి చూపించు" (owner 2026-12-09: "we test together; I press, you see, you fix and merge").
 ///
@@ -210,7 +211,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
       file = null;
     }
     if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
+    final bytes = await askodoxReadPicked(file);
     if (!mounted) return;
     if (bytes.length > 690 * 1024) {
       setState(() => _note = askodoxWords(_te, 'ఫోటో చాలా పెద్దది. వేరేది ఎంచుకోండి.', 'That photo is too big. Pick another.'));

@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -29,9 +28,9 @@ def _push(request: Request) -> Any:
         return None
 
 
-async def _run(fn, *args, **kwargs):
+def _run(fn, *args, **kwargs):
     try:
-        return await run_in_threadpool(fn, *args, **kwargs)
+        return fn(*args, **kwargs)
     except CameraAiError as error:
         raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})
 
@@ -51,41 +50,41 @@ class AlertIn(BaseModel):
 
 
 @router.post("/api/camera-ai/pair/start")
-async def pair_start(request: Request) -> dict:
+def pair_start(request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "camera-ai-pair", limit=10)
-    return await _run(_service(request).pair_start, user)
+    return _run(_service(request).pair_start, user)
 
 
 @router.post("/api/camera-ai/pair/join")
-async def pair_join(body: JoinIn, request: Request) -> dict:
+def pair_join(body: JoinIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "camera-ai-join", limit=20)
-    return await _run(_service(request).pair_join, user, body.code, _push(request))
+    return _run(_service(request).pair_join, user, body.code, _push(request))
 
 
 @router.get("/api/camera-ai/listeners")
-async def links(request: Request) -> dict:
-    return await _run(_service(request).links, _authenticated_app_user(request))
+def links(request: Request) -> dict:
+    return _run(_service(request).links, _authenticated_app_user(request))
 
 
 @router.post("/api/camera-ai/listeners/{listener}/approve")
-async def approve(listener: str, body: ApproveIn, request: Request) -> dict:
-    return await _run(_service(request).approve, _authenticated_app_user(request), listener[:80], body.yes)
+def approve(listener: str, body: ApproveIn, request: Request) -> dict:
+    return _run(_service(request).approve, _authenticated_app_user(request), listener[:80], body.yes)
 
 
 @router.delete("/api/camera-ai/listeners/{other}")
-async def remove(other: str, request: Request) -> dict:
-    return await _run(_service(request).remove, _authenticated_app_user(request), other[:80])
+def remove(other: str, request: Request) -> dict:
+    return _run(_service(request).remove, _authenticated_app_user(request), other[:80])
 
 
 @router.post("/api/camera-ai/alert")
-async def alert(body: AlertIn, request: Request) -> dict:
+def alert(body: AlertIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "camera-ai-alert", limit=30)
-    return await _run(_service(request).alert, user, body.kind, body.lang, body.push_token, _push(request))
+    return _run(_service(request).alert, user, body.kind, body.lang, body.push_token, _push(request))
 
 
 @router.get("/api/camera-ai/alerts")
-async def alerts(request: Request) -> dict:
-    return await _run(_service(request).alerts, _authenticated_app_user(request))
+def alerts(request: Request) -> dict:
+    return _run(_service(request).alerts, _authenticated_app_user(request))

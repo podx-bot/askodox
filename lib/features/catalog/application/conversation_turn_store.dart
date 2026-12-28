@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../home/application/history_files.dart';
+
 class ConversationTurnRecord {
   const ConversationTurnRecord({
     required this.text,
@@ -52,21 +54,31 @@ class ConversationTurnRecord {
   }
 }
 
+/// The chat on the screen, written after every turn and found again when the app was killed. A small file where files are
+/// kept (full audit 2026-12-28: every turn rewrote the whole settings file), else the settings as before.
 class ConversationTurnStore {
-  const ConversationTurnStore();
+  const ConversationTurnStore({this.time});
+
+  /// Whose chats these are ([AskodoxHistoryFiles.time] when this store was made): an answer that comes after a sign-out is not
+  /// written into the next number's chats. Null = whoever is here now.
+  final int? time;
 
   static const _storageKey = 'askodox.active_conversation_turns.v1';
+
+  AskodoxHistoryFiles get _files => AskodoxHistoryFiles.instance;
+
+  static List<ConversationTurnRecord> _read(Object? decoded) => decoded is! List
+      ? const []
+      : List<ConversationTurnRecord>.unmodifiable(
+          decoded.map(ConversationTurnRecord.fromJson).whereType<ConversationTurnRecord>(),
+        );
 
   Future<List<ConversationTurnRecord>> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
-      if (raw == null || raw.isEmpty) return const [];
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      return List<ConversationTurnRecord>.unmodifiable(
-        decoded.map(ConversationTurnRecord.fromJson).whereType<ConversationTurnRecord>(),
-      );
+      if (raw != null && raw.isNotEmpty) return _read(jsonDecode(raw));
+      return _files.used ? _read(await _files.read(AskodoxHistoryFiles.turns, chat: false)) : const [];
     } catch (_) {
       await clear();
       return const [];
@@ -74,19 +86,20 @@ class ConversationTurnStore {
   }
 
   Future<void> save(List<ConversationTurnRecord> turns) async {
+    if (turns.isEmpty) return clear();
+    final json = turns.map((turn) => turn.toJson()).toList();
     final prefs = await SharedPreferences.getInstance();
-    if (turns.isEmpty) {
-      await prefs.remove(_storageKey);
+    if (_files.used && await _files.write(time ?? _files.time, AskodoxHistoryFiles.turns, json, chat: false)) {
+      if (prefs.containsKey(_storageKey)) await prefs.remove(_storageKey);
       return;
     }
-    await prefs.setString(
-      _storageKey,
-      jsonEncode(turns.map((turn) => turn.toJson()).toList()),
-    );
+    if (time != null && time != _files.time) return;
+    await prefs.setString(_storageKey, jsonEncode(json));
   }
 
   Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_storageKey);
+    if (_files.used) await _files.remove(time ?? _files.time, AskodoxHistoryFiles.turns, chat: false);
+    if (prefs.containsKey(_storageKey)) await prefs.remove(_storageKey);
   }
 }

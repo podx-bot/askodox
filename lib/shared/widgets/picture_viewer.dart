@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme/askodox_look.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'net_picture.dart';
 
 /// Full-screen picture (owner 2026-12-04: "tap the picture -> it must zoom; two fingers apart = bigger, together =
 /// smaller"). Pinch zoom 1x-6x, drag to move, double-tap = 2.5x / back. Used for story pictures, posters, drawings.
@@ -87,13 +88,12 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
                 minScale: 1,
                 maxScale: 6,
                 child: Center(
-                  child: Image.network(
+                  child: AskodoxNetPicture(
                     widget.url,
                     fit: BoxFit.contain,
-                    loadingBuilder: (context, child, progress) => progress == null
-                        ? child
-                        : const Center(child: CircularProgressIndicator(color: AskodoxLook.camText)),
-                    errorBuilder: (context, error, stack) => Padding(
+                    whole: true, // it is looked at closely
+                    waiting: const Center(child: CircularProgressIndicator(color: AskodoxLook.camText)),
+                    fallback: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         askodoxWords(te, 'ఈ బొమ్మ ఇప్పుడు అందుబాటులో లేదు. మళ్ళీ అడగండి.', 'This picture is not available now. Please ask again.'),

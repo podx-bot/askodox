@@ -19,6 +19,8 @@ import subprocess
 import threading
 from typing import Any, Callable, Optional
 
+from app.services import video_turns
+
 LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "askodox_watermark.png")
 MARGIN_FRACTION = 0.03   # gap from the edges, share of the shorter side
 LOGO_FRACTION = 0.14     # logo width, share of the shorter side
@@ -64,7 +66,7 @@ def command(exe: str, src: str, logo: str, out: str, size: tuple[int, int]) -> l
 
 
 def mark_file(src: str, out: str, *, exe: Optional[str] = None, logo: str = LOGO,
-              run: Callable[..., Any] = subprocess.run) -> dict[str, Any]:
+              run: Callable[..., Any] = video_turns.run_behind) -> dict[str, Any]:
     """Write a marked MP4 copy of ``src`` to ``out``. Returns
     ``{"ok": True}`` or ``{"ok": False, "reason": ...}``; never raises."""
     exe = exe or ffmpeg_exe()
@@ -112,7 +114,8 @@ def apply_to_record(repo: Any, record_id: str, folder: str, name: str, base_url:
     out_name = marked_name(name)
     outcome = marker(os.path.join(folder, name), os.path.join(folder, out_name))
     record = repo.get(record_id)
-    if not record:
+    if not record or record.get("archived"):  # taken off while the mark was being made: no copy stays behind
+        _remove(os.path.join(folder, out_name))
         return {"ok": False, "reason": "record_missing"}
     data = dict(record.get("data") or {})
     if data.get("platform") != "askodox":

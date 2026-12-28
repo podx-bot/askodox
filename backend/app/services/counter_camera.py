@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
 from app.services.pos_store import IST, MAX_BILL_MS, PERMISSIONS, PosError
 
 DAILY_SEES = 1500  # hand-overs a shop a day (a busy tea stall sells ~800 cups a day)
@@ -176,7 +177,7 @@ class CounterCamera:
             have = {r[1] for r in conn.execute("PRAGMA table_info(counter_camera_asks)")}
             for col, kind in ASK_COLUMNS:
                 if col not in have:
-                    conn.execute(f"ALTER TABLE counter_camera_asks ADD COLUMN {col} {kind}")
+                    add_column(conn, f"ALTER TABLE counter_camera_asks ADD COLUMN {col} {kind}")
 
     # ---------------------------------------------------------------------------------------------- basics
     def _today(self) -> str:

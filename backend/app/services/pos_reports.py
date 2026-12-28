@@ -164,7 +164,12 @@ class PosReports:
                 spent[r["category"] or "other"] = spent.get(r["category"] or "other", 0) + r["amount_paise"]
             else:
                 other_in += r["amount_paise"]
-        new_dues = sum(int(r["balance_paise"] or 0) for r in bills)
+        from app.services.pos_bills import PosBills
+
+        # What this day's bills left unpaid at the END of the day: money that came the same evening is off, a payment next week does
+        # not change an old report (full audit 2026-12-28).
+        owed = PosBills.open_dues(conn, business_id, until=d)
+        new_dues = sum(owed.get(r["id"], 0) for r in bills)
         expense = sum(spent.values())
         money = {"cash_paise": cash, "online_paise": online, "refund_paise": refunds, "other_in_paise": other_in,
                  "expense_paise": expense, "expense_by_category": spent, "new_dues_paise": new_dues,

@@ -20,12 +20,12 @@ import json
 import os
 import re
 import secrets
-import subprocess
 import tempfile
 import time
 from typing import Any
 
-from app.services import diagram_file
+from app.services import video_turns
+from app.services import diagram_file, volume
 
 _STORY = re.compile(r"^\s*@@\s*(.+)$")
 _TOKEN = re.compile(r"^[0-9a-f]{32}$")
@@ -693,8 +693,8 @@ def save_story(database_path: str, slides: list[dict[str, str]], pictures: list[
     token = secrets.token_hex(16)
     path = os.path.join(_kept(database_path) if keep else _folder(database_path), f"story_{token}.json")
     with open(path, "w", encoding="utf-8") as handle:
-        json.dump({"slides": slides, "pictures": pictures, "language": language, "at": time.time()}, handle,
-                  ensure_ascii=False)
+        json.dump({"slides": slides, "pictures": pictures, "language": language, "at": time.time(), "v": STORY_VERSION},
+                  handle, ensure_ascii=False)
     if question and keep:
         remember_question(database_path, question, language, token)
     return token
@@ -718,6 +718,10 @@ def load_story(database_path: str, token: str) -> dict[str, Any] | None:
         return None
 
 
+# Raised when stories are drawn in a new way: the same question is then drawn again (see question_key).
+STORY_VERSION = "10"
+
+
 def question_key(question: str, language: str) -> str:
     """The same question in other spacing / case / punctuation -> the same key (any script)."""
     import hashlib
@@ -726,7 +730,83 @@ def question_key(question: str, language: str) -> str:
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
     # "8" = moon / clock / circuit drawn as themselves (2026-12-19). "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"10|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    return hashlib.sha256(f"{STORY_VERSION}|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+
+
+KEPT_MB = 200  # all kept stories together (env ASKODOX_STORY_CACHE_MB); like the voice cache, on the same 2 GB disk
+_KEPT_FILE = re.compile(r"^(?:[0-9a-f]{32}\.png|story_[0-9a-f]{32}\.(?:json|mp4)|ask_[0-9a-f]{32}\.txt)$")
+
+
+def trim_kept(database_path: str, max_bytes: int | None = None) -> dict[str, int]:
+    """Kept stories stay (owner 2026-12-04), but not without an end (full audit 2026-12-28). Only when they are over the
+    limit, down to 80 % of it: first the videos of the stories nobody opened for longest (made again when opened), then
+    stories of an older drawing version (no question finds them any more), then the longest unopened ones, each whole.
+    Half-written files go after an hour. An old chat that shows a removed picture simply shows none."""
+    if max_bytes is None:
+        try:
+            max_bytes = max(20, int(os.getenv("ASKODOX_STORY_CACHE_MB", "") or KEPT_MB)) * 1024 * 1024
+        except ValueError:
+            max_bytes = KEPT_MB * 1024 * 1024
+    base, now = _kept(database_path), time.time()
+    files: dict[str, tuple[float, int]] = {}
+    for entry in os.scandir(base):
+        try:
+            info = entry.stat(follow_symlinks=False)
+        except OSError:
+            continue
+        if ".part" in entry.name and now - info.st_mtime > 3600:
+            _remove(entry.path)
+        elif _KEPT_FILE.match(entry.name):
+            files[entry.name] = (info.st_mtime, info.st_size)
+    total = sum(size for _, size in files.values())
+    out = {"files": len(files), "bytes": total, "removed": 0, "freed": 0, "limit": max_bytes}
+    if total <= max_bytes:
+        return out
+
+    def drop(name: str) -> None:
+        if name in files and _remove(os.path.join(base, name)):
+            out["removed"] += 1
+            out["freed"] += files.pop(name)[1]
+
+    target = int(max_bytes * 0.8)
+    stories = []
+    for name in [n for n in files if n.startswith("story_") and n.endswith(".json")]:
+        story = load_story(database_path, name[6:38]) or {}
+        pictures = [str(url).rsplit("/", 1)[-1] + ".png" for url in story.get("pictures") or []]
+        opened = max([files[n][0] for n in (name, f"story_{name[6:38]}.mp4", *pictures) if n in files])
+        stories.append((story.get("v") == STORY_VERSION, opened, name[6:38], pictures))
+    for _new, _opened, token, _pictures in sorted(stories, key=lambda s: s[1]):
+        if total - out["freed"] <= target:
+            break
+        drop(f"story_{token}.mp4")
+    for _new, _opened, token, pictures in sorted(stories):
+        if total - out["freed"] <= target:
+            break
+        for name in (f"story_{token}.json", *pictures):
+            drop(name)
+    owned = {name for _n, _o, _t, pictures in stories for name in pictures}
+    for name in sorted((n for n in files if n.endswith(".png") and n not in owned), key=lambda n: files[n][0]):
+        if total - out["freed"] <= target:
+            break
+        drop(name)  # a picture no story holds (its story was never written, or went before)
+    for name in [n for n in files if n.startswith("ask_") and now - files[n][0] > 3600]:
+        try:
+            with open(os.path.join(base, name), encoding="utf-8") as handle:
+                token = handle.read().strip()
+        except OSError:
+            continue
+        if f"story_{token}.json" not in files:
+            drop(name)
+    out.update(files=len(files), bytes=total - out["freed"])
+    return out
+
+
+def _remove(path: str) -> bool:
+    try:
+        os.remove(path)
+        return True
+    except OSError:
+        return False
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -1039,7 +1119,10 @@ def _make_video(container: Any, database_path: str, token: str) -> bytes | None:
     cached = os.path.join(_kept(database_path) if kept else _folder(database_path), f"story_{token}.mp4")
     if os.path.exists(cached):
         with open(cached, "rb") as handle:
-            return handle.read()
+            data = handle.read()
+        if kept:
+            os.utime(cached)  # looked at now (trim_kept)
+        return data
     from app.services.product_video import synthesize
 
     work = tempfile.mkdtemp(prefix="explain_")
@@ -1064,20 +1147,20 @@ def _make_video(container: Any, database_path: str, token: str) -> bytes | None:
                 args += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", str(2 + len(slide["caption"]) // 14)]
             args += ["-vf", "scale=720:900,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-tune",
                      "stillimage", "-r", "25", "-c:a", "aac", "-ar", "44100", "-ac", "1", "-b:a", "96k", piece]
-            if subprocess.run(args, timeout=120).returncode != 0:
+            if video_turns.run(args, timeout=120).returncode != 0:
                 return None
             pieces.append(piece)
         listing = os.path.join(work, "list.txt")
         with open(listing, "w") as handle:
             handle.write("".join(f"file '{p}'\n" for p in pieces))
         out = os.path.join(work, "story.mp4")
-        if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing, "-c",
-                           "copy", "-movflags", "+faststart", out], timeout=120).returncode != 0:
+        if video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing, "-c",
+                            "copy", "-movflags", "+faststart", out], timeout=120, quick=True).returncode != 0:
             return None
         with open(out, "rb") as handle:
             data = handle.read()
-        with open(cached, "wb") as handle:
-            handle.write(data)
+        if volume.room_for(cached, len(data)):
+            volume.save_whole(cached, data)
         return data
     except Exception:
         return None

@@ -131,6 +131,7 @@ class _Here:
             self._hits.clear()
             self._until.clear()
             self._kept.clear()
+            self._swept = 0.0
 
 
 class _Together:
@@ -232,6 +233,7 @@ class _Together:
         with self._writing() as conn:
             conn.execute("DELETE FROM hits")
             conn.execute("DELETE FROM kept")
+        self._swept = 0.0
 
     # -- "something changed": one number for all processes that only goes up --
     def bump(self, kind: str, key: str) -> int:

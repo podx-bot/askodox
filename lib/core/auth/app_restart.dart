@@ -17,11 +17,14 @@ class AskodoxAppRestart extends StatefulWidget {
   /// Restarts the app that [context] belongs to. Returns false when there is
   /// no restart scope above it (tests that mount screens directly).
   static bool restart(BuildContext context) {
-    final state = context.findAncestorStateOfType<_AskodoxAppRestartState>();
-    if (state == null) return false;
-    state._restart();
-    return true;
+    final again = of(context);
+    again?.call();
+    return again != null;
   }
+
+  /// The restart itself, to be called later: signing out or deleting an account takes the page away that asked for it, and
+  /// a context that is gone finds nothing. Null when there is no restart scope.
+  static VoidCallback? of(BuildContext context) => context.findAncestorStateOfType<_AskodoxAppRestartState>()?._restart;
 
   @override
   State<AskodoxAppRestart> createState() => _AskodoxAppRestartState();

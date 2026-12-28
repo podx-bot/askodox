@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/within.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
@@ -35,17 +36,19 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).tableReport(widget.businessId, _days);
-      if (mounted) {
-        setState(() {
-          _data = out;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = out;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
   }
 
@@ -53,7 +56,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     if (days == _days) return;
     setState(() {
       _days = days;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }

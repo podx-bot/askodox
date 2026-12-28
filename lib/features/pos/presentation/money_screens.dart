@@ -145,16 +145,17 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
 
   Future<void> _loadShop(String biz) async {
     final repo = ref.read(askodoxPosRepositoryProvider);
+    var alerts = const <AskodoxJson>[], bills = const <AskodoxJson>[];
     try {
-      _data.shopAlerts = askodoxPosList((await repo.paymentEvents(biz, limit: 200))['events']);
-    } catch (_) {
-      _data.shopAlerts = const [];
-    }
+      alerts = askodoxPosList((await repo.paymentEvents(biz, limit: 200))['events']);
+    } catch (_) {}
     try {
-      _data.shopBills = askodoxPosList((await repo.billHistory(biz))['bills']);
-    } catch (_) {
-      _data.shopBills = const [];
-    }
+      bills = askodoxPosList((await repo.billHistory(biz))['bills']);
+    } catch (_) {}
+    if (biz != _owner) return; // another shop was chosen meanwhile: this money is not its money
+    _data
+      ..shopAlerts = alerts
+      ..shopBills = bills;
   }
 
   Future<void> _saveMine(void Function(AskodoxMyPhoneAlerts m) edit) async {
@@ -217,7 +218,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         await _saveMine((m) => m.links = {...m.links, s.payment.id: s.bill.id});
       } else if (s.bill.id.startsWith('shopbill:')) {
         final pay = switch (s.payment.how) { 'phonepe' || 'gpay' || 'paytm' => s.payment.how, 'cash' => 'cash', _ => 'other_upi' };
-        await repo.billSettle(_owner, s.bill.id.substring(9), pay, askodoxNewTxnId());
+        await repo.billSettle(_owner, s.bill.id.substring(9), pay, '');
         await _loadShop(_owner);
       }
       if (mounted) askodoxPosSnack(context, askodoxWords(te, 'జత చేశాం ✓', 'Joined ✓'));
@@ -725,7 +726,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
             });
             if (id != 'me') {
               await _loadShop(id);
-              if (mounted) setState(() => _loading = false);
+              if (mounted && _owner == id) setState(() => _loading = false);
             }
           },
           child: Container(
@@ -932,7 +933,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
             });
             if (id != 'me') {
               await _loadShop(id);
-              if (mounted) setState(() => _loading = false);
+              if (mounted && _owner == id) setState(() => _loading = false);
             }
           },
         ),

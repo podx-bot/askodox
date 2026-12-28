@@ -9,7 +9,6 @@ No money, no shop, no AI here -- "find nearby" in the app hands the open items t
 """
 from __future__ import annotations
 
-import hashlib
 import re
 import sqlite3
 import uuid
@@ -61,7 +60,10 @@ def phone_of_user(user_id: str) -> str:
 
 def member_ref(list_id: str, key: str) -> str:
     """A member's handle in answers: never the number (other people see only the last 4 digits)."""
-    return hashlib.sha256(f"{list_id}:{key}".encode()).hexdigest()[:12]
+    from app.services.person_ref import ref
+
+    # A plain hash beside the last four digits leaves 400,000 numbers to try: found in a blink (full audit 2026-12-28).
+    return ref(key, f"family:{list_id}")
 
 
 def _clean(value: Any, limit: int) -> str:

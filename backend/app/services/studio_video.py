@@ -21,6 +21,8 @@ import re
 import subprocess
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services import video_turns
+
 W, H, FPS = 720, 1280, 30
 END_SECONDS = 2.5
 MAX_SECONDS = 61.0
@@ -327,9 +329,9 @@ def render(exe: str, src: str, row: Dict[str, Any], options: Dict[str, Any], voi
         with open(listing, "w") as handle:
             handle.write("".join(f"file '{p}'\n" for p in voices))
         voice = os.path.join(work, "voice.m4a")
-        joined = subprocess.run([exe, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i",
+        joined = video_turns.run([exe, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i",
                                  listing, "-af", "apad=pad_dur=0.25", "-c:a", "aac", "-b:a", "128k", voice],
-                                capture_output=True, timeout=120)
+                                capture_output=True, timeout=120, quick=True)
         if joined.returncode != 0:
             voice = ""
     voice_seconds = float(probe(exe, voice).get("seconds") or 0) if voice else 0.0
@@ -360,7 +362,7 @@ def render(exe: str, src: str, row: Dict[str, Any], options: Dict[str, Any], voi
     args += ["-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
              "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out]
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=600)
+        proc = video_turns.run_behind(args, capture_output=True, text=True, timeout=600)
     except subprocess.TimeoutExpired:
         return {"ok": False, "reason": "timeout"}
     if proc.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:

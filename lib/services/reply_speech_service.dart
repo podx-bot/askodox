@@ -2,13 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'dart:io' show HttpClient;
-
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
-import 'package:http/io_client.dart';
 
 import '../config/theme/askodox_look.dart';
+import '../core/net/kept_http.dart';
+import '../core/auth/session_token.dart';
 
 /// Main Chat reply voice via the backend (`POST /api/in-app/voice/speak`):
 /// an ElevenLabs human voice first, Sarvam Bulbul v3 when ElevenLabs is off or
@@ -26,20 +25,19 @@ class ReplySpeechService {
   final http.Client? _client;
 
   /// Speed fix 3: one connection pool for every reply voice, so the parts of a reply (and the next reply) reuse the
-  /// open connection instead of a new TLS handshake each (a new client per part closed its connection every time).
-  static http.Client? _sharedClient;
-  static http.Client get _shared => _sharedClient ??= newClient();
+  /// open connection instead of a new TLS handshake each. Since 2026-12-28 it is the app's one kept pool
+  /// (`kept_http.dart`), so the voice also uses the connection the question itself went on.
+  static http.Client get _shared => AskodoxKeptHttp.pool;
 
-  /// Makes the shared pool (tests pass a fake). An idle connection is let go after 8 s, so one left over from another
-  /// network (Wi-Fi to mobile) is rarely picked up again.
+  /// Makes the shared pool (tests pass a fake).
   @visibleForTesting
-  static http.Client Function() newClient = () => IOClient(HttpClient()
-    ..idleTimeout = const Duration(seconds: 8)
-    ..connectionTimeout = const Duration(seconds: 6));
+  static http.Client Function() get newClient => AskodoxKeptHttp.newPool;
+  @visibleForTesting
+  static set newClient(http.Client Function() make) => AskodoxKeptHttp.newPool = make;
 
   /// Forgets the shared pool (tests).
   @visibleForTesting
-  static void resetShared() => _sharedClient = null;
+  static void resetShared() => AskodoxKeptHttp.reset();
 
   /// [voice]: the Profile choice (automatic | male | female). Audio is used
   /// only when the server confirms it was made with that voice.
@@ -74,7 +72,7 @@ class ReplySpeechService {
     } on TimeoutException {
       // No second ask (a slow voice falls back to the phone, as before), but the next part gets a fresh pool in case
       // this connection was the one that hung.
-      if (_client == null && identical(_sharedClient, client)) _sharedClient = newClient();
+      if (_client == null) AskodoxKeptHttp.drop(client);
       return null;
     } catch (_) {
       if (_client != null) return null;
@@ -83,7 +81,7 @@ class ReplySpeechService {
       final left = timeout - started.elapsed;
       if (left < const Duration(seconds: 1)) return null;
       // Not closed: other parts may still be reading from it; its idle connections end by themselves.
-      if (identical(_sharedClient, client)) _sharedClient = newClient();
+      AskodoxKeptHttp.drop(client);
       try {
         return _read(await _post(_shared, body, left), voice);
       } catch (_) {
@@ -95,7 +93,7 @@ class ReplySpeechService {
   Future<http.Response> _post(http.Client client, String body, Duration timeout) => client
       .post(
         Uri.parse('$_baseUrl/api/in-app/voice/speak'),
-        headers: const {'Content-Type': 'application/json'},
+        headers: {'Content-Type': 'application/json', ...askodoxTokenHeader()},
         body: body,
       )
       .timeout(timeout);

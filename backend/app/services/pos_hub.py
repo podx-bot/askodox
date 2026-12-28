@@ -174,9 +174,9 @@ def summary(conn, business_id: str) -> Dict[str, Any]:
         return {"cash_paise": cash, "online_paise": online}
 
     def dues() -> Dict[str, int]:
-        row = conn.execute("SELECT COALESCE(SUM(balance_paise), 0) AS d, COUNT(DISTINCT customer_id) AS n FROM pos_invoices"
-                           " WHERE business_id = ? AND status != 'cancelled' AND balance_paise > 0", (business_id,)).fetchone()
-        return {"paise": int(row["d"] or 0), "people": int(row["n"] or 0)}
+        from app.services.pos_bills import PosBills
+
+        return PosBills.dues_total(conn, business_id)  # what is owed NOW: money paid later is off (full audit 2026-12-28)
 
     def orders() -> Dict[str, int]:
         rows = conn.execute("SELECT stage, placed_at FROM pos_desk_orders WHERE business_id = ? AND placed_at >= ?",

@@ -1,0 +1,119 @@
+name: After deploy (watch the new server version)
+
+# Railway puts every push to main live by itself, 12 to 30 minutes before the tests of that push end, and its own check
+# asks only /health ("the program runs"). So this run waits until the new version answers, reads a few real pages for two
+# minutes (tool/live_check.py) and, when they fail, brings the last good version back (full audit 2026-12-28).
+#
+# Going back needs ONE repository secret: RAILWAY_PROJECT_TOKEN = a project token of the PRODUCTION environment (Railway ->
+# the project -> Settings -> Tokens). Without it nothing is changed: the run fails and an issue tells the owner to go back
+# by hand (docs/RELEASE_ROLLBACK.md). Try the token safely: Actions -> this workflow -> Run workflow -> only_look.
+#
+# The JOB name `after-deploy` is the verdict on a commit: tool/railway_back.py goes back only to a version whose verdict was
+# not red. Do not rename it alone.
+on:
+  push:
+    branches: [main]
+    # the same list as railway.json watchPatterns: a push that touches none of these starts no new server
+    paths:
+      - 'backend/**'
+      - '!backend/tests/**'
+      - '!backend/tools/**'
+      - 'Dockerfile'
+      - 'railway.json'
+      - '.dockerignore'
+  workflow_dispatch:
+    inputs:
+      only_look:
+        description: Try the Railway token -- says which version it would go back to, changes nothing
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  checks: read
+  issues: write
+
+# a newer push takes over: only the newest version is judged
+concurrency:
+  group: after-deploy
+  cancel-in-progress: true
+
+jobs:
+  after-deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'podx-bot/askodox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Wait for the new version and look at its pages
+        id: watch
+        continue-on-error: true
+        run: python3 tool/live_check.py after-deploy --commit "$GITHUB_SHA"
+
+      - name: Bring the last good version back
+        id: back
+        if: steps.watch.outputs.verdict == 'bad'
+        continue-on-error: true
+        env:
+          RAILWAY_PROJECT_TOKEN: ${{ secrets.RAILWAY_PROJECT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python3 tool/railway_back.py --bad "$GITHUB_SHA" | tee back.txt
+
+      - name: Tell the owner
+        if: ${{ !cancelled() && (steps.watch.outputs.verdict == 'bad' || steps.watch.outputs.verdict == 'never-came') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICT: ${{ steps.watch.outputs.verdict }}
+          WRONG: ${{ steps.watch.outputs.wrong }}
+          BACK: ${{ steps.back.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Version ${GITHUB_SHA:0:12} of main."
+            echo
+            printf '%s\n' "$WRONG" | sed 's/^/- /'
+            echo
+            if [ "$VERDICT" = 'never-came' ]; then
+              echo 'The new version did not start, so the old one is still running: customers see nothing of this. Look at the build and the deploy log in Railway.'
+            elif [ "$BACK" = 'success' ]; then
+              echo 'The last good version is back by itself. Its older Railway variables came back with it: a variable changed since then must be set again. Take the bad merge out of main (revert) before the next push, or it goes live again.'
+            else
+              echo 'It could NOT be brought back by itself. Railway -> podx-ai-connect -> production -> Deployments -> the last good one -> Rollback.'
+            fi
+            if [ -s back.txt ]; then echo; echo '```'; cat back.txt; echo '```'; fi
+            echo
+            echo "$RUN_URL"
+          } > tell.md
+          cat tell.md >> "$GITHUB_STEP_SUMMARY"
+          python3 tool/tell_owner.py open --again --topic bad-version --title 'A new ASKODOX server version is not good' --text-file tell.md
+
+      - name: The verdict on this commit
+        if: ${{ !cancelled() }}
+        env:
+          VERDICT: ${{ steps.watch.outputs.verdict }}
+        run: |
+          echo "verdict: ${VERDICT:-none}"
+          test "$VERDICT" = 'good'
+
+      - name: An older report about a bad version is over
+        if: ${{ success() }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/tell_owner.py close --topic bad-version --text "Version ${GITHUB_SHA:0:12} is live and all pages answer."
+
+  try-token:
+    if: github.event_name == 'workflow_dispatch' && inputs.only_look && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Which version would it go back to (nothing is changed)
+        env:
+          RAILWAY_PROJECT_TOKEN: ${{ secrets.RAILWAY_PROJECT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/railway_back.py --only-look

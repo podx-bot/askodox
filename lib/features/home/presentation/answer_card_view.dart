@@ -8,6 +8,7 @@ import '../../../shared/widgets/rich_reply.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../domain/answer_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// ONE phone-screen answer (owner 2026-11-24, design WfPV8AhvZsPFqmwzYpfvap "OneScreen" + "Best - v2"):
 /// top = big answer line + voice; middle = up to 4 big icon tabs whose content changes INSIDE the card (sideways
@@ -908,14 +909,11 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
         onTap: () => askodoxOpenPicture(context, url, title: _card.headline),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: Image.network(
+          child: AskodoxNetPicture(
             url,
             key: const Key('askodoxAnswerCardPicture'),
             fit: BoxFit.contain,
-            loadingBuilder: (context, child, progress) => progress == null
-                ? child
-                : const SizedBox(height: 160, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
-            errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+            waiting: const SizedBox(height: 160, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
           ),
         ),
       ),

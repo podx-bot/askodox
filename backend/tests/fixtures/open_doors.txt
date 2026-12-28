@@ -1,0 +1,225 @@
+# Addresses that answer without a sign-in, each group with the reason. See tests/test_open_doors.py.
+
+## asks the ordinary search inside, which counts the caller (universal_deals.discover_results), or reads only our own rows
+GET /api/discover/sponsored
+POST /api/videos/{video_id}/market
+GET /api/vision/profiles
+
+## a page or its script: the page itself asks for the sign-in or the owner's key before it shows anything
+GET /
+GET /admin
+GET /admin/
+GET /admin/backup
+GET /admin/console
+GET /body-view
+GET /chat
+GET /content
+GET /docs
+GET /docs/oauth2-redirect
+GET /openapi.json
+GET /print
+GET /print/static/{name}
+GET /redoc
+GET /shop
+GET /staff
+GET /study
+
+## asks for the sign-in in a helper this test does not follow (checked by hand 2026-12-28: a stranger gets 401)
+GET /admin/cc/eye-reports
+GET /admin/cc/inbox
+GET /api/pos/businesses/{business_id}/changes
+
+## opened only with a long random word that was given to one person or one shop phone (bill, order, ride, file, print PC)
+POST /api/billing/pay/{purchase_id}/cancel
+GET /api/billing/pay/{purchase_id}/status
+POST /api/billing/pay/{purchase_id}/verify
+POST /api/camera-study/clip
+GET /api/in-app/explain/{token}/video
+GET /api/in-app/files/docx/{token}
+GET /api/in-app/files/pdf/{token}
+GET /api/in-app/files/png/{token}
+GET /api/in-app/files/ppt/{token}
+GET /api/in-app/files/xlsx/{token}
+GET /api/in-app/photo-video/{token}/video
+GET /api/pos/businesses/{business_id}/camera-work/reel/{token}
+GET /api/pos/businesses/{business_id}/desk/menu/clip/{token}
+GET /api/pos/print/f/{signed}
+GET /b/{token}
+GET /b/{token}/return
+POST /b/{token}/return
+GET /billing/invoice/{purchase_id}
+GET /billing/pay/{purchase_id}
+GET /c/{token}
+POST /c/{token}/say
+POST /c/{token}/voice
+GET /media/staff/{name}
+GET /media/studio/{name}
+GET /print/api/jobs
+POST /print/api/jobs/{order_id}/claim
+GET /print/api/jobs/{order_id}/file.pdf
+POST /print/api/jobs/{order_id}/money
+GET /print/api/jobs/{order_id}/other/{file_id}
+POST /print/api/jobs/{order_id}/printed
+POST /print/api/jobs/{order_id}/stop
+POST /print/api/me/answer
+POST /print/api/start
+GET /r/{token}
+GET /s/{slug}/o/{token}
+POST /s/{slug}/o/{token}/cancel
+POST /s/{slug}/o/{token}/pack
+GET /s/{slug}/o/{token}/pack/{pid}
+POST /s/{slug}/o/{token}/paid
+POST /s/{slug}/o/{token}/paid-first
+GET /s/{slug}/print/{draft}
+POST /s/{slug}/print/{draft}
+POST /s/{slug}/print/{draft}/file
+GET /t/{token}
+POST /t/{token}/cash
+POST /t/{token}/where
+
+## the shop's own public page or a public picture of it: counted by address, writes only an order the shop must take or a number
+GET /api/catalog/photos/{product_id}
+GET /api/hire/work-types
+GET /api/offers/listing/{product_id}
+POST /api/pos/shop-links/installed
+GET /api/pos/shop-links/{slug}/print-info
+GET /api/pos/shops/{business_id}/clip/{product_id}
+GET /api/pos/shops/{business_id}/photo/{kind}/{photo_id}
+GET /s/{slug}
+POST /s/{slug}/c/{kind}
+GET /s/{slug}/go/{kind}
+GET /s/{slug}/order
+POST /s/{slug}/order
+GET /s/{slug}/p/{product_id}
+GET /s/{slug}/print
+POST /s/{slug}/print
+GET /s/{slug}/v/{product_id}
+
+## costs money or work: `paid_guard` or an own counter stops a stranger by minute and by day
+POST /api/attachments/analyze
+GET /api/discover/explore
+GET /api/discover/junction
+GET /api/discover/place
+GET /api/discover/places
+GET /api/discover/resolve
+POST /api/discover/route
+POST /api/eye/report
+POST /api/finance/items/{item_id}/ask
+POST /api/hospital/{business_id}/op/suggest
+POST /api/in-app/assistant/localize
+POST /api/in-app/guide/feedback
+POST /api/in-app/voice/speak
+POST /api/in-app/voice/transcribe
+POST /api/mobility/estimate
+POST /api/money-study/find
+POST /api/money-study/insurer
+POST /api/rights/help
+GET /api/videos/{video_id}/description
+POST /api/vision/inspect
+POST /deals/similar
+POST /documents/analyze
+POST /vision/analyze
+POST /vision/analyze-video
+
+## another company calls it: only a signed or re-checked message counts
+POST /api/inbound/paymail/mime
+GET /api/partners/{slug}/postback
+POST /api/partners/{slug}/postback
+POST /api/pos/payment-webhooks/{provider}/{business_id}
+GET /meta/oauth/start
+GET /ondc-site-verification.html
+POST /ondc/on_cancel
+POST /ondc/on_confirm
+POST /ondc/on_init
+POST /ondc/on_search
+POST /ondc/on_select
+POST /ondc/on_status
+POST /ondc/on_subscribe
+POST /ondc/on_track
+POST /ondc/on_update
+POST /webhook
+GET /youtube/oauth/callback
+GET /youtube/oauth/start
+
+## the way in: the number, the code and what this server can do, counted by address
+POST /api/app-integrity/nonce
+POST /onboarding/diagnostics/trace
+GET /onboarding/methods
+POST /onboarding/otp/send
+
+## a tap or a result is counted, no person and no words are kept, counted by address
+POST /api/diagnostics/client-error
+POST /api/dispatch/outside/tap
+POST /api/partners/event
+POST /api/results/rendered
+POST /api/selfheal/conversation
+POST /api/videos/{video_id}/event
+POST /deals/external/click
+POST /deals/trace-event
+GET /go/af/{click_id}
+GET /go/sp/{click_id}
+GET /go/{click_id}
+GET /l/{slug}
+
+## a sum or a fixed list worked out here, the same for everybody, nothing is kept
+POST /api/advisor/next
+GET /api/app-files/{name}
+GET /api/app-words/{lang}
+GET /api/catalog/filters/{key}
+GET /api/catalog/templates
+GET /api/catalog/templates/{key}
+GET /api/companion/guide/status
+GET /api/delivery/services
+GET /api/devices/compatibility
+POST /api/devices/match
+GET /api/dispatch/join-invite
+GET /api/flags
+GET /api/intel/fraud
+GET /api/intel/fraud/{scheme_id}
+POST /api/intel/gst/amount
+POST /api/intel/gst/composition
+POST /api/intel/gst/registration
+GET /api/intel/tax
+POST /api/intel/tax/income
+POST /api/intel/tricks/{calculator}
+GET /api/me/profile/schema
+POST /api/money-study/compare-loans
+GET /api/money-study/topic/{topic_id}
+GET /api/money-study/topics
+GET /api/plans
+GET /api/plans/catalogue
+GET /api/pos/meta
+GET /api/privacy/notices
+POST /api/real-cost/compare
+GET /api/rights/situations
+GET /api/taxonomy/resolve
+GET /api/taxonomy/tree
+GET /api/test-scripts
+
+## public on purpose: what sellers and ASKODOX publish for everybody to see
+GET /api/benefits/{campaign_id}
+GET /api/cloth-view/{view}
+GET /api/cloth-view/{view}/about
+GET /api/cloth-view/{view}/{part}.webp
+GET /api/content
+GET /api/finance/items/{item_id}
+GET /api/products/brands
+GET /api/products/search
+GET /api/reviews
+GET /api/videos/feed
+GET /api/videos/search
+GET /api/videos/{video_id}/share
+GET /api/videos/{video_id}/study
+GET /c/static/ask.js
+GET /downloads/{filename}
+GET /p/{item_id}
+GET /p/{item_id}/buy
+GET /t/static/where.js
+GET /v/{video_id}
+
+## is the server well: no person, no key, counted by address
+GET /health
+GET /health/integrations
+GET /health/maps
+GET /health/search
+GET /readiness

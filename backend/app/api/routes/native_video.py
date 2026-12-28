@@ -43,6 +43,7 @@ _log = logging.getLogger("askodox.video")
 # The app screen that holds the owner's video inbox and the viewer's sent questions (lib/config/router).
 VIDEO_INBOX_ROUTE = "/videos/native"
 REPORTS_TO_PAUSE = 3
+UPLOADS_A_DAY = 20  # for one person; the disk behind it is small and shared with every shop's bills (full audit 2026-12-28)
 _NAME = re.compile(r"[0-9a-f]{32}\.(mp4|webm|jpg|png)")
 
 
@@ -106,13 +107,15 @@ def _image_ext(data: bytes) -> Optional[str]:
 
 
 def _save(request: Request, data: bytes, ext: str) -> str:
+    """One place where a sent video or its picture reaches the disk: only while there is room, and only whole."""
+    from app.services import media_store, volume
+
     name = hashlib.sha256(data).hexdigest()[:32] + ext
-    folder = _folder(request)
-    os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, name)
+    path = os.path.join(_folder(request), name)
     if not os.path.exists(path):
-        with open(path, "wb") as handle:
-            handle.write(data)
+        volume.need_room(path, len(data))
+        volume.save_whole(path, data)
+    media_store.wanted(request.app.state.container.settings.database_path, path)
     return name
 
 
@@ -136,7 +139,7 @@ def _public(record: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @router.post("/api/videos/upload")
-async def upload_video(request: Request, file: UploadFile = File(...), title: str = Form("", max_length=140),
+def upload_video(request: Request, file: UploadFile = File(...), title: str = Form("", max_length=140),
                        caption: str = Form("", max_length=2000), category: str = Form("", max_length=60),
                        products: str = Form("", max_length=400), language: str = Form("", max_length=10),
                        video_type: str = Form("demo", max_length=30), as_business: bool = Form(False),
@@ -170,8 +173,17 @@ async def upload_video(request: Request, file: UploadFile = File(...), title: st
     pf = _pf(request)
     if pf.repo.account_state("user", user_ref(user))["blocked"]:
         raise HTTPException(status_code=403, detail="Account blocked")
+    today = _now()[:10]
+    if sum(1 for r in pf.resources.repo.list("videos", include_archived=True, owner_ref=user)
+           if str(r.get("created_at") or "")[:10] == today) >= UPLOADS_A_DAY:
+        raise HTTPException(status_code=429, detail={
+            "code": "day_full", "message": f"That is {UPLOADS_A_DAY} videos today. Please add more tomorrow.",
+            "message_te": f"ఈ రోజుకి {UPLOADS_A_DAY} వీడియోలు అయ్యాయి. మిగిలినవి రేపు పెట్టండి."})
     limit = _max_bytes(request)
-    data = await file.read(limit + 1)
+    from app.services import volume
+
+    volume.need_room(_folder(request), 2 * limit)  # before it is read: the upload and its copy with the ASKODOX mark
+    data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(status_code=413, detail=f"Videos up to {limit // (1024 * 1024)} MB")
     ext = _video_ext(data)
@@ -180,10 +192,13 @@ async def upload_video(request: Request, file: UploadFile = File(...), title: st
     name = _save(request, data, ext)
     thumb_url = None
     if thumbnail is not None:
-        tdata = await thumbnail.read(3 * 1024 * 1024 + 1)
+        tdata = thumbnail.file.read(3 * 1024 * 1024 + 1)
         text = _image_ext(tdata)
         if text and len(tdata) <= 3 * 1024 * 1024:
-            thumb_url = f"{_base(request)}/media/videos/{_save(request, tdata, text)}"
+            from app.services import small_picture
+
+            tdata, mime = small_picture.small(tdata)
+            thumb_url = f"{_base(request)}/media/videos/{_save(request, tdata, '.jpg' if mime == 'image/jpeg' else text)}"
     from app.services.platform_schema import VIDEO_TYPES
 
     record = pf.resources.create("videos", {
@@ -252,13 +267,27 @@ def my_video_action(video_id: str, action: str, request: Request) -> dict:
     record = _own_video(request, video_id, user)
     repo = _pf(request).resources.repo
     if action == "remove":
-        return _public(repo.update(video_id, actor=f"user:{user}", action="archive", archived=True))
+        gone = repo.update(video_id, actor=f"user:{user}", action="archive", archived=True)
+        from app.services.video_files import names_of
+
+        let_files_go(request, names_of(gone.get("data") or {}))  # taken off = its files go too
+        return _public(gone)
     if action not in _OWNER_MOVES:
         raise HTTPException(status_code=404, detail="Unknown action")
     allowed, to = _OWNER_MOVES[action]
     if record["status"] not in allowed:
         raise HTTPException(status_code=409, detail=f"Cannot {action} a {record['status'].lower()} video")
     return _public(repo.update(video_id, actor=f"user:{user}", action=action, status=to))
+
+
+def let_files_go(request: Request, names: Any) -> None:
+    """Files nobody needs any more go: at once from the disk, soon from the bucket (video_files.py)."""
+    from app.services import media_store, video_files
+
+    db = request.app.state.container.settings.database_path
+    with sqlite3.connect(db, timeout=10) as conn:
+        video_files.let_go(conn, names)
+    media_store.forget_marked(db)
 
 
 class ReportBody(BaseModel):

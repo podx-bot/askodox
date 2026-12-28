@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import '../share/own_copies.dart';
 
 class AskodoxUpdateInfo {
   const AskodoxUpdateInfo({
@@ -246,8 +247,9 @@ class AskodoxUpdateService {
         throw HttpException('Update download failed');
       }
 
+      await askodoxDropOldUpdates();
       final cacheDir = await getTemporaryDirectory();
-      final dir = Directory('${cacheDir.path}/askodox_updates');
+      final dir = Directory('${cacheDir.path}/$askodoxUpdatesFolder');
       if (!await dir.exists()) await dir.create(recursive: true);
       final file = File('${dir.path}/askodox-${info.buildNumber}.apk');
       final sink = file.openWrite();

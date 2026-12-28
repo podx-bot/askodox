@@ -254,7 +254,7 @@ typedef AskodoxGuidePageLine = Future<String> Function(String screen, List<Strin
 
 final askodoxGuidePageLineProvider = Provider<AskodoxGuidePageLine>((ref) => (screen, steps, locale) async {
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': 'what is this page',
           'screen': screen,
           'steps': steps,
@@ -273,7 +273,7 @@ typedef AskodoxGuideSay = Future<String> Function(String english, String locale)
 
 final askodoxGuideSayProvider = Provider<AskodoxGuideSay>((ref) => (english, locale) async {
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': english,
           'locale': locale,
           'mode': 'say',

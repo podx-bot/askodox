@@ -97,8 +97,9 @@ def _now() -> datetime:
 
 
 def phone_key(user_id: str) -> str:
-    digits = "".join(ch for ch in str(user_id or "") if ch.isdigit())
-    return digits[-10:] if len(digits) >= 10 else ""
+    from app.services.account_identity import indian_key
+
+    return indian_key(user_id)
 
 
 def mask(value: str, keep: int = 4) -> str:

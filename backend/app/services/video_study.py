@@ -413,6 +413,8 @@ class VideoStudyService:
         try:
             from google.genai import types
 
+            from app.services.gemini_client import LONG, wait
+
             part = types.Part(file_data=types.FileData(file_uri=url, mime_type="video/*"))
         except Exception:
             return {}
@@ -420,7 +422,7 @@ class VideoStudyService:
             try:
                 response = self.client.models.generate_content(
                     model=model, contents=[part, STUDY_PROMPT],
-                    config=types.GenerateContentConfig(response_mime_type="application/json"))
+                    config=types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(LONG)))
                 return _json(str(getattr(response, "text", "") or ""))
             except Exception as error:
                 self.log(f"ASKODOX VIDEO STUDY: model={model} status=failed error={type(error).__name__}")

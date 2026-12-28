@@ -2,7 +2,7 @@ import base64
 import re
 from typing import Any, Optional
 
-from google import genai
+from app.services.gemini_client import gemini_client
 
 
 class VoiceAssistantService:
@@ -57,7 +57,7 @@ class VoiceAssistantService:
         )
 
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = gemini_client(self.api_key)
             interaction = client.interactions.create(
                 model=self.model,
                 input=[
@@ -126,7 +126,7 @@ class VoiceAssistantService:
         )
 
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = gemini_client(self.api_key)
             interaction = client.interactions.create(
                 model=self.tts_model,
                 input=prompt,

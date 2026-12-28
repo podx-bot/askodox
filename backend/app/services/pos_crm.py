@@ -17,12 +17,12 @@ Money stays with the shop: nothing here takes or holds a payment.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services.pos_bills import PosBills
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
 
 SOURCES = ("walk_in", "phone_call", "whatsapp", "askodox", "referral", "online", "other")
@@ -106,7 +106,9 @@ class PosCrm:
 
     # ------------------------------------------------------------- helpers
     def _staff_ref(self, business_id: str, key: str) -> str:
-        return hashlib.sha256(f"{business_id}|{key}".encode("utf-8")).hexdigest()[:12]
+        from app.services.person_ref import ref
+
+        return ref(key, f"crm:{business_id}")
 
     def _member_key(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:
         row = conn.execute("SELECT phone_key FROM pos_members WHERE business_id = ? AND active = 1 AND app_user_id = ?",
@@ -685,12 +687,14 @@ class PosCrm:
             self.store._require(conn, business_id, user, "crm")
             me = self._member_key(conn, business_id, user)
             invoices = []
-            for r in conn.execute("SELECT id, doc_kind, number, local_date, totals, status, balance_paise FROM pos_invoices"
-                                  " WHERE business_id = ? AND customer_id = ? ORDER BY issued_at DESC LIMIT 100",
-                                  (business_id, customer_id)):
-                item = dict(r)
-                item["total_paise"] = int(json.loads(item.pop("totals") or "{}").get("grand_total_paise") or 0)
-                invoices.append(item)
+            rows = conn.execute("SELECT id, doc_kind, number, local_date, totals, status, customer_id, paid_paise, balance_paise"
+                                " FROM pos_invoices WHERE business_id = ? AND customer_id = ? ORDER BY issued_at DESC",
+                                (business_id, customer_id)).fetchall()
+            money = PosBills.money_now(conn, business_id, rows)
+            for r in rows:
+                invoices.append({"id": r["id"], "doc_kind": r["doc_kind"], "number": r["number"], "local_date": r["local_date"],
+                                 "status": r["status"], "balance_paise": money[r["id"]][1],
+                                 "total_paise": int(json.loads(r["totals"] or "{}").get("grand_total_paise") or 0)})
             payments = [dict(r) for r in conn.execute(
                 "SELECT id, method, amount_paise, verification, kind, local_date FROM pos_payments WHERE business_id = ?"
                 " AND customer_id = ? ORDER BY at DESC LIMIT 100", (business_id, customer_id))]
@@ -713,7 +717,7 @@ class PosCrm:
             "billed_paise": billed, "returned_paise": returned, "due_paise": customer.get("balance_paise", 0),
             "last_bill": last, "open_leads": sum(1 for x in leads if x["stage"] in OPEN_STAGES),
             "open_complaints": sum(1 for x in complaints if x["status"] in ("open", "in_progress"))},
-            "invoices": invoices, "payments": payments, "leads": leads, "quotations": quotes,
+            "invoices": invoices[:100], "payments": payments, "leads": leads, "quotations": quotes,
             "complaints": complaints, "followups": followups, "timeline": timeline}
 
     # ------------------------------------------------------ pipeline / today

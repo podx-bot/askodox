@@ -108,9 +108,11 @@ def _json(text: str) -> Any:
 
 
 def phone_of(user_id: str) -> str:
-    """The customer's own sign-in number (``app-phone-<10 digits>``); '' for any other kind of account."""
-    match = re.fullmatch(r"app-phone-(\d{10})", user_id or "")
-    return match.group(1) if match else ""
+    """The customer's own sign-in number (``app-phone-<number>``); '' for any other kind of account."""
+    from app.services.account_identity import indian_key
+
+    # Whoever signed in by Firebase is app-phone-91<number>: "exactly ten digits" refused everybody (2026-12-28).
+    return indian_key(user_id) if str(user_id or "").startswith("app-phone-") else ""
 
 
 def mask(phone: str) -> str:

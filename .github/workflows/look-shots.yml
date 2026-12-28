@@ -22,13 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
+      - run: bash tool/pub_get.sh
       - name: The new look's own tests
         run: timeout 420 flutter test test/look/fresh_look_test.dart test/look/fresh_history_settings_test.dart test/look/fresh_order_pages_test.dart test/look/fresh_bill_pages_test.dart test/look/calm_words_test.dart --timeout 60s --reporter expanded
 
@@ -36,13 +36,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
+      - run: bash tool/pub_get.sh
       - name: Take the pictures
         env:
           TZ: Asia/Kolkata # the greeting is the one a phone in India says at this hour
@@ -55,7 +55,7 @@ jobs:
           tail -80 shots.log
           cat build/look_shots/errors.json || true
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: look-shots

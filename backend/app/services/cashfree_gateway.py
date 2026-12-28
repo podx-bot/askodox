@@ -137,9 +137,11 @@ class CashfreeGateway:
         if not target or not payment_id:
             return {"ignored": True, "event": kind}
         dedupe = f"{kind}:{pay.get('cf_payment_id') or refund.get('cf_refund_id') or refund.get('refund_id') or order_id}"
-        if self.repo.seen_webhook("cashfree", dedupe, payment_id=payment_id, event=kind):
-            return {"duplicate": True, "payment": self.repo.payment(payment_id)}
+        seen = self.repo.seen_webhook("cashfree", dedupe, payment_id=payment_id, event=kind)
         current = self.repo.payment(payment_id)
+        # Marked as seen but still open = the server stopped in between: finish it now (full audit 2026-12-28).
+        if seen and not (target == "PAID" and current["status"] in ("CREATED", "PENDING")):
+            return {"duplicate": True, "payment": current}
         if target == "PAID":
             if current["status"] not in ("CREATED", "PENDING"):
                 return {"duplicate": True, "payment": current}

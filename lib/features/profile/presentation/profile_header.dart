@@ -13,6 +13,8 @@ import '../../home/domain/active_role.dart';
 import '../../location/application/location_controller.dart';
 import '../data/user_profile_repository.dart';
 import 'profile_editor.dart';
+import '../../../core/share/own_copies.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// The top of Profile: the signed-in user's OWN stored data (photo, name,
 /// mobile, address, language, roles, business details and verification) --
@@ -75,7 +77,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
     final bytes = await (widget.pickPhoto ??
         (s) async {
           final file = await ImagePicker().pickImage(source: s, maxWidth: 512, maxHeight: 512, imageQuality: 80);
-          return file?.readAsBytes();
+          return file == null ? null : await askodoxReadPicked(file);
         })(source);
     if (bytes == null || !mounted) return;
     final ok = await ref.read(askodoxUserProfileProvider.notifier).setPhoto(Uint8List.fromList(bytes));
@@ -156,8 +158,11 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
     final token = ref.watch(authSessionProvider).tokenPlaceholder;
     final base = config.apiBaseUrl;
     final photo = profile.hasPhoto && base != null
-        ? NetworkImage(
+        ? askodoxNetImage(
+            context,
             base.resolve('/api/me/profile/photo?v=${Uri.encodeQueryComponent(profile.photoVersion ?? '')}').toString(),
+            width: 96,
+            height: 96,
             headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
         : null;

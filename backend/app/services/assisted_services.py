@@ -46,6 +46,8 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
+from app.database.columns import add_column
+
 IST = timezone(timedelta(hours=5, minutes=30))
 FLAG = "services.assisted"
 
@@ -765,7 +767,7 @@ class AssistedServices:
                 conn.execute(sql)
             for table, col, ddl in MIGRATIONS:
                 if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
-                    conn.execute(ddl)
+                    add_column(conn, ddl)
             # the owner's own first shop is "own" (older databases got it before the column existed)
             conn.execute("UPDATE svc_shops SET own = 1 WHERE seed_key = ? AND own = 0", (FIRST_SHOP["seed_key"],))
             conn.commit()

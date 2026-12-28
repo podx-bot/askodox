@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+import '../core/net/kept_http.dart';
+import '../core/auth/session_token.dart';
+
 /// Shared evidence contract for short-video requests.
 ///
 /// A video may contribute visual evidence and spoken evidence independently.
@@ -25,18 +28,18 @@ class VideoAnalysisService {
     try {
       final bytes = await video.readAsBytes();
       if (bytes.isEmpty) return null;
-      final client = _client ?? http.Client();
+      final client = _client ?? askodoxKeptHttp;
       try {
         final response = await client.post(
           Uri.parse('$_baseUrl/vision/analyze-video'),
-          headers: const {'content-type': 'application/json'},
+          headers: {'content-type': 'application/json', ...askodoxTokenHeader()},
           body: jsonEncode({
             'video_base64': base64Encode(bytes),
             'mime_type': video.mimeType ?? 'video/mp4',
             'user_text': userText,
             'language': language,
           }),
-        ).timeout(const Duration(seconds: 45));
+        ).timeout(askodoxSendTime(const Duration(seconds: 45), bytes.length * 4 ~/ 3));
         if (response.statusCode < 200 || response.statusCode >= 300) return null;
         final decoded = jsonDecode(response.body);
         final analysis = decoded is Map<String, dynamic> ? decoded['analysis'] : null;

@@ -18,6 +18,7 @@ import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraC
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
+import '../../../core/share/own_copies.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -170,7 +171,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         final file = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1200, imageQuality: 70);
         askodoxCameraDone();
         if (file == null) return null;
-        final bytes = await file.readAsBytes();
+        final bytes = await askodoxReadPicked(file);
         return _repo.addWorkDoc(kind, base64Encode(bytes), 'image/jpeg');
       });
 

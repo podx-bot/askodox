@@ -81,7 +81,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   AskodoxClarity _clarity = AskodoxClarity.fine;
 
   // Kept in ASKODOX
-  final _library = AskodoxCreatorLibrary();
+  late final AskodoxCreatorLibrary _library;
   AskodoxCreatorClip? _clip;
   String _saveState = ''; // '' | saving | saved | local | failed | posting | posted
   String _saveNote = '';
@@ -111,6 +111,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   @override
   void initState() {
     super.initState();
+    _library = AskodoxCreatorLibrary(account: ref.read(authSessionProvider).user?.id);
     // The earbuds / glasses key belongs to this screen while it is open (it never jumps to the chat from here).
     _glassesMode = ref.read(askodoxGlassesProvider.notifier);
     _glassesSeen = ref.read(askodoxGlassesProvider).testPresses;

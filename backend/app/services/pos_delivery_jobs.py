@@ -25,9 +25,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote_plus
 
-from app.database.columns import add_column
 from app.services import change_money, fair_deal, pay_when
-from app.services.pos_store import IST, PosError
+from app.services.pos_store import IST, PosError, tables_once
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_order_numbers (business_id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)",
@@ -41,6 +40,7 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS idx_pos_dlv_jobs_user ON pos_dlv_jobs(assignee_user, status)",
     "CREATE TABLE IF NOT EXISTS pos_dlv_asks (job_id TEXT NOT NULL, user_id TEXT NOT NULL, answer TEXT NOT NULL DEFAULT"
     " 'waiting', asked_at TEXT NOT NULL, answered_at TEXT, PRIMARY KEY (job_id, user_id))",
+    "CREATE INDEX IF NOT EXISTS idx_pos_dlv_asks_user ON pos_dlv_asks(user_id)",
     "CREATE TABLE IF NOT EXISTS pos_work_status (user_id TEXT PRIMARY KEY, colour TEXT NOT NULL, reason TEXT NOT NULL"
     " DEFAULT '', set_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS pos_route_cache (pair TEXT PRIMARY KEY, km REAL, minutes INTEGER, at TEXT NOT NULL)",
@@ -238,14 +238,7 @@ class PosDeliveryJobs:
         self.maps = maps
         self.collect = collect  # PosPaymentAlerts (owner-UPI collect requests)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            change_money.ensure_schema(conn)
-            for table, column, kind in MIGRATIONS:
-                have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
-                if column not in have:
-                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        tables_once(store, "pos_delivery_jobs", [*SCHEMA, change_money.SCHEMA], MIGRATIONS)
 
     def _now(self) -> datetime:
         return self.clock()
@@ -292,6 +285,8 @@ class PosDeliveryJobs:
 
     # ------------------------------------------------------------------ people
     def _people(self, conn: sqlite3.Connection, business_id: str) -> List[Dict[str, Any]]:
+        from app.services.account_identity import account_of
+
         owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
         people: List[Dict[str, Any]] = []
         if owner:
@@ -300,7 +295,7 @@ class PosDeliveryJobs:
                               " AND active = 1 AND role != 'owner'", (business_id,)):
             phone = re.sub(r"\D", "", str(r["phone_key"] or ""))[-10:]
             # An account id is 'app-phone-<number>': staff who never opened the app yet still get the push later.
-            pid = r["app_user_id"] or (f"app-phone-{phone}" if len(phone) == 10 else "")
+            pid = r["app_user_id"] or account_of(conn, phone) or (f"app-phone-{phone}" if len(phone) == 10 else "")
             if not pid:
                 continue
             people.append({"id": pid, "role": r["role"], "phone": phone,
@@ -314,7 +309,7 @@ class PosDeliveryJobs:
             for r in conn.execute("SELECT app_user_id, label, phone_key FROM pos_members WHERE business_id = ? AND active = 1"
                                   " AND role = 'delivery'", (other,)):
                 phone = re.sub(r"\D", "", str(r["phone_key"] or ""))[-10:]
-                pid = r["app_user_id"] or (f"app-phone-{phone}" if len(phone) == 10 else "")
+                pid = r["app_user_id"] or account_of(conn, phone) or (f"app-phone-{phone}" if len(phone) == 10 else "")
                 if pid and pid not in seen:
                     seen.add(pid)
                     people.append({"id": pid, "role": "delivery", "phone": phone,
@@ -464,7 +459,7 @@ class PosDeliveryJobs:
             **self._way(conn, row, viewer, role, dict(shop)),
             "desk_order_id": row.get("desk_order_id") or "",
             "customer_phone": self._order_phone(conn, row) if row["assignee_user"] == viewer else "",
-            **self._customer_part(row, viewer, shop["name"], everybody),
+            **self._customer_part(row, viewer, shop["name"], everybody, self._may_share(conn, row["business_id"], viewer)),
             "change": self._change(conn, row, viewer, everybody),
         }
 
@@ -524,12 +519,17 @@ class PosDeliveryJobs:
             return None
         return change_money.view(conn, dict(order))
 
+    def _may_share(self, conn: sqlite3.Connection, business_id: str, viewer: str) -> bool:
+        role = self.store.role_of(conn, business_id, viewer)
+        return role is not None and "sell" in self.store.permissions_of(conn, business_id, viewer, role)
+
     @staticmethod
-    def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set) -> Dict[str, Any]:
+    def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set, may: bool) -> Dict[str, Any]:
         """Tracking link + drop code for the CUSTOMER. The person carrying the parcel never sees the code: they get it
-        from the customer at the door, which proves the hand-over (owner list 2026-11-30)."""
+        from the customer at the door, which proves the hand-over (owner list 2026-11-30). ``may``: they send it to the customer; a
+        colleague could read it before he was asked, or tell it to the one who goes (full audit 2026-12-28)."""
         token = row.get("track_token") or ""
-        carries = viewer == row.get("assignee_user") or viewer in carriers  # they could answer in the customer's name
+        carries = not may or viewer == row.get("assignee_user") or viewer in carriers  # they could answer in the customer's name
         out: Dict[str, Any] = {"track_path": f"/t/{token}" if token and not carries else "", "code_needed": bool(row.get("code_shared_at")),
                                "proof": row.get("proof") or ""}
         if token and row.get("drop_code") and not carries:
@@ -1024,6 +1024,7 @@ class PosDeliveryJobs:
                 (business_id, (now - timedelta(hours=12)).isoformat(), (now - timedelta(minutes=2)).isoformat()))]
             people = {p["id"]: p for p in self._people(conn, business_id)}
             shop_pin = self._shop_pin(conn, business_id)
+            may = self._may_share(conn, business_id, user)
             asks: Dict[str, List[str]] = {r["id"]: [a["user_id"] for a in conn.execute(
                 "SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no' ORDER BY asked_at", (r["id"],))] for r in rows}
         out = []
@@ -1040,7 +1041,7 @@ class PosDeliveryJobs:
             until = [a["until"] for a in (run or {}).get("asked", []) if a["state"] == "waiting"] if (run or {}).get("state") == "running" else []
             left = round((datetime.fromisoformat(min(until)) - now).total_seconds()) if until else 0
             view = self._customer_part({**r, "ask_place": spot(r["o_lat"], r["o_lng"]) is None and len(r["o_address"] or "") < 6}, user,
-                                       self._shop_name(business_id), set(asks[r["id"]]))
+                                       self._shop_name(business_id), set(asks[r["id"]]), may)
             out.append({
                 "order_id": r["desk_order_id"], "job_id": r["id"], "token": int(token.group(1)) if token else 0,
                 "order_no": r["order_no"], "item": r["item"], "total_paise": r["o_bill"] or 0,

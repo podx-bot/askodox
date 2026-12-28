@@ -627,7 +627,8 @@ class PaymentService:
         payment = self.repo.payment(payment_id)
         if not payment or payment["provider"] != provider:
             raise KeyError(payment_id)
-        if self.repo.seen_webhook(provider, event_id, payment_id=payment_id, event=to_state):
+        if self.repo.seen_webhook(provider, event_id, payment_id=payment_id, event=to_state) and not (
+                to_state == "PAID" and payment["status"] in ("CREATED", "PENDING")):  # still open = cut by a restart
             return {"duplicate": True, "payment": payment}
         refund = event.get("refund_amount")
         updated = self.repo.transition_payment(payment_id, to_state, actor=f"webhook:{provider}",

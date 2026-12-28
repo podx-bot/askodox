@@ -11,7 +11,8 @@ Safety
   never returned by any API.
 * A webhook counts only with a valid ``X-Razorpay-Signature`` (HMAC-SHA256 of the raw body with the
   shop's webhook secret) AND when Razorpay's API confirms the payment is ``captured`` for that amount.
-* Each Razorpay event id is processed once (replays are ignored).
+* Each Razorpay event id is processed once (replays are ignored). "Processed" means it reached an end: an event whose
+  check got no answer, or was cut by a restart, runs again when Razorpay sends it again (full audit 2026-12-28).
 * Live keys (``rzp_live_``) are refused until ASKODOX_POS_PROVIDER_LIVE_APPROVED=yes is set on the
   server (owner approval). Test-mode payments are recorded as TEST alerts, never as money.
 """
@@ -33,6 +34,10 @@ API = "https://api.razorpay.com/v1"
 Http = Callable[..., Tuple[int, Any]]
 PROVIDERS = {"razorpay": "Razorpay"}
 _KEY_ID = re.compile(r"^rzp_(test|live)_[A-Za-z0-9]{6,40}$")
+# An event with one of these words is NOT finished: the same event may run again. record_verified keeps one row per
+# payment, so nothing is spoken twice.
+UNFINISHED = ("processing", "no_answer", "verify_failed")
+STILL_CHECKING_S = 60  # "processing" older than this = the server stopped in the middle
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_provider_accounts (business_id TEXT NOT NULL, provider TEXT NOT NULL,"
@@ -178,23 +183,48 @@ class PosPaymentProviders:
             payload = json.loads(body.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             raise PosError(400, "payload", "Webhook body is not JSON.")
+        if not isinstance(payload, dict):
+            raise PosError(400, "payload", "Webhook body is not JSON.")
         event_id = (event_id or "").strip() or hashlib.sha256(body).hexdigest()[:40]
         now = self.store.clock().isoformat()
         with self.store._tx() as conn:
-            seen = conn.execute("SELECT outcome FROM pos_provider_webhook_events WHERE provider = ? AND event_id = ?",
+            seen = conn.execute("SELECT outcome, at FROM pos_provider_webhook_events WHERE provider = ? AND event_id = ?",
                                 (provider, event_id)).fetchone()
-            if seen is not None:
+            if seen is not None and seen["outcome"] not in UNFINISHED:
                 return {"ok": True, "outcome": "replay", "first_outcome": seen["outcome"]}
+            if seen is not None and seen["outcome"] == "processing" and self._seconds_since(seen["at"]) < STILL_CHECKING_S:
+                raise PosError(503, "still_checking", "This payment is being checked right now. Please send it again.")
             conn.execute("INSERT INTO pos_provider_webhook_events (provider, event_id, business_id, outcome, at)"
-                         " VALUES (?,?,?,?,?)", (provider, event_id, business_id, "processing", now))
-        outcome, event = self._handle(business_id, row, payload)
-        with self.store._tx() as conn:
-            conn.execute("UPDATE pos_provider_webhook_events SET outcome = ? WHERE provider = ? AND event_id = ?",
-                         (outcome, provider, event_id))
-            if event is not None:
+                         " VALUES (?,?,?,?,?) ON CONFLICT(provider, event_id) DO UPDATE SET outcome = excluded.outcome,"
+                         " at = excluded.at", (provider, event_id, business_id, "processing", now))
+        try:
+            outcome, event = self._handle(business_id, row, payload)
+        except Exception as error:  # no answer in time, or our own database was busy: Razorpay sends it again
+            print(f"ASKODOX POS WEBHOOK not finished: {type(error).__name__}", flush=True)
+            try:
+                self._mark(provider, event_id, "no_answer")
+            except sqlite3.Error:
+                pass  # it stays "processing" and runs again after STILL_CHECKING_S
+            raise PosError(503, "provider_no_answer", "Razorpay did not answer. Please send this again later.") from None
+        self._mark(provider, event_id, outcome)
+        if outcome == "no_answer":
+            raise PosError(503, "provider_no_answer", "Razorpay did not answer. Please send this again later.")
+        if event is not None:
+            with self.store._tx() as conn:
                 conn.execute("UPDATE pos_provider_accounts SET last_event_at = ? WHERE business_id = ? AND provider = ?",
                              (now, business_id, provider))
         return {"ok": True, "outcome": outcome, "event_id": event["id"] if event else None}
+
+    def _mark(self, provider: str, event_id: str, outcome: str) -> None:
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_provider_webhook_events SET outcome = ? WHERE provider = ? AND event_id = ?",
+                         (outcome, provider, event_id))
+
+    def _seconds_since(self, at: str) -> float:
+        try:
+            return (self.store.clock() - datetime.fromisoformat(at)).total_seconds()
+        except (TypeError, ValueError):
+            return float(STILL_CHECKING_S)
 
     def _handle(self, business_id: str, row: sqlite3.Row, payload: Dict[str, Any]) -> Tuple[str, Optional[Dict[str, Any]]]:
         kind = str(payload.get("event") or "")
@@ -207,6 +237,8 @@ class PosPaymentProviders:
         # Never trust the webhook body alone: ask Razorpay with the shop's own keys.
         auth = (row["key_id"], self.box.decrypt(row["key_secret"]))
         status, live = self.http("GET", f"{API}/payments/{payment_id}", auth=auth)
+        if status == 429 or status >= 500:
+            return "no_answer", None  # Razorpay is busy: ask it to send the event again
         if status != 200 or not isinstance(live, dict):
             return "verify_failed", None
         if live.get("status") != "captured" or str(live.get("currency") or "INR") != "INR":

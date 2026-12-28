@@ -14,6 +14,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
+import '../../core/share/own_copies.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -52,7 +53,7 @@ AskodoxReturnPhotoPicker askodoxReturnPhotoPicker = (camera) async {
   final file = await ImagePicker().pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
   if (file == null) return null;
-  return base64Encode(await file.readAsBytes());
+  return base64Encode(await askodoxReadPicked(file));
 };
 
 const askodoxReturnPhotoMax = 3;

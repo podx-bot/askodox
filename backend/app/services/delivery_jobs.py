@@ -139,6 +139,9 @@ class DeliveryJobs:
                              ("is_test", "INTEGER NOT NULL DEFAULT 0"), ("retry_until", "TEXT")):
                 if col not in cols:
                     add_column(conn, f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
+            # Home asks "is something of mine going on?" for every open phone (full audit 2026-12-28).
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_delivery_jobs_requester ON delivery_jobs(requester, created_at)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_delivery_jobs_partner ON delivery_jobs(partner_user, updated_at)")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS carpool_rides (
                     id TEXT PRIMARY KEY, host TEXT NOT NULL, origin_json TEXT NOT NULL, dest_json TEXT NOT NULL,

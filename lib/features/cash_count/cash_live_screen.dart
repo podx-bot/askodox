@@ -12,6 +12,7 @@ import 'cash_count_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -70,7 +71,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
     _busy = true;
     try {
       final shot = await camera.takePicture();
-      final bytes = await shot.readAsBytes();
+      final bytes = await askodoxReadPicked(shot);
       final out = await ref.read(askodoxPosRepositoryProvider).cashCountOne({'data': base64Encode(bytes), 'mime': 'image/jpeg'});
       _errors = 0;
       final value = out['value'] is num ? (out['value'] as num).toInt() : 0;

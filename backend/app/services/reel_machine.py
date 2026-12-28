@@ -27,6 +27,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
+from app.database.columns import add_column
+
 IST = ZoneInfo("Asia/Kolkata")
 LEAD_MINUTES = 20            # made this long before its time, so it is ready at the time
 MAX_PLANS = 5                # per person
@@ -488,6 +490,18 @@ def write_hook(writer: Optional[Callable[..., str]], shop: str, kind: str, area:
 
 # ---------- the store ----------
 
+def erase_in(conn: sqlite3.Connection, user: str) -> int:
+    """Account deletion (in the caller's transaction): plans, reels, the photos given for them and the switch. Before
+    2026-12-28 nobody asked this, so a deleted person's plan went on making reels from their photos."""
+    there = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'reel_%'")}
+    gone = 0
+    for table in ("reel_plans", "reel_drafts", "reel_plan_photos", "reel_switch"):
+        if table in there:
+            count = conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user,)).rowcount
+            gone += count if table == "reel_plans" else 0
+    return gone
+
+
 class ReelMachine:
     def __init__(self, database_path: str, *, write_text: Optional[Callable[..., str]] = None,
                  clock: Callable[[], datetime] = _utc_now) -> None:
@@ -501,7 +515,7 @@ class ReelMachine:
             have = {r[1] for r in conn.execute("PRAGMA table_info(reel_drafts)")}
             for column, ddl in MIGRATIONS:
                 if column not in have:
-                    conn.execute(f"ALTER TABLE reel_drafts ADD COLUMN {column} {ddl}")
+                    add_column(conn, f"ALTER TABLE reel_drafts ADD COLUMN {column} {ddl}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.database_path, timeout=10)
@@ -802,11 +816,7 @@ class ReelMachine:
 
     def forget(self, user: str) -> int:
         with closing(self._connect()) as conn, conn:
-            n = conn.execute("DELETE FROM reel_plans WHERE user_id = ?", (user,)).rowcount
-            conn.execute("DELETE FROM reel_drafts WHERE user_id = ?", (user,))
-            conn.execute("DELETE FROM reel_plan_photos WHERE user_id = ?", (user,))
-            conn.execute("DELETE FROM reel_switch WHERE user_id = ?", (user,))
-            return n
+            return erase_in(conn, user)
 
     # ----- picking what goes in -----
 

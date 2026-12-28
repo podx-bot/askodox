@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/navigation/notification_target.dart';
+import '../../../core/navigation/said_words.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../opportunities/data/opportunities_repository.dart';
@@ -119,7 +120,7 @@ class AskodoxDeviceNotifications {
   Future<bool> show({required int id, required String title, required String body, String? route}) async =>
       await _call('showNotification', {
         'id': id, 'title': title, 'body': body, //
-        'route': askodoxNotificationTarget(route: route, title: title, body: body), 'important': false,
+        'route': await askodoxMarkedMessage(askodoxNotificationTarget(route: route, title: title, body: body)), 'important': false,
       }) ??
       false;
 

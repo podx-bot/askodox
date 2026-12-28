@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_purchase_screens.dart' show AskodoxPosPurchas
 import '../domain/step_logic.dart';
 import 'report_details.dart' show AskodoxReportBars, AskodoxReportDays;
 import 'step_kit.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
@@ -68,20 +69,22 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     final y = int.parse(_month.substring(0, 4));
     final m = int.parse(_month.substring(5));
     final last = DateTime(y, m + 1, 0).day;
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).gstReport(widget.businessId, '$_month-01', '$_month-${last.toString().padLeft(2, '0')}');
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
@@ -139,7 +142,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
     if (p == null || !mounted || p == _month) return;
     setState(() {
       _month = p;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
@@ -365,19 +368,31 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     };
   }
 
+  final _latest = AskodoxLatest();
+  String _shownFor = ''; // the words the bills on the screen were asked with
+
   Future<void> _load() async {
+    final turn = _latest.next();
+    final q = _q;
     final due = _kind == 'due';
     final (from, to) = due ? ('', '') : _dates();
     try {
-      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: _q);
-      if (mounted) {
+      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: q);
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _shownFor = q;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted || !_latest.isNow(turn)) return;
+      // Bills found for other words never stand under these.
+      if (_data == null || _shownFor != q) {
         setState(() {
-          _data = d;
-          _error = null;
+          _data = null;
+          _error = e;
         });
       }
-    } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
     }
   }
 
@@ -403,7 +418,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     setState(() {
       _range = p;
       if (_kind == 'due') _kind = 'all';
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
@@ -413,7 +428,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     final reload = k == 'due' || _kind == 'due';
     setState(() {
       _kind = k;
-      if (reload) _data = null;
+      if (reload) _data = _error = null;
     });
     if (reload) unawaited(_load());
   }
@@ -564,17 +579,19 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).shopSales(widget.businessId, period: _period);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
@@ -599,7 +616,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
     if (p == null || !mounted || p == _period) return;
     setState(() {
       _period = p;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }

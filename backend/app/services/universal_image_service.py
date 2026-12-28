@@ -8,9 +8,9 @@ import time
 from typing import Any, Dict, Optional
 
 import httpx
-from google import genai
 from google.genai import types
 
+from app.services.gemini_client import LONG, gemini_client, wait
 from app.services.image_normalization_service import ImageNormalizationService
 from app.services import openai_models
 
@@ -85,14 +85,15 @@ class UniversalImageService:
     ) -> None:
         self.pending = pending_repository
         self.live = live_capture_service
-        self.client = client or (genai.Client(api_key=api_key) if api_key else None)
+        self.client = client or (gemini_client(api_key) if api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
         self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
         # Owner 2026-11-29: the photo reader asks Claude FIRST, then OpenAI, then Gemini.
         self.anthropic_api_key = str(anthropic_api_key or "").strip()
         self.anthropic_model = str(anthropic_model or "claude-haiku-5-5").strip()
         self.min_confidence = max(0.0, min(float(min_confidence or 0.65), 1.0))
-        self.http = http_client or httpx.Client(timeout=20.0)
+        self.http = http_client or httpx.Client(timeout=20.0, limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
+                                                                                 keepalive_expiry=30))
         self.image_normalizer = image_normalizer or ImageNormalizationService()
 
     def analyze(
@@ -196,8 +197,8 @@ class UniversalImageService:
                 try:
                     response = self.client.models.generate_content(
                         model=model,
-                        contents=[part, prompt],
-                        config=types.GenerateContentConfig(response_mime_type="application/json"),
+                        contents=[part, prompt],  # a video / a long file: it may take minutes, a photo may not
+                        config=types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(LONG)),
                     )
                 except Exception as error:
                     print(f"ASKODOX MEDIA BRAIN: model={model} mime={mime_type} status=failed "
@@ -224,7 +225,7 @@ class UniversalImageService:
         if files is None:
             return None
         try:
-            uploaded = files.upload(file=io.BytesIO(data), config={"mime_type": mime_type})
+            uploaded = files.upload(file=io.BytesIO(data), config={"mime_type": mime_type, "http_options": wait(LONG)})
             deadline = time.monotonic() + self.FILE_ACTIVE_TIMEOUT_SECONDS
             while str(getattr(getattr(uploaded, "state", None), "name", getattr(uploaded, "state", ""))
                       ).upper().endswith("PROCESSING"):
@@ -431,7 +432,7 @@ class UniversalImageService:
                         config=(types.GenerateContentConfig(response_mime_type="application/json",
                                                             max_output_tokens=PHOTO_MAX_OUTPUT_TOKENS,
                                                             thinking_config=types.ThinkingConfig(thinking_budget=0))
-                                if fast else types.GenerateContentConfig(response_mime_type="application/json",
+                                if fast else types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(60),
                                                                          max_output_tokens=PHOTO_MAX_OUTPUT_TOKENS)),
                     )
                     payload = self._parse_json(str(getattr(response, "text", "") or ""))

@@ -30,10 +30,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.database.columns import add_column
 from app.services import fair_deal, online_plans
 from app.services.account_identity import phone_key
-from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
+from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, tables_once
 from app.services.shop_directory import pin
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -257,13 +256,7 @@ class PosReturns:
         self.deliveries = deliveries
         self.photo_reader = photo_reader
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
-            have = {r["name"] for r in conn.execute("PRAGMA table_info(pos_returns)")}
-            for table, column, ddl in MIGRATIONS:
-                if column not in have:
-                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        tables_once(store, "pos_returns", SCHEMA, MIGRATIONS)
 
     # ------------------------------------------------------------------ rules
     def rules(self, conn, business_id: str) -> Optional[Dict[str, Any]]:

@@ -25,6 +25,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
 from app.services import ai_usage_meter, camera_plan_look
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -477,16 +478,16 @@ class CameraEyes:
             # event clips (2026-12-22): older databases get the day's event-picture count
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
             if "says" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             if "clips" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             if "views" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
             for name in ("lives", "orders", "watches", "reads"):
                 if name not in cols:
-                    conn.execute(f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
+                    add_column(conn, f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 

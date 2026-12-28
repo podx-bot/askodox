@@ -4,7 +4,10 @@ from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+import hashlib
+import json
 import logging
 import re
 import time
@@ -195,34 +198,42 @@ def assistant_decision(payload: AssistantRequest, request: Request) -> Assistant
 
 
 @router.post("/assistant/stream")
-def assistant_decision_stream(payload: AssistantRequest, request: Request) -> Any:
+async def assistant_decision_stream(payload: AssistantRequest, request: Request) -> Any:
     """The same answer as ``/assistant``, streamed as JSON lines so the app shows a long
     answer (how-to guide / advice) word by word while it is written:
     ``{"type":"delta","text":...}`` pieces, ``{"type":"reset"}`` when a started answer is
     replaced by a fallback, and ONE final ``{"type":"final","decision":{...}}`` -- exactly
-    the ``/assistant`` JSON, which the app treats as the real answer."""
-    _chat_guard(request)
+    the ``/assistant`` JSON, which the app treats as the real answer.
+
+    The words come from the writing thread to the event loop: an answer being written holds none of the server's hands
+    (app/api/hands.py; before 2026-12-28 forty open chats stopped every bill and order)."""
+    await run_in_threadpool(_chat_guard, request)
+    import asyncio
     import json
-    import queue
     import threading
 
     from fastapi.responses import StreamingResponse
 
-    pieces: "queue.Queue[tuple[str, Any]]" = queue.Queue()
-    done = object()
+    loop = asyncio.get_running_loop()
+    pieces: "asyncio.Queue[tuple[str, Any]]" = asyncio.Queue()
+
+    def tell(kind: str, value: Any = None) -> None:
+        try:
+            loop.call_soon_threadsafe(pieces.put_nowait, (kind, value))
+        except RuntimeError:  # the server is closing: nobody reads any more
+            pass
 
     def on_text(piece: str | None) -> None:
-        pieces.put(("reset", None) if piece is None else ("delta", piece))
+        tell("reset") if piece is None else tell("delta", piece)
 
     # The streamed reply is complete (the rest of the decision is still being written): {"type":"text_done"}.
     # Older apps ignore an unknown type.
-    on_text.text_done = lambda: pieces.put(("text_done", None))  # type: ignore[attr-defined]
+    on_text.text_done = lambda: tell("text_done")  # type: ignore[attr-defined]
     # A live search is starting: one short "let me check" line the app may say at once ({"type":"hold","text":...}).
-    on_text.hold = lambda text: pieces.put(("hold", text))  # type: ignore[attr-defined]
+    on_text.hold = lambda text: tell("hold", text)  # type: ignore[attr-defined]
     # A real long step starts now (web search, pictures, a file ...): {"type":"stage","stage":name} for the app's status
     # line (owner 2026-12-10). Older apps ignore it.
-    on_text.stage = lambda name: (  # type: ignore[attr-defined]
-        pieces.put(("stage", name)) if name in chat_stages.STAGES else None)
+    on_text.stage = lambda name: tell("stage", name) if name in chat_stages.STAGES else None  # type: ignore[attr-defined]
 
     def work() -> None:
         try:
@@ -231,16 +242,18 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
             logger.exception("in_app_assistant.stream failed")
             decision = AssistantDecision(reply="", domain="UNKNOWN", transactional=False, action="",
                                          confidence=0.0, source="fallback")
-        pieces.put(("final", decision))
-        pieces.put(("end", done))
+        try:
+            tell("final", json.dumps({"type": "final", "decision": decision.model_dump()}, ensure_ascii=False))
+        finally:
+            tell("end")
 
     from app.services import ai_usage_meter
 
     threading.Thread(target=ai_usage_meter.carry(work), name="assistant-stream", daemon=True).start()
 
-    def lines():
+    async def lines():
         while True:
-            kind, value = pieces.get()
+            kind, value = await pieces.get()
             if kind == "end":
                 return
             if kind == "delta":
@@ -254,7 +267,7 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
             elif kind == "stage":
                 yield json.dumps({"type": "stage", "stage": value}) + "\n"
             else:
-                yield json.dumps({"type": "final", "decision": value.model_dump()}, ensure_ascii=False) + "\n"
+                yield value + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -379,7 +392,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
 
-        if page is None and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        # Only an answer made from these words ALONE may be kept for the next person: a photo's facts, a place or what is
+        # on the screen are not in the key (full audit 2026-12-28).
+        alone = " ".join(payload.message.split()) == " ".join(str(user_words).split()) and not payload.searched_for \
+            and not payload.location.strip()
+        if page is None and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             lib_key = answer_library.key(user_words, locale, capabilities)
             kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
@@ -1140,22 +1157,21 @@ def _video_button_label(decision: dict) -> str:
 def photo_video_file(token: str, request: Request):
     """The photo video as an MP4 (made in the background when the answer went out; a tap waits for it), 24 h."""
     from fastapi import HTTPException
-    from fastapi.responses import Response
+    from app.api.ranged import ranged
     from app.services import photo_video
 
     container = request.app.state.container
     data = photo_video.make_video(container, container.settings.database_path, token)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="video/mp4",
-                    headers={"Content-Disposition": 'inline; filename="askodox-video.mp4"'})
+    return ranged(request, data, "video/mp4", {"Content-Disposition": 'inline; filename="askodox-video.mp4"'})
 
 
 @router.get("/explain/{token}/video")
 def explain_video(token: str, request: Request):
     """The picture story as an MP4, made the first time it is opened (voice per caption) and kept 24 h."""
     from fastapi import HTTPException
-    from fastapi.responses import Response
+    from app.api.ranged import ranged
     from app.services import explainer
 
     container = request.app.state.container
@@ -1163,8 +1179,7 @@ def explain_video(token: str, request: Request):
     print(f"ASKODOX EXPLAINER VIDEO: made={data is not None}", flush=True)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="video/mp4",
-                    headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
+    return ranged(request, data, "video/mp4", {"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
 
 
 def _with_stock_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
@@ -2171,7 +2186,7 @@ def _guide_shop_items(request: Request, business_id: str) -> str:
 
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
-_GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+_GUIDE_PAGE_LINES: dict[tuple[str, ...], str] = {}
 
 
 _GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open|button)\s*)?\]", re.IGNORECASE)
@@ -2269,7 +2284,10 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     # simplest words with one everyday example, from the same screen help only.
     simpler = payload.mode == "simpler"
     page = payload.mode == "page"
-    page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10])
+    # The line is written from the steps the CALLER sends: they are part of the key, or a stranger's made-up steps would
+    # be told to everybody who opens this page (full audit 2026-12-28).
+    page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10],
+                hashlib.sha256(json.dumps(payload.steps, ensure_ascii=False).encode()).hexdigest()[:24])
     if page and page_key in _GUIDE_PAGE_LINES:
         return {"answer": _GUIDE_PAGE_LINES[page_key], "source": "kept"}
     # "say" (owner 2026-12-07: "why only Telugu and English?"): a line the eye speaks (something did not go through,
@@ -2584,20 +2602,18 @@ MAX_VOICE_BYTES = 10 * 1024 * 1024  # about ten minutes of a phone's recording
 
 
 @router.post("/voice/transcribe")
-async def transcribe_in_app_voice(
+def transcribe_in_app_voice(
     request: Request,
     audio: UploadFile = File(...),
     locale: str = Form(default=""),
 ) -> dict[str, Any]:
     """Transcribe the app mic. Owner 2026-12-09: ElevenLabs (Scribe) only -- Sarvam is stopped; it listens again only
     when ASKODOX_SARVAM_STT=yes (emergency switch)."""
-    from starlette.concurrency import run_in_threadpool
-
     from app.services import paid_guard
 
     container: Any = request.app.state.container
-    await run_in_threadpool(paid_guard.allow, request, "listen")
-    audio_bytes = await audio.read(MAX_VOICE_BYTES + 1)
+    paid_guard.allow(request, "listen")
+    audio_bytes = audio.file.read(MAX_VOICE_BYTES + 1)
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio upload")
     if len(audio_bytes) > MAX_VOICE_BYTES:
@@ -2605,7 +2621,7 @@ async def transcribe_in_app_voice(
     mime = _audio_mime_type(audio.content_type, audio.filename)
     from app.services import elevenlabs_stt
 
-    result = await run_in_threadpool(elevenlabs_stt.transcribe, audio_bytes, mime_type=mime, locale=locale)
+    result = elevenlabs_stt.transcribe(audio_bytes, mime_type=mime, locale=locale)
     print(f"ASKODOX VOICE LISTEN path=elevenlabs ok={bool(result.get('success'))} status={result.get('status')} "
           f"code={result.get('status_code', '')} reason={result.get('reason', '')} model={result.get('model', '')} "
           f"bytes={len(audio_bytes)}", flush=True)

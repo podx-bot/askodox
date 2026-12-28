@@ -7,6 +7,49 @@
 	}
 }
 
+# The ASKODOX server behind the pages below: one place, so every path gets the same care.
+(askodox_reverse_proxy) {
+	reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
+		header_up Host {upstream_hostport}
+		# The visitor's address for the server's limits (trusted there only with the shared key). X-Real-IP is what the
+		# hosting's edge saw. Never {client_ip}: that is the first X-Forwarded-For value, which a visitor writes himself,
+		# or the edge's own address, which makes all visitors one person (full audit 2026-12-28).
+		header_up X-ASKODOX-Client-IP {http.request.header.X-Real-IP}
+		header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
+
+		# While a new version starts, the hosting itself answers 502 for half a minute. Every answer of our own server
+		# carries Referrer-Policy (app/api/safe_headers.py); one without it did not come from us. A person who opened a
+		# page gets a plain page that tries again; scripts, pictures and the app get the answer untouched.
+		@no_answer {
+			status 502 503 504
+			header !Referrer-Policy
+		}
+		handle_response @no_answer {
+			@person header Accept *text/html*
+			handle @person {
+				import askodox_opening_again
+			}
+			handle {
+				copy_response
+			}
+		}
+	}
+}
+
+# "One minute, opening again": a page that was only opened loads itself again after 5 seconds. A sent form is never
+# sent twice by itself (an order could be placed two times): that page asks the person to send it once more.
+(askodox_opening_again) {
+	header {
+		Content-Type "text/html; charset=utf-8"
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+		Cache-Control "no-store"
+		Retry-After "5"
+	}
+	@opened method GET HEAD
+	respond @opened "{file.{$ASKODOX_WAIT_PAGES:/etc/caddy/wait}/opening.html}" 503
+	respond "{file.{$ASKODOX_WAIT_PAGES:/etc/caddy/wait}/send-again.html}" 503
+}
+
 :{$PORT:8080} {
 	root * /srv/site
 	encode zstd gzip
@@ -34,18 +77,11 @@
 
 	# Customer web chat: the SAME ASKODOX backend (assistant, discovery,
 	# Universal Advisor) served on askodox.com -- no second chat engine.
-	# Only these paths are forwarded; the client IP travels in
-	# X-Forwarded-For so the backend's per-client rate limits still apply.
+	# Only these paths are forwarded (askodox_reverse_proxy above).
 	@askodox_chat path /chat /api/in-app/assistant /deals/discover /api/advisor/next /content /api/content
 	handle @askodox_chat {
 		header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# ASKODOX product pages (owner 2026-11-20): Facebook / Instagram / YouTube links open ASKODOX first
@@ -63,25 +99,13 @@
 	@askodox_video_share path /v/*
 	handle @askodox_video_share {
 		header Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; media-src 'self' https:; style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	@askodox_picks path /p/* /shop
 	handle @askodox_picks {
 		header Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; media-src 'self' https:; style-src 'unsafe-inline'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# Shop links (owner 2026-11-22): askodox.com/s/<slug> = one free page per shop (menu, WhatsApp order, call, map,
@@ -94,13 +118,7 @@
 			max_size 26MB
 		}
 		header Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'none'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# QR print desk (owner 2026-12-13): askodox.com/print = the shop computer's page (pairs by a 6-digit code, prints
@@ -111,13 +129,7 @@
 			max_size 26MB
 		}
 		header Content-Security-Policy "default-src 'self'; script-src 'self'; frame-src 'self' blob:; object-src 'self' blob:"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# Delivery tracking (owner list 2026-11-30): askodox.com/t/<token> = where the customer's parcel is. One same-origin
@@ -126,25 +138,14 @@
 	handle @askodox_track {
 		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 		header Permissions-Policy "geolocation=(self)"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# Share my ride (owner 2026-12-22): askodox.com/r/<token> = the live ride a customer sent to family. No script.
 	@askodox_rides path /r/*
 	handle @askodox_rides {
 		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# AI ask links (owner 2026-12-01): askodox.com/c/<token> = a person NOT on ASKODOX answers / asks in the browser;
@@ -153,13 +154,7 @@
 	handle @askodox_ask {
 		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 		header Permissions-Policy "microphone=(self)"
-		header -Cache-Control
-		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
-			header_up Host {upstream_hostport}
-			# the visitor's address for the backend's rate limits (trusted only with the shared key)
-			header_up X-ASKODOX-Client-IP {client_ip}
-			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
-		}
+		import askodox_reverse_proxy
 	}
 
 	# iPhone web app (owner 2026-12-14): no App Store version yet, so iPhones open ASKODOX from Safari at
@@ -191,12 +186,24 @@
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	@assets path /static/fonts/* /static/img/* /favicon.svg /favicon-32.png /apple-touch-icon.png /icon-*.png
 	header @assets Cache-Control "public, max-age=604800"
-	@pages not path /static/*
+	# Pages that come from the server keep the server's own caching words: shop photos stay an hour on the phone, order and
+	# tracking pages say no-store. Two rules on one answer would fight (full audit 2026-12-28). A new proxied path = here too.
+	@pages not path /static/* /chat* /api/* /deals/* /content* /v/* /p/* /shop /s/* /print* /t/* /r/* /c/*
 	header @pages Cache-Control "public, max-age=300, must-revalidate"
 
 	file_server
 
 	handle_errors {
+		# an error is never kept: a style file asked a moment too early would stay "not found" for a year
+		header Cache-Control "no-store"
+		# the server could not be reached at all (the block in askodox_reverse_proxy sees only answers)
+		@away {
+			expression {err.status_code} in [502, 503, 504]
+			header Accept *text/html*
+		}
+		handle @away {
+			import askodox_opening_again
+		}
 		@notfound expression {err.status_code} == 404
 		handle @notfound {
 			rewrite * /404.html

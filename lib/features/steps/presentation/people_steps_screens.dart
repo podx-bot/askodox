@@ -30,6 +30,7 @@ import 'crm_steps_screens.dart' show askodoxCrmQuoteStatus;
 import 'step_kit.dart';
 import 'supplier_sheet.dart' show askodoxGstStateChoices;
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
@@ -379,10 +380,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
         _ => _leads != null,
       };
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
-    final view = _view;
+    final turn = _latest.next();
+    bool now() => mounted && _latest.isNow(turn);
     try {
-      switch (view) {
+      switch (_view) {
         case 'today':
           final pipe = await _repo.crmPipeline(_id);
           final due = await _repo.crmFollowups(_id);
@@ -391,7 +395,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           try {
             requests = await ref.read(growthRepositoryProvider).leads();
           } catch (_) {}
-          if (mounted) {
+          if (now()) {
             setState(() {
               _pipe = pipe;
               _due = due;
@@ -400,20 +404,20 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           }
         case 'quotations':
           final q = await _repo.crmQuotations(_id);
-          if (mounted) setState(() => _quotes = q);
+          if (now()) setState(() => _quotes = q);
         case 'complaints':
           final c = await _repo.crmComplaints(_id, status: _allComplaints ? '' : 'active');
-          if (mounted) setState(() => _complaints = c);
+          if (now()) setState(() => _complaints = c);
         case 'reports':
           final r = await _repo.crmReport(_id, _from, _to);
-          if (mounted) setState(() => _report = r);
+          if (now()) setState(() => _report = r);
         default:
           final l = await _repo.crmLeads(_id, stage: _filter == 'all' ? '' : _filter, mine: _mine);
-          if (mounted) setState(() => _leads = l);
+          if (now()) setState(() => _leads = l);
       }
-      if (mounted && view == _view) setState(() => _error = null);
+      if (now()) setState(() => _error = null);
     } catch (e) {
-      if (mounted && view == _view) setState(() => _error = e);
+      if (now()) setState(() => _error = e);
     }
   }
 
@@ -465,6 +469,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       _from = askodoxPosToday(picked.start);
       _to = askodoxPosToday(picked.end);
       _report = null;
+      _error = null;
     });
     await _load();
   }
@@ -651,7 +656,11 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
               label: Text(askodoxWords(te, 'నావి', 'Mine')),
               selected: _mine,
               onSelected: (v) {
-                setState(() => _mine = v);
+                setState(() {
+                  _mine = v;
+                  _leads = null;
+                  _error = null;
+                });
                 unawaited(_load());
               }),
           const SizedBox(width: 6),
@@ -791,6 +800,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           setState(() {
             _allComplaints = v == 'all';
             _complaints = null;
+            _error = null;
           });
           unawaited(_load());
         },
