@@ -3,8 +3,16 @@
 Owner's words: "ఆపు అనే పదం లేదు ... సరిచెయ్యి లేదా దాన్ని ఎడిట్ చేయడం అంతే తప్ప ఆపు అనే పదం లేదు ఎక్కడ. కాదు అన్నా అదే అర్థం".
 This replaces every older "yes / no / stop" / "అవును / కాదు / ఆపు" line in other rules, skills and CLAUDE.md.
 
-- Every choice a person sees or hears ends in exactly: అవును (Yes) / సరిచెయ్యి (Change) / కాదు (No); Hindi हाँ / बदलें / नहीं.
+- Every proposal a person approves ends in exactly: అవును (Yes) / సరిచెయ్యి (Change) / కాదు (No); Hindi हाँ / बदलें / नहीं.
   Buttons, chips, spoken lines, chat replies, pushes, help texts, error words, AI prompts: never the word ఆపు.
+- WHERE they belong (owner 2026-12-28, "ఈ పేజీ మీకు అర్థమైందా? is a question, not something to approve"): the three answers stand
+  ONLY under something the app made or proposes and the person can approve, change or refuse (a bill, a price, a filled box, a
+  guess about a photo). A question of fact, a choice, an offer or plain information gets its OWN words: "డబ్బు వచ్చిందా?" = వచ్చింది /
+  బిల్లు మార్చు / ఇంకా రాలేదు; "ఈ పేజీ మీకు అర్థమైందా?" = అవును / అర్థం కాలేదు (explains at once) / ఇక చూపించకు (never again, on any page);
+  an offer = చూపించు / తర్వాత. Test: could someone who sees only the button say what it does? A middle button that does the same as
+  another one, or nothing, is left out (`noEdit: true`). `AskodoxYesNoStop`, `askodoxAskYesNoStop`, `AskodoxChatConfirmRow` and
+  `AskodoxEyesAsk` take `yesLabel` / `editLabel` / `noLabel`; in a chat card saying the button's own words presses it.
+- The question itself never explains the buttons ("అవును అంటే ...", "సరిచెయ్యి = ..."): the button says it.
 - సరిచెయ్యి is a REAL edit, never a dead button: another guess, the editable values / count with - / +, the box or mic to
   say the change, the existing edit screen. కాదు = no / stop, nothing lost (it took over what ఆపు did).
 - A long quiet ("never ask again", "30 days") is not one tap of కాదు unless that is the only meaning; prefer "not now" +

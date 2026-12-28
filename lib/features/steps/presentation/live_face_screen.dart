@@ -16,6 +16,16 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import '../../../core/i18n/app_words.dart';
 
+// The camera page is dark in both looks: these are its colours, once.
+const _night = Color(0xFF0F172A);
+const _dusk = Color(0xFF1E293B);
+const _mist = Color(0xFFCBD5E1);
+const _smoke = Color(0xFF94A3B8);
+const _slate = Color(0xFF64748B);
+const _ringColour = Color(0xFF334155);
+const _gold = Color(0xFFE7BE57);
+const _green = Color(0xFF22C55E);
+
 /// Owner 2026-11-23: the live face check of attendance. The camera's live picture is read several times a second by
 /// Google ML Kit (free, on this phone, no internet needed) and [AskodoxLiveCheck] decides; a phone whose live picture
 /// cannot be read takes small photos instead, as before. Nothing is kept: only the last straight picture is returned (the
@@ -315,9 +325,9 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         key: const Key('askodoxLiveFace'),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: _night,
         appBar: AskodoxAppBar(
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: _night,
           foregroundColor: Colors.white,
           titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
           title: Text(askodoxWords(_te, 'ముఖం లైవ్ చెక్', 'Live face check')),
@@ -344,7 +354,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                     FilledButton(onPressed: _again, child: Text(askodoxWords(_te, 'మళ్ళీ', 'Try again'))),
                     TextButton(
                         onPressed: () => Navigator.of(context).pop(),
-                        child: Text(askodoxWords(_te, 'వెనక్కి', 'Back'), style: const TextStyle(color: Colors.white70))),
+                        child: Text(askodoxWords(_te, 'వెనక్కి', 'Back'), style: const TextStyle(color: _mist))),
                   ]),
                 )
               : AskodoxLiveFaceBody(
@@ -353,7 +363,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                   justSeen: _justSeen,
                   tell: widget.someoneElse && !_front,
                   camera: _camera == null
-                      ? const ColoredBox(color: Color(0xFF1E293B), child: Center(child: CircularProgressIndicator()))
+                      ? const ColoredBox(color: _dusk, child: Center(child: CircularProgressIndicator()))
                       : CameraPreview(_camera!),
                 ),
         ),
@@ -375,8 +385,7 @@ class AskodoxLiveFaceBody extends StatelessWidget {
   /// Fixed moment of the drawn face (pictures, tests).
   final double? at;
 
-  static const _green = Color(0xFF22C55E);
-
+  
   @override
   Widget build(BuildContext context) {
     final move = check.current;
@@ -411,7 +420,7 @@ class AskodoxLiveFaceBody extends StatelessWidget {
                       ? (te ? '${check.done} / ${check.moves.length} అయ్యాయి' : askodoxFill('{0} / {1} done', [check.done, check.moves.length]))
                       : (te ? hint.$2 : askodoxInWords(hint.$1)),
                   key: const Key('askodoxLiveFaceHint'),
-                  style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 15)),
+                  style: const TextStyle(color: _mist, fontSize: 15)),
             ]),
           ),
         ]),
@@ -450,7 +459,7 @@ class AskodoxLiveFaceBody extends StatelessWidget {
               child: Row(children: [
                 Icon(i < check.done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                     key: ValueKey('askodoxLiveFaceMove-$i-${i < check.done}'),
-                    color: i < check.done ? _green : const Color(0xFF64748B),
+                    color: i < check.done ? _green : _slate,
                     size: 26),
                 const SizedBox(width: 10),
                 Expanded(
@@ -460,7 +469,7 @@ class AskodoxLiveFaceBody extends StatelessWidget {
                               ? _green
                               : i == check.done
                                   ? Colors.white
-                                  : const Color(0xFFCBD5E1),
+                                  : _mist,
                           fontWeight: i <= check.done ? FontWeight.w800 : FontWeight.w600)),
                 ),
               ]),
@@ -473,7 +482,7 @@ class AskodoxLiveFaceBody extends StatelessWidget {
           child: Text(
               askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్‌కి మాత్రమే.', 'The order changes every time — a photo cannot do it. Only the last picture goes to the owner.'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+              style: const TextStyle(color: _smoke, fontSize: 12)),
         ),
     ]);
   }
@@ -492,9 +501,9 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
-    canvas.drawOval(box, pen..color = const Color(0xFF334155));
+    canvas.drawOval(box, pen..color = _ringColour);
     if (part > 0.02) {
-      canvas.drawArc(box, -1.5707963, 6.2831853 * part, false, pen..color = seen ? AskodoxLiveFaceBody._green : const Color(0xFFE7BE57));
+      canvas.drawArc(box, -1.5707963, 6.2831853 * part, false, pen..color = seen ? _green : _gold);
     }
   }
 

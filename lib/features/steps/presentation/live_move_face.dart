@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../domain/live_face.dart';
 
 /// A small drawn face that DOES the move that is asked (owner 2026-12-28: "no animation shows how to turn the head or
@@ -76,9 +77,10 @@ class _FacePainter extends CustomPainter {
   final AskodoxLiveMove? move;
   final double t;
 
-  static const _ring = Color(0xFF334155);
-  static const _skin = Color(0xFFE8B98A), _ear = Color(0xFFD49F6E), _hair = Color(0xFF2B1A0B), _ink = Color(0xFF2B1A0B);
-  static const _gold = Color(0xFFE7BE57), _shirt = Color(0xFF297F74);
+  // Only the skin has a colour of its own; the rest comes from the app's look.
+  static const _skin = Color(0xFFE8B98A), _ear = Color(0xFFD49F6E), _ink = AskodoxLook.onAccent, _hair = _ink;
+  static const _shirt = AskodoxLook.tileTeal, _ring = AskodoxLook.tileSea;
+  static Color get _gold => AskodoxLook.accent;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -125,7 +127,7 @@ class _FacePainter extends CustomPainter {
       if (shut > .5) {
         canvas.drawArc(Rect.fromCenter(center: Offset(x, -3), width: 9, height: 6), 0, math.pi, false, ink);
       } else {
-        canvas.drawOval(Rect.fromCenter(center: Offset(x, -2), width: 8.5, height: 8.5 * (1 - shut)), Paint()..color = const Color(0xFFFFFFFF));
+        canvas.drawOval(Rect.fromCenter(center: Offset(x, -2), width: 8.5, height: 8.5 * (1 - shut)), Paint()..color = AskodoxBoardArt.white);
         canvas.drawCircle(Offset(x + yaw * 1.5, -2 + nod * 1.5), 2.6 * (1 - shut * .6), Paint()..color = _ink);
       }
       canvas.drawLine(Offset(x - 4.5, -10), Offset(x + 4.5, -10), ink);

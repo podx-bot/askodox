@@ -386,7 +386,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
               keyPrefix: 'askodoxRideCheck',
               yesLabel: askodoxWords(te, 'బాగుంది', 'All fine'),
               editLabel: askodoxWords(te, 'ఇంట్లో వాళ్ళకి పంపు', 'Send to family'),
-              noLabel: askodoxWords(te, 'SOS (112)', 'SOS (112)'),
+              noLabel: 'SOS (112)',
               busy: _busy,
               onYes: () => _act(() async {
                 await repo.dispatchCheck(id, 'yes');

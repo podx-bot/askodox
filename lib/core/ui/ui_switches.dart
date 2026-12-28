@@ -57,6 +57,10 @@ bool askodoxBrandInTopBarsOn = false;
 /// (`lib/features/page_feedback/page_feedback.dart`, mounted by the eye bar layer). Off in tests; on for the app.
 bool askodoxPageFeedbackOn = false;
 
+/// What can be said, asked and opened on the page in front, as one row of chips above the bar (owner 2026-12-28,
+/// `lib/features/guide/page_says.dart`). New look only, so his phone first. Off in tests; on for the app.
+bool askodoxPageSaysOn = false;
+
 /// EARLY ACCESS (owner 2026-12-09, "no time to finish every page"): only the payment voice + chat + basics open;
 /// every other page shows a 🚧 badge and opens the "being built -- tell us how you want it" page
 /// (`lib/core/flags/early_access.dart`). ASKODOX staff numbers (the owner) still see every page. Off in tests.
@@ -115,6 +119,7 @@ void askodoxApplyOwnerUi() {
   askodoxHeyAskoInChat = false;
   askodoxBrandInTopBarsOn = true;
   askodoxPageFeedbackOn = true;
+  askodoxPageSaysOn = true;
   // Owner 2026-12-22 "తయారవుతున్న పేజీలు ఓపెన్ చేసేయండి": every page open for everyone (no 🚧 wall).
   askodoxEarlyAccessOn = false;
   askodoxHomeTilesOn = false;

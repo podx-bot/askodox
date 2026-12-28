@@ -401,7 +401,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.checkin', 'staff.checkin', 'Check in / out', 'హాజరు వేయి', Icons.fingerprint_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       who: 'self', staffEn: 'My check in / out', staffTe: 'నా హాజరు వేయి'),
   _SellerSpec('s.attendance', 'staff.attendance', "Today's attendance", 'ఈ రోజు హాజరు', Icons.how_to_reg_rounded,
-      AskodoxLook.adapt(const Color(0xFF2B823E)), who: 'self', staffEn: 'My attendance today', staffTe: 'నా ఈ రోజు హాజరు'),
+      AskodoxLook.adapt(const Color(0xFF2B823E)), who: 'self'),
   _SellerSpec('s.mymonth', 'staff.me', 'My month & salary', 'నా నెల హాజరు & జీతం', Icons.calendar_month_rounded,
       AskodoxLook.adapt(const Color(0xFF27815C)), who: 'staff'),
   _SellerSpec('s.tasks', 'staff.tasks', 'Tasks', 'పనులు', Icons.checklist_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
@@ -509,12 +509,15 @@ bool _sees(_SellerSpec spec, String role, AskodoxJson business) {
 /// The Seller side for shop [businessId]: its own tools -- for the owner every one, for staff only what the owner
 /// gave them plus their OWN check in, attendance, tasks and month (a person can own a shop AND work in another one;
 /// each shop shows that person's side of it). Phase 2 screens stay out; tables + kitchen only for a hotel.
-List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson business) {
+///
+/// [merged] false = "add an item" and "stock" stay pages of their own (a chip opens the step itself, not the Items page).
+List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson business, {bool merged = true}) {
   final food = askodoxBizKindOf(business) == AskodoxBizKind.food;
   final flows = askodoxKitFlows(business);
   final kitTools = askodoxKitTools(business);
   final role = '${business['my_role'] ?? business['role'] ?? ''}';
   final staff = role != 'owner';
+  final marksOthers = (business['permissions'] as List? ?? const []).contains('members');
   final out = <AskodoxLaunchPage>[];
   // Owner 2026-11-26: Items list + Add an item + Stock & barcodes = ONE tile (the Items page holds the other two) --
   // but a person who is allowed Stock / Add and NOT the Items list keeps theirs.
@@ -524,7 +527,9 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
     if (s.food && !food) continue;
     if (s.flow != null && !flows.contains(s.flow)) continue;
     if (s.need != null && kitTools != null && !kitTools.contains(s.need)) continue;
-    if (seesMenu && _mergedIntoItems.contains(s.id)) continue;
+    if (merged && seesMenu && _mergedIntoItems.contains(s.id)) continue;
+    // Who may not mark others has one page for their own attendance ("my check in / out"), not two (owner 2026-12-28).
+    if (s.id == 's.attendance' && staff && !marksOthers) continue;
     final route = _sellerRoute(businessId, s.page);
     if (!askodoxRouteShownNow(route) || !_sees(s, role, business)) continue;
     // ONE name per shop page (owner 2026-11-24): a shop page is called what `shop_page_names.dart` calls it everywhere.

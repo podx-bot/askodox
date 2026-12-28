@@ -297,7 +297,14 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onEye,
     this.onEyeLong,
     this.onFirst,
+    this.hint = '',
   });
+
+  /// Words put into the box for the person to change and send (a sample chip); taken once.
+  static final ValueNotifier<String> draft = ValueNotifier('');
+
+  /// The hint beside the page's chips (page_says.dart); empty = the usual hint.
+  final String hint;
 
   /// Spoken words the page itself takes first (a bill page), before the cursor box and the help. true = taken.
   final bool Function(String words)? onFirst;
@@ -331,7 +338,21 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    AskodoxEyeBar.draft.addListener(_drafted);
+  }
+
+  void _drafted() {
+    final words = AskodoxEyeBar.draft.value;
+    if (words.isEmpty) return;
+    _box.value = TextEditingValue(text: words, selection: TextSelection.collapsed(offset: words.length));
+    AskodoxEyeBar.draft.value = '';
+  }
+
+  @override
   void dispose() {
+    AskodoxEyeBar.draft.removeListener(_drafted);
     _box.dispose();
     super.dispose();
   }
@@ -360,7 +381,9 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           controller: _box,
           focusNode: widget.focusNode,
           lang: lang,
-          hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : askodoxWordsFor('Ask anything about this page'),
+          hint: widget.hint.isNotEmpty
+              ? widget.hint
+              : te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : askodoxWordsFor('Ask anything about this page'),
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
           onEye: askodoxEyeShown ? widget.onEye : null,
