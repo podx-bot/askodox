@@ -12,7 +12,6 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/talk_lines.dart';
-import '../../shared/widgets/guess_chips.dart';
 
 /// Rights help (owner 2026-12-01): say what is happening with police / an officer, and see the law points side by
 /// side -- your rights, what the officer may do, what you must do, what never to do. Answers come from the law
@@ -141,11 +140,6 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
                 ),
               ],
             ),
-            AskodoxGuessChips(box: _text, te: _te, guesses: const [
-              ('ట్రాఫిక్ పోలీస్ బండి ఆపారు', 'Traffic police stopped my bike'),
-              ('షాప్‌కి తనిఖీ వచ్చింది', 'An officer came to check my shop'),
-              ('పోలీస్ స్టేషన్‌కి రమ్మన్నారు', 'I was asked to come to the police station'),
-            ]),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,

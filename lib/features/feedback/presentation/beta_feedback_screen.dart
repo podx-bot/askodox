@@ -80,7 +80,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 children: [
                   Text(_t(
                     'Sent to the ASKODOX team. Do not include passwords, OTPs, card or Aadhaar numbers -- they are hidden automatically.',
-                    'ఇది ASKODOX టీమ్‌కి వెళ్తుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు వద్దు -- అవి దానంతట అవే దాగిపోతాయి.',
+                    'ఇది ASKODOX టీమ్‌కి వెళ్తుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు రాయకండి. రాసినా అవి దానంతట అవే దాగిపోతాయి.',
                   )),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<FeedbackCategory>(isExpanded: true, 

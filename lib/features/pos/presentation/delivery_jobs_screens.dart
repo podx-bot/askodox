@@ -251,7 +251,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
       bottom: switch (_step) {
         1 => AskodoxStepBottom(
             buttonKey: const Key('askodoxDeliveryNext'),
-            label: askodoxWords(te, 'ఎవరికి పంపాలి →', 'Who goes →'),
+            label: askodoxWords(te, 'ఎవరికి పంపాలి', 'Who goes'),
             icon: Icons.arrow_forward_rounded,
             busy: _busy,
             onPressed: _toPeople,
@@ -316,7 +316,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
       ),
       // New look: the shop's last places, one tap each (the line is read like a spoken one).
       AskodoxGuessChips(box: _line, te: te, onPick: _read, guesses: [
-        for (final to in _lastPlaces) ('షాప్ నుంచి $toకి డెలివరీ', 'Delivery from the shop to $to'),
+        for (final to in _lastPlaces) ('షాప్ నుంచి $to కి డెలివరీ', 'Delivery from the shop to $to'),
       ]),
       const SizedBox(height: 12),
       // New look: the six boxes wait until the line is read (or the person wants to fill them by hand).
