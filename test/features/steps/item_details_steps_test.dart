@@ -78,7 +78,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('askodoxItemDetailsStepsOk-size')));
     await tester.pumpAndSettle();
-    expect(find.text('0'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxItemDetailsStepsMissing')), findsNothing, reason: 'nothing missing = nothing said');
     await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsSave')));
     await tester.pumpAndSettle();
     expect((api.calls['PUT /api/pos/businesses/b1/products/p1/attributes'] as Map)['values'], {'size': 'M'});
