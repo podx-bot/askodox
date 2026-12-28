@@ -426,6 +426,9 @@ def test_a_promise_without_work_is_never_given_to_him():
     assert out["orders"][0]["calc"]["f"] == "x*240" and len(asked) == 2 and asked[1].startswith("PROMPT") and "WRONG" in asked[1]
     out, asked = run(promise)
     assert out["orders"] == [] and "అర్థం కాలేదు" in out["say_te"] and "promised" not in out and len(asked) == 2
+    out, _ = run({**promise, "stop": ["a"]})  # "now 260": it ended the work and promised a new one that was not there
+    assert out["stop"] == [] and "అర్థం కాలేదు" in out["say_te"]
+    assert run({**done, "orders": [{**done["orders"][0], "id": "A"}]})[0]["stop"] == ["a"]  # the running one it changes
     for fine in (done, {"does": "answer", "say": {"te": "మూడు ఉన్నాయి."}}, {"does": "ask", "say": {"te": "కిలో ధర ఎంత?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}}):
         out, asked = run(fine)
         assert len(asked) == 1 and out["read"] and "promised" not in out

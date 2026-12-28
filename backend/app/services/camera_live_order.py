@@ -26,7 +26,7 @@ Fill this JSON (leave a field empty when it does not apply; more than one may ap
  "seen": "only when he asks about what is in front: what is plainly there on the picture at the spot he means, in at most 15 English words, nothing supposed; else empty",
  "yes": true when he agrees that the names on the picture are right,
  "names": [{"n": number of the thing, "te": "its right name", "en": "...", "key": "a key from the list or empty", "gone": true when he says it is not there / not needed}],
- "orders": [{"n": [numbers of the things it is about; empty = the whole picture],
+ "orders": [{"id": "the letter of the RUNNING order that this one changes; empty = a new one", "n": [numbers of the things it is about; empty = the whole picture],
    "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"),
    "what": "short English for the one who looks at the pictures: TOLD WHEN <what is seen at that moment>; NOT <what only looks like it>",
    "te": "the order in at most 7 simple Telugu words, as the camera's work", "en": "the same in English",
@@ -51,7 +51,9 @@ Rules:
   "73 a kilo and 6 for the bag" -> "x*73+6"; "7 for each glass" -> "n*7"; "the empty bowl is 410 grams, take it off" -> "x-0.41" with "{v} కిలోలు". x is already in kilos: never divide it by 1000. Anything with x or total is a "number" order about the display.
   "heard": copy the exact words of his that tell the figure. He said no figure = "calc" null, and "say" asks for it ("కిలో ధర ఎంత?"): NEVER a figure of your own or out of these examples. "from": "picture" only when he tells you to take it from the board and you can read it there.
   "only_if": when he wants to hear it only then: over two kilos -> "x>2", not at zero -> "x>0" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
-  "say" for it: only that you will work it out and tell him. Another price or sum for a running order = its id in "stop" and the same order again with the new "calc". He changes only something else of it: give its "calc" back as it was.
+  "say" for it: only that you will work it out and tell him. "now it is 81" while order a runs with "x*73" = one order with "id": "a", whole, "calc" "x*81". He changes only something else of it: give its "calc" back as it was.
+  A price and "total" without a scale on the picture is this work all the same (never "books"): the order, and "say" asks him to show the scale ("కాటా కనిపించేలా పెట్టండి.").
+  A "number" order with a condition ("over two kilos", "when it is not zero") always has "only_if"; without it he would hear every number.
 - A QUESTION is answered in "say", no order. First look into SEEN SO FAR: how much, how many, when, "so far" is there = answer from it, never "not_camera". About what is in front of the camera = LOOK at the picture and answer exactly what
   he asks, concretely, only with what you wrote into "seen": never add a thing, a quality (fresh, clean, cheap) or a doing that is not plain to see. What every sensible shop helper knows (how to keep fish fresh, how to stand the scale) = answer it.
   Too small, dark or not on the picture = say so and how to show it. Not in the facts = say that you did not see it. The lit digits of a display you never read off the picture yourself: take them from the facts, or make the order that reads them.
@@ -303,7 +305,7 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         key = str(row.get("key") or "").strip().lower()
         names.append({"n": n[0], "gone": gone, "key": key if key in keys and not gone else "", **name})
     orders: List[Dict[str, Any]] = []
-    left, minutes, unknown = 0, False, False
+    left, minutes, unknown, changed = 0, False, False, []
     for row in data.get("orders") if isinstance(data.get("orders"), list) else ():
         if not isinstance(row, dict) or len(orders) >= ORDERS:
             left += 1
@@ -319,9 +321,12 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         unknown = unknown or (calc is None and isinstance(row.get("calc"), dict) and bool(row["calc"].get("f")) and str(row["calc"]["f"]).strip().lower() not in NAMES)
         if calc and set(spoken_sum.names_in(calc["f"] + " " + calc["only_if"])) & {"x", "total"}:
             kind = "number"  # it needs the figure on the display, whatever the model called it
+        if (was := str(row.get("id") or "").strip().lower()) in running and was not in changed:
+            changed.append(was)
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name, **({"calc": calc} if calc else {})})
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
+    stop += [c for c in changed if c not in stop]
     raw_say = data.get("say") if isinstance(data.get("say"), dict) else {}
     say = _pair({k: spoken_sum.fill(raw_say.get(k) or "") for k in ("te", "en")}, 160 if orders else 320)
     if left:  # a promise for something nobody will watch is worse than none
@@ -358,8 +363,8 @@ def understood(ask: Any, prompt: str, *args: Any, **kwargs: Any) -> Dict[str, An
         again = clean_order(ask(prompt + _AGAIN % json.dumps({"say": before.get("say"), "orders": []}, ensure_ascii=False)[:400]), *args, **kwargs)
         if again["read"] and not again.pop("promised", False):
             return again
-        if not out["stop"]:
-            return {**out, "say_te": "అది సరిగ్గా అర్థం కాలేదు. ఇంకోలా చెప్పండి.", "say_en": "I did not quite get that. Please say it another way."}
+        # nothing is ended either: what ran goes on running
+        return {**out, "stop": [], "say_te": "అది సరిగ్గా అర్థం కాలేదు. ఇంకోలా చెప్పండి.", "say_en": "I did not quite get that. Please say it another way."}
     return out
 
 
