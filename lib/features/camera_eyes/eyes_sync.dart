@@ -107,7 +107,7 @@ String? askodoxEyesDrawerLine({required int? drawer, required int? cashBills, re
   if (drawer == null || drawer <= 0) return null;
   switch (lang) {
     case 'te':
-      return 'కెమెరా: drawer సుమారు $drawer సార్లు తెరిచారు (చిల్లర, ఖర్చులు కూడా కలిపి)${cashBills == null ? '' : ' · cash bills $cashBills'}';
+      return 'కెమెరా: డ్రాయర్ సుమారు $drawer సార్లు తెరిచారు (చిల్లర, ఖర్చులు కూడా కలిపి)${cashBills == null ? '' : ' · cash bills $cashBills'}';
     case 'hi':
       return 'कैमरा: drawer लगभग $drawer बार खुला (छुट्टे, खर्चे भी मिलाकर)${cashBills == null ? '' : ' · cash bills $cashBills'}';
     default:
@@ -121,7 +121,7 @@ String askodoxEyesDayCloseSalesLine(AskodoxEyesSalesCard c, String lang) {
   final learn = c.mode == AskodoxEyesSalesMode.learn;
   switch (lang) {
     case 'te':
-      return 'కెమెరా: ఈ రోజు కాటా $cam kg, bills $bill kg · $n కాటాలు bill లో లేవు${learn ? '. సరైనదేనా?' : ''}';
+      return 'కెమెరా: ఈ రోజు కాటా $cam kg, బిల్లులు $bill kg · $n కాటాలు బిల్లులో లేవు${learn ? '. సరైనదేనా?' : ''}';
     case 'hi':
       return 'कैमरा: आज तराज़ू $cam kg, bills $bill kg · $n तौल bill में नहीं${learn ? '. सही है?' : ''}';
     default:
@@ -213,7 +213,7 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
       _card = null;
       _note = code == 'ok'
           ? (te ? 'సరే ✓' : 'OK ✓')
-          : (te ? 'సరే, నేర్చుకుంటాను. కాటా display బాక్స్ కెమెరా ఫోన్ లో చూడండి.' : 'OK, I will learn. Check the scale display box on the camera phone.');
+          : (te ? 'సరే, నేర్చుకుంటాను. కాటా డిస్‌ప్లే బాక్స్ కెమెరా ఫోన్‌లో చూడండి.' : 'OK, I will learn. Check the scale display box on the camera phone.');
     });
   }
 

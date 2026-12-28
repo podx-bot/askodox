@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../shopkeeper_talk/kept_paper.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 21): the customer's own bills `/me/bills`. Top = how much is left to pay, middle =
 /// ONE list of the bills (tap = pay by UPI / show the QR / "I have paid" / "I will pay on ..."), bottom = ONE big button
@@ -239,7 +240,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
         onRefresh: () => Future.wait([_load(), _loadPapers()]),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepBigNumber(askodoxBillRupees(total),
-              label: due.isEmpty ? (askodoxWords(te, 'ఏ బిల్లూ కట్టాల్సినది లేదు ✓', 'Nothing to pay ✓')) : (te ? 'కట్టాల్సింది · ${due.length} బిల్లులు' : 'To pay · ${due.length} bills'),
+              label: due.isEmpty ? (askodoxWords(te, 'ఏ బిల్లూ కట్టాల్సినది లేదు ✓', 'Nothing to pay ✓')) : (te ? 'కట్టాల్సింది · ${askodoxHowMany(due.length, 'బిల్లు', 'బిల్లులు')}' : 'To pay · ${due.length} bills'),
               color: due.isEmpty ? askodoxStepDone : askodoxStepInk,
               size: 44),
           const SizedBox(height: 10),

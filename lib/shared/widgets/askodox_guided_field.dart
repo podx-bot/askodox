@@ -65,7 +65,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. Vuyyuru, Krishna district',
     exampleTe: 'ఉదా: ఉయ్యూరు, కృష్ణా జిల్లా',
     helpEn: 'Your town or village and the area, so nearby customers find you.',
-    helpTe: 'మీ ఊరు / గ్రామం, ప్రాంతం -- దగ్గరి కస్టమర్లు మిమ్మల్ని కనుగొనడానికి.',
+    helpTe: 'మీ ఊరు / గ్రామం, ప్రాంతం -- దగ్గరి కస్టమర్లకు మీరు దొరకడానికి.',
     check: _town,
   );
   static (String, String)? _town(String v) => !_letters.hasMatch(v) || v.length < 3
@@ -76,7 +76,7 @@ class AskodoxFieldGuides {
     exampleEn: 'e.g. name@gmail.com',
     exampleTe: 'ఉదా: name@gmail.com',
     helpEn: 'Optional. Only for receipts and account messages.',
-    helpTe: 'కావాలంటే రాయండి. రసీదులు, ఖాతా సందేశాల కోసం మాత్రమే.',
+    helpTe: 'కావాలంటే రాయండి. రసీదులు, ఖాతా మెసేజ్‌ల కోసం మాత్రమే.',
     optional: true,
     check: _email,
   );

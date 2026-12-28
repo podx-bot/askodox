@@ -168,8 +168,8 @@ def compare_loans(offers: List[Dict[str, Any]], lang: str = "en") -> Dict[str, A
         best = next(r for r in rows if r["cheapest"])
         worst = max(rows, key=lambda r: r["total_cost"])
         gap = worst["total_cost"] - best["total_cost"]
-        line = (f"{best['label']} మొత్తం ఖర్చు తక్కువ: ₹{best['total_cost']:,} (తేడా ₹{gap:,}). EMI ఒక్కటే కాదు, ఫీజులు, "
-                f"insurance కూడా KFS లో చూడండి." if lg == "te" else
+        line = (f"{best['label']} మొత్తం ఖర్చు తక్కువ: ₹{best['total_cost']:,} (తేడా ₹{gap:,}). EMI ఒక్కటే కాదు, "
+                "ఫీజులు, ఇన్సూరెన్స్ కూడా KFS లో చూడండి." if lg == "te" else
                 f"{best['label']} costs least in total: ₹{best['total_cost']:,} (₹{gap:,} less). Check fees and insurance "
                 f"in the KFS too, not only the EMI.")
     return {"rows": rows, "line": line, "note": NOTE[lg]}

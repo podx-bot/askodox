@@ -235,7 +235,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
           child: TextButton(
             key: const ValueKey('askodoxEyesClipAround'),
             onPressed: _hours.any((h) => h.cam == c.cam) ? () => _around(c) : null,
-            child: Text(askodoxWords(te, 'ముందు వెనుక చూడు (గంట recording)', 'See before and after (hour recording)')),
+            child: Text(askodoxWords(te, 'ముందు వెనుక చూడు (గంట రికార్డింగ్)', 'See before and after (hour recording)')),
           ),
         ),
         const Divider(),
@@ -253,7 +253,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
         ),
       const SizedBox(height: 8),
       Text(
-          askodoxWords(te, 'ఏదైనా మారితే ముందు 10 సెకన్లు, తర్వాత 10 సెకన్లు ఇక్కడ సేవ్ అవుతుంది. ఈ ఫోన్ లో మాత్రమే; పాతవి తానే తీసేస్తుంది.',
+          askodoxWords(te, 'ఏదైనా మారితే ముందు 10 సెకన్లు, తర్వాత 10 సెకన్లు ఇక్కడ సేవ్ అవుతుంది. ఈ ఫోన్‌లో మాత్రమే; పాతవి తానే తీసేస్తుంది.',
               'When something changes, 10 seconds before and after are saved here. Only on this phone; the oldest go by themselves.'),
           style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
     ];
@@ -292,7 +292,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
       _player(te),
       const SizedBox(height: 8),
       Text(
-          askodoxWords(te, 'కదలిక ఉన్నప్పుడు సెకనుకి ఒక బొమ్మ, లేనప్పుడు 2 సెకన్లకి ఒక చిన్న బొమ్మ. ఈ ఫోన్ లో మాత్రమే ఉంటుంది; పాతది తానే తీసేస్తుంది.',
+          askodoxWords(te, 'కదలిక ఉన్నప్పుడు సెకనుకి ఒక బొమ్మ, లేనప్పుడు 2 సెకన్లకి ఒక చిన్న బొమ్మ. ఈ ఫోన్‌లో మాత్రమే ఉంటుంది; పాతది తానే తీసేస్తుంది.',
               'One picture a second while something moves, a small one every 2 seconds otherwise. Only on this phone; the oldest is removed by itself.'),
           style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
     ];
@@ -311,7 +311,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   padding: const EdgeInsets.all(24),
                   child: Text(
                       key: const ValueKey('askodoxEyesRecEmpty'),
-                      askodoxWords(te, 'ఇంకా recording లేదు. కెమెరా కళ్ళు నడుస్తున్నప్పుడు ఈ ఫోన్ లో save అవుతుంది.', 'No recording yet. It is saved on this phone while camera eyes runs.')),
+                      askodoxWords(te, 'ఇంకా రికార్డింగ్ లేదు. కెమెరా కళ్ళు నడుస్తున్నప్పుడు ఈ ఫోన్‌లో సేవ్ అవుతుంది.', 'No recording yet. It is saved on this phone while camera eyes runs.')),
                 )
               : ListView(padding: const EdgeInsets.all(16), children: [
                   Wrap(spacing: 6, children: [
@@ -341,7 +341,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   if (_events)
                     ..._eventsView(te)
                   else if (_hours.isEmpty)
-                    Text(askodoxWords(te, 'ఇంకా గంట recording లేదు.', 'No hour recording yet.'))
+                    Text(askodoxWords(te, 'ఇంకా గంట రికార్డింగ్ లేదు.', 'No hour recording yet.'))
                   else
                     ..._hoursView(te),
                 ]),

@@ -457,7 +457,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
         _km = d['km'] as num?;
         _minutes = d['minutes'] as num?;
         _read = _to.text.trim().isNotEmpty;
-        if (!_read) _line = askodoxWords(_te, 'ఎక్కడికి పంపాలో చెప్పండి. ఉదా: "ఉయ్యూరు కి కేక్ పంపు".', 'Say where it goes. Example: "send a cake to Uyyuru".');
+        if (!_read) _line = askodoxWords(_te, 'ఎక్కడికి పంపాలో చెప్పండి. ఉదా: "ఉయ్యూరుకి కేక్ పంపు".', 'Say where it goes. Example: "send a cake to Uyyuru".');
       });
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -585,7 +585,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
             controller: _words,
             minLines: 1,
             maxLines: 3,
-            decoration: InputDecoration(hintText: askodoxWords(te, 'ఉయ్యూరు కి కేక్ పంపు, 250 రూపాయలు', 'cake to Uyyuru, 250 rupees')),
+            decoration: InputDecoration(hintText: askodoxWords(te, 'ఉయ్యూరుకి కేక్ పంపు, 250 రూపాయలు', 'cake to Uyyuru, 250 rupees')),
             onSubmitted: (w) => unawaited(_readLine(w)),
           ),
           const SizedBox(height: 8),

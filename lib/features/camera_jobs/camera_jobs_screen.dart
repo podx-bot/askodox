@@ -11,6 +11,7 @@ import '../camera_eyes/eyes_vision.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Camera jobs (boards 16, 17, 21-25, owner 2026-12-18; docs/designs/camera-jobs): the owner / a manager gives each
 /// person their camera jobs with one yes; then the cameras' work (people waiting at the counter, goods arrived, an
@@ -206,7 +207,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         if (_n(jobs['spotted']) > 0) lines.add(_jobLine(jobs));
       case 'eyes':
         lines.add(r['ready'] == true
-            ? (askodoxWords(_te, 'కాటా బరువులు vs బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.', 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.'))
+            ? (askodoxWords(_te, 'కాటా బరువులు / బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.', 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.'))
             : '${_te ? r['need_te'] : r['need_en']}');
         if (r['ready'] != true) route = 'camera-eyes';
       case 'goods_in':
@@ -829,12 +830,12 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             ? (askodoxWords(_te, 'మీకు ఇంకా కెమెరా పని ఇవ్వలేదు.', 'No camera job is given to you yet.'))
             : '${askodoxWords(_te, 'నా పనులు', 'My jobs')}: ${mine.map(_jobName).join(', ')}'),
       _muted(_te
-          ? 'షాప్ మొత్తం ఈ రోజు: ${t['made'] ?? 0} పనులు, కెమెరా చూసి ${t['camera'] ?? 0}, చేత్తో ${t['hand'] ?? 0}, ఇంకా ${t['open'] ?? 0}'
+          ? 'షాప్ మొత్తం ఈ రోజు: ${askodoxHowMany(t['made'] ?? 0, 'పని', 'పనులు')}, కెమెరా చూసి ${t['camera'] ?? 0}, చేత్తో ${t['hand'] ?? 0}, ఇంకా ${t['open'] ?? 0}'
           : 'Whole shop today: ${t['made'] ?? 0} jobs, ${t['camera'] ?? 0} seen done by the camera, ${t['hand'] ?? 0} by hand, ${t['open'] ?? 0} open'),
       if ((int.tryParse('${t['passed']}') ?? 0) > 0 || t['avg_fix_min'] != null)
         _muted([
           if ((int.tryParse('${t['passed']}') ?? 0) > 0)
-            _te ? '${t['passed']} పనులు ముందుకు పంపాల్సి వచ్చింది' : '${t['passed']} had to be sent on',
+            _te ? '${askodoxHowMany(t['passed'], 'పని', 'పనులు')} ముందుకు పంపాల్సి వచ్చింది' : '${t['passed']} had to be sent on',
           if (t['avg_fix_min'] != null)
             _te ? 'పూర్తికి సుమారు ${t['avg_fix_min']} నిమిషాలు' : 'about ${t['avg_fix_min']} minutes to finish',
         ].join(' · ')),

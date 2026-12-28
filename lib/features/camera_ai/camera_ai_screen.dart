@@ -62,7 +62,7 @@ List<AskodoxAiJob> askodoxCameraAiJobs({required bool shop}) => [
           ? ('పశువు ఈనే సమయం', 'షెడ్‌లో పశువు అశాంతిగా ఉంటే, పడుకుని లేవకపోతే చెబుతుంది')
           : ('Animal close to giving birth', 'Says when an animal in the shed is very restless or lies flat'),
       AskodoxAiJob.night => te
-          ? ('రాత్రి కాపలా', 'కెమెరా కళ్ళలో: పిల్లి / కుక్క వస్తే alarm మోగదు, మనిషి వస్తే మోగుతుంది')
+          ? ('రాత్రి కాపలా', 'కెమెరా కళ్ళలో: పిల్లి / కుక్క వస్తే అలారం మోగదు, మనిషి వస్తే మోగుతుంది')
           : ('Night guard', 'In camera eyes: a cat or dog no longer rings the alarm, a person still does'),
       AskodoxAiJob.exercise => te
           ? ('వ్యాయామం లెక్క', 'స్కిప్పింగ్, గుంజీలు, జంపింగ్ జాక్స్: ఎన్నిసార్లు చేశారో లెక్కిస్తుంది')
@@ -151,7 +151,7 @@ List<AskodoxAiJob> askodoxCameraAiOrder(List<AskodoxAiJob> jobs, String hint) {
 
 /// Why the AI is not ready, in one line.
 String askodoxCameraAiProblemText(AskodoxAiProblem p, bool te) => switch (p) {
-      AskodoxAiProblem.oldApp => askodoxWords(te, 'AI కళ్ళు కొత్త యాప్ వెర్షన్ లో వస్తాయి. Play Store లో అప్‌డేట్ చేయండి.', 'AI eyes come with the new app version. Please update from the Play Store.'),
+      AskodoxAiProblem.oldApp => askodoxWords(te, 'AI కళ్ళు కొత్త యాప్ వెర్షన్‌లో వస్తాయి. Play Store లో అప్‌డేట్ చేయండి.', 'AI eyes come with the new app version. Please update from the Play Store.'),
       AskodoxAiProblem.noRuntime => askodoxWords(te, 'ఈ ఫోన్‌లో Google Play services AI లేదు / పాతది. Play services అప్‌డేట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.', 'This phone\'s Google Play services has no AI runtime yet. Try again after it updates.'),
       AskodoxAiProblem.noFile || AskodoxAiProblem.download => askodoxWords(te, 'AI ఫైల్ డౌన్‌లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి (ఒక్కసారి మాత్రమే).', 'Could not download the AI file. Check the internet and tap again (only once).'),
       AskodoxAiProblem.load => askodoxWords(te, 'AI ఈ ఫోన్‌లో తెరుచుకోలేదు.', 'The AI could not open on this phone.'),
@@ -710,7 +710,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
             Text(askodoxWords(te, 'మీరు పూర్తిగా కనిపించేలా ఫోన్ కింద పెట్టండి.', 'Stand the phone so your whole body shows.')),
           ],
         AskodoxAiJob.night => [
-            Text(askodoxWords(te, 'రాత్రి కాపలా కెమెరా కళ్ళ పేజీలో ఉంది. AI ఫైల్ ఉంటే పిల్లి / కుక్క / పక్షికి alarm మోగదు; మనిషి, చీకటి, అనుమానం ఉంటే మోగుతుంది.', 'The night guard lives on the camera eyes page. With the AI file, a cat / dog / bird no longer rings; a person, darkness or any doubt still rings.')),
+            Text(askodoxWords(te, 'రాత్రి కాపలా కెమెరా కళ్ళ పేజీలో ఉంది. AI ఫైల్ ఉంటే పిల్లి / కుక్క / పక్షికి అలారం మోగదు; మనిషి, చీకటి, అనుమానం ఉంటే మోగుతుంది.', 'The night guard lives on the camera eyes page. With the AI file, a cat / dog / bird no longer rings; a person, darkness or any doubt still rings.')),
           ],
       },
       if (job == AskodoxAiJob.home || job == AskodoxAiJob.birth || job == AskodoxAiJob.gate) ..._pairView(te),

@@ -444,7 +444,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           ),
           const SizedBox(height: 6),
           Text(
-            askodoxWords(te, 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆపేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.', 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.'),
+            askodoxWords(te, 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆఫ్ చేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.', 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const Divider(height: 28),

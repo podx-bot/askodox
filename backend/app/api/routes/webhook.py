@@ -248,7 +248,7 @@ async def receive_webhook(request: Request) -> dict:
             media_result = container.whatsapp_service.download_media(incoming.media_id)
             if not media_result.get("success"):
                 visible_log(f"WHATSAPP AUDIO DOWNLOAD FAILED: sender={incoming.sender_mobile} result={media_result}")
-                reply_text = "🎙️ మీ voice message తీసుకోలేకపోయాను. దయచేసి చిన్న voice note మళ్లీ పంపండి లేదా textలో పంపండి."
+                reply_text = "🎙️ మీ వాయిస్ మెసేజ్ తీసుకోలేకపోయాను. చిన్నగా మళ్ళీ పంపండి, లేదా టైప్ చేసి పంపండి."
                 transcript = None
             else:
                 transcription = container.voice_assistant_service.transcribe(
@@ -261,7 +261,7 @@ async def receive_webhook(request: Request) -> dict:
                         f"sender={incoming.sender_mobile} status={transcription.get('status')} "
                         f"http={transcription.get('http_status')}"
                     )
-                    reply_text = "🎙️ మీ మాట స్పష్టంగా అర్థం కాలేదు. దయచేసి మళ్లీ చిన్నగా చెప్పండి లేదా textలో పంపండి."
+                    reply_text = "🎙️ మీ మాట అర్థం కాలేదు. చిన్నగా ఇంకోసారి చెప్పండి, లేదా టైప్ చేసి పంపండి."
                     transcript = None
                 else:
                     transcript = container.voice_assistant_service.normalize_spoken_choice(transcription["transcript"])

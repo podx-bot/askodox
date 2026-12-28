@@ -9,6 +9,7 @@ import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Price talk with the shop (owner 2026-12-05, problem 10 of the e-commerce list). The buyer offers a price; the
 /// owner's own rule (said once in words) answers by itself -- accept, or the best price it allows -- otherwise the
@@ -298,6 +299,11 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
                     ),
                   ),
                 ),
+                AskodoxGuessChips(box: _say, te: te, guesses: const [
+                  ('5% వరకు తగ్గించు', 'up to 5% off'),
+                  ('10 kg పైన 8%', '8% above 10 kg'),
+                  ('బేరం లేదు', 'no bargaining'),
+                ]),
               ]),
             ),
           ),

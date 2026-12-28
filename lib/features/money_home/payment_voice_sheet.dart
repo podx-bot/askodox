@@ -28,7 +28,7 @@ class AskodoxVoiceKind {
 }
 
 const _in = AskodoxVoiceKind('in', 'Money received', 'డబ్బు వచ్చింది', '"200 rupees received from Ramesh"',
-    '"రమేష్ నుంచి 200 రూపాయలు అందింది"');
+    '"రమేష్ నుంచి 200 రూపాయలు అందాయి"');
 const _out = AskodoxVoiceKind('out', 'Money sent', 'డబ్బు పంపారు', '"500 rupees sent to Suresh"', '"సురేష్‌కి 500 రూపాయలు పంపారు"');
 const _bill = AskodoxVoiceKind('bill', 'Bill / EMI paid', 'బిల్లు / EMI కట్టారు', '"Bajaj Finance loan instalment of 4133 rupees paid"',
     '"Bajaj Finance లోన్ వాయిదా 4133 రూపాయలు కట్టారు"');
@@ -72,7 +72,7 @@ const _hello = AskodoxVoiceKind('hello', 'Morning hello', 'ఉదయం నమ�
 const _night = AskodoxVoiceKind('night', 'Night ASKODOX count', 'రాత్రి ASKODOX లెక్క',
     '"ASKODOX count: 45 payments came today, total 12400 rupees." -- 9 pm, only on a day with payments',
     '"ASKODOX లెక్క: ఈరోజు 45 పేమెంట్స్ వచ్చాయి, మొత్తం 12400 రూపాయలు." — రాత్రి 9కి, పేమెంట్ వచ్చిన రోజే');
-const _customer = AskodoxVoiceKind('customer', 'ASKODOX line for customers', 'Customers కి ASKODOX మాట',
+const _customer = AskodoxVoiceKind('customer', 'ASKODOX line for customers', 'కస్టమర్లకి ASKODOX మాట',
     '"The app that tells you money came is ASKODOX. Free for you too." -- at most once an hour',
     '"డబ్బు వచ్చిందని చెప్పే ఈ యాప్ పేరు ASKODOX. మీకు కూడా ఫ్రీ." — గంటకు ఒకసారి మాత్రమే');
 
@@ -227,7 +227,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
       if (on == null) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
       return Column(key: const Key('askodoxPaymentVoiceLines'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_loadFailed)
-          Text(askodoxWords(te, 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.',
+          Text(askodoxWords(te, 'ఫోన్‌లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.',
               "Couldn't read what this phone saved. These are the usual settings only."), key: const Key('askodoxVoiceLoadFailed')),
         for (final k in _primaryKinds) _line(k, on[k.id] ?? true, te, language),
         if (_showMore) for (final k in [..._moreKinds, ...askodoxBrandVoiceKinds]) _line(k, on[k.id] ?? true, te, language),
@@ -289,7 +289,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                    askodoxWords(te, 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.', "Couldn't read what this phone saved. These are the usual settings only."),
+                    askodoxWords(te, 'ఫోన్‌లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.', "Couldn't read what this phone saved. These are the usual settings only."),
                     key: const Key('askodoxVoiceLoadFailed'),
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
               ),
@@ -317,7 +317,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     key: const Key('askodoxPaymentVoiceBrand'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(
-                    askodoxWords(te, 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆపండి.', 'All on. On a day with no payment nothing is said. Tap one to switch it off.'),
+                    askodoxWords(te, 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆఫ్ చేయండి.', 'All on. On a day with no payment nothing is said. Tap one to switch it off.'),
                     style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 const SizedBox(height: 8),
                 for (final k in askodoxBrandVoiceKinds) _row(k, on[k.id] ?? true, te, language),

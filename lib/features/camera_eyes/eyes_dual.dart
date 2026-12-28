@@ -716,11 +716,11 @@ class AskodoxEyesDualPhone {
       final l = askodoxWords(te, 'లైట్ వెలిగించాను (చీకటి)', 'Light on (dark)');
       if (!dark) return l;
       return te
-          ? '$l. ముందు కెమెరాకి చీకట్లో ఏమీ కనబడలేదు; వెనుక కెమెరా లైట్ తో చూస్తోంది.'
+          ? '$l. ముందు కెమెరాకి చీకట్లో ఏమీ కనబడలేదు; వెనుక కెమెరా లైట్‌తో చూస్తోంది.'
           : '$l. Dark: the front camera saw nothing; the back camera watches with the light.';
     }
     return switch (torch.why) {
-      'hot' => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్ లో ఒక చిన్న లైట్ వేసి ఉంచండి.', 'The phone is very hot: light off. Keep one small light on in the shop.'),
+      'hot' => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్‌లో ఒక చిన్న లైట్ వేసి ఉంచండి.', 'The phone is very hot: light off. Keep one small light on in the shop.'),
       'covered' => askodoxWords(te, 'కెమెరా మూసుకుపోయిందా? లైట్ వేసినా ఏమీ కనబడలేదు. కెమెరా ముందు ఏమీ లేకుండా చూడండి.', 'Is the camera covered? Nothing showed even with the light on. Clear the camera.'),
       'max' => askodoxWords(te, 'ఈ రోజు 10 గంటలు లైట్ వెలిగింది: ఆపాను.', 'The light was on 10 hours today: off now.'),
       _ => '',

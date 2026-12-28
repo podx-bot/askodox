@@ -167,7 +167,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
               if (result != null) _resultCard(result, te),
               const SizedBox(height: 10),
               Text(
-                  askodoxWords(te, 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ magnetic / infra-red గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.', 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.'),
+                  askodoxWords(te, 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ మాగ్నెటిక్ / ఇన్‌ఫ్రారెడ్ గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.', 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.'),
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),

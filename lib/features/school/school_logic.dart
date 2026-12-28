@@ -3,6 +3,7 @@
 library;
 
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 int askodoxSchoolInt(Object? value) => value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;
 
@@ -33,7 +34,7 @@ String askodoxSchoolItemText(String key, Map<String, Object?> item, bool te) {
       return '${item['student'] ?? ''} · ${askodoxSchoolOutcomeText('${item['outcome'] ?? ''}', te)}';
     case 'absent_streak':
       final days = askodoxSchoolInt(item['days']);
-      return '${item['name'] ?? ''} · ${te ? '$days రోజులు' : '$days days'}';
+      return '${item['name'] ?? ''} · ${te ? askodoxHowMany(days, 'రోజు', 'రోజులు') : '$days days'}';
     case 'unmarked':
       final teacher = '${item['teacher'] ?? ''}';
       return '${item['name'] ?? ''}${teacher.isEmpty ? '' : ' · $teacher'}';
@@ -49,7 +50,7 @@ String askodoxSchoolOutcomeText(String outcome, bool te) {
     case 'hospital':
       return askodoxWords(te, 'హాస్పిటల్', 'Hospital');
     default:
-      return askodoxWords(te, 'హెల్త్ రూమ్ లో', 'In the health room');
+      return askodoxWords(te, 'హెల్త్ రూమ్‌లో', 'In the health room');
   }
 }
 

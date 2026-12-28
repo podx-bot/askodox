@@ -19,15 +19,15 @@ String _title(BuildContext context, AdminSection section) => switch (section) {
 };
 
 String _description(BuildContext context, AdminSection section) => switch (section) {
-  AdminSection.dashboard => _t(context, 'Monitor ASKODOX operations and key activity.', 'ASKODOX కార్యకలాపాలు మరియు ముఖ్యమైన యాక్టివిటీని పర్యవేక్షించండి.'),
-  AdminSection.sellers => _t(context, 'Review seller accounts, verification and shop status.', 'సెల్లర్ అకౌంట్లు, వెరిఫికేషన్ మరియు షాప్ స్థితిని పరిశీలించండి.'),
-  AdminSection.catalog => _t(context, 'Manage products, categories and catalog quality.', 'ఉత్పత్తులు, కేటగిరీలు మరియు కాటలాగ్ నాణ్యతను నిర్వహించండి.'),
-  AdminSection.productRequests => _t(context, 'Review customer and seller product requests.', 'కస్టమర్ మరియు సెల్లర్ ఉత్పత్తి రిక్వెస్టులను పరిశీలించండి.'),
-  AdminSection.searchQuality => _t(context, 'Track failed searches, corrections and match quality.', 'ఫెయిల్ అయిన సెర్చ్‌లు, సవరణలు మరియు మ్యాచ్ నాణ్యతను ట్రాక్ చేయండి.'),
-  AdminSection.moderation => _t(context, 'Review reported or risky content and take action.', 'రిపోర్ట్ అయిన లేదా రిస్క్ ఉన్న కంటెంట్‌ను పరిశీలించి చర్య తీసుకోండి.'),
-  AdminSection.support => _t(context, 'Manage support requests and unresolved user issues.', 'సపోర్ట్ రిక్వెస్టులు మరియు పరిష్కారం కాని యూజర్ సమస్యలను నిర్వహించండి.'),
-  AdminSection.auditLog => _t(context, 'Review important admin and system changes.', 'ముఖ్యమైన అడ్మిన్ మరియు సిస్టమ్ మార్పులను పరిశీలించండి.'),
-  AdminSection.settings => _t(context, 'Configure admin and platform controls.', 'అడ్మిన్ మరియు ప్లాట్‌ఫారమ్ నియంత్రణలను సెట్ చేయండి.'),
+  AdminSection.dashboard => _t(context, 'Monitor ASKODOX operations and key activity.', 'ASKODOXలో జరుగుతున్న ముఖ్యమైన పనులు చూడండి.'),
+  AdminSection.sellers => _t(context, 'Review seller accounts, verification and shop status.', 'సెల్లర్ అకౌంట్లు, వెరిఫికేషన్, షాప్ ఎలా ఉందో చూడండి.'),
+  AdminSection.catalog => _t(context, 'Manage products, categories and catalog quality.', 'ఉత్పత్తులు, కేటగిరీలు, కాటలాగ్ నాణ్యత చూసుకోండి.'),
+  AdminSection.productRequests => _t(context, 'Review customer and seller product requests.', 'కస్టమర్లు, సెల్లర్లు అడిగిన ఉత్పత్తులు చూడండి.'),
+  AdminSection.searchQuality => _t(context, 'Track failed searches, corrections and match quality.', 'దొరకని సెర్చ్‌లు, సవరణలు, మ్యాచ్ నాణ్యత చూడండి.'),
+  AdminSection.moderation => _t(context, 'Review reported or risky content and take action.', 'రిపోర్ట్ అయిన, రిస్క్ ఉన్న కంటెంట్ చూసి చర్య తీసుకోండి.'),
+  AdminSection.support => _t(context, 'Manage support requests and unresolved user issues.', 'సపోర్ట్ రిక్వెస్టులు, ఇంకా తీరని యూజర్ సమస్యలు చూసుకోండి.'),
+  AdminSection.auditLog => _t(context, 'Review important admin and system changes.', 'ముఖ్యమైన అడ్మిన్, సిస్టమ్ మార్పులు చూడండి.'),
+  AdminSection.settings => _t(context, 'Configure admin and platform controls.', 'అడ్మిన్, ప్లాట్‌ఫారమ్ సెట్టింగ్స్ పెట్టండి.'),
 };
 
 IconData _icon(AdminSection section) => switch (section) {
@@ -80,15 +80,15 @@ class _AdminInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = switch (section) {
-      AdminSection.dashboard => const [('ఆపరేషన్స్', 'ప్రస్తుత ప్లాట్‌ఫారమ్ కార్యకలాపాలను చూడండి.'), ('క్వాలిటీ', 'సెర్చ్ మరియు కాటలాగ్ నాణ్యతను పర్యవేక్షించండి.'), ('సపోర్ట్', 'పరిష్కారం కావాల్సిన సమస్యలను చూడండి.')],
-      AdminSection.sellers => const [('సెల్లర్ వెరిఫికేషన్', 'పెండింగ్ వెరిఫికేషన్‌లను పరిశీలించండి.'), ('షాప్ స్థితి', 'యాక్టివ్ మరియు పరిమితం చేసిన షాప్‌లను చూడండి.'), ('ట్రస్ట్', 'సెల్లర్ ట్రస్ట్ మరియు క్వాలిటీ సంకేతాలను పరిశీలించండి.')],
-      AdminSection.catalog => const [('ఉత్పత్తులు', 'కాటలాగ్ ఉత్పత్తులను నిర్వహించండి.'), ('కేటగిరీలు', 'కేటగిరీ నిర్మాణాన్ని పరిశీలించండి.'), ('నాణ్యత', 'తప్పు లేదా అసంపూర్ణ ఉత్పత్తి సమాచారాన్ని సరిచూడండి.')],
+      AdminSection.dashboard => const [('ఆపరేషన్స్', 'ప్లాట్‌ఫారమ్‌లో ఇప్పుడు జరుగుతున్నవి చూడండి.'), ('క్వాలిటీ', 'సెర్చ్, కాటలాగ్ నాణ్యత చూడండి.'), ('సపోర్ట్', 'పరిష్కారం కావాల్సిన సమస్యలను చూడండి.')],
+      AdminSection.sellers => const [('సెల్లర్ వెరిఫికేషన్', 'పెండింగ్ వెరిఫికేషన్‌లను పరిశీలించండి.'), ('షాప్ స్థితి', 'నడుస్తున్న, పరిమితి పెట్టిన షాప్‌లు చూడండి.'), ('ట్రస్ట్', 'సెల్లర్ ట్రస్ట్, క్వాలిటీ గుర్తులు చూడండి.')],
+      AdminSection.catalog => const [('ఉత్పత్తులు', 'కాటలాగ్ ఉత్పత్తులను నిర్వహించండి.'), ('కేటగిరీలు', 'కేటగిరీ నిర్మాణాన్ని పరిశీలించండి.'), ('నాణ్యత', 'తప్పుగా, సగమే ఉన్న ఉత్పత్తి వివరాలు సరిచూడండి.')],
       AdminSection.productRequests => const [('కొత్త రిక్వెస్టులు', 'కొత్త ఉత్పత్తి రిక్వెస్టులను పరిశీలించండి.'), ('మ్యాచింగ్', 'సరైన కాటలాగ్ లేదా సెల్లర్‌తో మ్యాచ్ చేయండి.'), ('పెండింగ్', 'ఇంకా పరిష్కారం కాని రిక్వెస్టులను ఫాలోఅప్ చేయండి.')],
-      AdminSection.searchQuality => const [('ఫెయిల్ సెర్చ్‌లు', 'ఫలితం రాని సెర్చ్‌లను గుర్తించండి.'), ('సవరణలు', 'తప్పు పదాలు మరియు ప్రత్యామ్నాయ పదాలను మెరుగుపరచండి.'), ('మ్యాచ్ నాణ్యత', 'సెర్చ్ ఫలితాల సంబంధితతను పరిశీలించండి.')],
-      AdminSection.moderation => const [('రిపోర్టులు', 'యూజర్లు రిపోర్ట్ చేసిన కంటెంట్‌ను చూడండి.'), ('రిస్క్ రివ్యూ', 'అనుమానాస్పద కంటెంట్‌ను పరిశీలించండి.'), ('చర్యలు', 'అవసరమైన మోడరేషన్ చర్యలను నమోదు చేయండి.')],
-      AdminSection.support => const [('ఓపెన్ సమస్యలు', 'ఇంకా పరిష్కారం కాని సపోర్ట్ సమస్యలను చూడండి.'), ('ఎస్కలేషన్', 'మానవ సహాయం అవసరమైన కేసులను గుర్తించండి.'), ('ఫాలోఅప్', 'యూజర్ సమస్య పరిష్కార స్థితిని ట్రాక్ చేయండి.')],
+      AdminSection.searchQuality => const [('ఫెయిల్ సెర్చ్‌లు', 'ఫలితం రాని సెర్చ్‌లను గుర్తించండి.'), ('సవరణలు', 'తప్పు పదాలు, బదులు వాడే పదాలు సరిచేయండి.'), ('మ్యాచ్ నాణ్యత', 'సెర్చ్‌లో సరైనవే వస్తున్నాయా చూడండి.')],
+      AdminSection.moderation => const [('రిపోర్టులు', 'యూజర్లు రిపోర్ట్ చేసిన కంటెంట్‌ను చూడండి.'), ('రిస్క్ రివ్యూ', 'అనుమానం ఉన్న కంటెంట్ చూడండి.'), ('చర్యలు', 'అవసరమైన మోడరేషన్ చర్యలు రాయండి.')],
+      AdminSection.support => const [('ఓపెన్ సమస్యలు', 'ఇంకా పరిష్కారం కాని సపోర్ట్ సమస్యలను చూడండి.'), ('ఎస్కలేషన్', 'మనిషి సహాయం కావాల్సిన కేసులు గుర్తించండి.'), ('ఫాలోఅప్', 'యూజర్ సమస్య తీరిందో లేదో చూడండి.')],
       AdminSection.auditLog => const [('అడ్మిన్ చర్యలు', 'ముఖ్యమైన అడ్మిన్ మార్పులను చూడండి.'), ('సిస్టమ్ మార్పులు', 'ప్లాట్‌ఫారమ్ మార్పుల చరిత్రను పరిశీలించండి.'), ('ట్రేస్', 'ఎప్పుడు ఏ మార్పు జరిగిందో గుర్తించండి.')],
-      AdminSection.settings => const [('ప్లాట్‌ఫారమ్', 'ప్రధాన ప్లాట్‌ఫారమ్ నియంత్రణలను నిర్వహించండి.'), ('నోటిఫికేషన్స్', 'అడ్మిన్ అలర్ట్ సెట్టింగ్స్‌ను నిర్వహించండి.'), ('భద్రత', 'యాక్సెస్ మరియు భద్రత నియంత్రణలను పరిశీలించండి.')],
+      AdminSection.settings => const [('ప్లాట్‌ఫారమ్', 'ముఖ్యమైన ప్లాట్‌ఫారమ్ సెట్టింగ్స్ చూసుకోండి.'), ('నోటిఫికేషన్స్', 'అడ్మిన్ అలర్ట్ సెట్టింగ్స్‌ను నిర్వహించండి.'), ('భద్రత', 'యాక్సెస్, భద్రత సెట్టింగ్స్ చూడండి.')],
     };
     return Card(child: Column(children: [
       for (var i = 0; i < items.length; i++) ...[

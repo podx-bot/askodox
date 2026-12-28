@@ -33,6 +33,5 @@ class AppointmentLocationService:
         self.session_registry.save(incoming.sender_mobile)
 
         return (
-            "📍 Location తీసుకున్నాను. ఇప్పుడు రోజు + సమయం ఒకేసారి చెప్పండి. "
-            "ఉదా: Tomorrow 4 PM."
+            "📍 లొకేషన్ తీసుకున్నాను. ఇప్పుడు రోజు + సమయం ఒకేసారి చెప్పండి. ఉదా: Tomorrow 4 PM."
         )

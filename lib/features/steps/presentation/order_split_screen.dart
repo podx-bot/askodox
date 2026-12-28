@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// Canvas "Order" (owner 2026-11-29): a spoken order ("4 chicken biryani, 2 extra packets, 1 kilo mutton") -> ONE card
 /// with each part and the person it goes to -> "OK, send" gives each part as a TASK to that person (their phone rings,
@@ -215,7 +216,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                   sent
                       ? (te ? '$to కి పంపాను' : 'Sent to $to')
                       : ref0 == null
-                          ? (askodoxWords(te, 'కౌంటర్ లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
+                          ? (askodoxWords(te, 'కౌంటర్‌లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
                           : (te ? '$to కి (నొక్కి మార్చండి)' : 'To $to (tap to change)'),
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
@@ -261,6 +262,10 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                           onPressed: () => _read(_words.text)),
                     ),
                   ),
+                  AskodoxGuessChips(box: _words, te: te, guesses: const [
+                    ('2 బిర్యానీ, 1 కోక్, డెలివరీ', '2 biryani, 1 coke, delivery'),
+                    ('1 కేజీ చికెన్ కట్ చేసి పార్సిల్', '1 kg chicken, cut and packed'),
+                  ]),
                   const SizedBox(height: 12),
                   if (_lines.isNotEmpty)
                     Container(
@@ -281,7 +286,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                     const SizedBox(height: 12),
                     Text(
                         _sent.isEmpty
-                            ? (askodoxWords(te, 'ఎవరికీ పంపలేదు — అంతా కౌంటర్ లోనే.', 'Nothing sent — all stays at the counter.'))
+                            ? (askodoxWords(te, 'ఎవరికీ పంపలేదు — అంతా కౌంటర్‌లోనే.', 'Nothing sent — all stays at the counter.'))
                             : (askodoxWords(te, 'పని పంపాను. వాళ్ళ ఫోన్ మోగుతుంది.', 'Sent. Their phones ring.')),
                         key: const Key('askodoxOrderSplitDone'),
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),

@@ -153,7 +153,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరవలేదు — లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరుచుకోలేదు. లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));
     }
   }
 
@@ -240,7 +240,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
               key: Key('askodoxCollectStepsReq-${r['id']}'),
               name: askodoxStepRupees(askodoxPosInt(r['amount_paise'])),
               sub: '${r['label'] ?? ''}',
-              amount: _received(r) ? (askodoxWords(te, 'అందింది', 'Received')) : (r['status'] == 'cancelled' ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'వేచి', 'Waiting'))),
+              amount: _received(r) ? (askodoxWords(te, 'అందింది', 'Received')) : (r['status'] == 'cancelled' ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'రావాలి', 'Waiting'))),
               amountColor: _received(r) ? askodoxStepDone : askodoxStepMuted,
               onTap: () {
                 Navigator.pop(ctx);

@@ -6,6 +6,7 @@ import '../../../services/media_picker.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/kyc_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Verification (KYC): level + badges (completed verification only), consent
 /// first, documents read by AI (shown masked; never "verified" by AI), and
@@ -14,9 +15,9 @@ class AskodoxKycScreen extends ConsumerWidget {
   const AskodoxKycScreen({super.key});
 
   static const _activities = {
-    'buy': ('Buy & request', 'కొనుగోలు & అభ్యర్థన'),
+    'buy': ('Buy & request', 'కొనడం & రిక్వెస్ట్'),
     'sell': ('Sell', 'అమ్మకం'),
-    'receive_payouts': ('Receive payouts', 'చెల్లింపులు స్వీకరించడం'),
+    'receive_payouts': ('Receive payouts', 'డబ్బు తీసుకోవడం'),
     'business_badge': ('Business badge', 'వ్యాపార బ్యాడ్జ్'),
     'professional_badge': ('Professional badge', 'ప్రొఫెషనల్ బ్యాడ్జ్'),
   };
@@ -27,10 +28,10 @@ class AskodoxKycScreen extends ConsumerWidget {
     String t(String en, String tel) => te ? tel : en;
     final state = ref.watch(kycProvider);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(t('Verification', 'ధృవీకరణ'))),
+      appBar: AskodoxAppBar(title: Text(t('Verification', 'సరిచూశాం'))),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(t('Sign in to see your verification.', 'ధృవీకరణ చూడడానికి సైన్ ఇన్ చేయండి.'))),
+        error: (_, __) => Center(child: Text(t('Sign in to see your verification.', 'వెరిఫికేషన్ చూడడానికి సైన్ ఇన్ చేయండి.'))),
         data: (s) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           Text('${t('Level', 'స్థాయి')} ${s.level} · ${s.levelLabel}',
               key: const Key('askodoxKycLevel'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -82,7 +83,7 @@ class AskodoxKycScreen extends ConsumerWidget {
               child: Text(
                   t('PAN card, GST certificate, bank proof, business registration or professional licence. '
                       'Do not upload Aadhaar: use DigiLocker when it is enabled.',
-                      'PAN కార్డ్, GST సర్టిఫికెట్, బ్యాంక్ ప్రూఫ్, వ్యాపార నమోదు లేదా ప్రొఫెషనల్ లైసెన్స్. '
+                      'PAN కార్డ్, GST సర్టిఫికెట్, బ్యాంక్ ప్రూఫ్, బిజినెస్ రిజిస్ట్రేషన్ లేదా ప్రొఫెషనల్ లైసెన్స్. '
                           'ఆధార్ అప్‌లోడ్ చేయవద్దు.'),
                   style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
             ),
@@ -107,13 +108,13 @@ class AskodoxKycScreen extends ConsumerWidget {
                     context: context,
                     builder: (dialog) => AlertDialog(
                           content: Text(t('Withdraw consent? Your stored verification details will be deleted.',
-                              'అనుమతి ఉపసంహరించాలా? మీ ధృవీకరణ వివరాలు తొలగించబడతాయి.')),
+                              'అనుమతి వెనక్కి తీసుకోవాలా? మీ వెరిఫికేషన్ వివరాలు తీసేస్తాం.')),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(t('Cancel', 'రద్దు'))),
                             FilledButton(
                                 key: const Key('askodoxKycWithdrawConfirm'),
                                 onPressed: () => Navigator.pop(dialog, true),
-                                child: Text(t('Withdraw', 'ఉపసంహరించు'))),
+                                child: Text(t('Withdraw', 'వెనక్కి తీసుకో'))),
                           ],
                         ));
                 if (ok == true) {
@@ -121,7 +122,7 @@ class AskodoxKycScreen extends ConsumerWidget {
                   ref.invalidate(kycProvider);
                 }
               },
-              child: Text(t('Withdraw consent & delete details', 'అనుమతి ఉపసంహరించి వివరాలు తొలగించండి')),
+              child: Text(t('Withdraw consent & delete details', 'అనుమతి వెనక్కి తీసుకుని వివరాలు తీసేయి')),
             ),
         ]),
       ),
@@ -129,12 +130,12 @@ class AskodoxKycScreen extends ConsumerWidget {
   }
 
   static String _status(String status, String Function(String, String) t) => switch (status) {
-        'VERIFIED' => t('Verified', 'ధృవీకరించబడింది'),
-        'AWAITING_PROVIDER' => t('Waiting for a verification provider', 'ధృవీకరణ ప్రొవైడర్ కోసం వేచి ఉంది'),
-        'NEEDS_REVIEW' => t('Needs review', 'సమీక్ష అవసరం'),
-        'REJECTED' => t('Not accepted', 'అంగీకరించలేదు'),
+        'VERIFIED' => t('Verified', 'సరిచూశాం'),
+        'AWAITING_PROVIDER' => t('Waiting for a verification provider', 'సరిచూసేవాళ్ళ కోసం వేచి ఉంది'),
+        'NEEDS_REVIEW' => t('Needs review', 'ఇంకా చూడాలి'),
+        'REJECTED' => t('Not accepted', 'ఒప్పుకోలేదు'),
         'EXPIRED' => t('Expired', 'గడువు ముగిసింది'),
-        _ => t('Read, not verified', 'చదివాం, ధృవీకరించలేదు'),
+        _ => t('Read, not verified', 'చదివాం, సరిచూడలేదు'),
       };
 
   Future<void> _add(BuildContext context, WidgetRef ref, String Function(String, String) t) async {
@@ -148,7 +149,7 @@ class AskodoxKycScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('askodoxKycResult'),
         content: Text(result.error != null
-            ? t('Could not read the document.', 'పత్రం చదవలేకపోయాం.')
+            ? t('Could not read the document.', askodoxTalk('పత్రం చదవలేకపోయాం.'))
             : said.isEmpty
                 ? t('Document read.', 'పత్రం చదివాం.')
                 : said)));

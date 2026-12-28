@@ -1,5 +1,7 @@
 import '../../home/domain/active_role.dart';
 import '../data/catalogue_repository.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Which ready-made catalogue a seller's words point to (grocery, fruits &
 /// vegetables, fashion), in English / Telugu / Hindi. Null = none named.
@@ -64,9 +66,9 @@ String askodoxCatalogueOfferReply(AskodoxCatalogueTemplate t, String lang) {
       en: 'Yes -- a ready-made $name catalogue: $n categories, $m common items (no brands, no prices). '
           'Pick the categories you sell, or say "all". Then you set YOUR price, size and stock for each item, '
           'add photos if you like, check your shop details and publish.',
-      te: 'అవును -- రెడీమేడ్ $name కేటలాగ్ ఉంది: $n విభాగాలు, $m సాధారణ వస్తువులు (బ్రాండ్లు, ధరలు లేవు). '
+      te: 'అవును -- రెడీమేడ్ $name కేటలాగ్ ఉంది: ${askodoxHowMany(n, 'విభాగం', 'విభాగాలు')}, $m సాధారణ వస్తువులు (బ్రాండ్లు, ధరలు లేవు). '
           'మీరు అమ్మే విభాగాలు ఎంచుకోండి, లేదా "అన్నీ" అని చెప్పండి. తర్వాత ప్రతి వస్తువుకు మీ ధర, సైజు, స్టాక్ పెట్టి, '
-          'కావాలంటే ఫోటోలు జత చేసి, షాప్ వివరాలు చూసి ప్రచురించండి.',
+          'కావాలంటే ఫోటోలు జత చేసి, షాప్ వివరాలు చూసి పబ్లిష్ చేయండి.',
       hi: 'हाँ -- तैयार $name कैटलॉग है: $n श्रेणियाँ, $m आम आइटम (बिना ब्रांड, बिना दाम)। '
           'जो श्रेणियाँ आप बेचते हैं चुनें, या "सब" कहें। फिर हर आइटम का अपना दाम, साइज़ और स्टॉक डालें, '
           'चाहें तो फ़ोटो जोड़ें, दुकान की जानकारी जाँचें और प्रकाशित करें।');
@@ -78,7 +80,7 @@ String askodoxCatalogueSelectedReply(AskodoxCatalogueTemplate t, Set<String> sel
   final names = cats.map((c) => c.name(lang)).join(', ');
   return _pick(lang,
       en: '${cats.length} categories selected ($items items): $names. Set your prices -- items without a price stay as drafts.',
-      te: '${cats.length} విభాగాలు ఎంచుకున్నారు ($items వస్తువులు): $names. మీ ధరలు పెట్టండి -- ధర లేనివి డ్రాఫ్ట్‌లుగా ఉంటాయి.',
+      te: '${askodoxHowMany(cats.length, 'విభాగం', 'విభాగాలు')} ఎంచుకున్నారు (${askodoxHowMany(items, 'వస్తువు', 'వస్తువులు')}): $names. మీ ధరలు పెట్టండి -- ధర లేనివి డ్రాఫ్ట్‌లుగా ఉంటాయి.',
       hi: '${cats.length} श्रेणियाँ चुनी गईं ($items आइटम): $names। अपने दाम डालें -- बिना दाम वाले ड्राफ़्ट में रहेंगे।');
 }
 
@@ -106,18 +108,18 @@ String askodoxCataloguePublishedReply(AskodoxCataloguePublishResult r, String la
     return switch (r.error) {
       'sign_in' => _pick(lang,
           en: 'Sign in with your phone number to publish your catalogue.',
-          te: 'మీ కేటలాగ్ ప్రచురించడానికి ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి.',
+          te: 'మీ కేటలాగ్ పబ్లిష్ చేయడానికి ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి.',
           hi: 'कैटलॉग प्रकाशित करने के लिए फ़ोन नंबर से साइन इन करें।'),
       _ => _pick(lang,
           en: 'The catalogue could not be published right now. Your selection is kept -- try again.',
-          te: 'కేటలాగ్ ఇప్పుడు ప్రచురించలేకపోయాం. మీ ఎంపిక అలాగే ఉంది -- మళ్లీ ప్రయత్నించండి.',
+          te: askodoxTalk('కేటలాగ్ ఇప్పుడు ప్రచురించలేకపోయాం. మీ ఎంపిక అలాగే ఉంది -- మళ్లీ ప్రయత్నించండి.'),
           hi: 'कैटलॉग अभी प्रकाशित नहीं हो सका। आपका चुनाव रखा है -- फिर कोशिश करें।'),
     };
   }
   return _pick(lang,
       en: 'Published ${r.published} item(s) in your shop -- buyers nearby can now find them. '
           '${r.drafts > 0 ? '${r.drafts} without a price are saved as drafts. ' : ''}You can edit them any time in My listings.',
-      te: 'మీ షాప్‌లో ${r.published} వస్తువులు ప్రచురించబడ్డాయి -- దగ్గరలోని కొనుగోలుదారులు ఇప్పుడు చూడగలరు. '
+      te: 'మీ షాప్‌లో ${askodoxHowMany(r.published, 'వస్తువు', 'వస్తువులు')} పబ్లిష్ అయ్యాయి -- దగ్గర్లో కొనేవాళ్ళు ఇప్పుడు చూడగలరు. '
           '${r.drafts > 0 ? 'ధర లేని ${r.drafts} డ్రాఫ్ట్‌లుగా సేవ్ అయ్యాయి. ' : ''}"నా లిస్టింగ్స్"లో ఎప్పుడైనా మార్చుకోవచ్చు.',
       hi: 'आपकी दुकान में ${r.published} आइटम प्रकाशित हुए -- पास के ख़रीदार अब इन्हें देख सकते हैं। '
           '${r.drafts > 0 ? 'बिना दाम वाले ${r.drafts} ड्राफ़्ट में सेव हैं। ' : ''}"मेरी लिस्टिंग" में कभी भी बदल सकते हैं।');

@@ -92,7 +92,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-        content: Text(askodoxWords(_te, 'Copy అయింది. అక్కడ box ని నొక్కి పట్టుకుని Paste నొక్కండి.', 'Copied. Long-press the box there and tap Paste.'))));
+        content: Text(askodoxWords(_te, 'కాపీ అయింది. అక్కడ బాక్స్‌ని నొక్కి పట్టుకుని Paste నొక్కండి.', 'Copied. Long-press the box there and tap Paste.'))));
     final back = await ref.read(askodoxPhoneOsProvider.notifier).backToPrevious();
     if (!back && mounted) Navigator.of(context).maybePop();
   }
@@ -124,7 +124,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
       body: SafeArea(
         child: ListView(key: const Key('askodoxWriteForApp'), padding: const EdgeInsets.all(16), children: [
           Text(
-              askodoxWords(te, 'ఏం రాయాలో చెప్పండి. ఉదా: "రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి". అయ్యాక mic మళ్లీ నొక్కండి.', 'Say what to write, e.g. "Tell Raju I will come at 10 tomorrow". Tap the mic again when done.'),
+              askodoxWords(te, 'ఏం రాయాలో చెప్పండి. ఉదా: "రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి". అయ్యాక మైక్ మళ్ళీ నొక్కండి.', 'Say what to write, e.g. "Tell Raju I will come at 10 tomorrow". Tap the mic again when done.'),
               style: const TextStyle(fontSize: 15)),
           const SizedBox(height: 12),
           Center(
@@ -154,7 +154,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
           if (_busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
           const SizedBox(height: 16),
           if (ready) ...[
-            Text(askodoxWords(te, 'ఇలా సరిగ్గా ఉందా? Copy చేసి వెనక్కి వెళ్ళనా?', 'Is this right? Copy it and go back?'),
+            Text(askodoxWords(te, 'ఇలా సరిగ్గా ఉందా? కాపీ చేసి వెనక్కి వెళ్ళనా?', 'Is this right? Copy it and go back?'),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             Row(children: [

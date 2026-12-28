@@ -794,7 +794,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
         else if (status == 'OPEN')
           AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['total_paise'])),
               key: const Key('askodoxShopScanStepsTotal'),
-              label: askodoxWords(te, 'మొత్తం (అంచనా) · కౌంటర్ బిల్లే అంతిమం', 'Total (preview) · the counter bill is final'))
+              label: askodoxWords(te, 'మొత్తం (అంచనా) · కౌంటర్ బిల్లే ఫైనల్', 'Total (preview) · the counter bill is final'))
         else ...[
           const SizedBox(height: 16),
           if (status == 'BILLED') const Center(child: AskodoxStepDoneMark()),

@@ -9,6 +9,7 @@ import '../../core/share/askodox_image_share.dart';
 import 'askodox_brand.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// The ONE branded QR poster (owner 2026-11-19): every QR the app shows or saves carries the ASKODOX logo,
 /// the shop name, an instruction line and askodox.com. The QR itself stays plain black on white with a
@@ -74,10 +75,10 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
     setState(() => _busy = true);
     try {
       final bytes = await _png();
-      if (bytes == null) return _say('Could not make the picture.', 'చిత్రం తయారు కాలేదు.');
+      if (bytes == null) return _say('Could not make the picture.', askodoxTalk('చిత్రం తయారు కాలేదు.'));
       final ok = await askodoxSaveImageToGallery(bytes, name: widget.fileName);
       _say(ok ? 'Saved to your gallery.' : 'This phone could not save it. Use Share.',
-          ok ? 'గ్యాలరీలో సేవ్ అయింది.' : 'ఈ ఫోన్‌లో సేవ్ కాలేదు. Share వాడండి.');
+          ok ? 'గ్యాలరీలో సేవ్ అయింది.' : askodoxTalk('ఈ ఫోన్‌లో సేవ్ కాలేదు. Share వాడండి.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,9 +89,9 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
     setState(() => _busy = true);
     try {
       final bytes = await _png();
-      if (bytes == null) return _say('Could not make the picture.', 'చిత్రం తయారు కాలేదు.');
+      if (bytes == null) return _say('Could not make the picture.', askodoxTalk('చిత్రం తయారు కాలేదు.'));
       final ok = await askodoxShareImage(bytes, name: widget.fileName, text: 'ASKODOX · askodox.com');
-      if (!ok) _say('Sharing is not available on this build.', 'ఈ బిల్డ్‌లో షేర్ లేదు.');
+      if (!ok) _say('Sharing is not available on this build.', askodoxTalk('ఈ బిల్డ్‌లో షేర్ లేదు.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

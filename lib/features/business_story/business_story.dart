@@ -236,7 +236,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               ),
           ]),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే సంప్రదిస్తాం.', 'If your kind is not here, tell us below. We note your request and will contact you soon.'),
+          Text(askodoxWords(te, 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీరు అడిగింది రాసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం.', 'If your kind is not here, tell us below. We note your request and will contact you soon.'),
               key: const Key('askodoxStoryKindsNote'), style: TextStyle(color: AskodoxLook.muted)),
           const Divider(height: 24),
           Text(askodoxWords(te, 'మాట్లాడితే చాలు · తెలుగులో', 'Just speak · in your language'), style: TextStyle(color: AskodoxLook.muted)),

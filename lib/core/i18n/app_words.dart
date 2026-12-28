@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'talk_lines.dart';
+
 /// APP WORDS IN EVERY LANGUAGE (demo test 2026-12-22, design docs/designs/app-words-every-language/): the app writes
 /// its lines as Telugu + English; every other language (Hindi, Tamil ...) gets the English line put into its own
 /// language once on the server (`GET /api/app-words/{lang}`), kept on the phone. Telugu and English screens are
@@ -19,7 +21,7 @@ Map<String, String> _dict = const {};
 String _dictLang = '';
 
 /// `te ? '<Telugu>' : '<English>'`, with the English side in the screen language when it is neither.
-String askodoxWords(bool te, String teText, String en) => te ? teText : askodoxWordsFor(en);
+String askodoxWords(bool te, String teText, String en) => te ? askodoxTalk(teText) : askodoxWordsFor(en);
 
 /// The English line in the screen language when a translation is here, else the English line.
 String askodoxWordsFor(String en) {

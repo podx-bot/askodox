@@ -124,7 +124,7 @@ LEGACY_QUESTIONS: List[Dict[str, Any]] = [
     {"category": "any", "keywords": ["loan", "credit card", "రుణం", "లోన్", "लोन"], "field": "income",
      "required": False, "priority": 800, "answer_type": "text",
      "question_en": "Roughly what monthly income range should I consider? (Only a range -- no documents.)",
-     "question_te": "నెలవారీ ఆదాయం సుమారుగా ఏ పరిధిలో ఉంది? (పరిధి మాత్రమే, పత్రాలు వద్దు.)",
+     "question_te": "నెలకి ఆదాయం సుమారుగా ఎంత? (సుమారు అంకె చాలు, కాగితాలు వద్దు.)",
      "question_hi": "मासिक आय लगभग किस सीमा में है? (सिर्फ़ सीमा, कोई दस्तावेज़ नहीं।)",
      "choices": [], "why": "Eligibility depends on it; ASKODOX never asks for PAN/Aadhaar here."},
     {"category": "any", "keywords": ["flat", "house", "plot", "rent", "apartment", "bhk", "ఇల్లు"],
@@ -140,8 +140,8 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
      "factors": ["comfort", "cushioning", "grip", "weight", "durability"],
      "advice_en": "For standing all day, comfort and cushioning usually matter more than looks; a non-slip sole "
                   "and a light, durable build help over long shifts.",
-     "advice_te": "రోజంతా నిలబడే పనికి, లుక్ కంటే సౌకర్యం, కుషనింగ్ ఎక్కువ ముఖ్యం; జారని సోల్, తేలికైన మన్నికైన నిర్మాణం "
-                  "పనికొస్తాయి.",
+     "advice_te": "రోజంతా నిలబడే పనికి లుక్ కంటే సౌకర్యం, కుషనింగ్ ముఖ్యం; జారని సోల్, తేలికగా, ఎక్కువ కాలం మన్నే "
+                  "షూ మంచిది.",
      "advice_hi": "पूरे दिन खड़े रहने के लिए दिखावट से ज़्यादा आराम और कुशनिंग मायने रखती है; फिसलन-रोधी सोल और "
                   "हल्की, टिकाऊ बनावट मदद करती है।",
      "high_stakes": False, "priority": 500},
@@ -157,8 +157,8 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
      "factors": ["qualified professional", "verified provider", "emergency care"],
      "advice_en": "ASKODOX can help you find and compare providers, but it cannot diagnose. For symptoms, please "
                   "consult a qualified doctor; in an emergency call 108.",
-     "advice_te": "ASKODOX ప్రొవైడర్లను కనుగొనడంలో సహాయపడుతుంది, కానీ రోగనిర్ధారణ చేయదు. లక్షణాలకు అర్హత గల వైద్యుడిని "
-                  "సంప్రదించండి; అత్యవసరమైతే 108కి కాల్ చేయండి.",
+     "advice_te": "ASKODOX ప్రొవైడర్లను వెతకడంలో సాయం చేస్తుంది, కానీ జబ్బు ఏమిటో చెప్పదు. లక్షణాలు ఉంటే అర్హత "
+                  "ఉన్న డాక్టర్‌కి చూపించండి; అత్యవసరమైతే 108కి కాల్ చేయండి.",
      "advice_hi": "ASKODOX प्रदाता खोजने में मदद कर सकता है, पर निदान नहीं कर सकता। लक्षणों के लिए योग्य डॉक्टर से "
                   "मिलें; आपात स्थिति में 108 पर कॉल करें।",
      "high_stakes": True, "priority": 900},
@@ -167,8 +167,8 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
      "factors": ["total cost", "terms", "regulated provider", "your eligibility"],
      "advice_en": "Compare the total cost and terms, and check the provider is regulated. No approval, eligibility "
                   "or return is guaranteed -- the provider decides after their checks.",
-     "advice_te": "మొత్తం ఖర్చు, షరతులు పోల్చండి; ప్రొవైడర్ నియంత్రిత సంస్థేనా చూడండి. ఆమోదం, అర్హత లేదా రాబడి హామీ "
-                  "లేదు -- వారి తనిఖీ తర్వాత ప్రొవైడర్ నిర్ణయిస్తారు.",
+     "advice_te": "మొత్తం ఖర్చు, షరతులు పోల్చండి; అది అనుమతి ఉన్న సంస్థేనా చూడండి. ఆమోదం, అర్హత లేదా రాబడికి హామీ "
+                  "లేదు -- తనిఖీ చేశాక ప్రొవైడర్ నిర్ణయిస్తారు.",
      "advice_hi": "कुल लागत और शर्तें तुलना करें और देखें कि प्रदाता विनियमित है। कोई मंज़ूरी, पात्रता या रिटर्न "
                   "गारंटीड नहीं है।",
      "high_stakes": True, "priority": 900},

@@ -12,6 +12,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): category extras for every shop that sells clothes, shoes, phones,
 /// electronics, appliances or vehicles.
@@ -598,6 +599,12 @@ class _ExchangeAskState extends ConsumerState<AskodoxExchangeAskScreen> {
             decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'Redmi Note 9, 32 అంగుళాల LG TV', 'Redmi Note 9, 32 inch LG TV')),
             onChanged: (_) => setState(() {}),
           ),
+          AskodoxGuessChips(box: _model, te: te, guesses: const [
+            ('ఫోన్', 'Phone'),
+            ('టీవీ', 'TV'),
+            ('ఫ్రిజ్', 'Fridge'),
+            ('వాషింగ్ మెషీన్', 'Washing machine'),
+          ], onPick: (_) => setState(() {})),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(

@@ -36,7 +36,7 @@ def test_ordinary_talk_is_never_a_bill():
 def test_sum_answers_and_saves_the_bill_only_after_yes():
     c, u = _calc(), _user()
     out = c.solve(u, "310, 410, 513 ఎంత?")
-    assert "₹1,233" in out["reply"] and "save" in out["reply"]
+    assert "₹1,233" in out["reply"] and "సేవ్" in out["reply"]
     assert out["card"]["total_paise"] == 123300 and out["card"]["saved"] is False
     assert "ఓపెన్" not in out["reply"], "never asks to open a page"
     assert c.solve(u, "ఈ రోజు బిల్లులు")["card"]["bills"] == [], "nothing saved before the yes"
@@ -153,7 +153,7 @@ def test_2_rupee_with_a_unit_is_a_rate_never_a_weight():
 def test_3_never_saved_without_yes():
     c, u = _calc(), _user()
     out = c.solve(u, "రాము కి: చికెన్ 2 కేజీ 440, మటన్ 1 కేజీ 800")
-    assert out["card"]["saved"] is False and "save" in out["reply"]
+    assert out["card"]["saved"] is False and "సేవ్" in out["reply"]
     assert c.solve(u, "బిల్లులు")["card"]["bills"] == []
     no = c.solve(u, "వద్దు")
     assert no["card"] is None and "చేయలేదు" in no["reply"]

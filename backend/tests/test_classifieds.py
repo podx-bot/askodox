@@ -180,7 +180,7 @@ def test_posts_expire_after_30_days_unless_renewed_and_go_with_the_account(env):
     assert cl.expire() == 1
     statuses = {p["id"]: p["status"] for p in cl.mine(POSTER)}
     assert statuses == {a: "expired", b: "live"}
-    assert pushes[-1][0] == POSTER and "renew" in pushes[-1][2]
+    assert pushes[-1][0] == POSTER and "రెన్యూ" in pushes[-1][2]
     cl.send(BUYER, b, "hello")
     now[0] = T0 + timedelta(days=62)
     cl.expire()

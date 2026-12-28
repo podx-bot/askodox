@@ -11,6 +11,7 @@ import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// Rights help (owner 2026-12-01): say what is happening with police / an officer, and see the law points side by
 /// side -- your rights, what the officer may do, what you must do, what never to do. Answers come from the law
@@ -86,12 +87,12 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
           _card = data['matched'] == true ? data : null;
         });
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t(askodoxTalk('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'),
             'Check the internet and try again.'))));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_t(askodoxTalk('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'),
             'Check the internet and try again.'))));
       }
     } finally {

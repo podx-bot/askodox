@@ -133,26 +133,26 @@ def too_long_message(language: str = "en") -> str:
     span_hi = f"{minutes} मिनट" if limit % 60 == 0 else f"{limit} सेकंड"
     return _pick(language,
                  f"ASKODOX Video Study is currently available for videos up to {span_en}.",
-                 f"ASKODOX వీడియో స్టడీ ప్రస్తుతం {span_te} వరకు ఉన్న వీడియోలకు మాత్రమే అందుబాటులో ఉంది.",
+                 f"ASKODOX వీడియో స్టడీ ఇప్పుడు {span_te} వరకు ఉన్న వీడియోలకు మాత్రమే ఉంది.",
                  f"ASKODOX वीडियो स्टडी अभी {span_hi} तक के वीडियो के लिए उपलब्ध है।")
 
 
 def unknown_length_message(language: str = "en") -> str:
     return _pick(language,
                  "ASKODOX could not confirm this video's length, so Video Study is not available for it.",
-                 "ఈ వీడియో నిడివిని ASKODOX నిర్ధారించలేకపోయింది, కాబట్టి వీడియో స్టడీ అందుబాటులో లేదు.",
+                 "ఈ వీడియో ఎంతసేపో ASKODOX కి తెలియలేదు, అందుకే వీడియో స్టడీ కుదరదు.",
                  "ASKODOX इस वीडियो की लंबाई की पुष्टि नहीं कर सका, इसलिए वीडियो स्टडी उपलब्ध नहीं है।")
 
 
 def unavailable_message(language: str = "en") -> str:
     return _pick(language, "Video content analysis unavailable.",
-                 "వీడియో కంటెంట్ విశ్లేషణ అందుబాటులో లేదు.",
+                 "ఈ వీడియోలో ఏముందో ఇప్పుడు చూడలేకపోయాను.",
                  "वीडियो कंटेंट विश्लेषण उपलब्ध नहीं है।")
 
 
 def not_in_video_message(language: str = "en") -> str:
     return _pick(language, "This video does not have the information to confirm that.",
-                 "ఈ వీడియోలో ఆ వివరాన్ని నిర్ధారించడానికి సమాచారం లేదు.",
+                 "ఆ వివరం చెప్పడానికి ఈ వీడియోలో సమాచారం లేదు.",
                  "इस वीडियो में इसकी पुष्टि करने के लिए जानकारी नहीं है।")
 
 
@@ -346,7 +346,7 @@ def suggested_questions(study: Dict[str, Any], language: str = "en") -> List[str
         out.append(_pick(language, f"What {label} did the video mention?", f"వీడియోలో {fact['label']} ఏమిటి?",
                          f"वीडियो में {fact['label']} क्या बताया?"))
     if study.get("missing"):
-        out.append(_pick(language, "What important information is missing?", "ముఖ్యమైన ఏ సమాచారం లేదు?",
+        out.append(_pick(language, "What important information is missing?", "ఏ ముఖ్యమైన విషయం చెప్పలేదు?",
                          "कौन सी ज़रूरी जानकारी नहीं है?"))
     out.append(_pick(language, "Compare this with the market price.", "మార్కెట్ ధరతో పోల్చండి.",
                      "बाज़ार कीमत से तुलना करें।"))
@@ -501,7 +501,7 @@ class VideoStudyService:
                 continue
             hits = [f for f in study["facts"] if any(h in f["key"] for h in hints)]
             if hits:
-                said = _pick(language, "the seller says", "విక్రేత చెప్పారు", "विक्रेता का कहना है")
+                said = _pick(language, "the seller says", "అమ్మేవారు చెప్పారు", "विक्रेता का कहना है")
                 parts = [f"{f['label']}: {f['value']}" + (f" ({said})" if f["basis"] == BASIS_CLAIM else "")
                          + (f" [{f['timestamp']}]" if f.get("timestamp") else "") for f in hits[:3]]
                 return {"found": True, "fact_keys": [f["key"] for f in hits[:3]], "timestamps": [],
@@ -621,7 +621,7 @@ def market_comparison(study: Dict[str, Any], rows: List[Dict[str, Any]], languag
                 negotiation = {"low": low, "high": asking["value"], "estimate": True,
                                "note": _pick(language,
                                              "Estimate from comparable listings -- not a valuation.",
-                                             "పోల్చదగిన లిస్టింగ్‌ల ఆధారంగా అంచనా -- విలువ నిర్ధారణ కాదు.",
+                                             "ఇలాంటి లిస్టింగ్‌లు చూసి వేసిన అంచనా -- ఖాయమైన విలువ కాదు.",
                                              "तुलनीय लिस्टिंग से अनुमान -- मूल्यांकन नहीं।")}
     return {
         "video_facts": {"subject": study.get("subject"), "asking_price": asking,

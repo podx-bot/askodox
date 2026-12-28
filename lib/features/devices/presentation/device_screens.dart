@@ -21,7 +21,7 @@ String _categoryLabel(String category, bool te) => switch (category) {
       'thermometer' => askodoxWords(te, 'థర్మామీటర్', 'Thermometer'),
       'heart_rate_monitor' => askodoxWords(te, 'హార్ట్ రేట్ మానిటర్', 'Heart-rate monitor'),
       'any_ble' => askodoxWords(te, 'బ్లూటూత్ పరికరం', 'Bluetooth device'),
-      _ => askodoxWords(te, 'తెలియని పరికరం (ప్రామాణికం కాదు)', 'Unknown device (no standard profile)'),
+      _ => askodoxWords(te, 'తెలియని పరికరం (స్టాండర్డ్ కాదు)', 'Unknown device (no standard profile)'),
     };
 
 // ---------------------------------------------------------------- dashboard
@@ -96,7 +96,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
               Text(
-                askodoxWords(te, 'ప్రస్తుతం: బ్లూటూత్ LE ప్రామాణిక పరికరాలు (తూకం, ఉష్ణోగ్రత, తేమ, హార్ట్ రేట్, బ్యాటరీ). స్మార్ట్ హోమ్ బ్రాండ్లు ఇంకా లేవు.', 'Now: standard Bluetooth LE devices (scale, temperature, humidity, heart rate, battery). Smart-home brands are not connected yet.'),
+                askodoxWords(te, 'ప్రస్తుతం: స్టాండర్డ్ బ్లూటూత్ LE పరికరాలు (తూకం, ఉష్ణోగ్రత, తేమ, హార్ట్ రేట్, బ్యాటరీ). స్మార్ట్ హోమ్ బ్రాండ్లు ఇంకా లేవు.', 'Now: standard Bluetooth LE devices (scale, temperature, humidity, heart rate, battery). Smart-home brands are not connected yet.'),
                 style: const TextStyle(fontSize: 12.5),
               ),
               if (devices.isEmpty)
@@ -237,7 +237,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            askodoxWords(te, 'బ్లూటూత్ LE ప్రామాణిక పరికరాలను మాత్రమే చదవగలను. స్కాన్ నొక్కినప్పుడే అనుమతి అడుగుతాను.', 'ASKODOX reads standard Bluetooth LE devices. Permission is asked only when you tap Scan.'),
+            askodoxWords(te, 'స్టాండర్డ్ బ్లూటూత్ LE పరికరాలను మాత్రమే చదవగలను. స్కాన్ నొక్కినప్పుడే అనుమతి అడుగుతాను.', 'ASKODOX reads standard Bluetooth LE devices. Permission is asked only when you tap Scan.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),
@@ -285,7 +285,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
             Text(_chosen?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             if (profiles.isEmpty)
               Text(
-                askodoxWords(te, 'ఈ పరికరం ప్రామాణిక ప్రొఫైల్ వాడదు — రీడింగ్‌లు చూపించలేను (తయారీదారు యాప్ కావాలి).', 'This device does not use a standard profile — ASKODOX cannot show its readings (it needs the maker\'s app).'),
+                askodoxWords(te, 'ఈ పరికరం స్టాండర్డ్ ప్రొఫైల్ వాడదు — రీడింగ్‌లు చూపించలేను (తయారు చేసిన కంపెనీ యాప్ కావాలి).', 'This device does not use a standard profile — ASKODOX cannot show its readings (it needs the maker\'s app).'),
                 key: const Key('askodoxBleNoProfile'),
               )
             else
@@ -372,15 +372,15 @@ class _AskodoxDeviceLiveScreenState extends ConsumerState<AskodoxDeviceLiveScree
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'పరికరం పంపిన రీడింగ్‌లు మాత్రమే — ధృవీకరించిన కొలత కాదు.', 'Readings exactly as the device sends them — not a certified measurement.'),
+          Text(askodoxWords(te, 'పరికరం పంపిన రీడింగ్‌లు మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Readings exactly as the device sends them — not a certified measurement.'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 16),
           if (_connecting) const Center(child: CircularProgressIndicator()),
           if (_error != null)
-            Text(te ? 'కనెక్షన్ సమస్య: $_error' : 'Connection problem: $_error', key: const Key('askodoxLiveError'),
+            Text(te ? 'కనెక్ట్ కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.' : 'Connection problem: $_error', key: const Key('askodoxLiveError'),
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (!_connecting && _error == null && _latest.isEmpty)
-            Text(askodoxWords(te, 'రీడింగ్ కోసం వేచి ఉన్నాను… (తూకం యంత్రం మీద నిలబడండి)', 'Waiting for a reading… (step on the scale / wait for the sensor)')),
+            Text(askodoxWords(te, 'రీడింగ్ కోసం చూస్తున్నాను… (తూకం యంత్రం మీద నిలబడండి)', 'Waiting for a reading… (step on the scale / wait for the sensor)')),
           for (final r in _latest.values)
             Card(
               key: ValueKey('askodoxReading-${r.kind}'),
@@ -409,12 +409,12 @@ class _AskodoxDeviceCompatibilityScreenState extends ConsumerState<AskodoxDevice
       ref.read(apiClientProvider).get<Map<String, Object?>>('/api/devices/compatibility', options: const ApiRequestOptions());
 
   static String statusLabel(String status, bool te) => switch (status) {
-        'tested' => askodoxWords(te, 'పరీక్షించబడింది', 'Tested'),
-        'standard_profile_untested' => askodoxWords(te, 'ప్రమాణం ప్రకారం నిర్మించారు, పరికరంతో ఇంకా పరీక్షించలేదు', 'Built to the standard, not yet tested with a device'),
+        'tested' => askodoxWords(te, 'టెస్ట్ చేశాం', 'Tested'),
+        'standard_profile_untested' => askodoxWords(te, 'స్టాండర్డ్ ప్రకారం తయారు చేశాం, పరికరంతో ఇంకా టెస్ట్ చేయలేదు', 'Built to the standard, not yet tested with a device'),
         'needs_hub' => askodoxWords(te, 'హబ్ / గేట్‌వే కావాలి', 'Needs a hub / gateway'),
         'needs_vendor_sdk' => askodoxWords(te, 'బ్రాండ్ API / ఒప్పందం కావాలి', 'Needs the brand\'s API and agreement'),
         'unsupported_on_phone' => askodoxWords(te, 'ఫోన్‌లో ఆ హార్డ్‌వేర్ ఉండదు', 'Phones lack this hardware'),
-        _ => askodoxWords(te, 'ఇంకా నిర్మించలేదు', 'Not built yet'),
+        _ => askodoxWords(te, 'ఇంకా తయారు కాలేదు', 'Not built yet'),
       };
 
   @override

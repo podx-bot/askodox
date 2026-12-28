@@ -240,7 +240,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
       padding: const EdgeInsets.all(14),
       decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(askodoxWords(te, 'ఈ పేరు స్టాఫ్ లిస్ట్ లో లేదు. ముందు జోడిద్దాం:', 'This name is not on the staff list. Add them first:'),
+        Text(askodoxWords(te, 'ఈ పేరు స్టాఫ్ లిస్ట్‌లో లేదు. ముందు జోడిద్దాం:', 'This name is not on the staff list. Add them first:'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 10),
         TextField(key: const Key('askodoxSaidAttName'), controller: _name, decoration: box(askodoxWords(te, 'పేరు', 'Name'))),

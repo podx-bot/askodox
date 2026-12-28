@@ -23,6 +23,7 @@ import '../shop_plans/shop_plan_limit.dart';
 import 'camera_work_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -396,7 +397,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       final out = await _repo.deskMenuImport(_id, items);
       final n = askodoxPosInt(out['created']) > 0 ? askodoxPosInt(out['created']) : items.length;
       _card = null;
-      _done = _te ? '$n ఐటమ్స్ క్యాటలాగ్‌లో జోడించాను.' : 'Added $n items to the catalog.';
+      _done = _te ? '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : 'Added $n items to the catalog.';
     });
   }
 
@@ -511,7 +512,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       _videoAdded = true;
       _videoItems = priced;
       _reelStage = 'ask';
-      _done = _te ? '${priced.length} ఐటమ్స్ క్యాటలాగ్‌లో జోడించాను.' : 'Added ${priced.length} items to the catalog.';
+      _done = _te ? '${askodoxHowMany(priced.length, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : 'Added ${priced.length} items to the catalog.';
     });
   }
 
@@ -743,7 +744,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         children.addAll(_itemsView(te));
       case 'supplier_bill':
         children.add(Text(te
-            ? 'సప్లయర్ బిల్లు చదివాను (${_items.length} ఐటమ్స్). అవును అంటే బిల్లు పేజీ నింపి తెరుస్తాను, అక్కడ సేవ్ చేయండి.'
+            ? 'సప్లయర్ బిల్లు చదివాను (${askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్')}). అవును అంటే బిల్లు పేజీ నింపి తెరుస్తాను, అక్కడ సేవ్ చేయండి.'
             : 'I read the supplier bill (${_items.length} items). Yes opens the bill page filled in; save it there.'));
         children.add(_choices());
       case 'sale_slip':
@@ -995,7 +996,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       if (caution.startsWith('days:'))
         Text(
             te
-                ? 'బిల్లు ${read['days_old']} రోజుల పాతది (రూల్: ${caution.substring(5)} రోజులు).'
+                ? 'బిల్లు ${read['days_old']} రోజుల పాతది (రూల్: ${askodoxHowMany(caution.substring(5), 'రోజు', 'రోజులు')}).'
                 : 'The bill is ${read['days_old']} days old (rule: ${caution.substring(5)} days).',
             style: TextStyle(color: warn)),
       for (final l in _ret)

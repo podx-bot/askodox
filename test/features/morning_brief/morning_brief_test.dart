@@ -41,7 +41,7 @@ void main() {
     expect(askodoxBriefTitle(tasks[0], true), '3 బాకీలు గుర్తు చేయాలి');
     expect(askodoxBriefButton(tasks[0], true), 'పంపు');
     expect(askodoxBriefTitle(tasks[1], false), 'Toor dal +1 running low');
-    expect(askodoxBriefButton(tasks[1], true), 'ఆమోదించు');
+    expect(askodoxBriefButton(tasks[1], true), 'ఓకే');
     expect(askodoxBriefShowsMoney(tasks), isFalse);
   });
 
@@ -53,7 +53,7 @@ void main() {
     expect(askodoxBriefHeadline(3, true), 'ఈ రోజు మీ దగ్గర 3 పనులు');
     expect(askodoxBriefHeadline(0, true), 'ఈ రోజు పనులన్నీ అయిపోయాయి');
     final bill = AskodoxBriefTask.from({'key': 'my_bills', 'count': 1, 'amount_paise': 10000, 'route': '/me/bills'})!;
-    expect(askodoxBriefTitle(bill, true), '1 బిల్లులు కట్టాలి · ₹100');
+    expect(askodoxBriefTitle(bill, true), '1 బిల్లు కట్టాలి · ₹100');
     expect(askodoxBriefShowsMoney([bill]), isTrue);
     // A count the server left out is not shown as 0.
     expect(askodoxBriefHandled({'day': '2026-11-26', 'bills': 12, 'payments': 4}, true),

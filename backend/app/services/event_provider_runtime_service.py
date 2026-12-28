@@ -107,7 +107,7 @@ class EventProviderRuntimeService:
         rfq_id = int(match.group(1))
         total = float(match.group(2).replace(",", ""))
         if total <= 0:
-            return "Quotation amount 0 కంటే ఎక్కువ ఉండాలి."
+            return "కొటేషన్ మొత్తం 0 కంటే ఎక్కువ ఉండాలి."
         target = self.rfqs.target_for_provider(provider_user_id, rfq_id)
         if not target:
             return f"Event RFQ #{rfq_id} మీకు active quotation requestగా లేదు."

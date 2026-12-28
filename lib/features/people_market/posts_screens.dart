@@ -1017,7 +1017,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
         sendKey: const Key('askodoxPostMsgSend'),
         controller: _msg,
         lang: te ? 'te' : 'en',
-        hint: askodoxWords(te, 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ దాచబడుతుంది)', 'Message the owner (phone numbers stay hidden)'),
+        hint: askodoxWords(te, 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ కనిపించదు)', 'Message the owner (phone numbers stay hidden)'),
         maxLength: 500,
         multiline: true,
         maxLines: 2,
@@ -1185,7 +1185,7 @@ class _TalkState extends ConsumerState<AskodoxPostTalkScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxPostTalk'),
       title: t == null ? (askodoxWords(te, 'మెసేజ్‌లు', 'Messages')) : '${t['title']}',
-      sub: askodoxWords(te, 'ఫోన్ నంబర్లు దాచబడతాయి', 'Phone numbers stay hidden'),
+      sub: askodoxWords(te, 'ఫోన్ నంబర్లు కనిపించవు', 'Phone numbers stay hidden'),
       body: _error != null && t == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : t == null

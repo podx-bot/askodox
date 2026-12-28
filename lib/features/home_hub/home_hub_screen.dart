@@ -80,7 +80,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
                   spent > 0 ? (te ? 'ఈ నెల కిరాణా ${askodoxKitchenRupees(spent)}' : 'Groceries this month ${askodoxKitchenRupees(spent)}')
                       : (askodoxWords(te, 'ఈ నెల కిరాణా రాయండి', 'Note this month\'s groceries')), false, '/me/kitchen'),
               _tile(context, 'askodoxHomeHubFamily', askodoxWords(te, 'కుటుంబ లిస్ట్', 'Family list'),
-                  askodoxWords(te, 'అందరూ కలిసి కొనుగోలు జాబితా', 'One shopping list for the home'), false, '/me/family-list'),
+                  askodoxWords(te, 'అందరికీ ఒకే సరుకుల లిస్ట్', 'One shopping list for the home'), false, '/me/family-list'),
             ],
           ),
           const SizedBox(height: 12),

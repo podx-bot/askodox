@@ -51,7 +51,7 @@ Future<void> _pump(WidgetTester tester, _Api api, Widget child) async {
 void main() {
   test('labels and dates read the way the shop talks', () {
     expect(askodoxCrmStageLabel('negotiation', false), 'Negotiation');
-    expect(askodoxCrmStageLabel('quoted', true), 'Quotation ఇచ్చాం');
+    expect(askodoxCrmStageLabel('quoted', true), 'కొటేషన్ ఇచ్చాం');
     expect(askodoxCrmSourceLabel('askodox', false), 'ASKODOX app');
     expect(askodoxCrmWhen('2026-10-28T10:00+05:30'), '2026-10-28 10:00');
     expect(askodoxCrmStages.last, 'lost');

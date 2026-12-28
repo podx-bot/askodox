@@ -1037,7 +1037,7 @@ class UniversalAIAssistantService:
         "ఎక్కడ తెలియ", "ఎక్కడ చెప్ప", "ఎక్కడో", "పిన్ కోడ్", "పిన్‌కోడ్",
     )
     _LOCATION_FALLBACK_REPLY = {
-        "te": "సరే, మీ సేవ్ చేసిన లొకేషన్ ఉపయోగించి కొనసాగిస్తున్నాను.",
+        "te": "సరే, మీరు సేవ్ చేసిన లొకేషన్‌తో చూస్తున్నాను.",
         "en": "Got it — continuing with your saved location.",
     }
 
@@ -2064,7 +2064,7 @@ class UniversalAIAssistantService:
     @staticmethod
     def _local_search_reply(locale: str) -> str:
         if str(locale or "").lower().startswith("te"):
-            return "సరే, మీ దగ్గర నిజంగా ఉన్న షాపులు, విక్రేతలు, ఆన్‌లైన్ ఆప్షన్లు వెతుకుతున్నాను."
+            return "సరే, మీ దగ్గర నిజంగా ఉన్న షాపులు, అమ్మేవాళ్ళు, ఆన్‌లైన్ ఆప్షన్లు వెతుకుతున్నాను."
         if str(locale or "").lower().startswith("hi"):
             return "ठीक है, आपके पास असली दुकानें, विक्रेता और ऑनलाइन विकल्प देखता हूं।"
         return "Let me check real sellers, shops and online options near you."
@@ -2955,7 +2955,7 @@ class UniversalAIAssistantService:
         return data
 
     _UNVERIFIED_NOTE = {
-        "te": "(గమనిక: ప్రస్తుతం దీన్ని లైవ్ సోర్సులతో ధృవీకరించలేకపోయాను — దయచేసి అధికారిక సోర్స్‌తో సరిచూసుకోండి.)",
+        "te": "(గమనిక: దీన్ని ఇప్పుడు లైవ్‌లో సరిచూడలేకపోయాను. అధికారిక చోట ఒకసారి చూసుకోండి.)",
         "en": "(Note: I couldn't verify this with live sources right now — please confirm with an official source.)",
     }
 

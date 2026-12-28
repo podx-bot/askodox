@@ -112,7 +112,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
   Future<void> _otherPlace() async {
     final here = ref.read(locationControllerProvider), at = _at;
     final place = await AskodoxMapPinPicker.open(context,
-        title: askodoxWords(_te, 'ఎక్కడ దగ్గర షాపులు కావాలి?', 'Shops near which place?'),
+        title: askodoxWords(_te, 'ఏ చోటు దగ్గర షాపులు కావాలి?', 'Shops near which place?'),
         center: at != null ? (at.latitude, at.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
     if (place != null && mounted) await _near(shown: GeoPoint(place.latitude, place.longitude), name: askodoxWithoutNumbers(place.label, _te));
   }

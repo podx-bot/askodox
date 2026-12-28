@@ -15,6 +15,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'shop_plan_data.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// The order on the page (owner's approved picture, 2026-12-16): our advice first.
 const askodoxPlanOrder = ['shop_gold', 'shop_silver', 'shop_platinum', 'shop_diamond'];
@@ -137,7 +138,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
       final url = started.payUrl == null ? null : Uri.tryParse(started.payUrl!);
       if (started.purchaseId == null || url == null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(t('Payment could not start. Nothing was paid.', 'చెల్లింపు మొదలవలేదు. డబ్బు కట్ అవ్వలేదు.'))));
+            content: Text(t('Payment could not start. Nothing was paid.', askodoxTalk('చెల్లింపు మొదలవలేదు. డబ్బు కట్ అవ్వలేదు.')))));
         return;
       }
       await ref.read(askodoxPayLauncherProvider)(url);
@@ -222,9 +223,9 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
             contentPadding: EdgeInsets.zero,
             value: view.goOn,
             onChanged: (v) => _goOn(v, te),
-            title: Text(askodoxWords(te, 'అయిపోతే credits తో కొనసాగించు', 'When it runs out, go on with credits'),
+            title: Text(askodoxWords(te, 'అయిపోతే క్రెడిట్స్‌తో కొనసాగించు', 'When it runs out, go on with credits'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            subtitle: Text(askodoxWords(te, 'గొంతు బిల్లుకి 5, ఫోటోకి 2 credits. ఆపితే టైప్ ఫ్రీ.', '5 credits a voice bill, 2 a photo. Off = type, free.')),
+            subtitle: Text(askodoxWords(te, 'గొంతు బిల్లుకి 5, ఫోటోకి 2 క్రెడిట్స్. ఆఫ్ చేస్తే టైప్ ఫ్రీ.', '5 credits a voice bill, 2 a photo. Off = type, free.')),
           ))),
         if (askodoxPlayStoreBuild && view.owner)
           Padding(
@@ -246,11 +247,11 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           Text(askodoxWords(te, 'ప్లాన్ లేకపోయినా ఫ్రీ', 'Free without any plan'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text(
-              askodoxWords(te, 'Payment voice, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.', 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.'),
+              askodoxWords(te, 'పేమెంట్ వాయిస్, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.', 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.'),
               style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Text(
-              askodoxWords(te, 'ప్లాన్ 30 రోజులకి. దాని credits ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ credits మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.', 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.'),
+              askodoxWords(te, 'ప్లాన్ 30 రోజులకి. దాని క్రెడిట్స్ ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ క్రెడిట్స్ మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.', 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.'),
               key: const Key('askodoxPlansTerms'),
               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
         ])),
@@ -258,7 +259,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           key: const Key('askodoxPlansRecharge'),
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => context.push('/me/ai-credits'),
-          child: Text(askodoxWords(te, 'credits మాత్రమే కావాలా?', 'Only credits?')),
+          child: Text(askodoxWords(te, 'క్రెడిట్స్ మాత్రమే కావాలా?', 'Only credits?')),
         ),
       ],
     ]);
@@ -334,7 +335,7 @@ class _Plan extends StatelessWidget {
             if (credits > 0) ...[
               Text(askodoxCredits(credits),
                   style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
-              Text(askodoxWords(te, 'credits, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
+              Text(askodoxWords(te, 'క్రెడిట్స్, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
             ],
             const SizedBox(height: 10),
             Text('${_rs(plan['full_price_paise'])} / ${te ? 'నెల' : 'month'}',

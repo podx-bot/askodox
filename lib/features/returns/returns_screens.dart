@@ -14,6 +14,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -31,7 +32,7 @@ const _reasons = <String, (String, String)>{
   'wrong_item': ('Wrong item', 'వేరే వస్తువు వచ్చింది'),
   'looks_different': ('Not like the photo', 'ఫోటోలో ఉన్నట్లు లేదు'),
   'size': ('Wrong size', 'సైజు సరిపోలేదు'),
-  'fit': ("Doesn't fit", 'fit కాలేదు'),
+  'fit': ("Doesn't fit", 'ఫిట్ కాలేదు'),
   'quality': ('Quality', 'నాణ్యత బాగోలేదు'),
   'not_needed': ('Not needed', 'అవసరం లేదు'),
   'other': ('Other', 'వేరే కారణం'),
@@ -68,7 +69,7 @@ String askodoxReturnPhotoWord(String verdict, bool te) => switch (verdict) {
 /// Status word for both sides.
 String askodoxReturnStatus(String status, bool te) => switch (status) {
       'asked' => askodoxWords(te, 'షాపు నిర్ణయం కోసం', 'Waiting for the shop'),
-      'accepted' => askodoxWords(te, 'అంగీకరించారు', 'Accepted'),
+      'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
       'declined' => askodoxWords(te, 'తీసుకోలేము', 'Declined'),
       'pickup' => askodoxWords(te, 'పికప్ వస్తోంది', 'Pickup on the way'),
       'received' => askodoxWords(te, 'షాపుకు చేరింది', 'At the shop'),
@@ -632,7 +633,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
               padding: const EdgeInsets.all(16),
               child: Text(askodoxWords(te, 'డబ్బు ఎలా తిరిగి ఇచ్చారు?', 'How did the money go back?'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-          for (final m in const [('cash', 'Cash', 'నగదు'), ('upi', 'UPI', 'UPI'), ('bank_transfer', 'Bank', 'బ్యాంక్')])
+          for (final m in const [('cash', 'Cash', 'క్యాష్'), ('upi', 'UPI', 'UPI'), ('bank_transfer', 'Bank', 'బ్యాంక్')])
             ListTile(
                 key: Key('askodoxShopReturnRefund-${m.$1}'),
                 title: Text(te ? m.$3 : m.$2),
@@ -686,6 +687,10 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                     ),
                   ),
                 ),
+                AskodoxGuessChips(box: _say, te: te, guesses: const [
+                  ('7 రోజుల్లో రిటర్న్', 'returns within 7 days'),
+                  ('కూరగాయలు రిటర్న్ లేదు', 'no returns on vegetables'),
+                ]),
               ]),
             ),
           ),

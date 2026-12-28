@@ -11,6 +11,7 @@ import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Bulk price change `/pos/:id/prices` (owner 2026-11-25, "ఒక్క టచ్" seller list): change many prices in 3 steps --
 /// (1) which items: all / sections / picked, (2) how: up or down by % or ₹, or one price, (3) old -> new list, then ✓.
@@ -151,7 +152,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
           icon: Icons.select_all_rounded,
           color: askodoxStepGreen,
           title: askodoxWords(te, 'అన్నీ', 'All items'),
-          sub: te ? '${_items.length} ఐటమ్స్' : '${_items.length} items',
+          sub: te ? askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్') : '${_items.length} items',
           selected: _scope == 'all',
           onTap: () => setState(() => _scope = 'all'),
         ),
@@ -203,7 +204,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBulkPriceNext1'),
-        label: te ? '$_chosenCount ఐటమ్స్ · తర్వాత' : '$_chosenCount items · Next',
+        label: te ? '${askodoxHowMany(_chosenCount, 'ఐటమ్', 'ఐటమ్స్')} · తర్వాత' : '$_chosenCount items · Next',
         icon: Icons.arrow_forward_rounded,
         onPressed: _chosenCount == 0 ? null : () => setState(() => _step = 2),
       ),
@@ -289,7 +290,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       if (askodoxPosInt(untouched['packs']) > 0)
         te ? '${untouched['packs']} ఐటమ్స్‌కి ప్యాక్ ధరలు — అవి మారవు' : '${untouched['packs']} items have pack prices — not changed',
       if (askodoxPosInt(untouched['online_price']) > 0)
-        te ? '${untouched['online_price']} ఐటమ్స్ ఆన్‌లైన్ ధర వేరు — అది మారదు' : '${untouched['online_price']} items have their own online price — not changed',
+        te ? '${askodoxHowMany(untouched['online_price'], 'ఐటమ్', 'ఐటమ్స్')} ఆన్‌లైన్ ధర వేరు — అది మారదు' : '${untouched['online_price']} items have their own online price — not changed',
     ];
     return AskodoxStepScaffold(
       title: title,

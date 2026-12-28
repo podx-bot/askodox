@@ -43,18 +43,18 @@ const askodoxPhase1ProfileRoles = [AskodoxUserRole.buyer, AskodoxUserRole.seller
 String askodoxUserRoleLabel(AskodoxUserRole role, {bool telugu = false}) {
   if (telugu) {
     return switch (role) {
-      AskodoxUserRole.buyer => 'కొనుగోలుదారు',
-      AskodoxUserRole.seller => 'విక్రేత',
+      AskodoxUserRole.buyer => 'బయ్యర్',
+      AskodoxUserRole.seller => 'సెల్లర్',
       AskodoxUserRole.serviceProvider => 'సర్వీస్ ప్రొవైడర్',
       AskodoxUserRole.jobSeeker => 'ఉద్యోగార్థి',
-      AskodoxUserRole.deliveryPartner => 'డెలివరీ భాగస్వామి',
+      AskodoxUserRole.deliveryPartner => 'డెలివరీ పార్ట్‌నర్',
       AskodoxUserRole.employer => 'యజమాని',
       AskodoxUserRole.driver => 'డ్రైవర్',
       AskodoxUserRole.influencer => 'ఇన్‌ఫ్లుయెన్సర్',
       AskodoxUserRole.advisor => 'సలహాదారు',
       AskodoxUserRole.referrer => 'సూచించినవారు',
       AskodoxUserRole.agent => 'ఏజెంట్/మధ్యవర్తి',
-      AskodoxUserRole.partner => 'భాగస్వామి',
+      AskodoxUserRole.partner => 'పార్ట్‌నర్',
       AskodoxUserRole.distributor => 'పంపిణీదారు',
       AskodoxUserRole.farmer => 'రైతు',
     };
@@ -286,7 +286,7 @@ String askodoxRoleChangedMessage(
   required bool telugu,
 }) =>
     telugu
-        ? 'యాక్టివ్ పాత్ర మారింది: ${askodoxUserRoleLabel(from, telugu: true)} → ${askodoxUserRoleLabel(to, telugu: true)}'
+        ? 'మోడ్ మారింది: ${askodoxUserRoleLabel(from, telugu: true)} → ${askodoxUserRoleLabel(to, telugu: true)}'
         : 'Active role changed: ${askodoxUserRoleLabel(from)} → ${askodoxUserRoleLabel(to)}';
 
 String askodoxRoleSwitchQuestion(AskodoxUserRole to, {required bool telugu}) =>

@@ -375,11 +375,11 @@ class PosAttendance:
                 if far:
                     note = "outside"
                     self._tell_bosses(conn, business_id, "📍 బయట నుంచి హాజరు",
-                                      f"{who}: షాప్ కి {distance} m దూరం నుంచి — చూసి ఒప్పుకోండి.", f"att_far:{key}:{today}")
+                                      f"{who}: షాప్‌కి {distance} m దూరం నుంచి — చూసి ఒప్పుకోండి.", f"att_far:{key}:{today}")
                 if st["require_live_face"] and action in ("in", "half") and not (method == "face_live" and photo_b64):
                     # An older app (phone lock / plain photo): kept, marked for the owner -- the shop never stops.
                     note = (note + " old_app").strip()
-                    self._tell_bosses(conn, business_id, "⚠️ పాత యాప్ తో హాజరు",
+                    self._tell_bosses(conn, business_id, "⚠️ పాత యాప్‌తో హాజరు",
                                       f"{who}: ముఖం లైవ్ చెక్ లేకుండా — కొత్త ASKODOX అప్‌డేట్ చేయమనండి.",
                                       f"att_old:{key}:{today}")
             row = conn.execute("SELECT * FROM pos_attendance WHERE business_id = ? AND phone_key = ? AND local_date = ?",

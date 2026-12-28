@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/talk_lines.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
@@ -17,6 +18,7 @@ import '../../pos/domain/money_ledger.dart' show askodoxItemsFromPhone;
 import '../../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import '../domain/shopping_mode.dart';
 import 'chat_confirm_row.dart' show askodoxConfirmWords;
+import '../../../core/i18n/how_many.dart';
 
 /// HOME OF THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): a greeting for the time of day, today's
 /// number in big figures and ONE thing ASKODOX offers to do, answered అవును / సరిచెయ్యి / కాదు. Nothing here is a second
@@ -24,13 +26,7 @@ import 'chat_confirm_row.dart' show askodoxConfirmWords;
 
 /// A wish for the time of day, never a remark on the hour (owner 2026-12-25).
 String askodoxDayGreeting(DateTime now, String lang, [String name = '']) {
-  final h = now.hour;
-  final part = h >= 4 && h < 12 ? 0 : (h >= 12 && h < 16 ? 1 : (h >= 16 && h < 21 ? 2 : 3));
-  final wish = switch (lang) {
-    'te' => const ['శుభోదయం', 'శుభ మధ్యాహ్నం', 'శుభ సాయంత్రం', 'నమస్తే'],
-    'hi' => const ['सुप्रभात', 'नमस्ते', 'शुभ संध्या', 'नमस्ते'],
-    _ => const ['Good morning', 'Good afternoon', 'Good evening', 'Hello'],
-  }[part];
+  final wish = askodoxDayWish(now, lang);
   final first = name.trim().split(RegExp(r'\s+')).first;
   return first.isEmpty ? wish : '$wish, $first';
 }
@@ -114,7 +110,7 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
     if (low > 0)
       AskodoxHomeOffer(
           'stock',
-          t(low == 1 ? 'ఒక ఐటమ్ స్టాక్ తక్కువగా ఉంది. చూపించనా?' : '$low ఐటమ్స్ స్టాక్ తక్కువగా ఉన్నాయి. చూపించనా?',
+          t(low == 1 ? 'ఒక ఐటమ్ స్టాక్ తక్కువగా ఉంది. చూపించనా?' : '${askodoxHowMany(low, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ తక్కువగా ఉన్నాయి. చూపించనా?',
               '$low चीज़ों का स्टॉक कम है। दिखाऊँ?', low == 1 ? 'One item is low in stock. Shall I show it?' : '$low items are low in stock. Shall I show them?'),
           say: t('స్టాక్ తక్కువ ఉన్నవి ఏవి?', 'कौन सी चीज़ें कम हैं?', 'What is low in stock?')),
   ];
@@ -301,7 +297,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
           paise: sales,
           small: small,
           line: askodoxYesterdayLine(sales, yesterday, lang),
-          onTap: () => widget.onSay(t('నా షాప్ లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', 'What happened in my shop today?')),
+          onTap: () => widget.onSay(t('నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', 'What happened in my shop today?')),
         )
       else if (came > 0)
         _number(

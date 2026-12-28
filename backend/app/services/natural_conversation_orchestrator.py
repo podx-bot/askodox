@@ -104,7 +104,7 @@ class NaturalConversationOrchestrator:
                 metadata=metadata,
             )
             suffix = f" Ref: {incident_id}." if incident_id else ""
-            return "ఈ request process చేస్తుండగా temporary issue వచ్చింది. మీ message save అయింది; మళ్లీ ప్రయత్నించండి." + suffix
+            return "ఇప్పుడు కాలేదు. మీ మెసేజ్ సేవ్ అయింది. కాసేపు ఆగి మళ్ళీ చెప్పండి." + suffix
 
         if reply is None or not str(reply).strip():
             incident_id = self._record(
@@ -112,8 +112,8 @@ class NaturalConversationOrchestrator:
             )
             suffix = f" Ref: {incident_id}." if incident_id else ""
             return (
-                "మీ request అర్థం చేసుకోవడానికి ఇంకొంచెం detail కావాలి. మీకు కావాల్సింది మీ మాటల్లో చెప్పండి—"
-                "product, service, job, appointment, ride లేదా event ఏదైనా సరే." + suffix
+                "మీకు ఏం కావాలో ఇంకొంచెం వివరంగా చెప్పండి. మీ మాటల్లో చెప్పండి: వస్తువు, సర్వీస్, పని, "
+                "అపాయింట్‌మెంట్, రైడ్ లేదా ఫంక్షన్ ఏదైనా సరే." + suffix
             )
 
         self._record(sender_mobile, clean, domain, "HANDLED", "delegate", metadata=metadata)

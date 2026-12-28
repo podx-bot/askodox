@@ -483,7 +483,7 @@ class _AskodoxUnpaidCardState extends ConsumerState<AskodoxUnpaidCard> {
             askodoxWords(te, 'బిల్లు రద్దు చేస్తాను', 'I will cancel the bill'),
             () => unawaited(_say(const AskodoxUnpaidWord('edit', how: 'cancel')))),
       const SizedBox(height: 6),
-      Text(askodoxWords(te, 'మాటతో కూడా చెప్పవచ్చు: "500 ఇచ్చాడు, మిగతాది బాకీ"', 'You can also say it: "gave 500, rest on credit"'),
+      Text(askodoxWords(te, 'మాటతో కూడా చెప్పవచ్చు: "500 ఇచ్చారు, మిగతాది బాకీ"', 'You can also say it: "gave 500, rest on credit"'),
           style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
     ]);
   }

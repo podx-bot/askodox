@@ -259,7 +259,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
         'no_location' => askodoxWords(te, 'లొకేషన్ ఆన్ చేయండి', 'Turn on location'),
         'set_pin' => askodoxWords(te, 'ఇదే షాప్ లొకేషనా?', 'Is this the shop?'),
         'no_pin' => askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు', 'The shop location is not set'),
-        'far' => askodoxWords(te, 'మీరు షాప్ కి దూరంగా ఉన్నారు', 'You are away from the shop'),
+        'far' => askodoxWords(te, 'మీరు షాప్‌కి దూరంగా ఉన్నారు', 'You are away from the shop'),
         'face' => askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'),
         'saving' => askodoxWords(te, 'రాస్తున్నాం…', 'Saving…'),
         'error' => askodoxWords(te, 'హాజరు పడలేదు', 'Not marked'),
@@ -302,7 +302,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       'set_pin' => note(
           Icons.add_location_alt_rounded,
           _purple,
-          askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా పెట్టలేదు. మీరు ఇప్పుడు షాప్ లోనే ఉంటే, ఇదే షాప్ లొకేషన్ గా పెడతాం — ఒక్కసారే.', 'The shop location is not set. If you are in the shop now, this place becomes the shop — once.'),
+          askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా పెట్టలేదు. మీరు ఇప్పుడు షాప్‌లోనే ఉంటే, ఇదే షాప్ లొకేషన్‌గా పెడతాం — ఒక్కసారే.', 'The shop location is not set. If you are in the shop now, this place becomes the shop — once.'),
           [
             button('askodoxCheckInPinHere', askodoxWords(te, 'అవును, ఇదే షాప్', 'Yes, this is the shop'), _setPinHere),
             button('askodoxCheckInPinNo', askodoxWords(te, 'కాదు', 'No'), () => setState(() => _step = 1), main: false),
@@ -318,16 +318,16 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       'no_pin' => note(
           Icons.wrong_location_rounded,
           AskodoxLook.adapt(const Color(0xFFC15315)),
-          askodoxWords(te, 'ఓనర్ ఇంకా షాప్ లొకేషన్ పెట్టలేదు. ఓనర్ కి చెప్పండి — హాజరు సెటప్ లో ఒక్కసారి పెడితే చాలు.', 'The owner has not set the shop location yet. Tell the owner — once in Attendance setup.'),
+          askodoxWords(te, 'ఓనర్ ఇంకా షాప్ లొకేషన్ పెట్టలేదు. ఓనర్‌కి చెప్పండి — హాజరు సెటప్‌లో ఒక్కసారి పెడితే చాలు.', 'The owner has not set the shop location yet. Tell the owner — once in Attendance setup.'),
           [button('askodoxCheckInBack', askodoxWords(te, 'సరే', 'OK'), () => setState(() => _step = 1), main: false)]),
       'far' => note(
           Icons.near_me_disabled_rounded,
           AskodoxLook.adapt(const Color(0xFFC15315)),
           te
-              ? 'షాప్ కి ${askodoxDistanceText(_distance ?? 0)} దూరం (అనుమతి $radius m). బయట పని అయితే ఓనర్ ని అడగండి — ఓనర్ కి వెంటనే తెలుస్తుంది.'
+              ? 'షాప్‌కి ${askodoxDistanceText(_distance ?? 0)} దూరం (అనుమతి $radius m). బయట పని అయితే ఓనర్‌ని అడగండి — ఓనర్‌కి వెంటనే తెలుస్తుంది.'
               : '${askodoxDistanceText(_distance ?? 0)} from the shop (allowed $radius m). Field work? Ask the owner — they are told at once.',
           [
-            button('askodoxCheckInAskOwner', askodoxWords(te, 'బయట పని — ఓనర్ ని అడుగు', 'Field work — ask the owner'), () {
+            button('askodoxCheckInAskOwner', askodoxWords(te, 'బయట పని — ఓనర్‌ని అడుగు', 'Field work — ask the owner'), () {
               _outside = true;
               unawaited(_face());
             }),
@@ -486,7 +486,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       ],
       if (out['method'] == 'face_live') ...[
         const SizedBox(height: 8),
-        Center(child: AskodoxStepPill(askodoxWords(te, 'ముఖం లైవ్ గా చెక్ అయింది', 'Live face checked'), kind: 'good')),
+        Center(child: AskodoxStepPill(askodoxWords(te, 'ముఖం లైవ్‌గా చెక్ అయింది', 'Live face checked'), kind: 'good')),
       ],
       const SizedBox(height: 18),
       Text(

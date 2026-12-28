@@ -17,6 +17,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -244,6 +245,12 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     if (g > 0) setState(() => _stock.text = askodoxYieldKg(g));
                   }),
             ]),
+            AskodoxGuessChips(box: _stock, te: te, fill: const ['5', '10', '20', '50'], guesses: const [
+              ('5 కేజీలు', '5 kg'),
+              ('10 కేజీలు', '10 kg'),
+              ('20 కేజీలు', '20 kg'),
+              ('50 కేజీలు', '50 kg'),
+            ]),
           ] else if (_step == 1) ...[
             SegmentedButton<bool>(
               key: const Key('askodoxSetupMeasure'),
@@ -287,7 +294,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ]),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
+                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
                 key: const Key('askodoxSetupAlertNote'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],

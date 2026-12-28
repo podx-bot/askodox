@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart' show askodoxPosTe;
 import '../../staff/askodox_staff_access.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// "మీ ఐడియా చెప్పండి" (owner 2026-11-18): anyone says or types an idea; it goes to the backend as data
 /// (`POST /api/feedback`, kind `idea`, contact details masked on the server) for the team to read.
@@ -139,6 +140,10 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
               ),
             ]),
           ),
+          AskodoxGuessChips(box: _text, te: te, guesses: const [
+            ('రాత్రి రిపోర్ట్ వాట్సాప్‌లో కూడా రావాలి', 'Send the night report on WhatsApp too'),
+            ('అక్షరాలు ఇంకా పెద్దగా ఉండాలి', 'The letters should be bigger'),
+          ]),
           const SizedBox(height: 6),
           Text(askodoxWords(te, 'ఫోన్ నంబర్, OTP, కార్డ్ నంబర్లు రాయకండి.', 'Do not write phone numbers, OTPs or card numbers.'),
               style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF5A4530)))),

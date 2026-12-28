@@ -335,7 +335,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 key: const Key('askodoxItemDetailsStepsPackFactor'),
                 initialValue: factor,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _boxLook(te ? 'ఒక దానిలో ఎన్ని $unit' : 'How many $unit in one'),
+                decoration: _boxLook(te ? 'ఒక్కదానిలో ఎన్ని $unit' : 'How many $unit in one'),
                 onChanged: (v) => factor = v,
               ),
               const SizedBox(height: 10),

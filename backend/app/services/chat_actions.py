@@ -46,7 +46,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the person gives the link of THEIR OWN shop website and wants its items in ASKODOX: 'naa website idi, items "
      "anni pettu', 'my online store items here too', 'sync my website products' -- reads every item from that site"),
     # Owner 2026-12-04 (Skill Engine, after Meta's Muse agent): no page does it -> ASKODOX makes the tool itself.
-    ("skill_make", "/skills", "New skill", "కొత్త skill",
+    ("skill_make", "/skills", "New skill", "కొత్త స్కిల్",
      "the person wants ASKODOX to do something for them AGAIN AND AGAIN or WHEN something happens, and no other key "
      "here does it: 'tomato kg 30 kanna takkuva aite poddunne cheppu', 'tell me every morning if gold price falls', "
      "'remind me on the 5th of every month', 'check this every day and tell me', 'alert me when ...', 'make a tool "
@@ -54,7 +54,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "web: 'reminder pettu', 'గుర్తు చేయి', 'share market holidays ki reminder pettu', 'festival mundu roju cheppu' "
      "-- ASKODOX makes a new skill for it and the person only says yes / change / no (అవును / సరిచెయ్యి / కాదు, no ఆపు). Never say a reminder is set: "
      "it is set only after their yes"),
-    ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ kit",
+    ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ కిట్",
      "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
      "up for it: 'nenu drone tho polalaki mandu kotte service chestanu', 'I run a mobile car wash van', 'I do "
      "event drone shoots' -- ASKODOX makes a business kit (pages, item details, customer questions) for it"),
@@ -150,7 +150,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the user's own items / products / property / vehicles they are selling or renting out"),
     ("orders_mine", "/orders/mine", "My orders", "నా Orders",
      "requests / orders the user sent as a buyer"),
-    ("orders_incoming", "/orders/incoming", "Incoming orders", "వచ్చిన Orders",
+    ("orders_incoming", "/orders/incoming", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders / requests customers sent to the user as a seller or provider"),
     ("rides_parcels", "/mobility", "Rides & parcels", "Rides & Parcels",
      "book a ride, send a parcel or courier, goods transport (mini truck, tempo, lorry, packers and movers), "

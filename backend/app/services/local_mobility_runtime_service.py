@@ -96,7 +96,7 @@ class LocalMobilityRuntimeService:
     def _confirm(self, user_id: str, job_id: int) -> str:
         job = self.jobs.get(job_id) or {}
         if not job:
-            return f"Request #{job_id} దొరకలేదు."
+            return f"రిక్వెస్ట్ #{job_id} దొరకలేదు."
         if str(job.get("requester_user_id")) != str(user_id):
             return "ఈ requestని requester మాత్రమే confirm చేయగలరు."
         status = str(job.get("status") or "").upper()
@@ -117,12 +117,12 @@ class LocalMobilityRuntimeService:
     def _unlock(self, user_id: str, job_id: int) -> str:
         job = self.jobs.get(job_id) or {}
         if not job:
-            return f"Request #{job_id} దొరకలేదు."
+            return f"రిక్వెస్ట్ #{job_id} దొరకలేదు."
         if str(job.get("requester_user_id")) != str(user_id):
             return "Contact unlock requesterకి మాత్రమే."
         rider_id = str(job.get("assigned_rider_id") or "")
         if not rider_id:
-            return "Rider assign అయిన తర్వాత మాత్రమే contact unlock చేయవచ్చు."
+            return "రైడర్ దొరికిన తర్వాత మాత్రమే కాంటాక్ట్ చూడొచ్చు."
         if not self.jobs.mark_unlocked(job_id, user_id):
             return "Contact unlock చేయలేకపోయాను."
         requester = self._contact(user_id)

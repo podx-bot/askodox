@@ -249,17 +249,17 @@ String askodoxEyesSalesLine(AskodoxEyesSalesCard c, {required bool te, required 
   switch (c.mode) {
     case AskodoxEyesSalesMode.learn:
       return te
-          ? '$when కెమెరా సేల్స్ కాటా సుమారు $cam kg, bills లో $bill kg. $n కాటాలు ($miss kg) bill లో కనబడలేదు. '
-              'ఇది సరైనదేనా? (నేర్చుకునే వారం: ఇప్పుడు bills చేయను)'
+          ? '$when కెమెరా సేల్స్ కాటా సుమారు $cam kg, బిల్లుల్లో $bill kg. $n కాటాలు ($miss kg) బిల్లులో కనబడలేదు. '
+              'ఇది సరైనదేనా? (నేర్చుకునే వారం: ఇప్పుడు బిల్లులు చేయను)'
           : '$when the camera saw about $cam kg on the sales scale, bills have $bill kg. $n weighings ($miss kg) '
               'have no bill. Is this right? (Learning week: no bills made yet)';
     case AskodoxEyesSalesMode.offer:
       return te
-          ? '$when సేల్స్ కాటా సుమారు $cam kg చూసింది, bills లో $bill kg. $n కాటాలు ($miss kg) bill లో కనబడలేదు. చూపించనా?'
+          ? '$when సేల్స్ కాటా సుమారు $cam kg చూసింది, బిల్లుల్లో $bill kg. $n కాటాలు ($miss kg) బిల్లులో కనబడలేదు. చూపించనా?'
           : '$when the sales scale saw about $cam kg, bills have $bill kg. $n weighings ($miss kg) have no bill. Show them?';
     case AskodoxEyesSalesMode.report:
       return te
-          ? '$when day close అయ్యింది: కెమెరా $cam kg, bills $bill kg. $n కాటాలు ($miss kg) bill లేకుండా. (కెమెరా అంచనా)'
+          ? '$when రోజు ముగింపు అయింది: కెమెరా $cam kg, బిల్లులు $bill kg. $n కాటాలు ($miss kg) బిల్లు లేకుండా. (కెమెరా అంచనా)'
           : '$when is closed: camera $cam kg, bills $bill kg. $n weighings ($miss kg) without a bill. (Camera estimate)';
   }
 }
@@ -343,7 +343,7 @@ AskodoxEyesOpenCard? askodoxEyesOpenCardFor({
 String askodoxEyesOpenLine(AskodoxEyesOpenCard c, bool te) {
   final names = c.notIn.take(4).join(', ') + (c.notIn.length > 4 ? ' …' : '');
   return te
-      ? 'ఈ రోజు shop ${c.opened} కి తెరిచారు (కెమెరా). Check-in ${c.checkedIn} మంది. ఇంకా check-in చేయనివాళ్లు '
+      ? 'ఈ రోజు షాప్ ${c.opened} కి తెరిచారు (కెమెరా). హాజరు ${c.checkedIn} మంది. ఇంకా హాజరు వేయనివాళ్లు '
           '${c.notIn.length}: $names. గుర్తుచేయనా?'
       : 'The shop opened at ${c.opened} today (camera). ${c.checkedIn} checked in. Not checked in yet: '
           '${c.notIn.length}: $names. Remind them?';
@@ -358,8 +358,8 @@ String askodoxEyesRemindLine(Map<String, Object?> out, bool te) {
     te ? '$sent మందికి గుర్తు పంపాను.' : 'Reminded $sent.',
     if (already > 0) te ? '$already మందికి ఈ రోజు ముందే పంపాను.' : '$already were already reminded today.',
     if (noApp.isNotEmpty)
-      te ? '${noApp.join(', ')} కి ASKODOX app లేదు: మీరే చెప్పండి.' : '${noApp.join(', ')} have no ASKODOX app: please tell them.',
-    askodoxWords(te, 'Check-in వాళ్లే చేయాలి, నేను mark చేయను.', 'They still check in themselves; I never mark it.'),
+      te ? '${noApp.join(', ')} కి ASKODOX యాప్ లేదు: మీరే చెప్పండి.' : '${noApp.join(', ')} have no ASKODOX app: please tell them.',
+    askodoxWords(te, 'హాజరు వాళ్లే వేసుకోవాలి, నేను వేయను.', 'They still check in themselves; I never mark it.'),
   ];
   return parts.join(' ');
 }
@@ -383,8 +383,8 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
     final late = startTime.length >= 5 && opened.length >= 5 && opened.compareTo(startTime.substring(0, 5)) > 0;
     out.add(te
         ? [
-            if (opened.isNotEmpty) 'Shop $opened కి తెరిచారు${startTime.length >= 5 ? ' (check-in time ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
-            if (closed.isNotEmpty) '$closed కి మూసారు',
+            if (opened.isNotEmpty) 'షాప్ $opened కి తెరిచారు${startTime.length >= 5 ? ' (షిఫ్ట్ ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
+            if (closed.isNotEmpty) '$closed కి మూశారు',
           ].join(', ')
         : [
             if (opened.isNotEmpty) 'Opened at $opened${startTime.length >= 5 ? ' (check-in time ${startTime.substring(0, 5)}${late ? ', late' : ''})' : ''}',
@@ -403,7 +403,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
             ? '${name(k)}: $n సార్లు, సగటు ${_mins(avg, te)} వేచి ఉన్నారు (ఎక్కువ ${_mins(max, te)})'
             : '${name(k)}: $n times, waited ${_mins(avg, te)} on average (longest ${_mins(max, te)})');
       case 'chair' || 'bay' || 'kitchen':
-        out.add(te ? '${name(k)} busy ${_mins(busy, te)} ($n సార్లు)' : '${name(k)} busy ${_mins(busy, te)} ($n times)');
+        out.add(te ? '${name(k)} బిజీ ${_mins(busy, te)} ($n సార్లు)' : '${name(k)} busy ${_mins(busy, te)} ($n times)');
       case 'floor':
         final p = int.tryParse('${peaks[k] ?? 0}') ?? 0;
         out.add(te
@@ -427,9 +427,9 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
     out.add('${askodoxWords(te, 'టేబుల్స్', 'Tables')}: ${parts.join(', ')}${tables.length > 8 ? ' …' : ''}');
   }
   final drawer = int.tryParse('${box['drawer'] ?? 0}') ?? 0;
-  if (drawer > 0) out.add(te ? 'Drawer సుమారు $drawer సార్లు తెరిచారు' : 'The drawer opened about $drawer times');
+  if (drawer > 0) out.add(te ? 'డ్రాయర్ సుమారు $drawer సార్లు తెరిచారు' : 'The drawer opened about $drawer times');
   final door = int.tryParse('${box['door_in'] ?? 0}') ?? 0;
-  if (door > 0) out.add(te ? 'Door దగ్గర సుమారు $door మంది లోపలికి' : 'About $door came in at the door');
+  if (door > 0) out.add(te ? 'తలుపు దగ్గర సుమారు $door మంది లోపలికి' : 'About $door came in at the door');
   final salesN = int.tryParse('${box['sales_n'] ?? 0}') ?? 0;
   final salesG = int.tryParse('${box['sales_g'] ?? 0}') ?? 0;
   if (salesN > 0) {
@@ -443,7 +443,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
 /// The words to say for the day report (the voice reads these).
 String askodoxEyesDaySay(String day, List<String> lines, bool te) {
   if (lines.isEmpty) return '';
-  final head = te ? '${askodoxEyesDayName(day, te)} కెమెరా report.' : 'Camera report for ${askodoxEyesDayName(day, te)}.';
+  final head = te ? '${askodoxEyesDayName(day, te)} కెమెరా రిపోర్ట్.' : 'Camera report for ${askodoxEyesDayName(day, te)}.';
   return '$head ${lines.join('. ')}. ${askodoxWords(te, 'ఇవి కెమెరా అంచనాలు.', 'These are camera estimates.')}';
 }
 

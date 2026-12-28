@@ -159,7 +159,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
             TextField(
               controller: wallet,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: askodoxWords(te, 'పై యాప్ wallet బ్యాలెన్స్ ₹', 'Wallet of the app above ₹')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'పై యాప్ వాలెట్ బ్యాలెన్స్ ₹', 'Wallet of the app above ₹')),
             ),
             for (final key in {...apps.values}.where((k) => k.isNotEmpty && k != app && appWallets.containsKey(k)))
               TextField(
@@ -168,7 +168,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                     labelText: '${askodoxDirectRechargeApps.values.firstWhere((o) => o.$2 == key).$3} '
-                        '${askodoxWords(te, 'wallet బ్యాలెన్స్ ₹', 'wallet balance ₹')}'),
+                        '${askodoxWords(te, 'వాలెట్ బ్యాలెన్స్ ₹', 'wallet balance ₹')}'),
               ),
             TextField(
               controller: low,
@@ -231,7 +231,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                 value: onDuty,
                 title: Text(askodoxWords(te, 'ఇప్పుడు రీఛార్జ్ పని చేస్తున్నాను', 'I am doing recharges now')),
                 subtitle: Text('${teams.map((t) => t['shop']).join(', ')} · '
-                    '${askodoxWords(te, 'ఆన్ లో ఉంటేనే రిక్వెస్ట్‌లు వస్తాయి', 'requests come only while this is on')}'),
+                    '${askodoxWords(te, 'ఆన్‌లో ఉంటేనే రిక్వెస్ట్‌లు వస్తాయి', 'requests come only while this is on')}'),
                 onChanged: (v) async {
                   try {
                     await repo.serviceSetDuty(v);
@@ -306,7 +306,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
           Text(askodoxWords(te, 'మా స్టాఫ్ (రీఛార్జ్ చేసేవాళ్ళు)', 'Our staff (who do the recharges)'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(
-              askodoxWords(te, 'డబ్బు ఎప్పుడూ ఈ షాప్ UPI కే. పని మాత్రం ఖాళీగా ఉన్న స్టాఫ్ కి వెళ్తుంది; ఎవరూ తీసుకోకపోతే మీకు చెబుతుంది.', 'The money always comes to this shop\'s UPI. The work goes to free staff; if nobody takes it, you are told.'),
+              askodoxWords(te, 'డబ్బు ఎప్పుడూ ఈ షాప్ UPI కే. పని మాత్రం ఖాళీగా ఉన్న స్టాఫ్‌కి వెళ్తుంది; ఎవరూ తీసుకోకపోతే మీకు చెబుతుంది.', 'The money always comes to this shop\'s UPI. The work goes to free staff; if nobody takes it, you are told.'),
               style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           for (final w in workers)
             ListTile(
@@ -314,7 +314,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               dense: true,
               title: Text('${w['name']} · ${w['phone_masked']}'),
               subtitle: Text(w['joined'] != true
-                  ? (askodoxWords(te, 'ఇంకా ASKODOX లో sign in కాలేదు', 'Not signed in to ASKODOX yet'))
+                  ? (askodoxWords(te, 'ఇంకా ASKODOX లో సైన్ ఇన్ కాలేదు', 'Not signed in to ASKODOX yet'))
                   : [
                       w['on_duty'] == true ? (askodoxWords(te, 'పనిలో ఉన్నారు', 'On duty')) : (askodoxWords(te, 'పనిలో లేరు', 'Off duty')),
                       if (w['busy'] == true) askodoxWords(te, 'ఇప్పుడు ఒకటి చేస్తున్నారు', 'busy with one'),
@@ -334,7 +334,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
           TextButton.icon(
             key: const Key('askodoxServiceAddWorker'),
             icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: Text(askodoxWords(te, 'స్టాఫ్ ని చేర్చు', 'Add staff')),
+            label: Text(askodoxWords(te, 'స్టాఫ్‌ని చేర్చు', 'Add staff')),
             onPressed: () => unawaited(_addWorker('${shop['id']}')),
           ),
         ]),
@@ -348,7 +348,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(askodoxWords(te, 'స్టాఫ్ ని చేర్చు', 'Add staff')),
+        title: Text(askodoxWords(te, 'స్టాఫ్‌ని చేర్చు', 'Add staff')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: name, decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు', 'Name'))),
           TextField(
@@ -385,7 +385,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
             IconButton(tooltip: askodoxIconTip(Icons.settings), icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
           ]),
           if (shop['effect'] != 'active')
-            Text(askodoxWords(te, 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది — ASKODOX ని సంప్రదించండి', 'Paused by strikes -- contact ASKODOX'),
+            Text(askodoxWords(te, 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది. ASKODOX తో మాట్లాడండి', 'Paused by strikes -- contact ASKODOX'),
                 style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           if ('${shop['upi_vpa'] ?? ''}'.isEmpty)
             Text(askodoxWords(te, 'UPI ID పెట్టేవరకు రిక్వెస్ట్‌లు రావు', 'No requests until your UPI ID is set'),
@@ -403,7 +403,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                   '${w['low'] == true ? (askodoxWords(te, ' · టాప్-అప్ చేయండి', ' · top up')) : ''}',
                   style: TextStyle(color: w['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text))
           else
-            Text('${askodoxWords(te, 'యాప్ wallet', 'App wallet')}: ${rs(sum['wallet_paise'])}'
+            Text('${askodoxWords(te, 'యాప్ వాలెట్', 'App wallet')}: ${rs(sum['wallet_paise'])}'
                 '${sum['low'] == true ? (askodoxWords(te, ' · టాప్-అప్ చేయండి', ' · top up')) : ''}',
                 style: TextStyle(color: sum['low'] == true ? AskodoxLook.warnStrong : AskodoxLook.text)),
         ]),

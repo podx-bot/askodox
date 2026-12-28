@@ -415,7 +415,7 @@ class OwnBills:
         except BillError:
             raise
         except Exception:
-            raise BillError(415, "ఈ ఫోటో తెరవలేకపోయాం. ఇంకో ఫోటో ఇవ్వండి.") from None
+            raise BillError(415, "ఈ ఫోటో తెరవలేకపోయాను. ఇంకో ఫోటో ఇవ్వండి.") from None
 
     def _keep(self, data: bytes, kind: str, *, came: str, domain: str, proven: bool) -> Optional[int]:
         """The sealed file + an empty bill row. None = this very file is here already."""
@@ -424,7 +424,7 @@ class OwnBills:
         try:
             sealed = field_crypt.seal_bytes(data)
         except RuntimeError:
-            raise BillError(503, "ఫైల్స్ దాచే తాళం (ASKODOX_FIELD_KEY) server లో లేదు. అది పెట్టాక బిల్లులు దాస్తాం.") from None
+            raise BillError(503, "ఫైల్స్ దాచే తాళం (ASKODOX_FIELD_KEY) సర్వర్‌లో లేదు. అది పెట్టాక బిల్లులు దాస్తాం.") from None
         sha = hashlib.sha256(data).hexdigest()
         with closing(self._conn()) as conn:
             conn.execute("BEGIN IMMEDIATE")
@@ -438,7 +438,7 @@ class OwnBills:
             used = conn.execute("SELECT COALESCE(SUM(bytes),0) FROM own_bills").fetchone()[0]
             folder = os.path.dirname(os.path.abspath(self.db_path))
             if used + len(data) > MAX_TOTAL_BYTES or shutil.disk_usage(folder).free < MIN_FREE_BYTES:
-                raise BillError(507, "Server లో జాగా తక్కువగా ఉంది. బిల్ దాచలేదు.")
+                raise BillError(507, "సర్వర్‌లో జాగా తక్కువగా ఉంది. బిల్ దాచలేదు.")
             bill = conn.execute("INSERT INTO own_bills(came, came_at, sender_domain, proven, file_kind, bytes, sha)"
                                 " VALUES(?,?,?,?,?,?,?)", (came, self.clock(), domain, int(proven), kind, len(data), sha)).lastrowid
             conn.execute("INSERT INTO own_bill_files(bill_id, data) VALUES(?,?)", (bill, sealed))
@@ -561,7 +561,7 @@ class OwnBills:
         if "currency" in values:
             out["currency"] = _clean(values["currency"], 3).upper()
             if not re.fullmatch(r"[A-Z]{3}|", out["currency"]):
-                raise BillError(422, "Currency INR, USD లాగా 3 అక్షరాలు ఉండాలి.")
+                raise BillError(422, "కరెన్సీ INR, USD లాగా 3 అక్షరాలు ఉండాలి.")
         for key, column in (("total", "total_minor"), ("gst", "gst_minor"), ("inr", "inr_paise")):
             if key in values:
                 out[column] = _minor(values[key])
@@ -586,7 +586,7 @@ class OwnBills:
         with closing(self._conn()) as conn:
             row = conn.execute("SELECT * FROM own_bills WHERE id=?", (bill_id,)).fetchone()
             if row is None or not row["sender_domain"] or not row["proven"]:
-                raise BillError(409, "ఈ mail ఎవరు పంపారో రుజువు లేదు. బిల్ ఒకసారి చూసి, సరైనదైతే 'సరిచూశాను' నొక్కండి.")
+                raise BillError(409, "ఈ మెయిల్ ఎవరు పంపారో రుజువు లేదు. బిల్ ఒకసారి చూసి, సరైనదైతే 'సరిచూశాను' నొక్కండి.")
             conn.execute("INSERT OR REPLACE INTO own_bill_senders VALUES(?,?,?,?)",
                          (row["sender_domain"], row["vendor"], who[:80], self.clock()))
             conn.commit()
@@ -639,10 +639,10 @@ class OwnBills:
     def _asks(self, r: Dict[str, Any], trusted: set, has_gstin: bool) -> List[str]:
         """What a person must still look at, in plain words. Empty = ready for the month file."""
         if r["reading"] == "nofile":
-            return ["PDF రాలేదు: company page నుంచి PDF తెచ్చి పెట్టండి"]
+            return ["PDF రాలేదు: కంపెనీ పేజీ నుంచి PDF తెచ్చి పెట్టండి"]
         asks = []
         if r["reading"] == "failed":
-            asks.append({"locked": "PDF కి password ఉంది", "scan": "PDF ఫోటోలా ఉంది, చదవలేకపోయాం"}.get(
+            asks.append({"locked": "PDF కి password ఉంది", "scan": "PDF ఫోటోలా ఉంది, చదవలేకపోయాను"}.get(
                 (r["doubts"] or [""])[0], "చదవలేకపోయాం") + ": వివరాలు మీరే నింపండి")
         for key, word in (("vendor", "Company పేరు"), ("bill_no", "బిల్ నంబర్"), ("day", "తేదీ"), ("currency", "Currency")):
             if not r[key]:
@@ -654,7 +654,7 @@ class OwnBills:
         if "photo" in r["doubts"]:
             asks.append("ఫోటో నుంచి చదివాం: ఒకసారి సరిచూడండి")
         if r["twice"]:
-            asks.append("ఇదే నంబర్ తో ఇంకో బిల్ ఉంది: ఏది సరైనదో చూడండి")
+            asks.append("ఇదే నంబర్‌తో ఇంకో బిల్ ఉంది: ఏది సరైనదో చూడండి")
         if r["came"] == "mail" and not r["checked_by"]:
             known = self._known(r["sender_domain"])
             if not r["proven"]:
@@ -662,7 +662,7 @@ class OwnBills:
             elif not known and r["sender_domain"] not in trusted:
                 asks.append(f"కొత్త sender ({r['sender_domain']}): ఈ company దేనా?")
         if has_gstin and not r["our_gstin"] and r["counted"] and r["kind"] == "bill":
-            asks.append("బిల్ మీద మన GSTIN లేదు: company page లో GSTIN పెట్టండి")
+            asks.append("బిల్ మీద మన GSTIN లేదు: కంపెనీ పేజీలో GSTIN పెట్టండి")
         return asks
 
     def month(self, month: str = "") -> Dict[str, Any]:

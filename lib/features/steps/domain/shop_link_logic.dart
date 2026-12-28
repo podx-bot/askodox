@@ -43,10 +43,10 @@ String askodoxSlugProblem(String slug) {
 /// The owner's words for a slug problem (null = fine).
 String? askodoxSlugProblemText(String problem, bool te) => switch (problem) {
       '' => null,
-      'too_short' => askodoxWords(te, 'కనీసం 3 అక్షరాలు (English)', 'At least 3 letters (English)'),
+      'too_short' => askodoxWords(te, 'కనీసం 3 అక్షరాలు (ఇంగ్లీష్)', 'At least 3 letters (English)'),
       'reserved' => askodoxWords(te, 'ఈ పేరు వాడలేం — వేరే పేరు', 'This name is kept — try another'),
       'taken' => askodoxWords(te, 'ఈ పేరు వేరే షాప్‌ది — వేరే పేరు', 'Another shop has it — try another'),
-      _ => askodoxWords(te, 'English అక్షరాలు, అంకెలు, - మాత్రమే', 'English letters, numbers and - only'),
+      _ => askodoxWords(te, 'ఇంగ్లీష్ అక్షరాలు, అంకెలు, - మాత్రమే', 'English letters, numbers and - only'),
     };
 
 /// The message the owner sends to customers / WhatsApp groups / status.

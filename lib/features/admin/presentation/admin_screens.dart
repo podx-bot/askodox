@@ -99,12 +99,12 @@ class AnnouncementScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text(askodoxWords(te, 'ప్రకటన ప్రచురించండి', 'Publish announcement')),
+          title: Text(askodoxWords(te, 'ప్రకటన పోస్ట్ చేయండి', 'Publish announcement')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: title, decoration: InputDecoration(labelText: askodoxWords(te, 'శీర్షిక', 'Title'))),
+                TextField(controller: title, decoration: InputDecoration(labelText: askodoxWords(te, 'టైటిల్', 'Title'))),
                 const SizedBox(height: 12),
                 TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: askodoxWords(te, 'సందేశం', 'Message'))),
                 const SizedBox(height: 12),
@@ -119,7 +119,7 @@ class AnnouncementScreen extends ConsumerWidget {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'ప్రచురించండి', 'Publish'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'పోస్ట్ చేయండి', 'Publish'))),
           ],
         ),
       ),

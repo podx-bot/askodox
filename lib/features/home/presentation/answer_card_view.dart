@@ -62,10 +62,10 @@ String askodoxCardText(String key, String language) {
     'swipe': 'పక్కకి జరపండి →',
     'situation': 'మీ పరిస్థితి ఏది?',
     'useful': 'ఉపయోగపడిందా?',
-    'family': 'Family కి పంపండి',
+    'family': 'ఫ్యామిలీకి పంపండి',
     'money': 'డబ్బు',
     'sender': 'పంపినవారు',
-    'link': 'Link – ప్రమాదం',
+    'link': 'లింక్ – ప్రమాదం',
     'listen': 'వినండి',
     'stop': 'ముగించు',
     'speak': 'మాట్లాడండి',
@@ -73,7 +73,7 @@ String askodoxCardText(String key, String language) {
     'still_need': 'ఇంకా కావాలి',
     'donts': 'చేయకూడనివి',
     'thanks': 'ధన్యవాదాలు',
-    'no_upi': 'ఈ phone లో UPI / bank app కనిపించలేదు',
+    'no_upi': 'ఈ ఫోన్‌లో UPI / బ్యాంక్ యాప్ కనిపించలేదు',
     'safe': 'సురక్షితం',
     'careful': 'జాగ్రత్త',
     'danger': 'ప్రమాదం',
@@ -1092,14 +1092,14 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
   final hi = language == 'hi';
   final bank = kind == 'bank_help';
   final title = bank
-      ? (te ? 'మీ bank కి వెంటనే' : hi ? 'तुरंत अपने बैंक को' : 'Call your bank now')
-      : (te ? 'ఈ number ని block చేయండి' : hi ? 'इस नंबर को ब्लॉक करें' : 'Block this sender');
+      ? (te ? 'మీ బ్యాంక్‌కి వెంటనే' : hi ? 'तुरंत अपने बैंक को' : 'Call your bank now')
+      : (te ? 'ఈ నంబర్‌ని బ్లాక్ చేయండి' : hi ? 'इस नंबर को ब्लॉक करें' : 'Block this sender');
   final steps = bank
       ? (te
           ? [
-              'మీ debit card వెనుక లేదా passbook మొదటి పేజీలో ఉన్న customer care number కి call చేయండి.',
-              'Bank / UPI app లో "Block card" లేదా "UPI off" నొక్కండి.',
-              'డబ్బు పోయింటే 1930 కి కూడా call చేయండి – మొదటి గంట చాలా ముఖ్యం.',
+              'మీ డెబిట్ కార్డ్ వెనుక లేదా పాస్‌బుక్ మొదటి పేజీలో ఉన్న కస్టమర్ కేర్ నంబర్‌కి కాల్ చేయండి.',
+              'బ్యాంక్ / UPI యాప్‌లో "Block card" లేదా "UPI off" నొక్కండి.',
+              'డబ్బు పోయి ఉంటే 1930 కి కూడా కాల్ చేయండి – మొదటి గంట చాలా ముఖ్యం.',
             ]
           : hi
               ? [
@@ -1114,10 +1114,10 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
                 ])
       : (te
           ? [
-              'Google Messages: chat ని నొక్కి పట్టుకోండి → Block → "Report spam" టిక్ → OK.',
-              'Samsung Messages: chat తెరిచి ⋮ → Block number.',
-              'Xiaomi / Redmi / Vivo / Oppo / Realme: chat తెరిచి ⋮ లేదా ⓘ → Block.',
-              'iPhone: sender పేరు నొక్కి → Info → Block this Caller.',
+              'Google Messages: చాట్‌ని నొక్కి పట్టుకోండి → Block → "Report spam" టిక్ → OK.',
+              'Samsung Messages: చాట్ తెరిచి ⋮ → Block number.',
+              'Xiaomi / Redmi / Vivo / Oppo / Realme: చాట్ తెరిచి ⋮ లేదా ⓘ → Block.',
+              'iPhone: పంపినవారి పేరు నొక్కి → Info → Block this Caller.',
             ]
           : hi
               ? [
@@ -1159,7 +1159,7 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
                     bank ? Uri(scheme: 'tel', path: '') : Uri.parse('https://sancharsaathi.gov.in/sfc/'),
                     mode: LaunchMode.externalApplication),
                 icon: Icon(bank ? Icons.dialpad_rounded : Icons.report_rounded),
-                label: Text(bank ? (te ? 'Dialer తెరవండి' : 'Open dialer') : 'Chakshu report'),
+                label: Text(bank ? (te ? 'డయలర్ తెరవండి' : 'Open dialer') : 'Chakshu report'),
               ),
             ),
             const SizedBox(width: 8),

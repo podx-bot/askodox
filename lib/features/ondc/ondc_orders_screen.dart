@@ -122,7 +122,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${o['shop'] ?? ''}${o['test'] == true ? (askodoxWords(te, ' · పరీక్ష', ' · test')) : ''}',
+          Text('${o['shop'] ?? ''}${o['test'] == true ? (askodoxWords(te, ' · టెస్ట్', ' · test')) : ''}',
               style: TextStyle(color: askodoxStepMuted)),
           for (final l in lines)
             Text('${l['name']} × ${askodoxPosInt(l['qty'])}',

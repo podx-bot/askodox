@@ -90,7 +90,7 @@ void main() {
     expect(askodoxReelMachineOn(const {'plans': []}), isTrue, reason: 'an older server = ON');
     expect(askodoxReelMachineOn(const {'on': false}), isFalse);
     expect(askodoxReelSwitchLine(on: false, te: false), contains('No reels are made'));
-    expect(askodoxReelSwitchLine(on: false, te: true), contains('plans అలాగే ఉంటాయి'));
+    expect(askodoxReelSwitchLine(on: false, te: true), contains('ప్లాన్‌లు అలాగే ఉంటాయి'));
     expect(askodoxReelSwitchLine(on: true, te: false), contains('your yes'));
   });
 }

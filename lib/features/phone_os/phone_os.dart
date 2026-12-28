@@ -409,15 +409,15 @@ final askodoxPhoneOsProvider = StateNotifierProvider<AskodoxPhoneOs, AskodoxPhon
 const askodoxAssistGesture = <String, (String, String)>{
   'samsung': (
     'Swipe up from a bottom corner (gestures) or hold the Home button. For the side key: Settings -> Advanced features -> Side key -> Press and hold -> Digital assistant.',
-    'కింది మూల నుంచి పైకి swipe చేయండి (gestures) లేదా Home button పట్టుకోండి. Side key కి: Settings → Advanced features → Side key → Press and hold → Digital assistant.'
+    'కింది మూల నుంచి పైకి స్వైప్ చేయండి (gestures) లేదా హోమ్ బటన్ పట్టుకోండి. Side key కి: Settings → Advanced features → Side key → Press and hold → Digital assistant.'
   ),
   'xiaomi': (
     'Hold the power button for half a second: Settings -> Additional settings -> Gesture shortcuts -> Launch assistant (power button). Or swipe up from a bottom corner.',
-    'Power button అర సెకను పట్టుకోండి: Settings → Additional settings → Gesture shortcuts → Launch assistant (power button). లేదా కింది మూల నుంచి పైకి swipe.'
+    'పవర్ బటన్ అర సెకను పట్టుకోండి: Settings → Additional settings → Gesture shortcuts → Launch assistant (power button). లేదా కింది మూల నుంచి పైకి స్వైప్ చేయండి.'
   ),
   'vivo': (
     'Settings -> Shortcuts & accessibility -> Power button -> Press and hold: voice assistant. Or swipe up from a bottom corner.',
-    'Settings → Shortcuts & accessibility → Power button → Press and hold: voice assistant. లేదా కింది మూల నుంచి పైకి swipe.'
+    'Settings → Shortcuts & accessibility → Power button → Press and hold: voice assistant. లేదా కింది మూల నుంచి పైకి స్వైప్ చేయండి.'
   ),
   'oppo': (
     'Settings -> Additional settings -> Power button -> Press and hold to call voice assistant.',
@@ -432,11 +432,11 @@ const askodoxAssistGesture = <String, (String, String)>{
     'Settings → Buttons & gestures → Power button → Press and hold: voice assistant ఎంచుకోండి.'
   ),
   'google': ('Hold the power button (Settings -> System -> Gestures -> Press & hold power button -> Digital assistant).',
-      'Power button పట్టుకోండి (Settings → System → Gestures → Press & hold power button → Digital assistant).'),
-  'motorola': ('Hold the power button, or swipe up from a bottom corner.', 'Power button పట్టుకోండి, లేదా కింది మూల నుంచి పైకి swipe.'),
+      'పవర్ బటన్ పట్టుకోండి (Settings → System → Gestures → Press & hold power button → Digital assistant).'),
+  'motorola': ('Hold the power button, or swipe up from a bottom corner.', 'పవర్ బటన్ పట్టుకోండి, లేదా కింది మూల నుంచి పైకి స్వైప్ చేయండి.'),
   'other': (
     'Hold the Home button, or swipe up from a bottom corner of the screen. Some phones also allow holding the power button (Settings -> Power button).',
-    'Home button పట్టుకోండి, లేదా screen కింది మూల నుంచి పైకి swipe చేయండి. కొన్ని phones లో power button పట్టుకున్నా వస్తుంది (Settings → Power button).'
+    'హోమ్ బటన్ పట్టుకోండి, లేదా స్క్రీన్ కింది మూల నుంచి పైకి స్వైప్ చేయండి. కొన్ని ఫోన్లలో పవర్ బటన్ పట్టుకున్నా వస్తుంది (Settings → Power button).'
   ),
 };
 
@@ -451,16 +451,16 @@ class AskodoxPhoneOsStep {
 }
 
 const askodoxPhoneOsSteps = [
-  AskodoxPhoneOsStep('assistant', 'Default assistant', 'Default assistant', 'ఏ app లో ఉన్నా ASKODOX రావడానికి',
+  AskodoxPhoneOsStep('assistant', 'Default assistant', 'Default assistant', 'ఏ యాప్‌లో ఉన్నా ASKODOX రావడానికి',
       'To open ASKODOX from any app'),
-  AskodoxPhoneOsStep('notifications', 'Notifications చదవడం', 'Read notifications', 'Payment వచ్చినప్పుడు voice తో చెప్పడానికి',
+  AskodoxPhoneOsStep('notifications', 'నోటిఫికేషన్లు చదవడం', 'Read notifications', 'పేమెంట్ వచ్చినప్పుడు వాయిస్‌తో చెప్పడానికి',
       'To say payments aloud when they come'),
-  AskodoxPhoneOsStep('battery', 'Battery / Autostart', 'Battery / Autostart', 'Phone ASKODOX ని మధ్యలో ఆపకుండా',
+  AskodoxPhoneOsStep('battery', 'Battery / Autostart', 'Battery / Autostart', 'ఫోన్ ASKODOX ని మధ్యలో ఆపకుండా',
       'So the phone never stops ASKODOX'),
   AskodoxPhoneOsStep('mic', 'Mic, Camera', 'Mic, Camera', 'మాట్లాడటానికి, బిల్లు / సరుకు చూడటానికి', 'To talk, and to see bills / items'),
   // 'bubble' (write in other apps) taken out by the owner 2026-12-08 23:35: "later, in the future". Code kept.
   AskodoxPhoneOsStep('launcher', 'ASKODOX Launcher (మీ ఇష్టం)', 'ASKODOX home screen (your choice)',
-      'Home screen నే ASKODOX చేయాలంటే', 'Only if you want ASKODOX as the home screen'),
+      'హోమ్ స్క్రీన్‌నే ASKODOX చేయాలంటే', 'Only if you want ASKODOX as the home screen'),
 ];
 
 /// One spoken line for a step, with this phone's own words (owner: "ASKODOX మాట్లాడుతూ చూపిస్తుంది").
@@ -470,11 +470,11 @@ String askodoxPhoneOsSay(String id, String family, {required bool te}) {
     'assistant' => te
         ? 'Settings లో Digital assistant లో ASKODOX ఎంచుకోండి. తర్వాత: ${gesture.$2}'
         : 'In Settings pick ASKODOX as the Digital assistant. Then: ${gesture.$1}',
-    'notifications' => askodoxWords(te, 'List లో ASKODOX వెతికి ఆన్ చేయండి. Payment వచ్చినప్పుడు voice తో చెప్తాను.', 'Find ASKODOX in the list and turn it on, so payments are said aloud.'),
+    'notifications' => askodoxWords(te, 'లిస్ట్‌లో ASKODOX వెతికి ఆన్ చేయండి. పేమెంట్ వచ్చినప్పుడు వాయిస్‌తో చెప్తాను.', 'Find ASKODOX in the list and turn it on, so payments are said aloud.'),
     'battery' => askodoxWords(te, 'Battery లో ASKODOX కి పరిమితి తీసేయండి.', 'Remove the battery limit for ASKODOX.'),
-    'mic' => askodoxWords(te, 'Phone అడిగినప్పుడు Allow నొక్కండి.', 'Tap Allow when the phone asks.'),
-    'bubble' => askodoxWords(te, 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.', 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.'),
-    'launcher' => askodoxWords(te, 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.', 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.'),
+    'mic' => askodoxWords(te, 'ఫోన్ అడిగినప్పుడు Allow నొక్కండి.', 'Tap Allow when the phone asks.'),
+    'bubble' => askodoxWords(te, 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి యాప్‌లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.', 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.'),
+    'launcher' => askodoxWords(te, 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆఫ్ చేయవచ్చు.', 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.'),
     _ => '',
   };
 }

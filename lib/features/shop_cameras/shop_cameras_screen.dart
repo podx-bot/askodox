@@ -208,7 +208,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
           ? askodoxWords(_te, 'పిల్లలు, పేషెంట్లు ఉండే చోట కెమెరా ఫోటో ఏఐకి పంపం.', 'Where there are children or patients, no camera picture goes to the AI.')
           : e.code == 'too_soon' || e.code == 'daily_cap'
           ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
-          : (_te ? 'కెమెరా $cam: పంపలేకపోయాను' : 'Camera $cam: could not send');
+          : (_te ? 'కెమెరా $cam: ఫోటో వెళ్ళలేదు. నెట్ చూసి మళ్ళీ పంపండి.' : 'Camera $cam: could not send');
     } catch (_) {
       _readNote = askodoxWords(_te, 'నెట్ సమస్య', 'Network problem');
     }
@@ -251,7 +251,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       }
     }
     if (got == 0 && mounted) {
-      setState(() => _readNote = askodoxWords(_te, 'DVR నుండి ఫోటో రాలేదు. ఈ ఫోన్ షాప్ Wi-Fi లో ఉందా, అడ్రస్ / పాస్వర్డ్ సరిగ్గా ఉన్నాయా చూడండి.', 'No picture from the DVR. Is this phone on the shop Wi-Fi, and the address / password right?'));
+      setState(() => _readNote = askodoxWords(_te, 'DVR నుండి ఫోటో రాలేదు. ఈ ఫోన్ షాప్ Wi-Fi లో ఉందా, అడ్రస్ / పాస్‌వర్డ్ సరిగ్గా ఉన్నాయా చూడండి.', 'No picture from the DVR. Is this phone on the shop Wi-Fi, and the address / password right?'));
     }
     if (sentAny) await _refreshToday();
   }
@@ -409,7 +409,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
               ]),
               _card(key: const ValueKey('askodoxShopCamReader'), title: askodoxWords(te, 'ఈ ఫోన్ చదువుతుంది', 'This phone reads'), children: [
-                Text(askodoxWords(te, 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్ లో ఇది తెరిచి, ఛార్జింగ్ లో పెట్టండి. DVR పాస్వర్డ్ ఈ ఫోన్ లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.', 'Open this on a spare phone on the shop Wi-Fi and keep it charging. The DVR password stays on this phone; it never goes to ASKODOX.')),
+                Text(askodoxWords(te, 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్‌లో ఇది తెరిచి, ఛార్జింగ్‌లో పెట్టండి. DVR పాస్‌వర్డ్ ఈ ఫోన్‌లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.', 'Open this on a spare phone on the shop Wi-Fi and keep it charging. The DVR password stays on this phone; it never goes to ASKODOX.')),
                 const SizedBox(height: 8),
                 TextField(
                     key: const ValueKey('askodoxShopCamHost'),
@@ -423,7 +423,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     key: const ValueKey('askodoxShopCamPass'),
                     controller: _pass,
                     obscureText: true,
-                    decoration: InputDecoration(labelText: askodoxWords(te, 'పాస్వర్డ్', 'Password'))),
+                    decoration: InputDecoration(labelText: askodoxWords(te, 'పాస్‌వర్డ్', 'Password'))),
                 if (_brand == 'other')
                   TextField(
                       key: const ValueKey('askodoxShopCamCustomUrl'),

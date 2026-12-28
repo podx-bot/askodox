@@ -54,13 +54,13 @@ class CustomerFacingResponsePolicy:
         if update:
             context = " ".join(part for part in (quantity, entity) if part).strip()
             if context:
-                return f"సరే 👍 {context} requestలో మీరు చెప్పిన కొత్త వివరాన్ని గమనించాను. దానికి సరిపోయే optionని చూస్తున్నాను."
-            return "సరే 👍 మీరు చెప్పిన కొత్త వివరాన్ని గమనించాను. దానికి సరిపోయే optionని చూస్తున్నాను."
+                return f"సరే 👍 {context} రిక్వెస్ట్‌లో మీరు చెప్పిన కొత్త వివరం రాసుకున్నాను. దానికి సరిపోయేది చూస్తున్నాను."
+            return "సరే 👍 మీరు చెప్పిన కొత్త వివరం రాసుకున్నాను. దానికి సరిపోయేది చూస్తున్నాను."
 
         # Never leak implementation/state vocabulary. Preserve the useful idea:
         # PODX does not invent facts and will verify missing seller information.
         if self._looks_telugu(message):
-            return "ఈ వివరానికి ఇంకా ఖచ్చితమైన సమాచారం లేదు. ఊహించి చెప్పకుండా సరైన సమాచారం confirm చేసి చెప్తాను."
+            return "ఈ వివరానికి ఇంకా ఖచ్చితమైన సమాచారం లేదు. ఊహించి చెప్పకుండా, సరిచూసి చెప్తాను."
         return "I don't have a confirmed answer for that detail yet. I’ll verify it rather than guess."
 
     def _state(self, sender_mobile: str) -> dict:

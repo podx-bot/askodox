@@ -269,8 +269,8 @@ _CLAIMS_SEARCH = re.compile(
 _SENTENCE = re.compile(r"[^.!?।\n]+[.!?।]?\s*")
 
 HONEST_UNKNOWN = {
-    "te": "ఈ model గురించి నా దగ్గర ఇంకా confirm అయిన సమాచారం లేదు. ఇది కొత్తగా వచ్చి ఉండొచ్చు, అందుకే fake అని చెప్పలేను. "
-          "Official website లేదా నమ్మకమైన seller దగ్గర సరిచూసుకోండి.",
+    "te": "ఈ మోడల్ గురించి నా దగ్గర ఇంకా ఖాయమైన సమాచారం లేదు. ఇది కొత్తగా వచ్చి ఉండొచ్చు, అందుకే నకిలీ "
+          "అని చెప్పలేను. అధికారిక వెబ్‌సైట్ లేదా నమ్మకమైన అమ్మేవారి దగ్గర సరిచూసుకోండి.",
     "en": "I don't have confirmed information about this model yet. It may be new, so I can't say it is fake. "
           "Please check the official website or a trusted seller.",
 }

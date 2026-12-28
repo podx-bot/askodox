@@ -86,7 +86,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
           _saveNote = '${out['reply'] ?? ''}';
         } else {
           _dropped = true;
-          _saveNote = '${out['reply'] ?? (askodoxWords(te, 'save చేయలేదు.', 'Not saved.'))}';
+          _saveNote = '${out['reply'] ?? (askodoxWords(te, 'సేవ్ చేయలేదు.', 'Not saved.'))}';
         }
       });
     } on AskodoxPosException catch (e) {
@@ -310,7 +310,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
               ? TextButton(
                   key: const Key('askodoxCalcAddUpi'),
                   onPressed: () => context.push('/me/payment-methods'),
-                  child: Text(askodoxWords(te, 'మీ UPI ఇంకా add చేయలేదు — ఇప్పుడు add చేయండి', 'Add your UPI first')),
+                  child: Text(askodoxWords(te, 'మీ UPI ఇంకా పెట్టలేదు, ఇప్పుడు పెట్టండి', 'Add your UPI first')),
                 )
               : Center(
                   child: Container(

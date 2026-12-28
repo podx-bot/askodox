@@ -50,8 +50,8 @@ class FreshTestResetService:
         # A greeting must never be silently consumed by a stale deal state.
         if normalized in self.GREETINGS and self._has_active_deal(sender):
             return (
-                "మీకు ఒక పాత active deal ఉంది. దాన్ని continue చేయాలంటే ‘Continue’ పంపండి. "
-                "మొదటి నుంచి clean test చేయాలంటే ‘Fresh Test’ పంపండి."
+                "మీకు ఒక పాత డీల్ నడుస్తోంది. అదే కొనసాగించాలంటే ‘Continue’ పంపండి. మొదటి నుంచి కొత్తగా టెస్ట్ "
+                "చేయాలంటే ‘Fresh Test’ పంపండి."
             )
 
         return self.delegate.process(sender_mobile=sender, message=clean)

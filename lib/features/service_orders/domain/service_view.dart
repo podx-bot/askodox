@@ -11,7 +11,7 @@ const askodoxServiceKinds = <String, (String, String)>{
   'repair_phone': ('Phone repair', 'ఫోన్ రిపేర్'),
   'repair_tv': ('TV repair', 'టీవీ రిపేర్'),
   'repair_ac': ('AC repair / service', 'ఏసీ రిపేర్ / సర్వీస్'),
-  'repair_appliance': ('Appliance repair', 'గృహోపకరణ రిపేర్'),
+  'repair_appliance': ('Appliance repair', 'ఇంటి మెషీన్ల రిపేర్'),
   'vehicle_service': ('Bike / car service', 'బైక్ / కారు సర్వీస్'),
   'other_service': ('Other work', 'ఇతర పని'),
 };

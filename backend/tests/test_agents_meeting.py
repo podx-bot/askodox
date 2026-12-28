@@ -75,7 +75,7 @@ def test_baaki_and_yesterday_become_agents_with_one_yes_no(env):
     agents = {a["id"]: a for a in out["agents"]}
     acc = agents["accounts"]
     assert acc["count"] == 1 and acc["ask_te"].startswith("1 మందికి బాకీ") and acc["yes_route"] == f"/pos/{biz}/dues"
-    assert "orders" in agents and "నిన్న 1 బిల్లులు" in agents["orders"]["report_te"]
+    assert "orders" in agents and "నిన్న 1 బిల్లు" in agents["orders"]["report_te"]
     assert out["asks"] >= 1 and "బాకీ / Accounts agent" in out["speak_te"]
 
 

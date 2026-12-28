@@ -33,6 +33,7 @@ import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../../shared/widgets/header_menu.dart' show askodoxLanguageChoices;
 import '../../../shared/widgets/more_note.dart';
 import '../../money_home/payment_voice_sheet.dart' show AskodoxPaymentVoiceSheet;
+import '../../../core/i18n/talk_lines.dart';
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
 /// notifications and bank SMS of the apps THEY choose read out on their own phone and kept in their own history.
@@ -479,7 +480,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                     child: Text(askodoxWords(te, 'టెస్ట్', 'Test'))),
               ])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(askodoxWords(te, 'పేమెంట్ వస్తే సౌండ్ లో చెప్పు', 'Say it aloud when money comes'),
+                Text(askodoxWords(te, 'పేమెంట్ వస్తే సౌండ్‌లో చెప్పు', 'Say it aloud when money comes'),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(askodoxWords(te, 'మీ ఫోన్‌లో ఉన్న పేమెంట్ / బ్యాంక్ / SMS యాప్‌లన్నీ చేర్చి, అలర్ట్స్ ఆన్ చేస్తుంది. తర్వాత ASKODOX ని ఆన్ చేయమని లిస్ట్ తెరుస్తుంది.', 'Adds every payment / bank / SMS app on this phone and switches the alerts on, then opens the list where you switch ASKODOX on.'),
@@ -1212,7 +1213,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           (p.tail.endsWith('${e['account']}') || '${e['account']}'.endsWith(p.tail)));
       if (earlier.isEmpty) return;
       final move = await _confirm(
-          askodoxWords(te, 'ఈ నెల ఇప్పటికే వచ్చినవి కూడా షాప్ కి మార్చాలా?', 'Move this month\'s earlier payments to the shop too?'),
+          askodoxWords(te, 'ఈ నెల ఇప్పటికే వచ్చినవి కూడా షాప్‌కి మార్చాలా?', 'Move this month\'s earlier payments to the shop too?'),
           askodoxWords(te, '"నా సొంతం" లో పడిన ఈ ఖాతా పేమెంట్లు షాప్ హిస్టరీకి వెళ్తాయి. మళ్ళీ వాయిస్ రాదు.', 'This account\'s payments in "My own" go to the shop history. Nothing is spoken again.'),
           te);
       if (!move) return;
@@ -1221,7 +1222,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
             content: Text(n > 0
-                ? (te ? '$n పేమెంట్లు షాప్ కి మార్చాం ✓' : 'Moved $n payments to the shop ✓')
+                ? (te ? '$n పేమెంట్లు షాప్‌కి మార్చాం ✓' : 'Moved $n payments to the shop ✓')
                 : (askodoxWords(te, 'ఏదీ మారలేదు — ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి', 'Nothing moved -- check the internet and try again')))));
       }
     }
@@ -1245,7 +1246,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           Text(
               widget.shop.isEmpty
                   ? (askodoxWords(te, 'ఏ ఖాతా ON చేస్తే ఆ ఖాతా పేమెంట్లు మాత్రమే "నా సొంతం" లో వస్తాయి.', 'Only the accounts you switch ON come into "My own".'))
-                  : (askodoxWords(te, 'ఏ ఖాతా ON చేస్తే ఆ ఖాతా పేమెంట్లు మాత్రమే ఈ షాప్ కి వస్తాయి.', 'Only the accounts you switch ON come into this shop.')),
+                  : (askodoxWords(te, 'ఏ ఖాతా ON చేస్తే ఆ ఖాతా పేమెంట్లు మాత్రమే ఈ షాప్‌కి వస్తాయి.', 'Only the accounts you switch ON come into this shop.')),
               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
           if (widget.shop.isNotEmpty && !_phoneHasThisShop)
             Container(
@@ -1461,7 +1462,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 child: Text(te ? d.$2 : d.$1, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w600)),
               ),
             const SizedBox(height: 12),
-            Text(askodoxWords(te, 'ఈ message నుంచి చదివాం', 'Read from this message'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'ఈ మెసేజ్ నుంచి చదివాం', 'Read from this message'), style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Container(
               key: const Key('askodoxMineRowRaw'),
@@ -1469,7 +1470,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(10)),
               child: SelectableText(
                 raw.isEmpty
-                    ? (askodoxWords(te, 'ఈ వరుస పాత build లో వచ్చింది — అప్పుడు message దాచలేదు.', 'This row came on an older build — the message was not kept then.'))
+                    ? (askodoxWords(te, 'ఈ వరుస పాత వెర్షన్‌లో వచ్చింది. అప్పుడు మెసేజ్ దాచలేదు.', 'This row came on an older build — the message was not kept then.'))
                     : [raw, ...also].join('\n\n'),
                 style: const TextStyle(fontSize: 13),
               ),
@@ -1497,7 +1498,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               ListTile(
                 key: const Key('askodoxMineRowCorrect-none'),
                 leading: const Icon(Icons.block_rounded),
-                title: Text(askodoxWords(te, 'ఇది payment కాదు', 'This is not a payment')),
+                title: Text(askodoxWords(te, 'ఇది పేమెంట్ కాదు', 'This is not a payment')),
                 onTap: () => Navigator.pop(ctx, 'none'),
               ),
             const Divider(),
@@ -1523,7 +1524,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final learned = result['learned'] == true;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(te
-            ? (learned ? 'సరిచేశాం. ఇలాంటి message ఇకపై ఇలాగే చదువుతుంది.' : 'సరిచేశాం.')
+            ? (learned ? 'సరిచేశాం. ఇలాంటి మెసేజ్ ఇకపై ఇలాగే చదువుతుంది.' : 'సరిచేశాం.')
             : (learned ? 'Fixed. Messages like this are read this way from now on.' : 'Fixed.'))));
   }
 
@@ -1677,7 +1678,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             ),
           if (shown.isNotEmpty)
             Text(
-                askodoxWords(te, 'ఏ వరుసనైనా నొక్కితే: చదివిన అసలు message, "తప్పు" సరిచేయడం, ఖాతా మార్చడం.', 'Tap any row: the message it was read from, "wrong" corrections, change its account.'),
+                askodoxWords(te, 'ఏ వరుసనైనా నొక్కితే: చదివిన అసలు మెసేజ్, "తప్పు" సరిచేయడం, ఖాతా మార్చడం.', 'Tap any row: the message it was read from, "wrong" corrections, change its account.'),
                 style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF5A4530)))),
         ]),
       ),
@@ -1730,7 +1731,7 @@ class _PlaceSheetState extends ConsumerState<_PlaceSheet> {
     } on AskodoxScanException catch (e) {
       setState(() => _error = e.code == 'not_found'
           ? (widget.te ? 'ఫోటోలో QR కనిపించలేదు. దగ్గరగా మళ్ళీ తీయండి.' : 'No QR found in the photo. Try again, closer.')
-          : (widget.te ? 'కెమెరా తెరవలేకపోయాం.' : 'Could not open the camera.'));
+          : (widget.te ? askodoxTalk('కెమెరా తెరవలేకపోయాం.') : 'Could not open the camera.'));
     }
   }
 

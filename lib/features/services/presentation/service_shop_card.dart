@@ -5,6 +5,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../domain/service_logic.dart';
 import 'proof_picker.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// One request on the SHOP's side (owner 2026-12-04, design canvas Q58UULGX8e93ZmtFLE4E5t "Shop"): Accept first
 /// (never automatic; the full number only after Accept), copy number / amount, "₹299 మీ UPI కి వచ్చింది", 10-minute
@@ -156,7 +157,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               Text([
                 '${r['amount']}',
                 if (plan != null && (plan['data_gb_day'] as num? ?? 0) > 0) '${plan['data_gb_day']}GB',
-                if (plan != null && (plan['days'] as num? ?? 0) > 0) '${plan['days']} ${te ? 'రోజులు' : 'days'}',
+                if (plan != null && (plan['days'] as num? ?? 0) > 0) (te ? askodoxHowMany(plan['days'], 'రోజు', 'రోజులు') : '${plan['days']} days'),
               ].join(' · '), style: const TextStyle(fontWeight: FontWeight.w700)),
               if (!offered)
                 IconButton(
@@ -183,7 +184,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               ),
             ),
           if (offered && acceptLeft != null)
-            row(askodoxWords(te, 'Accept చేయడానికి', 'Accept within'), Text(askodoxServiceClock(acceptLeft),
+            row(askodoxWords(te, 'ఒప్పుకోవడానికి', 'Accept within'), Text(askodoxServiceClock(acceptLeft),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
           if (!offered && left != null && state != 'disputed')
             Padding(
@@ -205,7 +206,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               key: const Key('askodoxServiceAccept'),
               style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy ? null : () => _act('accept'),
-              child: Text(askodoxWords(te, 'Accept — నేను చేస్తాను', 'Accept -- I will do it'),
+              child: Text(askodoxWords(te, 'అవును, నేను చేస్తాను', 'Accept -- I will do it'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             )
           else ...[

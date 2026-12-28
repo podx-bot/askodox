@@ -15,7 +15,7 @@ from app.repositories.hybrid_support_repository import SupportEscalationReposito
 LIST_LIMIT = 20
 # (id, permission, page it opens, label, why, colour, SQL; :week = 7 days ago)
 BLOCKS = (
-    ("wrong_answers", "feedback:view", "r:answer_corrections", "తప్పు జవాబులు", "Users 'తప్పు' అన్న కొత్త జవాబులు", "orange",
+    ("wrong_answers", "feedback:view", "r:answer_corrections", "తప్పు జవాబులు", "యూజర్లు 'తప్పు' అన్న కొత్త జవాబులు", "orange",
      "SELECT COUNT(*) FROM pf_records WHERE resource = 'answer_corrections' AND archived = 0 AND status = 'NEW'"),
     ("page_advice", "analytics:view", "pagefeedback", "పేజీ సలహాలు", "ఇంకా చూడని సలహాలు", "orange",
      "SELECT COUNT(*) FROM page_feedback WHERE status = 'new'"),

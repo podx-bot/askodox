@@ -15,19 +15,19 @@ class AppLocalizationsTe extends AppLocalizations {
   String get greeting => 'శుభోదయం';
 
   @override
-  String get discover => 'మీ సమీపంలో కనుగొనండి';
+  String get discover => 'మీ దగ్గర్లో చూడండి';
 
   @override
-  String get searchHint => 'ఉత్పత్తులు, దుకాణాలు, విక్రేతలను వెతకండి';
+  String get searchHint => 'వస్తువులు, షాపులు వెతకండి';
 
   @override
-  String get categories => 'వర్గాలు';
+  String get categories => 'రకాలు';
 
   @override
   String get seeAll => 'అన్నీ చూడండి';
 
   @override
-  String get featured => 'మీ సమీపంలోని ప్రత్యేక ఎంపికలు';
+  String get featured => 'మీ దగ్గర్లో బాగున్నవి';
 
   @override
   String get home => 'హోమ్';
@@ -45,7 +45,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get notifications => 'నోటిఫికేషన్లు';
 
   @override
-  String get retry => 'మళ్లీ ప్రయత్నించండి';
+  String get retry => 'మళ్ళీ చూడండి';
 
   @override
   String get sellerDashboard => 'విక్రేత డ్యాష్‌బోర్డ్';
@@ -433,7 +433,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get cancel => 'రద్దు';
 
   @override
-  String get confirm => 'నిర్ధారించండి';
+  String get confirm => 'సరే';
 
   @override
   String get communicationCenter => 'కమ్యూనికేషన్ కేంద్రం';
@@ -445,16 +445,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get followedShops => 'అనుసరిస్తున్న దుకాణాలు';
 
   @override
-  String get notificationPreferencesNew => 'నోటిఫికేషన్ ప్రాధాన్యతలు';
+  String get notificationPreferencesNew => 'నోటిఫికేషన్ సెట్టింగ్స్';
 
   @override
-  String get markAllRead => 'అన్నీ చదివినట్లు గుర్తించండి';
+  String get markAllRead => 'అన్నీ చదివినట్టే';
 
   @override
   String get archive => 'ఆర్కైవ్';
 
   @override
-  String get delete => 'తొలగించు';
+  String get delete => 'తీసేయి';
 
   @override
   String get requestProduct => 'ఉత్పత్తిని అభ్యర్థించండి';
@@ -603,16 +603,16 @@ class AppLocalizationsTe extends AppLocalizations {
   String get localAnalyticsCleared => 'స్థానిక విశ్లేషణ చరిత్ర తొలగించబడింది.';
 
   @override
-  String get offlineCopy => 'ఆఫ్‌లైన్ కాపీ';
+  String get offlineCopy => 'ఫోన్‌లో ఉన్న కాపీ';
 
   @override
-  String get connectionLimited => 'కనెక్షన్ పరిమితంగా ఉంది';
+  String get connectionLimited => 'నెట్ సరిగ్గా లేదు';
 
   @override
-  String get syncStatus => 'సింక్ స్థితి';
+  String get syncStatus => 'సర్వర్‌తో కలిసిందా';
 
   @override
-  String get dismiss => 'మూసివేయి';
+  String get dismiss => 'మూసేయి';
 
   @override
   String get cachedProducts => 'క్యాష్ చేసిన ఉత్పత్తులు';
@@ -671,34 +671,34 @@ class AppLocalizationsTe extends AppLocalizations {
   String get memoryUsagePlaceholder => 'మెమరీ వినియోగ సూచిక';
 
   @override
-  String get pendingChanges => 'పెండింగ్ మార్పులు';
+  String get pendingChanges => 'ఇంకా పంపాల్సినవి';
 
   @override
-  String get failedChanges => 'విఫలమైన మార్పులు';
+  String get failedChanges => 'పంపలేకపోయినవి';
 
   @override
-  String get connectionState => 'కనెక్షన్ స్థితి';
+  String get connectionState => 'నెట్';
 
   @override
-  String get lastSuccessfulSync => 'చివరి విజయవంతమైన సింక్';
+  String get lastSuccessfulSync => 'చివరిసారి కలిసిన సమయం';
 
   @override
-  String get never => 'ఎప్పుడూ లేదు';
+  String get never => 'ఇంకా లేదు';
 
   @override
-  String get syncNow => 'ఇప్పుడే సింక్ చేయి';
+  String get syncNow => 'ఇప్పుడే పంపు';
 
   @override
-  String get clearCompletedHistory => 'పూర్తయిన చరిత్రను తొలగించు';
+  String get clearCompletedHistory => 'అయిపోయినవి తీసేయి';
 
   @override
-  String get noPendingChanges => 'పెండింగ్ మార్పులు లేవు';
+  String get noPendingChanges => 'పంపాల్సినవి ఏమీ లేవు';
 
   @override
   String get viewConflict => 'సంఘర్షణను చూడండి';
 
   @override
-  String get remove => 'తొలగించు';
+  String get remove => 'తీసేయి';
 
   @override
   String get resolveConflict => 'సంఘర్షణను పరిష్కరించు';
@@ -794,82 +794,82 @@ class AppLocalizationsTe extends AppLocalizations {
       'నమూనా ప్రక్రియ. ఉత్పత్తిలో చట్టపరమైన లేదా మోస నివారణ బాధ్యతల కోసం కొంత డేటాను నిల్వ చేయవచ్చు.';
 
   @override
-  String get priceBenchmarkTitle => 'స్థానిక మరియు ఆన్‌లైన్ ధర పోలిక';
+  String get priceBenchmarkTitle => 'దగ్గరి షాపులు, ఆన్‌లైన్ ధరలు పక్కపక్కన';
 
   @override
-  String get localPriceSummary => 'స్థానిక ధర సారాంశం';
+  String get localPriceSummary => 'దగ్గరి షాపుల ధరలు';
 
   @override
-  String get onlinePriceSummary => 'ఆన్‌లైన్ ధర సారాంశం';
+  String get onlinePriceSummary => 'ఆన్‌లైన్ ధరలు';
 
   @override
-  String get lowestPrice => 'అత్యల్పం';
+  String get lowestPrice => 'తక్కువ';
 
   @override
   String get averagePrice => 'సగటు';
 
   @override
-  String get highestPrice => 'అత్యధికం';
+  String get highestPrice => 'ఎక్కువ';
 
   @override
-  String get nearbyShops => 'సమీప దుకాణాలు';
+  String get nearbyShops => 'దగ్గరి షాపులు';
 
   @override
-  String get nearestShop => 'అతి సమీప దుకాణం';
+  String get nearestShop => 'అన్నిటికంటే దగ్గరి షాప్';
 
   @override
-  String get updatedToday => 'ఈరోజు నవీకరించబడింది';
+  String get updatedToday => 'ఈ రోజు మారింది';
 
   @override
-  String get lowestEffectivePrice => 'అత్యల్ప ప్రభావవంతమైన ధర';
+  String get lowestEffectivePrice => 'అన్నీ కలిపి తక్కువ ధర';
 
   @override
-  String get sourcesCompared => 'పోల్చిన మూలాలు';
+  String get sourcesCompared => 'చూసిన చోట్లు';
 
   @override
   String get deliveryAndFeesIncluded =>
-      'నమూనా డెలివరీ మరియు ప్లాట్‌ఫారమ్ ఫీజులు చేర్చబడ్డాయి';
+      'నమూనా డెలివరీ, ప్లాట్‌ఫామ్ ఫీజులు కలిపి';
 
   @override
   String get comparisonUnavailable =>
-      'ధర పోలిక తాత్కాలికంగా అందుబాటులో లేదు. మళ్లీ ప్రయత్నించండి.';
+      'ధరలు ఇప్పుడు చూపలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.';
 
   @override
-  String get insufficientObservations => 'తగినంత సమాచారం లేదు';
+  String get insufficientObservations => 'ఇంకా సరిపడా ధరలు లేవు';
 
   @override
-  String get potentialSavings => 'సంభావ్య ఆదా';
+  String get potentialSavings => 'మిగలొచ్చు';
 
   @override
   String get potentialSavingsDisclaimer =>
-      'ఇటీవల అందుబాటులో ఉన్న ధరల ఆధారంగా సంభావ్య ఆదా.';
+      'ఈ మధ్య కనిపించిన ధరల లెక్కన మిగలొచ్చు.';
 
   @override
-  String get confidence => 'విశ్వసనీయత';
+  String get confidence => 'ఎంత నమ్మొచ్చు';
 
   @override
-  String get priceStandard => 'ధర ప్రమాణం మరియు సముచిత పరిధి';
+  String get priceStandard => 'మామూలు ధర, సరైన ధర మధ్య';
 
   @override
-  String get observedAverage => 'మొత్తం గమనించిన సగటు';
+  String get observedAverage => 'చూసిన ధరల సగటు';
 
   @override
-  String get medianPrice => 'మధ్యస్థ ధర';
+  String get medianPrice => 'మధ్య ధర';
 
   @override
-  String get observations => 'పరిశీలనలు';
+  String get observations => 'చూసిన ధరలు';
 
   @override
-  String get fairPriceRange => 'సముచిత ధర పరిధి';
+  String get fairPriceRange => 'సరైన ధర ఇంత నుంచి ఇంత';
 
   @override
-  String get volatility => 'ధర అస్థిరత';
+  String get volatility => 'ధర ఎంత మారుతోంది';
 
   @override
-  String get onlineSources => 'నమూనా ఆన్‌లైన్ ధర మూలాలు';
+  String get onlineSources => 'నమూనా ఆన్‌లైన్ ధరలు';
 
   @override
-  String get onlineSourceUnavailable => 'ఆన్‌లైన్ మూలం అందుబాటులో లేదు';
+  String get onlineSourceUnavailable => 'ఈ ఆన్‌లైన్ చోటు ఇప్పుడు చూడలేకపోయాను';
 
   @override
   String get minimumOrder => 'కనీస ఆర్డర్';
@@ -879,45 +879,45 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get mockHistoryDisclosure =>
-      'ప్రదర్శన డేటా మాత్రమే; ఇది నిజమైన ధర చరిత్ర కాదు.';
+      'చూపించడానికి మాత్రమే; ఇది నిజమైన ధర చరిత్ర కాదు.';
 
   @override
   String get priceComparisonDisclosure =>
-      'ధరలు, స్టాక్ మరియు ఫీజులు మారవచ్చు. ఇటీవల అందుబాటులో ఉన్న సమాచారాన్ని పోల్చడానికి PODX సహాయపడుతుంది, కానీ తుది విక్రయ ధరకు హామీ ఇవ్వదు. కొనుగోలుకు ముందు విక్రేత లేదా ఆన్‌లైన్ ప్రొవైడర్‌తో ధరను నిర్ధారించండి.';
+      'ధరలు, స్టాక్, ఫీజులు మారొచ్చు. ఈ మధ్య కనిపించిన ధరలు పోల్చడానికి ASKODOX సాయం చేస్తుంది, చివరి ధరకు హామీ ఇవ్వదు. కొనే ముందు అమ్మేవాళ్ళని గానీ ఆన్‌లైన్ షాప్‌లో గానీ ధర అడిగి చూడండి.';
 
   @override
   String localCheaperInsight(String amount) {
-    return 'అత్యల్ప స్థానిక ధర ప్రభావవంతమైన ఆన్‌లైన్ ధర కంటే $amount తక్కువ.';
+    return 'దగ్గరి షాప్‌లో ఆన్‌లైన్ కంటే $amount తక్కువ.';
   }
 
   @override
   String onlineCheaperInsight(String amount) {
-    return 'ఆన్‌లైన్ ప్రభావవంతమైన ధర ప్రస్తుతం $amount తక్కువ.';
+    return 'ఆన్‌లైన్‌లో ఇప్పుడు $amount తక్కువ.';
   }
 
   @override
   String get pricesSimilar =>
-      'స్థానిక మరియు ఆన్‌లైన్ ధరలు దాదాపు సమానంగా ఉన్నాయి.';
+      'దగ్గరి షాపుల్లో, ఆన్‌లైన్‌లో ధరలు దాదాపు ఒకటే.';
 
   @override
   String get stalePriceWarning =>
-      'ధర పోలిక పాతది కావచ్చు. కొనుగోలుకు ముందు తుది ధరను నిర్ధారించండి.';
+      'ఈ ధరలు పాతవి కావచ్చు. కొనే ముందు ధర అడిగి చూడండి.';
 
   @override
-  String get noOnlinePrice => 'ఆన్‌లైన్ ధర అందుబాటులో లేదు';
+  String get noOnlinePrice => 'ఆన్‌లైన్ ధర లేదు';
 
   @override
-  String get noLocalSeller => 'స్థానిక విక్రేత అందుబాటులో లేరు';
+  String get noLocalSeller => 'దగ్గర్లో అమ్మేవాళ్ళు లేరు';
 
   @override
   String get productMatchFailed =>
-      'ఉత్పత్తి సరిపోలిక విఫలమైంది. ప్యాక్ పరిమాణాలను జాగ్రత్తగా పోల్చండి.';
+      'అదే వస్తువా కాదా తెలియలేదు. ప్యాక్ సైజులు చూసి పోల్చండి.';
 
   @override
-  String get confidenceHigh => 'అధికం';
+  String get confidenceHigh => 'ఎక్కువ';
 
   @override
-  String get confidenceMedium => 'మధ్యస్థం';
+  String get confidenceMedium => 'ఓ మోస్తరు';
 
   @override
   String get confidenceLow => 'తక్కువ';

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
 import 'romanized_language_tables.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Unicode block -> language (the catalog's languages; a shared script maps
 /// to its most common language unless the user picks another explicitly).
@@ -256,7 +257,7 @@ final askodoxReplyLanguageProvider = Provider<String>((ref) {
 /// follow the customer's language.
 String askodoxChatLabel(String key, String lang, {int count = 0}) {
   final table = _labels[lang] ?? _labels['en']!;
-  final value = table[key] ?? _labels['en']![key] ?? key;
+  final value = askodoxTalk(table[key] ?? _labels['en']![key] ?? key);
   return value.replaceAll('{n}', '$count');
 }
 
@@ -350,8 +351,8 @@ const _labels = <String, Map<String, String>>{
     'no_local': 'ఇంకా స్థానిక ఫలితం లేదు',
     'online': 'ఆన్‌లైన్ ఎంపికలు',
     'refer': 'ఎవరైనా తెలుసా? సూచించండి',
-    'join': 'మీరు విక్రేత/ప్రొవైడరా? ASKODOXలో చేరండి',
-    'send_request': 'అభ్యర్థన పంపండి',
+    'join': 'మీరు సెల్లర్/ప్రొవైడరా? ASKODOXలో చేరండి',
+    'send_request': 'రిక్వెస్ట్ పంపండి',
     'details': 'వివరాలు',
     'chat': 'చాట్',
     'view': 'చూడండి',
@@ -367,9 +368,9 @@ const _labels = <String, Map<String, String>>{
     'nearby_from': 'దగ్గరలో',
     'online_from': 'ఆన్‌లైన్',
     'no_price': 'ధర అడగాలి',
-    'price_unverified': 'ధర ధృవీకరించలేదు',
+    'price_unverified': 'ధర సరిచూడలేదు',
     'partner': 'భాగస్వామి స్టోర్లు',
-    'attach_analyzing': 'మీ అటాచ్‌మెంట్ చదువుతున్నాం…',
+    'attach_analyzing': 'మీ అటాచ్‌మెంట్ చదువుతున్నా…',
     'attach_photo': 'మీ ఫోటో చదువుతున్నా…',
     'attach_video': 'మీ వీడియో చూస్తున్నా…',
     'attach_file': 'మీ ఫైల్ చదువుతున్నా…',
@@ -379,7 +380,7 @@ const _labels = <String, Map<String, String>>{
     'status_draw': 'బొమ్మలు గీస్తున్నా…',
     'status_make_file': 'మీ ఫైల్ తయారు చేస్తున్నా…',
     'status_skill': 'మీ కోసం ఆటో పని సిద్ధం చేస్తున్నా…',
-    'status_idea': 'వ్యాపార ఆలోచనను పరిశీలిస్తున్నా…',
+    'status_idea': 'బిజినెస్ ఆలోచన చూస్తున్నా…',
     'status_video': 'మీ వీడియో సిద్ధం చేస్తున్నా…',
     'status_search': "'{s}' కోసం వెతుకుతున్నా…",
     'status_search_any': 'వెతుకుతున్నా…',
@@ -407,7 +408,7 @@ const _labels = <String, Map<String, String>>{
     'min_purchase': 'కనీస కొనుగోలు',
     'pay_with': 'చెల్లింపు',
     'expires': 'గడువు',
-    'verified': 'ధృవీకరణ',
+    'verified': 'సరిచూశాం',
     'instant_discount': 'తక్షణ తగ్గింపు',
     'discount': 'తగ్గింపు',
     'coupon': 'కూపన్',
@@ -418,8 +419,8 @@ const _labels = <String, Map<String, String>>{
     'benefit': 'ప్రయోజనం',
     'sign_in_to_claim': 'ఈ కూపన్ కోసం సైన్ ఇన్ చేయండి.',
     'already_claimed': 'ఈ ప్రయోజనం ఇప్పటికే మీకు ఉంది.',
-    'offer_unavailable': 'ఈ ఆఫర్ ఇప్పుడు అందుబాటులో లేదు.',
-    'offers_note': 'నిబంధనలు నెరవేరితేనే ఆఫర్లు వర్తిస్తాయి. చెల్లించే ముందు నిబంధనలు చూడండి.',
+    'offer_unavailable': 'ఈ ఆఫర్ ఇప్పుడు లేదు.',
+    'offers_note': 'నిబంధనలు సరిపోతేనే ఆఫర్లు వస్తాయి. కట్టే ముందు నిబంధనలు చూడండి.',
     'scratch_title': 'మీకు ఒక రివార్డ్ వచ్చింది',
     'scratch_hint': 'స్క్రాచ్ చేయండి లేదా తాకండి',
     'scratch_done': 'మీ రివార్డ్స్‌లో చేరింది',

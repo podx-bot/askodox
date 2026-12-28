@@ -12,6 +12,7 @@ import 'said_attendance_card.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
 /// `/biz/:id/staff/salary`. One number on top, one list in the middle, ONE big button at the bottom. The Tasks page
@@ -279,8 +280,8 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
         name: name,
         sub: [
           '${p['role'] ?? ''}',
-          if (inAt.isNotEmpty) '${te ? 'వచ్చింది' : 'in'} $inAt',
-          if (outAt.isNotEmpty) '${te ? 'వెళ్ళింది' : 'out'} $outAt',
+          if (inAt.isNotEmpty) '${te ? 'వచ్చారు' : 'in'} $inAt',
+          if (outAt.isNotEmpty) '${te ? 'వెళ్ళారు' : 'out'} $outAt',
         ].where((s) => s.isNotEmpty).join(' · '),
         amount: mark,
         amountColor: color,
@@ -374,7 +375,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     final s = askodoxPosMap(p['salary']);
     final advance = askodoxPaise(askodoxPosInt(s['advance_paise']));
     return te
-        ? '${s['days']} రోజులు · OT ${s['ot_hours'] ?? 0} గం. · అడ్వాన్స్ $advance'
+        ? '${askodoxHowMany(s['days'], 'రోజు', 'రోజులు')} · OT ${s['ot_hours'] ?? 0} గం. · అడ్వాన్స్ $advance'
         : '${s['days']} days · OT ${s['ot_hours'] ?? 0} h · advance $advance';
   }
 

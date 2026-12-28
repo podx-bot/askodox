@@ -21,7 +21,7 @@ class MyRolesScreen extends ConsumerWidget {
     final roles = <({String id, String title, bool holds, List<({String key, String label, IconData icon, String route})> tiles})>[
       (
         id: 'buyer',
-        title: t('Buyer', 'కొనుగోలుదారు'),
+        title: t('Buyer', 'బయ్యర్'),
         holds: owned.contains(AskodoxUserRole.buyer),
         tiles: [
           (key: 'orders', label: t('My orders', 'నా ఆర్డర్లు'), icon: Icons.receipt_long_outlined, route: '/orders/mine'),
@@ -36,7 +36,7 @@ class MyRolesScreen extends ConsumerWidget {
         title: t('Service taker (services / jobs)', 'సేవ / ఉద్యోగం కోరేవారు'),
         holds: owned.contains(AskodoxUserRole.buyer) || owned.contains(AskodoxUserRole.jobSeeker),
         tiles: [
-          (key: 'requests', label: t('My requests & replies', 'నా అభ్యర్థనలు'), icon: Icons.forum_outlined,
+          (key: 'requests', label: t('My requests & replies', 'నా రిక్వెస్ట్‌లు'), icon: Icons.forum_outlined,
               route: '/deals'),
           (key: 'memory', label: t('Services / jobs I need', 'నాకు కావలసిన సేవలు / ఉద్యోగాలు'),
               icon: Icons.psychology_alt_outlined, route: '/profile/memory'),
@@ -44,7 +44,7 @@ class MyRolesScreen extends ConsumerWidget {
       ),
       (
         id: 'seller',
-        title: t('Seller', 'విక్రేత'),
+        title: t('Seller', 'సెల్లర్'),
         holds: owned.contains(AskodoxUserRole.seller),
         tiles: [
           (key: 'business', label: t('My Business', 'నా వ్యాపారం'), icon: Icons.storefront_rounded, route: '/business'),

@@ -9,6 +9,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// My Business -> My Creations: posts, descriptions, offer / catalogue /
 /// poster text and reel scripts -- written by the owner or drafted by AI from
@@ -83,7 +84,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
     final r = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/business/creations',
         body: result, options: _auth);
     if (!mounted) return;
-    _say(r is ApiSuccess ? _t('Saved to My Creations.', 'నా సృష్టిలో సేవ్ అయింది.') : _t('Could not save.', 'సేవ్ కాలేదు.'));
+    _say(r is ApiSuccess ? _t('Saved to My Creations.', 'నా తయారీలో సేవ్ అయింది.') : _t('Could not save.', askodoxTalk('సేవ్ కాలేదు.')));
     await _load();
   }
 
@@ -113,7 +114,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
   Widget build(BuildContext context) {
     final aiReady = _status('text_drafts') == 'READY';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(_t('My creations', 'నా సృష్టి'))),
+      appBar: AskodoxAppBar(title: Text(_t('My creations', 'నా తయారీ'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error
@@ -123,7 +124,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
                         setState(() => _loading = true);
                         _load();
                       },
-                      child: Text(_t('Could not load. Retry', 'లోడ్ కాలేదు. మళ్లీ'))))
+                      child: Text(_t('Could not load. Retry', askodoxTalk('లోడ్ కాలేదు. మళ్లీ')))))
               : ListView(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
                   children: [
@@ -163,14 +164,14 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
                       enabled: false,
                       leading: const Icon(Icons.image_not_supported_outlined),
                       title: Text(_t('Poster / image generation', 'పోస్టర్ / చిత్రం తయారీ')),
-                      subtitle: Text('${_t('Not available', 'అందుబాటులో లేదు')}: ${_reason('image_generation')}'),
+                      subtitle: Text('${_t('Not available', 'ఇప్పుడు లేదు')}: ${_reason('image_generation')}'),
                     ),
                     const Divider(),
                     if (_items.isEmpty)
                       Padding(
                         key: const Key('askodoxCreationsEmpty'),
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text(_t('Nothing saved yet.', 'ఇంకా ఏమీ సేవ్ కాలేదు.')),
+                        child: Text(_t('Nothing saved yet.', askodoxTalk('ఇంకా ఏమీ సేవ్ కాలేదు.'))),
                       ),
                     for (final item in _items)
                       Card(
@@ -200,7 +201,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
                                       await _device.invokeMethod<bool>(
                                           'shareText', <String, Object?>{'text': '${item['body'] ?? ''}'});
                                     } catch (_) {
-                                      if (mounted) _say(_t('Could not open sharing.', 'షేర్ తెరవలేకపోయాం.'));
+                                      if (mounted) _say(_t('Could not open sharing.', askodoxTalk('షేర్ తెరవలేకపోయాం.')));
                                     }
                                   },
                                   child: Text(_t('Share', 'షేర్'))),
@@ -251,7 +252,7 @@ class _ComposerState extends State<_Composer> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: _kind,
-            decoration: InputDecoration(labelText: _t('What to create', 'ఏమి సృష్టించాలి')),
+            decoration: InputDecoration(labelText: _t('What to create', 'ఏం తయారు చేయాలి')),
             items: [
               for (final k in askodoxCreationKinds)
                 DropdownMenuItem(value: k, child: Text(askodoxCreationKindLabel(k, widget.te))),
@@ -283,7 +284,7 @@ class _ComposerState extends State<_Composer> {
                         _busy = false;
                         if (text == null || text.isEmpty) {
                           _error = _t('AI writing is not available right now -- write it yourself or try later.',
-                              'ఇప్పుడు AI రాయలేదు -- మీరే రాయండి లేదా తర్వాత ప్రయత్నించండి.');
+                              askodoxTalk('ఇప్పుడు AI రాయలేదు -- మీరే రాయండి లేదా తర్వాత ప్రయత్నించండి.'));
                         } else {
                           _body.text = text;
                           _fromAi = true;

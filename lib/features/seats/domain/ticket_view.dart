@@ -1,6 +1,7 @@
 /// Owner 2026-12-11 ("BookMyShow marichi poyam"): pure helpers for the ticket screens (gate QR, repeat shows,
 /// shows near me). Kept free of Flutter so they are tested on their own.
 library;
+import '../../../core/i18n/how_many.dart';
 
 const askodoxTicketPrefix = 'ASKODOX-TICKET:';
 
@@ -51,7 +52,7 @@ String askodoxRepeatSummary({required String title, required List<String> times,
     required bool te}) {
   final total = times.length * days;
   return te
-      ? '$title: రోజూ ${times.join(', ')} · $days రోజులు · ₹$rupees. మొత్తం $total షోలు పెట్టనా? అవును / సరిచెయ్యి / కాదు'
+      ? '$title: రోజూ ${times.join(', ')} · ${askodoxHowMany(days, 'రోజు', 'రోజులు')} · ₹$rupees. మొత్తం $total షోలు పెట్టనా? అవును / సరిచెయ్యి / కాదు'
       : '$title: daily at ${times.join(', ')} · $days days · ₹$rupees. Make $total shows? Yes / Change / No';
 }
 

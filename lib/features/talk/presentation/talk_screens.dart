@@ -35,10 +35,10 @@ class AskodoxTalkRules extends StatelessWidget {
             (Icons.visibility_off_rounded, 'ఎవరు ఎవరో ఎవరికీ తెలియదు. ప్రతి చర్చలో మీకు ఒక మారుపేరు వస్తుంది.'),
             (Icons.block_rounded, 'బూతులు ఏ భాషలో ఉన్నా **** గా మారతాయి; వినేటప్పుడు "బీప్" వస్తుంది.'),
             (Icons.phone_disabled_rounded, 'ఫోన్ నంబర్లు, లింకులు, ఐడీలు దాచేస్తాం — ఎవరినీ బయటకు లాగలేరు.'),
-            (Icons.gavel_rounded, 'బెదిరింపు, ద్వేషం, లైంగిక మాటలు, డబ్బు / OTP అడగడం → message పోస్ట్ కాదు. 3 సార్లు → 24 గంటలు ఆగాలి.'),
-            (Icons.flag_rounded, 'ఇబ్బంది పెట్టే message ని Report లేదా Block చేయండి.'),
+            (Icons.gavel_rounded, 'బెదిరింపు, ద్వేషం, లైంగిక మాటలు, డబ్బు / OTP అడగడం → మెసేజ్ పోస్ట్ కాదు. 3 సార్లు → 24 గంటలు ఆగాలి.'),
+            (Icons.flag_rounded, 'ఇబ్బంది పెట్టే మెసేజ్‌ని రిపోర్ట్ లేదా బ్లాక్ చేయండి.'),
             (Icons.person_rounded, '18 ఏళ్లు పైబడిన వారికి మాత్రమే.'),
-            (Icons.payments_outlined, 'ఖర్చు: టెక్స్ట్ చదవడం ఉచితం. ప్రతి message ని ASKODOX వాయిస్‌లో వినాలంటే AI Credits ఖర్చవుతాయి — ఎక్కువగా చదివితే ఖర్చు తక్కువ.'),
+            (Icons.payments_outlined, 'ఖర్చు: టెక్స్ట్ చదవడం ఉచితం. ప్రతి మెసేజ్‌ని ASKODOX వాయిస్‌లో వినాలంటే AI Credits ఖర్చవుతాయి — ఎక్కువగా చదివితే ఖర్చు తక్కువ.'),
           ]
         : const [
             (Icons.visibility_off_rounded, 'Nobody knows who anybody is. You get a made-up name in each discussion.'),
@@ -353,7 +353,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
       return;
     }
     if (!sent.posted) {
-      _snack(askodoxWords(te, 'ఈ message నియమాలకు విరుద్ధం (బెదిరింపు / ద్వేషం / లైంగిక / డబ్బు / వ్యక్తిగత వివరాలు), అందుకే పోస్ట్ కాలేదు.', 'This message breaks the rules (threat / hate / sexual / money / personal details), so it was not posted.'));
+      _snack(askodoxWords(te, 'ఈ మెసేజ్ రూల్స్ దాటింది (బెదిరింపు / ద్వేషం / లైంగిక / డబ్బు / వ్యక్తిగత వివరాలు), అందుకే పోస్ట్ కాలేదు.', 'This message breaks the rules (threat / hate / sexual / money / personal details), so it was not posted.'));
       if (sent.mutedUntil != null) setState(() => _mutedUntil = sent.mutedUntil);
       return;
     }
@@ -402,15 +402,15 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
           ListTile(
             key: const Key('askodoxTalkReport'),
             leading: const Icon(Icons.flag_rounded),
-            title: Text(askodoxWords(te, 'Report చేయి', 'Report')),
-            subtitle: Text(askodoxWords(te, 'ASKODOX బృందం చూస్తుంది', 'The ASKODOX team will look at it')),
+            title: Text(askodoxWords(te, 'రిపోర్ట్ చేయి', 'Report')),
+            subtitle: Text(askodoxWords(te, 'ASKODOX టీమ్ చూస్తుంది', 'The ASKODOX team will look at it')),
             onTap: () => Navigator.of(sheet).pop('report'),
           ),
           ListTile(
             key: const Key('askodoxTalkBlock'),
             leading: const Icon(Icons.block_rounded),
-            title: Text(askodoxWords(te, 'ఈ వ్యక్తిని Block చేయి', 'Block this person')),
-            subtitle: Text(askodoxWords(te, 'వీరి messages మీకు ఇక కనిపించవు', 'You will not see their messages again')),
+            title: Text(askodoxWords(te, 'ఈ వ్యక్తిని బ్లాక్ చేయి', 'Block this person')),
+            subtitle: Text(askodoxWords(te, 'వీరి మెసేజ్‌లు మీకు ఇక కనిపించవు', 'You will not see their messages again')),
             onTap: () => Navigator.of(sheet).pop('block'),
           ),
         ]),
@@ -420,14 +420,14 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
     final repo = ref.read(talkRepositoryProvider);
     if (choice == 'report') {
       final ok = await repo.report(m.id, 'user_report');
-      if (mounted) _snack(ok ? (askodoxWords(te, 'Report చేశాం. ధన్యవాదాలు.', 'Reported. Thank you.')) : askodoxTalkProblemText('x', te));
+      if (mounted) _snack(ok ? (askodoxWords(te, 'రిపోర్ట్ చేశాం. ధన్యవాదాలు.', 'Reported. Thank you.')) : askodoxTalkProblemText('x', te));
     } else {
       final ok = await repo.block(m.id);
       if (!mounted) return;
       if (ok) {
         final alias = m.alias;
         setState(() => _messages.removeWhere((x) => x.alias == alias && !x.mine));
-        _snack(askodoxWords(te, 'Block చేశాం.', 'Blocked.'));
+        _snack(askodoxWords(te, 'బ్లాక్ చేశాం.', 'Blocked.'));
       } else {
         _snack(askodoxTalkProblemText('x', te));
       }

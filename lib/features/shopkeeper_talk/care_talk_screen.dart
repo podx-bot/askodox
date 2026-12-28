@@ -611,7 +611,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                     onYes: () => unawaited(_send(askodoxWords(te, 'అవును', 'Yes'), ask: '${q['id']}', pick: 'yes')),
                     onOwn: () => _ownWords('${q['id']}', '${q['draft'] ?? ''}'),
                     onNo: () => unawaited(_send(askodoxWords(te, 'కాదు', 'No'), ask: '${q['id']}', pick: 'no')),
-                    onPass: () => unawaited(_send(askodoxWords(te, 'ఇది అసిస్టెంట్ చూస్తారు', 'The assistant answers this'), ask: '${q['id']}', pick: 'pass')),
+                    onPass: () => unawaited(_send(askodoxWords(te, 'దీన్ని అసిస్టెంట్ చూస్తారు', 'The assistant answers this'), ask: '${q['id']}', pick: 'pass')),
                   ),
                 if (_trip case final trip?)
                   Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

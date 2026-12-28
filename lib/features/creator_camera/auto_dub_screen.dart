@@ -15,6 +15,7 @@ import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 const _base = String.fromEnvironment(
@@ -42,7 +43,7 @@ String askodoxDubProblem(String code, bool te) {
     case 'too_long':
       return askodoxWords(te, 'వీడియో 3 నిమిషాల కంటే చిన్నదిగా ఉండాలి.', 'The video must be under 3 minutes.');
     case 'too_short':
-      return askodoxWords(te, 'గొంతు చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.', 'That was too short. Speak for 10 seconds.');
+      return askodoxWords(te, 'రికార్డింగ్ చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.', 'That was too short. Speak for 10 seconds.');
     case 'voice_unavailable':
     case 'mix_failed':
       return askodoxWords(te, 'ఇప్పుడు డబ్ చేయలేకపోయాను. క్రెడిట్స్ కట్ కాలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.', 'Could not dub now. Nothing was deducted. Try again in a little while.');
@@ -168,7 +169,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     if (!mounted) return;
     setState(() {
       _recording = started == true;
-      _note = started == true ? '' : _t('మైక్ అనుమతి ఇవ్వండి.', 'Allow the microphone.');
+      _note = started == true ? '' : _t(askodoxTalk('మైక్ అనుమతి ఇవ్వండి.'), 'Allow the microphone.');
     });
     if (started == true) {
       unawaited(Future<void>.delayed(const Duration(seconds: 25), () {
@@ -415,7 +416,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(14)),
             child: Text(
-                _t('గొంతు: మీ గొంతుకు దగ్గరగా (AI). నోటి కదలికతో సరిపోదు (లిప్-సింక్ లేదు), నేపథ్యంలో వినిపిస్తుంది.',
+                _t('గొంతు: మీ గొంతుకు దగ్గరగా (AI). నోటి కదలికకు సరిపోదు (లిప్-సింక్ లేదు), వీడియో వెనక వినిపిస్తుంది.',
                     'Voice: close to yours (AI). Not synced to your lips; it plays over the video.'),
                 style: const TextStyle(fontSize: 13)),
           ),

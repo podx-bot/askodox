@@ -65,7 +65,7 @@ def test_seller_sees_only_own_facts_with_labelled_actions(api):
     assert all("sandals" not in t for t in titles), "never another seller's data"
 
     te = client.get("/api/business/command-center?language=te", headers=_user(container, seller)).json()
-    assert te["insights"][0]["label"] == "నిర్ధారిత వాస్తవం" and "అభ్యర్థన" in te["insights"][0]["title"]
+    assert te["insights"][0]["label"] == "ఖాయమైన విషయం" and "రిక్వెస్ట్" in te["insights"][0]["title"]
     assert client.get("/api/business/command-center").status_code == 401
 
 

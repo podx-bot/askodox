@@ -78,15 +78,15 @@ class BusinessCustomerDeskService:
                 "ఈ answer save అయి futureలో same/similar questionకి PODX auto-answer చేస్తుంది."
             )
             self._send(str(desk["owner_mobile"]), owner_message)
-            return f"🏪 {desk['business_name']} owner-confirmed answer ఇంకా లేదు. Ownerని ఒక్కసారి అడిగాను; reply వచ్చిన వెంటనే మీకు పంపిస్తాను."
-        return f"⏳ {desk['business_name']}కి ఇదే question ఇప్పటికే పంపాం. Owner answer వచ్చిన వెంటనే మీకు పంపిస్తాను."
+            return f"🏪 {desk['business_name']} ఓనర్ జవాబు ఇంకా రాలేదు. ఓనర్‌ని ఒక్కసారి అడిగాను; జవాబు రాగానే మీకు పంపిస్తాను."
+        return f"⏳ {desk['business_name']}కి ఇదే ప్రశ్న ఇప్పటికే పంపాను. ఓనర్ జవాబు రాగానే మీకు పంపిస్తాను."
 
     def _owner_answer(self, owner_mobile: str, question_id: int, answer: str) -> str:
         if not answer:
-            return "Answer ఖాళీగా ఉండకూడదు."
+            return "జవాబు ఖాళీగా ఉంది. రాసి పంపండి."
         pending = self.repository.pending_for_owner(owner_mobile, question_id)
         if not pending:
-            return "❌ ఈ pending question మీ Business Deskకి చెందినది కాదు లేదా ఇప్పటికే answered అయింది."
+            return "❌ ఈ ప్రశ్న మీ Business Deskది కాదు, లేదా దీనికి ఇప్పటికే జవాబు ఇచ్చారు."
         resolved = self.repository.answer(owner_mobile, question_id, answer)
         if not resolved:
             return "Question answer save చేయలేకపోయాం."

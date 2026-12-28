@@ -212,7 +212,7 @@ void main() {
     final (_, _, _) = await _pump(tester, _video(), lang: 'te');
     await _tap(tester, find.byKey(const Key('askodoxVideoStudyButton')));
     expect(find.text('వీడియోలో ఉన్నది'), findsOneWidget);
-    expect(find.text('విక్రేత చెప్పినది'), findsNWidgets(3));
+    expect(find.text('అమ్మేవాళ్ళ మాట'), findsNWidgets(3));
     await _tap(tester, find.byKey(const ValueKey('askodoxVideoQ-0')));
     expect(find.text('విక్రేత ₹12.5 లక్షలు అడుగుతున్నారు.'), findsOneWidget);
   });

@@ -248,7 +248,7 @@ class UniversalImageService:
         caption: str | None = None,
     ) -> str:
         if not image_bytes:
-            return "Image data రాలేదు. దయచేసి photo మళ్లీ పంపండి."
+            return "ఫోటో రాలేదు. మళ్ళీ పంపండి."
 
         normalized = None
         normalize_started = time.perf_counter()
@@ -277,11 +277,11 @@ class UniversalImageService:
             flush=True,
         )
         if payload is None:
-            return "Photo అర్థం చేసుకోవడంలో సమస్య వచ్చింది. దయచేసి మళ్లీ పంపండి లేదా చిన్న caption పెట్టండి."
+            return "ఫోటో అర్థం కాలేదు. మళ్ళీ పంపండి, లేదా అది ఏమిటో ఒక మాట రాయండి."
 
         subject = " ".join(str(payload.get("subject") or "").strip().split())
         if not subject:
-            return "ఈ photoలో product/service స్పష్టంగా గుర్తించలేకపోయాను. మరో clear photo పంపండి."
+            return "ఫోటో చదవలేకపోయాను. దగ్గరగా, వెలుతురులో తీయండి."
 
         constraints = payload.get("constraints") if isinstance(payload.get("constraints"), list) else []
         constraints = [str(item).strip() for item in constraints if str(item).strip()]
@@ -327,7 +327,7 @@ class UniversalImageService:
                 f"ms={round((time.perf_counter() - match_started) * 1000)}",
                 flush=True,
             )
-            return reply or f"'{subject}' photo అర్థమైంది. మీ requirementను process చేయలేకపోయాను; textలో ఒకసారి చెప్పండి."
+            return reply or f"'{subject}' ఫోటో అర్థమైంది, కానీ మీరు అడిగింది ఇప్పుడు కాలేదు. ఒకసారి టైప్ చేసి చెప్పండి."
 
         self.pending.save(sender_mobile, media_ref, request)
         print(
@@ -335,7 +335,7 @@ class UniversalImageService:
             f"ms={round((time.perf_counter() - match_started) * 1000)}",
             flush=True,
         )
-        return f"📷 Photoలో '{subject}' అని అర్థమైంది. ఇది మీకు కావాలా, లేక మీరు అమ్మాలా/ఇవ్వాలా?"
+        return f"📷 ఫోటోలో '{subject}' అని అర్థమైంది. ఇది మీకు కావాలా, లేక మీరు అమ్మాలా/ఇవ్వాలా?"
 
     def _analyze_multi_ai(self, image_bytes: bytes, mime_type: str, caption: str | None) -> Optional[Dict[str, Any]]:
         # Owner 2026-11-29 order: Claude first, OpenAI second, Gemini third. The first answer that is
@@ -682,7 +682,7 @@ class UniversalImageService:
             source="image",
             media_ref=str(pending.get("media_ref") or ""),
         )
-        return reply or "Photo requirementను save చేయలేకపోయాను. చిన్నగా textలో మళ్లీ చెప్పండి."
+        return reply or "సేవ్ కాలేదు. మీకు ఏం కావాలో చిన్నగా టైప్ చేసి చెప్పండి."
 
     @classmethod
     def _side_from_text(cls, message: str) -> Optional[str]:

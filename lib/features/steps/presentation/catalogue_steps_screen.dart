@@ -9,6 +9,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 27): the shop's ready list `/pos/:id/catalogue`.
 /// 1 which group (tiles with counts) -> 2 tick the items you sell (one list; ticks stay when you go back for another
@@ -161,7 +162,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       askodoxPosSnack(
           context,
           te
-              ? '✓ $added సరుకులు చేర్చాం${skipped > 0 ? ', $skipped వదిలేశాం (ఇప్పటికే ఉన్నవి / ధర లేనివి)' : ''}.'
+              ? '✓ ${askodoxHowMany(added, 'సరుకు', 'సరుకులు')} చేర్చాం${skipped > 0 ? ', $skipped వదిలేశాం (ఇప్పటికే ఉన్నవి / ధర లేనివి)' : ''}.'
               : '✓ Added $added item(s)${skipped > 0 ? ', skipped $skipped (already in the shop / no price)' : ''}.');
       final nav = Navigator.of(context);
       if (nav.canPop()) nav.pop(true);
@@ -218,7 +219,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
               icon: Icons.category_outlined,
               color: askodoxStepGreen,
               title: _n(c['name'], te),
-              sub: '${askodoxPosList(c['items']).length} ${te ? 'సరుకులు' : 'items'}',
+              sub: (te ? askodoxHowMany(askodoxPosList(c['items']).length, 'సరుకు', 'సరుకులు') : '${askodoxPosList(c['items']).length} items'),
               badge: () {
                 final n = askodoxPosList(c['items']).where((i) => _picked.containsKey('${i['key']}')).length;
                 return n > 0 ? '$n ✓' : null;
@@ -288,7 +289,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCatalogueStepsAdd'),
-        label: te ? '${_picked.length} సరుకులు చేర్చు' : 'Add ${_picked.length} item(s)',
+        label: te ? '${askodoxHowMany(_picked.length, 'సరుకు', 'సరుకులు')} చేర్చు' : 'Add ${_picked.length} item(s)',
         icon: Icons.check_rounded,
         busy: _busy,
         onPressed: _busy || _picked.isEmpty ? null : _add,

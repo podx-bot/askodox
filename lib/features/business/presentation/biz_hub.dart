@@ -16,6 +16,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// The ONE business hub (owner 2026-11-18, design "నా బిజినెస్ — అన్ని పేజీల ప్లాన్"):
 ///   hub -> 6 groups -> inner page -> one thing.
@@ -226,7 +227,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         history: ('Order history', 'ఆర్డర్ల చరిత్ర', 'Search by date, table, customer', 'తేదీ, టేబుల్, కస్టమర్‌తో వెతకండి', 'orders.incoming'),
         tiles: [
           AskodoxBizTileSpec('orders.incoming', Icons.receipt_long_outlined, 'Incoming orders', 'వచ్చిన ఆర్డర్లు',
-              'Accept / refuse', 'ఒప్పుకో / తిరస్కరించు', tone: 'blue', key: 'askodoxMyBusinessDesk',
+              'Accept / refuse', 'ఒప్పుకో / వద్దు', tone: 'blue', key: 'askodoxMyBusinessDesk',
               badge: (h) => _n(askodoxPosMap(h['orders'])['new'])),
           // Business Kit ways 3 + 4 (owner 2026-11-24): bookings and job cards for the shops that work that way.
           if (flows.contains('3'))
@@ -312,7 +313,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         sub: (h, te) {
           final m = askodoxPosMap(h['menu']);
           return te
-              ? '${askodoxPosInt(m['items'])} ఐటమ్స్ · ${askodoxPosInt(m['sections'])} విభాగాలు'
+              ? '${askodoxHowMany(askodoxPosInt(m['items']), 'ఐటమ్', 'ఐటమ్స్')} · ${askodoxHowMany(askodoxPosInt(m['sections']), 'విభాగం', 'విభాగాలు')}'
               : '${askodoxPosInt(m['items'])} items · ${askodoxPosInt(m['sections'])} sections';
         },
         strip: (h) {
@@ -923,7 +924,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
               ),
             ),
           ],
-          AskodoxBizSection(te ? '${groups.length} విభాగాలు — ఒకటి నొక్కితే దాని పనులన్నీ' : 'Tap a group to see everything in it'),
+          AskodoxBizSection(te ? '${askodoxHowMany(groups.length, 'విభాగం', 'విభాగాలు')} — ఒకటి నొక్కితే దాని పనులన్నీ' : 'Tap a group to see everything in it'),
           AskodoxBizGrid(children: [
             for (final g in groups)
               AskodoxBizTile(

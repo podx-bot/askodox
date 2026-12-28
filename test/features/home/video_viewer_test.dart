@@ -142,7 +142,7 @@ void main() {
     final ac = askodoxVideoNextSteps(_video({'products': [], 'services': ['ac service']}));
     expect(ac.firstWhere((s) => s.action == 'local_service').ask, 'ac service near me');
     final te = askodoxVideoNextSteps(_video({}), telugu: true);
-    expect(te.first.label, 'దగ్గరలో కనుగొనండి');
+    expect(te.first.label, 'దగ్గరలో వెతకండి');
   });
 
   testWidgets('official embed plays in-app and open/watch are tracked', (tester) async {
@@ -251,7 +251,7 @@ void main() {
 
   test('disclosures read in Telugu when the conversation is Telugu', () {
     expect(askodoxVideoDisclosure("Creator's opinion -- not verified by ASKODOX", telugu: true),
-        'క్రియేటర్ అభిప్రాయం -- ASKODOX ధృవీకరించలేదు');
+        'క్రియేటర్ అభిప్రాయం, ASKODOX సరిచూడలేదు');
     expect(askodoxVideoDisclosure('Includes paid promotion (declared on YouTube)'),
         'Includes paid promotion (declared on YouTube)');
     expect(askodoxVideoDisclosure(null, telugu: true), '');

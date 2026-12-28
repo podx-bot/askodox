@@ -29,6 +29,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../../core/net/shop_changes_watch.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
@@ -38,7 +39,7 @@ import '../../../core/i18n/app_words.dart';
 
 String _stage(String s, bool te) => switch (s) {
       'placed' => askodoxWords(te, 'కొత్త', 'New'),
-      'accepted' => askodoxWords(te, 'అంగీకరించారు', 'Accepted'),
+      'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
       'preparing' => askodoxWords(te, 'తయారవుతోంది', 'Preparing'),
       'ready' => askodoxWords(te, 'సిద్ధం', 'Ready'),
       'packed' => askodoxWords(te, 'ప్యాక్', 'Packed'),
@@ -135,7 +136,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             child: ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
               child: ListView(key: const Key('askodoxDeskRequests'), shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-                Text(askodoxWords(te, 'టేబుల్ అభ్యర్థనలు', 'Table requests'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                Text(askodoxWords(te, 'టేబుల్ రిక్వెస్ట్‌లు', 'Table requests'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                 if (_asks.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(askodoxWords(te, 'ఏమీ లేవు ✓', 'Nothing waiting ✓'))),
                 for (final r in _asks)
                   Container(
@@ -209,7 +210,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   key: const Key('askodoxDeskAcceptGo'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: decisions.values.any((v) => v) ? () => Navigator.pop(ctx, true) : null,
-                  child: Text(askodoxWords(te, 'అంగీకరించు', 'Accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'ఒప్పుకో', 'Accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -224,7 +225,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       final answer = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          content: Text(te ? '${dropped.join(', ')} లేకుండా అంగీకరించాలా? కస్టమర్‌కి చెబుతాం.' : 'Accept without ${dropped.join(', ')}? The customer is told.',
+          content: Text(te ? '${dropped.join(', ')} లేకుండా ఒప్పుకోవాలా? కస్టమర్‌కి చెబుతాం.' : 'Accept without ${dropped.join(', ')}? The customer is told.',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           actions: [
             KeyedSubtree(
@@ -308,7 +309,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             decoration: InputDecoration(hintText: askodoxWords(te, 'కారణం (కస్టమర్‌కి కనిపిస్తుంది)', 'Reason (the customer sees it)'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వెనక్కి', 'Back'))),
-          FilledButton(key: const Key('askodoxOrdersStepsRejectGo'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తిరస్కరించు', 'Reject'))),
+          FilledButton(key: const Key('askodoxOrdersStepsRejectGo'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'వద్దు', 'Reject'))),
         ],
       ),
     );
@@ -567,7 +568,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     };
                     unawaited(_run(() => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions)));
                   },
-                  child: Text(askodoxWords(te, 'అంగీకరించు', 'Accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'ఒప్పుకో', 'Accept'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
                 if (askodoxPosList(o['items']).isNotEmpty)
                   OutlinedButton(
@@ -977,7 +978,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),
-                        name: te ? '🔔 ${_asks.length} టేబుల్ అభ్యర్థనలు' : '🔔 ${_asks.length} table requests waiting',
+                        name: te ? '🔔 ${_asks.length} టేబుల్ రిక్వెస్ట్‌లు' : '🔔 ${_asks.length} table requests waiting',
                         sub: _asks.take(3).map((r) => '${r['table_name'] ?? ''} ${'${r['text'] ?? ''}'.isNotEmpty ? r['text'] : r['label']}'.trim()).join(' · '),
                         amount: '›',
                         amountColor: askodoxStepWarn,
@@ -1385,7 +1386,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                           key: ValueKey('askodoxTablesStepsOrder-${o['id']}'),
                           name: '${o['kind']}' == 'delivery' ? (askodoxWords(te, 'డెలివరీ', 'Delivery')) : (askodoxWords(te, 'పార్సెల్', 'Takeaway')),
                           sub: [
-                            te ? '${askodoxPosInt(o['item_count'])} ఐటమ్స్' : '${askodoxPosInt(o['item_count'])} items',
+                            te ? askodoxHowMany(askodoxPosInt(o['item_count']), 'ఐటమ్', 'ఐటమ్స్') : '${askodoxPosInt(o['item_count'])} items',
                             if (askodoxPosInt(o['pending']) > 0) askodoxWords(te, 'KOT పంపాలి', 'KOT not sent'),
                           ].join(' · '),
                           amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),

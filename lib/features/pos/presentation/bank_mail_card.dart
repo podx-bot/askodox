@@ -128,7 +128,7 @@ class AskodoxBankMailCard extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_w('బ్యాంక్ మెయిల్స్ వినిపించు', 'बैंक मेल सुनाओ', 'Say bank mails'),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                Text(on ? _w('ఆన్ లో ఉంది', 'चालू है', 'On') : _w('ఆఫ్ లో ఉంది', 'बंद है', 'Off'),
+                Text(on ? _w('ఆన్‌లో ఉంది', 'चालू है', 'On') : _w('ఆఫ్‌లో ఉంది', 'बंद है', 'Off'),
                     key: const Key('askodoxMineMailState'),
                     style: TextStyle(fontSize: 14, color: on ? AskodoxLook.good : AskodoxLook.muted)),
               ]),
@@ -164,7 +164,7 @@ class AskodoxBankMailCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                   missed!['result'] == 'account_off'
-                      ? _w('$missedTime కి బ్యాంక్ మెయిల్ వచ్చింది. కానీ ఆ ఖాతా "ఖాతాలు" లో ఆఫ్ లో ఉంది.',
+                      ? _w('$missedTime కి బ్యాంక్ మెయిల్ వచ్చింది. కానీ ఆ ఖాతా "ఖాతాలు" లో ఆఫ్‌లో ఉంది.',
                           '$missedTime पर बैंक मेल आया। पर वह खाता "खाते" में बंद है।',
                           'A bank mail came at $missedTime, but that account is off under Accounts.')
                       : _w('$missedTime కి బ్యాంక్ మెయిల్ వచ్చింది. కానీ అందులో పేమెంట్ అర్థం కాలేదు. ఫోన్‌కి చేరిన మాటలు:',
@@ -233,7 +233,7 @@ class AskodoxBankMailCard extends StatelessWidget {
                 key: const Key('askodoxMineMailAskodox'),
                 onPressed: onForwarding,
                 child: Text(
-                    _w('మీరు ముందు పెట్టిన forwarding: చూడు / తీసేయి', 'आपका पहले का forwarding: देखें / हटाएँ', // owner 2026-12-20: no ఆపు
+                    _w('మీరు ముందు పెట్టిన ఫార్వర్డింగ్: చూడు / తీసేయి', 'आपका पहले का forwarding: देखें / हटाएँ', // owner 2026-12-20: no ఆపు
                         'The forwarding you set up earlier: see / remove'),
                     textAlign: TextAlign.center)),
         ]),

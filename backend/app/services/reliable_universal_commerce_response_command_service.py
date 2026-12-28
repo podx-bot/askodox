@@ -17,14 +17,14 @@ class ReliableUniversalCommerceResponseCommandService(UniversalCommerceResponseC
         except ValueError:
             return "ఈ match role details సరైనవి కావు."
         if str(expected_buyer) != str(buyer) or str(expected_seller) != str(seller):
-            return "ఈ match మీకు సంబంధించినది కాదు."
+            return "ఇది మీకు వచ్చినది కాదు."
 
         result = self.notifications.register_interest(request, buyer, seller)
         status = str(result.get("status") or "")
         if status == "WAITING_SELLER_CONFIRM":
-            return "✅ మీ ఆసక్తి sellerకి పంపాను. Seller confirm చేసిన వెంటనే next options మీకు వస్తాయి."
+            return "✅ మీకు ఇష్టమని అమ్మేవారికి పంపాను. వాళ్ళు సరే అనగానే తర్వాత ఏం చేయాలో మీకు వస్తుంది."
         if status == "SELLER_NOTIFICATION_FAILED":
             return "⚠️ మీ ఆసక్తి save అయింది, కానీ sellerకి WhatsApp delivery పంపలేకపోయాను. PODX delivery retry/fallback అవసరం ఉంది."
         if status == "ROLE_MISMATCH":
             return "ఈ match role details సరైనవి కావు."
-        return "✅ మీ ఆసక్తి save చేశాను."
+        return "✅ మీకు ఇష్టమని సేవ్ చేశాను."

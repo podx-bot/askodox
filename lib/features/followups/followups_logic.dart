@@ -23,7 +23,7 @@ String askodoxFuBandLabel(String band, bool te) => switch (band) {
 
 /// "Ravi · 90%" style line under a plan (null % = nothing due yet).
 String askodoxFuFollowedText(Object? pct, bool te) {
-  if (pct == null) return askodoxWords(te, 'ఇంకా మొదలు', 'Just started');
+  if (pct == null) return askodoxWords(te, 'ఇప్పుడే మొదలు', 'Just started');
   return te ? '${askodoxFuInt(pct)}% ఫాలో' : '${askodoxFuInt(pct)}% followed';
 }
 

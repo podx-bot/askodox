@@ -59,16 +59,16 @@ REAL DATA:
 """
 
 LABELS = {
-    "te": {"title": "ఐడియా test", "near": "దగ్గర్లో ఇలాంటివి", "near_none": "Map లో దగ్గర్లో ఇలాంటివి కనిపించలేదు",
+    "te": {"title": "ఐడియా టెస్ట్", "near": "దగ్గర్లో ఇలాంటివి", "near_none": "మ్యాప్‌లో దగ్గర్లో ఇలాంటివి కనిపించలేదు",
            "demand": "ASKODOX లో ఈ ఏరియా డిమాండ్ (30 రోజులు)", "searched": "వెతికారు", "missed": "దొరకలేదు",
-           "demand_none": "ఈ ఏరియాలో ఇంకా సరిపడా data లేదు", "panel": "100 మంది కొనేవాళ్ల panel (AI అంచనా)",
+           "demand_none": "ఈ ఏరియాలో ఇంకా సరిపడా డేటా లేదు", "panel": "100 మంది కొనేవాళ్ల ప్యానెల్ (AI అంచనా)",
            "buy": "కొంటాం", "no": "వద్దు", "doubts": "టాప్ సందేహాలు", "money": "లెక్క", "investment": "పెట్టుబడి",
            "monthly": "నెల ఖర్చు", "per_sale": "ఒక్క అమ్మకంపై లాభం", "breakeven": "Break-even",
            "payback": "డబ్బు తిరిగి", "assumed": "ఊహించినవి", "score": "మార్కులు", "offer": "Offer",
            "edge": "తేడా", "product": "Product", "verdict": "తీర్పు", "go": "చేయండి", "change": "మార్చి చేయండి",
            "wait": "ఇప్పుడు వద్దు", "tip": "ముఖ్యమైన మార్పు", "launch": "30 రోజుల launch", "day": "రోజు",
-           "honest": "ఇది AI అంచనా, ముందస్తు చెప్పడం కాదు. పెట్టుబడి పెట్టే ముందు నిజమైన మనుషులతో చిన్న test చేయండి.",
-           "pdf": "PDF plan", "chip": "నిజమైన మనుషులతో test ఎలా?"},
+           "honest": "ఇది AI అంచనా, ఇలాగే జరుగుతుందని కాదు. పెట్టుబడి పెట్టే ముందు నిజమైన మనుషులతో చిన్న టెస్ట్ చేయండి.",
+           "pdf": "PDF plan", "chip": "నిజమైన మనుషులతో టెస్ట్ ఎలా?"},
     "en": {"title": "Idea check", "near": "Similar places nearby", "near_none": "No similar places found nearby",
            "demand": "ASKODOX demand in this area (30 days)", "searched": "searched", "missed": "found nothing",
            "demand_none": "Not enough data for this area yet", "panel": "Panel of 100 buyers (AI estimate)",

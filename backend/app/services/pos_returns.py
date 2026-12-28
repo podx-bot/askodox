@@ -229,7 +229,7 @@ def reason_text(reason: str, te: bool) -> str:
         item = reason.split(":", 1)[1]
         return f"'{item}' ఈ షాపు రిటర్న్ తీసుకోదు." if te else f"This shop does not take back '{item}'."
     return {"no_returns": ("ఈ షాపు రిటర్న్స్ తీసుకోదు." if te else "This shop does not take returns."),
-            "rules": ("షాపు నియమాల ప్రకారం అంగీకరించింది." if te else "Accepted under the shop's own rules."),
+            "rules": ("షాపు నియమాల ప్రకారం ఒప్పుకుంది." if te else "Accepted under the shop's own rules."),
             "owner": ("షాపు యజమాని చూస్తారు." if te else "The shop owner will decide."),
             "photo_doubt": ("ఫోటోలో చెప్పిన సమస్య కనిపించలేదు — షాపు యజమాని చూస్తారు." if te
                             else "The photo does not show the problem named -- the shop owner will decide.")}.get(
@@ -528,7 +528,7 @@ class PosReturns:
             self._push(owner, f"↩️ రిటర్న్ అడిగారు · Return asked: {items}", body,
                        f"/pos/{share['business_id']}/returns", f"ret:{rid}:asked")
         elif status == "accepted":
-            self._push(owner, f"↩️ రిటర్న్ అంగీకరించాను · Return accepted: {items}",
+            self._push(owner, f"↩️ రిటర్న్ ఒప్పుకున్నాను · Return accepted: {items}",
                        "మీ నియమాల ప్రకారం · Under your rules", f"/pos/{share['business_id']}/returns", f"ret:{rid}:auto")
         return rid
 
@@ -581,7 +581,7 @@ class PosReturns:
                                            "owner" if yes else (_clean(reason, 160) or "owner_no"),
                                            self.clock().isoformat(), rid))
             customer = row["customer_user"]
-        self._push(customer, "↩️ రిటర్న్ అంగీకరించారు · Return accepted" if yes else "↩️ రిటర్న్ తీసుకోలేము · Return declined",
+        self._push(customer, "↩️ రిటర్న్ ఒప్పుకున్నారు · Return accepted" if yes else "↩️ రిటర్న్ తీసుకోలేము · Return declined",
                    ("షాపు తీసుకెళ్తుంది · The shop will pick it up" if yes else (_clean(reason, 120) or "షాపు నిర్ణయం · Shop's decision")),
                    "/me/returns", f"ret:{rid}:{'yes' if yes else 'no'}")
         return self.shop_one(business_id, user, rid)

@@ -47,28 +47,28 @@ List<AskodoxPhoneCheck> askodoxPhoneChecks(Map<String, Object?> status) {
 /// (name, one line on what it means) of a check.
 (String, String) askodoxPhoneCheckText(String id, {required bool te}) => switch (id) {
       'notifications' => te
-          ? ('ASKODOX నోటిఫికేషన్లు', 'ఆఫ్ ఉంటే payment వచ్చినా, ఆర్డర్ వచ్చినా ఫోన్ చెప్పదు.')
+          ? ('ASKODOX నోటిఫికేషన్లు', 'ఆఫ్‌లో ఉంటే పేమెంట్ వచ్చినా, ఆర్డర్ వచ్చినా ఫోన్ చెప్పదు.')
           : ('ASKODOX notifications', 'When off, the phone stays silent for payments and orders.'),
       'battery' => te
-          ? ('బ్యాటరీ పరిమితి', 'ఫోన్ బ్యాటరీ ఆదా కోసం ASKODOX ని ఆపేస్తే payment voice రాదు.')
+          ? ('బ్యాటరీ పరిమితి', 'ఫోన్ బ్యాటరీ ఆదా కోసం ASKODOX ని ఆపేస్తే పేమెంట్ వాయిస్ రాదు.')
           : ('Battery limit', 'If the phone puts ASKODOX to sleep to save battery, payment voice stops.'),
       'autostart' => te
-          ? ('Autostart', 'ఫోన్ రీస్టార్ట్ అయ్యాక ASKODOX తనంతట మొదలవ్వాలి. ఇది ఫోన్ మాకు చెప్పదు, ఒకసారి చూడండి.')
+          ? ('Autostart', 'ఫోన్ రీస్టార్ట్ అయ్యాక ASKODOX దానంతట అదే మొదలవ్వాలి. ఇది ఫోన్ మాకు చెప్పదు, ఒకసారి చూడండి.')
           : ('Autostart', 'ASKODOX must start by itself after a restart. The phone cannot tell us: look once.'),
       'payment_access' => te
-          ? ('Payment voice అనుమతి', 'Payment message వచ్చినప్పుడు చదివి చెప్పడానికి ఈ అనుమతి కావాలి.')
+          ? ('పేమెంట్ వాయిస్ అనుమతి', 'పేమెంట్ మెసేజ్ వచ్చినప్పుడు చదివి చెప్పడానికి ఈ అనుమతి కావాలి.')
           : ('Payment voice permission', 'Needed to read a payment message aloud when it arrives.'),
       'payment_alive' => te
           ? ('ఫోన్ ASKODOX ని ఆపేసింది', 'అనుమతి ఉంది, కానీ ఫోన్ మధ్యలో ఆపేసింది. బ్యాటరీ పరిమితి తీసేయండి.')
           : ('The phone stopped ASKODOX', 'Allowed, but the phone cut it off. Remove the battery limit.'),
       'voice' => te
-          ? ('ఫోన్ voice', 'నెట్ లేనప్పుడు ఫోన్ సొంత voice తో చెప్తుంది. అది సిద్ధంగా లేదు.')
+          ? ('ఫోన్ వాయిస్', 'నెట్ లేనప్పుడు ఫోన్ సొంత వాయిస్‌తో చెప్తుంది. అది సిద్ధంగా లేదు.')
           : ('Phone voice', 'Without internet the phone speaks with its own voice. It is not ready.'),
       'voice_language' => te
-          ? ('Voice భాష', 'మీ భాష voice ఫోన్ లో లేదు. Download చేస్తే నెట్ లేకపోయినా వినిపిస్తుంది.')
+          ? ('వాయిస్ భాష', 'మీ భాష వాయిస్ ఫోన్‌లో లేదు. డౌన్‌లోడ్ చేస్తే నెట్ లేకపోయినా వినిపిస్తుంది.')
           : ('Voice language', 'Your language voice is not on the phone. Download it to hear without internet.'),
       'pending_upload' => te
-          ? ('పంపనివి మిగిలాయి', 'నెట్ లేక కొన్ని payments shop కి చేరలేదు. నెట్ వచ్చాక వాటంతట అవే వెళ్తాయి.')
+          ? ('పంపనివి మిగిలాయి', 'నెట్ లేక కొన్ని పేమెంట్లు షాప్‌కి చేరలేదు. నెట్ వచ్చాక వాటంతట అవే వెళ్తాయి.')
           : ('Not sent yet', 'Some payments did not reach the shop (no internet). They go by themselves later.'),
       _ => (id, ''),
     };
@@ -111,7 +111,7 @@ const askodoxBatterySteps = <String, (String, String)>{
   'transsion': ('Battery → Unrestricted, and in Phone Master keep ASKODOX out of "Auto clean".',
       'Battery → Unrestricted ఎంచుకోండి. Phone Master లో "Auto clean" నుంచి ASKODOX తీసేయండి.'),
   'huawei': ('Battery → App launch → ASKODOX: manage manually, all three switches on.',
-      'Battery → App launch → ASKODOX: Manage manually, మూడు switches ఆన్ చేయండి.'),
+      'Battery → App launch → ASKODOX: Manage manually, మూడు స్విచ్‌లు ఆన్ చేయండి.'),
   'asus': ('Battery → Unrestricted, and allow ASKODOX in Mobile Manager → Auto-start.',
       'Battery → Unrestricted ఎంచుకోండి. Mobile Manager → Auto-start లో ASKODOX ఆన్ చేయండి.'),
   'nokia': ('Battery → Unrestricted.', 'Battery → Unrestricted ఎంచుకోండి.'),
@@ -141,8 +141,8 @@ String askodoxPhoneFixSteps(String fix, String maker, {required bool te}) {
     'battery' => pick(askodoxBatterySteps),
     'autostart' => pick(askodoxAutostartSteps),
     'access' => ('Find ASKODOX in the list and turn it on. Press "Allow" when the phone asks.',
-        'List లో ASKODOX వెతికి ఆన్ చేయండి. ఫోన్ అడిగితే "Allow" నొక్కండి.'),
-    'voice' => ('Download the voice of your language, then come back.', 'మీ భాష voice download చేసి, వెనక్కి రండి.'),
+        'లిస్ట్‌లో ASKODOX వెతికి ఆన్ చేయండి. ఫోన్ అడిగితే "Allow" నొక్కండి.'),
+    'voice' => ('Download the voice of your language, then come back.', 'మీ భాష వాయిస్ డౌన్‌లోడ్ చేసి, వెనక్కి రండి.'),
     _ => ('', ''),
   };
   return te ? tel : en;

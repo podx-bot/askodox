@@ -179,7 +179,7 @@ class PosDeskRequests:
             raise PosError(404, "order", "Order not found.")
         row = dict(row)
         if row["kind"] != "dine_in":
-            raise PosError(409, "kind", "టేబుల్ సర్వీస్ అభ్యర్థనలు ఇక్కడ తినే ఆర్డర్‌లకే (Table requests are for dine-in orders).")
+            raise PosError(409, "kind", "టేబుల్ పిలుపులు ఇక్కడ తినే ఆర్డర్‌లకే (Table requests are for dine-in orders).")
         if row["stage"] in ("done", "rejected", "cancelled", "placed"):
             raise PosError(409, "stage", "షాప్ ఆర్డర్ అంగీకరించాక అడగవచ్చు (You can ask once the shop has accepted the order).")
         return row
@@ -212,7 +212,7 @@ class PosDeskRequests:
                 if same:  # already waiting: nothing new, the waiter already has it
                     continue
                 if open_now >= MAX_OPEN_PER_ORDER:
-                    raise PosError(429, "too_many", "చాలా అభ్యర్థనలు వేచి ఉన్నాయి (Too many requests are waiting).")
+                    raise PosError(429, "too_many", "చాలా పిలుపులు ముందే ఉన్నాయి (Too many requests are waiting).")
                 rid = _id("req")
                 conn.execute("INSERT INTO pos_desk_requests (id, business_id, order_id, table_id, customer_user, kind, label,"
                              " text, qty, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)",

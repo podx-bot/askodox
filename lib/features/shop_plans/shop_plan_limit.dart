@@ -93,7 +93,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
               key: const Key('askodoxPlanLimitGoOn'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : () => _goOn(te),
-              child: Text(te ? 'credits తో కొనసాగించు (ఒక్కోటి $credits credits)' : 'Go on with credits ($credits credits each)',
+              child: Text(te ? 'క్రెడిట్స్‌తో కొనసాగించు (ఒక్కోటి $credits క్రెడిట్స్)' : 'Go on with credits ($credits credits each)',
                   textAlign: TextAlign.center),
             ),
           ],

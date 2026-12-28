@@ -482,8 +482,8 @@ def verify(service: Dict[str, Any], number: str, operator: str, circle: str, pla
           OPERATORS.get(operator, {}).get("te" if te else "en", operator or "—"),
           "ఆపరేటర్ ఎంచుకోండి" if te else "Choose the operator")
     if service.get("lookup"):
-        check("confirmed", confirmed, "నంబర్, ఆపరేటర్ మీరు సరే అన్నారు" if te else "You confirmed number + operator",
-              "నంబర్ / ఆపరేటర్ ఒకసారి సరే అనండి" if te else "Please confirm the number and operator")
+        check("confirmed", confirmed, "నంబర్, ఆపరేటర్‌కి మీరు సరే అన్నారు" if te else "You confirmed number + operator",
+              "నంబర్ / ఆపరేటర్‌కి ఒకసారి సరే అనండి" if te else "Please confirm the number and operator")
         check("circle", bool(circle), f"సర్కిల్ {circle}" if te else f"Circle {circle}",
               "సర్కిల్ (రాష్ట్రం) చెప్పండి" if te else "Tell the circle (state)")
     if service.get("plans"):
@@ -1087,7 +1087,7 @@ class AssistedServices:
                     out["ask"] = (f"{read_back(out['number'])} — {out['operator_label'] or 'ఆపరేటర్?'}"
                                   f"{(' · ' + row['circle']) if row['circle'] else ''}. సరేనా?" if te else
                                   f"{read_back(out['number'])} -- {out['operator_label'] or 'operator?'}. Is that right?")
-                    out["guess_note"] = ("నంబర్ పోర్ట్ అయి ఉండొచ్చు — ఆపరేటర్ మీరే నిర్ధారించండి" if te else
+                    out["guess_note"] = ("నంబర్ పోర్ట్ అయి ఉండొచ్చు. ఆపరేటర్ ఏదో మీరే చెప్పండి" if te else
                                          "Numbers can be ported -- please confirm the operator yourself")
                 elif svc.get("operators") and not row["operator"]:
                     out["step"] = "operator"
@@ -1106,7 +1106,7 @@ class AssistedServices:
                     if source == "operator_sms":
                         till = re.sub(r"[^0-9-]", "", str(current_till or ""))[:10]
                         out["current_line"] = ((f"ఇప్పుడు {money(current)} ప్లాన్" + (f", {till} వరకు" if till else "") +
-                                                " (మీ ఫోన్ లోని ఆపరేటర్ SMS నుంచి)") if te else
+                                                " (మీ ఫోన్‌లోని ఆపరేటర్ SMS నుంచి)") if te else
                                                (f"You have the {money(current)} plan" + (f" till {till}" if till else "") +
                                                 " (from the operator SMS on your phone)"))
                     if not plans:
@@ -1374,7 +1374,7 @@ class AssistedServices:
                                           " w.shop_id WHERE w.user_id = ? AND w.active = 1", (user,))]
 
     def _no_shop(self, operator: str, te: bool) -> Dict[str, Any]:
-        return {"say": ("దగ్గర్లో ఈ పని చేసే షాప్ ఇప్పుడు ASKODOX లో లేదు. ఆపరేటర్ అధికారిక యాప్ / సైట్ లో మీరే చేయొచ్చు." if te else
+        return {"say": ("దగ్గర్లో ఈ పని చేసే షాప్ ఇప్పుడు ASKODOX లో లేదు. ఆపరేటర్ అధికారిక యాప్ / సైట్‌లో మీరే చేయొచ్చు." if te else
                         "No nearby shop on ASKODOX can do this right now. You can do it on the operator's official app / site."),
                 "link": OFFICIAL_LINKS.get(operator, ""),
                 "link_label": (OPERATORS.get(operator, {}).get("en", "") + " official").strip()}
@@ -1763,7 +1763,7 @@ class AssistedServices:
             conn.commit()
             fresh = self._req(conn, rid)
         self._tell_user(fresh, f"షాప్ {money(row['amount_paise'])} వెనక్కి పంపామని చెప్పింది",
-                        "మీ UPI / బ్యాంక్ లో చూడండి. రాకపోతే మాకు చెప్పండి", "refunded")
+                        "మీ UPI / బ్యాంక్‌లో చూడండి. రాకపోతే మాకు చెప్పండి", "refunded")
         return self._shop_view(user, rid, te)
 
     def _can_see(self, user: str, rid: str) -> bool:

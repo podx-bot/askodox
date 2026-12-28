@@ -16,6 +16,7 @@ import 'live_moments.dart';
 import 'live_orders.dart';
 import 'live_pictures.dart';
 import 'live_talk.dart';
+import '../../core/i18n/talk_lines.dart';
 
 export 'live_boxes.dart';
 export 'live_marks.dart';
@@ -977,7 +978,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       _touched = _clock();
       unsent = '';
       if (out['read'] != true) {
-        answer = ('అర్థం చేసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not understand that. Please say it once more.');
+        answer = (askodoxTalk('అర్థం చేసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.'), 'I could not understand that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
         return;
       }

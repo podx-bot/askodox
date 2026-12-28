@@ -391,7 +391,7 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: claim > 0
-                    ? _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చానంటున్నది', 'The customer says they gave'), claim)
+                    ? _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చామన్న డబ్బు', 'The customer says they gave'), claim)
                     : Text(askodoxWords(te, 'చిల్లర ఇంకా చేతికి రాలేదంటున్నారు. ఇచ్చాక మళ్ళీ నొక్కండి.', 'The change is not in their hand yet. Give it and tap again.'),
                         key: const Key('askodoxDoorNotYet'), style: _bold),
               ),

@@ -341,21 +341,21 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(16)),
             child: Text(
-                askodoxWords(te, 'Type చేయక్కర్లేదు. Location, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.', 'No typing needed. We take the location and phone ourselves. The shop is made only when you say yes.'),
+                askodoxWords(te, 'టైప్ చేయక్కర్లేదు. లొకేషన్, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.', 'No typing needed. We take the location and phone ourselves. The shop is made only when you say yes.'),
                 style: TextStyle(fontSize: 13, height: 1.45, color: AskodoxLook.text)),
           ),
           const SizedBox(height: 6),
           TextButton(
               key: const Key('askodoxAutoSetupType'),
               onPressed: _typeName,
-              child: Text(askodoxWords(te, 'మాట్లాడలేకపోతే: పేరు type చేయండి', 'Cannot speak now? Type the name'))),
+              child: Text(askodoxWords(te, 'మాట్లాడలేకపోతే: పేరు టైప్ చేయండి', 'Cannot speak now? Type the name'))),
         ]),
       );
 
   Widget _fillingStep(bool te) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(AskodoxLook.fresh ? askodoxWords(te, 'స్టెప్ 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'Step 2 / 3 · nothing to do') : askodoxWords(te, 'STEP 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'STEP 2 / 3 · nothing to do'),
+          Text(AskodoxLook.fresh ? askodoxWords(te, 'స్టెప్ 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'Step 2 / 3 · nothing to do') : askodoxWords(te, 'స్టెప్ 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'STEP 2 / 3 · nothing to do'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
           const SizedBox(height: 6),
           Text(askodoxWords(te, 'అంతా సెట్ చేస్తున్నాం…', 'Setting everything up…'),
@@ -569,7 +569,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-              child: Text(askodoxWords(te, 'మేము నింపినవి — ఏదైనా ఒక్క tap తో వెనక్కి', 'What we filled — undo any with one tap'),
+              child: Text(askodoxWords(te, 'మేము నింపినవి — ఏదైనా ఒక్క నొక్కుతో వెనక్కి', 'What we filled — undo any with one tap'),
                   style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
             ),
             for (final (field, label) in rows)

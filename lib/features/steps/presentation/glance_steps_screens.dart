@@ -17,6 +17,7 @@ import 'report_details.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
 /// Expiry & stock value `/pos/:id/stock-report`, Cashbook `/biz/:id/money/cashbook`, Reports `/biz/:id/reports`.
@@ -128,7 +129,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
   String _when(AskodoxJson r) {
     final te = _te;
     final left = askodoxPosInt(r['days_left']);
-    if (left < 0) return te ? '${-left} రోజులు దాటింది' : '${-left} days late';
+    if (left < 0) return te ? '${askodoxHowMany(-left, 'రోజు', 'రోజులు')} దాటింది' : '${-left} days late';
     if (left == 0) return te ? 'ఈరోజే' : 'today';
     if (left == 1) return te ? 'రేపు' : 'tomorrow';
     return te ? '$left రోజుల్లో' : 'in $left days';
@@ -336,7 +337,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? '${live.length} బిల్లులు' : '${live.length} bills', size: 40),
+                        label: te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : '${live.length} bills', size: 40),
                     const SizedBox(height: 10),
                     AskodoxStepSearch(
                       controller: _search,
@@ -812,7 +813,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? 'అమ్మకం · $bills బిల్లులు' : 'Sales · $bills bills', size: 40),
+                        label: te ? 'అమ్మకం · ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}' : 'Sales · $bills bills', size: 40),
                     const SizedBox(height: 10),
                     if (_range) AskodoxReportRangeLine(r: r, te: te) else AskodoxReportFace(r: r, te: te, onListen: () => unawaited(_listen(r))),
                     const SizedBox(height: 10),

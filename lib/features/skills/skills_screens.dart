@@ -131,7 +131,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
                 key: const Key('askodoxSkillNextGuess'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                 onPressed: () => Navigator.of(sheet).pop(''),
-                child: Text(askodoxWords(te, 'తర్వాతి guess చూపించు', 'Show the next guess')),
+                child: Text(askodoxWords(te, 'తర్వాతి అంచనా చూపించు', 'Show the next guess')),
               ),
             ),
           ]),
@@ -209,7 +209,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
           Text(
             s.isDraft
                 ? (s.isKit
-                    ? (askodoxWords(te, 'కొత్త kit రెడీ · మీ అవును కోసం', 'New kit ready · waiting for your yes'))
+                    ? (askodoxWords(te, 'కొత్త కిట్ రెడీ · మీ అవును కోసం', 'New kit ready · waiting for your yes'))
                     : (askodoxWords(te, 'కొత్త ఆటో పని సిద్ధం చేశాను', 'I made a new auto job')))
                 : askodoxSkillStatusText(s.status, te: te),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText),
@@ -232,7 +232,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
             ),
           if (s.chips.isNotEmpty && !s.isPaused) ...[
             const SizedBox(height: 6),
-            Text(askodoxWords(te, 'సమయం మార్చాలంటే tap చేయండి', 'Tap to change the time'),
+            Text(askodoxWords(te, 'సమయం మార్చాలంటే నొక్కండి', 'Tap to change the time'),
                 style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -274,7 +274,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
                     await Clipboard.setData(ClipboardData(text: d));
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(askodoxWords(te, 'Copy అయింది. మీరే పంపండి.', 'Copied. Send it yourself.'))));
+                          SnackBar(content: Text(askodoxWords(te, 'కాపీ అయింది. మీరే పంపండి.', 'Copied. Send it yourself.'))));
                     }
                   },
                   icon: const Icon(Icons.copy_rounded),
@@ -556,7 +556,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
               key: const Key('askodoxMySkillsEmpty'),
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
-                askodoxWords(te, 'ఇంకా ఏదీ లేదు. పైన ఒక ఉదాహరణ నొక్కండి, లేదా కింద mic లో మీ పని చెప్పండి.', 'Nothing yet. Tap an example above, or say your own job in the mic below.'),
+                askodoxWords(te, 'ఇంకా ఏదీ లేదు. పైన ఒక ఉదాహరణ నొక్కండి, లేదా కింద మైక్‌లో మీ పని చెప్పండి.', 'Nothing yet. Tap an example above, or say your own job in the mic below.'),
                 style: const TextStyle(fontSize: 15, height: 1.5),
               ),
             ),

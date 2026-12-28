@@ -125,8 +125,8 @@ def guess(name: str, *, place: str = "", words: str = "") -> Dict[str, Any]:
     where_te = f"{town} లో " if town else ""
     description_en = (f"{clean_name} -- {sub_en}{where_en}. Order on ASKODOX, pay by UPI or cash, "
                       "and get updates on your phone.")[:300]
-    description_te = (f"{clean_name} -- {where_te}{sub_te}. ASKODOX లో ఆర్డర్ చేయండి, UPI లేదా క్యాష్ తో కట్టండి, "
-                      "అప్‌డేట్స్ మీ ఫోన్ కే వస్తాయి.")[:300]
+    description_te = (f"{clean_name} -- {where_te}{sub_te}. ASKODOX లో ఆర్డర్ చేయండి, UPI లేదా క్యాష్‌తో కట్టండి, "
+                      "అప్‌డేట్స్ మీ ఫోన్‌కే వస్తాయి.")[:300]
     return {
         "name": clean_name,
         "category": (main or {}).get("parent", ""),

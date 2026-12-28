@@ -260,7 +260,7 @@ String askodoxCardShareText(AskodoxAnswerCard card, {required bool telugu}) {
     '⚠️ ${card.headline}',
     if (card.seenText.isNotEmpty) '"${card.seenText.replaceAll(RegExp(r'https?://\S+'), '[link]')}"',
     for (final d in card.donts) '❌ ${d.text}',
-    telugu ? '— ASKODOX లో check చేశాను' : '— checked on ASKODOX',
+    telugu ? '— ASKODOX లో చెక్ చేశాను' : '— checked on ASKODOX',
   ];
   return lines.join('\n');
 }

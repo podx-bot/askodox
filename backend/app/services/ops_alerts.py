@@ -231,10 +231,10 @@ class OpsAlerts:
 def check_providers(rows: List[Dict[str, Any]]) -> Tuple[List[Found], Callable[[str], bool]]:
     """From API Health rows. Only a real good answer closes; after a restart nothing is known, so nothing closes."""
     found, live, balance = [], set(), set()
-    words = {"billing_quota": ("{n}: డబ్బు / quota అయిపోయింది", "Company page లో recharge చేయండి. అప్పటివరకు ఆ పని ఆగుతుంది.", "red", 1),
-             "credential": ("{n}: key తీసుకోవట్లేదు", "Company page లో కొత్త key చేసి, Railway లో మార్చండి.", "red", 2),
-             "rate_limit": ("{n}: ఒకేసారి ఎక్కువ అడుగుతున్నాం", "తగ్గకపోతే పెద్ద plan చూడండి.", "orange", 3),
-             "downtime": ("{n}: పని చేయట్లేదు", "కొంతసేపట్లో మళ్ళీ చూస్తాం. ఆగకపోతే company status page చూడండి.", "orange", 3)}
+    words = {"billing_quota": ("{n}: డబ్బు / కోటా అయిపోయింది", "కంపెనీ పేజీలో రీఛార్జ్ చేయండి. అప్పటివరకు ఆ పని ఆగుతుంది.", "red", 1),
+             "credential": ("{n}: కీ తీసుకోవట్లేదు", "కంపెనీ పేజీలో కొత్త కీ చేసి, Railway లో మార్చండి.", "red", 2),
+             "rate_limit": ("{n}: ఒకేసారి ఎక్కువ అడుగుతున్నాం", "తగ్గకపోతే పెద్ద ప్లాన్ చూడండి.", "orange", 3),
+             "downtime": ("{n}: పని చేయట్లేదు", "కొంతసేపట్లో మళ్ళీ చూస్తాం. తగ్గకపోతే కంపెనీ స్టేటస్ పేజీ చూడండి.", "orange", 3)}
     for r in rows:
         name, label = r["provider"], str(r["label"]).split(" (")[0]
         if r["state"] == "LIVE":
@@ -252,7 +252,7 @@ def check_providers(rows: List[Dict[str, Any]]) -> Tuple[List[Found], Callable[[
         if left <= 20 and kind != "billing_quota":
             guess = " (అంచనా)" if r["credits"].get("source") == "estimate" else ""
             found.append(Found(f"low:{name}", "red" if left <= 5 else "orange", f"{label}: {left:.0f}% మాత్రమే మిగిలింది{guess}",
-                               "అయిపోకముందే company page లో recharge చేయండి.", link=r["dashboard_url"], button="Company page"))
+                               "అయిపోకముందే కంపెనీ పేజీలో రీఛార్జ్ చేయండి.", link=r["dashboard_url"], button="Company page"))
     return found, lambda key: key in balance or any(key.startswith(p) for p in live)
 
 
@@ -280,9 +280,9 @@ def check_builds(http: Any, repo: str, now: float) -> Tuple[List[Found], Callabl
             continue
         server = file == "uptime.yml"
         found.append(Found(f"build:{file}:{run.get('id')}", "red" if server else "orange",
-                           "Server జవాబు ఇవ్వలేదు" if server else f"{words} fail అయింది",
-                           "Server పేజీ తెరుచుకుంటుందో చూడండి, Claude కి చెప్పండి." if server
-                           else "Claude కి 'build fail అయింది, చూడు' అని చెప్పండి. పాత app పని చేస్తూనే ఉంటుంది.",
+                           "సర్వర్ జవాబు ఇవ్వలేదు" if server else f"{words} ఫెయిల్ అయింది",
+                           "సర్వర్ పేజీ తెరుచుకుంటుందో చూడండి, Claude కి చెప్పండి." if server
+                           else "Claude కి 'బిల్డ్ ఫెయిల్ అయింది, చూడు' అని చెప్పండి. పాత యాప్ పని చేస్తూనే ఉంటుంది.",
                            link=str(run.get("html_url") or "") if str(run.get("html_url") or "").startswith("https://github.com/") else "",
                            button="GitHub లో చూడండి"))
     if not seen:
@@ -303,10 +303,10 @@ def check_expiry(db_path: str, now: float) -> Tuple[List[Found], Callable[[str],
     soon = [r for r in rows if r[1] >= stamp(now)]
     out = []
     if over:
-        out.append(Found("aff:over", "orange", f"{len(over)} items గడువు అయిపోయింది", "ఇవి results లో కనిపించవు: "
+        out.append(Found("aff:over", "orange", f"{len(over)} ఐటమ్స్ గడువు అయిపోయింది", "ఇవి వెతికితే కనిపించవు: "
                          + ", ".join(str(r[0])[:30] for r in over[:3]) + ". కొత్త తేదీ పెట్టండి లేదా తీసేయండి.", view="affproducts"))
     if soon:
-        out.append(Found("aff:soon", "orange", f"{len(soon)} items గడువు 3 రోజుల్లో అయిపోతుంది",
+        out.append(Found("aff:soon", "orange", f"{len(soon)} ఐటమ్స్ గడువు 3 రోజుల్లో అయిపోతుంది",
                          ", ".join(str(r[0])[:30] for r in soon[:3]), view="affproducts"))
     return out, lambda key: True
 
@@ -342,8 +342,8 @@ def check_pages(store: OpsAlerts, http: Any, *, limit: int = 10) -> Tuple[List[F
     with closing(store._conn()) as conn:
         gone = [live[r["item_id"]] for r in conn.execute("SELECT * FROM ops_link_looks WHERE bad_since IS NOT NULL AND last_at - bad_since >= 72000")
                 if r["item_id"] in live]
-    found = [Found("aff:gone", "orange", f"{len(gone)} items పేజీ store లో లేదు", ", ".join(t[:30] for t in gone[:3])
-                   + ": కొత్త link పెట్టండి లేదా తీసేయండి.", view="affproducts")] if gone else []
+    found = [Found("aff:gone", "orange", f"{len(gone)} ఐటమ్స్ పేజీ స్టోర్‌లో లేదు", ", ".join(t[:30] for t in gone[:3])
+                   + ": కొత్త లింక్ పెట్టండి లేదా తీసేయండి.", view="affproducts")] if gone else []
     return found, lambda key: True
 
 
@@ -354,7 +354,7 @@ def check_errors(now: float) -> Tuple[List[Found], Callable[[str], bool]]:
             continue
         where, _, place = key.partition(":")
         found.append(Found("err:" + key, "red" if count >= 25 else "orange",
-                           f"{'App' if where == 'app' else 'Server'} error గంటలో చాలాసార్లు: {place}",
+                           f"{'App' if where == 'app' else 'Server'} ఎర్రర్ గంటలో చాలాసార్లు: {place}",
                            "ఈ పేజీ కొందరికి పని చేయట్లేదు. Claude కి ఈ పేరు చెప్పండి, సరిచేస్తుంది.", view="incidents"))
     return found, lambda key: True
 
@@ -370,7 +370,7 @@ def check_backup(status: Dict[str, Any], now: float) -> Tuple[List[Found], Calla
         return [], lambda key: False  # this server never made one (a test server): nothing to say
     if now - when < 36 * 3600:
         return [], lambda key: True
-    return [Found("backup:late", "red", "రాత్రి backup కాలేదు", "36 గంటలుగా కొత్త backup లేదు. Claude కి చెప్పండి.", view="testreset",
+    return [Found("backup:late", "red", "రాత్రి బ్యాకప్ కాలేదు", "36 గంటలుగా కొత్త బ్యాకప్ లేదు. Claude కి చెప్పండి.", view="testreset",
                   button="చూడండి")], lambda key: True
 
 
@@ -379,14 +379,14 @@ def check_bills(bills: Any) -> Tuple[List[Found], Callable[[str], bool]]:
     this, last = today.isoformat()[:7], (today.replace(day=1) - timedelta(days=1)).isoformat()[:7]
     data = bills.month(this)
     found = [Found(f"bills:missing:{this}:{m['vendor']}", "orange", f"{m['vendor']} బిల్ ఇంకా రాలేదు",
-                   f"ప్రతి నెల {m['usual_day']}వ తేదీ దగ్గర వచ్చేది. Company page లో PDF తీసుకుని పెట్టండి.", view="ownbills",
+                   f"ప్రతి నెల {m['usual_day']}వ తేదీ దగ్గర వచ్చేది. కంపెనీ పేజీలో PDF తీసుకుని పెట్టండి.", view="ownbills",
                    perm=BILLS_PERM) for m in data["missing"]]
     if today.day <= 10:
         old = bills.month(last)
         if old["count"]:
             left = old["count"] - old["ready"] + len(old["missing"])
             found.append(Found(f"bills:month:{last}", "orange", f"{last} బిల్లులు GST కి " + ("సిద్ధం" if not left else f"సిద్ధం చేయాలి ({left} చూడాలి)"),
-                               "నెల ఫైల్ download చేసి CA కి పంపండి." if not left else "మిగిలినవి సరిచూసి, నెల ఫైల్ CA కి పంపండి.",
+                               "నెల ఫైల్ డౌన్‌లోడ్ చేసి CA కి పంపండి." if not left else "మిగిలినవి సరిచూసి, నెల ఫైల్ CA కి పంపండి.",
                                view="ownbills", perm=BILLS_PERM))
     return found, lambda key: True
 

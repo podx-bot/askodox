@@ -70,7 +70,7 @@ const _askodoxPosExamples = <(List<String>, String, String)>[
   (['stock', 'స్టాక్'], '25', '25'),
   (['credit limit', 'బాకీ పరిమితి'], '5000', '5000'),
   (['quantity', 'qty', 'సంఖ్య', 'పరిమాణం'], '2', '2'),
-  (['₹', 'price', 'amount', 'cash', 'cost', 'ధర', 'మొత్తం', 'నగదు'], '250', '250'),
+  (['₹', 'price', 'amount', 'cash', 'cost', 'ధర', 'మొత్తం', 'క్యాష్'], '250', '250'),
   (['name', 'పేరు'], 'Ramesh Stores', 'రమేష్ స్టోర్స్'),
 ];
 

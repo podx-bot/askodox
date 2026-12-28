@@ -12,6 +12,7 @@ import '../../steps/presentation/step_kit.dart' show AskodoxStepPersonRow, askod
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// The person's orders from shops (`/order-desk`): the button "My orders & updates" opens this page, and until 2026-12-26
 /// the page never read them. Any failure = none: the rest of the page stays as it is.
@@ -67,7 +68,7 @@ class UpdatesScreen extends ConsumerWidget {
               key: const Key('askodoxUpdatesSignIn'),
               child: ListTile(
                 leading: const Icon(Icons.phone_iphone_rounded),
-                title: Text(t('Sign in to see your requests', 'మీ అభ్యర్థనలు చూడడానికి సైన్ ఇన్ చేయండి')),
+                title: Text(t('Sign in to see your requests', 'మీ రిక్వెస్ట్‌లు చూడడానికి సైన్ ఇన్ చేయండి')),
                 subtitle: Text(t('Searching and browsing never need sign-in.', 'వెతకడానికి సైన్ ఇన్ అవసరం లేదు.')),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => context.push('/onboarding?signin=1'),
@@ -80,7 +81,7 @@ class UpdatesScreen extends ConsumerWidget {
                 child: Center(child: CircularProgressIndicator()),
               ),
               error: (_, __) => ListTile(
-                title: Text(t('Could not load updates.', 'అప్‌డేట్స్ లోడ్ కాలేదు.')),
+                title: Text(t('Could not load updates.', askodoxTalk('అప్‌డేట్స్ లోడ్ కాలేదు.'))),
                 trailing: TextButton(
                   onPressed: () => ref.invalidate(askodoxUpdatesProvider),
                   child: Text(t('Retry', 'మళ్లీ ప్రయత్నించండి')),
@@ -96,7 +97,7 @@ class UpdatesScreen extends ConsumerWidget {
                           const SizedBox(height: 12),
                           Text(
                             t('No active orders yet. Your requests, seller acceptance, delivery and status updates will appear here.',
-                                'ఇంకా ఆర్డర్లు లేవు. మీ అభ్యర్థనలు, విక్రేత అంగీకారం, డెలివరీ మరియు స్థితి అప్‌డేట్స్ ఇక్కడ కనిపిస్తాయి.'),
+                                askodoxTalk('ఇంకా ఆర్డర్లు లేవు. మీ అభ్యర్థనలు, విక్రేత అంగీకారం, డెలివరీ మరియు స్థితి అప్‌డేట్స్ ఇక్కడ కనిపిస్తాయి.')),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                                 fontSize: 15,
@@ -293,7 +294,7 @@ class _PromotionCardState extends State<_PromotionCard> {
             Text(p.body, maxLines: p.size == 'half' ? 4 : 2, overflow: TextOverflow.ellipsis),
             if (p.disclosure != null)
               Text(
-                  [widget.te ? 'ప్రాయోజిత' : p.disclosure!, if (p.advertiser != null) p.advertiser!].join(' · '),
+                  [widget.te ? 'స్పాన్సర్డ్' : p.disclosure!, if (p.advertiser != null) p.advertiser!].join(' · '),
                   key: const Key('askodoxPromoDisclosure'),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ]),

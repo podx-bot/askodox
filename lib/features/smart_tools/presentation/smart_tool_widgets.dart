@@ -143,7 +143,7 @@ class AskodoxToolSafetyNote extends StatelessWidget {
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Icon(Icons.shield_outlined, size: 16),
         const SizedBox(width: 6),
-        Expanded(child: Text(note, style: const TextStyle(fontSize: 12.5))),
+        Expanded(child: Text(askodoxToolNote(note, Localizations.localeOf(context).languageCode == 'te'), style: const TextStyle(fontSize: 12.5))),
       ]),
     );
   }

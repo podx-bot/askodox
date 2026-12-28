@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// The full report inside the 3-step Reports page (owner 2026-12-11, tester advice 25: "పాత పేజీలు రెండు దశల్లో
 /// తీసేయండి"; the old report page is gone). Made for a person who may not read: a face for the day, big numbers,
@@ -72,7 +73,7 @@ class AskodoxReportFace extends StatelessWidget {
               Text(moodText, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: color)),
               Text(
                   te
-                      ? '${askodoxPosInt(sales['bills'])} బిల్లులు · సగటు ${_rs(sales['avg_bill_paise'])}'
+                      ? '${askodoxHowMany(askodoxPosInt(sales['bills']), 'బిల్లు', 'బిల్లులు')} · సగటు ${_rs(sales['avg_bill_paise'])}'
                       : '${askodoxPosInt(sales['bills'])} bills · avg ${_rs(sales['avg_bill_paise'])}',
                   style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w600)),
             ]),

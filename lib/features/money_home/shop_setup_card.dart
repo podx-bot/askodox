@@ -34,7 +34,7 @@ List<(String, String, String, String, String)> askodoxShopKitItems(String kind) 
       ('dues', 'Baaki reminders', 'బాకీ గుర్తు', 'Before the pay date', 'కట్టాల్సిన రోజు ముందే'),
       ('sound', 'Payment sound', 'పేమెంట్ సౌండ్', 'A voice when money comes', 'డబ్బు రాగానే వాయిస్'),
       if (kind == 'restaurant')
-        ('tables', 'Tables & kitchen', 'టేబుల్స్ & కిచెన్', 'Orders go straight to the kitchen', 'ఆర్డర్ నేరుగా కిచెన్ కి'),
+        ('tables', 'Tables & kitchen', 'టేబుల్స్ & కిచెన్', 'Orders go straight to the kitchen', 'ఆర్డర్ నేరుగా కిచెన్‌కి'),
     ];
 
 /// Seller side, first time (owner 2026-11-22): no shop yet -> one card: the shop's name, its state and its kind. The

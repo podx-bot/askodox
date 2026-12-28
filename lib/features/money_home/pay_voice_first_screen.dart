@@ -372,7 +372,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       const SizedBox(height: 18),
       Expanded(
         child: ListView(children: [
-          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందింది" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
+          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందాయి" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
                   : askodoxPayVoiceTitle(shown, te: te, reason: widget.reason),
               key: const Key('askodoxPayVoiceFirstTitle'),
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),

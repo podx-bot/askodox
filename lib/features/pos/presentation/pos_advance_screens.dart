@@ -19,11 +19,11 @@ String askodoxAdvanceErrorText(Object e, bool te) {
   return switch (e.code) {
     'advance_off' => askodoxWords(te, 'ఈ షాప్‌లో షాప్ అడ్వాన్స్ ఆన్‌లో లేదు.', 'Shop advance is not turned on for this shop.'),
     'terms' => askodoxWords(te, 'ముందు నిబంధనలు చదివి అంగీకరించండి.', 'Read and accept the terms first.'),
-    'max_balance' => askodoxWords(te, 'ఇది షాప్ పెట్టిన గరిష్ఠ పరిమితి దాటుతుంది.', 'This would go over the shop\'s limit.'),
+    'max_balance' => askodoxWords(te, 'ఇది షాప్ పెట్టిన లిమిట్ దాటుతుంది.', 'This would go over the shop\'s limit.'),
     'insufficient' => askodoxWords(te, 'అడ్వాన్స్ బ్యాలెన్స్ ఈ మొత్తం కంటే తక్కువ.', 'The advance balance is less than this amount.'),
     'more_than_due' => askodoxWords(te, 'బాకీ ఉన్నంత వరకే అడ్వాన్స్ నుంచి కట్టవచ్చు.', 'Only what is owed can be paid from the advance.'),
     'customer_phone' => askodoxWords(te, 'కస్టమర్ మొబైల్ నంబర్ చేర్చండి — వారు తమ ASKODOX యాప్‌లో ఆమోదిస్తారు.', 'Add the customer\'s mobile number — they approve in their own ASKODOX app.'),
-    'status' => askodoxWords(te, 'ఈ అభ్యర్థన ఇప్పటికే ముగిసింది.', 'This request is already closed.'),
+    'status' => askodoxWords(te, 'ఈ రిక్వెస్ట్ ఇప్పటికే ముగిసింది.', 'This request is already closed.'),
     _ => e.message(te),
   };
 }
@@ -38,7 +38,7 @@ String askodoxAdvanceKindText(String kind, bool te) => switch (kind) {
 String askodoxAdvanceStatusText(String status, bool te) => switch (status) {
       'pending' => askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం', 'Waiting for the customer'),
       'approved' => askodoxWords(te, 'ఆమోదించారు', 'Approved'),
-      'rejected' => askodoxWords(te, 'తిరస్కరించారు', 'Rejected'),
+      'rejected' => askodoxWords(te, 'ఒప్పుకోలేదు', 'Rejected'),
       'withdrawn' => askodoxWords(te, 'షాప్ వెనక్కి తీసుకుంది', 'Withdrawn by the shop'),
       'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
       _ => status,
@@ -427,7 +427,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
     try {
       await ref.read(askodoxPosRepositoryProvider).decideAdvance(id, approve: approve, acceptTermsVersion: terms);
       if (mounted) {
-        askodoxPosSnack(context, approve ? (askodoxWords(te, 'ఆమోదించారు.', 'Approved.')) : (askodoxWords(te, 'తిరస్కరించారు.', 'Rejected.')));
+        askodoxPosSnack(context, approve ? (askodoxWords(te, 'ఆమోదించారు.', 'Approved.')) : (askodoxWords(te, 'వద్దన్నారు.', 'Rejected.')));
       }
     } catch (e) {
       if (mounted) askodoxPosSnack(context, askodoxAdvanceErrorText(e, te));

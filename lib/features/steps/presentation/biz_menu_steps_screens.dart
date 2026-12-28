@@ -9,6 +9,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 String _sectionLabel(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
 
@@ -69,7 +70,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${sections.length} విభాగాలు' : 'items · ${sections.length} sections'),
+          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${askodoxHowMany(sections.length, 'విభాగం', 'విభాగాలు')}' : 'items · ${sections.length} sections'),
         ),
         if (items.length > 6)
           Padding(

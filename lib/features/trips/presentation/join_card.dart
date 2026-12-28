@@ -78,7 +78,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
   Future<void> _apply() async {
     if (_name.text.trim().length < 2 || _services.isEmpty || !_agree) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(askodoxWords(te, 'పేరు, పని, లొకేషన్ ఒప్పందం — మూడూ కావాలి.', 'Name, work and the location agreement are needed.'))));
+          content: Text(askodoxWords(te, 'పేరు, పని, లొకేషన్‌కి ఒప్పుకోలు: మూడూ కావాలి.', 'Name, work and the location agreement are needed.'))));
       return;
     }
     setState(() => _busy = true);

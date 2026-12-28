@@ -9,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import 'memberships_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Term memberships + attendance (owner 2026-11-27, design canvas gym screens): for every business that sells time by
 /// the term -- a gym, a class, a pool, a library. Reminders and messages are DRAFTS the owner sends from his own
@@ -114,7 +115,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                       if (added == true) reload();
                     },
                     icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(askodoxWords(te, 'కొత్త సభ్యుడు', 'New member')),
+                    label: Text(askodoxWords(te, 'కొత్త మెంబర్', 'New member')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -142,11 +143,11 @@ class AskodoxMembersScreen extends ConsumerWidget {
                 for (final m in ending) _row(context, ref, m, te, terms, reminder: true),
                 const SizedBox(height: 12),
               ],
-              Text(askodoxWords(te, 'అందరు సభ్యులు', 'All members'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'సభ్యులు అందరూ', 'All members'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               if (members.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text(askodoxWords(te, 'మొదటి సభ్యుడిని చేర్చండి. ముగింపు తేదీ ASKODOX లెక్కిస్తుంది.', 'Add the first member. ASKODOX works out the end day.'),
+                  child: Text(askodoxWords(te, 'మొదటి మెంబర్‌ని చేర్చండి. ముగింపు తేదీ ASKODOX లెక్కిస్తుంది.', 'Add the first member. ASKODOX works out the end day.'),
                       key: const Key('askodoxMembersEmpty'), textAlign: TextAlign.center),
                 ),
               for (final m in members) _row(context, ref, m, te, terms),
@@ -250,7 +251,7 @@ class _AskodoxTermMemberSheetState extends ConsumerState<AskodoxTermMemberSheet>
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(askodoxWords(te, 'కొత్త సభ్యుడు', 'New member'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'కొత్త మెంబర్', 'New member'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           TextField(
               key: const Key('askodoxTermName'),
@@ -431,7 +432,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
               Row(children: [
                 _number(askodoxWords(te, 'ఈ రోజు వచ్చినవారు', 'Came today'), data['came_count'], color: AskodoxLook.good),
                 const SizedBox(width: 8),
-                _number(askodoxWords(te, 'వారంగా దూరంగా ఉన్నవారు', 'Away for a week'), absent.length, color: AskodoxLook.accentText),
+                _number(askodoxWords(te, 'వారంగా రానివారు', 'Away for a week'), absent.length, color: AskodoxLook.accentText),
               ]),
               const SizedBox(height: 12),
               Card(
@@ -446,7 +447,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                             fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 8, color: AskodoxLook.accentText,
                             fontFeatures: AskodoxLook.figures)),
                     Text(
-                        askodoxWords(te, 'సభ్యుడు తన ASKODOX లో "నా సభ్యత్వాలు" తెరిచి ఈ కోడ్ టైప్ చేస్తే హాజరు పడుతుంది. రోజూ మారుతుంది.', 'A member opens "My memberships" in ASKODOX and types this code. It changes every day.'),
+                        askodoxWords(te, 'మెంబర్లు తమ ASKODOX లో "నా సభ్యత్వాలు" తెరిచి ఈ కోడ్ టైప్ చేస్తే హాజరు పడుతుంది. రోజూ మారుతుంది.', 'A member opens "My memberships" in ASKODOX and types this code. It changes every day.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                   ]),
@@ -485,7 +486,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? '${askodoxTermInt(a['days'])} రోజులు' : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : '${askodoxTermInt(a['days'])} days'),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(
@@ -662,7 +663,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
           Text('${m['shop'] ?? ''}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           Text(
               days >= 0
-                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · $days రోజులు మిగిలాయి' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
+                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · ${askodoxHowMany(days, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
                   : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : 'Ended on ${askodoxDayText(m['end_date'])}'),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),

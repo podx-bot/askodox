@@ -12,6 +12,8 @@ import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -361,7 +363,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       if (!mounted) return;
       if (out['status'] != 'done') {
         setState(() => _error = AskodoxPosException('failed',
-            askodoxPosTe(context) ? 'మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.' : 'Could not read the menu just now. Try again in a minute.'));
+            askodoxPosTe(context) ? askodoxTalk('మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.') : 'Could not read the menu just now. Try again in a minute.'));
         return;
       }
       setState(() {
@@ -394,7 +396,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       ref.invalidate(askodoxBizMenuProvider(widget.businessId));
       ref.invalidate(askodoxBizHubProvider(widget.businessId));
       if (!mounted) return;
-      askodoxPosSnack(context, te ? '${out['saved']} ఐటమ్స్ సర్దాం ✓' : 'Sorted ${out['saved']} items ✓');
+      askodoxPosSnack(context, te ? '${askodoxHowMany(out['saved'], 'ఐటమ్', 'ఐటమ్స్')} సర్దాం ✓' : 'Sorted ${out['saved']} items ✓');
       context.pop();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -455,7 +457,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                 const SizedBox(height: 4),
                 Text(
                     te
-                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక notification వస్తుంది. ($_seconds సె.)'
+                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక నోటిఫికేషన్ వస్తుంది. ($_seconds సె.)'
                         : 'You can do other work — a notification comes when it is ready. (${_seconds}s)',
                     key: const Key('askodoxMenuSortWaiting'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 const SizedBox(height: 10),
@@ -466,7 +468,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
         ] else ...[
           Text(
               te
-                  ? '${rows.where((r) => r['changed'] == true).length} ఐటమ్స్ మారుతాయి. విభాగం నొక్కితే లోపలి ఐటమ్స్ మార్చవచ్చు.'
+                  ? '${askodoxHowMany(rows.where((r) => r['changed'] == true).length, 'ఐటమ్ మారుతుంది', 'ఐటమ్స్ మారుతాయి')}. విభాగం నొక్కితే లోపలి ఐటమ్స్ మార్చవచ్చు.'
                   : '${rows.where((r) => r['changed'] == true).length} items change. Tap a section to move items.',
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
@@ -479,7 +481,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                   title: Text(_sectionName(g, te), style: const TextStyle(fontWeight: FontWeight.w900)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(te
-                        ? '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} ఐటమ్స్'
+                        ? askodoxHowMany(rows.where((r) => '${r['menu_group'] ?? ''}' == g).length, 'ఐటమ్', 'ఐటమ్స్')
                         : '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} items'),
                     Icon(_open == g ? Icons.expand_less : Icons.expand_more),
                   ]),

@@ -127,7 +127,7 @@ const askodoxMoneyCategories = <(String, String, String, List<String>)>[
   for (final c in askodoxMoneyCategories) {
     if (c.$1 == key) return (c.$2, c.$3);
   }
-  return ('Not set', 'వర్గం లేదు');
+  return ('Not set', 'రకం లేదు');
 }
 
 String askodoxNormPayee(String name) => name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9ఀ-౿]+'), ' ').trim();

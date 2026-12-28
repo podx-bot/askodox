@@ -267,7 +267,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (choice == 'yes') {
           final share = '${out.data['share_text'] ?? d.caption}';
           final published = out.data['published'] == true;
-          setState(() => _note = (askodoxWords(_te, 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. Caption copy అయింది, paste చేయండి.', 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.')) +
+          setState(() => _note = (askodoxWords(_te, 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. క్యాప్షన్ కాపీ అయింది, పేస్ట్ చేయండి.', 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.')) +
               (published ? (askodoxWords(_te, ' ASKODOX Videos కి కూడా పంపాను (చెక్ అయ్యాక కనిపిస్తుంది).', ' Also sent to ASKODOX Videos (shows after review).')) : ''));
           unawaited(_speak(_note));
           await Clipboard.setData(ClipboardData(text: share));
@@ -281,7 +281,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (askodoxReelPriceChanged(out.failure.statusCode, out.failure.message)) {
           setState(() {
             _priceChanged = d.id;
-            _note = (askodoxWords(_te, 'ఈ రీల్ చేశాక ధర / item మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? ', 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ')) +
+            _note = (askodoxWords(_te, 'ఈ రీల్ చేశాక ధర / ఐటమ్ మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? ', 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ')) +
                 (out.failure.message ?? '');
           });
           unawaited(_speak(askodoxWords(_te, 'ధర మారింది. ఈ రోజు ధరలతో మళ్ళీ చేయనా?', 'A price changed. Make it again with today\'s prices?')));
@@ -443,7 +443,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         _switchCard(),
         if (_note.isNotEmpty) Text(_note, style: TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
         if (_plans.isNotEmpty)
-          Text(te ? 'ఆగిన plans: ${_plans.length}' : 'Plans kept: ${_plans.length}',
+          Text(te ? 'ఆగిన ప్లాన్‌లు: ${_plans.length}' : 'Plans kept: ${_plans.length}',
               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
       ]);
     }
@@ -491,7 +491,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       for (final d in problems) _problemCard(d, te),
       if (_plans.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'నా రీల్ plans', 'My reel plans'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'నా రీల్ ప్లాన్‌లు', 'My reel plans'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         for (final p in _plans) _planRow(p, te),
       ],
@@ -600,7 +600,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           const SizedBox(height: 8),
           Text(d.caption, style: const TextStyle(fontSize: 14, height: 1.4)),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.', 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.'),
+          Text(askodoxWords(te, 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్‌కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.', 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.'),
               style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesEditNo(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),

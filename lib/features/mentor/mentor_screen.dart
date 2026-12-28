@@ -136,7 +136,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
       } else if (out is ApiError<Map<String, Object?>>) {
         final low = out.failure.statusCode == 402;
         setState(() => _note = low
-            ? (askodoxWords(_te, 'బిజినెస్ సలహాకి AI Credits అయిపోయాయి. Recharge చేసి మళ్ళీ అడగండి.', 'AI Credits ran out for business advice. Recharge and ask again.'))
+            ? (askodoxWords(_te, 'బిజినెస్ సలహాకి AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ అడగండి.', 'AI Credits ran out for business advice. Recharge and ask again.'))
             : out.failure.localizedMessage(_lang));
       }
     } catch (_) {

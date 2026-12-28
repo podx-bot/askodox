@@ -433,7 +433,7 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
     # menu
     if any(p in norm for p in MENU_PHRASES) and not strong:
         if not live:
-            base["reply"] = _t(te, "Nothing is available right now.", "ఇప్పుడు ఏదీ అందుబాటులో లేదు.")
+            base["reply"] = _t(te, "Nothing is available right now.", "ఇప్పుడు ఏదీ లేదు.")
             return base
         base.update(intent="menu", options=[_line(m, 1) for m in live[:12]], reply=_t(te, "We have: " + _describe(live, False), "ఇవి ఉన్నాయి: " + _describe(live, True)))
         return base

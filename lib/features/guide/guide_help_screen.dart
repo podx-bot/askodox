@@ -92,7 +92,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               key: const Key('askodoxGuideHelpTour'),
               leading: const Icon(Icons.assistant_navigation),
               title: Text(askodoxWords(te, 'యాప్ టూర్ చూపించు', 'Show the app tour')),
-              subtitle: Text(askodoxWords(te, 'మధ్యలో ఎప్పుడైనా "టూర్ వదిలేయి" నొక్కి ఆపొచ్చు', 'Tap "Skip the tour" any time to end it')),
+              subtitle: Text(askodoxWords(te, 'మధ్యలో ఎప్పుడైనా "టూర్ వదిలేయి" నొక్కి ముగించొచ్చు', 'Tap "Skip the tour" any time to end it')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => showModalBottomSheet<void>(
                 context: context,

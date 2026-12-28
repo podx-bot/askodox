@@ -156,7 +156,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
             key: const Key('askodoxLevelCalibrate'),
             onPressed: g == null ? null : _calibrate,
             icon: const Icon(Icons.tune_rounded),
-            label: Text(askodoxWords(te, 'ఇక్కడ సున్నా చేయి (తెలిసిన సమతల ఉపరితలంపై)', 'Set zero here (on a known level surface)')),
+            label: Text(askodoxWords(te, 'ఇక్కడ సున్నా చేయి (సమంగా ఉన్న చోట పెట్టి)', 'Set zero here (on a known level surface)')),
           ),
         ]),
       ),

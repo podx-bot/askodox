@@ -54,7 +54,7 @@ void main() {
   test('step 1 warns never to forward ALL mail; step 4 forwards bank senders only', () {
     expect(askodoxPayMailWord('step1', 'en'), contains('Do NOT pick "Forward a copy of incoming mail"'));
     expect(askodoxPayMailWord('step4', 'en'), contains('Filters'));
-    expect(askodoxPayMailWord('onlyBanks', 'te'), contains('personal mails'));
+    expect(askodoxPayMailWord('onlyBanks', 'te'), contains('సొంత మెయిల్స్'));
   });
 
   test('no "change your e-mail at the bank" option anywhere (owner 2026-12-08)', () {

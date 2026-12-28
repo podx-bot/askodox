@@ -177,7 +177,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
       ),
       const SizedBox(height: 8),
       Text(
-        askodoxWords(te, 'HSN / GST రేటు మీ స్వంత వర్గీకరణ నుండి నమోదు చేయండి — ASKODOX ఊహించదు. నివేదికలు అకౌంటెంట్ సమీక్ష కోసం మాత్రమే.', 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.'),
+        askodoxWords(te, 'HSN / GST రేటు మీరే చూసి రాయండి. ASKODOX ఊహించదు. రిపోర్టులు మీ అకౌంటెంట్ చూడటానికి మాత్రమే.', 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.'),
         style: const TextStyle(fontSize: 12),
       ),
     ]);

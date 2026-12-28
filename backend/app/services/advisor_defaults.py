@@ -193,7 +193,7 @@ DEFAULT_FIELD_QUESTIONS: List[Dict[str, Any]] = [
      "why": "The goal decides which options are even suitable."},
     {"field": "income", "answer_type": "text",
      "question_en": "Roughly what monthly income range should I consider? (Only a range -- no documents.)",
-     "question_te": "నెలవారీ ఆదాయం సుమారుగా ఏ పరిధిలో ఉంది? (పరిధి మాత్రమే, పత్రాలు వద్దు.)",
+     "question_te": "నెలకి ఆదాయం సుమారుగా ఎంత? (సుమారు అంకె చాలు, కాగితాలు వద్దు.)",
      "question_hi": "मासिक आय लगभग किस सीमा में है? (सिर्फ़ सीमा, कोई दस्तावेज़ नहीं।)",
      "why": "Eligibility depends on it; ASKODOX never asks for PAN/Aadhaar here."},
     {"field": "duration", "answer_type": "text", "question_en": "For how long do you plan to keep it?",
@@ -244,8 +244,8 @@ DEFAULT_CATEGORY_QUESTIONS: List[Dict[str, Any]] = [
 HIGH_STAKES_NOTE = {
     "en": "ASKODOX helps you find and compare options; it gives no guarantee of approval, eligibility, outcome or "
           "returns. Please confirm with a qualified professional or the provider before deciding.",
-    "te": "ASKODOX ఎంపికలను కనుగొని పోల్చడంలో సహాయపడుతుంది; ఆమోదం, అర్హత, ఫలితం లేదా రాబడికి హామీ ఇవ్వదు. నిర్ణయించే "
-          "ముందు అర్హత గల నిపుణుడిని లేదా ప్రొవైడర్‌ను సంప్రదించండి.",
+    "te": "ASKODOX ఎంపికలు వెతికి, పోల్చడంలో సాయం చేస్తుంది; ఆమోదం, అర్హత, ఫలితం లేదా రాబడికి హామీ "
+          "ఇవ్వదు. నిర్ణయించే ముందు అర్హత ఉన్న నిపుణులను లేదా ప్రొవైడర్‌ను అడగండి.",
     "hi": "ASKODOX विकल्प खोजने और तुलना करने में मदद करता है; मंज़ूरी, पात्रता, परिणाम या रिटर्न की कोई गारंटी नहीं। "
           "फ़ैसले से पहले किसी योग्य विशेषज्ञ या प्रदाता से पुष्टि करें।",
 }

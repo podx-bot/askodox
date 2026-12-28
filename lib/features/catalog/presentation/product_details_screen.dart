@@ -12,6 +12,8 @@ import '../../watchlist/domain/watchlist_models.dart';
 import '../../price_benchmark/presentation/price_benchmark_section.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
@@ -50,7 +52,7 @@ class _Comparison extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: watched
-                ? _t(context, 'Remove from Watchlist', 'వాచ్‌లిస్ట్ నుంచి తొలగించండి')
+                ? _t(context, 'Remove from Watchlist', 'వాచ్‌లిస్ట్ నుంచి తీసేయండి')
                 : _t(context, 'Add to Watchlist', 'వాచ్‌లిస్ట్‌కు జోడించండి'),
             icon: Icon(watched ? Icons.favorite : Icons.favorite_outline),
             onPressed: () {
@@ -71,8 +73,8 @@ class _Comparison extends ConsumerWidget {
                 SnackBar(
                   content: Text(
                     watched
-                        ? _t(context, 'Removed from Watchlist', 'వాచ్‌లిస్ట్ నుంచి తొలగించబడింది')
-                        : _t(context, 'Added to Watchlist', 'వాచ్‌లిస్ట్‌కు జోడించబడింది'),
+                        ? _t(context, 'Removed from Watchlist', 'వాచ్‌లిస్ట్ నుంచి తీసేశాను')
+                        : _t(context, 'Added to Watchlist', 'వాచ్‌లిస్ట్‌కు చేర్చాను'),
                   ),
                 ),
               );
@@ -82,7 +84,7 @@ class _Comparison extends ConsumerWidget {
       ),
       body: listings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(_t(context, 'Could not load nearby prices', 'దగ్గరలోని ధరలను లోడ్ చేయలేకపోయాం'))),
+        error: (_, __) => Center(child: Text(_t(context, 'Could not load nearby prices', askodoxTalk('దగ్గరలోని ధరలను లోడ్ చేయలేకపోయాం')))),
         data: (all) {
           final results = matchNearby(listings: all, location: location, radiusKm: radius, filter: filter, sort: sort);
           final prices = results.map((e) => e.listing.effectivePrice).toList();
@@ -153,7 +155,7 @@ class _Comparison extends ConsumerWidget {
                               Expanded(
                                 child: DropdownButtonFormField<SearchSortOption>(isExpanded: true, 
                                   initialValue: sort,
-                                  decoration: InputDecoration(labelText: _t(context, 'Sort by', 'క్రమపరచండి')),
+                                  decoration: InputDecoration(labelText: _t(context, 'Sort by', 'సర్దండి')),
                                   items: SearchSortOption.values
                                       .map((e) => DropdownMenuItem(value: e, child: Text(_sortName(context, e))))
                                       .toList(),
@@ -173,7 +175,7 @@ class _Comparison extends ConsumerWidget {
                           const SizedBox(height: 8),
                           Text(
                             _te(context)
-                                ? '${results.length} షాపులు అందుబాటులో ఉన్నాయి · దగ్గరది ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}'
+                                ? '${askodoxHowMany(results.length, 'షాపు ఉంది', 'షాపులు ఉన్నాయి')} · దగ్గరది ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}'
                                 : '${results.length} available shops · nearest ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}',
                           ),
                         ],
@@ -184,7 +186,7 @@ class _Comparison extends ConsumerWidget {
                       ? SliverFillRemaining(
                           hasScrollBody: false,
                           child: Center(
-                            child: Text(_t(context, 'No in-stock sellers match this radius and filters.', 'ఈ పరిధి మరియు ఫిల్టర్లకు సరిపడే స్టాక్ ఉన్న సెల్లర్లు లేరు.')),
+                            child: Text(_t(context, 'No in-stock sellers match this radius and filters.', askodoxTalk('ఈ పరిధి మరియు ఫిల్టర్లకు సరిపడే స్టాక్ ఉన్న సెల్లర్లు లేరు.'))),
                           ),
                         )
                       : SliverList.builder(
@@ -207,8 +209,8 @@ class _Comparison extends ConsumerWidget {
   static String _sortName(BuildContext context, SearchSortOption e) => switch (e) {
         SearchSortOption.lowestPrice => _t(context, 'Lowest price', 'తక్కువ ధర'),
         SearchSortOption.nearestShop => _t(context, 'Nearest shop', 'దగ్గర షాప్'),
-        SearchSortOption.highestTrust => _t(context, 'Highest trust score', 'అత్యధిక ట్రస్ట్ స్కోర్'),
-        SearchSortOption.bestOffer => _t(context, 'Best offer', 'ఉత్తమ ఆఫర్'),
+        SearchSortOption.highestTrust => _t(context, 'Highest trust score', 'ఎక్కువ ట్రస్ట్ స్కోర్'),
+        SearchSortOption.bestOffer => _t(context, 'Best offer', 'మంచి ఆఫర్'),
         SearchSortOption.recentlyUpdated => _t(context, 'Recently updated', 'ఇటీవల అప్‌డేట్ చేసినవి'),
       };
 
@@ -298,8 +300,8 @@ class _SellerCard extends ConsumerWidget {
               children: [
                 if (l.effectivePrice == lowest) Chip(label: Text(_t(context, 'Lowest Price', 'తక్కువ ధర'))),
                 if (result.distanceKm == nearest) Chip(label: Text(_t(context, 'Nearest Shop', 'దగ్గర షాప్'))),
-                if (l.trustScore == trusted) Chip(label: Text(_t(context, 'Most Trusted', 'అత్యంత నమ్మకమైనది'))),
-                if (l.offerPrice != null) Chip(label: Text(_t(context, 'Best Value', 'ఉత్తమ విలువ'))),
+                if (l.trustScore == trusted) Chip(label: Text(_t(context, 'Most Trusted', 'ఎక్కువ నమ్మకమైనది'))),
+                if (l.offerPrice != null) Chip(label: Text(_t(context, 'Best Value', 'మంచి బేరం'))),
               ],
             ),
             Row(
@@ -320,17 +322,17 @@ class _SellerCard extends ConsumerWidget {
               spacing: 4,
               children: [
                 TextButton.icon(
-                  onPressed: () => _snack(context, _t(context, 'Calling is a placeholder', 'కాలింగ్ ప్రస్తుతం ప్లేస్‌హోల్డర్ మాత్రమే')),
+                  onPressed: () => _snack(context, _t(context, 'Calling is a placeholder', 'కాల్ ఇంకా పని చేయదు')),
                   icon: const Icon(Icons.call_outlined),
                   label: Text(_t(context, 'Call', 'కాల్')),
                 ),
                 TextButton.icon(
-                  onPressed: () => _snack(context, _t(context, 'Navigation is a placeholder', 'నావిగేషన్ ప్రస్తుతం ప్లేస్‌హోల్డర్ మాత్రమే')),
+                  onPressed: () => _snack(context, _t(context, 'Navigation is a placeholder', 'నావిగేషన్ ఇంకా పని చేయదు')),
                   icon: const Icon(Icons.directions_outlined),
-                  label: Text(_t(context, 'Navigate', 'నావిగేట్')),
+                  label: Text(_t(context, 'Navigate', 'దారి')),
                 ),
                 TextButton(
-                  onPressed: () => _snack(context, _t(context, 'Shop details opened', 'షాప్ వివరాలు తెరవబడ్డాయి')),
+                  onPressed: () => _snack(context, _t(context, 'Shop details opened', 'షాప్ వివరాలు తెరిచాను')),
                   child: Text(_t(context, 'View Shop', 'షాప్ చూడండి')),
                 ),
                 TextButton(
@@ -367,9 +369,9 @@ class _SellerCard extends ConsumerWidget {
                     ),
                   );
               Navigator.pop(c);
-              _snack(context, _t(context, 'Thank you. Report submitted.', 'ధన్యవాదాలు. రిపోర్ట్ సమర్పించబడింది.'));
+              _snack(context, _t(context, 'Thank you. Report submitted.', 'ధన్యవాదాలు. రిపోర్ట్ వెళ్ళింది.'));
             },
-            child: Text(_t(context, 'Submit', 'సమర్పించండి')),
+            child: Text(_t(context, 'Submit', 'పంపండి')),
           ),
         ],
       ),

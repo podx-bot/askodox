@@ -159,7 +159,7 @@ Future<void> _habitSheet(BuildContext context, WidgetRef ref, ({String route, St
                 title: Text(te ? '${habit.shop}: ఈ రోజు మళ్ళీ అదే?' : '${habit.shop}: the same again today?',
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(te
-                    ? 'ఈ వారం రోజున ${habit.times} సార్లు ఇక్కడే తీసుకున్నారు. Cart తెరుస్తాం, మొత్తం చూసి మీరే పంపాలి.'
+                    ? 'ఈ వారం రోజున ${habit.times} సార్లు ఇక్కడే తీసుకున్నారు. కార్ట్ తెరుస్తాను, మొత్తం చూసి మీరే పంపాలి.'
                     : 'You ordered here ${habit.times} times on this weekday. The cart opens; you check the total and send.'),
               ),
               ListTile(

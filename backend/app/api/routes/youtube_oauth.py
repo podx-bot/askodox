@@ -90,7 +90,7 @@ def youtube_oauth_start(request: Request, t: str = ""):
 def youtube_oauth_callback(request: Request, code: str = "", state: str = "", error: str = "") -> HTMLResponse:
     store = channel_store(request.app.state.container)
     if error:
-        return _page("Connect ఆగింది", "<p>Google sign-in పూర్తి కాలేదు. మళ్లీ ప్రయత్నించవచ్చు.</p>", 400)
+        return _page("Connect ఆగింది", "<p>Google సైన్ ఇన్ పూర్తి కాలేదు. మళ్ళీ మొదలుపెట్టండి.</p>", 400)
     actor = store.take_state(state) if state else ""
     if not actor:
         return _page("Connect కాలేదు", "<p>లింక్ చెల్లదు లేదా గడువు అయిపోయింది. మళ్లీ మొదలుపెట్టండి.</p>", 400)
@@ -100,7 +100,7 @@ def youtube_oauth_callback(request: Request, code: str = "", state: str = "", er
         tokens = yt.exchange_code(code)
         refresh = str(tokens.get("refresh_token") or "")
         if not refresh:
-            raise yt.YouTubeError("Google refresh token ఇవ్వలేదు. మళ్లీ Connect చేసి అన్ని అనుమతులు ఇవ్వండి.")
+            raise yt.YouTubeError("Google పూర్తి అనుమతి ఇవ్వలేదు. మళ్ళీ Connect చేసి అన్ని అనుమతులు ఇవ్వండి.")
         channel = yt.channel_of(str(tokens.get("access_token") or ""))
         store.save(channel, refresh, actor=actor)
     except yt.YouTubeError as problem:
@@ -108,7 +108,7 @@ def youtube_oauth_callback(request: Request, code: str = "", state: str = "", er
     except SecretsNotConfigured:
         return _page("Connect కాలేదు", "<p>Server లో ASKODOX_SECRETS_KEY లేదు.</p>", 503)
     except Exception:
-        return _page("Connect కాలేదు", "<p>Google తో మాట్లాడలేకపోయాం. మళ్లీ ప్రయత్నించండి.</p>", 502)
+        return _page("Connect కాలేదు", "<p>Google తో కనెక్ట్ కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.</p>", 502)
     print(f"ASKODOX YOUTUBE CONNECT channel={channel['id']} by={actor}", flush=True)
     return _page("YouTube connect అయింది ✓",
                  f"<p>Channel: <b>{html.escape(channel['title'])}</b></p><p>ఈ పేజీ మూసి Staff Workspace కి వెళ్లండి.</p>")

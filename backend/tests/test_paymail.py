@@ -108,7 +108,7 @@ def test_changed_mail_is_fake_never_money_and_its_sender_can_be_blocked(tmp_path
     forged = mail().replace(b"Rs. 500.00", b"Rs. 15000.00")
     out = s.receive(forged, addr)
     assert out["result"] == "fake" and not fake.pushes, "never pushed as money, never spoken"
-    assert fake.notes and fake.notes[0][1] == "ఈ mail నకిలీగా ఉంది" and "15,000" in fake.notes[0][2]
+    assert fake.notes and fake.notes[0][1] == "ఈ మెయిల్ నకిలీగా ఉంది" and "15,000" in fake.notes[0][2]
     st = s.status(USER)
     assert st["fakes"][0]["id"] == out["id"] and not st["events"]
     s.block(USER, out["id"])

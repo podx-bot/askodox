@@ -146,9 +146,9 @@ class ProductBuyerRuntimeService:
             elif self.seller_escalation is not None:
                 escalation = self.seller_escalation.escalate(sender_mobile, desk, packet["subject"])
                 if escalation.get("created"):
-                    answer = "🤖 ఈ detail నా seller-confirmed knowledgeలో లేదు. Sellerని ఒక్కసారి అడిగాను; answer వచ్చిన వెంటనే మీకు పంపిస్తాను."
+                    answer = "🤖 ఈ వివరం అమ్మేవారు ఇంకా చెప్పలేదు. వాళ్ళని ఒక్కసారి అడిగాను; జవాబు రాగానే మీకు పంపిస్తాను."
                 else:
-                    answer = "⏳ ఇదే question sellerకి ఇప్పటికే పంపాను. Answer వచ్చిన వెంటనే మీకు పంపిస్తాను."
+                    answer = "⏳ ఇదే ప్రశ్న అమ్మేవారికి ఇప్పటికే పంపాను. జవాబు రాగానే మీకు పంపిస్తాను."
         elif desk.get("status") == "ASK_SELLER_ONCE" and self.seller_escalation is not None:
             escalation = self.seller_escalation.escalate(sender_mobile, desk, packet["subject"])
             answer = "🤖 Current detail seller నుంచి fresh confirmation కావాలి. Sellerని అడిగాను; confirm అయిన వెంటనే మీకు పంపిస్తాను." if escalation.get("created") else "⏳ Fresh confirmation కోసం seller reply wait చేస్తున్నాను."

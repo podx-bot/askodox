@@ -96,7 +96,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
           if (++_failedReads >= 4) {
             _running = false;
             if (mounted) {
-              setState(() => _error = askodoxWords(_te, 'ముఖం చెక్ ఈ ఫోన్ లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ నొక్కండి.', 'The face check is still getting ready on this phone (Google Play services). Turn on the internet and try again in a minute.'));
+              setState(() => _error = askodoxWords(_te, 'ముఖం చెక్ ఈ ఫోన్‌లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ నొక్కండి.', 'The face check is still getting ready on this phone (Google Play services). Turn on the internet and try again in a minute.'));
             }
             return;
           }
@@ -235,7 +235,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
                   child: Text(
-                      askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్ కి మాత్రమే.', 'A new order every time — a photo cannot do it. Only the last still goes to the owner.'),
+                      askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్‌కి మాత్రమే.', 'A new order every time — a photo cannot do it. Only the last still goes to the owner.'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                 ),

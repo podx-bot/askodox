@@ -158,7 +158,7 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${angle.toStringAsFixed(1)}°', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 Text('${askodoxWords(te, 'ఇతర వైపు', 'Other side')}: ${(360 - angle).toStringAsFixed(1)}° · '
-                    '${askodoxWords(te, 'పూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
+                    '${askodoxWords(te, 'సంపూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
                 Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(from tap accuracy)')}', style: const TextStyle(fontSize: 12)),
               ]),
             ),

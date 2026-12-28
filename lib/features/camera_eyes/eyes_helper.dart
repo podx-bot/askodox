@@ -298,20 +298,20 @@ List<String> askodoxEyesLoadLines({
   final out = <String>[];
   if (squeezedAt != null && now.difference(squeezedAt) < const Duration(hours: 1)) {
     out.add(te
-        ? 'ఫోన్ లో స్థలం సరిపోవట్లేదు: $days రోజుల recording మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
-            'రోజులు తగ్గించండి లేదా ఈ ఫోన్ లో స్థలం ఖాళీ చేయండి.'
+        ? 'ఫోన్‌లో స్థలం సరిపోవట్లేదు: $days రోజుల రికార్డింగ్ మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
+            'రోజులు తగ్గించండి లేదా ఈ ఫోన్‌లో స్థలం ఖాళీ చేయండి.'
         : 'Not enough space on this phone: $days days of recording do not fit, the oldest hours go early. '
             'Choose fewer days or free some space on this phone.');
   }
   if (wifiBusy) {
-    out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల picture ఆలస్యంగా వస్తోంది. Router ని ఫోన్లకు దగ్గరగా పెట్టండి, '
+    out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల బొమ్మ ఆలస్యంగా వస్తోంది. రౌటర్‌ని ఫోన్లకు దగ్గరగా పెట్టండి, '
             'లేదా కొన్ని ఫోన్లు తీసేయండి.', 'The Wi-Fi is busy with many phones: some pictures come late. Move the router closer to the phones, '
             'or take a few phones off.'));
   }
   if (helpers > batch) {
     final secs = ((helpers + batch - 1) ~/ batch * 0.6).toStringAsFixed(1);
     out.add(te
-        ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్ ని $secs సెకన్లకు ఒకసారి). '
+        ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్‌ని $secs సెకన్లకు ఒకసారి). '
             'తలుపు దగ్గర లెక్క తప్పుతుంటే ఫోన్లు తగ్గించండి.'
         : '$helpers old phones: $batch looked at at once, the rest take turns (each about every $secs s). '
             'If the door count misses people, use fewer phones.');

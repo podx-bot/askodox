@@ -258,7 +258,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         builder: (ctx, set) => Padding(
           padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(askodoxWords(_te, 'యాప్ లో లేనిది ఏం కావాలి?', 'What do you need that the app does not have?'),
+            Text(askodoxWords(_te, 'యాప్‌లో లేనిది ఏం కావాలి?', 'What do you need that the app does not have?'),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             TextField(key: const Key('askodoxFeatureGapText'), controller: text, minLines: 2, maxLines: 4),
@@ -268,7 +268,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
               controlAffinity: ListTileControlAffinity.leading,
               value: consent,
               onChanged: (v) => set(() => consent = v == true),
-              title: Text(askodoxWords(_te, 'నా పేరు లేకుండా ఈ అవసరాన్ని ASKODOX టీమ్ కి పంపండి', 'Send this need to the ASKODOX team, without my name')),
+              title: Text(askodoxWords(_te, 'నా పేరు లేకుండా ఈ అవసరాన్ని ASKODOX టీమ్‌కి పంపండి', 'Send this need to the ASKODOX team, without my name')),
             ),
             CheckboxListTile(
               key: const Key('askodoxFeatureGapTell'),
@@ -305,7 +305,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
   Widget build(BuildContext context) {
     final te = _te;
     final more = [
-      AskodoxStepMore('askodoxGuideGapMenu', askodoxWords(te, 'యాప్ లో లేనిది కావాలి', 'I need something the app lacks'), Icons.add_box_outlined, _gapSheet),
+      AskodoxStepMore('askodoxGuideGapMenu', askodoxWords(te, 'యాప్‌లో లేనిది కావాలి', 'I need something the app lacks'), Icons.add_box_outlined, _gapSheet),
       AskodoxStepMore('askodoxGuideDeleteMenu', askodoxWords(te, 'నేను చెప్పినవి తొలగించు', 'Delete what I told'), Icons.delete_outline, _deleteMine),
     ];
     switch (_phase) {
@@ -358,7 +358,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: _card(
-                    askodoxWords(te, 'ఉదాహరణకు రేపు మీరు "బైక్ కి పెట్రోల్ ఎంత" అని అడిగితే, మీ బైక్ వివరాలతో లెక్క వేసి చెప్పడానికి. చెప్పడం ఇష్టం లేనిది వదిలేయొచ్చు.', 'For example, if you ask tomorrow "how much petrol for my bike", I can work it out with your bike. Anything you do not want to tell can be left out.'),
+                    askodoxWords(te, 'ఉదాహరణకు రేపు మీరు "బైక్‌కి పెట్రోల్ ఎంత" అని అడిగితే, మీ బైక్ వివరాలతో లెక్క వేసి చెప్పడానికి. చెప్పడం ఇష్టం లేనిది వదిలేయొచ్చు.', 'For example, if you ask tomorrow "how much petrol for my bike", I can work it out with your bike. Anything you do not want to tell can be left out.'),
                     AskodoxLook.adapt(const Color(0xFFF9F2DB))),
               ),
             const SizedBox(height: 10),
@@ -384,7 +384,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
           body: ListView(padding: const EdgeInsets.all(18), children: [
             if (_timeUp)
               _card(
-                  te ? 'మీరు చెప్పిన ${askodoxGuideMinutesLabel(_minutes, te: true)} అయింది. ఇప్పుడు ఆపి, మిగతాది తర్వాత చేద్దామా?' : 'Your ${askodoxGuideMinutesLabel(_minutes, te: false)} are over. Stop now and do the rest later?',
+                  te ? 'మీరు చెప్పిన ${askodoxGuideMinutesLabel(_minutes, te: true)} అయింది. ఇప్పటికి చాలు, మిగతాది తర్వాత చేద్దామా?' : 'Your ${askodoxGuideMinutesLabel(_minutes, te: false)} are over. Stop now and do the rest later?',
                   AskodoxLook.adapt(const Color(0xFFF9F2DB)),
                   key: const Key('askodoxGuideTimeUp'),
                   action: TextButton(
@@ -468,7 +468,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
                       key: const Key('askodoxGuideLeft'))),
             const SizedBox(height: 10),
             _card(
-                askodoxWords(te, 'Home లో పైన "సెటప్ మిగిలింది" చిప్ ఉంటుంది. నొక్కితే ఇక్కడినుంచే కొనసాగుతుంది. మార్పులు కనిపించడానికి యాప్ మూసి మళ్ళీ తెరవండి.', 'On Home there is a "Setup left" chip. Tap it to continue from here. Close and reopen the app to see the changes.'),
+                askodoxWords(te, 'హోమ్‌లో పైన "సెటప్ మిగిలింది" చిప్ ఉంటుంది. నొక్కితే ఇక్కడినుంచే కొనసాగుతుంది. మార్పులు కనిపించడానికి యాప్ మూసి మళ్ళీ తెరవండి.', 'On Home there is a "Setup left" chip. Tap it to continue from here. Close and reopen the app to see the changes.'),
                 AskodoxLook.sheet),
             if (_arranged)
               Padding(
@@ -485,7 +485,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
             if (_gapSent) Padding(padding: const EdgeInsets.only(top: 10), child: _gapBox(te)),
           ]),
           bottom: AskodoxStepBottom(
-              buttonKey: const Key('askodoxGuideHome'), label: askodoxWords(te, 'Home కి', 'Go Home'), onPressed: () => context.go('/')),
+              buttonKey: const Key('askodoxGuideHome'), label: askodoxWords(te, 'హోమ్‌కి', 'Go Home'), onPressed: () => context.go('/')),
         );
     }
   }

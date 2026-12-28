@@ -10,11 +10,11 @@ from app.services.pos_returns import PosError, reason_text
 esc = html.escape
 REASONS_TE = (("damaged", "పాడైంది / విరిగింది"), ("wrong_item", "వేరే ఐటమ్ వచ్చింది"),
               ("looks_different", "ఫోటోలో ఉన్నట్లు లేదు (రంగు / డిజైన్)"), ("size", "సైజు సరిపోలేదు"),
-              ("fit", "fit కాలేదు (ఒంటికి సరిపోలేదు)"),
+              ("fit", "ఫిట్ కాలేదు (ఒంటికి సరిపోలేదు)"),
               ("quality", "నాణ్యత బాగాలేదు"), ("not_needed", "అవసరం లేదు"), ("other", "ఇంకేదో"))
 WHEN_TE = (("now", "వీలైనంత త్వరగా"), ("evening", "ఈ రోజు సాయంత్రం"), ("night", "ఈ రోజు రాత్రి"),
            ("morning", "రేపు ఉదయం"), ("tomorrow_evening", "రేపు సాయంత్రం"))
-STATUS_TE = {"asked": "షాపు యజమాని చూస్తున్నారు", "accepted": "అంగీకరించారు ✓ — షాపు తీసుకెళ్తుంది / మీరు ఇవ్వండి",
+STATUS_TE = {"asked": "షాపు యజమాని చూస్తున్నారు", "accepted": "ఒప్పుకున్నారు ✓ — షాపు తీసుకెళ్తుంది / మీరు ఇవ్వండి",
              "declined": "తీసుకోలేము", "pickup": "పికప్ కోసం వస్తున్నారు — ఐటమ్ సిద్ధం చేయండి",
              "received": "షాపుకు చేరింది", "refunded": "డబ్బు తిరిగి ఇచ్చారు ✓", "cancelled": "రద్దు చేశారు"}
 CSS = ("body{font-family:system-ui,sans-serif;background:#FFF6E8;margin:0;padding:12px;color:#2B1A0B}"

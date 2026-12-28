@@ -630,7 +630,7 @@ class ShopLinks:
             raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
         note = re.sub(r"\s+", " ", str(form.get("note") or "")).strip()[:120]
         payload = {"client_txn_id": f"link-{txn}", "kind": kind, "name": name, "phone": phone, "address": address,
-                   "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో నిర్ధారించలేదు. " + note).strip(),
+                   "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో సరిచూడలేదు. " + note).strip(),
                    "items": [{"product_id": line["id"], "qty": line["qty"]} for line in lines]}
         view = self.desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")
         token, fresh = self.link_token(business_id, view["id"])

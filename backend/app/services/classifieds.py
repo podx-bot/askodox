@@ -308,7 +308,7 @@ class Classifieds:
             conn.execute("UPDATE cl_posts SET status = 'live', live_at = ?, expires_at = ?, updated_at = ? WHERE id = ?",
                          (now.isoformat(), ends, now.isoformat(), pid))
             out = self._view(conn, self._own(conn, user, pid), user)
-        out["reply"] = f"పోస్ట్ చేశాను. {LIVE_DAYS} రోజులు కనిపిస్తుంది, తర్వాత renew చేయొచ్చు."
+        out["reply"] = f"పోస్ట్ చేశాను. {LIVE_DAYS} రోజులు కనిపిస్తుంది, తర్వాత రెన్యూ చేయొచ్చు."
         return out
 
     def mark(self, user: str, pid: str, action: str) -> Dict[str, Any]:
@@ -581,7 +581,7 @@ class Classifieds:
             for pid in old:
                 self._wipe(conn, pid)
         for r in due:
-            self.notify(r["user_id"], "పోస్ట్ గడువు అయిపోయింది", f"{r['title'][:40]}: ఇంకా కావాలంటే renew చేయండి.",
+            self.notify(r["user_id"], "పోస్ట్ గడువు అయిపోయింది", f"{r['title'][:40]}: ఇంకా కావాలంటే రెన్యూ చేయండి.",
                         f"/posts/{r['id']}", f"cl-expired:{r['id']}")
         return len(due)
 

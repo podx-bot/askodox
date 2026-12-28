@@ -122,9 +122,9 @@ String askodoxBoardTabEmptyText(AskodoxBoardTab tab, String lang) {
       te ? 'ఈ అవసరానికి దగ్గరలో ఇంకా ఫలితాలు లేవు.' : 'No nearby results for this yet.',
     AskodoxBoardTab.online => te ? 'ఆన్‌లైన్ ఫలితాలు లేవు.' : 'No online results for this.',
     AskodoxBoardTab.deals =>
-      te ? 'ధృవీకరించిన ఆఫర్లు ఏవీ లేవు.' : 'No verified offers for these results.',
+      te ? 'సరిచూసిన ఆఫర్లు ఏవీ లేవు.' : 'No verified offers for these results.',
     AskodoxBoardTab.reviews => te
-        ? 'ఈ ఫలితాలకు ధృవీకరించిన రివ్యూలు లేవు -- రేటింగ్‌లు ఊహించము.'
+        ? 'ఈ ఫలితాలకు సరిచూసిన రివ్యూలు లేవు. రేటింగ్‌లు ఊహించి చెప్పను.'
         : 'No verified reviews for these results -- ratings are never guessed.',
     AskodoxBoardTab.videos => te ? 'ఈ అవసరానికి వీడియోలు లేవు.' : 'No videos for this.',
     AskodoxBoardTab.all => te ? 'ఫలితాలు లేవు.' : 'No results.',

@@ -130,7 +130,7 @@ def test_laundry_count_is_a_guess_the_shop_confirms(env):
     assert orders.set_count(shop, OWNER, job["id"], 8)["item_count"] == 8
     eyes.answer = {"count": None}
     unsure = orders.add_photo(shop, OWNER, job["id"], "before", _photo())
-    assert unsure["count_guess"] is None and "type" in unsure["reply"]
+    assert unsure["count_guess"] is None and "టైప్" in unsure["reply"]
 
 
 def test_printing_needs_the_file_and_keeps_it(env):

@@ -13,6 +13,7 @@ import 'companion_human.dart';
 import 'companion_human2d.dart';
 import 'companion_voice.dart';
 import 'companion_vrm_view.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// What the ASKODOX friend is doing right now. Driven by the SAME chat /
 /// voice / results state as the rest of the app -- the companion is a view
@@ -160,11 +161,11 @@ String askodoxCompanionLine(AskodoxCompanionMood mood,
             ? 'ఇంకో వివరం చెబితే వెతుకుతాను.'
             : '"$about" అర్థమైంది. ఇంకో వివరం చెబితే వెతుకుతాను.',
         AskodoxCompanionMood.explaining:
-            results > 0 ? '$results ఎంపికలు దొరికాయి — ఒకటి ఎంచుకోండి' : 'ఇదిగో వివరాలు',
-        AskodoxCompanionMood.guiding: 'మీ అభ్యర్థన పంపుతున్నాను…',
+            results > 0 ? '$results ఆప్షన్లు దొరికాయి — ఒకటి ఎంచుకోండి' : 'ఇదిగో వివరాలు',
+        AskodoxCompanionMood.guiding: 'మీ రిక్వెస్ట్ పంపుతున్నాను…',
         AskodoxCompanionMood.success:
-            results > 0 ? '$results ఎంపికలు దొరికాయి' : 'పూర్తయింది! అప్‌డేట్స్‌లో తెలియజేస్తాను.',
-        AskodoxCompanionMood.help: 'చిన్న సమస్య. మళ్లీ ప్రయత్నిద్దాం.',
+            results > 0 ? '$results ఆప్షన్లు దొరికాయి' : 'పూర్తయింది! అప్‌డేట్స్‌లో చెబుతాను.',
+        AskodoxCompanionMood.help: askodoxTalk('చిన్న సమస్య. మళ్లీ ప్రయత్నిద్దాం.'),
         AskodoxCompanionMood.idle: 'సిద్ధంగా ఉన్నాను',
       },
     'hi' => {

@@ -61,13 +61,13 @@ SITUATIONS: List[Dict[str, Any]] = [
         ],
         "officer_can": [
             _p("Motor Vehicles Act 1988", "Section 130",
-               "యూనిఫాంలో ఉన్న పోలీస్ అడిగితే లైసెన్స్, RC, ఇన్సూరెన్స్ చూపించాలని అడగొచ్చు.",
+               "యూనిఫాంలో ఉన్న పోలీస్ లైసెన్స్, RC, ఇన్సూరెన్స్ చూపించమని అడగొచ్చు.",
                "A police officer in uniform may ask you to show licence, RC and insurance."),
             _p("Motor Vehicles Act 1988", "Section 206",
                "కొన్ని నేరాల్లో లైసెన్స్ తీసుకుని రసీదు ఇవ్వొచ్చు.",
                "For some offences the officer may take your licence and must give a receipt."),
             _p("Motor Vehicles Act 1988", "Sections 185, 203",
-               "తాగి నడుపుతున్నారనే అనుమానం ఉంటే breath test చేయవచ్చు.",
+               "తాగి నడుపుతున్నారనే అనుమానం ఉంటే బ్రీత్ టెస్ట్ చేయవచ్చు.",
                "If drunk driving is suspected, the officer may do a breath test."),
         ],
         "you_must": [
@@ -143,7 +143,7 @@ SITUATIONS: List[Dict[str, Any]] = [
                "A cognizable offence must be registered as an FIR; any station (zero FIR) or online (e-FIR)."),
             _p("BNSS 2023", "Section 173(2)", "FIR కాపీ ఉచితంగా తీసుకోవచ్చు.",
                "You get a copy of the FIR free."),
-            _p("BNSS 2023", "Section 173(4)", "స్టేషన్ నిరాకరిస్తే రాతపూర్వకంగా SP కి పంపొచ్చు; తర్వాత మేజిస్ట్రేట్‌ను ఆశ్రయించొచ్చు.",
+            _p("BNSS 2023", "Section 173(4)", "స్టేషన్‌లో తీసుకోకపోతే రాసి SP కి పంపొచ్చు; తర్వాత మేజిస్ట్రేట్ దగ్గరకు వెళ్ళొచ్చు.",
                "If refused, send it in writing to the SP, then you may approach a magistrate."),
         ],
         "officer_can": [

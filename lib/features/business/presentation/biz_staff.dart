@@ -179,7 +179,7 @@ class _PersonTile extends StatelessWidget {
             Text(
                 [
                   '${person['role']}',
-                  if (today['in_at'] != null) '${te ? 'వచ్చింది' : 'in'} ${_clock(today['in_at'])}',
+                  if (today['in_at'] != null) '${te ? 'వచ్చారు' : 'in'} ${_clock(today['in_at'])}',
                   if (today['far'] == true) askodoxWords(te, 'షాప్‌కి దూరం', 'far from shop'),
                 ].join(' · '),
                 style: TextStyle(fontSize: 11.5, color: _muted)),

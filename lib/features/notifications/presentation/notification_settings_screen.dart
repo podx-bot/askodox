@@ -23,8 +23,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
     final settings = ref.watch(askodoxNotificationSettingsProvider);
     final controller = ref.read(askodoxNotificationSettingsProvider.notifier);
     String kindLabel(AskodoxUpdateKind kind) => switch (kind) {
-          AskodoxUpdateKind.requests => t('My requests (seller replies, status)', 'నా అభ్యర్థనలు (విక్రేత సమాధానం, స్థితి)'),
-          AskodoxUpdateKind.replies => t('Requests sent to me', 'నాకు వచ్చిన అభ్యర్థనలు'),
+          AskodoxUpdateKind.requests => t('My requests (seller replies, status)', 'నా రిక్వెస్ట్‌లు (అమ్మేవాళ్ళ జవాబు, స్టేటస్)'),
+          AskodoxUpdateKind.replies => t('Requests sent to me', 'నాకు వచ్చిన రిక్వెస్ట్‌లు'),
           AskodoxUpdateKind.leads => t('Customers looking for my service', 'నా సేవ కోసం వెతుకుతున్న కస్టమర్లు'),
           AskodoxUpdateKind.opportunities =>
             t('Demand matched to my listings', 'నా లిస్టింగ్‌లకు సరిపోయే డిమాండ్'),
@@ -50,7 +50,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 builder: (context) => AlertDialog(
                   content: Text(t(
                     'ASKODOX tells you when a seller replies or your request changes. These arrive silently -- no sound or vibration.',
-                    'విక్రేత సమాధానం ఇచ్చినప్పుడు లేదా మీ అభ్యర్థన మారినప్పుడు ASKODOX తెలియజేస్తుంది. ఇవి శబ్దం లేకుండా వస్తాయి.',
+                    'అమ్మేవాళ్ళు జవాబు ఇచ్చినప్పుడు లేదా మీ రిక్వెస్ట్ మారినప్పుడు ASKODOX చెబుతుంది. ఇవి శబ్దం లేకుండా వస్తాయి.',
                   )),
                   actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
                 ),
@@ -108,11 +108,11 @@ class _AskodoxInAppOffersSwitchState extends ConsumerState<AskodoxInAppOffersSwi
     final messaging = ref.watch(askodoxInAppMessagingProvider);
     return SwitchListTile(
       key: const Key('askodoxInAppOffersSwitch'),
-      title: Text(t('Offer messages in the app', 'యాప్‌లో ఆఫర్ సందేశాలు'), style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(t('Offer messages in the app', 'యాప్‌లో ఆఫర్ మెసేజ్‌లు'), style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(messaging.configured
           ? t('At most one a day, only while you use ASKODOX. Off = none, and nothing is collected for them.',
-              'రోజుకు గరిష్టంగా ఒకటి, మీరు ASKODOX వాడుతున్నప్పుడే. ఆఫ్ = ఏవీ రావు, వాటి కోసం ఏదీ సేకరించబడదు.')
-          : t('Not available in this app build.', 'ఈ యాప్ బిల్డ్‌లో అందుబాటులో లేదు.')),
+              'రోజుకు ఒకటి మించి రాదు, మీరు ASKODOX వాడుతున్నప్పుడే. ఆఫ్ = ఏవీ రావు, వాటి కోసం ఏ వివరాలూ తీసుకోం.')
+          : t('Not available in this app build.', 'ఈ యాప్ వెర్షన్‌లో ఇది లేదు.')),
       value: _on ?? false,
       onChanged: !messaging.configured || _on == null
           ? null

@@ -72,7 +72,7 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
           if (sound && notHeard) ...[
             const SizedBox(height: 8),
             Text(
-              askodoxWords(te, 'చూడండి: 1) వాల్యూమ్ బటన్ తో Media వాల్యూమ్ పెంచండి. 2) బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
+              askodoxWords(te, 'చూడండి: 1) వాల్యూమ్ బటన్‌తో Media వాల్యూమ్ పెంచండి. 2) బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
                       '3) Settings → Text-to-speech లో Google ఇంజిన్ ఎంచుకోండి. తర్వాత మళ్ళీ ఓకే నొక్కండి.', 'Check: 1) raise the Media volume with the volume button. 2) a connected Bluetooth speaker plays it there. '
                       '3) choose the Google engine in Settings → Text-to-speech. Then tap OK again.'),
               key: const Key('askodoxPayAlertSetupSoundHelp'),

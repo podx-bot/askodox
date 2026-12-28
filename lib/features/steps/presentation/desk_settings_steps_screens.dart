@@ -329,7 +329,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       key: const Key('askodoxDeskStepsTable'),
       title: title,
       question: askodoxWords(te, 'టేబుల్ దగ్గర ఏవి అడగవచ్చు?', 'What can a table ask for?'),
-      hint: askodoxWords(te, 'ఆర్డర్ అంగీకరించాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.', 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.'),
+      hint: askodoxWords(te, 'ఆర్డర్ ఒప్పుకున్నాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.', 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.'),
       onBack: () => setState(() => _view = 'main'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

@@ -70,7 +70,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
       context: context,
       builder: (d) => AlertDialog(
         key: const Key('askodoxPrintDownloadsNote'),
-        content: Text(askodoxWords(te, 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుస్తుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.', 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.')),
+        content: Text(askodoxWords(te, 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుచుకుంటుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.', 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.')),
         actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],
       ),
     );

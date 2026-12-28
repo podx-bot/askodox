@@ -39,7 +39,7 @@ KINDS: Dict[str, Tuple[str, str]] = {
     "repair_phone": ("Phone repair", "ఫోన్ రిపేర్"),
     "repair_tv": ("TV repair", "టీవీ రిపేర్"),
     "repair_ac": ("AC repair / service", "ఏసీ రిపేర్ / సర్వీస్"),
-    "repair_appliance": ("Appliance repair", "గృహోపకరణ రిపేర్"),
+    "repair_appliance": ("Appliance repair", "ఇంటి మెషీన్ల రిపేర్"),
     "vehicle_service": ("Bike / car service", "బైక్ / కారు సర్వీస్"),
     "other_service": ("Other work", "ఇతర పని"),
 }
@@ -428,7 +428,7 @@ class ServiceOrders:
             out = self._with_photos(conn, self.jobs._view(fresh))
         self.notify(fresh["customer_user"], f"{shop}: ధర / Price", customer_view["reply"], "/me/service-orders",
                     f"job-quote:{job_id}:{len(history)}")
-        out["reply"] = "ధర పంపాను. Customer అవును / కాదు చెప్పగానే మీకు చెబుతాను."
+        out["reply"] = "ధర పంపాను. కస్టమర్ అవును / కాదు చెప్పగానే మీకు చెబుతాను."
         return out
 
     # ------------------------------------------------------------ 3. the customer answers
@@ -496,7 +496,7 @@ class ServiceOrders:
             out["count_guess"] = seen["count"]
             out["seen_te"] = seen["seen_te"]
             out["reply"] = (f"{seen['count']} బట్టలు కనిపించాయి. సరేనా? అవును / కాదు" if seen["count"]
-                            else "లెక్క పెట్టలేకపోయాను. ఎన్ని ఉన్నాయో type చేయండి.")
+                            else "లెక్కపెట్టలేకపోయాను. ఎన్ని ఉన్నాయో టైప్ చేయండి.")
         return out
 
     def set_count(self, business_id: str, user: str, job_id: str, count: int) -> Dict[str, Any]:

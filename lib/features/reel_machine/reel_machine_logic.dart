@@ -153,17 +153,17 @@ List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
   final menu = shopId.isEmpty ? '/my-shop/menu' : '/desk/$shopId/menu';
   switch (d.reason) {
     case 'no_photos':
-      return (askodoxWords(te, 'items కి ఫోటోలు లేవు. ఫోటోలు పెడితే రీల్ వస్తుంది.', 'Your items have no photos. Add photos for the reel.'), menu);
+      return (askodoxWords(te, 'ఐటమ్స్‌కి ఫోటోలు లేవు. ఫోటోలు పెడితే రీల్ వస్తుంది.', 'Your items have no photos. Add photos for the reel.'), menu);
     case 'no_offers':
-      return (askodoxWords(te, 'ఏ item కీ ఆఫర్ లేదు. ఒక item కి ఆఫర్ పెట్టండి.', 'No item has an offer. Put an offer on an item.'), menu);
+      return (askodoxWords(te, 'ఏ ఐటమ్‌కీ ఆఫర్ లేదు. ఒక ఐటమ్‌కి ఆఫర్ పెట్టండి.', 'No item has an offer. Put an offer on an item.'), menu);
     case 'no_sales':
       return (askodoxWords(te, 'గత 7 రోజుల్లో బిల్లులు లేవు.', 'No bills in the last 7 days.'), '');
     case 'no_my_photos':
       return (askodoxWords(te, 'ఈ రీల్ కోసం ఫోటోలు పెట్టండి.', 'Add photos for this reel.'), '');
     case 'no_credits':
-      return (askodoxWords(te, 'AI Credits అయిపోయాయి. కొంచెం recharge చేయండి.', 'AI Credits ran out. A small recharge brings reels back.'), '/ai-credits');
+      return (askodoxWords(te, 'AI Credits అయిపోయాయి. కొంచెం రీఛార్జ్ చేయండి.', 'AI Credits ran out. A small recharge brings reels back.'), '/ai-credits');
     case 'paused_quiet':
-      return (askodoxWords(te, 'చివరి రీల్స్ కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.', 'No answer to the last reels, so I paused them. Switch on again if you want.'), '');
+      return (askodoxWords(te, 'చివరి రీల్స్‌కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.', 'No answer to the last reels, so I paused them. Switch on again if you want.'), '');
     default:
       return (askodoxWords(te, 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.', 'This reel could not be made. I try again next time.'), '');
   }
@@ -172,7 +172,7 @@ List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
 /// The page's first line (tell + one example), spoken once.
 String askodoxReelIntro({required bool te, required bool hasShop}) => te
     ? (hasShop
-        ? 'మీ షాప్ items, ధరలతో రీల్స్ నేనే చేస్తాను. ఎప్పుడు కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి సోమవారం సాయంత్రం 6 కి కొత్త items రీల్. రెడీ అయ్యాక మీరు చూసి అవును అంటేనే బయటికి వెళ్తుంది.'
+        ? 'మీ షాప్ ఐటమ్స్, ధరలతో రీల్స్ నేనే చేస్తాను. ఎప్పుడు కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి సోమవారం సాయంత్రం 6 కి కొత్త ఐటమ్స్ రీల్. రెడీ అయ్యాక మీరు చూసి అవును అంటేనే బయటికి వెళ్తుంది.'
         : 'మీ ఫోటోలతో రీల్స్ నేనే చేస్తాను. ఎప్పుడు కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి ఆదివారం ఉదయం 9 కి. రెడీ అయ్యాక మీరు చూసి అవును అంటేనే బయటికి వెళ్తుంది.')
     : (hasShop
         ? 'I make reels from your shop\'s items and prices. Say when, for example: every Monday at 6 pm, a new items reel. When it is ready you watch it; it goes out only after your yes.'
@@ -185,4 +185,4 @@ bool askodoxReelMachineOn(Map<String, Object?>? overview) => overview?['on'] != 
 /// What the switch says (shown and spoken when it is flipped).
 String askodoxReelSwitchLine({required bool on, required bool te}) => on
     ? (askodoxWords(te, 'రీల్ మెషీన్ ఆన్‌లో ఉంది. మీరు చెప్పిన సమయానికి రీల్ రెడీ చేసి, మీ అవును కోసం చూపిస్తాను.', 'Reel Machine is ON. I make the reel at your time and show it for your yes.'))
-    : (askodoxWords(te, 'రీల్ మెషీన్ ఆఫ్‌లో ఉంది. రీల్స్ తయారవ్వవు, notification రాదు, credits కట్ అవ్వవు. మీ plans అలాగే ఉంటాయి, ఆన్ చేస్తే మళ్ళీ మొదలవుతాయి.', 'Reel Machine is OFF. No reels are made, no notifications, no credits used. Your plans are kept and start again when you switch it ON.'));
+    : (askodoxWords(te, 'రీల్ మెషీన్ ఆఫ్‌లో ఉంది. రీల్స్ తయారవ్వవు, నోటిఫికేషన్ రాదు, క్రెడిట్స్ కట్ అవ్వవు. మీ ప్లాన్‌లు అలాగే ఉంటాయి, ఆన్ చేస్తే మళ్ళీ మొదలవుతాయి.', 'Reel Machine is OFF. No reels are made, no notifications, no credits used. Your plans are kept and start again when you switch it ON.'));

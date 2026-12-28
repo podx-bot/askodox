@@ -6,13 +6,13 @@ enum AskodoxAutoSetupStage { name, filling, preview, done }
 
 /// What ASKODOX fills, shown ticking one by one while it works (en, te).
 const askodoxAutoSetupSteps = <(String, String)>[
-  ('Location from GPS', 'Location — GPS నుంచి'),
+  ('Location from GPS', 'లొకేషన్ — GPS నుంచి'),
   ('Kind of business from the name', 'షాప్ రకం — పేరు చూసి'),
   ('Description written', 'వివరణ రాశాం'),
   ('Opening hours', 'తెరిచే సమయం'),
-  ('Phone from your sign-in', 'ఫోన్ — మీ sign-in నంబర్'),
+  ('Phone from your sign-in', 'ఫోన్ — మీ సైన్-ఇన్ నంబర్'),
   ('Pages and tools for this kind', 'ఈ రకానికి పేజీలు, టూల్స్'),
-  ('Agents ready', 'Agents రెడీ'),
+  ('Agents ready', 'ఏజెంట్లు రెడీ'),
 ];
 
 class AskodoxAutoSetupChoice {

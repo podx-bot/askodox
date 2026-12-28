@@ -131,8 +131,8 @@ class AppointmentService:
     @staticmethod
     def _target_prompt(category: str) -> str:
         return (
-            f"✅ {category}. Nearby / area పేరు / specific {category} పేరు చెప్పండి. "
-            "రోజు + సమయం కూడా అదే messageలో చెప్పండి. ఉదా: Vuyyuru, Tomorrow 4 PM."
+            f"✅ {category}. నా దగ్గర / ఊరి పేరు / కావాల్సిన {category} పేరు చెప్పండి. రోజు + సమయం కూడా అదే "
+            "మెసేజ్‌లో చెప్పండి. ఉదా: Vuyyuru, Tomorrow 4 PM."
         )
 
     @staticmethod

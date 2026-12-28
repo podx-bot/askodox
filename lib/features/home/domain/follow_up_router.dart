@@ -51,13 +51,13 @@ double? askodoxFollowUpBudget(String text) {
   return m.group(2) == null ? value : value * 1000;
 }
 
-String _price(UniversalMatch m, bool te) => askodoxPriceLabel(m, te: te) ?? (askodoxWords(te, 'ధర ధృవీకరించలేదు', 'Price not verified'));
+String _price(UniversalMatch m, bool te) => askodoxPriceLabel(m, te: te) ?? (askodoxWords(te, 'ధర సరిచూడలేదు', 'Price not verified'));
 
 String _where(UniversalMatch m, bool te) {
   final local = m.source == 'local' || m.source == 'external' || m.segment == 'registered' || m.distanceKm != null;
   final registered = m.segment == 'registered';
   final kind = registered
-      ? (askodoxWords(te, 'ASKODOX నమోదు విక్రేత', 'ASKODOX registered seller'))
+      ? (askodoxWords(te, 'ASKODOX నమోదు సెల్లర్', 'ASKODOX registered seller'))
       : local
           ? (askodoxWords(te, 'దగ్గరి షాప్ (Google)', 'Nearby shop (Google listing)'))
           : (m.sourceName?.trim().isNotEmpty == true ? m.sourceName!.trim() : (askodoxWords(te, 'ఆన్‌లైన్', 'Online')));
@@ -66,11 +66,11 @@ String _where(UniversalMatch m, bool te) {
 }
 
 String _rating(UniversalMatch m, bool te) => m.ratingAverage == null
-    ? (askodoxWords(te, 'రేటింగ్: ధృవీకరించలేదు', 'Rating: Not verified'))
+    ? (askodoxWords(te, 'రేటింగ్: సరిచూడలేదు', 'Rating: Not verified'))
     : '★ ${m.ratingAverage!.toStringAsFixed(1)}${m.reviewCount > 0 ? ' (${m.reviewCount})' : ''}';
 
 String _stock(UniversalMatch m, bool te) =>
-    askodoxStockLabel(m, te: te) ?? (askodoxWords(te, 'స్టాక్: ధృవీకరించలేదు', 'Stock: Not verified'));
+    askodoxStockLabel(m, te: te) ?? (askodoxWords(te, 'స్టాక్: సరిచూడలేదు', 'Stock: Not verified'));
 
 String _name(UniversalMatch m, bool te) =>
     askodoxComparableLabel(m) ?? (askodoxWords(te, 'పేరు ఇవ్వని ఎంపిక', 'Unnamed option'));
@@ -93,7 +93,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
   final rows = askodoxComparableRows(shown);
   if (rows.isEmpty) return null;
   String list(List<UniversalMatch> items) => [for (final e in items.indexed) _line(e.$1, e.$2, te)].join('\n');
-  final notVerifiedNote = askodoxWords(te, 'మూలం ఇవ్వని వివరాలు "ధృవీకరించలేదు" అని ఉన్నాయి -- ఊహించలేదు.', 'Anything the source did not state is marked "Not verified" -- nothing is guessed.');
+  final notVerifiedNote = askodoxWords(te, 'మూలంలో లేని వివరాలకు "సరిచూడలేదు" అని ఉంది. ఏదీ ఊహించి చెప్పలేదు.', 'Anything the source did not state is marked "Not verified" -- nothing is guessed.');
   switch (intent) {
     case AskodoxFollowUp.compare:
       // One card on screen (e.g. a pasted product link): nothing to compare it WITH -> the normal flow searches
@@ -115,7 +115,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
       ].join('\n\n');
     case AskodoxFollowUp.cheapest:
       final priced = [for (final m in rows) if (m.price != null) m]..sort((a, b) => a.price!.compareTo(b.price!));
-      if (priced.isEmpty) return askodoxWords(te, 'చూపిన ఆప్షన్లలో ధర ధృవీకరించబడలేదు.', 'None of the shown options states a price.');
+      if (priced.isEmpty) return askodoxWords(te, 'చూపిన ఆప్షన్లలో దేనికీ ధర రాసి లేదు.', 'None of the shown options states a price.');
       return '${askodoxWords(te, 'ధర ప్రకారం (తక్కువ నుంచి):', 'By stated price (lowest first):')}\n\n${list(priced.take(top).toList())}';
     case AskodoxFollowUp.nearest:
       final near = [for (final m in rows) if (m.distanceKm != null) m]
@@ -150,7 +150,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
       }
       if (within.isEmpty) {
         return te
-            ? 'చూపిన వాటిలో $amount లోపు ధర ఉన్నది లేదు${unknown > 0 ? ' ($unknown ఆప్షన్లకు ధర ధృవీకరించలేదు)' : ''}.'
+            ? 'చూపిన వాటిలో $amount లోపు ధర ఉన్నది లేదు${unknown > 0 ? ' ($unknown ఆప్షన్లకు ధర సరిచూడలేదు)' : ''}.'
             : 'None of the shown options states a price within $amount'
                 '${unknown > 0 ? ' ($unknown have no verified price)' : ''}.';
       }
@@ -159,7 +159,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
         list(within.take(top + 2).toList()),
         if (conditional.isNotEmpty) askodoxWords(te, 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో:', 'Within budget only with an eligible offer:'),
         if (conditional.isNotEmpty) list(conditional.take(top).toList()),
-        if (unknown > 0) te ? '$unknown ఆప్షన్లకు ధర ధృవీకరించలేదు -- చేర్చలేదు.' : '$unknown option(s) have no verified price and are not included.',
+        if (unknown > 0) te ? '$unknown ఆప్షన్లకు ధర సరిచూడలేదు, అందుకే చేర్చలేదు.' : '$unknown option(s) have no verified price and are not included.',
       ].join('\n\n');
     case AskodoxFollowUp.onlyLocal:
       final local = [for (final m in rows) if (m.distanceKm != null || m.segment == 'registered' || m.source == 'local') m];
