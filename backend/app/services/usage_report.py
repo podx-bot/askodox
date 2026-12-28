@@ -21,6 +21,8 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from app.services import shared_memory
+
 IST = timedelta(hours=5, minutes=30)
 KEEP_DAYS = 400
 DAILY_DAYS = 5      # "uses it daily" = used on this many of the last 7 days
@@ -171,8 +173,9 @@ class UsageReport:
             self._uses[(day, user, shop, side, area)] += 1
             self._issued[user] = max(issued, self._issued.get(user, 0))
             mark = (day, user, side, now.strftime("%H:%M"))
-            if mark not in self._written:
-                self._minutes.add(mark)
+            if mark not in self._written and mark not in self._minutes and not (
+                    shared_memory.many() and shared_memory.shared().count("usage-minute", "|".join(mark), 180, limit=1)[1]):
+                self._minutes.add(mark)  # (another process of the server may have noted this minute already)
 
     def flush(self) -> Dict[str, int]:
         with self._write:

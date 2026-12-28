@@ -30,6 +30,8 @@ import threading
 from datetime import datetime, timezone
 from typing import Any
 
+from app.services import shared_memory
+
 LIVE = "LIVE"
 CONFIGURED_NOT_VERIFIED = "CONFIGURED_NOT_VERIFIED"
 NEEDS_CONFIGURATION = "NEEDS_CONFIGURATION"
@@ -80,6 +82,9 @@ def record(provider: str, *, ok: bool = False, status_code: int | None = None, r
             else:
                 row["last_failure"] = entry
                 row["failures"] = int(row.get("failures") or 0) + 1
+            copy = dict(row)
+        if shared_memory.many():  # the page and the alerts are answered by any process of the server
+            shared_memory.shared().change("provider", provider, lambda old: {**(old or {}), **copy}, 30 * 86_400)
         return outcome
     except Exception:
         return ERROR
@@ -87,8 +92,7 @@ def record(provider: str, *, ok: bool = False, status_code: int | None = None, r
 
 def state(provider: str, *, configured: bool, enabled: bool = True) -> dict[str, Any]:
     """The provider's current truthful state for dashboards / readiness."""
-    with _lock:
-        row = dict(_observed.get(provider) or {})
+    row = _row(provider)
     last = row.get("last")
     if not configured:
         value, why = NEEDS_CONFIGURATION, "credentials are not set on this deployment"
@@ -110,9 +114,20 @@ def state(provider: str, *, configured: bool, enabled: bool = True) -> dict[str,
             "last_status_code": (last or {}).get("status_code")}
 
 
+def _row(provider: str) -> dict[str, Any]:
+    with _lock:
+        row = dict(_observed.get(provider) or {})
+    if shared_memory.many():
+        row = shared_memory.shared().get("provider", provider) or row
+    return row
+
+
 def snapshot() -> dict[str, dict[str, Any]]:
     with _lock:
-        return {k: dict(v) for k, v in _observed.items()}
+        found = {k: dict(v) for k, v in _observed.items()}
+    if shared_memory.many():
+        found.update(dict(shared_memory.shared().items("provider")))
+    return found
 
 
 def reset() -> None:

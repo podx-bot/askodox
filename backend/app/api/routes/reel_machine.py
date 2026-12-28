@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import rate_limit
+from app.services.shared_memory import one_at_a_time
 from app.services.reel_machine import ReelError, ReelMachine, push_text
 
 router = APIRouter(prefix="/api/me/reels/auto", tags=["reel-machine"])
@@ -113,7 +114,7 @@ def _make(container: Any, claim: Dict[str, Any]) -> None:
             raise RuntimeError("photos could not be saved")
         token = photo_video.save_job(db, {"photos": tokens, "scenes": scenes, "lang": prepared["lang"],
                                           "mark": mark, "kind": "reel_machine"})
-        with _RENDER:
+        with _RENDER, one_at_a_time("video"):
             video = photo_video.make_video(container, db, token)
         if not video:
             raise RuntimeError("no video")

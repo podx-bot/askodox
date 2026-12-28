@@ -18,6 +18,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
+from app.services import shared_memory
+
 IST = timezone(timedelta(hours=5, minutes=30))
 QUIET = (22, 7)  # orange alerts wait for the morning; red ones do not
 ERROR_MIN, ERROR_WINDOW = 5, 3600
@@ -66,6 +68,8 @@ def note_error(where: str, path: str, *, at: Optional[float] = None) -> None:
                 return
             seen = _errors.setdefault(key, deque(maxlen=500))
             seen.append(now)
+        if shared_memory.many() and at is None:
+            shared_memory.shared().count("errors", key, ERROR_WINDOW, limit=500)
     except Exception:
         pass
 
@@ -77,7 +81,10 @@ def errors_now(now: float) -> Dict[str, int]:
                 _errors[key].popleft()
             if not _errors[key]:
                 _errors.pop(key)
-        return {k: len(v) for k, v in _errors.items()}
+        found = {k: len(v) for k, v in _errors.items()}
+    if shared_memory.many():  # every process of the server counted into the same short memory
+        found.update(shared_memory.shared().counts("errors", ERROR_WINDOW))
+    return found
 
 
 # ------------------------------------------------------------------------------------------------------------- store --

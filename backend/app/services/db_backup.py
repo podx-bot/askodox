@@ -35,6 +35,8 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
+from app.services.shared_memory import SharedDict, many
+
 MAGIC = b"ASKODOXBK1\n"
 CHUNK = 4 * 1024 * 1024
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2 ** 15, 8, 1
@@ -160,7 +162,7 @@ def _unlink(path: Path) -> None:
 # ---------------------------------------------------------------- export --
 
 _lock = threading.Lock()
-_exports: dict[str, dict[str, Any]] = {}
+_exports: Any = SharedDict("db-export", TTL_SECONDS + 60) if many() else {}
 
 
 def _workdir() -> Path:
@@ -174,7 +176,7 @@ def purge_expired(now: float | None = None) -> None:
     now = time.time() if now is None else now
     with _lock:
         for backup_id in [k for k, v in _exports.items() if v["expires_at"] <= now]:
-            _unlink(_exports.pop(backup_id)["path"])
+            _unlink(Path(_exports.pop(backup_id)["path"]))
 
 
 def create_backup(db_path: str | Path, passphrase: str) -> dict[str, Any]:
@@ -227,7 +229,7 @@ def create_backup(db_path: str | Path, passphrase: str) -> dict[str, Any]:
             "expires_in_seconds": TTL_SECONDS,
         }
         with _lock:
-            _exports[backup_id] = {"path": encrypted, "expires_at": time.time() + TTL_SECONDS,
+            _exports[backup_id] = {"path": str(encrypted), "expires_at": time.time() + TTL_SECONDS,
                                    "token_sha256": hashlib.sha256(token.encode()).hexdigest()}
         return {**manifest, "download_token": token}
     except BackupError:
@@ -250,19 +252,19 @@ def take_download(backup_id: str, token: str) -> Path:
                 entry["token_sha256"], hashlib.sha256((token or "").encode()).hexdigest()):
             raise BackupError("Unknown, expired or already downloaded backup")
         _exports.pop(backup_id)
-    return entry["path"]
+    return Path(entry["path"])
 
 
 def discard(backup_id: str) -> bool:
     with _lock:
         entry = _exports.pop(backup_id, None)
     if entry:
-        _unlink(entry["path"])
+        _unlink(Path(entry["path"]))
     return entry is not None
 
 
 def reset_for_tests() -> None:
     with _lock:
         for entry in _exports.values():
-            _unlink(entry["path"])
+            _unlink(Path(entry["path"]))
         _exports.clear()

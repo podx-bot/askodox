@@ -29,15 +29,19 @@ container.scheduled_task_worker = ScheduledTaskWorker(
 )
 container.scheduled_task_runner = ScheduledTaskRunner(container.scheduled_task_worker)
 # Platform housekeeping (due promotions, Self-Healing scans) on the same runner.
-from app.services.periodic_jobs import PeriodicJobs  # noqa: E402
+# With several processes of the server (serve.py) only the first one runs the jobs; the others only write down what
+# they counted in their own memory.
+from app.services.periodic_jobs import PeriodicJobs, own_memory_jobs  # noqa: E402
+from app.services.shared_memory import first_process  # noqa: E402
 
-container.periodic_jobs = PeriodicJobs(container)
+container.periodic_jobs = PeriodicJobs(container, jobs=None if first_process() else own_memory_jobs())
 container.periodic_runner = ScheduledTaskRunner(container.periodic_jobs, interval_seconds=30.0)
 
 
 @app.on_event("startup")
 async def start_scheduled_task_runner() -> None:
-    container.scheduled_task_runner.start()
+    if first_process():
+        container.scheduled_task_runner.start()
     container.periodic_runner.start()
 
 

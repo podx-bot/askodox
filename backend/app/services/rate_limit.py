@@ -6,24 +6,17 @@ request used to slip past every limit (owner 2026-12-06 security check). Request
 proxy (askodox.com Caddy) carry the visitor's address in ``X-ASKODOX-Client-IP`` -- trusted only together with the
 shared ``ASKODOX_PROXY_KEY``.
 Protects paid external APIs behind /deals/discover and /api/discover/*
-from abuse. Process-local by design (like the API cache); a shared store
-can replace it without changing callers.
+from abuse. The counts live in `shared_memory`: one process keeps them itself, several
+processes of the server count together (owner 2026-12-28).
 """
 from __future__ import annotations
 
 import hmac
 import os
-import threading
-import time
-from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
-_lock = threading.Lock()
-_hits: dict[tuple[str, str], deque] = defaultdict(deque)
-
-
-_MAX_KEYS = 50_000  # old empty windows are dropped past this many keys (memory stays bounded)
+from app.services.shared_memory import shared
 
 
 def client_key(request: Request) -> str:
@@ -43,28 +36,15 @@ def client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _prune(now: float) -> None:
-    if len(_hits) <= _MAX_KEYS:
-        return
-    for key in [k for k, v in _hits.items() if not v or now - v[-1] > 86_400]:
-        del _hits[key]
-
-
 def check_key(key: str, bucket: str, *, limit: int, window_seconds: int = 60) -> None:
     """Like ``check`` but for a known person (signed-in user id) instead of an address."""
     _check((bucket, f"k:{key}"), limit, window_seconds)
 
 
 def _check(key: tuple[str, str], limit: int, window_seconds: int) -> None:
-    now = time.monotonic()
-    with _lock:
-        _prune(now)
-        hits = _hits[key]
-        while hits and now - hits[0] > window_seconds:
-            hits.popleft()
-        if len(hits) >= limit:
-            raise HTTPException(status_code=429, detail="Too many requests -- please wait a moment and try again")
-        hits.append(now)
+    _, over = shared().count(f"rate:{key[0]}", key[1], window_seconds, limit=limit)
+    if over:
+        raise HTTPException(status_code=429, detail="Too many requests -- please wait a moment and try again")
 
 
 def check(request: Request, bucket: str, *, limit: int, window_seconds: int = 60) -> None:
@@ -74,20 +54,12 @@ def check(request: Request, bucket: str, *, limit: int, window_seconds: int = 60
 
 def blocked(request: Request, bucket: str, *, limit: int, window_seconds: int = 60) -> bool:
     """True when the client already reached ``limit`` in the window (no hit recorded)."""
-    key = (bucket, client_key(request))
-    now = time.monotonic()
-    with _lock:
-        hits = _hits[key]
-        while hits and now - hits[0] > window_seconds:
-            hits.popleft()
-        return len(hits) >= limit
+    return shared().count(f"rate:{bucket}", client_key(request), window_seconds, limit=limit, add=False)[1]
 
 
 def hit(request: Request, bucket: str) -> None:
-    with _lock:
-        _hits[(bucket, client_key(request))].append(time.monotonic())
+    shared().count(f"rate:{bucket}", client_key(request), 86_400)
 
 
 def reset_for_tests() -> None:
-    with _lock:
-        _hits.clear()
+    shared().clear()

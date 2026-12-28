@@ -18,8 +18,9 @@ COPY backend/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/app ./app
-COPY backend/server.py ./server.py
+COPY backend/server.py backend/serve.py ./
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "exec uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# One process; serve.py opens more beside it only while the crowd is here (ASKODOX_PROCESSES_MAX, 1 = never).
+CMD ["python", "serve.py"]

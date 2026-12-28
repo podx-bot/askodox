@@ -1006,8 +1006,10 @@ def make_video(container: Any, database_path: str, token: str) -> bytes | None:
     One maker per story: a tap while the background maker runs waits for the same file."""
     import threading
 
+    from app.services.shared_memory import one_at_a_time
+
     lock = _VIDEO_LOCKS.setdefault(token, threading.Lock())
-    with lock:
+    with lock, one_at_a_time("story-video-" + token[:1]):  # also in another process of the server
         try:
             return _make_video(container, database_path, token)
         finally:

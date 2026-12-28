@@ -487,11 +487,13 @@ _STUDY_LOCKS: Dict[str, threading.Lock] = {}
 
 @contextmanager
 def _study_guard(ref: str):
-    """One study at a time per video in this process: a parallel tap waits and then reads the stored study,
+    """One study at a time per video: a parallel tap waits and then reads the stored study,
     so the uploader can never be charged twice for the same video."""
+    from app.services.shared_memory import one_at_a_time
+
     with _STUDY_LOCKS_GUARD:
         lock = _STUDY_LOCKS.setdefault(ref, threading.Lock())
-    with lock:
+    with lock, one_at_a_time("study-" + hashlib.sha256(ref.encode()).hexdigest()[:2]):  # also across processes
         yield
 
 

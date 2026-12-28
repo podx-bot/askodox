@@ -23,6 +23,8 @@ import threading
 import time
 from typing import Any, Callable
 
+from app.services.shared_memory import one_at_a_time
+
 KEEP_SECONDS = 24 * 3600
 MAX_PHOTOS = 6
 MAX_SCENES = 8
@@ -390,7 +392,7 @@ def make_video(container: Any, database_path: str, token: str) -> bytes | None:
     """The MP4 for a job (made once, cached 24 h); None when it cannot be made. A tap while the background maker runs
     waits for the same file."""
     lock = _LOCKS.setdefault(token, threading.Lock())
-    with lock:
+    with lock, one_at_a_time("photo-video-" + token[:1]):  # also in another process of the server
         try:
             return _make(container, database_path, token)
         finally:

@@ -694,3 +694,8 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
             ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
             ("company_agents", 600.0, _company_agents)]
+
+
+def own_memory_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
+    """What EVERY process of the server must do for itself: write down what it counted in its own memory."""
+    return [("usage_flush", 60.0, _usage_flush)]
