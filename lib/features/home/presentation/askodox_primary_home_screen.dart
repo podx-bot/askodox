@@ -1719,6 +1719,14 @@ class _AskodoxPrimaryHomeScreenState
   ({int turn, AskodoxSkillCardSpec skill})? _saidCard;
   bool _farePending = false;
 
+  /// The shop their words are about. At work, a person with several shops and none chosen stands in the same one the shop
+  /// cards open with; on the Me side only a shop they chose.
+  String _workShop() {
+    final chosen = ref.read(askodoxMoneyShopProvider);
+    if (!askodoxSellerMode && ref.read(askodoxAgentProvider) == askodoxAutoAgent) return chosen ?? '';
+    return '${askodoxPickShop(ref.read(askodoxMyShopsProvider).valueOrNull ?? const [], chosen)?['id'] ?? chosen ?? ''}';
+  }
+
   /// The job whose one-line question the words of this turn answer ('' = no question of the app is open).
   String _askedJob = '';
   bool _calcPending = false;
@@ -3147,7 +3155,7 @@ class _AskodoxPrimaryHomeScreenState
     askodoxLanguageLocked = (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty;
     askodoxWorkNow
       ..agent = ref.read(askodoxAgentProvider)
-      ..shop = ref.read(askodoxMoneyShopProvider) ?? '';
+      ..shop = _workShop();
     final decision = await ref.read(askodoxAssistantServiceProvider).decideStreaming(
       message: aiMessage,
       locale: _lang,

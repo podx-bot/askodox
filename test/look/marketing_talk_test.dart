@@ -172,7 +172,7 @@ void main() {
     await _save(tester, 'question');
     await say('చికెన్ 240', {'reply': '', 'chat_card': 'skill', 'entities': {'skill': 'shop_prices'}});
     final work = sent.last['work']! as Map;
-    expect([work['agent'], work['asked']], ['marketing', 'shop_prices']);
+    expect([work['agent'], work['shop'], work['asked']], ['marketing', 'S1', 'shop_prices']);
     expect(find.byKey(const Key('askodoxSkillPricesYes')), findsOneWidget);
     expect(find.byKey(const Key('askodoxSkillBill')), findsNothing);
     await _save(tester, 'price');
