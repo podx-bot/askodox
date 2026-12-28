@@ -12,6 +12,9 @@ import '../data/ptt_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 
+/// The round button while the person is talking.
+Color get _talkRed => AskodoxLook.adapt(const Color(0xFFCF2A17));
+
 /// Native recorder / player on the ONE device bridge (MainActivity):
 /// startVoiceRecording / stopVoiceRecording (MediaRecorder, AAC .m4a) and
 /// playReplyAudio (MediaPlayer). Injectable for tests.
@@ -386,12 +389,12 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: _talking ? AskodoxLook.adapt(const Color(0xFFCF2A17)) : (_sending ? Colors.grey : (AskodoxLook.fresh ? AskodoxLook.accent : AskodoxLook.adapt(const Color(0xFF0F5E63)))),
+                color: _talking ? _talkRed : (_sending ? Colors.grey : (AskodoxLook.fresh ? AskodoxLook.accent : AskodoxLook.adapt(const Color(0xFF0F5E63)))),
               ),
               child: Text(
                 _talking ? (askodoxWords(te, 'మాట్లాడుతున్నారు', 'Talking')) : (_sending ? (askodoxWords(te, 'పంపుతోంది', 'Sending')) : (askodoxWords(te, 'పట్టుకుని మాట్లాడండి', 'Hold to talk'))),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AskodoxLook.fresh ? (_talking ? AskodoxLook.inkOn(AskodoxLook.adapt(const Color(0xFFCF2A17))) : AskodoxLook.inkOnLight) : AskodoxLook.sheet, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AskodoxLook.fresh ? (_talking ? AskodoxLook.inkOn(_talkRed) : AskodoxLook.inkOnLight) : AskodoxLook.sheet, fontWeight: FontWeight.w800),
               ),
             ),
           ),

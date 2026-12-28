@@ -6519,7 +6519,7 @@ class _AskodoxPrimaryHomeScreenState
     final dash = fresh ? ': ' : ' — ';
     final level = _voiceLevels.isEmpty ? 0.0 : _voiceLevels.last;
     final (label, color) = switch (_voicePhase) {
-      _ when _talkPaused => (te ? 'ఆగింది${dash}మాట్లాడటానికి గోళం నొక్కండి' : 'Paused${dash}tap the orb to talk', soft),
+      _ when _talkPaused => (te ? 'ఆగింది$dashమాట్లాడటానికి గోళం నొక్కండి' : 'Paused${dash}tap the orb to talk', soft),
       _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', strong),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
       _VoicePhase.transcribing || _VoicePhase.thinking => ('', strong),
