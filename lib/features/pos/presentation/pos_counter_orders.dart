@@ -832,7 +832,9 @@ class AskodoxReadyChips extends StatelessWidget {
                 backgroundColor: chosen == m ? AskodoxLook.raised : AskodoxLook.sheet,
                 side: BorderSide(color: chosen == m ? AskodoxLook.accent : AskodoxLook.line, width: chosen == m ? 2.5 : 1.5)),
             onPressed: onTap == null ? null : () => onTap!(m),
-            child: FittedBox(child: Text(te ? '$m ని.' : '$m min', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+            child: FittedBox(
+                child: Text(te ? '$m ని.' : '$m min',
+                    style: TextStyle(fontSize: 17, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900))),
           ),
         ),
       ],

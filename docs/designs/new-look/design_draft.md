@@ -90,3 +90,26 @@ Auto wide on top, the other work two in a row as white cards; the chosen one is 
 ## Review of part 2 (one fresh reviewer, 2026-12-28)
 11 findings, all fixed (search hid what was on the page, "nothing here" with no net or signed out, silent cut-offs, order amount next to
 its bill's, ticks of staff, shop money under Me, stars pushing out the newest chats, old rows on a shop change, tests, word list).
+
+# Part 3: placing an order (2026-12-28, his "yes, change them")
+Same flag, same people (his account). Old look = exactly as before. Dart only: a Shorebird patch on 1.0.0+2018. No new feature: the same
+actions, keys and server calls, drawn calmly.
+
+## The 3-step kit (`lib/features/steps/presentation/step_kit.dart`)
+64 pages are built from this kit, so its look is set once: a bold (never heavier) question, 15+ small letters, white cards with one thin
+line, one gold button standing on the page above the counter. Pages of later parts get this too; their own touches come with their part.
+- `AskodoxStepCount` "− 2 +", `AskodoxStepCard`, `AskodoxStepHeading`, `askodoxBoth` (old "తెలుగు (English)" lines say one language),
+  `askodoxStepPaise` (₹120, not ₹120.00; bills on paper keep the paise).
+
+## The buyer
+- Find a shop: search, QR, my orders; no orders and no net are said, each in its own words.
+- Menu: picture, name in two lines, price, plus / minus on the row (the whole row still adds one); the note, bargain and cart sheet has its
+  own word on a chosen row (it was "press and hold").
+- How, send: calm choice cards, the total, the lines.
+- Cart: one language, plus / minus on each line (the line's note stays with it), an empty cart says what to do.
+- My order: where it is, the way with its times, then the bill in one card. One pay button as before.
+- In the chat: the menu card and the live order card with the same letters and counts. The shop talk page: its answer box is the counter.
+
+## The shop
+Live orders: one line says how many are new, then one card for each order: whose, money, what to make, its one big answer. New ones have a
+teal line. The full sheet behind a tap is unchanged.

@@ -17,6 +17,7 @@ import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../../core/net/outbound_clicks.dart';
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
+import '../../steps/presentation/step_kit.dart' show AskodoxStepCount;
 import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
 import 'chat_order_live_card.dart';
@@ -547,8 +548,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${widget.card['name'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                Row(children: [
+                Text('${widget.card['name'] ?? ''}',
+                    style: TextStyle(fontSize: AskodoxLook.fresh ? 18 : 15, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800)),
+                if (AskodoxLook.fresh)
+                  Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(open ? askodoxWords(te, 'ఇప్పుడు తెరిచి ఉంది', 'Open now') : askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now'),
+                        style: TextStyle(fontSize: 15, color: open ? AskodoxLook.good : AskodoxLook.warnStrong)),
+                    askodoxRatingLine(widget.card['rating'], size: 14),
+                  ])
+                else Row(children: [
                   Text(open ? (askodoxWords(te, 'ఇప్పుడు తెరిచి ఉంది · ASKODOX లో', 'Open now · on ASKODOX')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
                       style: TextStyle(fontSize: 12, color: open ? AskodoxLook.adapt(const Color(0xFF2B824C)) : AskodoxLook.adapt(const Color(0xFFC15315)))),
                   const SizedBox(width: 6),
@@ -679,8 +687,20 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       Text(
                           '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${te && '${m['name_te'] ?? ''}'.isNotEmpty ? m['name_te'] : m['name']}',
                           style: TextStyle(
+                              fontSize: AskodoxLook.fresh ? 16 : null,
                               fontWeight: FontWeight.w700, color: m['available'] == true ? null : AskodoxLook.adapt(const Color(0xFF54402D)))),
-                      Row(children: [
+                      if (AskodoxLook.fresh)
+                        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Text(
+                              m['available'] == true
+                                  ? _rupees(askodoxPosInt(m['price_paise']))
+                                  : askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today'),
+                              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                          FittedBox(fit: BoxFit.scaleDown, child: askodoxRatingLine(m['rating'], size: 13)),
+                          if (askodoxOfferLabel(m, te).isNotEmpty)
+                            Text('🏷 ${askodoxOfferLabel(m, te)}', style: TextStyle(fontSize: 14.5, color: AskodoxLook.good)),
+                        ])
+                      else Row(children: [
                         Text(
                             m['available'] == true
                                 ? _rupees(askodoxPosInt(m['price_paise']))
@@ -699,7 +719,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       ]),
                     ]),
                   ),
-                  if (m['available'] == true)
+                  if (m['available'] == true && AskodoxLook.fresh)
+                    AskodoxStepCount(
+                      count: (_qty['${m['id']}'] ?? 0) == 0 ? '' : '${_qty['${m['id']}']}',
+                      lessKey: Key('askodoxChatShopMenuLess-${m['id']}'),
+                      moreKey: Key('askodoxChatShopMenu${(_qty['${m['id']}'] ?? 0) == 0 ? 'Add' : 'More'}-${m['id']}'),
+                      onLess: () => _change('${m['id']}', -1),
+                      onMore: () => _change('${m['id']}', 1),
+                    )
+                  else if (m['available'] == true)
                     Container(
                       decoration: BoxDecoration(
                           border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(18)),
@@ -772,11 +800,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               ),
             FilledButton(
               key: const Key('askodoxChatShopMenuSend'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 28 : 16))),
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
                   ? (askodoxWords(te, 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి', 'Add items, or say them below'))
-                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)} — ${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}'),
+                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
+                  textAlign: AskodoxLook.fresh ? TextAlign.center : null),
             ),
             if (count > 0 && _kind != 'dine_in' && _orderId == null)
               TextButton(
@@ -787,7 +816,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ] else
             Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('${widget.card['message'] ?? ''}', style: const TextStyle(fontSize: 13))),
+                child: Text('${widget.card['message'] ?? ''}', style: TextStyle(fontSize: AskodoxLook.fresh ? 16 : 13))),
         ]),
       ),
     );

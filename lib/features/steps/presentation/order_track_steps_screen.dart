@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
-import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
@@ -209,7 +208,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(askodoxPaise(toPay), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            Text(askodoxStepPaise(toPay), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
             Text(waiting ? (askodoxWords(te, 'షాప్ ఒప్పుకున్నాక కట్టండి', 'Pay after the shop accepts')) : (askodoxWords(te, 'ఎలా కడతారు?', 'How will you pay?')),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
@@ -252,6 +251,109 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     } else if (choice == 'cash' && mounted) {
       askodoxPosSnack(context, askodoxWords(te, 'క్యాష్ కడతారని షాప్‌కి చెప్పాం', 'The shop knows you will pay cash'));
     }
+  }
+
+  /// The new look: how far it is, top to bottom, with the times. The step it is at NOW stands out (the same words as the
+  /// big line above); the waiting ones stay quiet.
+  Widget _calmWay(AskodoxJson o, bool te) {
+    final steps = askodoxOrderSteps(o);
+    final closed = const ['done', 'rejected', 'cancelled'].contains('${o['stage']}');
+    final here = closed ? -1 : steps.lastIndexWhere((s) => s.state == AskodoxStepState.done);
+    return AskodoxStepCard(
+      child: Column(children: [
+        for (final (i, st) in steps.indexed)
+          IntrinsicHeight(
+            key: Key('askodoxOrderTrackStepsStep-${st.stage}'),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Column(children: [
+                Icon(
+                    i == here
+                        ? Icons.radio_button_checked
+                        : st.state == AskodoxStepState.done
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                    size: 24,
+                    color: i == here
+                        ? AskodoxLook.accentInk
+                        : st.state == AskodoxStepState.done
+                            ? AskodoxLook.good
+                            : AskodoxLook.line),
+                if (i < steps.length - 1)
+                  Expanded(
+                      child: Container(
+                          width: 2, color: st.state == AskodoxStepState.done && i != here ? AskodoxLook.good : AskodoxLook.line)),
+              ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: i < steps.length - 1 ? 14 : 0),
+                  // The time beside the words, or under them when the letters are big.
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 10, children: [
+                    Text(askodoxOrderStepName(st.stage, te),
+                        style: TextStyle(
+                            fontSize: 17,
+                            height: 1.4,
+                            fontWeight: i == here ? FontWeight.w700 : FontWeight.w400,
+                            color: st.state == AskodoxStepState.done ? AskodoxLook.text : AskodoxLook.muted)),
+                    Text(askodoxClockWords(st.at, te), style: TextStyle(fontSize: 15, height: 1.55, color: AskodoxLook.muted)),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  /// The new look: what was ordered and what it comes to, in one card.
+  Widget _calmBill(AskodoxJson o, AskodoxJson? invoice, int balance, bool te) {
+    const money = AskodoxLook.figures;
+    return AskodoxStepCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final i in askodoxPosList(o['items']))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${((i['qty'] as num?) ?? 0).round()} × ${i['name']}',
+                      style: TextStyle(
+                          fontSize: 16,
+                          height: 1.35,
+                          color: AskodoxLook.text,
+                          decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
+                  if (i['status'] == 'unavailable')
+                    Text(askodoxWords(te, 'ఇది ఈ రోజు లేదు', 'Not available today'), style: TextStyle(fontSize: 14.5, color: AskodoxLook.bad))
+                  else if ('${i['note'] ?? ''}'.isNotEmpty)
+                    Text('${i['note']}', style: TextStyle(fontSize: 14.5, color: AskodoxLook.muted)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Text(askodoxStepPaise(askodoxPosInt(i['price_paise']) * ((i['qty'] as num?) ?? 0).round()),
+                  style: TextStyle(fontSize: 16, color: AskodoxLook.text, fontFeatures: money)),
+            ]),
+          ),
+        Divider(height: 14, color: AskodoxLook.line),
+        Row(children: [
+          Expanded(
+              child: Text(
+                  invoice != null
+                      ? '${askodoxWords(te, 'బిల్లు', 'Bill')} ${invoice['number']}'
+                      : askodoxWords(te, 'మొత్తం (సుమారు)', 'Total (about)'),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
+          Text(askodoxStepPaise(invoice != null ? askodoxPosInt(invoice['total_paise']) : askodoxPosInt(o['estimate_paise'])),
+              key: const Key('askodoxOrderTrackStepsTotal'),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: AskodoxLook.text, fontFeatures: money)),
+        ]),
+        if (invoice != null)
+          Text(
+              balance > 0
+                  ? '${askodoxWords(te, 'ఇంకా కట్టాల్సింది', 'Still to pay')}: ${askodoxStepPaise(balance)}'
+                  : askodoxWords(te, 'కట్టేశారు ✓', 'Paid ✓'),
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 16, color: balance > 0 ? AskodoxLook.warnStrong : AskodoxLook.good)),
+      ]),
+    );
   }
 
   String _kind(String kind, bool te) => switch (kind) {
@@ -301,7 +403,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       bottom = AskodoxStepBottom(
           buttonKey: const Key('askodoxOrderTrackStepsRate'), label: askodoxWords(te, 'రేటింగ్ ఇవ్వండి', 'Rate it'), icon: Icons.star_rounded, onPressed: _rate);
     } else if (first['state'] == 'pay' && payLink != null) {
-      final amount = askodoxPaise(askodoxPosInt(first['amount_paise']));
+      final amount = askodoxStepPaise(askodoxPosInt(first['amount_paise']));
       bottom = AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderTrackStepsPayNow'),
         label: te ? 'షాప్‌కి $amount కట్టండి' : 'Pay $amount to the shop',
@@ -312,8 +414,10 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       bottom = AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderTrackStepsPay'),
         label: o['pay_choice'] == 'cash'
-            ? (te ? '✓ క్యాష్ · ${askodoxPaise(toPay)}' : '✓ Cash · ${askodoxPaise(toPay)}')
-            : (te ? '${askodoxPaise(toPay)} — ఎలా కడతారు?' : '${askodoxPaise(toPay)} — how will you pay?'),
+            ? (te ? '✓ క్యాష్ · ${askodoxStepPaise(toPay)}' : '✓ Cash · ${askodoxStepPaise(toPay)}')
+            : (te
+                ? '${askodoxStepPaise(toPay)}${AskodoxLook.fresh ? ' · ' : ' — '}ఎలా కడతారు?'
+                : '${askodoxStepPaise(toPay)}${AskodoxLook.fresh ? ' · ' : ' — '}how will you pay?'),
         icon: Icons.payments_outlined,
         onPressed: () => _payChoice(o, toPay, waiting, payLink),
       );
@@ -355,32 +459,46 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               padding: const EdgeInsets.only(bottom: 10),
               child: Text('${refund[te ? 'te' : 'en'] ?? ''}',
                   key: const Key('askodoxOrderTrackStepsRefund'),
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: askodoxStepBad)),
+                  style: TextStyle(fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800, fontSize: 16, color: askodoxStepBad)),
             ),
           if ('${o['thanks'] ?? ''}'.isNotEmpty)
             Container(
               key: const Key('askodoxOrderTrackStepsThanks'),
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
-              child: Text('🙏 ${o['thanks']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              decoration: BoxDecoration(
+                  color: AskodoxLook.fresh ? AskodoxLook.saidTint : const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
+              child: Text('🙏 ${o['thanks']}',
+                  style: AskodoxLook.fresh
+                      ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)
+                      : const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             ),
           if ('${promise['te'] ?? ''}'.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text('${promise['te']}',
+              padding: EdgeInsets.only(bottom: AskodoxLook.fresh ? 12 : 6),
+              child: Text(AskodoxLook.fresh && !te && '${promise['en'] ?? ''}'.isNotEmpty ? '${promise['en']}' : '${promise['te']}',
                   key: const Key('askodoxOrderTrackStepsPromise'),
-                  style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+                  style: AskodoxLook.fresh
+                      ? TextStyle(fontSize: 17, height: 1.4, color: AskodoxLook.accentText)
+                      : TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
             ),
           if (const ['ready', 'packed', 'out_for_delivery'].contains('${o['stage']}') && (first.isEmpty || first['state'] == 'paid'))
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: EdgeInsets.only(bottom: AskodoxLook.fresh ? 12 : 6),
               child: FilledButton.tonal(
                 key: const Key('askodoxOrderTrackStepsGotIt'),
+                style: AskodoxLook.fresh
+                    ? FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        backgroundColor: AskodoxLook.saidTint,
+                        foregroundColor: AskodoxLook.accentText,
+                        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))
+                    : null,
                 onPressed: _gotIt,
                 child: Text(askodoxWords(te, 'అందింది', 'I got it')),
               ),
             ),
+          if (AskodoxLook.fresh) _calmWay(o, te),
           if (coming) AskodoxComingMap(key: const Key('askodoxOrderTrackStepsMap'), orderId: widget.orderId, live: live, te: te),
           if (trackUrl.startsWith('https://'))
             Align(
@@ -408,8 +526,8 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                   o['stage'] == 'awaiting_pay'
-                      ? 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు (Safe pay: not held yet)'
-                      : 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది (Safe pay: goes to the shop after you get it)',
+                      ? askodoxBoth(te, 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు', 'Safe pay: not held yet')
+                      : askodoxBoth(te, 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది', 'Safe pay: goes to the shop after you get it'),
                   key: const Key('askodoxOrderTrackStepsSafePay'),
                   style: TextStyle(color: askodoxStepMuted)),
             ),
@@ -419,7 +537,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                 child: OutlinedButton(
                   key: const Key('askodoxOrderTrackStepsReceived'),
                   onPressed: () => _says(basketId, 'received'),
-                  child: const Text('అందింది (Received)'),
+                  child: Text(askodoxBoth(te, 'అందింది', 'Received')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -427,7 +545,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                 child: OutlinedButton(
                   key: const Key('askodoxOrderTrackStepsProblem'),
                   onPressed: () => _says(basketId, 'problem'),
-                  child: const Text('సమస్య (Problem)'),
+                  child: Text(askodoxBoth(te, 'సమస్య', 'Problem')),
                 ),
               ),
             ]),
@@ -437,13 +555,15 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               child: TextButton(
                 key: const Key('askodoxOrderTrackStepsReturn'),
                 onPressed: () => context.push('/me/returns${'${o['return_invoice_id'] ?? ''}'.isEmpty ? '' : '?bill=${o['return_invoice_id']}'}'),
-                child: const Text('తిరిగి ఇవ్వు (Return)'),
+                child: Text(askodoxBoth(te, 'తిరిగి ఇవ్వు', 'Return')),
               ),
             ),
+          if (AskodoxLook.fresh) _calmBill(o, invoice, balance, te),
           if (isPrint) AskodoxPrintTrackCard(key: Key('askodoxPrintTrack-${widget.orderId}'), orderId: widget.orderId, order: o, onChanged: _load),
           AskodoxPackCheckCard(key: Key('askodoxOrderTrackPack-${widget.orderId}'), orderId: widget.orderId),
           if ('${o['awb'] ?? ''}'.isNotEmpty)
             AskodoxCourierCard(courier: '${o['courier']}', awb: '${o['awb']}', trackUrl: '${o['track_url'] ?? ''}', te: te),
+          if (!AskodoxLook.fresh) ...[
           for (final st in askodoxOrderSteps(o))
             Padding(
               key: Key('askodoxOrderTrackStepsStep-${st.stage}'),
@@ -486,7 +606,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                       Text('${i['note']}', style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ]),
                 ),
-                Text(askodoxPaise(askodoxPosInt(i['price_paise']) * ((i['qty'] as num?) ?? 0).round()),
+                Text(askodoxStepPaise(askodoxPosInt(i['price_paise']) * ((i['qty'] as num?) ?? 0).round()),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
             ),
@@ -495,16 +615,17 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
             Expanded(
                 child: Text(invoice != null ? '${askodoxWords(te, 'బిల్లు', 'Bill')} ${invoice['number']}' : (askodoxWords(te, 'మొత్తం (సుమారు)', 'Total (about)')),
                     style: const TextStyle(fontWeight: FontWeight.w800))),
-            Text(askodoxPaise(invoice != null ? askodoxPosInt(invoice['total_paise']) : askodoxPosInt(o['estimate_paise'])),
+            Text(askodoxStepPaise(invoice != null ? askodoxPosInt(invoice['total_paise']) : askodoxPosInt(o['estimate_paise'])),
                 key: const Key('askodoxOrderTrackStepsTotal'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
           ]),
           if (invoice != null)
             Align(
               alignment: Alignment.centerRight,
               child: Text(
-                  balance > 0 ? '${askodoxWords(te, 'ఇంకా కట్టాల్సింది', 'Still to pay')}: ${askodoxPaise(balance)}' : (askodoxWords(te, 'కట్టేశారు ✓', 'Paid ✓')),
+                  balance > 0 ? '${askodoxWords(te, 'ఇంకా కట్టాల్సింది', 'Still to pay')}: ${askodoxStepPaise(balance)}' : (askodoxWords(te, 'కట్టేశారు ✓', 'Paid ✓')),
                   style: TextStyle(color: balance > 0 ? askodoxStepWarn : askodoxStepDone, fontWeight: FontWeight.w700)),
             ),
+          ],
           if (o['kind'] == 'dine_in' && !const ['placed', 'accepting', 'done', 'rejected', 'cancelled'].contains('${o['stage']}'))
             Padding(
               padding: const EdgeInsets.only(top: 12),
