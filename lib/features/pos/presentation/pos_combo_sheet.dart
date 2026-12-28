@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
@@ -110,7 +111,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                 askodoxWords(te, 'రెండు మూడు ఐటమ్స్ కలిపి ఒక ధర. బిల్లులో అవన్నీ ఉంటే తగ్గింపు దానంతట అదే పడుతుంది.', 'A few items together for one price. The bill takes the saving off by itself when all of them are on it.'),
                 style: const TextStyle(fontSize: 12.5)),
             if (_error != null)
-              Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: const TextStyle(color: Color(0xFFCF3117)))),
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117))))),
             if (combos == null)
               const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
             else ...[

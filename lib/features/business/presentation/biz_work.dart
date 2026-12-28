@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
+import '../../steps/presentation/step_kit.dart' show AskodoxStepEmpty;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -286,7 +288,16 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
-                    if (rows.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing yet.'))),
+                    if (rows.isEmpty)
+                      AskodoxLook.fresh
+                          ? AskodoxStepEmpty(
+                              title: askodoxWords(te, 'ఇంకా ఏమీ లేవు', 'Nothing yet'),
+                              why: switch (widget.kind) {
+                                'jobs' => askodoxWords(te, 'షాపుకి రిపేర్ లేదా ఆర్డర్ ఇస్తే ఇక్కడ కనిపిస్తుంది.', 'A repair or an order you give a shop shows here.'),
+                                'monthly' => askodoxWords(te, 'పాలు, పేపర్ లాంటి నెలవారీ ప్లాన్ పెడితే ఇక్కడ కనిపిస్తుంది.', 'A monthly plan, like milk or the paper, shows here.'),
+                                _ => askodoxWords(te, 'మీరు బుక్ చేసినవి ఇక్కడ కనిపిస్తాయి.', 'What you book shows here.'),
+                              })
+                          : Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing yet.'))),
                     for (final r in rows)
                       Card(
                         child: ListTile(

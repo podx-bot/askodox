@@ -13,9 +13,9 @@ import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 
-const _ink = Color(0xFF2B1A0B);
-const _green = Color(0xFF2B8254);
-const _soft = Color(0xFFFFF6E8);
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+Color get _green => AskodoxLook.adapt(const Color(0xFF2B8254));
+Color get _soft => AskodoxLook.adapt(const Color(0xFFFFF6E8));
 
 /// Accepted once per phone (the rules + 18+ + what listening costs).
 const askodoxTalkRulesKey = 'askodox.talk.rules.v1';
@@ -55,7 +55,7 @@ class AskodoxTalkRules extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       children: [
         Text(askodoxWords(te, 'చర్చ ఎలా పనిచేస్తుంది', 'How Talk works'),
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: _ink)),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: _ink)),
         const SizedBox(height: 12),
         for (final r in rules)
           Padding(
@@ -222,17 +222,17 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(askodoxTalkProblemText(_problem!, te),
-                              key: const Key('askodoxTalkProblem'), style: const TextStyle(color: Color(0xFFC15315))),
+                              key: const Key('askodoxTalkProblem'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                         ),
                       const SizedBox(height: 14),
                       Text(
                         query.isEmpty ? (askodoxWords(te, 'ఇప్పుడు జరుగుతున్న చర్చలు', 'Active now')) : (askodoxWords(te, 'దొరికిన చర్చలు', 'Found')),
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF58432F)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF58432F))),
                       ),
                       const SizedBox(height: 8),
                       if (_rooms.isEmpty)
                         Text(askodoxWords(te, 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.', 'No talk yet — be the first.'),
-                            style: const TextStyle(color: Color(0xFF624C35))),
+                            style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF624C35)))),
                       for (final room in _rooms)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -241,7 +241,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                             borderRadius: BorderRadius.circular(14),
                             child: ListTile(
                               key: ValueKey('askodoxTalkRoom-${room.id}'),
-                              leading: const Icon(Icons.forum_rounded, color: _ink),
+                              leading: Icon(Icons.forum_rounded, color: _ink),
                               title: Text(room.topic, style: const TextStyle(fontWeight: FontWeight.w800)),
                               subtitle: Text(te ? '${room.messages} మాటలు' : '${room.messages} messages'),
                               trailing: const Icon(Icons.chevron_right_rounded),
@@ -253,7 +253,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                       Text(
                         askodoxWords(te, 'చదవడం ఉచితం · 🔊 వినడం = AI Credits', 'Reading is free · 🔊 listening = AI Credits'),
                         key: const Key('askodoxTalkCostNote'),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF624C35)),
+                        style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF624C35))),
                       ),
                     ]),
     );
@@ -450,23 +450,23 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
           if (_room?.alias != null)
             Text(te ? 'మీ పేరు: ${_room!.alias}' : 'You are: ${_room!.aliasEn ?? _room!.alias}',
-                key: const Key('askodoxTalkYou'), style: const TextStyle(fontSize: 12, color: Color(0xFF58432F))),
+                key: const Key('askodoxTalkYou'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF58432F)))),
         ]),
         actions: [AskodoxHubIcons(current: 'talk')],
       ),
       body: Column(children: [
         Container(
           width: double.infinity,
-          color: const Color(0xFFF9F1DB),
+          color: AskodoxLook.adapt(const Color(0xFFF9F1DB)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           child: Text(
             askodoxWords(te, 'చదవడం ఉచితం · 🔊 వినడం = AI Credits · బూతులు **** అవుతాయి', 'Reading free · 🔊 listening = AI Credits · rude words become ****'),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF986A1F)),
+            style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF986A1F))),
           ),
         ),
         Expanded(
           child: _messages.isEmpty
-              ? Center(child: Text(askodoxWords(te, 'మొదటి మాట మీదే!', 'Say the first word!'), style: const TextStyle(color: Color(0xFF624C35))))
+              ? Center(child: Text(askodoxWords(te, 'మొదటి మాట మీదే!', 'Say the first word!'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF624C35)))))
               : ListView.builder(
                   key: const Key('askodoxTalkMessages'),
                   controller: _scroll,
@@ -482,19 +482,19 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
                         constraints: const BoxConstraints(maxWidth: 320),
                         decoration: BoxDecoration(
-                          color: m.mine ? const Color(0xFFDFF3E9) : AskodoxLook.sheet,
+                          color: m.mine ? AskodoxLook.adapt(const Color(0xFFDFF3E9)) : AskodoxLook.sheet,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Flexible(
                               child: Text(te ? m.alias : m.aliasEn,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _green)),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _green)),
                             ),
                             if (m.kind == 'voice')
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.only(left: 4),
-                                child: Icon(Icons.mic_rounded, size: 13, color: Color(0xFF624C35)),
+                                child: Icon(Icons.mic_rounded, size: 13, color: AskodoxLook.adapt(const Color(0xFF624C35))),
                               ),
                           ]),
                           Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -525,7 +525,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
             child: muted
                 ? Text(askodoxTalkProblemText('muted', te), key: const Key('askodoxTalkMuted'),
-                    style: const TextStyle(color: Color(0xFFC15315)))
+                    style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315))))
                 // Owner 2026-12-12: the same Claude-style bar as every chat box. No Talk button here: this room is
                 // people talking to people, the round button is always Send.
                 : AskodoxPageChatBar(

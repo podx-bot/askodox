@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'askodox_fonts.dart';
+import 'askodox_letter_size.dart';
 
 /// The NEW LOOK (owner 2026-11-29 option C cream; 2026-12-09 option E royal teal + gold; 2026-12-22 "the whole app in the
 /// Command Center colours"): a warm cream page, white cards with a thin warm line, a deep teal header, ONE gold accent
@@ -41,6 +42,8 @@ abstract final class AskodoxLook {
 
   // Page: a soft light at the top fading into the page colour. Dark: a deep teal-grey, never pure black (owner
   // 2026-11-27: a fully black page felt uncomfortable).
+  /// The page behind the cards of the older pages that painted their own cream: the new look's one page colour.
+  static Color get page => _fresh ? bg : adapt(const Color(0xFFFFF6E8));
   static Color get bgTop => _pick(const Color(0xFFFFFBF3), _fresh ? const Color(0xFF162122) : const Color(0xFF1D2A2B));
   static Color get bg => _pick(_fresh ? const Color(0xFFFFFBF3) : const Color(0xFFFFF6E8), const Color(0xFF162122));
 
@@ -120,7 +123,7 @@ abstract final class AskodoxLook {
   static const sheet54 = Color(0x8AFFFFFF);
 
   /// A soft teal tint behind teal icons, and the "check this" (warning) card.
-  static Color get tealTint => _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
+  static Color get tealTint => _fresh ? saidTint : _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
   static Color get warnBg => _pick(const Color(0xFFFEF3C7), const Color(0xFF3B3216));
   static Color get warnText => _pick(const Color(0xFF78350F), const Color(0xFFF6D88E));
   static Color get warnStrong => _pick(const Color(0xFFB45309), const Color(0xFFF2A65A));
@@ -144,6 +147,8 @@ abstract final class AskodoxLook {
 
   /// Picture guides draw OTHER apps' plain pages (phone settings, Gmail in Chrome): their own neutral colours,
   /// so the picture looks like what the person will see.
+  /// The small tag on a printed QR poster (paper: the same in both looks).
+  static const posterTint = Color(0xFFE2EFED);
   static const mockPage = Color(0xFFFFFFFF);
   static const mockInk = Color(0xFF1F1F1F);
   static const mockSub = Color(0xFF5F6368);
@@ -201,6 +206,10 @@ abstract final class AskodoxLook {
     if (!_dark) return c;
     final hsl = HSLColor.fromColor(c);
     final l = (.12 + (1 - hsl.lightness) * .80).clamp(0.0, 1.0);
+    // The new look: a cream surface or line becomes the page's own teal-grey, not brown (warning yellows keep their hue).
+    if (_fresh && hsl.lightness > .8 && hsl.hue >= 20 && hsl.hue <= 42) {
+      return HSLColor.fromAHSL(c.a, 185, .2, l.clamp(0.0, .30)).toColor();
+    }
     // Very light tints (cream, pale mint) become calm dark surfaces, not loud dark colours.
     final s = hsl.lightness > .85 ? hsl.saturation * .35 : hsl.saturation;
     return hsl.withLightness(l).withSaturation(s.clamp(0.0, 1.0)).toColor().withValues(alpha: c.a);
@@ -266,10 +275,19 @@ abstract final class AskodoxBoardArt {
 ThemeData askodoxLookTheme() {
   final text = AskodoxLook.text;
   final brightness = AskodoxLook.isDark ? Brightness.dark : Brightness.light;
+  // The new look: a soft fill (tonal buttons, picked segments, round picture backs) is the calm teal, never a brown.
+  final soft = AskodoxLook.fresh ? AskodoxLook.saidTint : null;
+  final onSoft = AskodoxLook.fresh ? text : null;
   final scheme = ColorScheme.fromSeed(
     seedColor: AskodoxLook.accent,
     brightness: brightness,
   ).copyWith(
+    primaryContainer: soft,
+    onPrimaryContainer: onSoft,
+    secondaryContainer: soft,
+    onSecondaryContainer: onSoft,
+    tertiaryContainer: soft,
+    onTertiaryContainer: onSoft,
     primary: AskodoxLook.accent,
     onPrimary: AskodoxLook.onAccent,
     secondary: AskodoxLook.accentText,
@@ -279,28 +297,48 @@ ThemeData askodoxLookTheme() {
     surfaceTint: Colors.transparent,
     outline: AskodoxLook.line,
   );
-  final radius14 = BorderRadius.circular(16);
+  final fresh = AskodoxLook.fresh; // the new look: bigger calm letters, thin lines, round buttons
+  final radius14 = BorderRadius.circular(fresh ? 18 : 16);
   final fieldBorder = OutlineInputBorder(
     borderRadius: radius14,
-    borderSide: BorderSide(color: AskodoxLook.line, width: 1.5),
+    borderSide: BorderSide(color: AskodoxLook.line, width: fresh ? 1 : 1.5),
   );
   final label = TextStyle(
     fontFamily: AskodoxLook.letters,
     fontFamilyFallback: askodoxFontFallback,
     fontWeight: FontWeight.w700,
+    fontSize: fresh ? 16.5 : null,
   );
+  final buttonShape = RoundedRectangleBorder(borderRadius: fresh ? BorderRadius.circular(26) : radius14);
+  var words = ThemeData(brightness: brightness).textTheme.apply(
+        fontFamily: AskodoxLook.letters,
+        fontFamilyFallback: askodoxFontFallback,
+        bodyColor: text,
+        displayColor: text,
+      );
+  if (fresh) {
+    TextStyle? size(TextStyle? s, double size, [FontWeight weight = FontWeight.w400]) =>
+        s?.copyWith(fontSize: size, height: 1.4, letterSpacing: 0, fontWeight: weight);
+    words = words.copyWith(
+      bodyLarge: size(words.bodyLarge, 16.5),
+      bodyMedium: size(words.bodyMedium, 16),
+      bodySmall: size(words.bodySmall, 14.5),
+      titleLarge: size(words.titleLarge, 21, FontWeight.w700),
+      titleMedium: size(words.titleMedium, 18, FontWeight.w700),
+      titleSmall: size(words.titleSmall, 16, FontWeight.w700),
+      headlineLarge: size(words.headlineLarge, 28, FontWeight.w700),
+      headlineMedium: size(words.headlineMedium, 25, FontWeight.w700),
+      headlineSmall: size(words.headlineSmall, 23, FontWeight.w700),
+      labelLarge: size(words.labelLarge, 16.5, FontWeight.w700),
+    );
+  }
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: AskodoxLook.bg,
     canvasColor: AskodoxLook.bg,
-    textTheme: ThemeData(brightness: brightness).textTheme.apply(
-          fontFamily: AskodoxLook.letters,
-          fontFamilyFallback: askodoxFontFallback,
-          bodyColor: text,
-          displayColor: text,
-        ),
+    textTheme: words,
     appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
@@ -312,8 +350,8 @@ ThemeData askodoxLookTheme() {
       titleTextStyle: TextStyle(
         fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
-        fontSize: 20,
-        fontWeight: FontWeight.w800,
+        fontSize: fresh ? 19 : 20,
+        fontWeight: fresh ? FontWeight.w700 : FontWeight.w800,
         color: text,
       ),
     ),
@@ -325,7 +363,7 @@ ThemeData askodoxLookTheme() {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: AskodoxLook.line, width: 1.5),
+        side: BorderSide(color: AskodoxLook.line, width: fresh ? 1 : 1.5),
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -345,14 +383,16 @@ ThemeData askodoxLookTheme() {
       titleTextStyle: TextStyle(
         fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
-        fontSize: 15,
+        fontSize: fresh ? 16.5 : 15,
+        height: fresh ? 1.4 : null,
         fontWeight: FontWeight.w700,
         color: text,
       ),
       subtitleTextStyle: TextStyle(
         fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
-        fontSize: 12.5,
+        fontSize: fresh ? 15 : 12.5,
+        height: fresh ? 1.4 : null,
         color: AskodoxLook.muted,
       ),
     ),
@@ -360,17 +400,17 @@ ThemeData askodoxLookTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: AskodoxLook.accent,
         foregroundColor: AskodoxLook.onAccent,
-        minimumSize: const Size(48, 48),
-        shape: RoundedRectangleBorder(borderRadius: radius14),
+        minimumSize: Size(48, fresh ? 52 : 48),
+        shape: buttonShape,
         textStyle: label,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: text,
-        minimumSize: const Size(48, 48),
-        side: BorderSide(color: AskodoxLook.line, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: radius14),
+        minimumSize: Size(48, fresh ? 52 : 48),
+        side: BorderSide(color: AskodoxLook.line, width: fresh ? 1 : 1.5),
+        shape: buttonShape,
         textStyle: label,
       ),
     ),
@@ -378,14 +418,20 @@ ThemeData askodoxLookTheme() {
       style: TextButton.styleFrom(foregroundColor: AskodoxLook.accentText, textStyle: label),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: AskodoxLook.bg,
+      backgroundColor: fresh ? AskodoxLook.sheet : AskodoxLook.bg,
       labelStyle: TextStyle(
         fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
-        color: AskodoxLook.accentText,
-        fontWeight: FontWeight.w700,
+        color: fresh ? text : AskodoxLook.accentText,
+        fontWeight: fresh ? FontWeight.w400 : FontWeight.w700,
+        fontSize: fresh ? 15.5 : null,
       ),
-      side: BorderSide(color: AskodoxLook.accent),
+      selectedColor: fresh ? AskodoxLook.saidTint : null,
+      checkmarkColor: fresh ? AskodoxLook.accentText : null,
+      side: fresh
+          ? WidgetStateBorderSide.resolveWith((s) =>
+              BorderSide(color: s.contains(WidgetState.selected) ? AskodoxLook.accentText : AskodoxLook.line))
+          : BorderSide(color: AskodoxLook.accent),
       shape: const StadiumBorder(),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -399,10 +445,60 @@ ThemeData askodoxLookTheme() {
         borderSide: BorderSide(color: AskodoxLook.accentText, width: 2),
       ),
     ),
+    // The new look: a short word from the app rises from the counter, in the counter's colours.
+    snackBarTheme: fresh
+        ? SnackBarThemeData(
+            backgroundColor: AskodoxLook.dockRaised,
+            contentTextStyle: TextStyle(
+                fontFamily: AskodoxLook.letters,
+                fontFamilyFallback: askodoxFontFallback,
+                fontSize: 16,
+                height: 1.4,
+                color: AskodoxLook.dockInk),
+            actionTextColor: AskodoxLook.accent,
+            behavior: SnackBarBehavior.floating,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          )
+        : null,
+    tabBarTheme: fresh
+        ? TabBarThemeData(
+            labelColor: AskodoxLook.accentText,
+            unselectedLabelColor: AskodoxLook.muted,
+            indicatorColor: AskodoxLook.accentText,
+            dividerColor: AskodoxLook.line,
+            labelStyle: label,
+            unselectedLabelStyle: label.copyWith(fontWeight: FontWeight.w400),
+          )
+        : null,
+    floatingActionButtonTheme: fresh
+        ? FloatingActionButtonThemeData(
+            backgroundColor: AskodoxLook.accent,
+            foregroundColor: AskodoxLook.onAccent,
+            elevation: 0,
+            focusElevation: 0,
+            hoverElevation: 0,
+            highlightElevation: 0,
+            extendedTextStyle: label,
+            shape: const StadiumBorder(),
+          )
+        : null,
+    segmentedButtonTheme: fresh
+        ? SegmentedButtonThemeData(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith(
+                  (s) => s.contains(WidgetState.selected) ? AskodoxLook.saidTint : AskodoxLook.sheet),
+              foregroundColor: WidgetStateProperty.all(AskodoxLook.text),
+              side: WidgetStateProperty.all(BorderSide(color: AskodoxLook.line)),
+            ),
+          )
+        : null,
+    progressIndicatorTheme:
+        fresh ? ProgressIndicatorThemeData(color: AskodoxLook.accentText, linearTrackColor: AskodoxLook.line) : null,
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : AskodoxLook.adapt(const Color(0xFFCBB896)),
+        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : (AskodoxLook.fresh ? AskodoxLook.line : AskodoxLook.adapt(const Color(0xFFCBB896))),
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
@@ -432,7 +528,7 @@ class AskodoxPaper extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) => AskodoxLetterSize(on: false, child: Theme(
         data: ThemeData(
           useMaterial3: true,
           brightness: Brightness.light,
@@ -443,7 +539,7 @@ class AskodoxPaper extends StatelessWidget {
           style: const TextStyle(color: AskodoxLook.paperInk),
           child: IconTheme.merge(data: const IconThemeData(color: AskodoxLook.paperInk), child: child),
         ),
-      );
+      ));
 }
 
 

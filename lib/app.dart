@@ -9,6 +9,7 @@ import 'config/brand/brand_config.dart';
 import 'config/router/app_router.dart';
 import 'core/api/api_client.dart';
 import 'core/navigation/back_goes_home.dart';
+import 'config/theme/askodox_letter_size.dart';
 import 'config/theme/app_theme.dart';
 import 'shared/widgets/askodox_inner_theme.dart';
 import 'config/theme/askodox_design_tokens.dart';
@@ -109,7 +110,8 @@ class PodxApp extends ConsumerWidget {
         askodoxErrorLanguage = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
         return _AppReadyCallback(
         onReady: onReady,
-        child: _StartupGate(
+        // The new look's smallest letters, on every page (off = the phone's own, as before).
+        child: AskodoxLetterSize(child: _StartupGate(
           // The in-app Screen Guide points at real buttons on every screen.
           // Test Mode (staff only) records what happened during a phone test.
           // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
@@ -128,7 +130,7 @@ class PodxApp extends ConsumerWidget {
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
                           : (child ?? const SizedBox.shrink())))))))))),
-        ),
+        )),
       );
       },
     );

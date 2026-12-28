@@ -340,7 +340,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final picks = {for (final e in _qty.entries) if (only == null || e.key == only) e.key: e.value};
     if (only != null && (picks[only] ?? 0) <= 0) picks[only] = 1;
     if (picks.isEmpty) {
-      askodoxPosSnack(context, 'ముందు ఐటమ్స్ ఎంచుకోండి (Choose items first)');
+      askodoxPosSnack(context, askodoxBoth(_te, 'ముందు ఐటమ్స్ ఎంచుకోండి', 'Choose items first'));
       return;
     }
     try {

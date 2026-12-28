@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
@@ -200,7 +201,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                     key: ValueKey('askodoxHireStepsRate-$id-$s'),
                     iconSize: 36,
                     onPressed: () => Navigator.pop(ctx, 'rate$s'),
-                    icon: const Icon(Icons.star_rounded, color: Color(0xFF9C6811)),
+                    icon: Icon(Icons.star_rounded, color: AskodoxLook.adapt(const Color(0xFF9C6811))),
                   ),
               ]),
             ],

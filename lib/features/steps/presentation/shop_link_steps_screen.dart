@@ -396,7 +396,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
                 color: Color(entry.value),
                 shape: BoxShape.circle,
                 border: Border.all(color: _color == entry.key ? askodoxStepInk : AskodoxLook.sheet, width: 3),
-                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
+                boxShadow: [BoxShadow(color: const Color(0x22000000), blurRadius: 4)],
               ),
               child: _color == entry.key ? Icon(Icons.check_rounded, color: AskodoxLook.sheet) : null,
             ),
@@ -489,7 +489,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
             key: const Key('askodoxShopLinkSms'),
             icon: Icons.sms_rounded,
             label: askodoxWords(te, 'SMS కార్డ్', 'SMS card'),
-            color: const Color(0xFF0F5E63),
+            color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
             onTap: enabled ? _sms : null),
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkOpen'),
@@ -502,7 +502,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       AskodoxStepBlocks([
         (askodoxWords(te, 'ఈ రోజు చూసినవాళ్లు', 'Seen today'), '$today', askodoxStepInfo),
         (askodoxWords(te, '7 రోజుల్లో', 'Last 7 days'), '$views', askodoxStepInk),
-        (askodoxWords(te, 'ఆర్డర్లు (7 రో.)', 'Orders (7 d)'), '$orders', const Color(0xFF29843E)),
+        (askodoxWords(te, 'ఆర్డర్లు (7 రో.)', 'Orders (7 d)'), '$orders', AskodoxLook.adapt(const Color(0xFF29843E))),
       ]),
       const SizedBox(height: 10),
       // Phase 2 (owner 2026-11-25): how many people installed ASKODOX from this shop's link (a number only).

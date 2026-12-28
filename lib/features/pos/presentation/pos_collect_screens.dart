@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../services/media_picker.dart';
 import '../data/pos_hardware.dart';
 import 'pos_common.dart';
@@ -58,7 +59,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, size: 18, color: const Color(0xFFC54F16)),
+            Icon(icon, size: 18, color: AskodoxLook.adapt(const Color(0xFFC54F16))),
             const SizedBox(width: 8),
             Expanded(child: Text(te ? tel : en, style: const TextStyle(fontSize: 12))),
           ]),
@@ -68,7 +69,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
     // the optional ways stay folded under "More" so the page stays neat.
     return Material(
       key: Key(forBuyer ? 'askodoxPayOptionsNoticeBuyer' : 'askodoxPayOptionsNotice'),
-      color: const Color(0xFFF5F0DD),
+      color: AskodoxLook.adapt(const Color(0xFFF5F0DD)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(forBuyer ? 10 : 16)),
       child: Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),

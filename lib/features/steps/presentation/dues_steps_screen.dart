@@ -11,6 +11,8 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
+import '../../../config/theme/askodox_look.dart';
+import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -375,11 +377,11 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     return ListView(padding: const EdgeInsets.fromLTRB(16, 2, 16, 12), children: [
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: const Color(0xFFEBD9BF),
+            backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
             child: Text(_nameOf(person).characters.first.toUpperCase(),
                 style: TextStyle(color: askodoxStepInfo, fontWeight: FontWeight.w800, fontSize: 18)),
           ),
@@ -426,10 +428,18 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   }
 
   Widget _doneStep(bool te, AskodoxJson person) => ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
-        const Center(child: AskodoxStepDoneMark()),
-        const SizedBox(height: 26),
-        AskodoxStepBigNumber(te ? '${askodoxStepRupees(_received)} వచ్చింది' : '${askodoxStepRupees(_received)} received',
-            label: '${_nameOf(person)} · ${_pay == 'online' ? (te ? 'ఆన్‌లైన్' : 'online') : (te ? 'క్యాష్' : 'cash')}', size: 32),
+        if (AskodoxLook.fresh)
+          AskodoxStepMoneyFace(
+            amount: askodoxStepRupees(_received),
+            word: askodoxWords(te, 'వచ్చింది', 'received'),
+            sub: '${_nameOf(person)} · ${_pay == 'online' ? askodoxWords(te, 'ఆన్‌లైన్', 'online') : askodoxWords(te, 'క్యాష్', 'cash')}',
+          )
+        else ...[
+          const Center(child: AskodoxStepDoneMark()),
+          const SizedBox(height: 26),
+          AskodoxStepBigNumber(te ? '${askodoxStepRupees(_received)} వచ్చింది' : '${askodoxStepRupees(_received)} received',
+              label: '${_nameOf(person)} · ${_pay == 'online' ? (te ? 'ఆన్‌లైన్' : 'online') : (te ? 'క్యాష్' : 'cash')}', size: 32),
+        ],
         const SizedBox(height: 10),
         Center(
           child: AskodoxStepPill(
@@ -444,7 +454,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               key: const Key('askodoxDuesStepsReceipt'),
               icon: Icons.send_rounded,
               label: askodoxWords(te, 'రసీదు పంపు', 'Send receipt'),
-              color: const Color(0xFF29843E),
+              color: AskodoxLook.adapt(const Color(0xFF29843E)),
               onTap: _receipt),
         ]),
       ]);

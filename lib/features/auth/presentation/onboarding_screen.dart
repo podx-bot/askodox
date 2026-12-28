@@ -1358,7 +1358,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       const SizedBox(height: 12),
       Container(
         height: 300,
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFCEED9))),
+        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.adapt(const Color(0xFFFCEED9)))),
         child: NotificationListener<ScrollNotification>(
           onNotification: (_) {
             check();
@@ -1378,7 +1378,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       const SizedBox(height: 8),
       Text(_termsRead ? _t('termsDone') : _t('termsMore'),
-          style: TextStyle(fontSize: 12.5, color: _termsRead ? const Color(0xFF2A8450) : const Color(0xFF57432F))),
+          style: TextStyle(fontSize: 12.5, color: _termsRead ? AskodoxLook.adapt(const Color(0xFF2A8450)) : AskodoxLook.adapt(const Color(0xFF57432F)))),
       CheckboxListTile(
         key: const Key('askodoxTermsTick'),
         value: _termsTicked,
@@ -1535,7 +1535,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _ => '',
                 },
                 key: const Key('askodoxOtpChannel'),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
           ),
         const SizedBox(height: 18),
         TextField(

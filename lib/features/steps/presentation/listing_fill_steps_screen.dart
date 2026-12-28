@@ -26,6 +26,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
   final _said = TextEditingController();
   final _saidFocus = FocusNode();
   bool _busy = false;
+  bool get _te => askodoxPosTe(context);
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -45,7 +46,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       final draft = await _repo.listingPreview(widget.businessId, images, said: _said.text.trim());
       if (!mounted) return;
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxListingFill', title: 'ఈ ఐటమ్ సేవ్ చేయనా? (Save this item?)', text: '${draft['reply'] ?? ''}');
+          keyPrefix: 'askodoxListingFill', title: askodoxBoth(_te, 'ఈ ఐటమ్ సేవ్ చేయనా?', 'Save this item?'), text: '${draft['reply'] ?? ''}');
       if (!mounted) return;
       if (answer == 'no') {
         if (context.canPop()) context.pop();
@@ -53,16 +54,16 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       }
       if (answer == 'edit') {
         _saidFocus.requestFocus();
-        askodoxPosSnack(context, 'మార్చాల్సింది ఇక్కడ రాయండి (ఉదా: ధర 120), లేదా వేరే ఫోటోలు ఎంచుకోండి (Write the change, or other photos)');
+        askodoxPosSnack(context, askodoxBoth(_te, 'మార్చాల్సింది ఇక్కడ రాయండి (ఉదా: ధర 120), లేదా వేరే ఫోటోలు ఎంచుకోండి', 'Write the change, or other photos'));
         return;
       }
       if (answer != 'yes') return;
       final out = await _repo.listingSave(widget.businessId, askodoxListingToSave(draft));
       if (!mounted) return;
-      askodoxPosSnack(context, '${out['reply'] ?? 'సేవ్ అయింది (Saved)'}');
+      askodoxPosSnack(context, '${out['reply'] ?? askodoxBoth(_te, 'సేవ్ అయింది', 'Saved')}');
       if (context.canPop()) context.pop();
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
+      if (mounted) askodoxPosSnack(context, e.message(_te));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -72,13 +73,13 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
   Widget build(BuildContext context) {
     return AskodoxStepScaffold(
       key: const Key('askodoxListingFill'),
-      title: 'ఫోటోల నుంచి ఐటమ్ (Item from photos)',
+      title: askodoxBoth(_te, 'ఫోటోల నుంచి ఐటమ్', 'Item from photos'),
       step: 1,
       total: 1,
-      question: 'ప్యాక్ ముందు, వెనక, లేబుల్ ఫోటోలు (Front, back, label)',
-      hint: 'పేరు, ధర, బరువు నేనే నింపుతాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు (I fill it; you say yes / change / no)',
+      question: askodoxBoth(_te, 'ప్యాక్ ముందు, వెనక, లేబుల్ ఫోటోలు', 'Front, back, label'),
+      hint: askodoxBoth(_te, 'పేరు, ధర, బరువు నేనే నింపుతాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు', 'I fill it; you say yes / change / no'),
       more: [
-        AskodoxStepMore('askodoxListingFillCamera', 'కెమెరాతో (With camera)', Icons.photo_camera_outlined,
+        AskodoxStepMore('askodoxListingFillCamera', askodoxBoth(_te, 'కెమెరాతో', 'With camera'), Icons.photo_camera_outlined,
             () => unawaited(_fill(camera: true))),
       ],
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -87,13 +88,13 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
           controller: _said,
           focusNode: _saidFocus,
           maxLength: 200,
-          decoration: const InputDecoration(
-              border: OutlineInputBorder(), labelText: 'ఏమైనా చెప్పాలంటే (Anything to add, e.g. price 120)'),
+          decoration: InputDecoration(
+              border: const OutlineInputBorder(), labelText: askodoxBoth(_te, 'ఏమైనా చెప్పాలంటే', 'Anything to add, e.g. price 120')),
         ),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxListingFillPick'),
-        label: 'ఫోటోలు ఎంచుకో (Choose photos)',
+        label: askodoxBoth(_te, 'ఫోటోలు ఎంచుకో', 'Choose photos'),
         icon: Icons.photo_library_outlined,
         busy: _busy,
         onPressed: () => _fill(),

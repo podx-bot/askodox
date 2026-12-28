@@ -6511,15 +6511,21 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   Widget _talkOverlay(bool te) {
+    // The new look: the counter grows over the whole screen -- the same teal, the same gold.
+    final fresh = AskodoxLook.fresh;
+    final ink = fresh ? AskodoxLook.dockInk : AskodoxLook.text;
+    final soft = fresh ? AskodoxLook.dockSoft : AskodoxLook.muted;
+    final strong = fresh ? AskodoxLook.dockInk : AskodoxLook.accentText;
+    final dash = fresh ? ': ' : ' — ';
     final level = _voiceLevels.isEmpty ? 0.0 : _voiceLevels.last;
     final (label, color) = switch (_voicePhase) {
-      _ when _talkPaused => (te ? 'ఆగింది — మాట్లాడటానికి గోళం నొక్కండి' : 'Paused — tap the orb to talk', AskodoxLook.muted),
-      _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', AskodoxLook.accentText),
+      _ when _talkPaused => (te ? 'ఆగింది$dashమాట్లాడటానికి గోళం నొక్కండి' : 'Paused${dash}tap the orb to talk', soft),
+      _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', strong),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
-      _VoicePhase.transcribing || _VoicePhase.thinking => ('', AskodoxLook.accentText),
-      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
-      _VoicePhase.idle when _sending || _analyzingAttachments => ('', AskodoxLook.accentText),
-      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', AskodoxLook.muted),
+      _VoicePhase.transcribing || _VoicePhase.thinking => ('', strong),
+      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', fresh ? AskodoxLook.dockInk : AskodoxLook.good),
+      _VoicePhase.idle when _sending || _analyzingAttachments => ('', strong),
+      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', soft),
     };
     final lastUser = _turns.lastWhere((t) => t.isUser, orElse: () => const ConversationTurnRecord(text: '', isUser: true));
     // The previous answer is never shown under a NEW question (owner phone test 2026-11-19): until this question's
@@ -6533,15 +6539,15 @@ class _AskodoxPrimaryHomeScreenState
     return Positioned.fill(
       child: Material(
         key: const Key('askodoxTalkMode'),
-        color: AskodoxLook.bg,
+        color: fresh ? AskodoxLook.dock : AskodoxLook.bg,
         child: SafeArea(
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: Row(children: [
-                const AskodoxBrand(size: 28),
+                AskodoxBrand(size: 28, onDark: fresh),
                 const Spacer(),
-                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: soft, fontSize: fresh ? 16 : 14)),
               ]),
             ),
             Expanded(
@@ -6556,35 +6562,36 @@ class _AskodoxPrimaryHomeScreenState
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _talkPaused ? AskodoxLook.raised : AskodoxLook.accent,
+                      color: _talkPaused ? (fresh ? AskodoxLook.dockRaised : AskodoxLook.raised) : AskodoxLook.accent,
                       boxShadow: [
-                        BoxShadow(color: AskodoxLook.accentText.withValues(alpha: .14), spreadRadius: 20),
-                        BoxShadow(color: AskodoxLook.accentText.withValues(alpha: .07), spreadRadius: 44),
+                        BoxShadow(color: (fresh ? AskodoxLook.dockSoft : AskodoxLook.accentText).withValues(alpha: .14), spreadRadius: 20),
+                        BoxShadow(color: (fresh ? AskodoxLook.dockSoft : AskodoxLook.accentText).withValues(alpha: .07), spreadRadius: 44),
                       ],
                     ),
                     child: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.graphic_eq_rounded,
-                        size: 76, color: AskodoxLook.onAccent),
+                        size: 76, color: fresh && _talkPaused ? AskodoxLook.dockInk : AskodoxLook.onAccent),
                   ),
                 ),
               ),
             ),
-            Text(label, key: const Key('askodoxTalkStatus'), style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(label, key: const Key('askodoxTalkStatus'), textAlign: TextAlign.center,
+                style: TextStyle(color: color, fontSize: fresh ? 17 : 15, fontWeight: fresh ? FontWeight.w400 : FontWeight.w700)),
             if (_talkTiming != null && _talkNote == null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
                 child: Text(_talkTiming!, key: const Key('askodoxTalkTiming'), textAlign: TextAlign.center,
-                    style: TextStyle(color: AskodoxLook.muted, fontSize: 11.5)),
+                    style: TextStyle(color: soft, fontSize: 11.5)),
               ),
             if (_talkNote != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                 child: Text(_talkNote!, key: const Key('askodoxTalkNote'), textAlign: TextAlign.center,
-                    style: TextStyle(color: AskodoxLook.text, fontSize: 13.5, height: 1.3)),
+                    style: TextStyle(color: ink, fontSize: fresh ? 15.5 : 13.5, height: fresh ? 1.4 : 1.3)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
               child: Text(lastUser.text, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                  style: TextStyle(color: AskodoxLook.text, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
+                  style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
             ),
             if (answer.isNotEmpty)
               Container(
@@ -6592,11 +6599,11 @@ class _AskodoxPrimaryHomeScreenState
                 margin: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                    color: AskodoxLook.sheet,
+                    color: fresh ? AskodoxLook.dockRaised : AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AskodoxLook.line)),
+                    border: fresh ? null : Border.all(color: AskodoxLook.line)),
                 child: Text(answer, maxLines: 4, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.5)),
+                    style: TextStyle(color: ink, fontSize: fresh ? 17 : 15, height: 1.5)),
               ),
             Padding(
               padding: const EdgeInsets.only(bottom: 22),
@@ -6605,10 +6612,10 @@ class _AskodoxPrimaryHomeScreenState
                   key: const Key('askodoxTalkMute'),
                   iconSize: 30,
                   style: IconButton.styleFrom(
-                      backgroundColor: AskodoxLook.raised,
-                      foregroundColor: AskodoxLook.text,
+                      backgroundColor: fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
+                      foregroundColor: ink,
                       minimumSize: const Size(60, 60),
-                      side: BorderSide(color: AskodoxLook.line)),
+                      side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
                   tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆఫ్' : 'Mute'),
                   onPressed: () => unawaited(_toggleTalkMute()),
                   icon: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.mic_rounded),
@@ -6617,10 +6624,10 @@ class _AskodoxPrimaryHomeScreenState
                   key: const Key('askodoxTalkClose'),
                   iconSize: 30,
                   style: IconButton.styleFrom(
-                      backgroundColor: AskodoxLook.raised,
-                      foregroundColor: AskodoxLook.text,
+                      backgroundColor: fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
+                      foregroundColor: ink,
                       minimumSize: const Size(60, 60),
-                      side: BorderSide(color: AskodoxLook.line)),
+                      side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
                   tooltip: te ? 'మూసివేయి' : 'Close',
                   onPressed: () => unawaited(_exitTalkMode()),
                   icon: const Icon(Icons.close_rounded),

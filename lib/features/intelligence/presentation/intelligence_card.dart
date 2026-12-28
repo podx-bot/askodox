@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../data/intelligence_repository.dart';
 import '../../../core/i18n/app_words.dart';
@@ -15,9 +16,9 @@ class AskodoxIntelligenceCard extends StatelessWidget {
   final void Function(String route) onOpen;
 
   static Color accentFor(String kind) => switch (kind) {
-        'fraud' || 'fraud_refusal' || 'tax_evasion_awareness' => const Color(0xFFC15315),
-        'smart_tricks' => const Color(0xFF29843E),
-        _ => const Color(0xFF0F5E63),
+        'fraud' || 'fraud_refusal' || 'tax_evasion_awareness' => AskodoxLook.adapt(const Color(0xFFC15315)),
+        'smart_tricks' => AskodoxLook.adapt(const Color(0xFF29843E)),
+        _ => AskodoxLook.adapt(const Color(0xFF0F5E63)),
       };
 
   static IconData iconFor(String kind) => switch (kind) {
@@ -118,7 +119,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(askodoxStr(source['title']),
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF0F5E63), decoration: TextDecoration.underline)),
+                    style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), decoration: TextDecoration.underline)),
               ),
             ),
         ],
