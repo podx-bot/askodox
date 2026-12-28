@@ -200,7 +200,7 @@ class AskodoxEyesKeepService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_stat_askodox)
             .setContentTitle(if (te) "ASKODOX కెమెరా కళ్ళు చూస్తున్నాయి" else "ASKODOX camera eyes are watching")
             .setContentText(
                 if (te) "Screen ఆఫ్ అయినా చూస్తూనే ఉంటాను. ఆపాలంటే ASKODOX లో ఆపండి."
