@@ -414,12 +414,15 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}
     ended = data.get("stop") == "all"  # "enough": nothing more is promised, whatever it calls it
-    if (data.get("does") == "work" or data.get("will") is True) and not ended and not orders and not left and not wrong and not out["look"]:
+    # "చూసి చెబుతాను" is a promise too, unless it waits for a price from him
+    promises = data.get("does") == "work" or data.get("will") is True or bool(_PROMISE.search(say["te"]) and not re.search(r"ధర|రేటు|\?", say["te"]))
+    if promises and not ended and not orders and not left and not wrong and not out["look"]:
         out["promised"] = True  # "yes, I will work it out", and no work with it
     # an answer that says and does nothing is no answer
     return out if say["te"] or out["yes"] or names or orders or stop or out["look"] or out["not_camera"] else dict(NO_ORDER, names=[], orders=[], stop=[])
 
 
+_PROMISE = re.compile(r"(?:చూసి|చదివి|లెక్కేసి|లెక్కించి|లెక్కపెట్టి)\s*(?:చెప్తా|చెబుతా|రాస్తా)")
 _AGAIN = """
 
 You answered before: %s

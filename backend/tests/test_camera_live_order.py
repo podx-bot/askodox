@@ -436,6 +436,8 @@ def test_a_promise_without_work_is_never_given_to_him():
         assert len(asked) == 1 and out["read"] and "promised" not in out
     out, asked = run({"does": "answer", "will": True, "say": {"te": "చూసి చెప్తాను."}}, done)
     assert out["orders"] and len(asked) == 2
+    out, asked = run({"does": "answer", "will": False, "say": {"te": "కాటా మీద ఎంత ఉందో చూసి చెబుతాను. కాటా కనిపించేలా పెట్టండి."}}, done)
+    assert out["orders"] and len(asked) == 2  # the real model, 2026-12-28: a promise it did not call one
     # he said 240 and is asked for the price: asked again; an answer that uses the figure, or a second one no better, stands
     deaf = {"does": "ask", "say": {"te": "కిలో ధర ఎంత?"}}
     out, asked = run(deaf, done)
