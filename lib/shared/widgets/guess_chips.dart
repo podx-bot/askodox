@@ -36,7 +36,7 @@ class AskodoxGuessChips extends StatelessWidget {
                     key: ValueKey('askodoxGuess-$i'),
                     label: Text(te ? g.$1 : askodoxInWords(g.$2)),
                     onPressed: () {
-                      final words = fill?[i] ?? (te ? g.$1 : askodoxInWords(g.$2));
+                      final words = fill?[i] ?? (te ? g.$1 : askodoxInWords<String>(g.$2));
                       box.value = TextEditingValue(text: words, selection: TextSelection.collapsed(offset: words.length));
                       onPick?.call(words);
                     },
