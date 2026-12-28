@@ -16,7 +16,7 @@ STAGE new-small home
 SHOT new-small-1-home
 SHOT new-small-2-menu
 SHOT new-small-3-chat
-00:45 +2: new-tablet
+00:44 +2: new-tablet
 STAGE new-tablet signed in
 STAGE new-tablet home
 SHOT new-tablet-1-home
