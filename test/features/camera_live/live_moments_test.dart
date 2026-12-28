@@ -33,6 +33,17 @@ void main() {
     expect(await store.load('b1', day.add(const Duration(days: 8))), isEmpty);
   });
 
+  test('a weighing written down during a call goes again with its picture; everything else stays', () async {
+    const store = AskodoxLiveMomentStore();
+    final day = DateTime(2026, 12, 28, 10);
+    await store.add('b1', AskodoxLiveMoment(day, 'తెరిచారు', 'Opened'), null);
+    final kept = await store.add('b1', AskodoxLiveMoment(day, '1.200 కిలో', '1.200 kg', grams: 1200), Uint8List.fromList([1]));
+    final file = (await store.picture(kept))!;
+    await store.remove('b1', day);
+    expect(file.existsSync(), isFalse);
+    expect([for (final m in await store.load('b1', day)) m.en], ['Opened']);
+  });
+
   test('a time is read without doubt', () {
     String te(int h) => askodoxLiveWhen(DateTime(2026, 12, 28, h, 5), true);
     expect([te(7), te(13), te(17), te(21), te(2)], ['ఉదయం 7:05', 'మధ్యాహ్నం 1:05', 'సాయంత్రం 5:05', 'రాత్రి 9:05', 'రాత్రి 2:05']);

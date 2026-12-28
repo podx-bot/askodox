@@ -127,8 +127,11 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       _charging = h?['charging'] is bool ? h!['charging'] as bool : null;
       _battery = int.tryParse('${h?['batteryPercent'] ?? ''}');
     } catch (_) {}
+    if (!mounted) return;
     final cam = _cam = AskodoxEyesPhoneCamera(lowMemory: askodoxEyesLiveCamsFor(totalMb) <= 1);
-    if (!await cam.start()) {
+    final opened = await cam.start();
+    if (!mounted) return unawaited(cam.stop()); // he went back while it opened: nothing stays on
+    if (!opened) {
       if (mounted) {
         setState(() => _note = askodoxWords(_te, 'కెమెరా తెరవలేకపోయాను. ASKODOX కి కెమెరా అనుమతి ఇవ్వండి (Settings → Apps → ASKODOX → Camera).', 'Could not open the camera. Give ASKODOX camera permission (Settings → Apps → ASKODOX → Camera).'));
       }
@@ -161,8 +164,13 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       }
       return;
     }
-    _ips = await askodoxEyesOwnAddresses();
-    if ((await askodoxEyesDualSupport()).keep && mounted) await _keep.start(_te);
+    if (mounted) _ips = await askodoxEyesOwnAddresses();
+    if (mounted && (await askodoxEyesDualSupport()).keep && mounted) await _keep.start(_te);
+    if (!mounted) {
+      unawaited(server.stop());
+      unawaited(cam.stop());
+      return unawaited(_keep.stop());
+    }
     await _screenRun();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _look());
     _health = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(_checkHealth()));
@@ -171,6 +179,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
 
   /// With the screen-off service the screen may go dark (dimmed while it shows); without it, on as before.
   Future<void> _screenRun() async {
+    if (!mounted) return; // nobody could take it back any more
     final plan = askodoxEyesKeepPlan(_keep.on);
     await AskodoxScreenRest.instance.watch(this, keepOn: plan.keepScreenOn, dim: plan.dim);
   }

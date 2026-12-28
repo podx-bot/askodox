@@ -184,6 +184,15 @@ Second round, after four fresh readers of the finished code (2026-12-28, each po
 - "When it stays open for five minutes": the thing is watched, the minutes are taken out of the order and he is told that they are not counted (`_no_minutes`; the real model promised them all the same).
 - Several pages may need the screen at once (`AskodoxScreenRest.watch(who)`): each takes back only its own.
 
+Third round (two fresh readers checked the repairs of the second one: 14 more faults, each with a test that failed before):
+- A share of the day that is used up is worked out (`quiet`), never kept in a line another look may wipe: "dayCap" = the works, "namesCap" = new names only; then it asks what to watch instead of standing at "I am looking".
+- Finish, "all wrong" and his no end his words too, those on their way and those that wait (`_wordsOver`). Change on a work closes with the answer or after 20 seconds.
+- Works that wait are a list, all named; every place that becomes free is used.
+- A weighing put away during a call and heavier afterwards is taken back and written once (`keptAt`, `unkeep`).
+- A display that changed and could not be read shows no old number. Without a known place for the display only a number with three digits after the point is a weight.
+- The page goes on with the first picture, not when the camera says "yes": the whole gap is told. No new try in the middle of his words; Finish while the camera rests lets the phone sleep.
+- A page nobody sees has no say about the dark; the trip pad stays lit; the mic line is not there during a video.
+
 ### 8.10 Not taken, with the reason
 - A cloth shop / salon choosing the counter only ("picked"): a decision of his own, later; until then camera only, said on the card.
 - A limit for an account over many shops (today's limits are for a shop): before the page is opened to everybody.

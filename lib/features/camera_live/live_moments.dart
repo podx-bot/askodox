@@ -124,6 +124,21 @@ class AskodoxLiveMomentStore {
     return kept;
   }
 
+  /// The weighing written down at [at] goes again, with its picture.
+  Future<void> remove(String shop, DateTime at) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final all = Map<String, Object?>.from(jsonDecode(prefs.getString(askodoxLiveMomentsPrefs) ?? '{}') as Map);
+      final rows = [if (all[shop] is List) for (final r in all[shop] as List) if (AskodoxLiveMoment.from(r) case final m?) m];
+      bool it(AskodoxLiveMoment m) => m.grams > 0 && m.at == at;
+      all[shop] = [for (final r in rows) if (!it(r)) r.toJson()];
+      await prefs.setString(askodoxLiveMomentsPrefs, jsonEncode(all));
+      for (final r in rows.where(it)) {
+        await _drop(await folder(), r.picture);
+      }
+    } catch (_) {}
+  }
+
   static Future<void> _drop(Directory dir, String name) async {
     if (name.isEmpty) return;
     try {

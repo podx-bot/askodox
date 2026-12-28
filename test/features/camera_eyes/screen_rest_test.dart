@@ -67,4 +67,20 @@ void main() {
     await rest.stop(3);
     expect(sent.skip(2), ['keep false', 'dim true']);
   });
+
+  testWidgets('a page nobody sees (camera eyes at work behind the live camera) has no say about the dark', (tester) async {
+    final (:sent, :rest) = await start(tester);
+    addTearDown(() => rest.stop(2));
+    await rest.watch(1, dim: null);
+    await rest.watch(2);
+    await tester.pump(const Duration(minutes: 5));
+    expect(sent.last, 'dim true');
+    expect(rest.dark.value, isTrue);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    expect(rest.dark.value, isFalse);
+    await rest.stop(2);
+    await tester.pump(const Duration(minutes: 5));
+    expect((rest.resting, rest.dark.value), (true, false), reason: 'it stays bright: a touch counts');
+  });
 }

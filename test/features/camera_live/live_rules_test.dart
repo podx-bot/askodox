@@ -441,6 +441,11 @@ void main() {
       expect(askodoxLivePick(windows, near: at), '1.250');
       expect(askodoxLivePick(windows, near: const AskodoxEyesBox(0.22, 0.5, 0.33, 0.55)), '1.250', reason: 'only a weight has three digits after the point');
       expect(askodoxLivePick(windows.sublist(1)), isNull);
+      // the whole picture, nobody knows where the display is: a price board and a phone number are bigger
+      final wall = [line('240', 0.5, 0.1, 0.12), line('9848012345', 0.5, 0.3, 0.1), line('120.00', 0.1, 0.1, 0.08)];
+      expect(askodoxLivePick([...wall, line('2.500', 0.1, 0.6, 0.03)], decimals: 3), '2.500');
+      expect(askodoxLivePick(wall, decimals: 3), isNull);
+      expect(askodoxLivePick([...wall, line('2.500', 0.1, 0.6, 0.03), line('1.250', 0.6, 0.6, 0.03)]), isNull, reason: 'two scales: which one?');
       expect(askodoxLivePick([line('KERN', 0.1, 0.5, 0.05)], near: at), isNull);
       expect(askodoxLivePick([print], near: at), isNull, reason: 'the small print is never the weight, also when nothing else is read');
       expect(askodoxLivePick([line('0.005', 0.1, 0.7, 0.01)], near: at), isNull);

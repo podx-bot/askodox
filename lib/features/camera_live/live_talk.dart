@@ -171,7 +171,8 @@ class AskodoxLiveText {
 /// Which of the lines on the scale is the weight: a line that is ONLY digits, as tall as the digits the server saw (never the
 /// small print "Max 30kg e=0.005kg"). A scale that also shows a rate and an amount writes the weight with THREE digits after
 /// the point and money with two: there only that window counts, never the nearest one instead (the server's box [near] is a
-/// hint, it may lie round the whole panel). Below zero = "-0.350". Not clear = null.
+/// hint, it may lie round the whole panel). Below zero = "-0.350". Not clear = null. Without [near] the whole picture was read
+/// (price boards, phone numbers): only one number with the point and three digits after it is a weight there.
 String? askodoxLivePick(List<AskodoxLiveText> lines, {AskodoxEyesBox? near, int? decimals}) {
   bool digits(String s) =>
       s.replaceAll(RegExp(r'k?gs?m?\b', caseSensitive: false), '').replaceAll(RegExp(r'[0-9oOlI|.,\s]'), '').length <= 1 &&
@@ -189,7 +190,11 @@ String? askodoxLivePick(List<AskodoxLiveText> lines, {AskodoxEyesBox? near, int?
   final money = same.length > 1 || lines.any((l) => RegExp(r'price|rate|amount|total|₹|\brs\b', caseSensitive: false).hasMatch(l.text));
   final three = [for (final l in same) if (kg(l) != null) l];
   final AskodoxLiveText it;
-  if (money) {
+  if (near == null) {
+    final sure = [for (final f in found) if (kg(f) != null && RegExp(r'[.,]\s*[0-9oOlI|]{3}(?![0-9])').hasMatch(f.text)) f];
+    if (sure.length != 1) return null;
+    it = sure.single;
+  } else if (money) {
     if (three.length != 1) return null;
     it = three.single;
   } else {

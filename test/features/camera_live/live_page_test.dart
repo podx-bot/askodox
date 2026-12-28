@@ -13,6 +13,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/features/camera_ai/ai_detect.dart';
 import 'package:podx/features/camera_ai/ai_vision.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart' show AskodoxEyesBox;
+import 'package:podx/features/camera_eyes/eyes_helper_phone.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart';
 import 'package:podx/features/camera_live/live_look.dart';
 import 'package:podx/features/camera_live/live_painter.dart';
@@ -33,6 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Camera extends CameraPlatform {
   final log = <String>[];
   bool refuseMic = false, dead = false, taken = false, noVideo = false;
+  Completer<void>? slow; // Android takes its time to open it
   int open = 0, _next = 0, light = 120, walker = 0;
   void Function(CameraImageData)? recordTo;
   StreamController<CameraImageData>? frames;
@@ -43,6 +45,7 @@ class _Camera extends CameraPlatform {
   @override
   Future<int> createCameraWithSettings(CameraDescription d, MediaSettings s) async {
     if (refuseMic && s.enableAudio) throw PlatformException(code: 'AudioAccessDenied');
+    if (slow case final w?) await w.future;
     log.add('open ${s.resolutionPreset!.name}${s.enableAudio ? '' : ' silent'}');
     open++;
     return ++_next;
@@ -141,7 +144,7 @@ const _said = {'read': true, 'yes': false, 'names': <Object?>[], 'orders': <Obje
 class _Repo extends AskodoxPosRepository {
   _Repo() : super(const _NoApi(), authToken: 't');
   List<Object?> places = [_scale, _cash], things = const [];
-  AskodoxPosException? refuse, refuseWords, refuseWatch;
+  AskodoxPosException? refuse, refuseWords, refuseWatch, refuseRead;
   AskodoxJson? answer;
   AskodoxJson clip = const {'read': false};
   Completer<void>? wait, waitWords;
@@ -185,6 +188,7 @@ class _Repo extends AskodoxPosRepository {
   @override
   Future<String> eyesLiveRead(String id, String base64Jpeg, String name) async {
     reads++;
+    if (refuseRead case final e?) throw e;
     return shown;
   }
 
@@ -211,6 +215,8 @@ class _Moments extends AskodoxLiveMomentStore {
     return m;
   }
 
+  @override
+  Future<void> remove(String shop, DateTime at) async => kept.removeLast(); // the one put away last
   @override
   Future<File?> picture(AskodoxLiveMoment m) async => null;
   @override
@@ -286,7 +292,7 @@ class _World {
           },
           small: (f, visible) async => Uint8List.fromList(kTransparentImage),
           cells: (f, box) => const [],
-          digits: (f, scale, display, _) async => [AskodoxLiveText(digits, display), const AskodoxLiveText('Max 30kg e=0.005kg', AskodoxEyesBox(0.1, 0.1, 0.2, 0.105))],
+          digits: (f, scale, display, _) async => [AskodoxLiveText(digits, display ?? const AskodoxEyesBox(0.42, 0.52, 0.52, 0.55)), const AskodoxLiveText('Max 30kg e=0.005kg', AskodoxEyesBox(0.1, 0.1, 0.2, 0.105))],
           turns: () => turns.stream,
           gravity: () => leans.stream,
         )),
@@ -813,7 +819,7 @@ void main() {
     expect(w.words('askodoxLiveQuiet-noNet'), contains('No net'));
     w.repo.refuse = const AskodoxPosException('rejected', '', 'daily_cap');
     await w.run(14);
-    expect(w.words('askodoxLiveQuiet-dayCap'), contains('today'));
+    expect(w.words('askodoxLiveQuiet-namesCap'), contains('today'));
     final n = w.repo.looks;
     await w.run(20);
     expect(w.repo.looks, n);
@@ -1407,7 +1413,7 @@ void main() {
     w.now = w.now.add(const Duration(hours: 14));
     await w.run(10);
     expect(w.repo.looks, greaterThan(looks));
-    expect(w.there('askodoxLiveQuiet-dayCap'), isFalse);
+    expect(w.there('askodoxLiveQuiet-namesCap'), isFalse);
   });
 
   testWidgets('the camera fails for a moment twice a day: healed each time; for good with work given: tried again by itself', (tester) async {
@@ -1463,6 +1469,206 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Found by the second round of fresh readers, the same night.
+
+  testWidgets('"all wrong" while his words are being worked out: the page is free again', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesNo');
+    w.repo.waitWords = Completer<void>();
+    await w.talk('number 2 is the money box');
+    expect(w.there('askodoxLiveThinking'), isTrue);
+    await w.tap('askodoxLiveAllWrong');
+    w.repo.waitWords!.complete();
+    w.repo.waitWords = null;
+    await w.run(3);
+    expect(w.there('askodoxLiveThinking'), isFalse);
+    await w.tap('askodoxLiveNamesYes');
+    w.repo.words.add(_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes'));
+    await w.talk('ఎవరైనా వస్తే చెప్పు');
+    expect(w.watches('Tell when somebody comes'), isTrue);
+  });
+
+  testWidgets('a call in the middle of a weighing: one weighing, with the weight that stood at the end', (tester) async {
+    final w = await working(tester, [weights]);
+    w.digits = '1.200';
+    await w.run(6);
+    await w.away(true);
+    expect(w.kept, ['b1 1.200 kg +picture'], reason: 'the phone may close the app now');
+    await w.away(false);
+    w.digits = '2.000';
+    await w.run(8);
+    expect(w.words('askodoxLiveSum-a'), '1 weighing · 2.000 kg in all');
+    expect(w.there('askodoxLiveMoment-0'), isFalse, reason: 'the order itself lists it');
+    await w.tap('askodoxLiveEnd');
+    expect(w.kept, ['b1 2.000 kg +picture']);
+    expect(find.textContaining('2.000 kg', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('1.200 kg', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('used up for today: said until midnight, whatever another look brings; never "I am looking"', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    w.repo.refuseWatch = const AskodoxPosException('failed', '', 'daily_cap');
+    w.camera.walker = 1;
+    await w.run(15);
+    expect(w.there('askodoxLiveQuiet-dayCap'), isTrue);
+    final looks = w.repo.looks;
+    await w.run(1, turning: 0.4);
+    await w.run(8);
+    expect(w.repo.looks, greaterThan(looks));
+    expect(w.there('askodoxLiveQuiet-dayCap'), isTrue, reason: 'the names came, but nothing is watched');
+    w.repo
+      ..refuseWatch = null
+      ..refuse = const AskodoxPosException('failed', '', 'daily_cap');
+    w.now = w.now.add(const Duration(hours: 14));
+    await w.run(10);
+    expect(w.there('askodoxLiveQuiet-dayCap'), isFalse);
+    expect(w.there('askodoxLiveQuiet-namesCap'), isTrue);
+    await w.reach('askodoxLiveNoMore');
+    await w.tap('askodoxLiveNoMore');
+    await w.tap('askodoxLiveOn');
+    await w.run(3);
+    expect(w.there('askodoxLiveLooking'), isFalse);
+    expect(w.there('askodoxLiveQuiet-namesCap'), isTrue);
+    expect(w.there('askodoxLiveWhat'), isTrue, reason: 'he can still say what to watch');
+  });
+
+  testWidgets('Change on a work, then only a question or nothing: his next wish is a new work', (tester) async {
+    final w = await working(tester, [weights]);
+    w.repo.words
+      ..clear()
+      ..addAll([{..._said, 'say_en': 'Two so far.'}, _order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    await w.tap('askodoxLiveOrderEdit-a');
+    await w.talk('how many so far?');
+    expect(w.repo.asked.last['changing'], 'a');
+    await w.talk('also when somebody comes');
+    expect(w.repo.asked.last.containsKey('changing'), isFalse);
+    expect([w.watches('Write every weight'), w.watches('Tell when somebody comes')], [true, true]);
+    await w.tap('askodoxLiveOrderEdit-a');
+    await w.run(22);
+    await w.talk('and one more');
+    expect(w.repo.asked.last.containsKey('changing'), isFalse, reason: 'he left it as it is');
+  });
+
+  testWidgets('a fourth and a fifth work wait, both named; a place that becomes free by itself is used', (tester) async {
+    final w = await working(tester, [weights, _order('Two', 'Two'), _order('Three', 'Three'), _order('Four', 'Four'), _order('Five', 'Five')]);
+    expect(w.words('askodoxLiveQueued'), allOf(contains('Four'), contains('Five')));
+    expect(w.spoken.last, w.words('askodoxLiveQueued'));
+    final scale = tester.getRect(find.byKey(const Key('askodoxLiveTouch')));
+    await tester.tapAt(Offset(scale.left + scale.width * 0.5, scale.top + scale.height * 0.45));
+    await w.run(0.5);
+    await w.tap('askodoxLiveRemove'); // there is no scale here
+    await w.tap('askodoxLiveFixed');
+    expect([for (final n in ['Write every weight', 'Two', 'Three', 'Four', 'Five']) w.watches(n)], [false, true, true, true, false]);
+    expect(w.words('askodoxLiveQueued'), allOf(isNot(contains('Four')), contains('Five')));
+  });
+
+  testWidgets('Finish also ends what he said before and what waits for the net', (tester) async {
+    final w = await working(tester, [_order('One', 'One')]);
+    w.repo.waitWords = Completer<void>();
+    await w.talk('count the bags');
+    await w.talk('write the weights');
+    await w.tap('askodoxLiveEnd');
+    w.repo.waitWords!.complete();
+    w.repo
+      ..waitWords = null
+      ..words.add(_order('Two', 'Two'));
+    final asked = w.repo.asked.length;
+    await w.run(30);
+    expect(w.repo.asked.length, asked);
+    expect(w.watches('Two'), isFalse);
+    w.repo.refuseWords = const AskodoxPosException('network');
+    await w.talk('count the bags');
+    expect(w.there('askodoxLiveUnsent'), isTrue);
+  });
+
+  testWidgets('a meter whose digits cannot be read any more: no old number stands there as the present one', (tester) async {
+    final w = _World(tester);
+    w.repo
+      ..places = [const {'key': 'meter', 'te': 'మీటర్', 'en': 'meter', 'state': 'clear', 'box': [0.3, 0.3, 0.7, 0.6], 'sure': true, 'display': [0.4, 0.5, 0.55, 0.55]}]
+      ..shown = '36.5'
+      ..words.add(_order('మీటర్ చదువు', 'Read the meter', kind: 'number', n: [1]));
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('మీటర్ చదువు');
+    await w.run(8);
+    expect(w.words('askodoxLiveValue-a'), '36.5');
+    w.repo.refuseRead = const AskodoxPosException('network');
+    await w.run(4);
+    expect(w.there('askodoxLiveValue-a'), isFalse);
+    w.repo.refuseRead = null;
+    await w.run(20);
+    expect(w.words('askodoxLiveValue-a'), '36.5', reason: 'the net is back');
+    w.repo.refuseRead = const AskodoxPosException('failed', '', 'daily_cap');
+    await w.run(4);
+    final reads = w.repo.reads, said = w.spoken.length;
+    await w.run(30);
+    expect(w.there('askodoxLiveValue-a'), isFalse);
+    expect(w.words('askodoxLiveNoReads-a'), contains('Tomorrow again'));
+    expect((w.repo.reads, w.spoken.length), (reads, said), reason: 'not "come closer": that would not help');
+  });
+
+  testWidgets('no pictures for long: the whole gap is told; Finish meanwhile lets the phone sleep', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    w.camera.dead = true;
+    await w.run(600);
+    w.camera.dead = false;
+    await w.run(35);
+    expect(w.words('askodoxLiveMissed'), 'I did not watch from 7:00 to 7:10.');
+    w.camera.dead = true;
+    await w.run(80);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    expect(w.lit, isTrue);
+    await tester.tapAt(const Offset(200, 300)); // ten minutes untouched: the first touch brings the light
+    await w.run(0.3);
+    await w.tap('askodoxLiveEnd');
+    await w.run(6);
+    expect(w.lit, isFalse);
+  });
+
+  testWidgets('the camera is opened again by itself, but never in the middle of his words', (tester) async {
+    final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    w.camera.dead = true;
+    await w.run(14);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onListening!(true);
+    final opened = w.camera.log.where((l) => l.startsWith('open')).length;
+    await w.run(40);
+    expect(w.camera.log.where((l) => l.startsWith('open')).length, opened);
+    tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onListening!(false);
+    w.camera.dead = false;
+    await w.run(35);
+    expect(w.there('askodoxLiveRest'), isFalse);
+  });
+
+  testWidgets('the mic can be given later, not in the middle of a video (it would be lost)', (tester) async {
+    final w = _World(tester)..camera.refuseMic = true;
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.there('askodoxLiveMic'), isTrue);
+    await w.tap('askodoxUnloadRecord');
+    await w.run(1);
+    expect(w.there('askodoxLiveMic'), isFalse);
+    await w.tap('askodoxUnloadRecord');
+  });
+
+  testWidgets('an old phone page left while its camera opens: nothing stays on', (tester) async {
+    final camera = _Camera()..slow = Completer<void>();
+    CameraPlatform.instance = camera;
+    SharedPreferences.setMockInitialValues({});
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async => call.method == 'deviceHealth' ? {'deviceTotalMb': 6000} : true);
+    await tester.pumpWidget(ProviderScope(child: MaterialApp(home: AskodoxEyesHelperPhone(onStop: () {}))));
+    await tester.pumpWidget(const SizedBox()); // he went back
+    camera.slow!.complete();
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(camera.open, 0);
+    expect(camera.log, contains('close'));
+  });
+
   testWidgets('the video was an unloading: behind the trip pad nothing is looked at or said', (tester) async {
     addTearDown(() => AskodoxUnloadLiveScreen.debugRecord = AskodoxUnloadLiveScreen.debugStills = null);
     AskodoxClipPictures.base = () async => throw const FileSystemException('no folder in a test');
@@ -1486,5 +1692,9 @@ void main() {
     w.camera.walker = 1;
     await w.run(60);
     expect((w.repo.watched.length, w.repo.looks, w.spoken.length), (watched, looks, said));
+    // minutes pass between two loads: the pad stays lit, and his first number counts
+    await w.run(300);
+    expect((w.lit, w.dimmed), (true, false));
+    expect(tester.widgetList<AbsorbPointer>(find.ancestor(of: find.byKey(const Key('askodoxUnloadTotal'), skipOffstage: false), matching: find.byType(AbsorbPointer))).any((a) => a.absorbing), isFalse);
   });
 }

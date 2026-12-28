@@ -182,11 +182,12 @@ List<int> askodoxLiveCells(AskodoxAiYuv f, AskodoxEyesBox box) {
 /// Every line of letters on the scale [scale] and round its digits [display], read on this phone. The server's box of the
 /// digits is a good hint, not exact (public pictures, real model, 2026-12-27: 3 of 11 held them whole), so the phone looks
 /// at the whole scale; when the weight is not among what it read there, the digit window alone is made level and read again.
-Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display, int? decimals) async {
-  final dw = display.r - display.l, dh = display.b - display.t;
+/// Without [display] (nobody knows where it is) all of [scale] is read once.
+Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox? display, int? decimals) async {
+  final at = display ?? scale, dw = at.r - at.l, dh = at.b - at.t;
   double c(double v) => v.clamp(0.0, 1.0);
-  final window = AskodoxEyesBox(c(display.l - dw * 0.5), c(display.t - dh), c(display.r + dw * 0.5), c(display.b + dh));
-  final all = AskodoxEyesBox(math.min(scale.l, window.l), math.min(scale.t, window.t), math.max(scale.r, window.r), math.max(scale.b, window.b));
+  final window = AskodoxEyesBox(c(at.l - dw * 0.5), c(at.t - dh), c(at.r + dw * 0.5), c(at.b + dh));
+  final all = display == null ? scale : AskodoxEyesBox(math.min(scale.l, window.l), math.min(scale.t, window.t), math.max(scale.r, window.r), math.max(scale.b, window.b));
   final reader = TextRecognizer(script: TextRecognitionScript.latin);
   try {
     Future<List<AskodoxLiveText>> read(AskodoxEyesBox part, (Uint8List, int, int) pic) async =>
@@ -204,7 +205,7 @@ Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox s
         }) ??
         const [];
     final lines = await read(all, await compute(_scaleJpeg, (f, all)));
-    if (askodoxLivePick(lines, near: display, decimals: decimals) != null) return lines;
+    if (display == null || askodoxLivePick(lines, near: display, decimals: decimals) != null) return lines;
     final level = await read(window, await compute(_digitJpeg, (f, window)));
     return [...level, for (final l in lines) if (!level.any((o) => o.box.cover(l.box) > 0)) l]; // one window, one line
   } catch (_) {
@@ -226,7 +227,7 @@ class AskodoxLiveSenses {
       this.parts = askodoxLiveSafeParts, this.small = askodoxLiveMomentPicture, this.cells = askodoxLiveCells, this.turns = _turns, this.gravity = _gravity});
   final Future<AskodoxAiLook?> Function(AskodoxAiYuv f) see;
   final Future<Uint8List?> Function(AskodoxAiYuv f, AskodoxEyesBox visible) picture;
-  final Future<List<AskodoxLiveText>> Function(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display, int? decimals) digits;
+  final Future<List<AskodoxLiveText>> Function(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox? display, int? decimals) digits;
   final Future<List<Uint8List>?> Function(List<AskodoxAiYuv> frames, AskodoxEyesBox visible, AskodoxEyesBox part, {bool small}) parts;
   final Future<Uint8List?> Function(AskodoxAiYuv f, AskodoxEyesBox visible) small;
   final List<int> Function(AskodoxAiYuv f, AskodoxEyesBox box) cells;

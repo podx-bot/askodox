@@ -237,6 +237,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       hush: askodoxHushGuide,
       te: () => mounted && _te,
       keep: (m, picture) => store.add(id, m, picture),
+      unkeep: (at) => store.remove(id, at),
       onKnown: (known) => unawaited(_keepFor(askodoxLiveKnownPrefs, known)),
       onOrder: (order) => unawaited(_keepFor(askodoxLiveOrdersPrefs, order)),
       clock: _now,
@@ -328,8 +329,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     try {
       _frameAt = _now();
       await camera.startImageStream(_onLive);
-      _streamFails = 0;
-      live.resume();
+      _streamFails = 0; // it goes on with the first picture ([_onLive]): a camera that only says "yes" has shown nothing
     } catch (_) {
       _streamFails++;
     } finally {
@@ -357,6 +357,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _frameAt = now;
     if (live == null || _unloadOn || f.planes.isEmpty || now.difference(_liveAt) < const Duration(milliseconds: 100)) return;
     _liveAt = now;
+    if (_rest.isEmpty && !_away) live.resume();
     live.frame(_liveFrame(f));
   }
 
@@ -485,6 +486,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   }
 
   Future<void> _giveMic() async {
+    if (_recording || _changing) return; // the video first: another camera would throw it away
     _noMic = false;
     await _reopen();
     if (_noMic && mounted) {
@@ -500,11 +502,14 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     if (_camera == null) {
       // another app had the camera: with work given it is tried again every half minute
       if (work && _noCamera && _shut == 'failed' && !_opening && ++_checks % 30 == 0) unawaited(_open());
+      if (!work && _noCamera) unawaited(_screenOn(false));
       return;
     }
     if (_rest.isNotEmpty) {
       // too hot, or no pictures, with work given: tried every half minute, and on again by itself
-      if (work && _rest != 'idle' && ++_checks % 30 == 0) unawaited(_rest == 'hot' ? _health() : _wake(still: true));
+      // (never in the middle of what he says or types)
+      if (work && _rest != 'idle' && !(live?.listening ?? false) && ++_checks % 30 == 0) unawaited(_rest == 'hot' ? _health() : _wake(still: true));
+      if (!work) unawaited(_screenOn(false)); // he ended it meanwhile: the phone may sleep
       return;
     }
     if (++_checks % 30 == 1) unawaited(_health());
@@ -781,7 +786,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     return 'askodox-${look ? 'clip' : 'unload'}-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}.mp4';
   }
 
-  Future<void> _screenOn(bool on) => on ? AskodoxScreenRest.instance.watch(this, dim: widget.look) : AskodoxScreenRest.instance.stop(this);
+  Future<void> _screenOn(bool on) => on ? AskodoxScreenRest.instance.watch(this, dim: widget.look && !_unloadOn) : AskodoxScreenRest.instance.stop(this);
 
   Future<bool> _smallPhone() async {
     try {
@@ -1171,6 +1176,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       // the trip pad: nothing is looked at or said behind it, and the app's own bar is back
       _live?.pause();
       unawaited(_quietStream(_camera));
+      if (_camera != null) unawaited(_screenOn(true)); // the pad stays lit: his first number must count
       AskodoxEyeBarAway.back(this);
     }
     unawaited(_keep(widget.businessId, kept));
@@ -1607,8 +1613,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         },
         // the touch that brings the light back is no tap on a thing or a button
         child: ValueListenableBuilder<bool>(
-          valueListenable: AskodoxScreenRest.instance.rests,
-          builder: (context, dark, child) => AbsorbPointer(absorbing: dark && widget.look, child: child),
+          valueListenable: AskodoxScreenRest.instance.dark,
+          builder: (context, dark, child) => AbsorbPointer(absorbing: dark && widget.look && !_unloadOn, child: child),
           child: SafeArea(
               child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
         ),

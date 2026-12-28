@@ -267,7 +267,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     // five minutes of light after every touch (owner 2026-12-28); the whole window is dimmed only while the camera eyes page
     // shows (phase 3 F)
     final plan = askodoxEyesKeepPlan(_h._keep.on);
-    await AskodoxScreenRest.instance.watch(_h, keepOn: plan.keepScreenOn, dim: plan.dim && _session.shown);
+    await AskodoxScreenRest.instance.watch(_h, keepOn: plan.keepScreenOn, dim: _session.shown ? plan.dim : null);
   }
 
   @override

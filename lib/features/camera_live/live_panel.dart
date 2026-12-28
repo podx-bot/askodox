@@ -155,6 +155,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         AskodoxLiveQuiet.none => null,
         AskodoxLiveQuiet.dark => (te ? live.darkLine.$1 : live.darkLine.$2, true),
         AskodoxLiveQuiet.dayCap => (askodoxWords(te, 'ఈ రోజుకి AI చూడగలిగినన్ని చూసింది. కాటా అంకెలు మాత్రం ఈ ఫోన్ చదువుతుంది. రేపు మళ్ళీ చూస్తాను.', 'The AI has looked as often as it may today. This phone still reads the scale. Tomorrow again.'), true),
+        AskodoxLiveQuiet.namesCap => (askodoxWords(te, 'ఈ రోజుకి కొత్త వస్తువుల పేర్లు ఇక చెప్పలేను. మీరు చెప్పిన పని మాత్రం చూస్తాను. రేపు మళ్ళీ చెప్తాను.', 'I can name no more new things today. The work you give me I still do. Tomorrow again.'), true),
         AskodoxLiveQuiet.notHere => (askodoxWords(te, 'ఇలాంటి షాపులో (ప్రైవేట్ గదులు, పిల్లలు, రోగులు) లేదా స్టాఫ్ ఫోన్ నుంచి ఏ ఫోటో AI కి వెళ్ళదు. ఈ ఫోన్ మనుషుల చుట్టూ బాక్సులు వేస్తుంది, వీడియో తీస్తుంది.', 'From a shop like this (private rooms, children, patients) or from a staff phone no picture goes to the AI. This phone boxes people and takes videos.'), false),
         AskodoxLiveQuiet.noNet => (askodoxWords(te, 'నెట్ అందలేదు. నెట్ రాగానే నేనే మళ్ళీ చూస్తాను.', 'No net. I look again by myself as soon as it is back.'), true),
         AskodoxLiveQuiet.noBlur => (askodoxWords(te, 'ముఖాలు మసక చేయలేకపోయాను, అందుకే ఏ ఫోటో పంపలేదు. మళ్ళీ ప్రయత్నిస్తున్నాను.', 'The faces could not be blurred, so no picture was sent. I try again.'), true),
@@ -166,7 +167,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
     final off = live.stage == AskodoxLiveStage.off, q = _quietLine;
     return [
       ...widget.top,
-      if (widget.noMic)
+      if (widget.noMic && !widget.recording)
         TextButton(
             key: const Key('askodoxLiveMic'),
             style: TextButton.styleFrom(alignment: AlignmentDirectional.centerStart),
@@ -321,6 +322,8 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(te ? 'ఫోన్‌ని ${away.te} వైపు తిప్పండి.' : 'Turn the phone to the ${away.en}.', key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
         else if (live.noDisplay(o))
           Text(askodoxWords(te, 'అంకెలు కనిపించేలా ఫోన్ పెట్టండి.', 'Put the phone so that I can see the digits.'), key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
+        else if (value.isEmpty && live.noReads(o))
+          Text(askodoxWords(te, 'ఈ అంకెలు ఈ రోజుకి ఇక చదవలేను. రేపు మళ్ళీ చదువుతాను.', 'I have read these digits as often as I may today. Tomorrow again.'), key: ValueKey('askodoxLiveNoReads-${o.id}'), style: _warn)
         else if (o.number && value.isEmpty && (o.digits.unread || o.digits.told))
           Text(AskodoxLiveLook.unreadLine(te), key: ValueKey('askodoxLiveUnread-${o.id}'), style: _warn)
         else if (m != null && m.say.$1.isNotEmpty)
@@ -366,7 +369,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
 
   List<Widget> _watching() => [
         KeyedSubtree(key: const Key('askodoxLiveOrders'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final o in live.orders) _order(o)])),
-        if (live.queued != null) Text(live.fullLine(te), key: const Key('askodoxLiveQueued'), style: _warn),
+        if (live.queued.isNotEmpty) Text(live.fullLine(te), key: const Key('askodoxLiveQueued'), style: _warn),
         if (live.missedLine.isNotEmpty) Text(live.missedLine, key: const Key('askodoxLiveMissed'), style: _warn),
         if (live.now.$1.isNotEmpty) Text(te ? 'ఇప్పుడు: ${live.now.$1}' : 'Now: ${live.now.$2}', key: const Key('askodoxLiveNow'), style: _line),
         _gap(6),

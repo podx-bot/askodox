@@ -62,6 +62,9 @@ class AskodoxLiveWeigh {
 
   /// Put away on the phone; [frame] = the camera's picture of the moment it stood, until then.
   bool kept = false;
+
+  /// Under which time it was put away.
+  DateTime? keptAt;
   Object? frame;
 }
 
@@ -138,6 +141,7 @@ class AskodoxLiveWeighs {
     row
       ..grams = g
       ..at = at
+      ..kept = false // put away during a call, and more was put on it since
       ..said = false;
     _stands = at;
     return true;

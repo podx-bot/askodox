@@ -14,20 +14,27 @@ class AskodoxScreenRest {
   static const after = Duration(minutes: 5);
   static const _device = MethodChannel('com.askodox.app/device');
 
-  final Map<Object, (bool, bool)> _plans = Map.identity();
+  final Map<Object, (bool, bool?)> _plans = Map.identity();
   Timer? _timer;
 
   /// It rests now: dim, or gone dark.
   final ValueNotifier<bool> rests = ValueNotifier(false);
   bool get resting => rests.value;
 
+  /// ... and the picture is really dark: a touch now only brings the light back.
+  final ValueNotifier<bool> dark = ValueNotifier(false);
+
   /// The screen may never go off by itself: somebody here needs it on.
   bool get _keepOn => _plans.values.any((p) => p.$1);
-  bool get _dim => _plans.values.every((p) => p.$2);
+  bool get _dim {
+    final said = [for (final p in _plans.values) if (p.$2 case final d?) d];
+    return said.isNotEmpty && said.every((d) => d);
+  }
 
   /// [who] has a camera at work. [keepOn] = the screen may never go off by itself (no background service), [dim] = darkened
-  /// while it rests; both count only after the five minutes. Called again while it runs = only the plan changes.
-  Future<void> watch(Object who, {bool keepOn = true, bool dim = true}) async {
+  /// while it rests (null = its page is not the one that is seen: the others decide); both count only after the five minutes.
+  /// Called again while it runs = only the plan changes.
+  Future<void> watch(Object who, {bool keepOn = true, bool? dim = true}) async {
     final first = _plans.isEmpty;
     _plans[who] = (keepOn, dim);
     if (first) {
@@ -69,6 +76,7 @@ class AskodoxScreenRest {
   }
 
   Future<void> _send(bool keepOn, bool dim) async {
+    dark.value = dim;
     try {
       await _device.invokeMethod<Object?>('keepScreenOn', {'on': keepOn});
       await _device.invokeMethod<Object?>('screenDim', {'on': dim});
