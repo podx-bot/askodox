@@ -524,7 +524,7 @@ class AskodoxBizStrip extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(c.$2, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(c.$3))),
+                child: Text(c.$2, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: c.$3)),
               ),
             ]),
           ),

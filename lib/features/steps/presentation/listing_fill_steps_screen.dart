@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -47,7 +46,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       final draft = await _repo.listingPreview(widget.businessId, images, said: _said.text.trim());
       if (!mounted) return;
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxListingFill', title: askodoxBoth(_te, 'ఈ ఐటమ్ సేవ్ చేయనా?', 'Save this item?'), text: AskodoxLook.fresh ? askodoxOneTongue('${draft['reply'] ?? ''}', _te) : '${draft['reply'] ?? ''}');
+          keyPrefix: 'askodoxListingFill', title: askodoxBoth(_te, 'ఈ ఐటమ్ సేవ్ చేయనా?', 'Save this item?'), text: '${draft['reply'] ?? ''}');
       if (!mounted) return;
       if (answer == 'no') {
         if (context.canPop()) context.pop();

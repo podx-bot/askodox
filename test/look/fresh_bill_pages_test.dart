@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/config/theme/app_theme.dart';
+import 'package:podx/config/theme/askodox_letter_size.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/business/presentation/biz_hub.dart' show AskodoxBizStrip;
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/day_steps_screen.dart';
 import 'package:podx/features/steps/presentation/dues_steps_screen.dart';
@@ -114,7 +116,7 @@ Future<void> _pump(WidgetTester tester, Widget page, {double width = 390, double
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: router,
       builder: (context, child) =>
-          MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+          MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: AskodoxLetterSize(child: child!)),
     ),
   ));
   await tester.pump();
@@ -194,6 +196,28 @@ void main() {
       expect(find.text('₹1,280'), findsOneWidget);
       expect(find.text('ఏ UPI యాప్‌తో అయినా స్కాన్ చేయండి'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: '$width');
+    }
+  });
+
+  testWidgets('dark look, old and new: a price written by hand on a card can be read', (tester) async {
+    addTearDown(() => AskodoxLook.setDark(false));
+    AskodoxLook.setDark(true);
+    for (final fresh in [false, true]) {
+      AskodoxLook.setFresh(fresh);
+      await _pump(tester, Scaffold(body: AskodoxBizStrip(cells: [('ధర', '₹60', AskodoxLook.adapt(const Color(0xFF2B1A0B)))])));
+      final ink = tester.widget<Text>(find.text('₹60')).style!.color!;
+      expect(AskodoxLook.contrast(ink, AskodoxLook.sheet), greaterThan(4.5), reason: 'fresh $fresh');
+    }
+  });
+
+  test('dark new look: cream surfaces become the page\'s teal-grey, letters stay light on them', () {
+    addTearDown(() => AskodoxLook.setDark(false));
+    AskodoxLook.setDark(true);
+    final ink = AskodoxLook.adapt(const Color(0xFF2B1A0B)), soft = AskodoxLook.adapt(const Color(0xFF594430));
+    for (final cream in const [Color(0xFFFFF6E8), Color(0xFFF7ECDA), Color(0xFFFCEDD7), Color(0xFFEBD9BF), Color(0xFFF9F2DB)]) {
+      final back = AskodoxLook.adapt(cream);
+      expect(AskodoxLook.contrast(ink, back), greaterThan(4.5), reason: '$cream');
+      expect(AskodoxLook.contrast(soft, back), greaterThan(4.0), reason: '$cream');
     }
   });
 

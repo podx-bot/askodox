@@ -265,7 +265,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 child: FilledButton(
                   key: Key('askodoxKioskName-${p['ref']}'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: _who == '${p['ref']}' ? _green : (AskodoxLook.fresh ? AskodoxLook.dockRaised : _face), foregroundColor: AskodoxLook.mockPage,
+                      backgroundColor: _who == '${p['ref']}' ? const Color(0xFF2B8251) : (AskodoxLook.fresh ? AskodoxLook.dockRaised : _face), foregroundColor: AskodoxLook.mockPage,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: () => setState(() => _who = '${p['ref']}'),
                   child: Text('${p['name']}'.isEmpty ? '••${p['ref']}' : '${p['name']}',

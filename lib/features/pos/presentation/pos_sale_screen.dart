@@ -1425,13 +1425,15 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       askodoxPosSnack(context, askodoxWords(te, 'Quotation lead కి link అయింది.', 'Quotation linked to the lead.'));
     }
     if (preview == null || business == null) return true;
+    // What goes out to the customer is written the same in every look.
+    String paper(int paise) => '₹${askodoxPaise(paise, symbol: false)}';
     final text = [
       '${business['name']}',
       'QUOTATION (not a tax invoice) · ${askodoxPosToday()}',
       for (var i = 0; i < _cart.length; i++)
-        '${_cart[i].product['name']}  ${askodoxQty(_cart[i].qtyMilli, _cart[i].unit)} x ${askodoxPaise(_cart[i].pricePaise)} = ${askodoxPaise(preview.lines[i].totalPaise)}',
-      if (preview.taxPaise > 0) 'GST ${askodoxPaise(preview.taxPaise)}',
-      'Total ${askodoxPaise(preview.totalPaise)}',
+        '${_cart[i].product['name']}  ${askodoxQty(_cart[i].qtyMilli, _cart[i].unit)} x ${paper(_cart[i].pricePaise)} = ${paper(preview.lines[i].totalPaise)}',
+      if (preview.taxPaise > 0) 'GST ${paper(preview.taxPaise)}',
+      'Total ${paper(preview.totalPaise)}',
       'Prices may change; the bill at purchase is final.',
     ].join('\n');
     try {

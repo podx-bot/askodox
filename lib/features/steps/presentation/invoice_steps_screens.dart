@@ -218,10 +218,15 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
           row(te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}', askodoxPaise(askodoxPosInt(l['total_paise'])),
               sub: '${askodoxQty(askodoxPosInt(l['qty_milli']), '${l['unit'] ?? ''}')} × ${askodoxPaise(askodoxPosInt(l['unit_price_paise']))}'),
         Divider(height: 18, color: AskodoxLook.line),
+        if (taxes.any((t) => t.$1.contains('GST')) && askodoxPosInt(totals['taxable_paise']) != 0)
+          row(askodoxWords(te, 'పన్నుకు ముందు', 'Before tax'), askodoxPaise(askodoxPosInt(totals['taxable_paise'])), color: AskodoxLook.muted),
         for (final (name, paise) in taxes) row(name, askodoxPaise(paise), color: AskodoxLook.muted),
         row(askodoxWords(te, 'మొత్తం', 'Total'), askodoxPaise(askodoxPosInt(totals['grand_total_paise'])), big: true),
+        if (askodoxPosInt(totals['gst_by_app_paise']) != 0)
+          row(askodoxWords(te, 'ఇందులో ఫుడ్ GST', 'Food GST in it'), askodoxPaise(askodoxPosInt(totals['gst_by_app_paise'])),
+              sub: askodoxWords(te, 'ASKODOX కడుతుంది, సెక్షన్ 9(5)', 'Paid by ASKODOX, section 9(5)'), color: AskodoxLook.muted),
         for (final p in askodoxPosList(inv['payments']))
-          row('${way(p['method'])} ${askodoxWords(te, 'వచ్చింది', 'received')}', askodoxPaise(askodoxPosInt(p['amount_paise'])),
+          row('${way(p['method'])} ${inv['doc_kind'] == 'credit_note' ? askodoxWords(te, 'వాపసు ఇచ్చాం', 'paid back') : askodoxWords(te, 'వచ్చింది', 'received')}', askodoxPaise(askodoxPosInt(p['amount_paise'])),
               sub: p['verification'] == 'cashier_confirmed' ? askodoxWords(te, 'క్యాషియర్ రాశారు', 'Entered by the cashier') : '', color: AskodoxLook.good),
         if (due > 0) row(askodoxWords(te, 'ఇంకా రావాల్సింది', 'Still to come'), askodoxPaise(due), color: AskodoxLook.warnStrong),
       ]),

@@ -7,7 +7,7 @@ const _months = [
   ('డిసెంబర్', 'December'),
 ];
 
-final _day = RegExp(r'\b(20\d\d)-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?(?![\d-])');
+final _day = RegExp(r'\b(20\d\d)-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::\d\d(?:\.\d+)?(?:Z|[+-]\d\d:?\d\d)?|Z)?)?(?![\d-])');
 final _month = RegExp(r'\b(20\d\d)-(\d\d)(?![\d-])');
 final _bill = RegExp(r'\b(INV|CN|DN)/\d{2,8}/0*(\d+)\b');
 final _got = RegExp(r'^received \((\w+)\)$');
@@ -55,7 +55,9 @@ String _way(String way, bool te) => switch (way) {
       _ => way,
     };
 
-final _pictures = RegExp('[\u{1F000}-\u{1FAFF}\u2600-\u26FF\u2B00-\u2BFF\uFE0F\u200D]+ ?', unicode: true);
+// Rating stars stay (they say something), and so does a joiner between letters.
+const _picture = '[\u{1F000}-\u{1FAFF}\u2600-\u2604\u2607-\u26FF\u2B00-\u2B4F\u2B51-\u2BFF]\uFE0F?';
+final _pictures = RegExp('(?:$_picture(?:\u200D$_picture)*)+ ?', unicode: true);
 
 /// Small pictures inside a line (🖨 💡 ⚠) are left out in the new look: the line's own words say it. ✓ and ✎ stay.
 String askodoxNoPictures(String text) => text.replaceAll(_pictures, '').trimRight();

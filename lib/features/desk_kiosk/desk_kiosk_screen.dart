@@ -462,7 +462,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             ),
         ];
         // A phone: the languages go under the shop's name, so the name is never squeezed out.
-        final narrow = box.maxWidth < 560;
+        final narrow = AskodoxLook.fresh && box.maxWidth < 560;
         final top = Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

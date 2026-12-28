@@ -70,7 +70,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
             // Big letters: the tiles grow with them.
-            childAspectRatio: 1.35 / MediaQuery.textScalerOf(context).scale(14) * 14,
+            childAspectRatio: AskodoxLook.fresh ? 1.35 / MediaQuery.textScalerOf(context).scale(14) * 14 : 1.35,
             children: [
               _tile(context, 'askodoxHomeHubKitchen', askodoxWords(te, 'వంటగది స్టాక్', 'Kitchen stock'),
                   low > 0 ? (te ? '$low కొనాలి' : '$low to buy') : (askodoxWords(te, 'బియ్యం, పప్పులు, నూనె…', 'Rice, dal, oil…')), low > 0, '/me/kitchen'),

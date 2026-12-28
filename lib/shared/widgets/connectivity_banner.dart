@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../config/theme/askodox_look.dart';
 import '../../core/offline/offline_models.dart';
 import '../../core/providers/offline_providers.dart';
 import '../../l10n_generated/app_localizations.dart';
@@ -67,7 +68,7 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                     ),
                   ];
                   final media = MediaQuery.of(context);
-                  final narrow = media.size.width / media.textScaler.scale(14) * 14 < 340;
+                  final narrow = AskodoxLook.fresh && media.size.width / media.textScaler.scale(14) * 14 < 340;
                   return narrow
                       ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           words,

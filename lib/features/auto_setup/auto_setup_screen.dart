@@ -280,7 +280,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   Widget _nameStep(bool te) => SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'స్టెప్ 1 / 3', 'Step 1 / 3'),
+          Text(AskodoxLook.fresh ? askodoxWords(te, 'స్టెప్ 1 / 3', 'Step 1 / 3') : 'STEP 1 / 3',
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
           const SizedBox(height: 6),
           Text(askodoxWords(te, 'మీ షాప్ పేరు చెప్పండి.\nమిగతాది మేమే చేస్తాం.', 'Say your shop\'s name.\nWe do the rest.'),
@@ -355,7 +355,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   Widget _fillingStep(bool te) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'స్టెప్ 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'Step 2 / 3 · nothing to do'),
+          Text(AskodoxLook.fresh ? askodoxWords(te, 'స్టెప్ 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'Step 2 / 3 · nothing to do') : askodoxWords(te, 'STEP 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'STEP 2 / 3 · nothing to do'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
           const SizedBox(height: 6),
           Text(askodoxWords(te, 'అంతా సెట్ చేస్తున్నాం…', 'Setting everything up…'),
@@ -474,7 +474,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(askodoxWords(te, 'స్టెప్ 3 / 3', 'Step 3 / 3'),
+        Text(AskodoxLook.fresh ? askodoxWords(te, 'స్టెప్ 3 / 3', 'Step 3 / 3') : 'STEP 3 / 3',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
         const SizedBox(height: 6),
         Text(askodoxWords(te, 'మీ షాప్ ఇలా ఉంటుంది. సరేనా?', 'Your shop will look like this. OK?'),

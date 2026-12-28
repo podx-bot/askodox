@@ -30,9 +30,6 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
   bool _busy = false;
   bool get _te => askodoxPosTe(context);
 
-  /// The new look says the server's line once, in the person's own language.
-  String _said(String text) => AskodoxLook.fresh ? askodoxOneTongue(text, _te) : text;
-
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
   @override
@@ -64,11 +61,11 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       final read = await _repo.dueRead(images);
       if (!mounted) return;
       if ('${read['due_on'] ?? ''}'.isEmpty) {
-        askodoxPosSnack(context, _said('${read['reply'] ?? ''}'));
+        askodoxPosSnack(context, '${read['reply'] ?? ''}');
         return;
       }
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Remind you?'), text: _said('${read['reply'] ?? ''}'));
+          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Remind you?'), text: '${read['reply'] ?? ''}');
       if (!mounted) return;
       var keep = askodoxDueToSave(read);
       if (answer == 'edit') {

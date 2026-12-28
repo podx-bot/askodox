@@ -37,6 +37,14 @@ void main() {
     expect(askodoxNoPictures('బిల్లు 7 · 🖨 ప్రింట్ కాలేదు'), 'బిల్లు 7 · ప్రింట్ కాలేదు');
     expect(askodoxNoPictures('⚠️ తక్కువ ✓ ✎ ₹120'), 'తక్కువ ✓ ✎ ₹120');
     expect(askodoxNoPictures('పేరు లేదు'), 'పేరు లేదు');
+    expect(askodoxNoPictures('★ 4.5 · ⭐ 12'), '★ 4.5 · ⭐ 12', reason: 'rating stars say something');
+    expect(askodoxNoPictures('👨‍👩‍👧 ఇల్లు'), 'ఇల్లు');
+    expect(askodoxNoPictures('క్‌ష'), 'క్‌ష');
+  });
+
+  test('a time span is never read as a time zone', () {
+    final now = DateTime(2026, 12, 28, 12);
+    expect(askodoxCalmWords('2026-12-28 09:24-10:30', true, now: now), 'ఈ రోజు 09:24-10:30');
   });
 
   test('small letters are lifted, big ones and tiny marks stay, and the phone\'s own size still counts', () {
