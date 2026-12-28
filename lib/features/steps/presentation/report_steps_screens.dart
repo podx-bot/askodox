@@ -492,7 +492,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
                       ? (te ? '${bills.length} బిల్లుల బాకీ' : 'baaki on ${bills.length} bills')
-                      : (te ? '${askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు')}' : '${bills.length} bills'),
+                      : (te ? askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు') : '${bills.length} bills'),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
               if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
@@ -719,7 +719,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       AskodoxStepPersonRow(
                         key: const Key('askodoxSalesStepsDays'),
                         name: askodoxWords(te, 'రోజు వారీ', 'Day by day'),
-                        sub: te ? '${askodoxHowMany(days.length, 'రోజు', 'రోజులు')}' : '${days.length} days',
+                        sub: te ? askodoxHowMany(days.length, 'రోజు', 'రోజులు') : '${days.length} days',
                         amount: '',
                         onTap: () => _showDays(days),
                       ),

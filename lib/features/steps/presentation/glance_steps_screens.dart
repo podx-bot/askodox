@@ -337,7 +337,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? '${askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు')}' : '${live.length} bills', size: 40),
+                        label: te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : '${live.length} bills', size: 40),
                     const SizedBox(height: 10),
                     AskodoxStepSearch(
                       controller: _search,

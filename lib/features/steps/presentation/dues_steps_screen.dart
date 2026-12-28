@@ -347,7 +347,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               key: Key('askodoxDuesStepsPerson-${p['name']}-${p['last4']}'),
               name: _nameOf(p),
               sub: [
-                te ? '${askodoxHowMany(askodoxPosList(p['bills']).length, 'బిల్లు', 'బిల్లులు')}' : '${askodoxPosList(p['bills']).length} bills',
+                te ? askodoxHowMany(askodoxPosList(p['bills']).length, 'బిల్లు', 'బిల్లులు') : '${askodoxPosList(p['bills']).length} bills',
                 if ('${p['last4'] ?? ''}'.isNotEmpty) '••${p['last4']}',
                 if ('${p['oldest'] ?? ''}'.length >= 10)
                   te

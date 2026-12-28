@@ -486,7 +486,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? '${askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు')}' : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : '${askodoxTermInt(a['days'])} days'),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(

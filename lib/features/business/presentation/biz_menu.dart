@@ -481,7 +481,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                   title: Text(_sectionName(g, te), style: const TextStyle(fontWeight: FontWeight.w900)),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(te
-                        ? '${askodoxHowMany(rows.where((r) => '${r['menu_group'] ?? ''}' == g).length, 'ఐటమ్', 'ఐటమ్స్')}'
+                        ? askodoxHowMany(rows.where((r) => '${r['menu_group'] ?? ''}' == g).length, 'ఐటమ్', 'ఐటమ్స్')
                         : '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} items'),
                     Icon(_open == g ? Icons.expand_less : Icons.expand_more),
                   ]),

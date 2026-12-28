@@ -225,7 +225,7 @@ void main() {
       expect(askodoxEyesSane(52.4, 0, askodoxEyesItem('fish')), isTrue);
       final withRate = askodoxEyesArrivalLine(
           kg: 52.4, birds: 24, trips: 3, item: chicken, ratePaise: 11000, sane: true, aiRead: false, te: true);
-      expect(withRate, contains('₹110/kg (మీ చివరి lot నుండి)'));
+      expect(withRate, contains('₹110/kg (మీ చివరి లాట్ నుండి)'));
       expect(withRate, contains('కెమెరా అంచనా'));
       final noRate = askodoxEyesArrivalLine(
           kg: 52.4, birds: 24, trips: 3, item: chicken, ratePaise: null, sane: true, aiRead: true, te: false);

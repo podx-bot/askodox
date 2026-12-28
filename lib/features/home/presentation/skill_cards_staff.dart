@@ -580,7 +580,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             : Text(askodoxStepRupees(_paise), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900))
       else if (canPay) ...[
         Text(askodoxStepRupees(_net(p)), key: const Key('askodoxSkillSalaryNet'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-        fact(askodoxWords(te, '${askodoxHowMany(s['days'], 'రోజు', 'రోజులు')}', '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
+        fact(askodoxWords(te, askodoxHowMany(s['days'], 'రోజు', 'రోజులు'), '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
         fact(askodoxWords(te, 'ఎక్కువ గంటలు', 'Overtime'), askodoxPosInt(s['ot_paise']), '+ '),
         fact(askodoxWords(te, 'బోనస్', 'Bonus'), askodoxPosInt(s['bonus_paise']), '+ '),
         fact(askodoxWords(te, 'అడ్వాన్స్', 'Advance'), askodoxPosInt(s['advance_paise']), '- '),

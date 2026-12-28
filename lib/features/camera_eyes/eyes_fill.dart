@@ -383,7 +383,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
     final late = startTime.length >= 5 && opened.length >= 5 && opened.compareTo(startTime.substring(0, 5)) > 0;
     out.add(te
         ? [
-            if (opened.isNotEmpty) 'షాప్ $opened కి తెరిచారు${startTime.length >= 5 ? ' (check-in time ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
+            if (opened.isNotEmpty) 'షాప్ $opened కి తెరిచారు${startTime.length >= 5 ? ' (షిఫ్ట్ ${startTime.substring(0, 5)}${late ? ', ఆలస్యం' : ''})' : ''}',
             if (closed.isNotEmpty) '$closed కి మూశారు',
           ].join(', ')
         : [

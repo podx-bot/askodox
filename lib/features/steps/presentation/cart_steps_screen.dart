@@ -280,7 +280,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       step: 1,
       total: 1,
       question: shops.isEmpty ? null : askodoxStepPaise(askodoxPosInt(cart?['total_paise'])),
-      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, '${askodoxHowMany(shops.length, 'షాపు', 'షాపులు')}', AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
+      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, askodoxHowMany(shops.length, 'షాపు', 'షాపులు'), AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
       body: _error != null && cart == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : cart == null

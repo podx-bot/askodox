@@ -381,7 +381,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             for (final e in askodoxPosMap(badge['steps']).entries)
               Text('${e.value == true ? '✓' : '○'} ${switch (e.key) {
                 'days' => te ? '${askodoxHowMany(need['days'], 'రోజు', 'రోజులు')} ఒక బిజినెస్ కింద' : '${need['days']} days under a business',
-                'jobs' => te ? '${askodoxHowMany(need['jobs'], 'పని', 'పనులు')}' : '${need['jobs']} jobs',
+                'jobs' => te ? askodoxHowMany(need['jobs'], 'పని', 'పనులు') : '${need['jobs']} jobs',
                 'rating' => te ? 'రేటింగ్ ${need['rating']}+' : 'Rating ${need['rating']}+',
                 'complaints' => askodoxWords(te, 'ఫిర్యాదులు లేవు', 'No open complaints'),
                 _ => askodoxWords(te, 'మీ Udyam నంబర్', 'Your Udyam number'),

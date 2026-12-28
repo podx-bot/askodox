@@ -2084,7 +2084,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
     final first = _lines.first;
     final what = _lines.length == 1
         ? '${first.name.text.trim()} ${first.qty.text} ${first.unit}'
-        : askodoxWords(te, '${askodoxHowMany(_lines.length, 'ఐటమ్', 'ఐటమ్స్')}', '${_lines.length} items');
+        : askodoxWords(te, askodoxHowMany(_lines.length, 'ఐటమ్', 'ఐటమ్స్'), '${_lines.length} items');
     return askodoxWords(te, '$head$what, మొత్తం ${_rs(_total)}. ${_shop['name']} లో ఎక్కించనా?',
         '$head$what, total ${_rs(_total)}. Shall I enter it in ${_shop['name']}?');
   }

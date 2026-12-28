@@ -94,7 +94,7 @@ def test_route_replaces_the_reply_with_the_check_and_a_pdf(tmp_path):
     payload = SimpleNamespace(history=[], message="")
     out = route._with_idea_check(request, container, _Brain(), {"reply": "generic", "make": "idea_check"},
                                  "Vuyyuru లో బిర్యానీ పాయింట్ పెట్టాలనుకుంటున్నా", "te", payload)
-    assert out["reply"].startswith("## ఐడియా test") and "/api/in-app/files/pdf/" in out["reply"]
+    assert out["reply"].startswith("## ఐడియా టెస్ట్") and "/api/in-app/files/pdf/" in out["reply"]
     assert out["suggestions"] == ["నిజమైన మనుషులతో టెస్ట్ ఎలా?"]
     same = route._with_idea_check(request, container, _Brain(), {"reply": "hi"}, "hello", "en", payload)
     assert same == {"reply": "hi"}

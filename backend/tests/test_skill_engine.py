@@ -140,7 +140,7 @@ def test_no_credits_runs_nothing_and_says_recharge(eng):
     searched = []
     out = eng.run(sid, search=lambda q, n: searched.append(q) or [], writer=Writer(),
                   notify=lambda *a, **k: pushes.append(k), charge=broke)
-    assert out["outcome"] == "no_credits" and not searched and "Recharge" in pushes[0]["body"]
+    assert out["outcome"] == "no_credits" and not searched and "రీఛార్జ్" in pushes[0]["body"]
 
 
 def test_stop_keeps_everything_and_resume_brings_it_back(eng):
@@ -184,7 +184,7 @@ def test_no_gives_the_next_guess_with_what_was_said_and_stops_after_five(eng):
 
 def test_a_code_tool_is_tested_on_the_server_before_the_person_sees_it(eng):
     out = eng.draft(ME, "rate plus 20", Writer(CODE))
-    assert out["kind"] == "code" and out["test"]["ok"] and "ASKODOX server" in out["notes"][0]
+    assert out["kind"] == "code" and out["test"]["ok"] and "ASKODOX సర్వర్" in out["notes"][0]
     eng.yes(ME, out["id"])
     res = eng.run(out["id"], search=lambda q, n: [{"title": "x", "snippet": "chicken 200 per kg"}], writer=None,
                   notify=None, charge=None)

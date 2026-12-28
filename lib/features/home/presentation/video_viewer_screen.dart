@@ -163,7 +163,7 @@ bool askodoxAffiliateBadgeIsEnough(String? disclosure) {
 /// The Details line of a commission link. Owner 2026-12-15: the app says only "Affiliate link"; how it works and who
 /// earns is explained on the website (Terms + askodox.com/affiliate-disclosure). The word itself always stays.
 String askodoxShopLinkNote({bool telugu = false}) =>
-    telugu ? 'అఫిలియేట్ లింక్' : 'Affiliate link';
+    telugu ? 'Affiliate లింక్' : 'Affiliate link';
 
 String _serviceAsk(String service) =>
     service.trim().toLowerCase().endsWith('service') ? service.trim() : '${service.trim()} service';

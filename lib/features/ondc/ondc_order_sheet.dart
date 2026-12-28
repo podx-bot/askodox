@@ -392,7 +392,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         ? (te ? '$total నిమిషాలు' : '$total minutes')
         : total < 2880
             ? (te ? '${(total / 60).round()} గంటలు' : '${(total / 60).round()} hours')
-            : (te ? '${askodoxHowMany((total / 1440).round(), 'రోజు', 'రోజులు')}' : '${(total / 1440).round()} days');
+            : (te ? askodoxHowMany((total / 1440).round(), 'రోజు', 'రోజులు') : '${(total / 1440).round()} days');
     return te ? 'సుమారు $text లో వస్తుంది' : 'Arrives in about $text';
   }
 

@@ -46,7 +46,7 @@ void main() {
     final prompt = DealPromptPolicy.questionFor(deal: generic, field: 'quantity', telugu: true);
 
     expect(prompt, isNot(contains('చికెన్')));
-    expect(prompt, contains('quantity'));
+    expect(prompt, contains('ఎంత కావాలి'));
   });
 
   test('job seeker and hiring prompts use the correct perspective', () {

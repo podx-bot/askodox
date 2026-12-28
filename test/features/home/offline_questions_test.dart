@@ -86,7 +86,7 @@ void main() {
       expect(a, contains('₹2,000'));
       expect(a, contains('3 payments'));
       expect(a, contains('Lakshmi Kirana ₹1,200, 10:15'));
-      expect(a, contains('వీటిలో 1 bank SMS ఇంకా నిర్ధారించలేదు'));
+      expect(a, contains('వీటిలో 1 బ్యాంక్ SMS ఇంకా ఖాయం చేయలేదు'));
       expect(a, contains(askodoxOfflineSourceNote('te')));
       expect(a, isNot(contains('99,999')), reason: 'a test row is not money');
       expect(a, isNot(contains('8,551')), reason: 'a row set aside is not money');
@@ -196,7 +196,7 @@ void main() {
       AskodoxNetQuality.instance.take(null);
       AskodoxHeldQuestions.instance.count.value = 2;
       await tester.pump();
-      expect(find.text('2 ప్రశ్నలు net కోసం ఆగి ఉన్నాయి'), findsOneWidget);
+      expect(find.text('2 ప్రశ్నలు నెట్ రాగానే అడుగుతాను'), findsOneWidget);
       AskodoxNetQuality.instance.take(900);
       await tester.pump();
       expect(find.byKey(const Key('askodoxOfflineAsk-0')), findsNothing);

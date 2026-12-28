@@ -3792,7 +3792,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               Text(askodoxWords(te, 'రికార్డింగ్ (ఈ ఫోన్‌లో మాత్రమే):', 'Recording (on this phone only):')),
               Wrap(spacing: 6, children: [
                 for (final d in const [0, 1, 2, 3, 7])
-                  _chip('askodoxEyesRecDays-$d', d == 0 ? (askodoxWords(te, 'ఆఫ్', 'Off')) : (te ? '${askodoxHowMany(d, 'రోజు', 'రోజులు')}' : '$d days'),
+                  _chip('askodoxEyesRecDays-$d', d == 0 ? (askodoxWords(te, 'ఆఫ్', 'Off')) : (te ? askodoxHowMany(d, 'రోజు', 'రోజులు') : '$d days'),
                       _h._phone.recordDays == d, () async {
                     _h._phone = _h._phone.copyWith(recordDays: d);
                     await _savePhone(_h._phone);

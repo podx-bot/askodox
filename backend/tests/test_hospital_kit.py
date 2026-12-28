@@ -55,7 +55,7 @@ def test_hospitals_get_way_nine_even_over_an_older_staff_copy():
 def test_op_suggests_this_hospitals_doctor_and_never_diagnoses(env):
     kit, _, biz, surgeon, physician, _, _ = env
     answer = kit.suggest(biz, "కడుపు నొప్పి కుడి కింద")
-    assert answer["doctors"][0]["id"] == surgeon and answer["emergency"] is False and "నిర్ధారణ" in answer["note"]
+    assert answer["doctors"][0]["id"] == surgeon and answer["emergency"] is False and "తేల్చడం కాదు" in answer["note"]
     assert kit.suggest(biz, "nothing I can name")["doctors"][0]["id"] == physician  # general medicine is the fallback
     danger = kit.suggest(biz, "chest pain since morning", te=False)
     assert danger["emergency"] is True and "108" in danger["message"]

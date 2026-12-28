@@ -116,7 +116,7 @@ void main() {
       expect(card.billKg, closeTo(9, 1e-9));
       expect(card.mode, AskodoxEyesSalesMode.offer);
       expect(askodoxEyesSalesLine(card, te: true, today: '2026-12-10'),
-          'ఈ రోజు సేల్స్ కాటా సుమారు 10.9 kg చూసింది, bills లో 9 kg. 2 కాటాలు (1.9 kg) bill లో కనబడలేదు. చూపించనా?');
+          'ఈ రోజు సేల్స్ కాటా సుమారు 10.9 kg చూసింది, బిల్లుల్లో 9 kg. 2 కాటాలు (1.9 kg) బిల్లులో కనబడలేదు. చూపించనా?');
       expect(
           askodoxEyesSalesCardFor(day: '2026-12-10', sales: sales, lines: const [], closed: true, learning: false)!.mode,
           AskodoxEyesSalesMode.report);
@@ -185,7 +185,7 @@ void main() {
       expect(c.checkedIn, 1);
       expect(c.notIn, ['Sita', '…3333']);
       expect(askodoxEyesOpenLine(c, true),
-          'ఈ రోజు shop 08:52 కి తెరిచారు (కెమెరా). Check-in 1 మంది. ఇంకా check-in చేయనివాళ్లు 2: Sita, …3333. గుర్తుచేయనా?');
+          'ఈ రోజు షాప్ 08:52 కి తెరిచారు (కెమెరా). హాజరు 1 మంది. ఇంకా హాజరు వేయనివాళ్లు 2: Sita, …3333. గుర్తుచేయనా?');
       expect(askodoxEyesOpenCardFor(openedWall: null, today: today(), nowIst: DateTime(2026, 12, 11, 10)), isNull);
       // yesterday's opening never asks about today
       expect(
@@ -202,7 +202,7 @@ void main() {
         'no_app': ['…3333'],
       }, true);
       expect(line, contains('1 మందికి గుర్తు పంపాను.'));
-      expect(line, contains('…3333 కి ASKODOX app లేదు'));
+      expect(line, contains('…3333 కి ASKODOX యాప్ లేదు'));
       expect(line, contains('నేను వేయను'));
     });
   });
@@ -233,17 +233,17 @@ void main() {
       final lines = askodoxEyesDayLines(box,
           te: true, names: {'queue': ('వేచి ఉండే చోట', 'Waiting area'), 'chair': ('chair', 'Chair')}, startTime: '09:00');
       expect(lines, [
-        'Shop 09:12 కి తెరిచారు (check-in time 09:00, ఆలస్యం), 22:05 కి మూసారు',
+        'షాప్ 09:12 కి తెరిచారు (షిఫ్ట్ 09:00, ఆలస్యం), 22:05 కి మూశారు',
         'వేచి ఉండే చోట: 12 సార్లు, సగటు 18 ని వేచి ఉన్నారు (ఎక్కువ 40 ని)',
-        'chair busy 5 గం 20 ని (9 సార్లు)',
+        'chair బిజీ 5 గం 20 ని (9 సార్లు)',
         'floor లో 3 గం 20 ని మనుషులు ఉన్నారు, ఒకేసారి ఎక్కువ సుమారు 14',
         'టేబుల్స్: T1 6 సార్లు (2 గం 10 ని)',
-        'Drawer సుమారు 46 సార్లు తెరిచారు',
-        'Door దగ్గర సుమారు 120 మంది లోపలికి',
+        'డ్రాయర్ సుమారు 46 సార్లు తెరిచారు',
+        'తలుపు దగ్గర సుమారు 120 మంది లోపలికి',
         'సేల్స్ కాటా: 31 కాటాలు, సుమారు 48.3 kg',
       ]);
       final say = askodoxEyesDaySay('2026-12-10', lines, true);
-      expect(say, startsWith('10 డిసెం కెమెరా report.'));
+      expect(say, startsWith('10 డిసెం కెమెరా రిపోర్ట్.'));
       expect(say, endsWith('ఇవి కెమెరా అంచనాలు.'));
       expect(askodoxEyesDayLines(box, te: false)[0], 'Opened at 09:12, closed at 22:05');
     });

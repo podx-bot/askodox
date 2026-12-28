@@ -34,7 +34,7 @@ String askodoxSchoolItemText(String key, Map<String, Object?> item, bool te) {
       return '${item['student'] ?? ''} · ${askodoxSchoolOutcomeText('${item['outcome'] ?? ''}', te)}';
     case 'absent_streak':
       final days = askodoxSchoolInt(item['days']);
-      return '${item['name'] ?? ''} · ${te ? '${askodoxHowMany(days, 'రోజు', 'రోజులు')}' : '$days days'}';
+      return '${item['name'] ?? ''} · ${te ? askodoxHowMany(days, 'రోజు', 'రోజులు') : '$days days'}';
     case 'unmarked':
       final teacher = '${item['teacher'] ?? ''}';
       return '${item['name'] ?? ''}${teacher.isEmpty ? '' : ' · $teacher'}';
