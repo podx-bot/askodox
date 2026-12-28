@@ -408,6 +408,18 @@ def _care_news(state: dict[str, Any], view: dict[str, Any], language: str) -> st
     return " ".join(c.get(language) or c["en"] for c in view.get("care") or [] if before.get(c["id"]) != now[c["id"]])
 
 
+_STAR_WORDS = {"ఒక": 1, "ఒక్క": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "అయిదు": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+               "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "oka": 1, "rendu": 2, "moodu": 3, "nalugu": 4, "aidu": 5, "ayidu": 5}
+_STARS = re.compile(rf"(?<![\w\u0900-\u0d7f])([1-5]|{'|'.join(sorted(_STAR_WORDS, key=len, reverse=True))})\s*(?:స్టార్|స్టారు|నక్షత్ర|स्टार|star)", re.IGNORECASE)
+_NO_STARS = re.compile(r"\?|ఇవ్వను|ఇవ్వలే|ఇవ్వం|వద్దు|కూడా\s+(?:లేదు|ఎక్కువ)|नहीं|\b(?:not|no|never|hotel)\b|హోటల్", re.IGNORECASE)
+
+
+def stars_said(words: str) -> int:
+    """"ఐదు స్టార్లు", "5 stars", "पाँच स्टार" -> 5; 0 = none, or a question."""
+    found = {_STAR_WORDS.get(n.casefold()) or int(n) for n in _STARS.findall(st.plain(words or ""))}
+    return found.pop() if len(found) == 1 and not _NO_STARS.search(words) else 0
+
+
 def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
     """For the bill on the screen: the shop's real steps, as the demo's page draws them."""
     from app.services.pos_frontdesk import STAGE_TEXT
@@ -636,8 +648,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     after = after if order and shop["door"] == "phone" and (order["stage"] not in ("rejected", "cancelled") or getattr(after, "care", None)) else None
     if after:
         tools = [*tools, AFTER]
-        seen = after.view(order["id"])
-        state["order_facts"] = order_facts(seen)
+        seen, stars = after.view(order["id"]), stars_said(words)
+        if stars and seen.get("can_rate"):  # written whatever the model does with it: "five stars" was only thanked for (real model 2026-12-28)
+            after.rate(order["id"], stars)
+            seen = after.view(order["id"])
+        state["order_facts"] = order_facts(seen) + ([f"They just gave {stars} of 5 stars; it is written. " + ("Thank them in a few words." if stars > 3 else "Ask kindly what was not good, once.")] if stars else [])
         _care_news(state, seen, language)  # the talk knows it from here
     for pid, asked in list((state.get("asked") or {}).items()):  # has the owner answered an earlier price?
         got = bargain.mine(asked["id"]) if bargain else {}

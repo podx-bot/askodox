@@ -833,6 +833,7 @@ _CHANGES_DOSE = re.compile(r"(?:మందు|మాత్ర|టాబ్లె�
 _GO_ON = re.compile(r"(?:మందు|మాత్ర|టాబ్లెట్|డోసు)\S*[^.?!\n]{0,25}(?:ఆపవద్దు|ఆపొద్దు|ఆపకండి|మానవద్దు|మానొద్దు|మానకండి|కొనసాగించ|వేసుకుంటూ|వాడుతూ)|(?:keep taking|do not stop|don't stop)|(?:दवा|गोली)\S*[^.?!।\n]{0,25}(?:बंद न|बंद मत|जारी)", re.IGNORECASE)
 _TAKE_LATE = re.compile(r"ఇప్పుడ\S*\s*(?:\S+\s+){0,2}వేసుకో|వెంటనే\s*(?:\S+\s+){0,2}వేసుకో|రెండూ?\s*(?:కలిపి|ఒకేసారి)\s*వేసుకోండి|\btake it now\b|अभी\s*(?:\S+\s+){0,2}(?:ले ल|खा ल)", re.IGNORECASE)
 _MISSED = re.compile(r"మర్చిపో|మరిచిపో|వేసుకోలేదు|మిస్|\b(?:forgot|missed)\b|भूल", re.IGNORECASE)
+_WILL_TELL = re.compile(r"చెప్పేస్తా|చెప్తా|చెబుతా|చెప్తున్నా|చెబుతున్నా|తెలియజేస్తా|తెలియచేస్తా|పంపిస్తా|పంపుతా|\b(?:will|shall) (?:tell|let)\b|बता (?:दूँगा|दूंगा|देता)", re.IGNORECASE)
 _CLAIMS = re.compile(r"రాసుకున్నా|రాశాను|నమోదు|పంపాను|చేరింది|\b(?:written|noted|recorded|sent)\b|लिख लिया|दर्ज", re.IGNORECASE)
 _SETTLED = re.compile(r"ఖరార\S*|కన్ఫర్మ్\s*(?:అయ|చేశ)|అవును\s*అందింది|\bconfirmed\b|पक्का हो", re.IGNORECASE)
 _SAY_YES = re.compile(r"అవును\s*(?:అన|అని|చెప్ప)|అవునో\s*కాదో|\bsay yes\b|हाँ\s*(?:कह|बोल)", re.IGNORECASE)
@@ -1087,6 +1088,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         if not calls and remind and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE CASE, or agreed to something, use the tool for it now, then answer; "
                                                     "if not, just answer them.")
+            if side in ("doctor", "helper") and waiting(case, side) and "?" not in text and _WILL_TELL.search(spoken):
+                must = "answer_patient"  # "I will tell her" was all that happened: the patient never heard it (real model 2026-12-28)
             continue
         if not calls:
             why = "speak to them now, in their language: your last answer held no words for them." if not spoken else check(spoken) or (st.cold_welcome(spoken) if enter and side == "patient" and not case["visits"][-1]["op"] else "")

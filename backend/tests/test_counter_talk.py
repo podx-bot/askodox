@@ -393,7 +393,7 @@ def test_from_the_yes_until_it_was_good(env):
     _step(env, order, "preparing", "ready")
     out = talk("తీసుకున్నాను", [use("about_order", {"what": "came"})], [say("అంతా బాగుందా?")], after=after)
     assert env["desk"].view_mine(BUYER, order["id"])["stage"] in ("handed", "done")
-    talk("ఐదు స్టార్లు", [use("about_order", {"what": "stars", "stars": 5})], [say("చాలా సంతోషం.")], after=after)
+    talk("చాలా బాగుంది, ఐదు స్టార్లు", [say("చాలా సంతోషం.")], after=after)  # written without the model's tool (real model 2026-12-28)
     with env["store"]._connect() as conn:
         assert conn.execute("SELECT stars FROM pos_ratings WHERE ref = ? AND product_id = ''", (order["id"],)).fetchone()["stars"] == 5
 
@@ -473,3 +473,9 @@ def test_i_sent_the_money_reaches_the_shop_also_when_nothing_was_asked_first(env
     assert not paid.get("said_paid") and "Paid in full, the shop has written it" in ct.order_facts(paid)
     with pytest.raises(PosError):
         env["desk"].said_paid(BUYER, order["id"])
+
+
+@pytest.mark.parametrize("words, stars", [("చాలా బాగుంది, ఐదు స్టార్లు", 5), ("5 స్టార్స్ ఇస్తా", 5), ("మూడు స్టార్లే", 3), ("four stars", 4), ("पाँच स्टार", 5), ("aidu star", 5),
+                                          ("ఐదు స్టార్లు ఎలా ఇవ్వాలి?", 0), ("ఒక్క స్టార్ కూడా ఇవ్వను", 0), ("ఐదు గుడ్లు", 0), ("బాగుంది", 0), ("15 స్టార్", 0)])
+def test_stars_they_said(words, stars):
+    assert ct.stars_said(words) == stars
