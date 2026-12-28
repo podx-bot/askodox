@@ -135,6 +135,17 @@ def test_the_chosen_work_is_told_as_context_never_as_a_limit():
     assert "their own posts" in work_now.prompt_block("marketing", seller=False)
 
 
+class _Brain:
+    """The chat's AI, played by the test (never the shared one: other tests swap it)."""
+    any_model = configured = True
+
+    def __init__(self, decide):
+        self.decide = decide
+
+    def write_text(self, *_args, **_kwargs):
+        return ""
+
+
 @pytest.fixture()
 def live(monkeypatch):
     from app.services.session_tokens import issue_token
@@ -166,7 +177,7 @@ def test_the_two_chips_are_answered_by_code_without_the_ai(live, monkeypatch):
     client, head, container = live
     owner = "app-phone-9422200021"
     client.post("/api/pos/businesses", headers=head(owner), json={"name": "Chip Kirana", "state_code": "37"})
-    monkeypatch.setattr(type(container.universal_ai_assistant_service), "decide", lambda *a, **k: pytest.fail("no AI for a chip"))
+    monkeypatch.setattr(container, "universal_ai_assistant_service", _Brain(lambda *a, **k: pytest.fail("no AI for a chip")), raising=False)
     say = lambda words: client.post("/api/in-app/assistant", headers=head(owner), json={  # noqa: E731
         "message": words, "locale": "te", "capabilities": ["seller_mode", "marketing_cards"], "work": {"agent": "marketing"}})
     post = say(poster_shop.chip("post", "te"))
@@ -181,11 +192,11 @@ def test_the_work_reaches_the_ai_and_an_old_app_changes_nothing(live, monkeypatc
     client, head, container = live
     got = []
 
-    def decide(self, *args, work_now="", **kwargs):
+    def decide(*args, work_now="", **kwargs):
         got.append(work_now)
         return {"reply": "సరే", "domain": "GENERAL", "transactional": False, "confidence": 0.9}
 
-    monkeypatch.setattr(type(container.universal_ai_assistant_service), "decide", decide)
+    monkeypatch.setattr(container, "universal_ai_assistant_service", _Brain(decide), raising=False)
     body = {"message": "కస్టల్ creates చేయండి", "locale": "te", "capabilities": ["seller_mode"]}
     client.post("/api/in-app/assistant", headers=head("app-phone-9422200031"), json={**body, "work": {"agent": "marketing", "asked": "shop_post"}})
     client.post("/api/in-app/assistant", headers=head("app-phone-9422200032"), json=body)
