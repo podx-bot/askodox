@@ -653,6 +653,30 @@ def _pay_told(known: str) -> bool:
     return bool(_PAY_WORDS.search(known) or re.search(r"[\u0600-\u06ff\u0980-\u0bff\u0c80-\u0d7f]", known))
 
 
+_AGREES = re.compile(r"అవున|సరే|ఓకే|ఒకే|పంప|రమ్మ|రండి|రావాలి|కానివ్వ|చేయ(?:ండి|మన)|బుక్|పర్లేదు|\b(?:yes|ok|okay|fine|send|book|avunu|sare|haan|theek)\b|हाँ|हां|ठीक|भेज|बुला|कर दो|कीजिए", re.IGNORECASE)
+
+
+_SEND_THE_REST = re.compile(r"(?:లేకుండా|మిగతా|మిగిలిన|ఉన్నవి|ఉన్నదే|without|the rest|के बिना|बाकी)[^.?!।]{0,30}(?:పంప|తెప్పి|తెచ్చ|తీసుకుర|ఇవ్వ|చాలు|కానివ్వ|send|bring|fine|भेज|ला)", re.IGNORECASE)
+
+
+def only_pay(text: str) -> bool:
+    """"I pay online", said to a slip that asks how they pay, is no yes: twice in five talks somebody was sent for with it (real model 2026-12-28)."""
+    return bool(_PAY_WORDS.search(text or "")) and not _AGREES.search(text)
+
+
+_PLACE_WORD = re.compile(r"నగర్|కాలనీ|లైన్|వీధి|రోడ్|దగ్గర|సెంటర్|సర్కిల్|గుడి|చర్చి|మసీదు|పేట|పాలెం|పురం|ఊరు|\b(?:nagar|colony|line|street|road|near|center|centre|circle|temple|church|area)\b|नगर|कॉलोनी|गली|रोड|के पास|मंदिर", re.IGNORECASE)
+# What came is not right. Said about something that is over or lies before them: the agency must hear it, never only "I am sorry".
+_WENT_WRONG = re.compile(r"సగమే|సగం\s+(?:మాత్రమే|ఉంది)|తక్కువ\s+(?:వచ్చ|ఉంది|ఇచ్చ)|(?:సరిగ్గా|ఇంకా)?\s*రాలేదు|రావట్లేదు|రావడం\s*లేదు|పాడ(?:ైం|యి|ై)|వాసన|విరిగ|పగిలి|చిరిగ|కారిపో|ఒలికి|తప్పు|వేరేది|బాగాలేద|బాగోలేద|బాలేదు|పని\s*చేయ(?:ట్లేద|డం\s*లేద|లేద)|మోస|ఎక్కువ\s+(?:తీసుకు|అడిగ)|"
+                         r"\b(?:half|broken|spoil(?:ed|t)|missing|wrong|torn|leak(?:ed)?|not (?:working|come|good)|bad)\b|खराब|टूट|आधा|गलत|ग़लत|नहीं आ", re.IGNORECASE)
+_COLD_FOOD = re.compile(r"చల్లగా|చల్లారి|\bcold\b|ठंड", re.IGNORECASE)
+
+
+def went_wrong(job: dict[str, Any], text: str) -> bool:
+    if job["stage"] not in ("over", "at_end") or (job["trouble"] and job["trouble"]["state"] != "closed") or not (job["person"] or job["paid"]):
+        return False
+    return bool(_WENT_WRONG.search(text) or job["way"] == "order" and _COLD_FOOD.search(text))
+
+
 def _no_place(job: dict[str, Any]) -> bool:
     """What they need is known, but a place of it stands nowhere yet."""
     return bool(job["way"]) and job["stage"] in ("", "nobody") and (not job["to"] or job["way"] in ("ride", "parcel") and not job["from"])
@@ -702,15 +726,18 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             new["name"] = who
         if given.get("km"):
             new["km"] = round(min(1500.0, max(0.5, float(given["km"]))), 1)
-        if given.get("vehicle") in VEHICLES[new["way"]]:
-            new["vehicle"] = given["vehicle"]
+        vehicle = {"bike": "parcel_bike", "auto": "goods_3w"}.get(given.get("vehicle"), given.get("vehicle")) if new["way"] == "parcel" else given.get("vehicle")
+        if vehicle in VEHICLES[new["way"]]:  # "a bike is enough" for a parcel was dropped, and the slip came one answer late (real model 2026-12-28)
+            new["vehicle"] = vehicle
         if given.get("pay") in ("cash", "online") and _pay_told(known):
             new["pay"] = given["pay"]
         if given.get("cash_note"):
             new["cash_note"] = _amount(given["cash_note"], known, 20000)
         new["prices"] = None
+        if new["way"] == "visit" and not new["to"] and new["note"] and _PLACE_WORD.search(new["note"]) and join_talk.told_of(new["note"], known):
+            new.update(to=new["note"][:160], note="")  # their place was written as a note, and asked for three times over (real model 2026-12-28)
         if lacks := _lacks(new):
-            return new, f"Written. Before the slip it still needs: {lacks[0]}." + (" They asked a price or do not know the vehicle: `prices`." if lacks[0] == "which vehicle" else " Open the shop now with `open_shop`." if new["way"] == "order" and not new["shop"] else ""), ""
+            return new, f"Written. Before the slip it still needs: {lacks[0]}." + (" If they told it already write it in `to` now, never ask again." if lacks[0] in ("where", "to where") else "") + (" They asked a price or do not know the vehicle: `prices`." if lacks[0] == "which vehicle" else " Open the shop now with `open_shop`." if new["way"] == "order" and not new["shop"] else ""), ""
         new, told, paper = _lay(new)
         return new, "Written. " + told, paper
     if name == "prices":
@@ -769,6 +796,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             raise JobError("No paper waits for their answer now.")
         if given.get("says") == "asks":
             return job, "Then answer them, or write what they told with the other tools. The paper still waits.", ""
+        if given.get("says") == "no" and paper == waited == "slip" and job["slip_note"] and _SEND_THE_REST.search(own) and "?" not in own:
+            return take_yes(job, side)  # "fine, send it without the cold drink" was taken as a no to what is left (real model 2026-12-28)
         if given.get("says") == "no":
             new, told = take_no(job, side, st._text(given.get("words"), 200))
             return new, told, ""
@@ -1138,6 +1167,9 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and (_no_place(job) or job.get("no_pin") and not job.get("id")):
             remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
             continue
+        if not calls and side == FIRST and not acted and not enter and about == text and not danger and "?" not in text and went_wrong(job, text):
+            remind, acted, must = False, True, "trouble"  # "one biryani is cold and only half": sorry was said, and nobody was told (real model 2026-12-28)
+            continue
         if not calls and remind and not acted and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE JOB, agreed, or want something done, use the tool for it now, then answer; if not, just answer them.")
             continue
@@ -1166,6 +1198,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 if call.get("name") == NOTHING["name"]:
                     answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": "Then answer what they said." + to_whom})
                     continue
+                if call.get("name") == "answer" and given.get("says") == "yes" and side == FIRST and waited in ("slip", "work") and only_pay(text):
+                    raise JobError("They only told how they pay: write that. It is no yes. Ask them in a few words to look at the slip and say yes.")
                 job, told, paper = rules.act(str(call.get("name")), given, job, side, known, language, text, waited)
                 show = paper or show
             except (JobError, st.ToolError, ValueError) as error:

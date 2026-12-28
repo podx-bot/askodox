@@ -247,6 +247,13 @@ def test_what_got_worse_stays_with_the_doctor():
     assert ct.waiting(j.state["case"], "doctor")
 
 
+def test_i_will_tell_her_is_not_enough():
+    j = home()
+    asked(j, "ఆఫీసుకి లీవ్ లెటర్ కావాలి", to="helper")
+    j.go("helper", "రేపు కౌంటర్‌లో తీసుకోమనండి", [say("సరే, చెప్పేస్తాను.")], [use("answer_patient", {"words": "రేపు కౌంటర్‌లో తీసుకోండి"})], [say("చెప్తాను.")])
+    assert "answer_patient" in j.brain.forced and not ct.waiting(j.state["case"], "helper")  # said, and never told her (real model 2026-12-28)
+
+
 def test_a_paper_or_a_bill_goes_to_the_assistant_and_a_standing_word_is_kept():
     j = home()
     asked(j, "ఆఫీసుకి లీవ్ లెటర్ కావాలి", to="helper")

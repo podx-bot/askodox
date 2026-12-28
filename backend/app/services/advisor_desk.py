@@ -37,7 +37,8 @@ TOOLS: list[dict[str, Any]] = [
                     "Only what the customer said, in their language, a few words each; leave out what they did not say.",
      "input_schema": {"type": "object", "required": ["need"], "properties": {
          "need": {"type": "string", "description": "what they want, e.g. health insurance for the family"},
-         "people": {"type": "string", "description": "for whom, ages"}, "budget": {"type": "string"},
+         "people": {"type": "string", "description": "for whom, ages"},
+         "budget": {"type": "string", "description": "what they want to spend; what they earn goes into `more`"},
          "more": {"type": "string", "description": "anything else they want him to know"},
          "when": {"type": "string", "description": "when to call"}}}},
 ]
@@ -126,6 +127,8 @@ _LAKH = re.compile(r"(?:₹|Rs\.?|రూ\.?)?\s*\d[\d,.]*\s*(?:లక్ష|క�
 _THOUSAND = re.compile(r"(\d[\d,.]*)\s*(?:వేల|వేలు|thousand|k\b|हज़ार|हजार)", re.IGNORECASE)
 _AMOUNT = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:రూపాయ|rupees|रुपय)|(?<![\d,])(\d{1,3}(?:,\d{2,3})+)", re.IGNORECASE)
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|శాతం|percent|प्रतिशत)", re.IGNORECASE)
+_ASKS_WHO = re.compile(r"మీ\s+(?:పూర్తి\s+)?పేరు|(?:ఫోన్|మొబైల్|మీ)\s*(?:నంబర్|నెంబర్|నంబరు)\S*\s+(?:\S+\s+)?(?:చెప్ప|ఇవ్వ|ఇస్తా)|\byour (?:name|phone|number|mobile)\b[^.!।]{0,30}\?|"
+                       r"(?:आपका नाम|(?:फोन|फ़ोन|मोबाइल)\s*नंबर)[^.!।]{0,30}(?:बता|दीजिए|दें|\?)", re.IGNORECASE)
 _PASSING_ON = re.compile(r"(?:వివరాలు|నంబర్|నెంబర్|जानकारी|नंबर|details|number)[^.?!।]{0,70}(?:పంప|ఇచ్చ|ఇవ్వ|ఇస్తా|అందజే|అందిం|అందాయి|చేరాయి|చేరి|వెళ్|भेज|दे दी|दे दूँ|दे दूं|sen[dt]|gave|give|pass)",
                          re.IGNORECASE)
 _NOT_ADVICE = re.compile(r"[^.?!\n]*(?:అవగాహన కోసం|సలహా కాదు)[^.?!\n]*[.?!]?[)\s]*")
@@ -158,6 +161,10 @@ def wrong_words(reply: str, desk: dict[str, Any], said: str, lead: Optional[dict
     if TOPICS[desk["topic"]]["leads"] and state not in ("open", "sent") and _PASSING_ON.search(reply):
         return ("nothing was given to the advisor and no card is on their screen. If they want him to call, call `pass_lead` now with what they told "
                 "you, then say it in one sentence. If they did not ask for that, do not speak of giving their details or number.")
+    if TOPICS[desk["topic"]]["leads"] and _ASKS_WHO.search(reply):
+        # Asked for a name and a number the app already has, and the card came one answer late (real model 2026-12-28).
+        return ("never ask for their name or phone number: the app has both. If they want a call, call `pass_lead` now with what they told you, and say in one "
+                "sentence that the card is on their screen for their yes.")
     return ""
 
 
