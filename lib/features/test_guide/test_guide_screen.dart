@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/diagnostics/test_mode.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/startup/after_start.dart';
 import 'test_guide_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
@@ -45,6 +46,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
   @override
   void initState() {
     super.initState();
+    AskodoxAfterStart.now(); // the Test Mode switch is looked for here
     unawaited(_load());
   }
 

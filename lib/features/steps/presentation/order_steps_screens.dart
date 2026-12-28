@@ -23,6 +23,7 @@ import '../../fair_deal/fair_deal.dart';
 import '../../order_care/order_care.dart';
 import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
+import 'link_orders_ask.dart';
 import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
@@ -1012,6 +1013,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     // Owner 2026-12-25: a customer with a late / broken / bad order waits for the shop's word.
                     AskodoxShopFairStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
                     AskodoxShopCareStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
+                    // Many orders of new numbers from the web link: are they real? Not on an older copy of the list.
+                    if (!_old && _data?['link_ask'] is Map)
+                      AskodoxLinkOrdersAsk(
+                          businessId: widget.businessId, ask: Map<String, dynamic>.from(_data!['link_ask'] as Map), te: te, onChanged: () => unawaited(_load())),
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),

@@ -102,12 +102,14 @@ import '../../profile/data/user_profile_repository.dart';
 import '../../selling/data/catalogue_repository.dart';
 import '../../selling/domain/seller_catalogue.dart';
 import '../../selling/presentation/catalogue_widgets.dart';
+import '../../growth/application/leads_feed.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../mobility/application/mobility_draft.dart' show MobilityDraft, askodoxMobilityDraftProvider, askodoxMobilityPoint;
 import '../../mobility/data/mobility_repository.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../growth/presentation/benefits_widgets.dart';
 import '../../../core/share/askodox_image_share.dart';
+import '../../../core/startup/after_start.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../../../services/chat_attachment_service.dart';
 import '../../../services/image_studio_service.dart';
@@ -1399,6 +1401,7 @@ class _AskodoxPrimaryHomeScreenState
     unawaited(_loadLeads());
     // First open after install: the phone's own location Allow dialog, then the town is named by itself.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      AskodoxAfterStart.homeDrawn();
       if (mounted) unawaited(ref.read(locationControllerProvider.notifier).askOnceIfNoPlace());
       // A shop's staff phone hears that shop's payments with nothing to set up (owner 2026-11-20).
       final session = ref.read(authSessionProvider);
@@ -1406,7 +1409,9 @@ class _AskodoxPrimaryHomeScreenState
         unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
             baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: session.tokenPlaceholder ?? ''));
         // Owner 2026-12-14: a bank-SMS wording any phone learned is shared with every phone (shapes only).
-        unawaited(askodoxSyncPaymentShapes(ref.read(askodoxSignedApiProvider), ref.read(askodoxPaymentAlertsBridgeProvider)));
+        unawaited(AskodoxAfterStart.over.then((_) async {
+          if (mounted) await askodoxSyncPaymentShapes(ref.read(askodoxSignedApiProvider), ref.read(askodoxPaymentAlertsBridgeProvider));
+        }));
       }
     });
     // Native speech events (device TTS word ranges) drive the friend's
@@ -1426,10 +1431,14 @@ class _AskodoxPrimaryHomeScreenState
     return null;
   }
 
+  /// The requests of the updates feed (leads_feed.dart): one question for both, and a request that comes later is shown too.
   Future<void> _loadLeads() async {
+    ref.listenManual<List<AskodoxLead>>(askodoxLeadsFeedProvider, (_, all) {
+      if (mounted) setState(() => _leads = all.where((l) => !l.responded).toList());
+    });
     try {
-      final leads = await ref.read(growthRepositoryProvider).leads();
-      if (mounted) setState(() => _leads = leads.where((l) => !l.responded).toList());
+      _leads = ref.read(askodoxLeadsFeedProvider).where((l) => !l.responded).toList();
+      await ref.read(askodoxLeadsFeedProvider.notifier).load(within: askodoxLeadsWithin);
     } catch (_) {
       // Leads are a bonus surface; chat never depends on them.
     }

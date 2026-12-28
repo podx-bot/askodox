@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../pos/domain/pos_money.dart' show askodoxLocalDay;
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../../shared/widgets/icon_tips.dart';
@@ -253,7 +254,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
             ListTile(
               key: Key('askodoxReturnBill-${b['invoice_id']}'),
               title: Text('${b['shop']} · ${b['number']}'),
-              subtitle: Text('${'${b['issued_at'] ?? ''}'.split('T').first} · ${_rupees(b['total_paise'])}'),
+              subtitle: Text('${askodoxLocalDay(b['issued_at'])} · ${_rupees(b['total_paise'])}'),
               onTap: () => Navigator.of(context).pop('${b['invoice_id']}'),
             ),
         ]),

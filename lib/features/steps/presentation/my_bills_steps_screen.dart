@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/qr_poster.dart';
+import '../../pos/domain/pos_money.dart' show askodoxLocalDay;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees;
 import '../../pos/presentation/pos_common.dart';
@@ -73,10 +74,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     return '';
   }
 
-  String _day(Object? iso) {
-    final s = '$iso';
-    return s.length >= 10 ? s.substring(0, 10) : s;
-  }
+  String _day(Object? iso) => askodoxLocalDay(iso);
 
   Future<void> _pay(AskodoxJson bill) async {
     final te = _te;

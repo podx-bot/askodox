@@ -13,9 +13,12 @@ import re
 from typing import Any
 from urllib.parse import unquote, urlencode, parse_qsl
 
+from starlette.concurrency import run_in_threadpool
+
 from app.services import person_ref
 
 STAFF = "/admin/"
+LONG = 32_000  # letters: a longer page is worked through in a thread, everybody else goes on meanwhile
 # Boxes that hold a person's code, and boxes that hold one now and then (who made it, what it was about).
 PERSON = ("user_ref", "subject_ref", "seller_ref", "merchant_ref", "owner_ref")
 SOMETIMES = ("created_by", "updated_by", "actor", "entity_id", "target", "customer")
@@ -54,6 +57,15 @@ def covered_csv(text: str) -> str:
     return out.getvalue()
 
 
+def _hidden(kind: str, body: bytes) -> bytes:
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return body
+    changed = covered(text) if kind == "json" else covered_csv(text)
+    return body if changed == text else changed.encode("utf-8")
+
+
 class StaffCodesMiddleware:
     """Innermost: the routes read and write the stored codes, the staff page only ever holds the covered ones."""
 
@@ -85,12 +97,7 @@ class StaffCodesMiddleware:
             if message.get("more_body"):
                 return None
             body = b"".join(parts)
-            try:
-                text = body.decode("utf-8")
-                changed = covered(text) if kind == "json" else covered_csv(text)
-                body = body if changed == text else changed.encode("utf-8")
-            except UnicodeDecodeError:
-                pass
+            body = _hidden(kind, body) if len(body) <= LONG else await run_in_threadpool(_hidden, kind, body)
             headers = [(k, str(len(body)).encode() if k.lower() == b"content-length" else v) for k, v in start.get("headers") or ()]
             await send({**start, "headers": headers})
             await send({"type": "http.response.body", "body": body})

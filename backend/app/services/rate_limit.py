@@ -14,10 +14,42 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import os
+import time
+from typing import Dict, Optional
 
 from fastapi import HTTPException, Request
 
 from app.services.shared_memory import shared
+
+
+# Calls that name a visitor but do not carry our key: the website works without the shared key, and then all its visitors
+# count as ONE person for every limit. Counted here in this process only, no address kept; the owner's alerts read `site_key`.
+NOT_BELIEVED = 5  # so many in an hour, before anybody is told
+_unkeyed = {"since": 0.0, "n": 0}
+_believed = {"told": 0.0}
+
+
+def _with_our_key() -> None:
+    """The website's calls carry the right key: whoever else names a visitor without it is no website of ours."""
+    now = time.monotonic()
+    if not _believed["told"] or now - _believed["told"] > 300:
+        _believed["told"] = now
+        shared().put("site_key", "believed", 1, 3600)
+
+
+def _not_believed(*, server: bool, site: bool) -> None:
+    now = time.monotonic()
+    if not _unkeyed["since"] or now - _unkeyed["since"] > 3600:
+        _unkeyed.update(since=now, n=0)
+    _unkeyed["n"] += 1
+    if _unkeyed["n"] == NOT_BELIEVED:
+        shared().put("site_key", "site", {"server": server, "site": site}, 3 * 3600)
+
+
+def site_key() -> Optional[Dict[str, bool]]:
+    """Which side lacks the shared key ({"server", "site"} = has one), or None while the website's calls are believed (a
+    stranger who only writes the visitor's line into his own calls makes no alert)."""
+    return None if shared().get("site_key", "believed") else shared().get("site_key", "site")
 
 
 def client_key(request: Request) -> str:
@@ -39,12 +71,14 @@ def _one_line(address: str) -> str:
 
 def _address(request: Request) -> str:
     headers = getattr(request, "headers", {})
-    proxy_key = os.getenv("ASKODOX_PROXY_KEY", "").strip()
-    if proxy_key:
+    visitor = (headers.get("x-askodox-client-ip") or "").strip()[:64]
+    if visitor:
+        proxy_key = os.getenv("ASKODOX_PROXY_KEY", "").strip()
         sent = (headers.get("x-askodox-proxy-key") or "").strip()
-        visitor = (headers.get("x-askodox-client-ip") or "").strip()[:64]
-        if sent and visitor and hmac.compare_digest(sent, proxy_key):
+        if sent and proxy_key and hmac.compare_digest(sent.encode(), proxy_key.encode()):
+            _with_our_key()
             return visitor
+        _not_believed(server=bool(proxy_key), site=bool(sent))
     real = (headers.get("x-real-ip") or "").strip()[:64]
     if real:
         return real
@@ -68,15 +102,18 @@ def visitor_tag(request: Request) -> str:
     return ref(address, "visitor") if address != "unknown" else ""
 
 
-def check_key(key: str, bucket: str, *, limit: int, window_seconds: int = 60) -> None:
+TOO_MANY = "Too many requests -- please wait a moment and try again"
+
+
+def check_key(key: str, bucket: str, *, limit: int, window_seconds: int = 60, words: str = TOO_MANY) -> None:
     """Like ``check`` but for a known person (signed-in user id) instead of an address."""
-    _check((bucket, f"k:{key}"), limit, window_seconds)
+    _check((bucket, f"k:{key}"), limit, window_seconds, words)
 
 
-def _check(key: tuple[str, str], limit: int, window_seconds: int) -> None:
+def _check(key: tuple[str, str], limit: int, window_seconds: int, words: str = TOO_MANY) -> None:
     _, over = shared().count(f"rate:{key[0]}", key[1], window_seconds, limit=limit)
     if over:
-        raise HTTPException(status_code=429, detail="Too many requests -- please wait a moment and try again")
+        raise HTTPException(status_code=429, detail=words)
 
 
 def check(request: Request, bucket: str, *, limit: int, window_seconds: int = 60) -> None:
@@ -100,4 +137,6 @@ def hit(request: Request, bucket: str) -> None:
 
 
 def reset_for_tests() -> None:
+    _unkeyed.update(since=0.0, n=0)
+    _believed.update(told=0.0)
     shared().clear()

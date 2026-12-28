@@ -46,6 +46,8 @@ SCHEMA = (
 )
 COLUMNS = (("pos_reviews", "checked_at", "TEXT NOT NULL DEFAULT ''"),)  # when our person looked at these words and decided
 
+# pos_reviews.status: shown; held = hidden until our person has looked; removed = our person took it away; erased = the writer
+# deleted a held / removed one: nothing of it is left but the fact, so writing it again is no way round our person.
 FINISHED = ("served", "handed", "delivered", "done")
 MAX_PHOTO = 400_000
 REPORTS_TO_HIDE = 3
@@ -186,10 +188,13 @@ class PosRatings:
             if not self._bought(conn, business_id, user):
                 raise PosError(403, "not_customer", "Only people who bought here can write a review.")
             now = self.clock().isoformat()
-            old = conn.execute("SELECT id FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
+            old = conn.execute("SELECT id, status FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
             rid = old["id"] if old else f"rev_{uuid.uuid4().hex[:16]}"
+            waits = bool(old) and old["status"] != "shown"  # hidden before: the new words wait for our person too
             if old:
-                conn.execute("UPDATE pos_reviews SET stars = ?, text = ?, updated_at = ? WHERE id = ?", (stars, words, now, rid))
+                conn.execute("UPDATE pos_reviews SET stars = ?, text = ?, updated_at = ?, status = ?, created_at = CASE WHEN status ="
+                             " 'erased' THEN ? ELSE created_at END WHERE id = ?",
+                             (stars, words, now, "held" if waits else "shown", now, rid))
             else:
                 conn.execute("INSERT INTO pos_reviews (id, business_id, user_id, stars, text, created_at, updated_at)"
                              " VALUES (?, ?, ?, ?, ?, ?, ?)", (rid, business_id, user, stars, words, now, now))
@@ -203,14 +208,19 @@ class PosRatings:
                     raise PosError(400, "photo", "Photos must be JPEG / PNG under 400 KB.")
                 conn.execute("INSERT INTO pos_review_photos (id, review_id, business_id, mime, image, created_at)"
                              " VALUES (?, ?, ?, ?, ?, ?)", (f"rph_{uuid.uuid4().hex[:16]}", rid, business_id, mime, raw, now))
-        return {"id": rid, "stars": stars, "text": words}
+        return {"id": rid, "stars": stars, "text": words, "waits": waits}
 
     def delete_review(self, user: str, business_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT id FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
+            row = conn.execute("SELECT id, status FROM pos_reviews WHERE business_id = ? AND user_id = ? AND status != 'erased'",
+                               (business_id, user)).fetchone()
             if row:
                 conn.execute("DELETE FROM pos_review_photos WHERE review_id = ?", (row["id"],))
-                conn.execute("DELETE FROM pos_reviews WHERE id = ?", (row["id"],))
+                if row["status"] == "shown":
+                    conn.execute("DELETE FROM pos_reviews WHERE id = ?", (row["id"],))
+                else:  # deleting a hidden one and writing it again would bring it back without our person's word
+                    conn.execute("UPDATE pos_reviews SET status = 'erased', text = '', stars = 0, reply = '', reply_at = NULL,"
+                                 " reports = '[]' WHERE id = ?", (row["id"],))
         return {"deleted": bool(row)}
 
     def reply(self, business_id: str, user: str, review_id: str, text: str) -> Dict[str, Any]:
@@ -220,7 +230,7 @@ class PosRatings:
             if self.store.role_of(conn, business_id, user) not in ("owner", "manager"):
                 raise PosError(403, "permission", "Only the owner or a manager can reply.")
             words, _ = mask_words(_clean(text, 400))
-            n = conn.execute("UPDATE pos_reviews SET reply = ?, reply_at = ? WHERE id = ? AND business_id = ?",
+            n = conn.execute("UPDATE pos_reviews SET reply = ?, reply_at = ? WHERE id = ? AND business_id = ? AND status != 'erased'",
                              (words, self.clock().isoformat(), review_id, business_id)).rowcount
             if not n:
                 raise PosError(404, "review", "Review not found.")
@@ -228,7 +238,8 @@ class PosRatings:
 
     def report(self, user: str, review_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT business_id, reports, status, updated_at, checked_at FROM pos_reviews WHERE id = ?", (review_id,)).fetchone()
+            row = conn.execute("SELECT business_id, reports, status, updated_at, checked_at FROM pos_reviews WHERE id = ?"
+                               " AND status != 'erased'", (review_id,)).fetchone()
             if row is None:
                 raise PosError(404, "review", "Review not found.")
             if self.store.role_of(conn, row["business_id"], user) is not None:
@@ -241,18 +252,24 @@ class PosRatings:
         return {"reported": True, "hidden": status != "shown"}
 
     def held(self, review_id: str) -> Optional[Dict[str, Any]]:
-        """A review that waits for our person's decision: shop, stars, words (never who wrote it or who reported it). Else None."""
+        """A review that waits for our person's decision: shop, stars, words, how many photos, when written (never who wrote it or
+        who reported it). Else None."""
         with self.store._connect() as conn:
-            row = conn.execute("SELECT r.stars, r.text, b.name AS shop FROM pos_reviews r JOIN pos_businesses b ON b.id = r.business_id"
+            row = conn.execute("SELECT r.stars, r.text, r.updated_at AS at, r.checked_at, b.name AS shop, (SELECT COUNT(*) FROM"
+                               " pos_review_photos p WHERE p.review_id = r.id) AS photos FROM pos_reviews r JOIN pos_businesses b ON b.id = r.business_id"
                                " WHERE r.id = ? AND r.status = 'held'", (review_id,)).fetchone()
         return dict(row) if row is not None else None
 
-    def decide(self, review_id: str, keep: bool) -> Dict[str, Any]:
+    def decide(self, review_id: str, keep: bool, at: str = "") -> Dict[str, Any]:
         """Our person's word on a reported review: shown again, or gone for others. Three friends of a shop hid a true review for ever,
-        because nobody was ever asked (full audit 2026-12-28)."""
+        because nobody was ever asked (full audit 2026-12-28). ``at`` = the words our person read were written then: words changed
+        meanwhile are not decided with them."""
         status = "shown" if keep else "removed"
         with self.store._tx() as conn:
-            if not conn.execute("UPDATE pos_reviews SET status = ?, checked_at = ? WHERE id = ?",
+            row = conn.execute("SELECT updated_at FROM pos_reviews WHERE id = ? AND status != 'erased'", (review_id,)).fetchone()
+            if row is not None and at and row["updated_at"] != at:
+                raise PosError(409, "changed", "The customer changed the review meanwhile. Please read it again.")
+            if row is None or not conn.execute("UPDATE pos_reviews SET status = ?, checked_at = ? WHERE id = ?",
                                 (status, self.clock().isoformat(), review_id)).rowcount:
                 raise PosError(404, "review", "Review not found.")
         return {"id": review_id, "status": status}
@@ -267,11 +284,11 @@ class PosRatings:
 
     def _reviews(self, conn: sqlite3.Connection, business_id: str, user: str, limit: int = 20) -> List[Dict[str, Any]]:
         out = []
-        for r in conn.execute("SELECT * FROM pos_reviews WHERE business_id = ? AND (status = 'shown' OR user_id = ?)"
+        for r in conn.execute("SELECT * FROM pos_reviews WHERE business_id = ? AND (status = 'shown' OR (user_id = ? AND status != 'erased'))"
                               " ORDER BY updated_at DESC LIMIT ?", (business_id, user, limit)):
             name = self._name(conn, r["user_id"]) or "ASKODOX customer"
             out.append({"id": r["id"], "stars": r["stars"], "text": r["text"], "name": name.split(" ")[0],
-                        "mine": r["user_id"] == user, "at": r["updated_at"], "reply": r["reply"], "reply_at": r["reply_at"],
+                        "mine": r["user_id"] == user, "waits": r["status"] == "held", "removed": r["status"] == "removed", "at": r["updated_at"], "reply": r["reply"], "reply_at": r["reply_at"],
                         "photos": [p["id"] for p in conn.execute(
                             "SELECT id FROM pos_review_photos WHERE review_id = ? ORDER BY created_at", (r["id"],))]})
         return out

@@ -121,6 +121,12 @@ class ReasonIn(BaseModel):
     reason: str = Field(default="", max_length=160)
 
 
+class LinkOrdersIn(BaseModel):
+    """The shop's answer about many orders of new numbers from its web link: ``refuse`` = not real, ``keep`` = real."""
+    refuse: list[str] = Field(default_factory=list, max_length=300)
+    keep: list[str] = Field(default_factory=list, max_length=300)
+
+
 class AdvanceIn(BaseModel):
     stage: str = Field(max_length=20)
     assignee: str = Field(default="", max_length=40)
@@ -381,6 +387,14 @@ def desk_confirm(business_id: str, order_id: str, body: ConfirmIn, request: Requ
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/reject")
 def desk_reject(business_id: str, order_id: str, body: ReasonIn, request: Request) -> dict:
     return _call(_desk(request).reject, business_id, _user(request, "desk", 300), order_id, body.reason)
+
+
+@router.post("/businesses/{business_id}/desk/link-orders")
+def desk_link_orders(business_id: str, body: LinkOrdersIn, request: Request) -> dict:
+    """"Are these orders real?" (``link_ask`` of the orders list): turns down all of ``refuse``, leaves ``keep`` in peace."""
+    from app.services import link_orders
+
+    return _call(link_orders.answer, _desk(request), business_id, _user(request, "desk", 300), body.refuse, body.keep)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/advance")
@@ -1165,6 +1179,13 @@ def _rupees(paise: int) -> str:
     return f"₹{paise // 100:,}" if paise % 100 == 0 else f"₹{paise / 100:,.2f}"
 
 
+def _day_here(at: Any) -> str:
+    """The day in India: a bill made at 1 at night is kept as the evening before in world time."""
+    from app.services.pos_store import IST
+
+    return datetime.fromisoformat(str(at)).astimezone(IST).date().isoformat()
+
+
 @bill_page_router.get("/b/{token}")
 def bill_page(token: str, request: Request):
     """Public page of ONE bill (the unguessable link the shop sent on WhatsApp): items, total, and a button that
@@ -1241,7 +1262,7 @@ def bill_page(token: str, request: Request):
             '.ok{color:#1f7a4a;font-weight:700;font-size:17px;margin:10px}'
             f'.f{{text-align:center;font-size:11.5px;color:{M};padding-top:8px}}@media print{{.b{{display:none}}}}</style></head><body>'
             '<div class="p"><div class="top"><span>నెం. ' + esc(str(bill["number"])) + '</span><span>' + title + '</span><span>'
-            + esc(str(bill["issued_at"])[:10]) + '</span></div><div class="hd"><h1>' + esc(bill["shop"]) + '</h1>'
+            + esc(_day_here(bill["issued_at"])) + '</span></div><div class="hd"><h1>' + esc(bill["shop"]) + '</h1>'
             + (f'<div>{shop_line}</div>' if shop_line else '') + f'<div><b>{phone}{gst_line}</b></div></div>'
             + (f'<div class="cu">శ్రీ <b>{who}</b></div>' if who else '')
             + '<table><tr><th>ఐటమ్</th><th class="c">పరిమాణం</th><th class="r">రేటు</th><th class="r">మొత్తం</th></tr>'
@@ -1570,8 +1591,12 @@ def shop_page(business_id: str, request: Request) -> dict:
 
 @router.post("/shops/{business_id}/review")
 def write_review(business_id: str, body: ReviewIn, request: Request) -> dict:
-    return _call(_desk(request).ratings.write_review, _user(request, "review", 10), business_id, body.stars, body.text,
-                 [p.model_dump() for p in body.photos])
+    ratings = _desk(request).ratings
+    out = _call(ratings.write_review, _user(request, "review", 10), business_id, body.stars, body.text,
+                [p.model_dump() for p in body.photos])
+    if out["waits"]:  # it was hidden before: nobody sees the new words until our person has looked at them
+        _ask_our_person(request, out["id"], ratings.held(out["id"]))
+    return out
 
 
 @router.delete("/shops/{business_id}/review")
@@ -1603,15 +1628,21 @@ def _ask_our_person(request: Request, review_id: str, review: Optional[dict]) ->
     from app.services.push_service import push_service
 
     container = request.app.state.container
+    before = ("ఈ రివ్యూని ముందు చూసి నిర్ణయించాం. కస్టమర్ ఇప్పుడు మళ్ళీ రాశారు; మీరు చూసేవరకు ఎవరికీ కనపడదు." if review["checked_at"] else
+              "ఈ షాపు రివ్యూని కొందరు తప్పు అన్నారు, అందుకే ఇప్పుడు ఎవరికీ కనపడట్లేదు.")
+    photos = f" ఫోటోలు: {review['photos']}." if review["photos"] else ""
+    data = {"title": f"రివ్యూ చూడండి: {review['shop']}"[:120], "kind": "support", "priority": "normal", "assignee_role": "any",
+            "dedupe_key": f"shop_review:{review_id}", "evidence": {"review_id": review_id, "at": review["at"]},
+            "why": f"{before} {review['stars']} స్టార్లు: “{review['text'][:600]}”{photos}",
+            "expected_action": "నిజమైన కస్టమర్ మాటే అనిపిస్తే మళ్ళీ చూపించండి. తిట్లు, ఇతరుల వివరాలు ఉంటే తీసేయండి."}
     try:
-        _, new = create_task_once(platform(container), {
-            "title": f"రివ్యూ చూడండి: {review['shop']}"[:120], "kind": "support", "priority": "normal", "assignee_role": "any",
-            "dedupe_key": f"shop_review:{review_id}", "evidence": {"review_id": review_id},
-            "why": f"ఈ షాపు రివ్యూని కొందరు తప్పు అన్నారు, అందుకే ఇప్పుడు ఎవరికీ కనపడట్లేదు. {review['stars']} స్టార్లు: “{review['text'][:600]}”",
-            "expected_action": "నిజమైన కస్టమర్ మాటే అనిపిస్తే మళ్ళీ చూపించండి. తిట్లు, ఇతరుల వివరాలు ఉంటే తీసేయండి."}, actor="system:shop_review")
+        pf = platform(container)
+        task, new = create_task_once(pf, data, actor="system:shop_review")
+        if not new:  # it still waits with the words of before
+            pf.resources.update("staff_tasks", task["id"], {"why": data["why"], "evidence": data["evidence"]}, actor="system:shop_review")
         for who in (call_back.people(container) if new else ()):
             push_service(container).notify_async(who, title="ఒక రివ్యూ చూడాలి · Look at a review", body=str(review["shop"])[:80], route="/profile",
-                                                 event_key=f"shop_review:{review_id}")
+                                                 event_key=f"shop_review:{review_id}:{review['at']}")  # a second round is told too
     except Exception:  # noqa: BLE001 - the report itself is kept; the next report asks again
         print(f"ASKODOX SHOP REVIEW task not made review={review_id}", flush=True)
 
@@ -1620,23 +1651,28 @@ def _ask_our_person(request: Request, review_id: str, review: Optional[dict]) ->
 def desk_menu_clip(business_id: str, token: str, request: Request):
     """The owner plays an item's reel in the video preview before saving (owner 2026-12-04). The token is a random
     32-hex draft id that lives 3 hours, so the in-app player needs no sign-in header."""
-    from app.api.ranged import ranged
     from app.services import rate_limit
 
     rate_limit.check(request, "desk-clip", limit=300)
-    clip = _call(_desk(request).clip_draft, business_id, "", token)
-    return ranged(request, clip, "video/mp4", {"Cache-Control": "private, max-age=600"})
+    return _reel(request, _call(_desk(request).clip_draft_row, business_id, "", token), "private, max-age=600")
+
+
+def _reel(request: Request, row: Any, cache: str):
+    from app.services import item_reels
+
+    answer = item_reels.shown(_store(request).db_path, row, request, {"Cache-Control": cache})
+    if answer is None:
+        raise HTTPException(status_code=404, detail={"code": "clip", "message": "No reel for this item."})
+    return answer
 
 
 @router.get("/shops/{business_id}/clip/{product_id}")
 def shop_clip(business_id: str, product_id: str, request: Request):
     """An item's own reel from the shop video, public like its photo (a video player carries no sign-in)."""
-    from app.api.ranged import ranged
     from app.services import rate_limit
 
     rate_limit.check(request, "shop-clip", limit=120)
-    clip = _call(_desk(request).product_clip, business_id, product_id)
-    return ranged(request, clip, "video/mp4", {"Cache-Control": "public, max-age=3600"})
+    return _reel(request, _call(_desk(request).product_clip_row, business_id, product_id), "public, max-age=3600")
 
 
 @router.get("/shops/{business_id}/photo/{kind}/{photo_id}")

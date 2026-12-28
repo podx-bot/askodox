@@ -72,7 +72,7 @@ border-color:#2b6f74;color:#fff;font-weight:500;text-align:left;padding:8px 14px
 color:#fff;padding:8px 14px}.mtrow2 input::placeholder{color:#a9cfd0}
 .mt .mtrow2 button{background:#0f4a4e;border-color:#2b6f74;color:#fff}.mt .mtcard .mtrow2 button{padding:8px 14px}
 .mtcard .mtrow2 input{background:#fff;color:#12282a;border-color:#12282a}.mtcard .mtrow2 input::placeholder{color:#56696b}
-.mtoffer{order:7;background:#0d3a3e;border:1px dashed #2b6f74;border-radius:16px;padding:12px;font-size:14.5px;color:#dcecec}
+.mtover .mtoffer{order:5}.mtover .mtafter{order:6}.mtoffer{order:7;background:#0d3a3e;border:1px dashed #2b6f74;border-radius:16px;padding:12px;font-size:14.5px;color:#dcecec}
 .mtoffer .bar{margin:10px 0 0}.mt .mtoffer button{background:#0f4a4e;border-color:#2b6f74;color:#fff;min-width:96px}
 .mtlist{order:8;display:flex;flex-direction:column;gap:6px}.mtlist h4{margin:4px 0 0;font-size:13.5px;color:#a9cfd0;font-weight:600}
 .mtlist>.mtw{background:#0d3a3e;color:#dcecec;font-size:15px;padding:9px 12px;border-radius:14px}
@@ -169,7 +169,7 @@ function mtLook(){const el=mtq("#mt");if(!el)return;el.className="mt mt_"+MT.pha
   document.querySelectorAll(".mtf").forEach(f=>{const k=f.dataset.seat,s=mtSeat(k);f.classList.toggle("on",MT.phase==="live"&&k===MT.on);
     f.classList.toggle("quiet",!!MT.m&&s.state==="quiet");f.classList.toggle("pick",k===MT.seat);f.setAttribute("aria-pressed",String(k===MT.seat))})}
 function mtLong(){const n=MT.m?MT.m.lines.reduce((a,l)=>a+l.text.length,0):0;
-  return n?"సుమారు "+(n*.06<75?"ఒక నిమిషం":Math.round(n*.06/60)+" నిమిషాలు"):""}
+  return n*.06>=30?"సుమారు "+(n*.06<75?"ఒక నిమిషం":Math.round(n*.06/60)+" నిమిషాలు"):""}
 function mtDraw(){const pg=mtq("#page");if(!pg||VIEW!=="meeting")return;const live=MT.phase==="live",begun=live||MT.phase==="ended",long=mtLong();
   pg.innerHTML='<section id="mt" class="mt" aria-label="AI టీమ్ మీటింగ్"><div class="mthead"><h2>'+esc(MT.m&&MT.m.title||"AI టీమ్ మీటింగ్")+'</h2>'+
     (long?'<span class="mtpill">'+long+'</span>':'')+'<div class="mtai"><span>'+esc(MT.m&&MT.m.ai_note||MT_NOTE)+
@@ -181,7 +181,7 @@ function mtDraw(){const pg=mtq("#page");if(!pg||VIEW!=="meeting")return;const li
     (live?'<div class="mtask"><div id="mt_to"></div><div class="mtq" id="mt_q"></div><form class="mtrow2" onsubmit="mtTyped();return false"><input id="mt_in" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="మీ ప్రశ్న" onfocus="mtPause(\'typing\')" onblur="setTimeout(mtBlur,180)"><button type="submit">పంపు</button></form></div>'+
      '<div class="mtdock"><button type="button" class="mtmic mtgold" id="mt_mic" onpointerdown="mtDown(event,\'ask\')" onpointerup="mtUp()" onpointercancel="mtUp()" onclick="mtTap(\'ask\')" oncontextmenu="return false">'+
        mtBars+'<span></span></button><button type="button" class="mtend" id="mt_end" onclick="mtEnd()">మీటింగ్ ముగించు</button></div>':'')+'</div>'+
-   '<div class="mtR"><div class="mtstate" id="mt_state" role="status"></div><div class="mtnow" id="mt_now" aria-live="polite"></div><div class="mtdecide" id="mt_decide"></div><div class="mtoffer" id="mt_offer"></div><div class="mtlist" id="mt_list"></div></div>'+
+   '<div class="mtR"><div class="mtstate" id="mt_state" role="status"></div><div class="mtnow" id="mt_now" aria-live="polite"></div><div class="mtdecide" id="mt_decide"></div><div class="mtoffer" id="mt_offer"></div><div class="mtafter" id="mt_after"></div><div class="mtlist" id="mt_list"></div></div>'+
    '<div class="mtcost" id="mt_cost"></div></section>';
   if(MT.phase==="idle"){mtState(MT.err||"ఒక్కొక్కరు నిన్నటి లెక్క చెప్తారు. మధ్యలో ఏదైనా అడగండి. చివర్లో నిర్ణయం మీదే.");
     mtq("#mt_now").innerHTML='<button type="button" class="mtgold mtbegin" id="mt_start" onclick="mtStart()">'+(MT.err?
@@ -256,12 +256,12 @@ function mtPlay(url){return new Promise(done=>{const a=MT.audio;let last=-1,stil
     if(p)p.catch(()=>{if(!MT.paused)end(false)})})}
 /* one line, start to end; false = somebody else has the turn now */
 async function mtSay(l,my,ahead){const who=mtSeat(l.seat).name,t0=Date.now();let v={no:"off"};MT.on=l.seat;mtLook();
-  if(!MT.mute&&l.spoken!==false){mtState(who+" మాట వస్తోంది…");v=await mtWithin(mtVoice(l.id),9000);await mtGate();if(my!==MT.turn)return false;
+  if(!MT.mute&&l.spoken!==false){mtState(who+" చెప్పబోతున్నారు…");v=await mtWithin(mtVoice(l.id),9000);await mtGate();if(my!==MT.turn)return false;
     if(v.gone||["day_limit","voice_off"].includes(v.no)){MT.mute=true;
-      MT.why=v.gone?"మాటలు రాతలో కొనసాగుతాయి.":v.text||"ఈ రోజు వాయిస్ అయిపోయింది. మాటలు రాతలో కొనసాగుతాయి."}}
+      MT.why=v.gone?"ఇక వాయిస్ లేకుండా రాతలో చూపిస్తాం.":v.text||"ఈ రోజు వాయిస్ అయిపోయింది. ఇక రాతలో చూపిస్తాం."}}
   if(ahead&&ahead.spoken!==false&&!MT.mute&&!MT.paused)mtVoice(ahead.id);
   if(v.url){mtState(who+" మాట్లాడుతున్నారు");if(await mtPlay(v.url)){await mtRest(250,my);return my===MT.turn}if(my!==MT.turn)return false}
-  const read=Math.max(2500,l.text.length*60);mtState(MT.mute&&MT.why?MT.why:who+" మాట రాతలో ఉంది");
+  const read=Math.max(2500,l.text.length*60);mtState(MT.mute&&MT.why?MT.why:who+" చెప్పింది కింద చదవండి");
     await mtRest(v.url?read:Math.max(1500,read-(Date.now()-t0)),my);return my===MT.turn}
 /* the older loop leaves, the sound is quiet at once */
 function mtHush(){MT.turn++;MT.busy=0;MT.paused=false;if(MT.sound)MT.sound.end(false);if(MT.audio&&!MT.audio.paused&&MT.awake)MT.audio.pause();
@@ -287,7 +287,7 @@ async function mtStart(){if(MT.phase==="opening")return;mtWake();mtMicOff();mtHu
   Object.values(MT.voices).forEach(p=>p.then(v=>v.url&&URL.revokeObjectURL(v.url)));
   Object.assign(MT,{phase:"opening",m:null,err:"",log:[],voices:{
     },next:0,on:"",seat:"",row:false,over:false,mute:false,why:"",asking:false,hearing:false,decision:null,ready:[],cost:null,reports:{
-    state:"fresh"},shown:null,change:false});
+    state:"fresh"},shown:null,change:false,later:[],agreed:null});
   const my=MT.turn;mtDraw();window.scrollTo(0,0);mtState("టీమ్ వస్తోంది…");mtTell();mtRestful(true);const slow=setTimeout(()=>{
     if(MT.phase==="opening")mtState("లెక్కలు తెస్తున్నారు… ఇంకొంచెం సమయం.")},5000);
   try{const m=await mtCall("open",{},30000);if(my!==MT.turn)return;Object.assign(MT,{
@@ -299,29 +299,32 @@ async function mtRun(){const my=mtHush();MT.busy=my;const L=MT.m.lines;
   while(MT.next<L.length){const l=L[MT.next];mtTop({t:"line",id:l.id,seat:l.seat,text:l.text});mtFollow();if(!await mtSay(l,my,L[MT.next+1]))return;
     MT.next++}
   if(my!==MT.turn)return;MT.busy=0;MT.on="";MT.over=true;MT.row=true;mtRestful(false);mtAllSaid();mtLook();mtTalk();mtDecide();mtCost();
-    if(MT.decision&&(mtq("#mt_in")||{}).value==="")mtShow("#mt_dcard")}
-function mtAllSaid(){mtState("అందరూ చెప్పారు. ఇంకా ఏదైనా అడగండి, లేదా మీటింగ్ ముగించండి.")}
-async function mtEnd(){mtMicOff();mtHush();mtRestful(false);const id=MT.m&&MT.m.id;Object.assign(MT,{
+    if((mtq("#mt_in")||{}).value==="")mtShow(MT.decision?"#mt_dcard":MT.reports.state==="offer"?"#mt_offer":"#mt_dcard")}
+function mtAllSaid(){mtState(MT.m&&MT.m.lines.some(l=>l.seat!=="ceo")?"అందరూ చెప్పారు. ఇంకా ఏదైనా అడగండి, లేదా మీటింగ్ ముగించండి.":"ఈ రోజు ఇంతే. ఏదైనా అడగండి.")}
+async function mtEnd(){MT.later=[];mtMicOff();mtHush();mtRestful(false);const id=MT.m&&MT.m.id;Object.assign(MT,{
   phase:"ended",on:"",seat:"",row:true,asking:false,hearing:false});mtState("మీటింగ్ అయిపోయింది.","mtStart()","మళ్ళీ మొదలుపెట్టండి");mtDraw();
   try{const s=await mtCall("state?meeting="+encodeURIComponent(id));if(MT.m&&MT.m.id===id&&s.cost){MT.cost=s.cost;mtCost()}}catch(e){}}
 /* the two hours are over: nothing more can be asked of this meeting */
-function mtGone(e){if(!e||e.status!==404)return false;mtHush();mtRestful(false);Object.assign(MT,{
+function mtGone(e){if(!e||e.status!==404)return false;MT.later=[];mtHush();mtRestful(false);Object.assign(MT,{
   phase:"ended",on:"",row:true,asking:false,hearing:false});mtState(mtWhy(e),"mtStart()","మళ్ళీ మొదలుపెట్టండి");mtDraw();return true}
 
 /* ---- his question */
 function mtBox(){const to=mtq("#mt_to"),s=MT.seat?mtSeat(MT.seat):null,mic=mtq("#mt_mic"),box=mtq("#mt_in");if(!box)return;
   to.innerHTML=s?'<button type="button" class="mtto" onclick="mtPick(\''+s.key+'\')">'+esc(mtOf(s))+' అడుగుతున్నారు ✕</button>':'';
     box.placeholder=s?mtOf(s)+" అడగండి…":"లేదా ఇక్కడ రాయండి…";
-  mtq("#mt_q").innerHTML=MT.ready.map((q,i)=>'<button type="button" onclick="mtReady('+i+')">'+esc(q)+'</button>').join("");
+  mtq("#mt_q").innerHTML=MT.ready.map((q,i)=>'<button type="button"'+(MT.asking||MT.hearing?" disabled":"")+' onclick="mtReady('+i+')">'+esc(q)+'</button>').join("");
   const on=MT.rec&&MT.rec.where==="ask",hot=on&&MT.rec.rec;mic.classList.toggle("mtrec",!!hot);mic.disabled=!!(MT.asking||MT.hearing);
     mic.lastChild.textContent=hot?"వింటున్నాం… అయిపోతే నొక్కండి":on?"మైక్ తెరుస్తున్నాం…":s?"🎤 నొక్కి "+mtOf(s)+" అడగండి":"🎤 నొక్కి అడగండి"}
-function mtPick(key){if(MT.phase!=="live"){if(MT.phase==="idle")mtStart();return}MT.seat=MT.seat===key?"":key;mtLook();mtBox()}
+function mtPick(key){if(MT.phase!=="live"){if(MT.phase==="idle")mtStart();
+  if(MT.phase==="ended"){mtState("ఈ మీటింగ్ అయిపోయింది. అడగాలంటే మళ్ళీ మొదలుపెట్టండి.","mtStart()","మళ్ళీ మొదలుపెట్టండి");mtSee("#mt_state")}return}MT.seat=MT.seat===key?"":key;mtLook();mtBox()}
 function mtReady(i){const q=MT.ready[i];if(q&&!MT.asking)mtAsk(q)}
-function mtTyped(){const box=mtq("#mt_in"),q=box.value.trim();if(MT.asking||MT.hearing)return;if(!q){box.focus();return}box.value="";box.blur();
-  mtAsk(q)}
+function mtTyped(){const box=mtq("#mt_in"),q=box.value.trim();if(!q){box.focus();return}box.value="";box.blur();
+  if(MT.asking||MT.hearing){MT.later.push(q);mtState("ఇది అయ్యాక అది అడుగుతాం.");MT.was=MT.say;return}mtAsk(q)}
+/* a question he wrote while another one was being answered; true = it is asked now */
+function mtLater(){if(MT.phase!=="live"||MT.asking||MT.hearing||MT.rec||!MT.later.length)return false;mtAsk(MT.later.shift());return true}
 function mtBlur(){const box=mtq("#mt_in");if(box&&document.activeElement!==box&&!box.value.trim()&&MT.paused==="typing")mtResume()}
 function mtWhich(i){const b=MT.log.find(x=>x.which&&x.which.length),w=b&&b.which[i];if(!w||MT.asking)return;b.which=[];mtAsk(b.q,w,b)}
-async function mtAsk(q,shop,again){if(MT.phase!=="live"||MT.asking||MT.hearing)return;mtHush();mtWake();mtTell();
+async function mtAsk(q,shop,again){if(MT.phase!=="live"||MT.asking||MT.hearing)return;if(MT.rec)mtMicOff(true);mtHush();mtWake();mtTell();
   const my=MT.turn,seat=again?again.seat:MT.seat,b=again||{t:"qa",q,seat,lines:[]};b.wait=true;b.err="";MT.asking=true;MT.row=true;MT.on=seat;
   MT.ready=MT.ready.filter(x=>x!==q);mtTop(b);mtState("చూస్తున్నాం…");mtLook();mtBox();mtSee("#mt_now");
     if(document.hidden||!mtq("#mt"))mtPause("away");const slow=setTimeout(()=>{if(MT.asking&&!MT.paused)mtState("ఇంకా చూస్తున్నాం…")},7000);
@@ -330,13 +333,13 @@ async function mtAsk(q,shop,again){if(MT.phase!=="live"||MT.asking||MT.hearing)r
   catch(e){MT.asking=false;b.wait=false;clearTimeout(slow);if(my!==MT.turn)return;if(mtGone(e))return;
     b.err=e.name==="AbortError"||e.status>=500?"ఇప్పుడు జవాబు రాలేదు. ఇంకోసారి అడగండి.":mtWhy(e);mtTalk();mtLook();mtBox();const box=mtq("#mt_in");
     if(box&&!box.value)box.value=q;
-    MT.on="";MT.paused=false;mtState(b.err,"mtResume()","మీటింగ్ కొనసాగించు");return}
+    MT.on="";MT.paused=false;mtState(b.err,"mtResume()","మీటింగ్ కొనసాగించు");mtLater();return}
   clearTimeout(slow);MT.asking=false;b.wait=false;if(my!==MT.turn)return;b.q=r.question||q;b.lines=r.lines||[];b.chart=r.chart||null;
     b.which=r.which||[];if(r.cost)MT.cost=r.cost;MT.on=r.seat||seat;MT.seat="";mtTalk();mtLook();mtBox();
   if(b.which.length){MT.on="";MT.paused=false;mtLook();mtState("ఏ షాపు గురించో కింద నొక్కండి.","mtResume()","మీటింగ్ కొనసాగించు");return}
   MT.busy=my;mtShow("#mt_now .mtqa:first-child .mtw");for(let i=0;i<b.lines.length;i++){await mtGate();
     if(my!==MT.turn||!await mtSay(b.lines[i],my,b.lines[i+1]))return}
-  await mtGate();if(my===MT.turn)mtRun()}
+  await mtGate();if(my===MT.turn&&!mtLater())mtRun()}
 /* a phone: the whole line stands above the button, a long one moves the faces up a little; he who reads further down is left alone */
 function mtFollow(){const w=mtq("#mt_now>.mtw"),d=mtq(".mtdock");if(!w||!d||innerWidth>=900||scrollY>220)return;
   const r=w.getBoundingClientRect(),low=r.bottom+scrollY-d.getBoundingClientRect().top+8;
@@ -357,7 +360,7 @@ async function mtMic(where){if(MT.rec||MT.asking||MT.hearing)return;if(where==="
   if(where==="change"&&MT.busy&&MT.busy===MT.turn)mtAllSaid();mtHush();mtWake();mtTell();MT.on="";mtLook();mtMicLook();
   const none=!navigator.mediaDevices||!window.MediaRecorder;let ok=MT.micOk;if(!ok&&!none){try{ok=(await navigator.permissions.query({
     name:"microphone"})).state==="granted"}catch(e){}}
-  if(!ok)mtMicSay(where,"మైక్ వాడొచ్చా అని ఇప్పుడు అడుగుతుంది. Allow నొక్కండి.");else if(where==="ask")mtState("మైక్ తెరుస్తున్నాం…");
+  if(!ok)mtMicSay(where,"ఫోన్ మైక్‌కి అనుమతి అడుగుతుంది. Allow నొక్కండి.");else if(where==="ask")mtState("మైక్ తెరుస్తున్నాం…");
   try{if(none)throw new Error("none");await new Promise(r=>setTimeout(r,ok?0:350));const s=await navigator.mediaDevices.getUserMedia({audio:{
     echoCancellation:true,noiseSuppression:true}});MT.micOk=true;
     if(MT.rec!==R){s.getTracks().forEach(t=>t.stop());return}
@@ -380,8 +383,8 @@ function mtEar(R){let read=()=>0;try{const C=window.AudioContext||window.webkitA
 function mtSend(){const R=MT.rec;if(!R||!R.rec||R.sent)return;R.sent=true;R.long=Date.now()-R.at;clearInterval(R.clock);try{R.rec.stop()}catch(e){
   mtHeard(R)}}
 /* he left, or ended the meeting: what was recorded is thrown away */
-function mtMicOff(){const R=MT.rec;if(!R)return;R.drop=true;MT.rec=null;if(R.rec&&!R.sent){R.sent=true;try{R.rec.stop()}catch(e){
-  mtHeard(R)}}mtMicLook();mtMicSay(R.where,R.where==="ask"?"మీ మాట పూర్తిగా రాలేదు. మళ్ళీ అడగండి.":"")}
+function mtMicOff(still){const R=MT.rec;if(!R)return;R.drop=true;MT.rec=null;if(R.rec&&!R.sent){R.sent=true;try{R.rec.stop()}catch(e){
+  mtHeard(R)}}mtMicLook();if(!still)mtMicSay(R.where,R.where==="ask"?"మీ మాట పూర్తిగా రాలేదు. మళ్ళీ అడగండి.":"")}
 function mtMicLook(){mtBox();const b=mtq("#mt_dmic"),R=MT.rec&&MT.rec.where==="change"?MT.rec:null;if(b){b.classList.toggle("mtrec",!!(R&&R.rec));
   b.disabled=!!MT.hearing;b.lastChild.textContent=R?(R.rec?"అయిపోతే నొక్కండి":"మైక్ తెరుస్తున్నాం…"):"🎤 నొక్కి చెప్పండి"}}
 async function mtHeard(R){clearInterval(R.clock);if(R.stream)R.stream.getTracks().forEach(t=>t.stop());if(R.ctx)R.ctx.close().catch(()=>{});
@@ -392,13 +395,15 @@ async function mtHeard(R){clearInterval(R.clock);if(R.stream)R.stream.getTracks(
     const f=new FormData();f.append("meeting",MT.m.id);f.append("audio",clip,
     "question."+(type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm"));let words="";
   try{words=String((await mtCall("hear",f,30000)).words||"").trim()}catch(e){MT.hearing=false;mtMicLook();
-    if(my===MT.turn&&!mtGone(e))mtMicSay(R.where,mtWhy(e));return}
-  MT.hearing=false;mtMicLook();if(my!==MT.turn)return;if(!words){mtMicSay(R.where,sorry);return}
+    if(my===MT.turn&&!mtGone(e)){mtMicSay(R.where,mtWhy(e));mtLater()}return}
+  MT.hearing=false;mtMicLook();if(my!==MT.turn)return;if(!words){mtMicSay(R.where,sorry);mtLater();return}
   if(R.where==="ask")return mtAsk(words);const w=mtq("#mt_dw");if(w){w.value=(w.value.trim()?w.value.trim()+" ":"")+words;
     mtMicSay(R.where,"సరిగ్గా ఉంటే పంపు నొక్కండి.")}}
 
 /* ---- the one decision; the answer goes the same way as on the today page (agentAnswer) */
-function mtDecide(){const el=mtq("#mt_decide"),d=MT.decision,x=MT.shown||{};if(!el)return;if(!MT.over&&MT.phase!=="ended"){el.innerHTML="";return}
+function mtDecide(){const el=mtq("#mt_decide"),d=MT.decision,x=MT.shown||{};if(!el)return;if(!MT.over&&MT.phase!=="ended"){el.innerHTML="";if(mtq("#mt_after"))mtq("#mt_after").innerHTML="";return}
+  /* the CEO has just said it: not a second time on a card */
+  const told=MT.m&&MT.m.lines.some(l=>l.seat==="ceo"&&l.text.includes("నిర్ణయం ఏమీ లేదు")),after=mtq("#mt_after");
   const state=d&&String(d.state||"waiting"),words=d&&d.words&&d.words!==d.text?'<div class="mtready">'+esc(d.words)+'</div>':'';
   el.innerHTML=(d?'<div class="mtcard" id="mt_dcard"><h3>'+esc(d.text)+'</h3>'+(mtSeat(d.role).name?'<div class="muted">చెప్పింది: '+
     esc(mtSeat(d.role).name+", "+mtSeat(d.role).title)+'</div>':'')+words+
@@ -410,8 +415,15 @@ function mtDecide(){const el=mtq("#mt_decide"),d=MT.decision,x=MT.shown||{};if(!
      :'<div style="margin-top:10px"><b>'+(state==="yes"?"✓ అవును అన్నారు. గుర్తు పెట్టుకున్నాం.":state==="no"?
        "కాదు అన్నారు. తీసేశాం.":"దీనికి ముందే జవాబు చెప్పారు.")+'</b></div>'+(x.view?
        '<button type="button" class="mtgold" style="width:100%;margin-top:10px" onclick="go(MT.shown.view)">దాని పేజీ తెరవండి</button>':''))+
-    '<div id="mt_dmsg" role="status" class="muted" style="margin-top:8px"></div></div>':'<div class="mtcard"><h3 style="margin:0">ఈ రోజు నిర్ణయం ఏమీ లేదు.</h3></div>')+
-   '<div class="mtcard"><h3 style="font-size:17px">మీటింగ్ అయ్యాక</h3><div class="muted">మీరు "అవును" అన్నవి ఒకే పేజీలో ఉంటాయి. మీరు చెప్పకుండా ఏదీ జరగదు.</div><button type="button" style="width:100%;margin-top:10px" onclick="go(\'today\')">ఆ పేజీ చూడండి</button></div>'}
+    '<div id="mt_dmsg" role="status" class="muted" style="margin-top:8px"></div></div>':told?"":'<div class="mtcard"><h3 style="margin:0">ఈ రోజు నిర్ణయం ఏమీ లేదు.</h3></div>');if(after)after.innerHTML=
+   '<div class="mtcard"><h3 style="font-size:17px">మీరు అవును అన్నవి</h3>'+(MT.agreed?mtYeses(MT.agreed):'<div class="muted">ఒక నెల పాటు ఇక్కడ ఉంటాయి. మీరు చెప్పకుండా ఏదీ జరగదు.</div><button type="button" id="mt_yes" style="width:100%;margin-top:10px" onclick="mtAgreed()">అవి చూడండి</button>')+'</div>'}
+/* what he agreed to in the last thirty days, with the words that were made ready */
+function mtYeses(all){return all.err?'<div class="muted">'+esc(all.err)+'</div>':all.length?all.map((p,i)=>'<div class="mtw" style="background:none;color:inherit;padding:8px 0;border-top:1px solid #dfe7e7"><b>'+
+  esc(p.what)+'</b>'+(p.text&&p.text!==p.what?'<div class="mtready">'+esc(p.text)+'</div>':'')+(p.view?
+  '<button type="button" style="margin-top:6px" onclick="go(MT.agreed['+i+'].view)">దాని పేజీ తెరవండి</button>':'')+'</div>').join(""):
+  '<div class="muted">ఇంకా ఏదానికీ అవును చెప్పలేదు.</div>'}
+async function mtAgreed(){const b=mtq("#mt_yes");if(b)b.disabled=true;try{MT.agreed=(await call("company-agents")).agreed||[]}catch(e){MT.agreed={err:mtWhy(e)}}
+  mtDecide()}
 function mtChange(){MT.change=!MT.change;if(!MT.change&&MT.rec&&MT.rec.where==="change")mtMicOff();mtDecide();const w=mtq("#mt_dw");
   if(w)w.scrollIntoView({block:"center",behavior:"smooth"})}
 async function mtAnswer(what){const d=MT.decision,w=mtq("#mt_dw"),words=w?w.value.trim():"",tell=t=>{const m=mtq("#mt_dmsg");if(m)m.textContent=t};
@@ -419,7 +431,7 @@ async function mtAnswer(what){const d=MT.decision,w=mtq("#mt_dw"),words=w?w.valu
   if(MT.rec&&MT.rec.where==="change")mtMicOff();MT.deciding=true;document.querySelectorAll("#mt_dcard button").forEach(b=>b.disabled=true);
     tell(what==="change"?"మీరు చెప్పినట్టు మారుస్తున్నాం…":"గుర్తు పెట్టుకుంటున్నాం…");
   try{const r=await agentAnswer(d.id,what,words),p=r.proposal;MT.decision={
-    ...d,state:p.state||(what==="change"?"waiting":what),text:p.what||d.text,words:what==="yes"&&r.text||p.text||d.words};MT.shown=r;
+    ...d,state:p.state||(what==="change"?"waiting":what),text:p.what||d.text,words:what==="yes"&&r.text||p.text||d.words};MT.shown=r;if(what==="yes")MT.agreed=null;
     if(what==="change")MT.change=false;mtDecide();if(what==="change")(mtq("#mt_dmsg")||{}).textContent="మార్చాం. ఇప్పుడు సరిగ్గా ఉందా?"}
   catch(e){document.querySelectorAll("#mt_dcard button").forEach(b=>b.disabled=false);tell(mtWhy(e))}finally{MT.deciding=false}}
 
@@ -439,8 +451,8 @@ function mtPoll(){const id=MT.m&&MT.m.id,from=Date.now(),mine=MT.poll=(MT.poll||
   const look=async()=>{if(mine!==MT.poll||!MT.m||MT.m.id!==id)return;if(!document.hidden&&mtq("#mt")){try{
     const s=await mtCall("state?meeting="+encodeURIComponent(id));if(mine!==MT.poll||!MT.m||MT.m.id!==id)return;if(s.cost){MT.cost=s.cost;
     mtCost()}const R=s.reports||{};
-      if(R.state==="fresh"){MT.reports={state:"ready"};mtOffer();return}if(R.state!=="making"){MT.reports={
-        state:"late",text:"రిపోర్టులు ఇప్పుడు రాలేదు. కొంచెం ఆగి చూడండి."};mtOffer();return}MT.reports={state:"making",done:R.done||[]};
+      if(R.state==="fresh"){MT.reports={state:"ready"};mtOffer();return}if(R.state!=="making"){MT.reports=
+        R.state==="offer"&&R.offer_text?{state:"offer",offer_text:R.offer_text}:{state:"told",text:R.text||"రిపోర్టులు రాలేదు."};mtOffer();return}MT.reports={state:"making",done:R.done||[]};
         mtOffer()}catch(e){if(e.status===404){mtNo();return}}
       if(Date.now()-from>240000){MT.reports={state:"late",text:"రిపోర్టులు ఇంకా తయారవుతున్నాయి."};mtOffer();return}}setTimeout(look,2000)};
         setTimeout(look,2000)}

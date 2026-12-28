@@ -146,7 +146,7 @@ async function main() {
   const restart = async T => {
     const { page, S } = T, got = {}; await page.locator("#mt_start").waitFor(); await page.click("#mt_start"); await T.state("జయ్ " + TALKS);
     await ask(T, "ఎందుకు పెరిగింది?"); await T.state("జయ్ " + TALKS); await T.state("మాధవి");
-    const before = await page.evaluate(() => MT.next); await S.kill(); await T.state("రాతలో"); got.written = await T.text("#mt_state"); await S.up();
+    const before = await page.evaluate(() => MT.next); await S.kill(); await T.state("చెప్పింది కింద చదవండి"); got.written = await T.text("#mt_state"); await S.up();
     got.on = await page.evaluate(b => MT.next >= b && MT.phase, before); await T.state(TALKS, 60000); got.voice_back = true;
     const from = S.asked().length;
     await ask(T, "ఎందుకు పెరిగింది?"); await answered(T); got.answer = await T.text("#mt_now");

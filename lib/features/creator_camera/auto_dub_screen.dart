@@ -10,7 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
-import '../../core/net/kept_http.dart' show askodoxSendTime;
+import '../../core/api/api_client.dart';
+import '../../core/api/api_models.dart';
+import '../../core/api/file_upload.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/media_picker.dart' show askodoxVideoMost;
 import 'creator_library.dart';
@@ -35,6 +37,33 @@ bool askodoxDubLineBlank(String text) => _blank.hasMatch(text);
 String askodoxDubClock(num seconds) {
   final s = seconds.round();
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+/// The video goes up from the disk as it is, never the whole of it in memory (audit 2026-12-28, DT-05) -> the draft, or null and
+/// what went wrong.
+Future<(Map<Object?, Object?>?, String)> askodoxDubDraft(ApiClient api, String videoPath, String lang) async {
+  final video = AskodoxUpload.path(videoPath);
+  const options = ApiRequestOptions(timeout: Duration(minutes: 4));
+  final answer = await askodoxSendFileOr<Object?>(api, '/api/me/auto-dub/draft/file',
+      file: video,
+      fields: {'mime': video.mime, 'language': lang},
+      options: options,
+      old: () async => api.post<Object?>('/api/me/auto-dub/draft',
+          body: {'data': base64Encode(await video.read()), 'mime': video.mime, 'language': lang}, options: options));
+  if (answer is ApiSuccess<Object?>) return answer.data is Map ? (answer.data as Map, '') : (null, 'net');
+  final failure = (answer as ApiError<Object?>).failure;
+  return (null, failure.statusCode == null ? 'net' : _codeIn('${failure.cause}', failure.statusCode!));
+}
+
+String _codeIn(String said, int status) {
+  if (status == 413) return 'too_big';
+  try {
+    final body = jsonDecode(said);
+    final d = body is Map ? body['detail'] : null;
+    if (d is String) return d;
+    if (d is Map && d['code'] is String) return d['code'] as String;
+  } catch (_) {}
+  return status == 402 ? 'AI_CREDITS_LOW' : '$status';
 }
 
 /// Shown after a failed step, in the person's language; unknown codes get the plain network line.
@@ -121,15 +150,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     });
   }
 
-  Future<String> _code(http.Response r) async {
-    try {
-      final body = jsonDecode(utf8.decode(r.bodyBytes));
-      final d = body is Map ? body['detail'] : null;
-      if (d is String) return d;
-      if (d is Map && d['code'] is String) return d['code'] as String;
-    } catch (_) {}
-    return r.statusCode == 402 ? 'AI_CREDITS_LOW' : '${r.statusCode}';
-  }
+  Future<String> _code(http.Response r) async => _codeIn(utf8.decode(r.bodyBytes, allowMalformed: true), r.statusCode);
 
   Future<void> _start() async {
     if ((ref.read(askodoxSignedApiProvider).token ?? '').isEmpty) {
@@ -212,18 +233,8 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     try {
       final file = File(widget.videoPath);
       if (await file.length() > askodoxVideoMost) return _back(_Step.voice, 'too_big'); // the server would refuse it after minutes of sending
-      final bytes = await file.readAsBytes();
-      final r = await http
-          .post(Uri.parse('$_base/api/me/auto-dub/draft'),
-              headers: _headers,
-              body: jsonEncode({'data': base64Encode(bytes), 'mime': 'video/mp4', 'language': _te ? 'te' : 'en'}))
-          .timeout(askodoxSendTime(const Duration(minutes: 4), bytes.length * 4 ~/ 3));
-      if (r.statusCode != 200) {
-        final code = await _code(r);
-        _back(_Step.voice, code);
-        return;
-      }
-      final body = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+      final (body, code) = await askodoxDubDraft(ref.read(askodoxSignedApiProvider), widget.videoPath, _te ? 'te' : 'en');
+      if (body == null) return _back(_Step.voice, code);
       final raw = (body['lines'] as List?) ?? const [];
       if (!mounted) return;
       setState(() {

@@ -177,13 +177,13 @@ def test_no_report_means_facts_are_said_and_nothing_is_paid(box):
     assert time.time() - started < 1.5
     assert not asked and not box.eleven.asked and cm.Money(box.db, MONDAY).spent() == 0 and m["cost"]["rupees"] == 0
     cfo = [x["text"] for x in m["lines"] if x["seat"] == "cfo"]
-    assert 1 <= len(cfo) <= 2 and "నిన్న AI ఖర్చు ₹312" in cfo[0]
+    assert 1 <= len(cfo) <= 2 and cfo[0] == "నిన్న AI కి సుమారు ₹312 ఖర్చయింది. అందులో సగం AI జవాబులకే అయింది. మొన్నటి కన్నా ₹72 ఎక్కువ"
     shops = [x["text"] for x in m["lines"] if x["seat"] == "shops"]
     assert any("సాయి కిరాణా" in t for t in shops) and not any("SHOP_" in t or "{shop" in t for t in shops)  # his screen has the name
     seats = {s["key"]: s["state"] for s in m["seats"]}
     assert seats["cfo"] == seats["shops"] == "speaks" and seats["marketing"] == "quiet"
-    assert m["lines"][0]["seat"] == m["lines"][-1]["seat"] == "ceo" and "సోమవారం, 28 డిసెంబర్" in m["lines"][0]["text"]
-    assert "2 మంది దగ్గర" in m["lines"][0]["text"] and "నిర్ణయం ఏమీ లేదు" in m["lines"][-1]["text"] and m["decision"] is None
+    assert m["lines"][0]["seat"] == m["lines"][-1]["seat"] == "ceo" and "సోమవారం, డిసెంబర్ 28" in m["lines"][0]["text"]
+    assert "ఇద్దరు చెప్తారు" in m["lines"][0]["text"] and "నిర్ణయం ఏమీ లేదు" in m["lines"][-1]["text"] and m["decision"] is None
     assert m["questions"][0] == "నిన్న AI ఖర్చు ఎందుకు పెరిగింది?" and len(m["questions"]) <= 3
     assert m["questions"][0] in m["lines"][0]["text"]  # the first meeting shows how to ask, with one example
     assert m["questions"][0] not in cm.open_meeting(box.container, MONDAY)["lines"][0]["text"]
@@ -392,13 +392,16 @@ def test_a_figure_that_is_not_in_the_facts_is_dropped(box, line):
     out = cm.ask(box.container, m["id"], "ఎందుకు పెరిగింది?", "", Brain({"seat": "cfo", "lines": [line + " నిన్న ₹312 అయింది."], "chart": ""}))
     assert [x["text"] for x in out["lines"]] == ["నిన్న ₹312 అయింది."]  # only its own sentence goes
     alone = cm.ask(box.container, m["id"], "ఎందుకు పెరిగింది?", "", Brain({"seat": "cfo", "lines": [line], "chart": ""}))
-    assert [x["text"] for x in alone["lines"]] == [cm.NO_ANSWER]
+    assert [x["text"] for x in alone["lines"]] == [cm.NOTHING_STANDS]  # an answer came, only its figure was not ours
 
 
 @pytest.mark.parametrize("text,plain", [
     ("రెండు సార్లు", "2 సార్లు"), ("ముగ్గురు ఆగారు, ఐదుగురికి", "3 ఆగారు, 5"), ("వెయ్యి రెండు వందల ఎనభై", "1280"), ("రెండువేల మూడొందలు", "2300"),
     ("ఇరవై ఒకటి", "21"), ("రెండున్నర లక్షలు", "250000"), ("₹3 వేలు", "₹3000"), ("ఒక షాపు", "ఒక షాపు"), ("ఆరోగ్యం, ఏడుపు, లక్ష్మి, వేలం", "ఆరోగ్యం, ఏడుపు, లక్ష్మి, వేలం"),
     ("పదే పదే", "పదే పదే"), ("two hundred shops", "200 shops"), ("రెండు మూడు రోజులు", "2 3 రోజులు"), ("రెండో రోజు", "రెండో రోజు"), ("₹1,240", "₹1,240"),
+    ("పదిలక్షల రూపాయలు", "1000000 రూపాయలు"), ("నూటయాభై", "150"), ("ఇరవైఐదు", "25"), ("ముప్పైరెండు", "32"), ("పాతిక", "25"), ("డజన్", "12"), ("మున్నూరు", "300"),
+    ("ఇరవయ్యేడు", "27"), ("అరలక్ష", "50000"), ("లక్షన్నర", "150000"), ("ఫైవ్ హండ్రెడ్", "500"), ("7 మిలియన్ల", "7000000"), ("7k", "7000"), ("2.5L", "250000"),
+    ("thousands of", "1000 of"), ("పదిమంది", "10 మంది"), ("వందనం, పదిలం, మూడ్, కోటేశ్వరరావు", "వందనం, పదిలం, మూడ్, కోటేశ్వరరావు"),
 ])
 def test_number_words_are_read(text, plain):
     assert cm.read_numbers(text)[0] == plain
@@ -420,7 +423,7 @@ def test_yesterday_that_is_said_is_yesterdays_bar(box, hour, minute):
     said = next(x["text"] for x in m["lines"] if x["seat"] == "cfo")
     out = cm.ask(box.container, m["id"], "ఖర్చు?", "", Brain({"seat": "cfo", "lines": [], "chart": "ai_cost"}))
     last = out["chart"]["days"][-1]
-    assert (last["day"], last["value"]) == ("2026-12-27", 312) and "నిన్న AI ఖర్చు ₹312" in said
+    assert (last["day"], last["value"]) == ("2026-12-27", 312) and "నిన్న AI కి సుమారు ₹312 ఖర్చయింది" in said
     assert out["lines"][0]["text"] == "AI ఖర్చు: నిన్న ₹312, మొన్న ₹240."  # the model gave no line: code says the figure
 
 
@@ -446,8 +449,8 @@ def test_the_one_whose_facts_it_is_answers(box):
     report(box.db, "care", ["ఆగి ఉన్నవి 4"])
     m = cm.open_meeting(box.container, MONDAY)
     said = [x["text"] for x in m["lines"]]
-    third = next(f["text"] for f in cf.sheet(cf.Night(box.container, MONDAY), "cfo").facts if f["text"] not in said)
-    figure = re.search(r"₹[\d,]+", third)[0]  # stands in the CFO's sheet alone, nobody has said it yet
+    figures = [re.search(r"₹[\d,]+", f["mouth"])[0] for f in cf.sheet(cf.Night(box.container, MONDAY), "cfo").facts]
+    figure = next(f for f in figures if f not in " ".join(said))  # stands in the CFO's sheet alone, nobody has said it yet
     brain = Brain({"seat": "care", "lines": [f"వారంలో {figure} అయింది."]})
     out = cm.ask(box.container, m["id"], "జయ్, వారం ఖర్చు ఎంత?", "", brain)
     assert out["seat"] == "cfo" == out["lines"][0]["seat"] and "He spoke to cfo" in brain.prompts[0]
@@ -565,7 +568,11 @@ def test_orders_leave_test_orders_and_testers_out_and_the_sentence_agrees(box):
     night = cf.Night(box.container, MONDAY)
     chart = cm._chart(night, "orders")
     assert [d["value"] for d in chart["days"]] == [None, None, None, 1, 0, 1, 2]
-    assert any("7 రోజుల్లో ఆర్డర్లు 5," in f["text"] for f in cf.sheet(night, "audit").facts)  # the five of the chart's reader and today's, nobody else's
+    assert any("7 రోజుల్లో ఆర్డర్లు 4," in f["text"] and "4 ఆర్డర్లు వచ్చాయి" in f["mouth"] for f in cf.sheet(night, "audit").facts)  # the chart's own bars
+    m = cm.open_meeting(box.container, MONDAY)
+    brain = Brain({"seat": "quality", "lines": ["ఈ రోజు ఇప్పటిదాకా ఒక్క ఆర్డర్ వచ్చింది."]})
+    cm.ask(box.container, m["id"], "ఈ రోజు ఎన్ని ఆర్డర్లు?", "", brain)
+    assert "ఈ రోజు ఇప్పటిదాకా ఆర్డర్లు 1" in brain.prompts[0]
 
 
 def test_a_day_before_counting_began_is_no_data_and_few_days_are_a_number(box):
@@ -755,3 +762,229 @@ def test_a_meeting_is_plain_json_that_any_process_can_read(box, monkeypatch, tmp
     out = cm.ask(box.container, m["id"], "ఎందుకు పెరిగింది?", "", Brain(PICTURE))
     monkeypatch.setattr(shared_memory, "_made", None)
     assert cm.line_voice(box.container, m["id"], out["lines"][1]["id"]).startswith(b"mp3")
+
+
+# --------------------------------------------------------------- the two fresh readers' faults, 2026-12-28 --
+def asked(box, question, lines, m=None, **answer):
+    m = m or cm.open_meeting(box.container, MONDAY)
+    brain = Brain({"seat": "cfo", "lines": lines, **answer})
+    return [x["text"] for x in cm.ask(box.container, m["id"], question, "", brain, now=MONDAY)["lines"]], brain
+
+
+def worked(db, sid, days, bills):
+    from app.services import shop_retention
+
+    with sqlite3.connect(db) as conn:
+        for statement in shop_retention.SCHEMA:
+            conn.execute(statement)
+        for back in range(1, days + 1):
+            conn.execute("INSERT INTO shop_activity_days(business_id, day, bills) VALUES(?,?,?)", (sid, (MONDAY.date() - timedelta(days=back)).isoformat(), bills))
+
+
+def test_his_own_figure_makes_no_figure_true(box):
+    picture_days(box.db)
+    m = cm.open_meeting(box.container, MONDAY)
+    asked(box, "ఖర్చు ₹5000 అయిందా?", ["బాగానే ఉంది."], m)
+    assert asked(box, "ఎంత అయింది?", ["అవును, ₹5000 అయింది."], m)[0] == [cm.NOTHING_STANDS]
+
+
+@pytest.mark.parametrize("line", ["నిన్న 312 ఆర్డర్లు వచ్చాయి.", "ఖర్చు 312% పెరిగింది.", "నిన్న AI ఖర్చు తగ్గింది.", "వాయిస్ ఖర్చు నిన్న తగ్గింది.", "పదో వంతు వాయిస్‌కి అయింది.",
+                                  "నిన్న ఖర్చు పదిలక్షల రూపాయలు అయింది.", "ఫైవ్ హండ్రెడ్ ఆర్డర్లు వచ్చాయి."])
+def test_a_true_figure_in_a_false_sentence_is_dropped(box, line):
+    picture_days(box.db)
+    assert asked(box, "ఏమైంది?", [line])[0] == [cm.NOTHING_STANDS]
+
+
+@pytest.mark.parametrize("line", ["నిన్న AI ఖర్చు పెరిగింది, మొత్తం ₹312.", "వాయిస్ ఖర్చు ₹78 పెరిగింది.", "ఈ వారం ఖర్చు పెరిగింది.", "వాయిస్ నలభై సార్లు వాడాం."])
+def test_a_true_sentence_stays(box, line):
+    picture_days(box.db)
+    assert asked(box, "ఏమైంది?", [line])[0] == [line]
+
+
+def test_no_answer_and_an_answer_nobody_can_stand_by_are_two_things(box):
+    picture_days(box.db)
+    m = cm.open_meeting(box.container, MONDAY)
+    assert asked(box, "ఎంత?", ["₹98765 అయింది."], m)[0] == [cm.NOTHING_STANDS]
+    out = cm.ask(box.container, m["id"], "ఎంత?", "", lambda _p, _t: "")
+    assert [x["text"] for x in out["lines"]] == [cm.NO_ANSWER]
+
+
+@pytest.mark.parametrize("question,found", [
+    ("KK ఎలా నడుస్తోంది?", ["KK"]), ("Chicken Center ఎలా నడుస్తోంది?", ["Chicken Center"]), ("లక్ష్మి స్టోర్స్ ఎలా నడుస్తోంది?", ["శ్రీ విజయ లక్ష్మి స్టోర్స్"]),
+    ("ఫోన్ వరల్డ్ ఎలా ఉంది?", ["ఫోన్ వరల్డ్"]), ("ముందు ఏ షాపుకి ఫోన్ చేయాలి?", []), ("మన ఆదాయం ఎంత?", []), ("best shop ఏది?", []), ("డబ్బు money ఎంత?", []),
+    ("కిరాణా షాపులు ఎన్ని?", []), ("chicken centers ఎన్ని ఉన్నాయి?", []), ("ఉయ్యూరు లో ఎన్ని షాపులు?", []), ("రాయల్ ఎలా ఉంది?", ["New Royal Bakery"])])
+def test_a_shop_is_found_by_its_name_and_an_everyday_word_is_none(question, found):
+    names = ["KK", "Chicken Center", "శ్రీ విజయ లక్ష్మి స్టోర్స్", "New Royal Bakery", "ఫోన్ వరల్డ్", "మన కిరాణా", "Best Mobiles", "Money Transfer"]
+    shops = [{"id": n, "name": n, "address": ""} for n in names] + [{"id": "v", "name": "Vuyyuru Ruchulu", "address": "Main Road, Vuyyuru 521165"}]
+    assert [s["name"] for _a, _b, group in cm._named_shops(shops, question) for s in group] == found
+
+
+def test_the_ready_questions_are_never_a_shop(box):
+    picture_days(box.db)
+    sid = shop(box.db, "ఎందుకు పెరిగింది స్టోర్స్")
+    m = cm.open_meeting(box.container, MONDAY)
+    assert m["questions"][0] == "నిన్న AI ఖర్చు ఎందుకు పెరిగింది?"
+    _lines, brain = asked(box, m["questions"][0], ["బాగానే ఉంది."], m)
+    assert "HIS QUESTION: నిన్న AI ఖర్చు ఎందుకు పెరిగింది?" in brain.prompts[0] and sid
+
+
+def test_two_pairs_of_one_name_are_asked_one_after_the_other(box):
+    for name, town in (("Lakshmi Tiffins", "Gudivada"), ("Lakshmi Tiffins", "Vuyyuru"), ("Royal Bakery", "Gudivada"), ("Royal Bakery", "Vuyyuru")):
+        shop(box.db, name, town)
+    m, q = cm.open_meeting(box.container, MONDAY), "Lakshmi Tiffins, Royal Bakery ఎలా ఉన్నాయి?"
+    brain = Brain({"seat": "shops", "lines": ["బాగానే ఉన్నాయి."]})
+    one = cm.ask(box.container, m["id"], q, "", brain)["which"]
+    two = cm.ask(box.container, m["id"], q, "", brain, shop=one[1]["key"])["which"]
+    assert one[0]["name"].startswith("Lakshmi") and two[0]["name"].startswith("Royal") and not brain.prompts
+    assert cm.ask(box.container, m["id"], q, "", brain, shop=two[0]["key"])["which"] == []
+    said = brain.prompts[0].split("HIS QUESTION: ")[1]
+    assert one[1]["key"] in said and two[0]["key"] in said and "Royal" not in brain.prompts[0]
+    assert cm.ask(box.container, m["id"], "Royal Bakery ఎలా ఉంది?", "", brain)["which"]  # another question: asked anew
+
+
+def test_past_midnight_the_meeting_keeps_its_day(box, monkeypatch):
+    late, after = datetime(2026, 12, 28, 23, 50, tzinfo=cf.IST), datetime(2026, 12, 29, 0, 10, tzinfo=cf.IST)
+    picture_days(box.db)
+    m = cm.open_meeting(box.container, late)
+    brain = Brain({"seat": "cfo", "lines": ["నిన్న ₹312 అయింది."]})
+    cm.ask(box.container, m["id"], "ఎంత?", "", brain, now=after)
+    assert "TODAY: సోమవారం; నిన్న = ఆదివారం" in brain.prompts[0]
+    report(box.db, "care", ["ఒక మాట"])
+    run_sql(box.db, "UPDATE company_reports SET at = ?", after.astimezone(timezone.utc).isoformat())
+    assert cm.state(box.container, m["id"], after)["reports"]["state"] == "fresh"
+    run_sql(box.db, "DELETE FROM company_reports")
+    seen = cm.state(box.container, m["id"], after)["reports"]
+    assert seen["state"] == "nothing" and "3:30" in seen["text"]
+
+
+def test_a_reader_that_refuses_is_not_a_question_he_said_badly(box, monkeypatch):
+    from app.services import elevenlabs_stt
+
+    m = cm.open_meeting(box.container, MONDAY)
+    spent = lambda: cm.Money(box.db, MONDAY).spent()  # noqa: E731
+    for answer, status, code, paid in (({"status": "STT_HTTP_ERROR", "status_code": 401}, 503, "no_hearing", False), ({"status": "NOT_CONFIGURED"}, 503, "no_hearing", False),
+                                       ({"status": "STT_HTTP_ERROR", "status_code": 422}, 422, "nothing_heard", False), ({"status": "STT_EMPTY"}, 422, "nothing_heard", True),
+                                       ({"status": "STT_TIMEOUT"}, 503, "no_hearing", True)):
+        monkeypatch.setattr(elevenlabs_stt, "transcribe", lambda *_a, **_k: {"success": False, **answer})
+        before = spent()
+        with pytest.raises(cm.MeetingError) as no:
+            cm.hear(box.container, m["id"], b"x" * 40_000, "audio/webm", "q.webm", MONDAY)
+        assert (no.value.status, no.value.code, spent() > before) == (status, code, paid), answer
+    assert no.value.message == "ఇప్పుడు వినడం పనిచేయడం లేదు. మీ ప్రశ్న రాయండి."
+
+
+def test_a_sound_that_may_have_been_made_is_counted(box):
+    def real(**out):
+        pay = cm._Pay(cm.Money(box.db, MONDAY), ai_usage_meter.prices(box.db), "eleven_v4_turbo")
+        pay(100)
+        return pay.settle(out) > 0
+
+    assert real(success=True) and real(status="ELEVENLABS_ERROR", error_type="ReadError") and real(status="EMPTY_AUDIO") and real(status="AUDIO_TOO_LARGE")
+    assert real(status="ELEVENLABS_HTTP_500", status_code=500) and real(status="ELEVENLABS_TIMEOUT")
+    assert not real(status="ELEVENLABS_ERROR", error_type="ConnectError") and not real(status="ELEVENLABS_RATE_LIMITED", status_code=429)
+    assert not real(success=True, cache_hit=True) and not real(status="ELEVENLABS_HTTP_404", status_code=404)
+
+
+def test_a_sound_that_is_paid_for_is_heard_though_it_cannot_be_kept(box, monkeypatch):
+    picture_days(box.db)
+    m = cm.open_meeting(box.container, MONDAY)
+    out = cm.ask(box.container, m["id"], "ఎంత?", "", Brain({"seat": "cfo", "lines": ["నిన్న ₹312 అయింది."]}))
+    real = shared().put
+
+    def put(name, *a, **k):
+        if name == cm._SOUND:
+            raise OSError("no space")
+        return real(name, *a, **k)
+
+    monkeypatch.setattr(shared(), "put", put)
+    assert cm.line_voice(box.container, m["id"], out["lines"][0]["id"]).startswith(b"mp3")
+
+
+def test_a_line_made_from_customers_words_is_not_kept(box):
+    shop(box.db, "Sai Balaji Stores")
+    report(box.db, "marketing", ["Sai Balaji Stores గురించి ఎక్కువ అడిగారు"])
+    report(box.db, "care", ["అందరికీ జవాబు ఇచ్చాం"])
+    m = cm.open_meeting(box.container, MONDAY)
+    line = {x["seat"]: x for x in m["lines"]}
+    assert line["marketing"]["text"] == "Sai Balaji Stores గురించి ఎక్కువ అడిగారు"  # his screen
+    assert cm.line_voice(box.container, m["id"], line["marketing"]["id"]) and "Sai" not in box.eleven.asked[-1][2]
+    assert not box.container.company_meeting_tts._cache
+    cm.line_voice(box.container, m["id"], line["care"]["id"])
+    assert box.container.company_meeting_tts._cache
+    assert "Sai Balaji" not in run_sql(box.db, "SELECT body FROM company_meetings_open")[0][0]
+
+
+def test_which_shop_does_well_has_an_answer_and_a_good_week_is_said(box):
+    a, b = shop(box.db, "సాయి కిరాణా"), shop(box.db, "మురళి మెడికల్")
+    worked(box.db, a, 7, 12), worked(box.db, b, 3, 2)
+    m = cm.open_meeting(box.container, MONDAY)
+    said = [x["text"] for x in m["lines"] if x["seat"] == "shops"]
+    assert said == ["గత వారం రోజుల్లో మన 2 షాపులు పని చేశాయి. ఎక్కువ బిల్లులు సాయి కిరాణా వేసింది, 84 బిల్లులు"]
+    assert "ఏ షాపు బాగా నడుస్తోంది?" in m["questions"]
+    letters = lambda: json.loads(run_sql(box.db, "SELECT body FROM company_meetings_open WHERE id = ?", m["id"])[0][0])["letters"]  # noqa: E731
+    brain = Brain(lambda _p: json.dumps({"seat": "shops", "lines": [f"{letters()[a]} 7 రోజులు పని చేసింది, 84 బిల్లులు వేసింది."]}))
+    out = cm.ask(box.container, m["id"], "ఏ షాపు బాగా నడుస్తోంది?", "", brain, now=MONDAY)
+    assert out["lines"][0]["text"] == "సాయి కిరాణా 7 రోజులు పని చేసింది, 84 బిల్లులు వేసింది." and "SHOP_" in brain.prompts[0]
+    assert "వేసిన బిల్లులు 84, ఆర్డర్లు 0" in brain.prompts[0]
+    _lines, brain = asked(box, "మురళి మెడికల్ ఎలా ఉంది?", ["బాగుంది."], m)
+    assert "7 రోజుల్లో వేసిన బిల్లులు 6" in brain.prompts[0]
+
+
+def test_reports_are_offered_only_when_there_is_something_to_write(box):
+    fake_ai(box, lambda _p, _t: "{}")
+    m = cm.open_meeting(box.container, MONDAY)
+    assert m["reports"] == {"state": "fresh", "offer_text": ""}  # a first day: nothing to make them of
+    ca.run(box.container, now=MONDAY, asked=True)
+    assert cm.state(box.container, m["id"], MONDAY)["reports"] == {"state": "nothing", "text": "కొత్తగా చెప్పేది ఏమీ లేదు. డబ్బు ఏమీ ఖర్చు కాలేదు.", "offer_text": "",
+                                                                  "done": ["ceo", "cfo", "shops", "marketing", "quality", "care"]}
+    picture_days(box.db)
+    run_sql(box.db, "DELETE FROM company_reports")
+    m = cm.open_meeting(box.container, MONDAY)
+    assert m["reports"]["state"] == "offer" and "ఇంకా నిర్ణయం ఏమీ లేదు. రిపోర్టులు తయారు చేస్తే చెప్పగలను." in m["lines"][-1]["text"]
+    ca.run(box.container, now=MONDAY, asked=True)  # the AI says nothing that can stand
+    seen = cm.state(box.container, m["id"], MONDAY)["reports"]
+    assert seen["state"] == "offer" and seen["offer_text"] == "AI ఇప్పుడు జవాబు ఇవ్వలేదు. మళ్ళీ ప్రయత్నిద్దామా?"
+
+
+def test_a_first_day_is_told_as_one(box):
+    m = cm.open_meeting(box.container, MONDAY)
+    assert m["questions"] == [] and "ఉదాహరణ" not in m["lines"][0]["text"] and len(m["lines"]) == 2
+    assert m["lines"][-1]["text"] == cm.FIRST_DAY + ". " + cm.NO_DECISION
+
+
+def test_care_begins_with_who_waits_longest(box):
+    from app.repositories.hybrid_support_repository import SupportEscalationRepository
+
+    SupportEscalationRepository(box.db)
+    for days, category in ((5, "PAYMENT"), (3, "GENERAL")):
+        at = (MONDAY - timedelta(days=days, hours=1)).astimezone(timezone.utc).isoformat()
+        run_sql(box.db, "INSERT INTO support_escalations(requester_user_id, issue, category, context_json, created_at, updated_at) VALUES('u', 'రహస్యం', ?, '{}', ?, ?)",
+                category, at, at)
+    m = cm.open_meeting(box.container, MONDAY)
+    first, second = [x["text"] for x in m["lines"] if x["seat"] == "care"]
+    assert first.startswith("పేమెంట్ గురించి అడిగిన ఒకరు 5 రోజులుగా మన జవాబు కోసం చూస్తున్నారు") and second == "2 ఫిర్యాదులకి ఇంకా జవాబు ఇవ్వలేదు"
+    assert "ఎక్కువ రోజులుగా ఆగింది ఏది?" in m["questions"]
+    facts = cf.sheet(cf.Night(box.container, MONDAY), "care").facts
+    assert "పేమెంట్ గురించి" in facts[0]["text"] and not any("రహస్యం" in f["text"] + f["mouth"] for f in facts)
+
+
+def test_money_that_came_in_is_the_cfos_first_line(box):
+    picture_days(box.db)
+    run_sql(box.db, "CREATE TABLE IF NOT EXISTS billing_purchases (id TEXT, kind TEXT, amount REAL, mode TEXT, status TEXT, updated_at TEXT)")
+    cols = {r[1]: r[2:4] for r in run_sql(box.db, "PRAGMA table_info(billing_purchases)")}
+    row = {n: (0 if "INT" in t or "REAL" in t else "") for n, (t, must) in cols.items() if must}
+    row.update(id="p1", kind="shop_plan", amount=2999, mode="live", status="ACTIVE", updated_at=(MONDAY - timedelta(days=2)).astimezone(timezone.utc).isoformat())
+    run_sql(box.db, f"INSERT INTO billing_purchases({','.join(row)}) VALUES({','.join('?' * len(row))})", *row.values())
+    said = [x["text"] for x in cm.open_meeting(box.container, MONDAY)["lines"] if x["seat"] == "cfo"]
+    assert said[0] == "గత నెల రోజుల్లో మనకి ₹2,999 వచ్చింది, ఒకసారి కొన్నారు" and said[1].startswith("నిన్న AI కి సుమారు ₹312")
+
+
+def test_what_is_said_is_said_like_a_person(box):
+    """No count labels, no brackets, no page addresses, no "(అంచనా)" on anybody's lips."""
+    picture_days(box.db)
+    shop(box.db, "సాయి కిరాణా")
+    m = cm.open_meeting(box.container, MONDAY)
+    for x in m["lines"]:
+        assert not re.search(r"అంచనా|\(|/me/|నెమ్మదించింది|పని లేదు|: \d|SHOP_", x["text"]), x["text"]
+    assert cm._aloud("{shop:b1} కి ఈ రోజు ఫోన్ చేద్దామా?") == "ఒక షాపుకి ఈ రోజు ఫోన్ చేద్దామా?"
+    assert cm._aloud("31 ఆర్డర్లు వచ్చాయి") == "ముప్పై ఒక్క ఆర్డర్లు వచ్చాయి"

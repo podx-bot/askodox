@@ -513,13 +513,17 @@ class CommandCenterRepository:
         return self._staff(row) if row else None
 
     def link_staff_app_user(self, staff_id: int, app_user_id: Optional[str]) -> Optional[Dict[str, Any]]:
-        """One verified app identity per staff member (None unlinks)."""
+        """One verified app identity per staff member (None unlinks), and one staff account per number however it was
+        written ("+91 98..." / "98...": staff_by_app_user takes them for one person too)."""
+        from app.services.account_identity import same_number
+
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")  # two people linking the same number at once: the second one is told
             if app_user_id:
-                other = conn.execute("SELECT id FROM admin_staff WHERE app_user_id=? AND id!=?",
-                                     (app_user_id, int(staff_id))).fetchone()
-                if other:
-                    raise ValueError(f"That number is already linked to staff #{other['id']}")
+                for other in conn.execute("SELECT id, app_user_id FROM admin_staff WHERE app_user_id IS NOT NULL AND id!=?",
+                                          (int(staff_id),)).fetchall():
+                    if other["app_user_id"] == app_user_id or same_number(other["app_user_id"], app_user_id):
+                        raise ValueError(f"That number is already linked to staff #{other['id']}")
             conn.execute("UPDATE admin_staff SET app_user_id=?, updated_at=? WHERE id=?",
                          (app_user_id or None, _now(), int(staff_id)))
         return self.get_staff(staff_id)

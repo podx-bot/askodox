@@ -42,7 +42,7 @@ from app.services import auto_backup
 
 log = logging.getLogger("askodox.media_store")
 
-FOLDERS = ("video_uploads", "own_pet_videos")  # folders next to the database whose videos move to the bucket
+FOLDERS = ("video_uploads", "own_pet_videos", "item_reels")  # folders next to the database whose videos move to the bucket
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".3gp")
 COPY_FOLDERS = ("staff_uploads",)      # stay on the disk, a copy lies in the bucket
 _PHOTO = re.compile(r"[0-9a-f]{32}\.(jpg|png|webp)")

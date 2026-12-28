@@ -24,6 +24,7 @@ import 'core/update/askodox_update_service.dart';
 import 'features/companion/companion_performance_panel.dart';
 import 'features/analytics/application/analytics_providers.dart';
 import 'features/analytics/domain/analytics_models.dart';
+import 'core/startup/after_start.dart';
 import 'core/startup/startup_hint.dart';
 import 'core/net/kept_http.dart';
 import 'core/net/net_quality.dart';
@@ -67,6 +68,7 @@ void main() {
 
 void _startApp() {
   AskodoxStartupMetrics.markMain();
+  AskodoxAfterStart.waits = true; // staff mark, Test Mode, payment wordings: some seconds after Home is drawn
   AskodoxKeptHttp.warms = true; // the mic or the box opens: the connection for the question is made meanwhile
   askodoxAppWordsOn = true; // 2026-12-22: Hindi / Tamil ... screens get their own words from the server
   askodoxLiveOrderChip = true; // running orders sit above the chat by themselves
@@ -115,6 +117,7 @@ Future<void> _tidyPhone() async {
   await const AskodoxLiveMomentStore().tidy(now);
   await askodoxCleanPassingCopies(build: await const AskodoxUpdateService().installedBuildNumber());
   await askodoxTidyMeetingAnswers(now);
+  await askodoxDropLoosePhotos(await SharedPreferences.getInstance(), now: now);
 }
 
 Future<void> _startFontLoader() async {

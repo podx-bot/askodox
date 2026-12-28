@@ -434,13 +434,20 @@ class PosStore:
         connection reads the whole schema before its first query). ``close()`` gives it back."""
         return _pool_for(self.db_path).get()
 
+    class SomebodySaves(Exception):
+        """``_tx(wait=False)``: somebody else is saving at this moment. Nothing was done."""
+
     class _Tx:
-        def __init__(self, store: "PosStore") -> None:
-            self.conn = store._connect()
-            self.turn = _pool_for(store.db_path).writing  # who saves next in this process, see pool.py
+        def __init__(self, store: "PosStore", wait: bool = True) -> None:
+            pool = _pool_for(store.db_path)
+            self.wait = wait
+            self.conn = store._connect() if wait else pool.get(timeout=0)
+            self.turn = pool.writing  # who saves next in this process, see pool.py
             self.mine = False
 
         def __enter__(self) -> sqlite3.Connection:
+            if not self.wait:
+                return self._now_or_never()
             self.mine = self.turn.acquire(timeout=WRITE_TURN)  # no turn in time: ask the file itself, as before
             try:
                 self.conn.execute("BEGIN IMMEDIATE")
@@ -448,6 +455,20 @@ class PosStore:
                 self._leave()
                 raise
             return self.conn
+
+        def _now_or_never(self) -> sqlite3.Connection:
+            self.mine = self.turn.acquire(blocking=False)
+            try:
+                if self.mine:
+                    self.conn.execute("BEGIN IMMEDIATE")
+                    return self.conn
+            except sqlite3.OperationalError as error:
+                self._leave()
+                if "locked" in str(error) or "busy" in str(error):
+                    raise PosStore.SomebodySaves() from None
+                raise
+            self._leave()
+            raise PosStore.SomebodySaves()
 
         def __exit__(self, exc_type, exc, tb) -> None:
             try:
@@ -463,8 +484,11 @@ class PosStore:
                     self.mine = False
                     self.turn.release()
 
-    def _tx(self) -> "PosStore._Tx":
-        return PosStore._Tx(self)
+    def _tx(self, wait: bool = True) -> "PosStore._Tx":
+        """``wait=False`` = for the steps a page that only SHOWS something takes on its way: when somebody else is saving, it raises
+        ``SomebodySaves`` at once and the page shows what there is; a job does the step (full audit 2026-12-28: a customer following
+        an order stood still for as long as any save of any shop took)."""
+        return PosStore._Tx(self, wait)
 
     def _local(self, at: datetime) -> str:
         return at.astimezone(IST).date().isoformat()
@@ -1562,7 +1586,8 @@ class PosStore:
             at = at.replace(tzinfo=IST)
         if at > now + timedelta(minutes=5) or now - at > MAX_OFFLINE_AGE:
             raise PosError(400, "issued_at", "Offline sale time is in the future or older than 7 days.")
-        return at
+        # Kept like every other time, in UTC: lists compare the text, and "+05:30" put a bill made without net 5 1/2 hours too new.
+        return at.astimezone(timezone.utc)
 
     def create_invoice(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         txn = _clean(data.get("client_txn_id"), 64)

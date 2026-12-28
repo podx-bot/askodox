@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -14,6 +15,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/flags/askodox_remote_flags.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/startup/after_start.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -61,10 +63,13 @@ class AskodoxStaffRepository {
   bool _signedIn(String? token) => token != null && token.isNotEmpty && token != 'OTP_VERIFIED';
 
   /// True only when the server says this signed-in number is staff.
-  Future<bool> isStaff(String? token) async {
-    if (!_signedIn(token)) return false;
+  Future<bool> isStaff(String? token) async => await staffAnswer(token) ?? false;
+
+  /// The server's own answer; null = nobody signed in, or no answer came.
+  Future<bool?> staffAnswer(String? token) async {
+    if (!_signedIn(token)) return null;
     final result = await _client.get<Map<String, Object?>>('/api/staff/me', options: _auth(token));
-    return result is ApiSuccess<Map<String, Object?>> && result.data['staff'] == true;
+    return result is ApiSuccess<Map<String, Object?>> ? result.data['staff'] == true : null;
   }
 
   /// ``/staff`` with a one-time sign-in code (and an optional shared link).
@@ -123,9 +128,31 @@ final askodoxStaffRepositoryProvider = Provider<AskodoxStaffRepository>((ref) {
 
 String? _token(Ref ref) => ref.watch(authSessionProvider).tokenPlaceholder;
 
+/// The server's last answer, for the first seconds of the next start (cleared at the sign-out with the account's other keys).
+const askodoxStaffMarkKey = 'askodox.staff.mark.v1';
+
+/// Asked some seconds after Home is drawn (after_start.dart); until then the staff doors are as the last answer said.
 final askodoxIsStaffProvider = FutureProvider<bool>((ref) async {
+  final repo = ref.watch(askodoxStaffRepositoryProvider);
+  final token = _token(ref);
+  var here = true;
+  ref.onDispose(() => here = false);
   try {
-    return await ref.watch(askodoxStaffRepositoryProvider).isStaff(_token(ref));
+    final kept = AskodoxAfterStart.waits ? (await SharedPreferences.getInstance()).getBool(askodoxStaffMarkKey) : null;
+    if (!AskodoxAfterStart.isOver) {
+      if (kept != null) {
+        unawaited(AskodoxAfterStart.over.then((_) {
+          if (here) ref.invalidateSelf();
+        }));
+        return kept;
+      }
+      await AskodoxAfterStart.over;
+      if (!here) return false;
+    }
+    final answer = await repo.staffAnswer(token);
+    if (answer == null) return kept ?? false;
+    if (AskodoxAfterStart.waits && here) await (await SharedPreferences.getInstance()).setBool(askodoxStaffMarkKey, answer);
+    return answer;
   } catch (_) {
     return false;
   }

@@ -44,6 +44,7 @@ class _Repo extends AskodoxPosRepository {
   final AskodoxPosException? ordersFail;
   final bool more;
   final bills = <(String, String, String)>[];
+  final older = <(String, int)>[]; // asked for the bills before this one; how many the page has
 
   @override
   Future<AskodoxJson> business(String id) async => {'id': id, 'role': role, 'permissions': const ['view']};
@@ -72,6 +73,20 @@ class _Repo extends AskodoxPosRepository {
         },
         {'id': 'i40', 'number': '40', 'issued_at': '2026-12-27T11:05:00', 'status': 'cancelled', 'total_paise': 9000, 'due_paise': 0},
         if (q.isNotEmpty) {'id': 'i3', 'number': '3', 'issued_at': '2026-10-02T09:00:00', 'status': 'issued', 'total_paise': 500, 'due_paise': 0},
+      ],
+    };
+  }
+
+  @override
+  Future<AskodoxJson> olderBills(String biz,
+      {required int skip, String before = '', String from = '', String to = '', bool due = false, String q = '', bool sums = false}) async {
+    older.add((before, skip));
+    return {
+      'more': false,
+      'before': before,
+      'bills': [
+        {'id': 'i40', 'number': '40', 'issued_at': '2026-12-27T11:05:00', 'status': 'issued', 'total_paise': 9000, 'due_paise': 0},
+        {'id': 'i39', 'number': '39', 'issued_at': '2026-12-26T11:05:00', 'status': 'issued', 'total_paise': 7000, 'due_paise': 0},
       ],
     };
   }
@@ -258,6 +273,19 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('askodoxHistoryRow-old')));
       await tester.pumpAndSettle();
       expect(find.text('home'), findsOneWidget);
+    });
+
+    testWidgets('more bills than one answer holds: a tap brings the ones before the last one here, none twice', (tester) async {
+      final repo = _Repo(more: true);
+      await _pump(tester, repo, _history());
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-bill:i39')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('askodoxHistoryMoreBills')));
+      await tester.tap(find.byKey(const Key('askodoxHistoryMoreBills')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(repo.older, [('i40', 2)]);
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-bill:i39'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const ValueKey('askodoxHistoryRow-bill:i40'), skipOffstage: false), findsOneWidget);
+      expect(find.byKey(const Key('askodoxHistoryMoreBills')), findsNothing, reason: 'that was all');
     });
 
     testWidgets('a word is asked of the server too, older days on one tap', (tester) async {

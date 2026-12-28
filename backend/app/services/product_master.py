@@ -5,7 +5,10 @@ what shops already keep on ASKODOX and, by barcode, from Open Food Facts (open d
 
 * ``lookup(barcode)``: a shop on ASKODOX that already sells that barcode (their item's name, brand, pack, MRP, pack
   photo -- NEVER their selling price), else Open Food Facts (kept here once found), else nothing.
-* ``match(name)``: the best barcoded item on ASKODOX with that name (any shop), for a list / note / shelf photo.
+* ``match(name)``: the best barcoded item on ASKODOX with that name, for a list / note / shelf photo; what it is called and
+  what it costs is what its shops agree on, exactly as in ``lookup``.
+* an MRP comes only from ``product_master`` or from two different owners who say the same number (full audit 2026-12-28): one
+  new free shop that typed 999 set the selling price of another shop. Otherwise it stays empty and the shop is asked.
 * ``enrich(items)``: preview items get brand / pack / MRP / photo; an item without a price takes the MRP printed on the
   pack (``price_from`` "mrp") -- never a guessed price.
 
@@ -92,6 +95,7 @@ class ProductMaster:
                 "photo": f"p:{row['id']}" if row["has_photo"] else ""}
 
     _SHOP_SELECT = ("SELECT p.id, p.name, p.name_te, p.unit, p.barcode, p.attributes,"
+                    " (SELECT b.owner_user_id FROM pos_businesses b WHERE b.id = p.business_id) AS owner,"
                     " (SELECT 1 FROM pos_product_photos ph WHERE ph.product_id = p.id) AS has_photo FROM pos_products p")
 
     def lookup(self, barcode: Any, *, online: bool = True) -> Optional[Dict[str, Any]]:
@@ -100,21 +104,25 @@ class ProductMaster:
             return None
         with self._connect() as conn:
             try:
-                rows = conn.execute(self._SHOP_SELECT.replace("p.attributes,", "p.attributes, (SELECT b.owner_user_id FROM"
-                                    " pos_businesses b WHERE b.id = p.business_id) AS owner,")
-                                    + " WHERE p.barcode = ? AND p.active = 1 ORDER BY p.created_at, p.id LIMIT 200", (code,)).fetchall()
+                rows = conn.execute(self._SHOP_SELECT + " WHERE p.barcode = ? AND p.active = 1 ORDER BY p.created_at, p.id"
+                                    " LIMIT 200", (code,)).fetchall()
             except sqlite3.OperationalError:
                 rows = []
             kept = conn.execute("SELECT * FROM product_master WHERE barcode = ?", (code,)).fetchone()
-        said = self._agreed(rows)
-        if kept is not None and kept["found"]:  # open data first; the shops fill what it does not say
-            best = self._kept(kept)
-            for key in ("name_te", "brand", "pack", "mrp_paise", "photo") if said else ():
-                best[key] = best[key] or said[key]
-            return best
-        if said or kept is not None:
-            return said
+        known = self._known(rows, kept)
+        if known or kept is not None:
+            return known
         return self._open_food_facts(code) if online else None
+
+    def _known(self, rows: List[sqlite3.Row], kept: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
+        """One packet: open data first; the shops that sell it fill what it does not say."""
+        said = self._agreed(rows)
+        if kept is None or not kept["found"]:
+            return said
+        best = self._kept(kept)
+        for key in ("name_te", "brand", "pack", "mrp_paise", "photo") if said else ():
+            best[key] = best[key] or said[key]
+        return best
 
     def _agreed(self, rows: List[sqlite3.Row]) -> Optional[Dict[str, Any]]:
         """What the shops that sell this barcode call it. One word per OWNER, the word most owners use wins, and on a tie
@@ -124,19 +132,21 @@ class ProductMaster:
             return None
         items, owners = [self._shop_row(r) for r in rows], [r["owner"] or r["id"] for r in rows]
 
-        def most(key: str, among: List[int]) -> Any:
+        def most(key: str, among: List[int], *, owners_needed: int = 1) -> Any:
             people: Dict[Any, set] = {}
             for n in among:
                 if items[n][key]:
                     people.setdefault(items[n][key], set()).add(owners[n])
-            return max(people, key=lambda word: len(people[word])) if people else None  # max keeps the first = the oldest
+            word = max(people, key=lambda word: len(people[word])) if people else None  # max keeps the first = the oldest
+            return word if word is not None and len(people[word]) >= owners_needed else None
 
         everybody = list(range(len(items)))
         name = most("name", everybody)
         same = [n for n in everybody if items[n]["name"] == name] or everybody
         best = dict(items[same[0]])
-        for key in ("name_te", "brand", "pack", "mrp_paise", "photo"):
+        for key in ("name_te", "brand", "pack", "photo"):
             best[key] = most(key, same) or (most(key, everybody) if key != "photo" else None) or best[key]
+        best["mrp_paise"] = most("mrp_paise", everybody, owners_needed=2)
         return best
 
     def _kept(self, row: sqlite3.Row) -> Dict[str, Any]:
@@ -181,19 +191,32 @@ class ProductMaster:
             return None
         first = max(want, key=len)
         with self._connect() as conn:
+            codes = [r[0] for r in conn.execute("SELECT barcode FROM product_master WHERE found = 1 AND lower(name) LIKE ? LIMIT 30",
+                                                (f"%{first}%",))]
+            rows: Dict[str, List[sqlite3.Row]] = {}
             try:
-                rows = conn.execute(self._SHOP_SELECT + " WHERE p.barcode != '' AND p.active = 1 AND p.business_id != ?"
-                                    " AND lower(p.name) LIKE ? LIMIT 60", (exclude_business, f"%{first}%")).fetchall()
+                codes += [r[0] for r in conn.execute("SELECT DISTINCT p.barcode FROM pos_products p WHERE p.barcode != '' AND"
+                                                     " p.active = 1 AND p.business_id != ? AND lower(p.name) LIKE ? LIMIT 60",
+                                                     (exclude_business, f"%{first}%"))]
+                codes = list(dict.fromkeys(codes))
+                # Every shop that sells one of these packets has its say, also one that calls it something else.
+                for r in conn.execute(self._SHOP_SELECT + f" WHERE p.barcode IN ({','.join('?' * len(codes))}) AND p.active = 1"
+                                      " AND p.business_id != ? ORDER BY p.created_at, p.id LIMIT 3000", (*codes, exclude_business)):
+                    rows.setdefault(r["barcode"], []).append(r)
             except sqlite3.OperationalError:
-                rows = []
-            kept = conn.execute("SELECT * FROM product_master WHERE found = 1 AND lower(name) LIKE ? LIMIT 30",
-                                (f"%{first}%",)).fetchall()
-        best: Optional[Tuple[Tuple[int, int, int], Dict[str, Any]]] = None
-        for entry in [self._shop_row(r) for r in rows] + [self._kept(r) for r in kept]:
+                pass
+            kept = {r["barcode"]: r for r in conn.execute("SELECT * FROM product_master WHERE barcode IN"
+                                                          f" ({','.join('?' * len(codes))})", codes)}
+        best: Optional[Tuple[Tuple[int, int, int, int], Dict[str, Any]]] = None
+        for code in codes:
+            entry = self._known(rows.get(code, []), kept.get(code))
+            if entry is None:
+                continue
             have = set(_tokens(f"{entry['brand']} {entry['name']} {entry['pack']}"))
             if not (want <= have or (have and set(_tokens(entry["name"])) <= want)):
                 continue
-            score = (1 if entry["photo"] else 0, 1 if entry["mrp_paise"] else 0, -abs(len(have) - len(want)))
+            sure = 1 if entry["source"] != "askodox" or len({r["owner"] or r["id"] for r in rows.get(code, [])}) >= 2 else 0
+            score = (sure, 1 if entry["photo"] else 0, 1 if entry["mrp_paise"] else 0, -abs(len(have) - len(want)))
             if best is None or score > best[0]:
                 best = (score, entry)
         return best[1] if best else None

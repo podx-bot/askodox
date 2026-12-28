@@ -873,5 +873,7 @@
 "Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు.",
 "This shop is not open yet: do the test order first, then say it is all right.": "ఈ షాపు ఇంకా తెరవలేదు. ముందు ఒక పరీక్ష ఆర్డర్ చేసి చూడండి, అంతా బాగుంటే చెప్పండి.",
 "This is a test order: nothing was sold, so no bill is made.": "ఇది పరీక్ష ఆర్డర్. ఏమీ అమ్మలేదు, అందుకే బిల్లు వేయలేదు.",
-"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు."
+"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు.",
+"This was not finished. Please check once and do it again.": "ఇది మధ్యలో ఆగిపోయింది. ఒకసారి చూసి మళ్ళీ చేయండి.",
+"The customer changed the review meanwhile. Please read it again.": "కస్టమర్ ఇప్పుడే ఈ రివ్యూని మార్చారు. మళ్ళీ చదివి చెప్పండి."
 }

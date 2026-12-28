@@ -192,11 +192,16 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     final id = _job?['id'];
     if (id == null) return;
     try {
-      final jobs = await _repo.deliveryJobs(widget.businessId);
+      final jobs = await _repo.deliveryJobs(widget.businessId, only: '$id');
       final job = jobs.where((j) => j['id'] == id).firstOrNull;
       if (!mounted) return;
+      final here = {for (final j in jobs) j['id']: j};
       setState(() {
-        _today = jobs;
+        // Today's list below keeps its other rows: only the one that came is a newer one.
+        _today = [
+          for (final j in jobs) if (!_today.any((t) => t['id'] == j['id'])) j,
+          for (final t in _today) here[t['id']] ?? t,
+        ];
         if (job != null) _job = job;
       });
       if (job != null && job['status'] != 'asking') _poll?.stop();

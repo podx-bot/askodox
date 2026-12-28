@@ -75,3 +75,13 @@ String askodoxRate(int bp) {
   final rest = bp % 100;
   return rest == 0 ? '$whole%' : '$whole.${rest.toString().padLeft(2, '0').replaceFirst(RegExp(r'0$'), '')}%';
 }
+
+/// The day of a moment as this phone counts it ("2026-12-28"): the server keeps moments in world time, where a bill of 1 at night
+/// is still the evening before.
+String askodoxLocalDay(Object? at) {
+  final said = '${at ?? ''}';
+  final here = DateTime.tryParse(said)?.toLocal();
+  if (here == null) return said.split('T').first;
+  String two(int n) => '$n'.padLeft(2, '0');
+  return '${here.year}-${two(here.month)}-${two(here.day)}';
+}

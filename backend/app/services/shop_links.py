@@ -13,6 +13,7 @@ Rules:
 from __future__ import annotations
 
 import json
+import logging
 import re
 import secrets
 import sqlite3
@@ -24,6 +25,7 @@ from difflib import SequenceMatcher
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
+from app.services import link_orders
 from app.services.name_sound import latin, sound
 from app.services.pos_store import PosError, PosStore
 
@@ -38,10 +40,7 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS shop_link_aliases (slug TEXT PRIMARY KEY, business_id TEXT NOT NULL, at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS shop_link_counts (business_id TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL,"
     " n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, day, kind))",
-    # An order sent from the page INTO the shop's ASKODOX app (front desk): the customer's status page opens by this
-    # random token only (no sign-in on the web).
-    "CREATE TABLE IF NOT EXISTS shop_link_orders (token TEXT PRIMARY KEY, order_id TEXT NOT NULL UNIQUE,"
-    " business_id TEXT NOT NULL, day TEXT NOT NULL, created_at TEXT NOT NULL)",
+    link_orders.TABLE,
 ]
 
 # Owner 2026-11-23 ("orders come in the app; WhatsApp too?" -> "into the app + WhatsApp backup"): a customer WITHOUT
@@ -52,6 +51,7 @@ MAX_LINK_ORDERS_PER_DAY = 150  # per shop, only orders the shop took; a person i
 MAX_WAITING_PER_VISITOR = 5  # in one shop, in one day
 MAX_WAITING_PER_VISITOR_ALL = 15  # over all shops
 NOT_TAKEN = ("placed", "rejected", "cancelled")
+# Not one address but many: link_orders.py ends what new numbers may leave waiting in a shop (40) and asks the shop once.
 WEB_CUSTOMER_PREFIX = "weblink-"
 
 # What the page counts (no person, only how many): a page view, the two order ways, call / map / pay taps,
@@ -261,9 +261,7 @@ class ShopLinks:
         with closing(store._connect()) as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
-            from app.database.columns import add_columns
-
-            add_columns(conn, [("shop_link_orders", "visitor", "TEXT NOT NULL DEFAULT ''")])
+            link_orders.ensure_schema(conn)
 
     # ------------------------------------------------------------------ helpers
     def _now(self) -> str:
@@ -452,7 +450,7 @@ class ShopLinks:
                                (product_id, found["business_id"])).fetchone()
         return (bytes(row["image"]), str(row["mime"] or "image/jpeg")) if row is not None else None
 
-    def clip(self, slug: str, product_id: str) -> Optional[bytes]:
+    def clip(self, slug: str, product_id: str) -> Optional[sqlite3.Row]:
         """One menu item's own reel (shop video, owner 2026-12-04) on a live link whose menu is shown; None otherwise."""
         found = self.resolve(slug)
         if not found.get("business_id"):
@@ -461,11 +459,11 @@ class ShopLinks:
             if not self._settings(self._link_row(conn, found["business_id"])["settings"])["show_menu"]:
                 return None
             try:
-                row = conn.execute("SELECT clip FROM pos_product_clips WHERE product_id = ? AND business_id = ?",
-                                   (product_id, found["business_id"])).fetchone()
+                return conn.execute("SELECT c.* FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
+                                    " WHERE c.product_id = ? AND c.business_id = ? AND p.active = 1",
+                                    (product_id, found["business_id"])).fetchone()
             except sqlite3.Error:
                 return None
-        return bytes(row["clip"]) if row is not None else None
 
     def installed(self, slug: str) -> Dict[str, Any]:
         """The app was installed from this shop's link: counted (a number only), and the shop to open is returned."""
@@ -599,24 +597,38 @@ class ShopLinks:
 
 
     # ------------------------------------------------------------------ orders into the shop's app
-    def _room_for(self, conn: sqlite3.Connection, business_id: str, visitor: str) -> None:
-        """Refuses when the shop has taken its 150 of the day, or when this visitor (a tag, never the address itself) already
-        left orders that nobody took. An order a shop refused or never took does not use up the shop's day."""
+    def _room_for(self, conn: sqlite3.Connection, business_id: str, visitor: str, known: bool = False, phone: str = "") -> None:
+        """Refuses when the shop has taken its 150 of the day, when this visitor (a tag, never the address itself) already left
+        orders that nobody took, or when too many orders of new numbers wait in this shop. An order a shop refused or never took
+        does not use up the shop's day. ``known`` = a customer of this shop: never held back. ``phone`` = the shop's own number,
+        when its page shows one."""
+        if known:
+            return
+        call = f"షాప్‌కి కాల్ చేయండి: {phone}" if phone else "షాప్‌కి కాల్ చేయండి."
         printed = " AND o.order_id NOT IN (SELECT order_id FROM pos_print_jobs)" \
             if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_print_jobs'").fetchone() else ""
         # print orders (QR print) have their own cap (pos_print.PRINT_ORDERS_PER_DAY), never these 150
-        idle = f"d.stage IN ({','.join('?' * len(NOT_TAKEN))})"
+        idle = f"(d.stage IN ({','.join('?' * len(NOT_TAKEN))}) OR {link_orders.UNPAID_FIRST})"
         base = f" FROM shop_link_orders o JOIN pos_desk_orders d ON d.id = o.order_id WHERE o.day = ?{printed}"
         taken = conn.execute(f"SELECT COUNT(*){base} AND o.business_id = ? AND NOT {idle}",
                              (self._day(), business_id, *NOT_TAKEN)).fetchone()[0]
         if taken >= MAX_LINK_ORDERS_PER_DAY:
-            raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
+            raise PosError(429, "busy", f"ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి. {call}")
+        since = (self.desk()._now() if self.desk is not None else self.clock()) - timedelta(hours=link_orders.DOOR_HOURS)
+        if len(link_orders.waiting(conn, business_id, since.isoformat())) >= link_orders.MOST_WAITING:
+            raise PosError(429, "busy", f"ఈ షాప్‌లో చాలా ఆర్డర్లు ఆగి ఉన్నాయి, మీ ఆర్డర్ పంపలేదు. {call}")
         if not visitor:
+            # The address is not known (our website sent no key): everybody looks like one person, so there is more room than for
+            # one, but it ends too, also when the shop keeps turning them down.
+            left = conn.execute(f"SELECT COUNT(*){base} AND o.business_id = ? AND o.visitor = '' AND o.known = 0 AND {idle}"
+                                " AND COALESCE(d.reason, '') NOT LIKE 'auto:%'", (self._day(), business_id, *NOT_TAKEN)).fetchone()[0]
+            if left >= link_orders.MOST_WAITING:
+                raise PosError(429, "busy", f"ఈ షాప్‌లో చాలా ఆర్డర్లు ఆగి ఉన్నాయి, మీ ఆర్డర్ పంపలేదు. {call}")
             return
-        here, everywhere = conn.execute(f"SELECT COALESCE(SUM(o.business_id = ?), 0), COUNT(*){base} AND o.visitor = ? AND {idle}",
+        here, everywhere = conn.execute(f"SELECT COALESCE(SUM(o.business_id = ?), 0), COUNT(*){base} AND o.visitor = ? AND o.known = 0 AND {idle}",
                                         (business_id, self._day(), visitor, *NOT_TAKEN)).fetchone()
         if here >= MAX_WAITING_PER_VISITOR or everywhere >= MAX_WAITING_PER_VISITOR_ALL:
-            raise PosError(429, "busy", "ముందు పంపిన ఆర్డర్లను షాప్ ఇంకా తీసుకోలేదు — షాప్‌కి కాల్ చేయండి.")
+            raise PosError(429, "busy", f"ముందు పంపిన ఆర్డర్లను షాప్ ఇంకా తీసుకోలేదు, ఇది పంపలేదు. {call}")
 
     def place_order(self, page: Dict[str, Any], form: Dict[str, Any], visitor: str = "") -> Dict[str, Any]:
         """The page's form -> one front desk order in the shop's app (source ``shop_link``). Returns {"token"}.
@@ -645,18 +657,38 @@ class ShopLinks:
             txn = secrets.token_hex(8)
         business_id = page["business_id"]
         with closing(self.store._connect()) as conn:
-            self._room_for(conn, business_id, visitor)
+            known = link_orders.knows(conn, business_id, phone)
+            # The same order sent again (a second tap, the page loaded again) is that order: nothing new needs room.
+            if conn.execute("SELECT 1 FROM pos_desk_orders WHERE business_id = ? AND client_txn_id = ?",
+                            (business_id, f"link-{txn}")).fetchone() is None:
+                self._room_for(conn, business_id, visitor, known, str(page.get("phone") or ""))
         note = re.sub(r"\s+", " ", str(form.get("note") or "")).strip()[:120]
         payload = {"client_txn_id": f"link-{txn}", "kind": kind, "name": name, "phone": phone, "address": address,
                    "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో సరిచూడలేదు. " + note).strip(),
                    "items": [{"product_id": line["id"], "qty": line["qty"]} for line in lines]}
         view = self.desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")
-        token, fresh = self.link_token(business_id, view["id"], visitor)
+        token, fresh = self.link_token(business_id, view["id"], visitor, known)
         if fresh:
             self.count(business_id, "order_shop")
+            if not known:
+                self._ask_shop(business_id)
         return {"token": token, "order": view}
 
-    def link_token(self, business_id: str, order_id: str, visitor: str = "") -> tuple:
+    def _ask_shop(self, business_id: str) -> None:
+        """Once, when several orders of new numbers wait: are these real? The card on the live orders page takes the answer."""
+        try:
+            desk = self.desk()
+            with closing(self.store._connect()) as conn:
+                many = link_orders.ask_now(conn, business_id)
+                people = desk._targets(conn, business_id, "new") if many else []
+            if many:
+                desk._push(people, f"ఈ {many} లింక్ ఆర్డర్లు నిజమైనవేనా? · Are these {many} orders real?",
+                           "కొత్త నంబర్లు, ఎవరూ ఒప్పుకోలేదు. ఒకేసారి చెప్పండి: అవును / సరిచెయ్యి / కాదు (New numbers. Answer for all at once)",
+                           f"/desk/{business_id}", f"desk:{business_id}:linkask:{self._now()}")
+        except Exception:  # noqa: BLE001 - the customer's order stands, the question can wait for the next one
+            logging.getLogger(__name__).exception("shop link: the question to %s was not sent", business_id)
+
+    def link_token(self, business_id: str, order_id: str, visitor: str = "", known: bool = False) -> tuple:
         """The random token of an order's public page (``/s/<slug>/o/<token>``): (token, made now). The same order sent
         twice keeps its first token."""
         with closing(self.store._connect()) as conn:
@@ -664,8 +696,8 @@ class ShopLinks:
             if row:
                 return row["token"], False
             token = secrets.token_urlsafe(16)
-            conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at, visitor) VALUES"
-                         " (?, ?, ?, ?, ?, ?)", (token, order_id, business_id, self._day(), self._now(), visitor))
+            conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at, visitor, known) VALUES"
+                         " (?, ?, ?, ?, ?, ?, ?)", (token, order_id, business_id, self._day(), self._now(), visitor, int(known)))
         return token, True
 
     def said_paid(self, page: Dict[str, Any], token: str) -> Optional[Dict[str, Any]]:

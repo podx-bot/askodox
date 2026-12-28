@@ -262,9 +262,10 @@ def test_every_reader_reads_real_rows_and_a_broken_one_is_named(box, monkeypatch
             conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN is_test INTEGER DEFAULT 0")
         except sqlite3.OperationalError:
             pass
+        yesterday = (now - timedelta(days=1)).astimezone(timezone.utc).isoformat()  # the week is seven whole days, as in the chart
         for i, test in enumerate((0, 0, 1)):
             conn.execute("INSERT INTO pos_desk_orders(id, business_id, source, kind, items_json, stage, client_txn_id, placed_at, updated_at,"
-                         " is_test) VALUES(?,?,'app','delivery','[]','placed',?,?,?,?)", (f"o{i}", sid, f"c{i}", iso, iso, test))
+                         " is_test) VALUES(?,?,'app','delivery','[]','placed',?,?,?,?)", (f"o{i}", sid, f"c{i}", yesterday, yesterday, test))
         conn.execute("INSERT INTO shop_plan_terms(id, owner_user_id, code, kind, mode, starts_at, ends_at, purchase_id, status, created_at)"
                      " VALUES('t', 'u', 'online_trial', 'trial', 'live', ?, ?, 'p', 'ACTIVE', ?)", (iso, soon, iso))
         conn.execute("INSERT INTO shop_plan_shops VALUES('t', ?)", (sid,))
@@ -332,3 +333,76 @@ def test_yesterday_is_the_whole_day_before_whatever_the_hour(box, hour):
     assert (one["features"][0]["calls"], week["features"][0]["calls"]) == (40, 47)
     said = "\n".join(f["text"] for role in ("cfo", "audit") for f in cf.sheet(Night(container, now), role).facts)
     assert "40 సార్లు, అందులో పని చేయనివి 1" in said and "47 సార్లు" in said
+
+
+def test_the_ceo_is_asked_again_when_the_others_did_not_come(box, monkeypatch):
+    """The AI failed for the one with news, so the CEO had nothing to read: that is no "nothing today"."""
+    container, _client = box
+    for role in cf.READS:
+        monkeypatch.setitem(cf.READS, role, cf.READS["ceo"] if role == "ceo" else ())
+    monkeypatch.setitem(cf.READS, "care", (("x", lambda n, s: s.add("ఆగి ఉన్నవి 4")),))
+    now = datetime(2026, 12, 28, 9, 0, tzinfo=cf.IST)
+    db = container.settings.database_path
+    assert ca.run(container, now=now, writer=lambda _p, _t: "", asked=True)["states"] == {
+        "cfo": "nothing", "sellers": "nothing", "marketing": "nothing", "audit": "nothing", "care": "no_answer", "ceo": "no_answer"}
+    assert ca.missing(db, "2026-12-28") == ["care", "ceo"]
+    again = ca.run(container, now=now, writer=lambda _p, _t: json.dumps({"lines": ["ఆగి ఉన్నవి 4"]}), asked=True)
+    assert again["states"]["care"] == again["states"]["ceo"] == "ok"
+
+
+def test_what_he_said_yes_to_is_found_for_a_month(box):
+    container, _client = box
+    db, now = container.settings.database_path, datetime(2026, 12, 28, 9, 0, tzinfo=cf.IST)
+    with ca._connect(db) as conn:
+        for pid, state, days in (("a", "yes", 5), ("b", "yes", 29), ("c", "yes", 31), ("d", "no", 5)):
+            at = (now - timedelta(days=days)).astimezone(timezone.utc).isoformat()
+            ca._keep(conn, id=pid, night="2026-12-01", role="ceo", kind="fix", skey=pid, about=pid, what="పని " + pid, text="మాట", state=state, at=at, answered_at=at)
+    out = ca.latest(db, now=now)
+    assert [p["id"] for p in out["agreed"]] == ["a", "b"] and out["agreed"][0]["what"] == "పని a" and out["proposals"] == []
+
+
+def test_only_claude_is_asked_so_one_call_has_one_price():
+    """write_text goes on to two other companies when Claude gives nothing; the money was set aside for one call."""
+    calls = []
+    ai = type("Ai", (), {"any_model": True, "anthropic_model": "claude-haiku-5-5", "anthropic_api_key": "k",
+                         "_call_claude": lambda self, prompt, **k: calls.append((prompt, k["max_tokens"])) or "",
+                         "write_text": lambda self, *_a, **_k: calls.append("others") or "x"})()
+    writer, model = ca.claude(type("Box", (), {"universal_ai_assistant_service": ai})())
+    assert writer("p", 700) == "" and calls == [("p", 700)] and model == "claude-haiku-5-5"
+    ai.anthropic_api_key = ""
+    assert ca.claude(type("Box", (), {"universal_ai_assistant_service": ai})())[0] is None
+
+
+def test_what_customers_typed_goes_out_without_a_name(box):
+    from app.api.routes.platform import platform
+    from app.services.pos_store import PosStore
+
+    container, _client = box
+    db = container.settings.database_path
+    sid = PosStore(db).create_business("app-phone-9000000001", {"name": "Sri Lakshmi Tiffins", "state_code": "37", "registration_type": "unregistered"})["id"]
+    iso = datetime.now(timezone.utc).isoformat()
+    with sqlite3.connect(db) as conn:
+        cols = [r[1:4] for r in conn.execute("PRAGMA table_info(pos_customers)")]
+        row = {n: (0 if "INT" in t or "REAL" in t else "") for n, t, must in cols if must}
+        row.update(id="c1", business_id=sid, name="Venkatesh Rao", **{k: iso for k in ("created_at", "updated_at") if k in {c[0] for c in cols}})
+        conn.execute(f"INSERT INTO pos_customers({','.join(row)}) VALUES({','.join('?' * len(row))})", tuple(row.values()))
+    for subject in ("lakshmi tiffins owner ramesh", "వెంకటేష్ ఇంటి అడ్రస్", "dr sudhakar clinic", "washing machine"):
+        for _ in range(2):
+            platform(container).repo.record_event("search", detail={"subject": subject, "results": 0, "local": 0}, location="Vuyyuru, AP")
+    night = Night(container, datetime.now(timezone.utc))
+    facts = cf.sheet(night, "marketing")
+    out = " ".join([f["text"] + f["mouth"] for f in facts.facts] + [a["label"] for a in facts.abouts.values()]).lower()
+    assert not any(name in out for name in ("lakshmi", "ramesh", "వెంకటేష్", "sudhakar", "venkatesh")), out
+    assert "washing machine, 2 సార్లు" in out and night.shop(sid).lower() + ", 2 సార్లు" in out and "ఒక మనిషి, 2 సార్లు" in out
+    assert all(f["private"] for f in facts.facts if "సార్లు అడిగారు" in f["mouth"])
+
+
+def test_every_page_name_is_the_apps_own():
+    """assets/page_names_te.json is made from the app's screen help: a page the app does not have any more is found here."""
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parents[2] / "lib" / "features"
+    dart = (root / "guide" / "screen_help.dart").read_text("utf-8") + (root / "pos" / "domain" / "shop_page_names.dart").read_text("utf-8").replace("<id>", ":id")
+    names = cf._page_names()
+    assert len(names) > 250 and [r for r in names if f"'{r}'" not in dart] == []
+    assert cf.page_name("/me/bills?x=1") == "నా బిల్లులు" and cf.page_name("/pos/b123/dues") == names["/pos/:id/dues"] and cf.page_name("/no/such") == ""

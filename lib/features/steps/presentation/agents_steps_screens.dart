@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_agent_screens.dart' show askodoxAgentIcon;
 import '../../pos/presentation/pos_common.dart';
+import 'agent_team_screens.dart' show askodoxAgentReason;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
@@ -170,7 +171,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
           switch ('${out['status']}') {
             'DONE' => askodoxWords(te, 'అయింది.', 'Done.'),
             'PENDING_APPROVAL' => askodoxWords(te, 'ఓనర్ / మేనేజర్ ఒప్పుకోవడానికి పంపాం.', 'Sent for owner / manager approval.'),
-            _ => '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}',
+            _ => '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${askodoxAgentReason(out, te)}',
           });
       await _ask();
     } on AskodoxPosException catch (e) {

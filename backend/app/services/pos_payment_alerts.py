@@ -1441,13 +1441,17 @@ class PosPaymentAlerts:
             row = conn.execute("SELECT * FROM pos_payment_requests WHERE id = ?", (request_id,)).fetchone()
         return self._request_out(row) if row else None
 
-    def requests(self, business_id: str, user: str, status: str = "") -> List[Dict[str, Any]]:
+    def requests(self, business_id: str, user: str, status: str = "", request_id: str = "") -> List[Dict[str, Any]]:
+        """``request_id`` = only that one: the desk phone waits for ONE payment and asked for all 50 every three seconds."""
         with self.store._connect() as conn:
             self._member(conn, business_id, user)
             sql, args = "SELECT * FROM pos_payment_requests WHERE business_id = ?", [business_id]
             if status:
                 sql += " AND status = ?"
                 args.append(status)
+            if request_id:
+                sql += " AND id = ?"
+                args.append(request_id)
             rows = conn.execute(sql + " ORDER BY created_at DESC LIMIT 50", args).fetchall()
         return [self._request_out(r) for r in rows]
 

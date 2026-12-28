@@ -284,7 +284,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     await _work(
         askodoxWords(_te, 'వీడియో చూస్తున్నాను (కొంచెం సమయం పడుతుంది)...', 'Watching the video (this takes a little while)...'),
         () async {
-      final out = await _repo.deskMenuVideo(_id, {'data': base64Encode(video.bytes), 'mime': video.mimeType});
+      final out = await _repo.deskMenuVideo(_id, video.upload);
       final items = askodoxPosList(out['items']);
       _card = {'kind': 'video'};
       _editVideo = false;

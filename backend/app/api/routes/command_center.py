@@ -1632,6 +1632,24 @@ def _staff_no(principal: dict[str, Any]) -> int:
     return int(number) if number.isdigit() else 0
 
 
+def _staff_mobile(cc: Any, principal: dict[str, Any], current: dict[str, Any], phone: str) -> str:
+    """The number to stand on this staff account ("" = none), or the refusal."""
+    from app.api.routes.onboarding_auth import _is_test_mobile, _mobile
+    from app.services.account_identity import same_number
+
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    mobile = _mobile(digits) if digits else ""
+    if mobile and _is_test_mobile(mobile):
+        raise HTTPException(status_code=422, detail="Demo / test numbers cannot sign in as staff")
+    if mobile and not gov.is_super(principal):
+        # Whoever's number stands on an account signs in with that account's rights: linking a number gives rights.
+        _no_escalation(principal, set(current["permissions"]))
+        own = cc.get_staff(_staff_no(principal)) or {}
+        if principal["id"] != f"staff-{current['id']}" and same_number(own.get("app_user_id") or "", f"app-phone-{mobile}"):
+            raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} Your own number stays on your own account.")
+    return mobile
+
+
 @router.patch("/staff/{staff_id}")
 def update_staff(staff_id: int, payload: StaffUpdate, request: Request) -> Any:
     principal = _require(request, "staff:manage")
@@ -1658,31 +1676,16 @@ def update_staff(staff_id: int, payload: StaffUpdate, request: Request) -> Any:
     _no_escalation(principal, added)
     held_back = _split_red(principal, added)
     advice = gov.advise(current["permissions"], permissions, role=payload.role or current["role"])
-    updated = cc.update_staff(staff_id, role=payload.role, permissions=permissions - held_back, active=payload.active)
-    if payload.phone is not None:
-        from app.api.routes.onboarding_auth import _is_test_mobile, _mobile
-
-        digits = "".join(ch for ch in payload.phone if ch.isdigit())
+    # Everything about the number is asked before anything is saved: a refused number changes no right (audit 2026-12-28).
+    mobile = _staff_mobile(cc, principal, current, payload.phone) if payload.phone is not None else None
+    if mobile is not None:
         try:
-            mobile = _mobile(digits) if digits else ""
-        except HTTPException:
-            raise
-        if mobile and _is_test_mobile(mobile):
-            raise HTTPException(status_code=422, detail="Demo / test numbers cannot sign in as staff")
-        if mobile and not gov.is_super(principal):
-            from app.services.account_identity import same_number
-
-            # Whoever's number stands on an account signs in with that account's rights: linking a number gives rights.
-            _no_escalation(principal, set(current["permissions"]))
-            own = cc.get_staff(_staff_no(principal)) or {}
-            if principal["id"] != f"staff-{staff_id}" and same_number(own.get("app_user_id") or "", f"app-phone-{mobile}"):
-                raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} Your own number stays on your own account.")
-        try:
-            updated = cc.link_staff_app_user(staff_id, f"app-phone-{mobile}" if mobile else None)
+            cc.link_staff_app_user(staff_id, f"app-phone-{mobile}" if mobile else None)
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error))
         cc.audit(principal["id"], "staff_phone_linked" if mobile else "staff_phone_unlinked", "staff", staff_id,
                  None, {"linked": bool(mobile)}, role=principal["role"])
+    updated = cc.update_staff(staff_id, role=payload.role, permissions=permissions - held_back, active=payload.active)
     cc.audit(principal["id"], "staff_updated", "staff", staff_id,
              {"role": current["role"], "permissions": current["permissions"], "active": current["active"]},
              {"role": updated["role"], "permissions": updated["permissions"], "active": updated["active"]},

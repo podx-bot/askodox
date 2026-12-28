@@ -7,7 +7,9 @@ on:
       - 'backend/app/api/routes/vision.py'
       - 'backend/app/api/routes/health.py'
       - 'backend/app/services/universal_image_service.py'
-      - 'lib/services/vision_api_service.dart'
+      - 'backend/app/api/routes/attachments.py'
+      - 'backend/app/api/uploaded.py'
+      - 'lib/services/chat_attachment_service.dart'
       - '.github/workflows/production-vision-verification.yml'
   workflow_dispatch:
 

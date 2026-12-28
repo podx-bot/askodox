@@ -20,7 +20,7 @@ import '../navigation/said_words.dart' show askodoxMessageKeyPref;
 import '../providers/backend_providers.dart';
 import '../share/own_copies.dart';
 import 'app_restart.dart';
-import 'forget_account.dart' show askodoxBringRecordingsBack, askodoxLayRecordingsAside;
+import 'forget_account.dart' show askodoxBringRecordingsBack, askodoxDropLoosePhotos, askodoxLayRecordingsAside;
 import 'pending_code.dart';
 import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
@@ -45,6 +45,8 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.auth.token',
   'askodox.earlyaccess.full.v1', // Early Access: staff view + pages the interview opened (owner 2026-12-09)
   'askodox.earlyaccess.unlocked.v1',
+  'askodox.staff.mark.v1', // the staff doors and a running Test Mode, as the server said last (after_start.dart)
+  'askodox.testmode.last.v1',
   'askodox.newlook.may.v1', // the new look: may this account have it, and its own choice (owner 2026-12-27)
   'askodox.newlook.old.v1',
   'askodox.newlook.asks.v1', // Home's asks answered కాదు today
@@ -291,6 +293,7 @@ Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) a
   for (final key in prefs.getKeys().where(askodoxIsAccountKey).toList()) {
     await prefs.remove(key);
   }
+  await askodoxDropLoosePhotos(prefs, olderThan: Duration.zero); // the papers of a number that is not kept here any more
   AskodoxStartupHint.onboardingComplete = false;
   AskodoxStartupHint.checkPayVoice = false;
 }

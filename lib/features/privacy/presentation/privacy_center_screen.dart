@@ -168,7 +168,10 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not download your data right now.', askodoxTalk('ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.')));
+      final often = result is ApiError<Map<String, Object?>> && result.failure.type == ApiFailureType.rateLimit;
+      _say(often // the server's end for one day (full audit 2026-12-28): trying again now would not help
+          ? askodoxWords(_te, 'ఈ రోజు చాలాసార్లు డౌన్‌లోడ్ చేశారు. రేపు మళ్ళీ ప్రయత్నించండి.', 'You have downloaded your data many times today. Please try again tomorrow.')
+          : _t('Could not download your data right now.', askodoxTalk('ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.')));
       return;
     }
     final json = const JsonEncoder.withIndent('  ').convert(result.data);

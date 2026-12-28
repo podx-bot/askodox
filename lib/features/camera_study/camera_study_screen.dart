@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,10 +82,10 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
       });
 
   Future<void> _record() async {
-    final picked = (await ref.read(askodoxMediaPickerProvider).pickWithin('video', video: 44 << 20)).where((a) => a.isVideo).toList();
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
     if (picked.isEmpty) return;
     await _run(() async {
-      final out = await _repo.cameraStudyClip(widget.businessId, _id, base64Encode(picked.first.bytes));
+      final out = await _repo.cameraStudyClip(widget.businessId, _id, picked.first.upload);
       _study = {...?_study, 'clips': out['clips']};
     });
   }

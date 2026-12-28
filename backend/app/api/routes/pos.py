@@ -2098,9 +2098,9 @@ def create_collect_request(business_id: str, body: CollectRequestIn, request: Re
 
 
 @router.get("/businesses/{business_id}/collect/requests")
-def collect_requests(business_id: str, request: Request, status: str = "") -> dict:
+def collect_requests(business_id: str, request: Request, status: str = "", id: str = "") -> dict:
     return {"requests": [_with_share(request, r) for r in
-                         _call(_payment_alerts(request).requests, business_id, _user(request), status)]}
+                         _call(_payment_alerts(request).requests, business_id, _user(request), status, id[:40])]}
 
 
 @router.post("/businesses/{business_id}/collect/requests/{request_id}")

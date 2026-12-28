@@ -457,7 +457,7 @@ def _mb(size: float) -> str:
 
 # What a folder on the disk is called for the owner.
 PARTS = {"database": "bills, orders (database)", "wal": "database పని ఫైల్", "video_uploads": "వీడియోలు", "tts_cache": "మాటల ఆడియో",
-         "answer_pictures": "చాట్ బొమ్మలు, కథలు", "own_pet_videos": "పెట్ వీడియోలు", "staff_uploads": "items ఫోటోలు",
+         "answer_pictures": "చాట్ బొమ్మలు, కథలు", "own_pet_videos": "పెట్ వీడియోలు", "item_reels": "items వీడియోలు", "staff_uploads": "items ఫోటోలు",
          "photo_videos": "ఫోటో వీడియోలు", "print_files": "print ఫైల్స్"}
 
 
@@ -506,6 +506,16 @@ def check_paid(reached: List[str]) -> Tuple[List[Found], Callable[[str], bool]]:
     return [Found(f"paid:{job}", "orange", f"Sign in చేయని వాళ్ళు చాలా వాడారు: {PAID.get(job, job)}",
                   "ఖర్చు పెరగకుండా వాళ్ళకి కాసేపు ఆపాం; sign in చేసినవాళ్ళకి మామూలుగా ఉంది. నిజంగా కొత్తవాళ్ళు వస్తే Claude కి చెప్పండి, పెంచుతుంది.",
                   view="usage") for job in reached], lambda key: True
+
+
+def check_site_key(state: Optional[Dict[str, bool]]) -> Tuple[List[Found], Callable[[str], bool]]:
+    """askodox.com hands its visitors on without the shared key (rate_limit.py): all of them then count as one person."""
+    if not state:
+        return [], lambda key: True
+    which = ("server లో అది లేదు" if not state.get("server") else "website లో అది లేదు" if not state.get("site") else
+             "రెండిట్లో వేరువేరుగా ఉంది")
+    return [Found("site_key", "orange", "askodox.com కి వచ్చేవాళ్ళందరూ ఒక్కరిలా లెక్కపడుతున్నారు",
+                  f"Railway లో server కి, website కి ASKODOX_PROXY_KEY ఒకటే ఉండాలి; ఇప్పుడు {which}. Claude కి చెప్పండి, సరిచేస్తుంది.")], lambda key: True
 
 
 def check_crowd(now: Optional[Dict[str, Any]], day: str) -> Tuple[List[Found], Callable[[str], bool]]:
@@ -575,7 +585,7 @@ def _memory_left() -> Optional[int]:
 
 def look_at_machine(container: Any, store: OpsAlerts) -> None:
     """The server itself: disk, memory, slow pages, work that stopped, floods, and how many of it run."""
-    from app.services import app_starts, paid_guard, start_check
+    from app.services import app_starts, paid_guard, rate_limit, start_check
 
     db = container.settings.database_path
 
@@ -591,6 +601,7 @@ def look_at_machine(container: Any, store: OpsAlerts) -> None:
     store.look("start", start_check.check)
     store.look("starts", app_starts.check)
     store.look("paid", lambda: check_paid(paid_guard.reached()))
+    store.look("site_key", lambda: check_site_key(rate_limit.site_key()))
     store.look("crowd", lambda: check_crowd(shared_memory.shared().get("processes", "now"),
                                             datetime.fromtimestamp(store.clock(), IST).date().isoformat()))
 

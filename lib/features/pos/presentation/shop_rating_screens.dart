@@ -507,6 +507,18 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           ]),
           Padding(padding: const EdgeInsets.only(left: 36), child: AskodoxStars(value: askodoxPosInt(r['stars']), size: 14)),
           if ('${r['text'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 36, top: 2), child: Text('${r['text']}')),
+          // Only the writer gets these two: his words are not out for everybody, and he is told so.
+          if (r['mine'] == true && (r['waits'] == true || r['removed'] == true))
+            Padding(
+              padding: const EdgeInsets.only(left: 36, top: 4),
+              child: Text(
+                  r['waits'] == true
+                      ? askodoxWords(te, 'ఇది ఇప్పుడు మీకు మాత్రమే కనిపిస్తుంది. మా మనిషి చూశాక అందరికీ కనిపిస్తుంది.',
+                          'Only you see this now. Everyone will see it after our person has looked at it.')
+                      : askodoxWords(te, 'ఈ రివ్యూ అందరికీ కనిపించడం లేదు. మార్చి రాస్తే మా మనిషి మళ్ళీ చూస్తారు.',
+                          'Others do not see this review. If you change it, our person will look at it again.'),
+                  key: Key('askodoxReviewWaits-${r['id']}'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            ),
           if ((r['photos'] as List? ?? const []).isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 36, top: 6),

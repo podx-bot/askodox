@@ -67,6 +67,9 @@ Map<String, Object?> _nativeOf(WidgetRef ref, AskodoxMyPhoneAlerts m, [List<Asko
 }
 
 /// The money data of one view, loaded once and shared by the screens.
+/// How many bills, for how much. Cancelled ones are not in it.
+typedef AskodoxBillSum = ({int count, int paise});
+
 class _MoneyData {
   AskodoxMyPhoneAlerts? mine;
   List<AskodoxJson> phoneEvents = const [];
@@ -74,6 +77,9 @@ class _MoneyData {
   List<AskodoxJson> businesses = const [];
   List<AskodoxJson> shopAlerts = const [];
   List<AskodoxJson> shopBills = const [];
+  String shop = ''; // whose alerts, bills and sums these are
+  bool olderBills = false; // the shop has more bills than the newest ones above
+  final sums = <String, AskodoxBillSum>{}; // of ALL bills: for each period, and 'due'
   String? error;
 }
 
@@ -147,18 +153,56 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
 
   Future<void> _loadShop(String biz) async {
     final repo = ref.read(askodoxPosRepositoryProvider);
-    var alerts = const <AskodoxJson>[], bills = const <AskodoxJson>[];
+    var alerts = const <AskodoxJson>[], bills = const <AskodoxJson>[], older = false;
     try {
       alerts = askodoxPosList((await repo.paymentEvents(biz, limit: 200))['events']);
     } catch (_) {}
     try {
-      bills = askodoxPosList((await repo.billHistory(biz))['bills']);
+      final d = await repo.billHistory(biz);
+      bills = askodoxPosList(d['bills']);
+      older = d['more'] == true;
     } catch (_) {}
     if (biz != _owner) return; // another shop was chosen meanwhile: this money is not its money
     _data
+      ..shop = biz
       ..shopAlerts = alerts
-      ..shopBills = bills;
+      ..shopBills = bills
+      ..olderBills = older
+      ..sums.clear();
+    if (older) unawaited(Future.wait([_sumUp('due'), _sumUp(_period)]));
   }
+
+  /// The phone has the newest 300 bills. A shop that made more this month saw their sum as the month's sales, and only their dues
+  /// (full audit 2026-12-28): then the server adds all of them up.
+  Future<void> _sumUp(String what) async {
+    final biz = _owner;
+    if (biz == 'me' || !_data.olderBills || _data.sums.containsKey(what)) return;
+    final (from, to) = _range();
+    final dated = what != 'due' && what != 'all';
+    if (dated && (DateTime.tryParse('${_data.shopBills.lastOrNull?['issued_at']}')?.isBefore(from) ?? false)) return; // all of them are here
+    try {
+      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(biz,
+          from: dated ? askodoxDay(from) : '', to: dated ? askodoxDay(to.subtract(const Duration(days: 1))) : '', due: what == 'due', sums: true);
+      final kinds = (d['sums'] as Map?)?['kinds'] as Map?;
+      if (kinds == null || !mounted || biz != _owner) return;
+      int of(String kind, String key) => ((kinds[kind] as Map?)?[key] as num?)?.toInt() ?? 0;
+      setState(() => _data.sums[what] = what == 'due'
+          ? (count: of('due', 'count'), paise: of('due', 'total_paise'))
+          : (count: of('all', 'count') - of('cancelled', 'count'), paise: of('all', 'total_paise')));
+    } catch (_) {} // the page goes on saying that it shows the last ones only
+  }
+
+  void _pickPeriod(String p) {
+    setState(() => _period = p);
+    unawaited(_sumUp(p));
+  }
+
+  /// "The last 300 of 1,240 bills" when the phone does not have all of them; '' when it has.
+  String _lastOf(bool te, int here, AskodoxBillSum? all) => all == null
+      ? (te ? 'చివరి $here బిల్లులు' : askodoxFill('The last {0} bills', [here]))
+      : all.count > here
+          ? (te ? 'మొత్తం ${all.count} బిల్లుల్లో చివరి $here' : askodoxFill('The last {0} of {1} bills', [here, all.count]))
+          : '';
 
   Future<void> _saveMine(void Function(AskodoxMyPhoneAlerts m) edit) async {
     final m = _data.mine;
@@ -176,6 +220,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
   List<AskodoxMoneyItem> _items() {
     final m = _data.mine;
     if (_owner != 'me') {
+      if (_data.shop != _owner) return const []; // the shop chosen before: its bills never stand under this one's name
       return [...askodoxItemsFromShopAlerts(_data.shopAlerts), ...askodoxItemsFromShopBills(_data.shopBills)]
         ..sort((a, b) => b.at.compareTo(a.at));
     }
@@ -484,10 +529,14 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     final bills = all.where((i) => i.kind == 'bill').toList();
     final pairs = askodoxPairSuggestions(payments, bills, dismissed: m?.dismissed ?? const <String>{});
     final pending = bills.where((b) => b.pending).toList();
-    final pendingSum = pending.fold<int>(0, (a, b) => a + b.amountPaise);
+    // What is still to come: of a bill of 500 with 400 paid only 100 (a shop's own bills say it).
+    final pendingSum = pending.fold<int>(0, (a, b) => a + ((personal ? null : (b.raw['due_paise'] as num?)?.toInt()) ?? b.amountPaise));
     final balances = askodoxLatestBalances(all);
-    final sales = bills.where((b) => !b.at.isBefore(range.$1) && b.at.isBefore(range.$2)).toList();
-    final salesSum = sales.fold<int>(0, (a, b) => a + b.amountPaise);
+    final here = bills.where((b) => !b.at.isBefore(range.$1) && b.at.isBefore(range.$2)).toList();
+    // Of ALL bills: the server's sum when the phone has only the newest ones; until it is here the page says so.
+    final sales = all.isEmpty ? (count: 0, paise: 0) : _data.sums[_period] ?? (count: here.length, paise: here.fold<int>(0, (a, b) => a + b.amountPaise));
+    final owed = all.isEmpty ? (count: 0, paise: 0) : _data.sums['due'] ?? (count: pending.length, paise: pendingSum);
+    final onlyLast = !personal && _data.olderBills && bills.isNotEmpty && !bills.last.at.isBefore(range.$1) && _data.sums[_period] == null;
     final topCat = (totals.byCategory.entries.where((e) => e.key.isNotEmpty).toList()..sort((a, b) => b.value.compareTo(a.value)))
         .firstOrNull;
     final cash = totals.inByHow['cash'] ?? 0;
@@ -550,8 +599,8 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 AskodoxLook.adapt(const Color(0xFFEBD9BF)), () => _openList()),
           ]
         : [
-            tile('pending', askodoxWords(te, 'రావాల్సిన బాకీ', 'Customers owe'), _rs(pendingSum),
-                te ? askodoxHowMany(pending.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [pending.length]), _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
+            tile('pending', askodoxWords(te, 'రావాల్సిన బాకీ', 'Customers owe'), _rs(owed.paise),
+                te ? askodoxHowMany(owed.count, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [owed.count]), _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
             const SizedBox(width: 8),
             tile('cash', askodoxWords(te, 'క్యాష్ / UPI', 'Cash / UPI'), '${_rs(cash)} / ${_rs(totals.inPaise - cash)}', '', AskodoxLook.adapt(const Color(0xFF2B1A0B)),
                 AskodoxLook.sheet, () => _openList(kind: 'in')),
@@ -588,7 +637,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
               // Owner 2026-12-18: the period was a "▾" menu -- all four choices are in view now, one tap.
               AskodoxOpenActions(key: const Key('askodoxMoneyPeriod'), onDark: true, padding: const EdgeInsets.fromLTRB(8, 2, 0, 0), [
                 for (final p in const ['today', 'week', 'month', 'all'])
-                  AskodoxOpenAction(_periodLabel(te, p), () => setState(() => _period = p),
+                  AskodoxOpenAction(_periodLabel(te, p), () => _pickPeriod(p),
                       key: ValueKey('askodoxMoneyPeriod-$p'),
                       selected: _period == p),
               ]),
@@ -614,7 +663,10 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                       stat(askodoxWords(te, 'ఖర్చు', 'Spent'), _rs(totals.outPaise)),
                     ]
                   : [
-                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? askodoxHowMany(sales.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [sales.length])),
+                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(sales.paise),
+                          sub: onlyLast
+                              ? _lastOf(te, here.length, null)
+                              : (te ? askodoxHowMany(sales.count, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [sales.count]))),
                       const SizedBox(width: 8),
                       stat(askodoxWords(te, 'వచ్చిన డబ్బు', 'Money in'), _rs(totals.inPaise),
                           sub: te ? '${payments.where((p) => !p.at.isBefore(range.$1) && p.at.isBefore(range.$2)).length} పేమెంట్లు' : ''),
@@ -808,6 +860,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                       textAlign: TextAlign.center),
                 ),
               for (final i in shown.take(300)) _row(te, i, all),
+              if (!personal && _data.olderBills && (_kind == 'all' || _kind == 'bills' || _kind == 'pending')) ..._olderNote(te, bills, range),
             ]),
           ),
           _footNote(te),
@@ -836,6 +889,26 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         ]),
       ),
     );
+  }
+
+  /// The older bills are on the bill history page: said, never left out without a word.
+  List<Widget> _olderNote(bool te, List<AskodoxMoneyItem> bills, (DateTime, DateTime) range) {
+    final due = _kind == 'pending';
+    final here = bills.where((b) => due ? b.pending : !b.at.isBefore(range.$1) && b.at.isBefore(range.$2)).length;
+    if (!due && bills.isNotEmpty && bills.last.at.isBefore(range.$1)) return const []; // all bills of this period are here
+    final line = _lastOf(te, here, _data.sums[due ? 'due' : _period]);
+    if (line.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(line, key: const Key('askodoxMoneyOlderBills'), textAlign: TextAlign.center, style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+      ),
+      TextButton(
+        key: const Key('askodoxMoneyAllBills'),
+        onPressed: () => context.push('/bills/$_owner'),
+        child: Text(askodoxWords(te, 'అన్ని బిల్లులు చూడండి', 'See all the bills')),
+      ),
+    ];
   }
 
   Widget _header(bool te, Map<String, (int, DateTime)> balances, bool personal) {
@@ -1123,7 +1196,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 'week' => askodoxWords(te, 'ఈ వారం', 'This week'),
                 'month' => askodoxWords(te, 'ఈ నెల', 'This month'),
                 _ => askodoxWords(te, 'అన్నీ', 'All time'),
-              }, _period == p, () => setState(() => _period = p)),
+              }, _period == p, () => _pickPeriod(p)),
           ]),
         ),
         SingleChildScrollView(

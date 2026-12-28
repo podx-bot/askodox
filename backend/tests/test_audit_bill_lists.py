@@ -110,3 +110,43 @@ def test_each_kind_is_added_up_over_all(shop):
     assert kinds["due"] == {"count": 1, "total_paise": 6000} and kinds["online"] == {"count": 1, "total_paise": 10000}
     assert kinds["cash"]["count"] == 2 and got["sums"]["totals"] == got["totals"]
     assert shop.go("GET", "/bills", due=True, sums=True)["sums"]["kinds"]["due"] == {"count": 1, "total_paise": 6000}
+
+
+def test_a_bill_made_without_net_stands_at_its_own_time(shop):
+    """The phone says the time as it reads it ("10:00+05:30"); kept like that, the bill stood 5 1/2 hours too new in every list, and
+    the page of older bills, which starts at the last bill shown, could leave one out."""
+    from datetime import datetime, timedelta, timezone
+
+    first, ist = shop.bill(), timezone(timedelta(hours=5, minutes=30))
+    before = datetime.now(timezone.utc) - timedelta(hours=2)
+    item = shop.go("POST", "/products", {"name": "Dal", "unit": "pcs", "price_paise": 5000})["id"]
+    late = shop.go("POST", "/invoices", {"client_txn_id": uuid.uuid4().hex, "lines": [{"product_id": item, "qty_milli": 1000}],
+                                         "pay_full_method": "cash", "offline": True, "device_id": "dev-old-1",
+                                         "issued_at": before.astimezone(ist).isoformat(timespec="seconds")})
+    assert late["issued_at"].endswith("+00:00") and datetime.fromisoformat(late["issued_at"]) == before.replace(microsecond=0)
+    page = [i["id"] for i in shop.go("GET", "/invoices", limit=1)["invoices"]]
+    assert page == [first.get("invoice_id") or first["id"]], "the bill of now is the newest"
+    assert [i["id"] for i in shop.go("GET", "/invoices", before=page[0])["invoices"]] == [late["id"]]
+
+
+def test_the_customers_bill_page_says_the_day_in_india():
+    from app.api.routes.pos_frontdesk import _day_here
+
+    assert _day_here("2026-12-27T19:45:00+00:00") == "2026-12-28", "made at 1:15 at night"
+    assert _day_here("2026-12-28T10:00:00+05:30") == _day_here("2026-12-28T04:30:00.123456+00:00") == "2026-12-28"
+
+
+def test_the_bill_page_a_customer_opens_after_midnight(shop):
+    """The same through the page itself."""
+    import re
+    import sqlite3
+
+    from server import app
+
+    bill = shop.bill()
+    link = shop.go("POST", f"/bills/{bill.get('invoice_id') or bill['id']}/send", {"phone": "9700000005"})
+    token = re.search(r"/b/([A-Za-z0-9_-]+)", str(link)).group(1)
+    with sqlite3.connect(shop.db) as conn:
+        conn.execute("UPDATE pos_invoices SET issued_at = '2026-12-27T19:45:00+00:00' WHERE id = ?", (bill.get("invoice_id") or bill["id"],))
+    page = TestClient(app).get(f"/b/{token}")
+    assert page.status_code == 200 and "2026-12-28" in page.text and "2026-12-27" not in page.text

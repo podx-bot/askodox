@@ -22,6 +22,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
+from app.services import rate_limit
 
 router = APIRouter(prefix="/api/me", tags=["privacy"])
 
@@ -30,7 +31,9 @@ _USER_COLUMNS = ("user_id", "app_user_id", "seller_user_id", "buyer_user_id", "o
                  "requester_user_id", "responder_user_id")
 # Internal/staff tables are not the customer's data export.
 _SKIP_TABLES = {"flow_traces", "admin_audit_log", "admin_staff", "admin_notifications", "feature_flags",
-                "integration_checks", "growth_api_usage", "account_deletions"}
+                "integration_checks", "growth_api_usage", "account_deletions",
+                # A staff person's note about a customer's complaints: told to nobody (owner 2026-12-26), so never here.
+                "pos_fair_clears"}
 _SECRET_COLUMNS = {"token", "password", "otp", "otp_hash", "secret", "photo_jpeg", "jpeg"}
 
 
@@ -141,6 +144,9 @@ def put_notification_settings(payload: NotificationSettingsRequest, request: Req
 @router.get("/export")
 def export_my_data(request: Request) -> dict:
     user_id = _authenticated_app_user(request)
+    # It reads every table of the database: a few times a day is plenty for a person, and a script gets no further.
+    rate_limit.check_key(user_id, "my_data", limit=10, window_seconds=86_400,
+                         words="You have downloaded your data many times today. Please try again tomorrow.")
     from app.services import account_export
     from app.services.field_crypt import open_
 
@@ -263,6 +269,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.video_files import erase_in as erase_videos
 
         erase_videos(conn, user_id)  # videos they put into the app; the files go right after (below)
+        from app.services.item_reels import erase_in as erase_item_reels
+
+        erase_item_reels(conn, user_id)  # the short reels of the items of their shops
         from app.services.reel_machine import erase_in as erase_reels
 
         erase_reels(conn, user_id)  # auto reels: the plan (it went on by itself), its photos and videos

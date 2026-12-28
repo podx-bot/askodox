@@ -7,7 +7,6 @@ on:
     paths:
       - backend/app/repositories/universal_demand_repository.py
       - backend/app/services/universal_matcher.py
-      - backend/app/services/demo_seed_service.py
       - backend/app/api/routes/universal_deals.py
       - .github/workflows/demo-isolation-smoke.yml
   pull_request:
@@ -16,7 +15,6 @@ on:
     paths:
       - backend/app/repositories/universal_demand_repository.py
       - backend/app/services/universal_matcher.py
-      - backend/app/services/demo_seed_service.py
       - backend/app/api/routes/universal_deals.py
       - .github/workflows/demo-isolation-smoke.yml
   workflow_dispatch:
@@ -92,57 +90,57 @@ jobs:
           print('REAL↔REAL and TEST↔TEST isolation passed')
           PY
 
-      - name: Verify deterministic demo seed and reset
+      - name: Verify every kind of demo pair, and that clearing them leaves the real ones
         run: |
           python - <<'PY'
           import tempfile
 
           from backend.app.repositories.universal_demand_repository import UniversalDemandRepository
-          from backend.app.services.demo_seed_service import DemoSeedService
           from backend.app.services.universal_matcher import UniversalMatcher
+
+          # flow: (what one side asks, what the other side gives, the thing)
+          PAIRS = {
+              'goods': (('NEED', 'PRODUCT'), ('OFFER', 'PRODUCT'), 'chicken 2 kg'),
+              'home service': (('NEED', 'SERVICE'), ('OFFER', 'SERVICE'), 'AC repair'),
+              'job': (('OFFER', 'WORK'), ('NEED', 'WORKERS'), 'computer operator'),
+              'ride': (('NEED', 'RIDE'), ('OFFER', 'RIDE'), 'Vijayawada to Gannavaram'),
+              'parcel': (('NEED', 'PARCEL'), ('OFFER', 'PARCEL'), 'Vijayawada to Gannavaram parcel'),
+          }
 
           with tempfile.NamedTemporaryFile(suffix='.db') as tmp:
               repo = UniversalDemandRepository(tmp.name)
               matcher = UniversalMatcher(repo)
-              seeds = DemoSeedService(repo)
-
               real_id = repo.create({
                   'user_id': 'app-real-preserved',
                   'side': 'NEED',
                   'domain': 'PRODUCT',
-                  'subject': 'rice',
+                  'subject': 'chicken 2 kg',
                   'source': 'text',
               })
+              made = 0
+              for flow, (asks, gives, thing) in PAIRS.items():
+                  ids = [repo.create({
+                      'user_id': f'app-demo-{flow}-{who}',
+                      'side': side,
+                      'domain': domain,
+                      'subject': thing,
+                      'location_text': 'Vijayawada',
+                      'source': f'demo:{flow}:{who}',
+                      'status': 'ACTIVE',
+                  }) for who, (side, domain) in (('a', asks), ('b', gives))]
+                  made += 2
+                  found = {row['id'] for row in matcher.find_matches(repo.get(ids[0]))}
+                  assert ids[1] in found, (flow, found)
+                  assert real_id not in found, (flow, found)
 
-              first = seeds.seed()
-              assert first['created_count'] == 16, first
-              assert len(first['pairs']) == 8, first
-              assert len(seeds.active_demo_records()) == 16
-              assert repo.get(real_id) is not None
-
-              for flow, ids in first['pairs'].items():
-                  party_a = repo.get(ids['party_a_id'])
-                  party_b = repo.get(ids['party_b_id'])
-                  matches = matcher.find_matches(party_a)
-                  assert any(row['id'] == party_b['id'] for row in matches), (flow, matches)
-
-              second = seeds.seed()
-              assert second['deleted'] == 16, second
-              assert second['created_count'] == 16, second
-              assert len(second['pairs']) == 8, second
-              assert len(seeds.active_demo_records()) == 16
-              assert repo.get(real_id) is not None
+              assert repo.delete_test_records() == made
+              assert repo.list_active(test_mode=True) == []
               assert [row['id'] for row in repo.list_active(test_mode=False)] == [real_id]
 
-              deleted = seeds.reset()
-              assert deleted == 16, deleted
-              assert seeds.active_demo_records() == []
-              assert repo.get(real_id) is not None
-
-          print('deterministic demo seed/reset passed')
+          print('demo pairs and their clearing passed')
           PY
 
-      - name: Verify computer-operator demo job discovery result
+      - name: Verify what a demo request is shown at once, and that a real one is not
         env:
           PYTHONPATH: backend
         run: |
@@ -152,36 +150,35 @@ jobs:
 
           from app.api.routes.universal_deals import _demo_discovery_matches
           from app.repositories.universal_demand_repository import UniversalDemandRepository
-          from app.services.demo_seed_service import DemoSeedService
           from app.services.universal_matcher import UniversalMatcher
 
           with tempfile.NamedTemporaryFile(suffix='.db') as tmp:
               repo = UniversalDemandRepository(tmp.name)
               matcher = UniversalMatcher(repo)
-              seeded = DemoSeedService(repo).seed()
-              job_ids = seeded['pairs']['job']
-              seeker = repo.get(job_ids['party_a_id'])
-              employer = repo.get(job_ids['party_b_id'])
               container = SimpleNamespace(
                   universal_demand_repository=repo,
                   universal_matcher=matcher,
               )
+              seeker = {'side': 'OFFER', 'domain': 'WORK', 'subject': 'computer operator'}
+              demo_seeker = repo.create({'user_id': 'app-demo-job-seeker', 'source': 'demo:job:a', **seeker})
+              repo.create({
+                  'user_id': 'app-demo-employer',
+                  'side': 'NEED',
+                  'domain': 'WORKERS',
+                  'subject': 'computer operator',
+                  'source': 'demo:job:b',
+              })
 
-              results = _demo_discovery_matches(container, seeker, set())
+              results = _demo_discovery_matches(container, repo.get(demo_seeker), set())
               assert results, results
-              job = next(row for row in results if row['match_id'] == employer['user_id'])
+              job = next(row for row in results if row['match_id'] == 'app-demo-employer')
               assert job['demo'] is True, job
               assert job['match_source'] == 'demo_discovery', job
               assert 'Computer Operator' in job['title'], job
               assert job['subtitle'] == 'Demo employer available nearby', job
+              assert _demo_discovery_matches(container, repo.get(demo_seeker), {'app-demo-employer'}) == []
 
-              real = repo.create({
-                  'user_id': 'app-real-job-seeker',
-                  'side': 'OFFER',
-                  'domain': 'WORK',
-                  'subject': 'computer operator',
-                  'source': 'text',
-              })
+              real = repo.create({'user_id': 'app-real-job-seeker', 'source': 'text', **seeker})
               assert _demo_discovery_matches(container, repo.get(real), set()) == []
 
           print('computer-operator demo discovery passed')

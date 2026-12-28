@@ -24,7 +24,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from app.services import video_turns
+from app.services import item_reels, video_turns
 from app.services import pos_tax
 from app.services.pos_bill_photo import _date, _number, _unit, norm
 from app.services.pos_store import PAY_METHODS, PERMISSIONS, PosError
@@ -779,7 +779,7 @@ class CameraWork:
                    names: Sequence[str] = ()) -> List[bytes]:
         """The clips to join: draft tokens from a video just read (3-hour drafts), or saved items' own reels by id or by
         name (the items were just added to the catalogue, which moves each draft to the item)."""
-        out: List[bytes] = []
+        out: List[Any] = []
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "products")  # members only, before any look-up
             if names:
@@ -791,19 +791,20 @@ class CameraWork:
                         ids.append(row["id"])
                 product_ids = list(product_ids) + ids
             for token in list(tokens)[:REEL_MAX_CLIPS]:
-                row = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+                row = conn.execute("SELECT * FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
                                    (str(token)[:40], business_id)).fetchone() if self._has("pos_video_clip_drafts",
                                                                                            conn) else None
                 if row is not None:
-                    out.append(bytes(row["clip"]))
+                    out.append(row)
             for pid in list(product_ids)[:REEL_MAX_CLIPS - len(out)]:
-                row = conn.execute("SELECT c.clip FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
+                row = conn.execute("SELECT c.* FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
                                    " WHERE c.product_id = ? AND c.business_id = ? AND p.active = 1",
                                    (str(pid)[:80], business_id)).fetchone() if self._has("pos_product_clips",
                                                                                          conn) else None
                 if row is not None:
-                    out.append(bytes(row["clip"]))
-        return out
+                    out.append(row)
+        # Each one from the disk or the bucket (item_reels.py); one that cannot be fetched now is left out.
+        return [clip for clip in (item_reels.read(self.store.db_path, row) for row in out) if clip]
 
     @staticmethod
     def _has(table: str, conn) -> bool:

@@ -534,13 +534,11 @@ def _clean_page(text: Any) -> str:
 
 
 def pdf_pages(data: bytes) -> List[str]:
-    """Text of each page of a PDF (pypdf); a scanned PDF gives empty pages -- the caller says so."""
-    import io
+    """Text of each page of a PDF, read in the small limited process (universal_document_service.py); a scanned PDF gives
+    empty pages -- the caller says so."""
+    from app.services import universal_document_service
 
-    from pypdf import PdfReader
-
-    reader = PdfReader(io.BytesIO(data))
-    return [(page.extract_text() or "") for page in list(reader.pages)[:MAX_PAGES]]
+    return universal_document_service.pdf_pages(data, MAX_PAGES)
 
 
 IMAGE_PROMPT = (

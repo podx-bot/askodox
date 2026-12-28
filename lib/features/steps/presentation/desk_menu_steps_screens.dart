@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/file_upload.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/media_picker.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxHoldMic;
@@ -320,7 +321,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     AskodoxJson? out;
     var note = '';
     try {
-      out = await _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime});
+      out = await _repo.deskMenuVideo(widget.businessId, AskodoxUpload.bytes(bytes, mime: mime));
     } on AskodoxPosException catch (e) {
       if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'video_catalogue'));
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'

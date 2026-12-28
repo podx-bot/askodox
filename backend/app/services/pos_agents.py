@@ -24,6 +24,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import error_words
 from app.services.pos_crm import PosCrm
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
 from app.services.how_many import how_many
@@ -558,6 +559,9 @@ class PosAgents:
         item["mine"] = item["proposed_by"] == user
         item["proposed_by"] = "…" + _short(item["proposed_by"])[-4:]
         item["decided_by"] = "…" + _short(item["decided_by"])[-4:] if item.get("decided_by") else None
+        # Why it did not happen, in the reader's language (full audit 2026-12-28): older apps go on reading ``error``.
+        item["reason"] = item.get("error") or ""
+        item["reason_te"] = error_words.telugu(item["reason"]) or item["reason"]
         return item
 
     def _seen_by(self, business_id: str, user: str) -> Callable[[sqlite3.Row], bool]:

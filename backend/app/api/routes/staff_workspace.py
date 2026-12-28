@@ -728,6 +728,7 @@ def my_tasks(request: Request) -> dict:
 
 class ReviewDecision(BaseModel):
     keep: bool
+    at: str = Field(default="", max_length=60)  # which words the staff person read (the task's evidence)
 
 
 @router.post("/admin/cc/workspace/shop-reviews/{task_id}")
@@ -745,9 +746,11 @@ def shop_review_decision(task_id: str, body: ReviewDecision, request: Request) -
         raise HTTPException(status_code=404, detail="task not found")
     note = "shown again" if body.keep else "removed"
     try:
-        _desk(request).ratings.decide(review_id, body.keep)
-    except PosError:  # the customer deleted it meanwhile: nothing left to decide
-        note = "the customer deleted it"
+        _desk(request).ratings.decide(review_id, body.keep, body.at)
+    except PosError as error:
+        if error.status == 409:
+            raise HTTPException(status_code=409, detail="కస్టమర్ ఇప్పుడే ఈ రివ్యూని మార్చారు. కొత్త మాటలు చదివి చెప్పండి.")
+        note = "the customer deleted it"  # nothing left to decide
     pf = _pf(request)
     pf.resources.update("staff_tasks", task_id, {"result_note": note}, actor=principal["id"])
     pf.resources.action("staff_tasks", task_id, "done", actor=principal["id"])

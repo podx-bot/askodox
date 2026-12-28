@@ -94,7 +94,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
           out['status'] == 'DONE'
               ? (askodoxWords(te, 'సరే చెప్పారు. పని అయింది.', 'Approved. Done.'))
               : out['status'] == 'FAILED'
-                  ? '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}'
+                  ? '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${askodoxAgentReason(out, te)}'
                   : (askodoxWords(te, 'వద్దు అన్నారు. ఆపేశాం.', 'Stopped.')));
       await _load();
     } on AskodoxPosException catch (e) {
@@ -274,6 +274,9 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
                           '${_day(a['proposed_at'])} · ${_agentName(_settings, '${a['agent']}', te)}'
                           '${a['mine'] == true ? (askodoxWords(te, ' · మీరు', ' · you')) : ''}',
                           style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                      if (const ['FAILED', 'REJECTED'].contains('${a['status']}') && askodoxAgentReason(a, te).isNotEmpty)
+                        Text(askodoxAgentReason(a, te),
+                            key: ValueKey('askodoxAgentLogReason-${a['id']}'), style: TextStyle(fontSize: 13, color: askodoxStepInk)),
                     ])),
                     const SizedBox(width: 8),
                     AskodoxStepPill(_statusWord('${a['status']}', te), kind: _statusKind('${a['status']}')),
@@ -285,6 +288,12 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
       ]),
     );
   }
+}
+
+/// Why the team did not do something, in the screen's language; an older server only knows the English `error`.
+String askodoxAgentReason(AskodoxJson action, bool te) {
+  final said = '${(te ? action['reason_te'] : action['reason']) ?? ''}'.trim();
+  return said.isNotEmpty ? said : askodoxInWords('${action['error'] ?? ''}'.trim());
 }
 
 class AskodoxAgentSettingsScreen extends ConsumerStatefulWidget {

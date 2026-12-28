@@ -95,7 +95,7 @@ def test_the_days_money_runs_out_in_the_middle(walked):
 
 def test_a_new_version_of_the_server_in_the_middle(walked):
     walk = walked["restart"]
-    assert "రాతలో ఉంది" in walk["written"] and walk["on"] == "live" and walk["voice_back"]
+    assert "చెప్పింది కింద చదవండి" in walk["written"] and walk["on"] == "live" and walk["voice_back"]
     assert "₹172" in walk["answer"] and walk["remembers"] and re.search(r"సుమారు ₹\d", walk["cost"])
 
 

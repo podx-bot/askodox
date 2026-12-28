@@ -146,7 +146,10 @@ def test_a_small_picture_with_too_many_points_is_not_opened(client, side, ok):
     finally:
         Image.MAX_IMAGE_PIXELS = Image_max
     if ok:
-        assert Image.open(io.BytesIO(out.getvalue())).size == (side, side)
+        from app.services import photo_safety
+
+        opened = Image.open(io.BytesIO(out.getvalue()))  # opened, and handed on smaller (photo_safety.py)
+        assert photo_safety.sent_size(opened) == (side, side) and opened.width * opened.height <= photo_safety.BIG
     else:
         with pytest.raises(Image.DecompressionBombError):
             Image.open(io.BytesIO(out.getvalue()))
@@ -206,22 +209,34 @@ def test_a_new_shop_cannot_rename_everybodys_packet(tmp_path):
 
 # ---- link orders: made-up numbers do not close a shop's door -----------------------------------------------------------
 def test_orders_nobody_took_do_not_use_up_the_shops_day(tmp_path):
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
     from app.services.pos_store import PosError, PosStore
-    from app.services import shop_links
+    from app.services import link_orders, shop_links
 
-    links = shop_links.ShopLinks(PosStore(str(tmp_path / "pos.db")))
+    store = PosStore(str(tmp_path / "pos.db"))
+    PosFrontDesk(store, PosRestaurant(store))
+    links = shop_links.ShopLinks(store)
     with sqlite3.connect(tmp_path / "pos.db") as conn:
         conn.row_factory = sqlite3.Row
-        conn.execute("CREATE TABLE IF NOT EXISTS pos_desk_orders (id TEXT PRIMARY KEY, stage TEXT)")
+        now = links.clock().astimezone(timezone.utc).isoformat()
 
         def put(n, stage, visitor, shop="s1"):
-            conn.execute("INSERT INTO pos_desk_orders (id, stage) VALUES (?, ?)", (n, stage))
+            conn.execute("INSERT INTO pos_desk_orders (id, business_id, source, kind, items_json, client_txn_id, placed_at, updated_at, stage)"
+                         " VALUES (?, ?, 'shop_link', 'takeaway', '[]', ?, ?, ?, ?)", (n, shop, n, now, now, stage))
             conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at, visitor) VALUES (?,?,?,?,?,?)",
                          (n, n, shop, links._day(), "", visitor))
 
         for n in range(200):
             put(f"fake{n}", "placed", f"v{n}")
-        links._room_for(conn, "s1", "new-visitor")  # 200 made-up orders wait: a real customer still gets in
+        # Corrected 2026-12-28 (last readers of the full audit): the waiting ones had no end at all, the shop had to turn down 200 by
+        # hand. Now 40 of new numbers may wait; then a new number is told to call, and a customer of the shop still gets in.
+        with pytest.raises(PosError):
+            links._room_for(conn, "s1", "new-visitor")
+        links._room_for(conn, "s1", "new-visitor", known=True)
+        conn.execute("UPDATE pos_desk_orders SET stage = 'rejected' WHERE CAST(SUBSTR(id, 5) AS INTEGER) >= ?", (link_orders.MOST_WAITING - 1,))
+        links._room_for(conn, "s1", "new-visitor")  # turned down: there is room again
+        conn.execute("UPDATE pos_desk_orders SET stage = 'rejected'")
         for n in range(shop_links.MAX_WAITING_PER_VISITOR):
             put(f"mine{n}", "placed", "v-mine")
         with pytest.raises(PosError):

@@ -93,7 +93,7 @@ def seen(tmp_path_factory):
     if done.returncode == 3:
         pytest.skip("no browser here: " + done.stderr[-200:])
     assert done.returncode == 0, done.stderr[-1500:]
-    return json.loads(done.stdout.strip().splitlines()[-1])
+    return json.loads((here / "result.json").read_text("utf-8"))  # a file: what a process still has to print is lost when it exits
 
 
 def test_nothing_breaks_nothing_is_cut_off_and_no_wait_is_without_words(seen):
@@ -116,10 +116,11 @@ def test_the_whole_meeting(seen, size):
     for word in ("₹180", "₹1,312", "డేటా\nలేదు", "సోమ", "మంగళ", "ఆది", "అంచనా", "మీరు: ఎందుకు పెరిగింది?", "CFO: ఒకే మాటని"):
         assert word in one["answer"], word
     assert one["bars"] == 6  # seven days, one without data
-    assert "3 షాపులకి" in one["decision"] and "చెప్పింది: మాధవి, షాపులు" in one["decision"] and "మీరు చెప్పకుండా ఏదీ జరగదు" in one["decision"]
+    assert "3 షాపులకి" in one["decision"] and "చెప్పింది: మాధవి, షాపులు" in one["decision"] and "మీరు చెప్పకుండా ఏదీ జరగదు" in one["after"]
     assert one["seen"]["answers"] == [{"answer": "change", "words": "రేపు ఉదయం మాట్లాడదాం"}, {"answer": "yes", "words": ""}]
     assert "రేపు ఉదయం మాట్లాడదామా?" in one["changed"] and "సరిచెయ్యి" in one["changed"]
-    assert "అవును అన్నారు" in one["yes"] and one["stays"] == "#meeting" and one["opened"] == "#today"  # he stays; a button opens the page
+    assert "అవును అన్నారు" in one["yes"] and one["stays"] == "#meeting" and one["opened"] == "#supportdesk"  # he stays; a button opens the page
+    assert "3 షాపులకి" in one["agreed"] and "రేపు ఉదయం మాట్లాడదామా?" in one["agreed"]  # what he said yes to is found again, on this page
     assert one["cost"].startswith("ఈ మీటింగ్ ఖర్చు")
 
 
@@ -168,3 +169,40 @@ def test_the_honest_ends(seen):
     assert seen["not_owner"]["again"] == "మళ్ళీ మొదలుపెట్టండి" and seen["not_owner"]["seen"]["voice"] == []
     assert seen["over"]["seen"]["opens"] == 2
     assert seen["no_answer"]["kept"] == "ఎందుకు?"  # his words are not lost
+
+
+def test_reports_that_did_not_come_are_said_and_offered_again(seen):
+    assert seen["reports_failed"]["offer"].split("\n")[0] == "AI ఇప్పుడు జవాబు ఇవ్వలేదు. మళ్ళీ ప్రయత్నిద్దామా?"
+    assert "అవును" in seen["reports_failed"]["offer"] and "కాదు" in seen["reports_failed"]["offer"] and seen["reports_failed"]["seen"]["reports"] == 2
+    one = seen["reports_nothing"]
+    assert one["offer"] == "కొత్తగా చెప్పేది ఏమీ లేదు. డబ్బు ఏమీ ఖర్చు కాలేదు." and one["buttons"] == 0 and one["seen"]["opens"] == 1
+
+
+def test_the_offer_stands_where_the_decision_would(seen):
+    now, offer, after, height = seen["offer_last"]["at"]
+    assert seen["offer_last"]["decision"] == "" and offer < after and 0 <= offer < height - 90  # in front of his eyes, before everything below
+
+
+def test_a_first_day_makes_no_promises(seen):
+    one = seen["quiet_day"]
+    assert one["whole"].count("నిర్ణయం ఏమీ లేదు") == 1 and "అందరూ చెప్పారు" not in one["whole"] and one["pill"] == 0 and one["ready"] == 0
+
+
+def test_a_tapped_question_closes_the_open_microphone(seen):
+    one = seen["mic_then_ready"]
+    assert one["rec"] == [False, 0] and one["seen"]["hear"] == [] and [a["question"] for a in one["seen"]["ask"]] == ["ఏ షాపులు ఆగాయి?"]
+
+
+def test_a_second_question_waits_its_turn(seen):
+    one = seen["two_questions"]
+    assert one["all"] == one["off"] == 3 and "ఇది అయ్యాక అది అడుగుతాం" in one["said"]
+    assert [a["question"] for a in one["seen"]["ask"]] == ["మొదటిది?", "రెండోది?"]
+
+
+def test_a_face_after_the_end_offers_a_new_meeting(seen):
+    assert "అడగాలంటే మళ్ళీ మొదలుపెట్టండి" in seen["face_after_the_end"]["said"] and seen["face_after_the_end"]["seen"]["opens"] == 2
+
+
+def test_the_browsers_answer_is_never_cut_off():
+    assert "result.json" in (HERE / "tools" / "meeting_browser.cjs").read_text("utf-8")
+    assert "console.log(JSON.stringify(out))" not in (HERE / "tools" / "meeting_browser.cjs").read_text("utf-8")

@@ -92,8 +92,8 @@ def create(business_id: str, payload: JobIn, request: Request) -> dict:
 
 
 @router.get("/api/pos/businesses/{business_id}/delivery-jobs")
-def jobs(business_id: str, request: Request) -> dict:
-    return _call(_jobs(request).jobs, business_id, _user(request))
+def jobs(business_id: str, request: Request, id: str = "") -> dict:
+    return _call(_jobs(request).jobs, business_id, _user(request), id[:40])
 
 
 @router.get("/api/pos/businesses/{business_id}/delivery-jobs/people")
@@ -239,8 +239,8 @@ def track_page(token: str, request: Request):
 
 
 @router.get("/api/me/delivery-jobs")
-def mine(request: Request) -> dict:
-    return _call(_jobs(request).mine, _user(request))
+def mine(request: Request, id: str = "") -> dict:
+    return _call(_jobs(request).mine, _user(request), id[:40])
 
 
 @router.post("/api/me/delivery-jobs/{job_id}/answer")

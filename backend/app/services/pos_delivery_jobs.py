@@ -687,7 +687,7 @@ class PosDeliveryJobs:
         got = self.dispatcher.tick("shop", job_id)
         self._apply_dispatch(run["meta"].get("business_id", ""), job_id, got)
 
-    def tick_open(self, business_id: str = "", user: str = "") -> None:
+    def tick_open(self, business_id: str = "", user: str = "", only: str = "") -> None:
         if self.dispatcher is None:
             return
         with self.store._connect() as conn:
@@ -698,6 +698,8 @@ class PosDeliveryJobs:
                 rows = conn.execute("SELECT DISTINCT j.id FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id"
                                     " WHERE a.user_id = ? AND j.status = 'asking'", (user,)).fetchall()
         for r in rows:
+            if only and r["id"] != only:
+                continue
             try:
                 self.tick(r["id"])
             except Exception:
@@ -723,15 +725,17 @@ class PosDeliveryJobs:
                 raise PosError(404, "job", "Job not found.")
             return self._view(conn, dict(row), user)
 
-    def jobs(self, business_id: str, user: str) -> Dict[str, Any]:
+    def jobs(self, business_id: str, user: str, job_id: str = "") -> Dict[str, Any]:
+        """``job_id`` = only that one: a page that waits for ONE delivery asked for all 60 every five seconds (full audit 2026-12-28)."""
         since = (self._now() - timedelta(days=2)).isoformat()
-        self.tick_open(business_id=business_id)
+        self.tick_open(business_id=business_id, only=job_id)
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "view")
             only = self._his_only(conn, business_id, user)
             rows = conn.execute("SELECT j.* FROM pos_dlv_jobs j WHERE j.business_id = ? AND (j.status IN ('asking','given','picked') OR"
-                                " j.created_at >= ?)" + (self.HIS if only else "") + " ORDER BY j.created_at DESC LIMIT 60",
-                                (business_id, since, *([user, user] if only else []))).fetchall()
+                                " j.created_at >= ?)" + (self.HIS if only else "") + (" AND j.id = ?" if job_id else "")
+                                + " ORDER BY j.created_at DESC LIMIT 60",
+                                (business_id, since, *([user, user] if only else []), *([job_id] if job_id else []))).fetchall()
             return {"jobs": [self._view(conn, dict(r), user) for r in rows]}
 
     def give(self, business_id: str, user: str, job_id: str, person: str, *, by_rule: bool = False) -> Dict[str, Any]:
@@ -780,8 +784,25 @@ class PosDeliveryJobs:
             raise PosError(404, "job", "Job not found.")
         return dict(row)
 
-    def mine(self, user: str) -> Dict[str, Any]:
-        """Offers waiting for my answer and my own running jobs, from every shop I work for."""
+    def _mine_one(self, user: str, job_id: str) -> Dict[str, Any]:
+        """The same answer with one job in it, wherever it stands: the change at the door asks every three seconds."""
+        self.tick_open(user=user, only=job_id)
+        out: Dict[str, Any] = {"offers": [], "running": [], "change_open": []}
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+            if row is not None and row["assignee_user"] == user and row["status"] in ("given", "picked"):
+                out["running"] = [self._view(conn, dict(row), user)]
+            elif row is not None and row["assignee_user"] == user and row["status"] == "done" and self._has_desk(conn):
+                out["change_open"] = [c for c in change_money.ChangeMoney.open_for(self, conn, user) if c["id"] == job_id]
+            elif row is not None and row["status"] == "asking" and conn.execute(
+                    "SELECT 1 FROM pos_dlv_asks WHERE job_id = ? AND user_id = ?", (job_id, user)).fetchone():
+                out["offers"] = [self._offer(conn, dict(row), user)]
+        return out
+
+    def mine(self, user: str, job_id: str = "") -> Dict[str, Any]:
+        """Offers waiting for my answer and my own running jobs, from every shop I work for (``job_id`` = only that one)."""
+        if job_id:
+            return self._mine_one(user, job_id)
         self.tick_open(user=user)
         with self.store._connect() as conn:
             offers = conn.execute("SELECT j.* FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id WHERE"

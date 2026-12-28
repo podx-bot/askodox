@@ -341,7 +341,7 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
   void _watch() {
     _poll ??= AskodoxWhileInFront(const Duration(seconds: 3), () async {
       try {
-        final d = await _repo.myDeliveryJobs();
+        final d = await _repo.myDeliveryJobs(only: widget.jobId);
         for (final j in [...askodoxPosList(d['running']), ...askodoxPosList(d['change_open'])]) {
           if ('${j['id']}' == widget.jobId && j['change'] is Map && mounted && !_busy) {
             setState(() => _c = askodoxPosMap(j['change']));

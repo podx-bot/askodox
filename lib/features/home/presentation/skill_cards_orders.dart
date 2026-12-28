@@ -517,7 +517,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
       return;
     }
     try {
-      final job = (await _repo.deliveryJobs(widget.businessId)).where((j) => j['id'] == _job?['id']).firstOrNull;
+      final job = (await _repo.deliveryJobs(widget.businessId, only: '${_job?['id'] ?? ''}')).where((j) => j['id'] == _job?['id']).firstOrNull;
       if (!mounted || job == null) return;
       setState(() => _job = job);
       if (job['status'] != 'asking') _poll?.stop();

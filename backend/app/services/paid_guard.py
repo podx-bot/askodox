@@ -16,10 +16,12 @@ only what NO phone ever heard before is paid for; 60 letters a payment is more t
   a usual shop, 150 payments a day           at most   9,000 letters
   the busiest counter, 1,000 payments a day  at most  60,000 letters; its busiest minute, 15 payments: 900
   a new phone in a language nobody used yet   once about 7,000 (number words and fixed words, one after the other)
-"pay" lets one address have 100,000 a day: the busiest counter, a new phone and 550 payments more. All guests together may
-use up "guests_day" of it (imitators would have to), but a counter that reports its payments with its sign-in
-(`counter_here`) is never counted there, so a flood of strangers cannot take the voice from a shop. Refused = the phone's own
-voice says the payment; it is never silent.
+A counter that reports its payments with its sign-in (`counter_here`: every shop's phone does, all day) has the row of a
+signed-in person, 200,000 a day: the busiest counter three times over, or some twenty usual shops behind one address of the
+mobile net. It is also never counted with "all guests together", so a flood of strangers cannot take the voice from a shop.
+An address nobody signed in from may have 70,000 a day: a busy day of a person's own phone is about 1,000, and also the
+busiest counter with a new phone still fits before its first report. Refused = the phone's own voice says the payment; it is
+never silent.
 
 Change a number without a new build: env ``ASKODOX_PAID_CAPS`` = {"say": {"guests_hour": 500000}}.
 A 429 here is always plain words; the app then uses the phone's own voice, or shows "try again".
@@ -43,7 +45,7 @@ CAPS: Dict[str, Dict[str, int]] = {
     # Short lines of the pages: their own row, so long texts can never silence them.
     "say_short": {"minute": 15_000, "day": 100_000, "guest_minute": 6_000, "guest_day": 30_000, "guests_hour": 60_000, "guests_day": 150_000},
     # The payment voice of a shop's phone: see above.
-    "pay": {"minute": 15_000, "day": 200_000, "guest_minute": 10_000, "guest_day": 100_000, "guests_hour": 150_000, "guests_day": 400_000},
+    "pay": {"minute": 15_000, "day": 200_000, "guest_minute": 10_000, "guest_day": 70_000, "guests_hour": 150_000, "guests_day": 400_000},
     # A page line said for the FIRST time, in the best (dearest) voice; from then on it is kept and played to everybody for
     # nothing. A new page has two or three lines of about 100 letters: 80 new lines a day for one address, 400 for all guests.
     "guide": {"minute": 4_000, "day": 12_000, "guest_minute": 3_000, "guest_day": 8_000, "guests_hour": 20_000, "guests_day": 40_000},
@@ -95,10 +97,12 @@ def allow(request: Request, job: str, units: int = 1) -> str:
         _add(job, f"u:{user}", units, row["minute"], 60, WAIT)
         _add(job, f"u:{user}", units, row["day"], 86_400, WAIT)
         return user
-    address = f"a:{rate_limit.client_key(request)}"
-    _add(job, address, units, row["guest_minute"], 60, WAIT)
-    _add(job, address, units, row["guest_day"], 86_400, SIGN_IN)
-    if job == "pay" and shared().get("paid_counter", rate_limit.client_key(request)):
+    place = rate_limit.client_key(request)
+    address = f"a:{place}"
+    counter = job == "pay" and bool(shared().get("paid_counter", place))
+    _add(job, address, units, row["minute" if counter else "guest_minute"], 60, WAIT)
+    _add(job, address, units, row["day" if counter else "guest_day"], 86_400, SIGN_IN)
+    if counter:
         return ""
     try:
         _add(job, "*", units, row["guests_hour"], 3600, SIGN_IN)

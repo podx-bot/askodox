@@ -93,7 +93,9 @@ class ScheduledTaskService:
                     last_status TEXT,
                     claim_token TEXT,
                     claim_until TEXT,
-                    claim_scheduled_for TEXT
+                    claim_scheduled_for TEXT,
+                    fails INTEGER NOT NULL DEFAULT 0,
+                    signed INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )

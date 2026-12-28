@@ -303,7 +303,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     final pay = _pay;
     if (pay == null || pay['id'] == null) return;
     try {
-      for (final r in await _repo.collectRequests(widget.businessId)) {
+      for (final r in await _repo.collectRequests(widget.businessId, only: '${pay['id']}')) {
         if ('${r['id']}' == '${pay['id']}' && mounted) {
           setState(() => _pay = r);
           if (askodoxDeskPaid('${r['status']}')) _finish(cash: false);

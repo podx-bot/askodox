@@ -18,7 +18,7 @@ from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
 from app.repositories.command_center_repository import FEATURE_FLAGS, CommandCenterRepository
-from app.services import external_call_budget, rate_limit
+from app.services import external_call_budget, person_ref, rate_limit
 from app.services.session_tokens import issue_token
 
 OWNER_KEY = "owner-pf-" + uuid.uuid4().hex[:6]
@@ -466,7 +466,9 @@ def test_blocking_a_user_revokes_their_sessions(api):
     assert blocked.status_code == 200 and blocked.json()["blocked"]
     assert client.get("/api/rewards/ledger/mine", headers=headers).status_code == 401
     listed = client.get(f"{BASE}/accounts/user", headers=OWNER).json()["items"]
-    assert listed[0]["subject_ref"] == ref and "app-blocked-user" not in json.dumps(listed)
+    # Since 2026-12-28 the page gets the stored code under the server's secret (person_ref.cover), never the plain hash.
+    assert listed[0]["subject_ref"] == person_ref.cover(ref) and "app-blocked-user" not in json.dumps(listed)
+    assert ref not in json.dumps(listed)
     client.post(f"{BASE}/accounts/user/{ref}", headers=OWNER, json={"blocked": False})
     assert client.get("/api/rewards/ledger/mine", headers=headers).status_code == 200, "unblock restores access"
 
@@ -482,7 +484,7 @@ def test_tracking_whitelist_and_identity_from_token_only(api):
                            "category": "tv", "language": "te"})
     assert ok.json() == {"recorded": True}
     events = client.get(f"{BASE}/events?event=video_watch_start", headers=OWNER).json()["items"]
-    assert events[0]["user_ref"] == user_ref("app-tracker") and events[0]["video_id"] == "vid_1"
+    assert events[0]["user_ref"] == person_ref.cover(user_ref("app-tracker")) and events[0]["video_id"] == "vid_1"
     analytics = client.get(f"{BASE}/analytics?category=tv", headers=OWNER).json()
     assert next(s for s in analytics["video_funnel"] if s["step"] == "video_watch_start")["count"] == 1
 

@@ -285,7 +285,8 @@ class PosReports:
                  "tasks": len(tasks), "tasks_done": sum(1 for t in tasks if t["status"] == "done"),
                  "tasks_late": len(late_tasks), "by_person": [{"name": labels.get(k, "—"), **v} for k, v in made.items()]}
 
-        reviews = self._rows(conn, "SELECT stars, text FROM pos_reviews WHERE business_id = ? AND substr(created_at, 1, 10) = ?",
+        reviews = self._rows(conn, "SELECT stars, text FROM pos_reviews WHERE business_id = ? AND status = 'shown'"
+                             " AND substr(created_at, 1, 10) = ?",
                              (business_id, d))
         review_block = {"count": len(reviews), "low": sum(1 for r in reviews if (r["stars"] or 0) <= 2),
                         "average": round(sum(r["stars"] or 0 for r in reviews) / len(reviews), 1) if reviews else None}

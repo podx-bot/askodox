@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_models.dart';
+import '../core/api/file_upload.dart';
 import '../core/providers/backend_providers.dart';
 
 /// A real attachment waiting in the chat composer: the actual bytes, the
@@ -20,6 +21,9 @@ class ChatAttachment {
   String get kind => askodoxAttachmentKind(mimeType);
   bool get isImage => kind == 'image';
   bool get isVideo => kind == 'video';
+
+  /// On its way to the server as the file it is, from the bytes already here.
+  AskodoxUpload get upload => AskodoxUpload.bytes(bytes, name: name, mime: mimeType);
 }
 
 /// What the backend actually understood from the attachment.
@@ -143,6 +147,9 @@ class ApiChatAttachmentService implements ChatAttachmentService {
 
   static const legacyVideoLimit = 19 * 1024 * 1024;
 
+  /// A photo made light on the phone is far smaller and stays inside the one JSON question.
+  static const asFileFrom = 1024 * 1024;
+
   static const _legacyPaths = {
     'image': '/vision/analyze',
     'video': '/vision/analyze-video',
@@ -165,20 +172,21 @@ class ApiChatAttachmentService implements ChatAttachmentService {
     if (attachment.bytes.isEmpty) {
       throw const ChatAttachmentException('failed', 'empty file');
     }
-    final encoded = base64Encode(attachment.bytes);
     if (!_unifiedMissing) {
-      final result = await _client.post<Map<String, Object?>>(
-        '/api/attachments/analyze',
-        body: {
-          'file_base64': encoded,
-          'filename': attachment.name,
-          'mime_type': attachment.mimeType,
-          'user_text': userText,
-          'language': language,
-          'conversation_id': conversationId,
-        },
-        options: _options(attachment),
-      );
+      final about = {
+        'filename': attachment.name,
+        'mime_type': attachment.mimeType,
+        'user_text': userText,
+        'language': language,
+        'conversation_id': conversationId,
+      };
+      Future<ApiResult<Map<String, Object?>>> asText() => _client.post<Map<String, Object?>>('/api/attachments/analyze',
+          body: {'file_base64': base64Encode(attachment.bytes), ...about}, options: _options(attachment));
+      // A video (and any other big file) goes as it is; a server without that door gets it as text, like a small photo.
+      final result = attachment.isVideo || attachment.bytes.length > asFileFrom
+          ? await askodoxSendFileOr<Map<String, Object?>>(_client, '/api/attachments/analyze/file',
+              file: attachment.upload, fields: about, old: asText, options: _options(attachment))
+          : await asText();
       if (result case ApiSuccess<Map<String, Object?>>(:final data)) {
         final facts = '${data['facts'] ?? ''}'.trim();
         final record = data['attachment'];
@@ -198,12 +206,11 @@ class ApiChatAttachmentService implements ChatAttachmentService {
       }
       _unifiedMissing = true;
     }
-    return _analyzeLegacy(attachment, encoded, userText: userText, language: language);
+    return _analyzeLegacy(attachment, userText: userText, language: language);
   }
 
   Future<ChatAttachmentResult> _analyzeLegacy(
-    ChatAttachment attachment,
-    String encoded, {
+    ChatAttachment attachment, {
     required String userText,
     required String language,
   }) async {
@@ -214,6 +221,7 @@ class ApiChatAttachmentService implements ChatAttachmentService {
       throw const ChatAttachmentException('too_large', 'video too large for this server',
           endpoint: 'legacy', kind: 'video');
     }
+    final encoded = base64Encode(attachment.bytes);
     final body = switch (kind) {
       'image' => {
           'image_base64': encoded,

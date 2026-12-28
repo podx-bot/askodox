@@ -19,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/auth/sign_out.dart';
 import '../../../core/flags/askodox_release_phase.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/startup/after_start.dart';
 import '../../../core/update/askodox_update_service.dart';
 import '../../home/application/conversation_archive.dart';
 import '../../home/application/saved_options.dart';
@@ -129,6 +130,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    AskodoxAfterStart.now(); // the staff rows are looked for here
     _loadRecent();
     _applyView();
   }

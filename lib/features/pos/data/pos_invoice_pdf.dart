@@ -134,7 +134,7 @@ Future<Uint8List> askodoxInvoicePdf(AskodoxJson invoice, {bool compress = true})
             kv('Date', _a(invoice['local_date'])),
             kv('Place of supply', '${invoice['place_of_supply'] ?? ''}${inter ? ' (inter-State)' : ''}'),
             kv('Reverse charge', 'No'),
-            if (original != null) kv('Against invoice', '${_a(original['number'])} dated ${'${original['issued_at'] ?? ''}'.split('T').first}'),
+            if (original != null) kv('Against invoice', '${_a(original['number'])} dated ${askodoxLocalDay(original['issued_at'])}'),
             if (invoice['status'] == 'cancelled') kvw('Status', g.text(invoice['cancel_reason'], small, prefix: 'CANCELLED: ')),
           ]),
         ),

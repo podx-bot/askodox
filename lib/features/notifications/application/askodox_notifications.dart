@@ -9,7 +9,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/navigation/notification_target.dart';
 import '../../../core/navigation/said_words.dart';
 import '../../../core/providers/backend_providers.dart';
-import '../../growth/data/growth_repository.dart';
+import '../../growth/application/leads_feed.dart';
 import '../../opportunities/data/opportunities_repository.dart';
 import '../../orders/data/order_repository.dart';
 
@@ -144,9 +144,12 @@ class AskodoxUpdate {
     required this.title,
     required this.status,
     required this.route,
+    this.source = 'inbox',
     this.at,
   });
 
+  /// Which of the four lists it came from (`mine`, `incoming`, `leads`, `inbox`).
+  final String source;
   final String key;
   final AskodoxUpdateKind kind;
   final String title;
@@ -171,23 +174,37 @@ String askodoxOrderStatusWords(String raw, {required bool mine}) => switch (raw.
 /// Real updates from the user's own requests, incoming requests, leads and
 /// the server inbox (demand opportunities for sellers, in-app notices) --
 /// ONE list for every role. Guests have none (identity is needed).
-Future<List<AskodoxUpdate>> askodoxLoadUpdates(Ref ref) async {
-  if (ref.read(authSessionProvider).user == null) return const [];
+///
+/// [leadsWithin] = how old the customer requests may be (Home shows the same ones, leads_feed.dart).
+Future<List<AskodoxUpdate>> askodoxLoadUpdates(Ref ref, {Duration leadsWithin = Duration.zero}) async =>
+    (await askodoxLookAtUpdates(ref, leadsWithin: leadsWithin)).items;
+
+/// The same, and which lists really answered: "nothing there" and "no answer" are two things.
+Future<({List<AskodoxUpdate> items, Set<String> answered})> askodoxLookAtUpdates(Ref ref, {Duration leadsWithin = Duration.zero}) async {
+  if (ref.read(authSessionProvider).user == null) return (items: const <AskodoxUpdate>[], answered: const <String>{});
   final orders = ref.read(orderRepositoryProvider);
-  final results = await Future.wait([
-    orders.myOrders(limit: 30).catchError((_) => <Order>[]),
-    orders.incomingOrders(limit: 30).catchError((_) => <Order>[]),
-    ref.read(growthRepositoryProvider).leads().catchError((_) => <AskodoxLead>[]),
-    ref.read(opportunitiesRepositoryProvider).inbox().catchError((_) => <AskodoxInboxEntry>[]),
-  ]);
-  final mine = results[0] as List<Order>;
-  final incoming = results[1] as List<Order>;
-  final leads = results[2] as List<AskodoxLead>;
-  final inbox = results[3] as List<AskodoxInboxEntry>;
+  final answered = <String>{};
+  Future<List<T>> ask<T>(String source, Future<List<T>> Function() list) async {
+    try {
+      final came = await list();
+      answered.add(source);
+      return came;
+    } catch (_) {
+      return <T>[];
+    }
+  }
+
+  final (mine, incoming, leads, inbox) = await (
+    ask('mine', () => orders.myOrders(limit: 30)),
+    ask('incoming', () => orders.incomingOrders(limit: 30)),
+    ask('leads', () => ref.read(askodoxLeadsFeedProvider.notifier).load(within: leadsWithin)),
+    ask('inbox', () => ref.read(opportunitiesRepositoryProvider).inbox()),
+  ).wait;
   final items = <AskodoxUpdate>[
     for (final order in mine)
       AskodoxUpdate(
         key: 'order:${order.id}',
+        source: 'mine',
         kind: AskodoxUpdateKind.requests,
         title: order.productTitle,
         status: askodoxOrderStatusWords(order.status, mine: true),
@@ -197,6 +214,7 @@ Future<List<AskodoxUpdate>> askodoxLoadUpdates(Ref ref) async {
     for (final order in incoming)
       AskodoxUpdate(
         key: 'incoming:${order.id}',
+        source: 'incoming',
         kind: AskodoxUpdateKind.replies,
         title: order.productTitle,
         status: askodoxOrderStatusWords(order.status, mine: false),
@@ -206,6 +224,7 @@ Future<List<AskodoxUpdate>> askodoxLoadUpdates(Ref ref) async {
     for (final lead in leads)
       AskodoxUpdate(
         key: 'lead:${lead.requestId}',
+        source: 'leads',
         kind: AskodoxUpdateKind.leads,
         title: lead.message,
         status: lead.responded ? 'You replied' : 'A customer needs this -- tap to reply',
@@ -221,7 +240,8 @@ Future<List<AskodoxUpdate>> askodoxLoadUpdates(Ref ref) async {
         at: entry.at,
       ),
   ]..sort((a, b) => (b.at ?? DateTime(0)).compareTo(a.at ?? DateTime(0)));
-  return items;
+  // Without the session's own key nothing was really asked.
+  return (items: items, answered: ref.read(askodoxSignedApiProvider).signedIn ? answered : const <String>{});
 }
 
 final askodoxUpdatesProvider = FutureProvider.autoDispose<List<AskodoxUpdate>>((ref) {
@@ -238,19 +258,35 @@ class AskodoxUpdateNotifier {
   final Ref _ref;
   static const _seenKey = 'askodox.updates.seen.v1';
 
+  /// The lists whose first real answer was taken as the start. Kept beside the seen ones, under a name no update can have.
+  static const _baseKey = '#base';
+  static const _sources = {'mine', 'incoming', 'leads', 'inbox'};
+
   Future<int> check() async {
     final settings = _ref.read(askodoxNotificationSettingsProvider);
-    if (!settings.enabled) return 0;
-    final updates = await askodoxLoadUpdates(_ref);
+    if (!settings.enabled) {
+      // No notifications: only Home still shows the requests.
+      if (_ref.read(askodoxSignedApiProvider).signedIn) {
+        try {
+          await _ref.read(askodoxLeadsFeedProvider.notifier).load(within: askodoxLeadsWithin);
+        } catch (_) {} // no answer: Home keeps what it shows
+      }
+      return 0;
+    }
+    final look = await askodoxLookAtUpdates(_ref, leadsWithin: askodoxLeadsWithin);
+    if (look.answered.isEmpty) return 0; // nobody signed in, or no net: this look says nothing about what is old
+    final updates = look.items;
     final prefs = await SharedPreferences.getInstance();
-    final firstRun = !prefs.containsKey(_seenKey);
     final seen = Map<String, String>.from(jsonDecode(prefs.getString(_seenKey) ?? '{}') as Map);
+    // A list is new here until it has answered once; its old items are only written down, never shown as a burst (full audit
+    // 2026-12-28: a first look without net was taken as "there was nothing"). A phone from before that has seen something knows all.
+    final base = seen.containsKey(_baseKey) ? {...seen[_baseKey]!.split(',')} : (seen.isEmpty ? <String>{} : {..._sources});
     var shown = 0;
     for (final update in updates) {
       final previous = seen[update.key];
       seen[update.key] = update.status;
-      // First run only records the current state (no flood of old items).
-      if (firstRun || previous == update.status || !settings.allows(update.kind)) continue;
+      // The first answer of a list only records the current state (no flood of old items).
+      if (!base.contains(update.source) || previous == update.status || !settings.allows(update.kind)) continue;
       final ok = await _ref.read(askodoxDeviceNotificationsProvider).show(
             id: update.key.hashCode & 0x7fffffff,
             title: update.title,
@@ -259,6 +295,7 @@ class AskodoxUpdateNotifier {
           );
       if (ok) shown++;
     }
+    seen[_baseKey] = ({...base, ...look.answered}.toList()..sort()).join(',');
     await prefs.setString(_seenKey, jsonEncode(seen));
     return shown;
   }

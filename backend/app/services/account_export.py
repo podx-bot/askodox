@@ -43,6 +43,7 @@ MINE: Dict[str, Tuple[str, ...]] = {
 
 # Never handed over, whatever the row: staff's own notes about a claim (owner 2026-12-26: "tell nobody").
 LEFT_OUT: Dict[str, Tuple[str, ...]] = {"pos_fair": ("mark", "verdict", "rider_user"), "app_calls": ("offer", "answer"),
+                                        "pos_reviews": ("reports", "checked_at"),  # who reported it, when staff looked
                                         "driver_kyc_profiles": ("reviewed_by",), "driver_kyc_documents": ("reviewed_by",)}
 
 # Tables that name a person and are NOT part of that person's file, with the reason.

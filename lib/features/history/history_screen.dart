@@ -22,6 +22,8 @@ import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxShortPaise;
+import '../pos/presentation/pos_common.dart' show askodoxPosSnack;
+import '../steps/presentation/step_kit.dart' show AskodoxStepOlder;
 import 'history_data.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
 

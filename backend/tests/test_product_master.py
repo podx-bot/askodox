@@ -53,6 +53,13 @@ def env(tmp_path):
     return store, desk, a, b, oil, loose
 
 
+def _another_owner_says(store, mrp: str, name: str = "Freedom Sunflower Oil 1 L", owner: str = "app-phone-9400000503") -> None:
+    shop = store.create_business(owner, {"name": "Third Mart", "state_code": "37", "template": "kirana", "invoice_prefix": "TM"})["id"]
+    pid = store.add_product(shop, owner, {"name": name, "unit": "pcs", "price_paise": 16000, "barcode": "8901234567890"})["id"]
+    with store._connect() as conn:
+        conn.execute("UPDATE pos_products SET attributes = ? WHERE id = ?", (json.dumps({"brand": "Freedom", "pack": "1 L", "mrp": mrp}), pid))
+
+
 def test_a_shelf_photo_gives_every_pack_with_its_own_photo_and_never_a_guessed_price():
     shelf = FakeVision([
         {"name": "Sunflower Oil", "brand": "Freedom", "pack": "1 L", "mrp": 165, "box": [100, 100, 600, 400]},
@@ -74,8 +81,12 @@ def test_list_items_are_filled_from_barcoded_packs_on_askodox_only(env):
     items = master.enrich([{"name": "sunflower oil freedom", "price_paise": 0, "needs_price": True},
                            {"name": "Chicken Biryani", "price_paise": 0, "needs_price": True}], business_id=b)
     filled, dish = items
-    assert filled["brand"] == "Freedom" and filled["mrp_paise"] == 16500 and filled["barcode"] == "8901234567890"
-    assert filled["price_paise"] == 16500 and filled["price_from"] == "mrp" and filled["photo"] == f"p:{oil}"
+    assert filled["brand"] == "Freedom" and filled["barcode"] == "8901234567890" and filled["photo"] == f"p:{oil}"
+    # One shop's word is no price for another shop (full audit 2026-12-28); two owners who say the same are.
+    assert filled["mrp_paise"] is None and filled["needs_price"] and filled["price_paise"] == 0
+    _another_owner_says(store, "165")
+    filled = master.enrich([{"name": "sunflower oil freedom", "price_paise": 0, "needs_price": True}], business_id=b)[0]
+    assert filled["mrp_paise"] == 16500 and filled["price_paise"] == 16500 and filled["price_from"] == "mrp"
     assert "photo" not in dish and dish["needs_price"], "a shop's own dish photo is never shared"
     assert master.photo(f"p:{oil}")[1] == "image/jpeg" and master.photo(f"p:{loose}") is None
 
@@ -97,7 +108,9 @@ def test_barcode_lookup_asks_askodox_then_open_food_facts_once(env):
 
     master = ProductMaster(store.db_path, fetch=fetch)
     own = master.lookup("8901234567890")
-    assert own["name"] == "Freedom Sunflower Oil 1 L" and own["mrp_paise"] == 16500 and own["source"] == "askodox"
+    assert own["name"] == "Freedom Sunflower Oil 1 L" and own["mrp_paise"] is None and own["source"] == "askodox"
+    _another_owner_says(store, "165")
+    assert master.lookup("8901234567890")["mrp_paise"] == 16500, "two owners say the same MRP"
     assert "price_paise" not in own and calls == [], "a shop's selling price never leaves the shop"
     open_data = master.lookup("8906001200000")
     assert open_data["name"] == "Ragi Malt" and open_data["brand"] == "Manna" and open_data["pack"] == "200 g"

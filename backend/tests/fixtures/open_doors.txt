@@ -98,6 +98,7 @@ GET /s/{slug}/v/{product_id}
 
 ## costs money or work: `paid_guard` or an own counter stops a stranger by minute and by day
 POST /api/attachments/analyze
+POST /api/attachments/analyze/file
 GET /api/discover/explore
 GET /api/discover/junction
 GET /api/discover/place

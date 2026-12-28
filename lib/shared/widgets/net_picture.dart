@@ -78,6 +78,9 @@ ImageProvider askodoxNetImage(BuildContext context, String url,
 
 int _round(double points) => (points / 16).ceil() * 16;
 
+/// A shop's daily post: its picture never changes, another picture is another post.
+final _postPictures = RegExp(r'^/api/shop-posts/[^/]+/image$');
+
 final _ourPictures = RegExp(r'^/(media/staff/|api/catalog/photos/|api/pos/shops/[^/]+/photo/)');
 
 /// Our own kept pictures have a small copy for lists; an older server does not know `w` and sends the picture as before.
@@ -103,6 +106,7 @@ class AskodoxPictures {
   @visibleForTesting
   static Duration? fresh(String url) {
     final at = Uri.tryParse(url);
+    if (at != null && _postPictures.hasMatch(at.path)) return null;
     if (at == null || !_ourPictures.hasMatch(at.path)) return const Duration(days: 1);
     return (at.queryParameters['v'] ?? '').isEmpty ? const Duration(hours: 1) : null;
   }

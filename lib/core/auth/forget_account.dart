@@ -125,6 +125,35 @@ Future<void> askodoxBringRecordingsBack(String account) async {
   }
 }
 
+/// Photos of bills, warranty papers and stock that no record on this phone points at any more go: those of a fourth number
+/// whose settings made room, of a guest, or of a paper that left the list. The records say which photo is whose, so a photo any
+/// setting still names (this person's, or laid aside for a number that signed out here) stays.
+Future<int> askodoxDropLoosePhotos(SharedPreferences prefs, {Duration olderThan = const Duration(days: 1), DateTime? now}) async {
+  var gone = 0;
+  try {
+    final before = (now ?? DateTime.now()).subtract(olderThan);
+    final named = [
+      for (final key in prefs.getKeys())
+        if (key.startsWith('askodox.'))
+          switch (prefs.get(key)) { final String text => text, final List<Object?> list => list.join('\n'), _ => '' }
+    ];
+    for (final root in await _roots()) {
+      final dir = Directory('${root.path}/askodox_vault');
+      if (!await dir.exists()) continue;
+      for (final e in await dir.list(followLinks: false).toList()) {
+        final name = _name(e);
+        if (e is! File || name.isEmpty || named.any((text) => text.contains(name))) continue;
+        if ((await e.lastModified()).isAfter(before)) continue; // being saved at this moment
+        await e.delete();
+        gone++;
+      }
+    }
+  } catch (_) {
+    // A photo that could not go now goes with the next look.
+  }
+  return gone;
+}
+
 /// Bills made on this phone that the server does not have yet: asked before the account is deleted, they go with it.
 int askodoxUnsentBills(SharedPreferences prefs) {
   var n = 0;

@@ -1,6 +1,7 @@
 import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/startup/after_start.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/net/while_in_front.dart';
 import '../../config/theme/askodox_new_look.dart';
@@ -199,6 +200,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final text = await askodoxTakeSharedText();
     if (text == null || !mounted) return;
     final link = askodoxSharedLink(text);
+    if (link != null) AskodoxAfterStart.now(); // the staff mark is needed at once
     if (link != null && await ref.read(askodoxIsStaffProvider.future).catchError((_) => false)) {
       if (mounted && await openStaffWorkspace(context, ref, sharedUrl: link)) return;
     }

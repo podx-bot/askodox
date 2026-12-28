@@ -26,7 +26,7 @@ FULL = {"detail": "The server is short of space right now. Please try again in a
         "te": "ఇప్పుడు సర్వర్‌లో జాగా తక్కువగా ఉంది. కాసేపాగి మళ్ళీ ప్రయత్నించండి."}
 # Folders next to the database that grow. A new one gets its name here, so the owner sees what fills the disk.
 FOLDERS = ("video_uploads", "tts_cache", "answer_pictures", "answer_files", "ppt_files", "sheet_files", "photo_videos",
-           "own_pet_videos", "staff_uploads", "print_files", "ptt_clips", "buddy_lines")
+           "own_pet_videos", "item_reels", "staff_uploads", "print_files", "ptt_clips", "buddy_lines")
 
 
 # Files whose links end after a day: the most each folder may hold, the oldest go first. Without an end one address without

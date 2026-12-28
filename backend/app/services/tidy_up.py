@@ -395,7 +395,7 @@ def give_back(db_path: str, *, now: datetime | None = None) -> Dict[str, Any]:
 
 def _own_purges(container: Any) -> List[Tuple[str, Callable[[], Any]]]:
     """Modules that clean up only while somebody uses them: asked here too."""
-    from app.services import auto_dub, db_backup, demand_real, explainer, push_to_talk, small_picture
+    from app.services import auto_dub, db_backup, demand_real, explainer, item_reels, push_to_talk, small_picture
     from app.services.pos_payment_alerts import PosPaymentAlerts
     from app.services.pos_store import PosStore
 
@@ -405,6 +405,7 @@ def _own_purges(container: Any) -> List[Tuple[str, Callable[[], Any]]]:
             ("dubbed_videos", lambda: auto_dub.AutoDub(db).purge()),
             ("downloads", db_backup.purge_expired),
             ("stories", lambda: explainer.trim_kept(db)),
+            ("item_reels", lambda: item_reels.tidy(db)),
             ("old_pictures", lambda: small_picture.shrink_kept(db)),
             ("staff_photos", lambda: shrink_staff_photos(db))]
 

@@ -41,6 +41,7 @@ class _Backend {
   Future<http.Response> _handle(http.Request request) async {
     final path = request.url.path;
     calls.add(path);
+    if (path.endsWith('/file')) return _res(jsonEncode({'detail': 'Not Found'}), 404); // this server is older than the file door
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     bodies[path] = body;
     expect(request.headers['Content-Type'], startsWith('application/json'));
@@ -236,6 +237,7 @@ void main() {
         .then<ChatAttachmentException?>((_) => null, onError: (Object e) => e as ChatAttachmentException);
     expect(error!.code, 'too_large');
     expect(error.kind, 'video');
-    expect(backend.calls, ['/api/attachments/analyze'], reason: 'no doomed upload to /vision/analyze-video');
+    expect(backend.calls, ['/api/attachments/analyze/file', '/api/attachments/analyze'],
+        reason: 'no doomed upload to /vision/analyze-video');
   });
 }

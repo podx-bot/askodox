@@ -428,6 +428,9 @@ class PartnerRevenueRepository:
         state = normalize_status(status)
         now = _now()
         with self._connect() as conn:
+            # A partner's server sends the same report twice in the same instant: the second one waits here, then finds the
+            # first one's row, instead of both adding it and one of them failing (audit 2026-12-28).
+            conn.execute("BEGIN IMMEDIATE")
             existing = conn.execute(
                 "SELECT * FROM partner_conversions WHERE partner_id = ? AND external_id = ?", (partner_id, external_id)
             ).fetchone()

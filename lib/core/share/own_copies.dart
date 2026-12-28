@@ -18,7 +18,7 @@ const askodoxUpdatesFolder = 'askodox_updates';
 
 /// What the pickers, the camera and our own share buttons call their files.
 final _files = RegExp(r'^(askodox-(video|reel|shop|dub)-.*\.mp4|buddy_.*\.mp4|scaled_.+|CAP.*\.jpg|REC.*\.mp4|clean-.*\.m4a'
-    r'|askodox_voice_.*\.m4a|(live|eyes|askodox_ai)_\d+\.jpg|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-.*\.(jpg|jpeg|png|mp4))$');
+    r'|askodox_voice_.*\.m4a|askodox-paper\.(pdf|png|jpg)|(live|eyes|askodox_ai)_\d+\.jpg|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-.*\.(jpg|jpeg|png|mp4))$');
 
 /// Android's image picker lays each chosen file in a folder of its own.
 final _pickerFolder = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');

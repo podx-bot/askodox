@@ -324,7 +324,7 @@ HARMLESS = {
 # Files that ARE the engine: they live on the loop, and every line of them was read for this rule.
 ENGINE = {"api/ai_usage_user_middleware.py", "api/body_limit.py", "api/hands.py", "api/safe_headers.py", "api/shop_changes_middleware.py",
           "api/request_observability_middleware.py", "api/routes/health.py", "services/error_words.py", "services/scheduled_task_worker.py",
-          "services/shop_changes.py", "services/start_check.py"}
+          "services/shop_changes.py", "services/start_check.py", "api/staff_codes.py"}
 # The live refresh waits on the loop by design; the chat stream only starts its writing thread; the end of the background jobs
 # only looks whether their threads are still there.
 EXTRA = {"shop_changes", "asyncio.get_running_loop", "asyncio.Queue", "threading.Thread", "ai_usage_meter.carry", "lines",

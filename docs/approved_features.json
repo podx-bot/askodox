@@ -16435,6 +16435,186 @@
       ]
     },
     {
+      "id": "shop_link_orders_are_these_real",
+      "name": "Made-up orders from the shop's web link have an end, and the shop answers for all of them at once",
+      "roles": [
+        "shop owner",
+        "shop staff",
+        "customer"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/link-orders"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxLinkOrdersAsk",
+          "askodoxLinkOrdersPicked"
+        ],
+        "symbols": [
+          "AskodoxLinkOrdersAsk"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_audit_people.py"
+        ],
+        "flutter": [
+          "test/audit/audit_people_left_test.dart"
+        ]
+      },
+      "dependencies": [
+        "shop_link_page"
+      ],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: the number on the web form is not proven, so strangers could fill a shop's live orders with made-up ones without end.",
+      "expected_behavior": "At most 40 untaken link orders from numbers new to the shop wait at once; then the page says 'please call the shop' with its number. From 5 on the shop gets one push and a card on Live orders: yes = they stay, change = tick the wrong ones, no = asked once more, then exactly the orders that were on the card are turned down. Taken or paid orders are left alone; known customers are never held back.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "admin_ai_team_meeting",
+      "name": "The AI team meets the owner in the Command Center, by voice",
+      "roles": [
+        "owner"
+      ],
+      "domains": [
+        "platform"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/open"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/company-meeting/state"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/voice"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/hear"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/ask"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/reports"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_company_meeting.py",
+          "tests/test_admin_meeting_page.py",
+          "tests/test_meeting_whole_walk.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "company_agents_night_reports"
+      ],
+      "status": "approved",
+      "purpose": "Owner 2026-12-28: his AI team sits there and tells him, he asks by voice.",
+      "expected_behavior": "Owner only. Six faces speak one after the other in plain Telugu; he asks by voice, typing or a ready question; numbers only from counted facts; shop and person names never go to the AI or the voice company; a decision ends in yes / change / no; 25 rupees a day at most (company.meeting_rupees_a_day).",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "customer_links_on_askodox_com",
+      "name": "Bill and pay links open on askodox.com",
+      "roles": [
+        "shop owner",
+        "customer"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_customer_links.py",
+          "tests/test_audit_release.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "shop_link_page"
+      ],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: a customer's link showed the server's own address and nothing during a restart.",
+      "expected_behavior": "Links use askodox.com only after the server has seen the website hand its bill page on; otherwise the server's own address. During a restart the customer reads a plain 'one minute' page.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "a_save_said_twice_is_one",
+      "name": "One save counts once, however often the phone sends it",
+      "roles": [
+        "shop owner",
+        "shop staff"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_audit_said_twice.py"
+        ],
+        "flutter": [
+          "test/audit/audit_shop_left_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: an answer lost on a slow net and a second tap made the same thing twice.",
+      "expected_behavior": "A save carries client_txn_id; the same id gets the first answer again. Older apps without it go on as before.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
       "id": "shop_link_page",
       "name": "Shop link: one free public page per shop (askodox.com/s/<name>) made in 3 steps",
       "roles": [

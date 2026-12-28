@@ -30,10 +30,10 @@ from datetime import datetime, timedelta, timezone
 from contextlib import closing
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
-from app.database.columns import add_column
-from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
+from app.database.columns import add_column, add_columns
+from app.services import courier_track, item_reels, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
-from app.services import fair_deal, food_gst, online_plans, order_care
+from app.services import fair_deal, food_gst, link_orders, online_plans, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -188,6 +188,7 @@ class PosFrontDesk:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            add_columns(conn, item_reels.COLUMNS)
             try:
                 add_column(conn, "ALTER TABLE pos_products ADD COLUMN item_no INTEGER")
             except sqlite3.OperationalError:
@@ -242,6 +243,7 @@ class PosFrontDesk:
             fair_deal.ensure_schema(conn)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
             order_care.ensure_schema(conn)  # owner 2026-12-26: a trouble about an order stays open until it is settled
             change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
+            link_orders.ensure_schema(conn)  # orders from the shop's web link: does the shop know the number
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
         self.printer: Any = None
         # Owner-UPI payment requests (pos_payment_alerts), set by the route layer: a pay-first order asks its exact amount.
@@ -649,39 +651,48 @@ class PosFrontDesk:
             return  # no room on the disk: the items are read all the same, only without their reels
         try:
             clips = pos_menu_video.cut_clips(data, mime, [i.get("at_second") for i in items])
+            # The files first, then the rows: forty reels inside one save held every shop's save up (full audit 2026-12-28).
+            tokens = [uuid.uuid4().hex if clip else "" for clip in clips]
+            kept = {token: item_reels.keep(self.store.db_path, clip) for token, clip in zip(tokens, clips) if token}
         except Exception:
             return
         now = self._now()
         with self.store._tx() as conn:
-            conn.execute("DELETE FROM pos_video_clip_drafts WHERE made_at < ?", ((now - timedelta(hours=3)).isoformat(),))
-            for item, clip in zip(items, clips):
-                if clip:
-                    token = uuid.uuid4().hex
-                    conn.execute("INSERT INTO pos_video_clip_drafts (token, business_id, clip, made_at) VALUES (?, ?, ?, ?)",
-                                 (token, business_id, clip, now.isoformat()))
-                    item["clip"] = token
+            item_reels.forget_drafts(conn, (now - timedelta(hours=3)).isoformat())
+            for token, name in kept.items():
+                conn.execute("INSERT INTO pos_video_clip_drafts (token, business_id, clip, file, made_at) VALUES (?, ?, x'', ?, ?)",
+                             (token, business_id, name, now.isoformat()))
+        for item, token in zip(items, tokens):
+            if token:
+                item["clip"] = token
 
-    def clip_draft(self, business_id: str, user: str, token: str) -> bytes:
+    def clip_draft_row(self, business_id: str, user: str, token: str) -> sqlite3.Row:
         """The owner plays an item's reel in the preview before saving. With a user, that user must manage items; the
         in-app player passes none (the random 3-hour draft token is the key)."""
         with self.store._connect() as conn:
             if user:
                 self.store._require(conn, business_id, user, "products")
-            row = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+            row = conn.execute("SELECT * FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
                                (str(token)[:40], business_id)).fetchone()
         if row is None:
             raise PosError(404, "clip", "This reel is not here any more. Read the video again.")
-        return bytes(row["clip"])
+        return row
+
+    def clip_draft(self, business_id: str, user: str, token: str) -> bytes:
+        return item_reels.read(self.store.db_path, self.clip_draft_row(business_id, user, token))
 
     def product_clip(self, business_id: str, product_id: str) -> bytes:
+        return item_reels.read(self.store.db_path, self.product_clip_row(business_id, product_id))
+
+    def product_clip_row(self, business_id: str, product_id: str) -> sqlite3.Row:
         """An item's saved reel (public like its photo: a <video> carries no sign-in)."""
         with self.store._connect() as conn:
-            row = conn.execute("SELECT c.clip FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
+            row = conn.execute("SELECT c.* FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
                                " WHERE c.product_id = ? AND c.business_id = ? AND p.active = 1",
                                (str(product_id)[:80], business_id)).fetchone()
         if row is None:
             raise PosError(404, "clip", "No reel for this item.")
-        return bytes(row["clip"])
+        return row
 
     def _preview(self, business_id: str, business: Any, existing: Dict[str, int], out: Dict[str, Any]) -> Dict[str, Any]:
         from app.services.product_master import ProductMaster
@@ -735,11 +746,12 @@ class PosFrontDesk:
             self._import_details(business_id, product_id, raw)
             if raw.get("clip"):
                 with self.store._tx() as conn:
-                    draft = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+                    draft = conn.execute("SELECT clip, file FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
                                          (str(raw["clip"])[:40], business_id)).fetchone()
                     if draft is not None:
-                        conn.execute("INSERT OR REPLACE INTO pos_product_clips (product_id, business_id, clip, at)"
-                                     " VALUES (?, ?, ?, ?)", (product_id, business_id, draft["clip"], today))
+                        item_reels.let_go(conn, [r[0] for r in conn.execute("SELECT file FROM pos_product_clips WHERE product_id = ?", (product_id,))])
+                        conn.execute("INSERT OR REPLACE INTO pos_product_clips (product_id, business_id, clip, file, at)"
+                                     " VALUES (?, ?, ?, ?, ?)", (product_id, business_id, draft["clip"], draft["file"], today))
                         conn.execute("DELETE FROM pos_video_clip_drafts WHERE token = ?", (str(raw["clip"])[:40],))
             with self.store._tx() as conn:
                 conn.execute("UPDATE pos_products SET only_on = ?, sold_out_on = NULL WHERE id = ? AND business_id = ?",
@@ -2403,7 +2415,17 @@ class PosFrontDesk:
                    f"/desk/{row['business_id']}", f"desk:{order_id}:gotit")
         return self.view_mine(user, order_id)
 
-    def escalate_due(self, business_ids: Optional[Iterable[str]] = None) -> int:
+    def _move_on(self, business_ids: Iterable[str]) -> None:
+        """What a customer's look at an order moves on the way: like the shop's own list at most every ``STEPS_EVERY`` for one shop,
+        and never by waiting for somebody else's save (the job ``desk_escalate`` does the same steps every 20 s)."""
+        for shop in sorted({b for b in business_ids if b}):
+            if self._look_again(shop):
+                try:
+                    self.escalate_due([shop], wait=False)
+                except PosStore.SomebodySaves:
+                    self._looked.pop(shop, None)
+
+    def escalate_due(self, business_ids: Optional[Iterable[str]] = None, wait: bool = True) -> int:
         """All shops: the periodic job ``desk_escalate`` (every 20 s). One buyer's tracking read passes only the shops of
         that buyer's own orders (load test 2026-12-19: every buyer's look used to lock and scan EVERY shop's orders,
         so 30 people tracking at once queued the whole server behind one write lock)."""
@@ -2418,7 +2440,7 @@ class PosFrontDesk:
             # the same steps; the locked pass decides, the look only saves the wait.
             if business_ids is not None and not self._anything_due(scope):
                 continue
-            with self.store._tx() as conn:
+            with self.store._tx(wait) as conn:
                 self.lapse_awaiting(conn, scope)
                 waited += pay_when.lapse(self, conn, scope)
                 moved += self._auto_steps(conn, scope)
@@ -2463,14 +2485,14 @@ class PosFrontDesk:
         return [r["business_id"] for r in rows]
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        self.escalate_due(self._open_shops(user))
+        self._move_on(self._open_shops(user))
         with self.store._connect() as conn:
             rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE customer_user = ? ORDER BY placed_at DESC"
                                                   " LIMIT 20", (user,))]
             return [self._view(conn, r, user) for r in rows]
 
     def view_mine(self, user: str, order_id: str) -> Dict[str, Any]:
-        self.escalate_due(self._open_shops(user, order_id))
+        self._move_on(self._open_shops(user, order_id))
         self._ask_first(order_id)
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
@@ -2555,9 +2577,13 @@ class PosFrontDesk:
         with self.store._connect() as conn:
             role = self._floor(conn, business_id, user, delivery_ok=True)
         if self._look_again(business_id) and self._anything_due(business_id):
-            with self.store._tx() as conn:
-                self._escalate(conn, business_id)
-                moved = self._auto_steps(conn, business_id)
+            moved = []
+            try:
+                with self.store._tx(wait=False) as conn:
+                    self._escalate(conn, business_id)
+                    moved = self._auto_steps(conn, business_id)
+            except PosStore.SomebodySaves:
+                self._looked.pop(business_id, None)
             self._after_auto(moved)
         with self.store._connect() as conn:
             # The stage is asked in the question itself: the newest 300 orders of any kind were read before, so on a busy day an order
@@ -2580,8 +2606,13 @@ class PosFrontDesk:
             rows.sort(key=lambda r: r["placed_at"], reverse=True)
             counts["done"] = min(counts["done"], ORDERS_MOST)  # finished ones: the newest, as before
             may = self._may_share(conn, business_id, user, role)
-            return {"orders": [self._for_role(self._view(conn, r, user, staff=True), user, may) for r in rows], "counts": counts,
-                    "more": whole > len(rows)}
+            out = {"orders": [self._for_role(self._view(conn, r, user, staff=True), user, may) for r in rows], "counts": counts,
+                   "more": whole > len(rows)}
+            # Many orders of new numbers from the web link: are they real? Asked of the people who may turn an order down.
+            if counts["new"] + counts["kitchen"] >= link_orders.ASK_AFTER and any(
+                    p["id"] == user and p.get("accepts_orders") for p in self._people(conn, business_id)):
+                out["link_ask"] = link_orders.question(conn, business_id)
+            return out
 
     def order(self, business_id: str, user: str, order_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -2893,13 +2924,16 @@ class PosFrontDesk:
 
             logging.getLogger(__name__).exception("desk: bill on accept failed for %s", row["id"])
 
-    def reject(self, business_id: str, user: str, order_id: str, reason: str) -> Dict[str, Any]:
+    def reject(self, business_id: str, user: str, order_id: str, reason: str, only_waiting: bool = False) -> Dict[str, Any]:
+        """``only_waiting`` = one of many turned down together (link_orders.py): not one that was taken or paid meanwhile."""
         with self.store._tx() as conn:
             self._floor(conn, business_id, user)
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")
             row = dict(row)
+            if only_waiting and not link_orders.still_waits(conn, row):
+                raise PosError(409, "stage", "This order is already closed.")
             if row["stage"] in ("placed", "accepting"):  # turning a NEW order down = answering it
                 self._may_accept(conn, business_id, user)
             if row["stage"] in CLOSED:

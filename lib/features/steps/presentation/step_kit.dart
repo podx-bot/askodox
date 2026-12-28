@@ -915,7 +915,6 @@ class AskodoxStepPersonRow extends StatelessWidget {
   }
 }
 
-/// A rounded search box ("say / type a name").
 /// Under a list that does not hold everything: a tap brings the next ones (never the whole past at once, never a silent cut).
 class AskodoxStepOlder extends StatelessWidget {
   const AskodoxStepOlder({super.key, required this.label, required this.busy, required this.onTap});
@@ -936,6 +935,7 @@ class AskodoxStepOlder extends StatelessWidget {
       );
 }
 
+/// A rounded search box ("say / type a name").
 class AskodoxStepSearch extends StatelessWidget {
   const AskodoxStepSearch({super.key, required this.controller, required this.hint, required this.onChanged, this.fieldKey});
   final TextEditingController controller;

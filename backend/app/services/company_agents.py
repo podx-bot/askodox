@@ -48,6 +48,7 @@ from app.services.pii_mask import has_contact, mask_sensitive
 
 HOURS = ((3, 0), (5, 30))  # India time; reported is the day that ended at midnight
 AGAIN_DAYS = 14
+AGREED_DAYS = 30  # what he said yes to stays where he finds it (the meeting shows it: "మీరు అవును అన్నవి")
 KEEP_DAYS = 180
 STUCK = timedelta(minutes=30)  # a night cut short by a restart is finished by the next look
 ASKED_S = 900  # a claim of a run asked by day, if a restart cuts it short
@@ -247,6 +248,21 @@ def _dicts(value: Any) -> List[Dict[str, Any]]:
 Writer = Callable[[str, int], str]
 
 
+def claude(container: Any) -> Tuple[Optional[Writer], str]:
+    """(who writes, its model). Claude alone: ``write_text`` goes on to two other companies when Claude does not answer, and then the money set
+    aside for one call would have to hold for three."""
+    ai = getattr(container, "universal_ai_assistant_service", None)
+    model = str(getattr(ai, "anthropic_model", "") or "claude-haiku-5-5")
+    if ai is None or not getattr(ai, "any_model", False):
+        return None, model
+    call = getattr(ai, "_call_claude", None)
+    if call is None:  # a stand-in
+        return (lambda prompt, top: ai.write_text(prompt, max_tokens=top)), model
+    if not getattr(ai, "anthropic_api_key", ""):
+        return None, model
+    return (lambda prompt, top: call(prompt, max_tokens=top, temperature=0.4, timeout=30.0)), model
+
+
 def _call(db: str, night: str, writer: Writer, prompt: str, max_tokens: int, model: str) -> Tuple[str, float, bool]:
     """(answer, paise, asked). The largest possible cost is set aside BEFORE the call, so two calls at once cannot pass the cap."""
     prices = ai_usage_meter.prices(db)
@@ -424,8 +440,10 @@ def _night_running(db: str, night: str, now: datetime) -> bool:
                                  (night, (now.astimezone(timezone.utc) - STUCK).isoformat())).fetchone())
 
 
-def making(db: str, now: datetime) -> bool:
-    return shared_memory.shared().get("company-asked", night_of(now)) is not None or _night_running(db, night_of(now), now)
+def making(db: str, now: datetime, night: str = "") -> bool:
+    """``night`` = another day than ``now``'s: a meeting that went past midnight still waits for its own day's reports."""
+    night = night or night_of(now)
+    return shared_memory.shared().get("company-asked", night) is not None or _night_running(db, night, now)
 
 
 def claim_asked(db: str, now: datetime, me: str) -> bool:
@@ -491,9 +509,7 @@ def run(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writ
 def _run(container: Any, now: datetime, key: str, writer: Optional[Writer], model: str, *, asked: bool = False) -> Dict[str, Any]:
     db = container.settings.database_path
     if writer is None:
-        ai = getattr(container, "universal_ai_assistant_service", None)
-        if ai is not None and getattr(ai, "any_model", False):
-            writer, model = (lambda prompt, top: ai.write_text(prompt, max_tokens=top)), str(getattr(ai, "anthropic_model", "") or "")
+        writer, model = claude(container)
     model = model or "claude-haiku-5-5"
     night, states = Night(container, now), {}
     week = not asked and _week_missing(db, date.fromisoformat(key))
@@ -512,6 +528,8 @@ def _run(container: Any, now: datetime, key: str, writer: Optional[Writer], mode
         except Exception as error:  # noqa: BLE001 - one role never stops the others
             print(f"ASKODOX COMPANY AGENTS: {role['key']} failed {type(error).__name__}", flush=True)
             out = {"state": "no_answer", "lines": [], "mark": "", "cost": 0.0, "made": []}
+        if role["key"] == "ceo" and out["state"] == "nothing" and {"no_answer", "over_cap"} & {v for k, v in states.items() if k != "social"}:
+            out["state"] = "no_answer"  # he had nothing to read because the others did not come: ask him again with them
         states[role["key"]] = out["state"]
         at = now.astimezone(timezone.utc).isoformat()
         with closing(_connect(db)) as conn:
@@ -606,10 +624,13 @@ def latest(db: str, *, names: bool = False, now: Optional[datetime] = None) -> D
             "SELECT * FROM company_proposals WHERE kind = 'post' AND day BETWEEN ? AND ? ORDER BY day, time",
             (monday.isoformat(), (monday + timedelta(days=6)).isoformat()))]
         proposals = [_proposal(r, fill, photos) for r in rows]
+        agreed = [_proposal(r, fill, photos) for r in conn.execute(
+            "SELECT * FROM company_proposals WHERE day = '' AND state = 'yes' AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
+            ((now.astimezone(timezone.utc) - timedelta(days=AGREED_DAYS)).isoformat(),))]
     return {"on": bool(platform_settings.get("company.on")), "rupees_a_night": platform_settings.get("company.rupees_a_night"),
             "night": night["night"] if night else "", "spent_paise": round(spent or 0, 1), "basis": BASIS,
             "unread": json.loads(night["unread"]) if night else [],
-            "roles": [{k: r[k] for k in ("key", "name", "does")} for r in ROLES], "reports": reports, "proposals": proposals,
+            "roles": [{k: r[k] for k in ("key", "name", "does")} for r in ROLES], "reports": reports, "proposals": proposals, "agreed": agreed,
             "week": {"from": monday.isoformat(), "to": (monday + timedelta(days=6)).isoformat(), "posts": posts},
             "today": [p for p in posts if p["day"] == today.isoformat()]}
 

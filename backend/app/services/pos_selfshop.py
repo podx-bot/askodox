@@ -404,12 +404,12 @@ class PosSelfShop:
 
     # ------------------------------------------------------------ staff: exit check + bill
     def staff_view(self, business_id: str, user: str, session_id: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             return self._view(conn, self._staff_session(conn, business_id, user, session_id), staff=True)
 
     def by_exit_code(self, business_id: str, user: str, code: str) -> Dict[str, Any]:
         digits = "".join(ch for ch in str(code or "") if ch.isdigit())
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
             self._expire(conn, "business_id = ?", (business_id,))
             row = conn.execute("SELECT * FROM pos_selfshop_sessions WHERE business_id = ? AND status = 'CHECKOUT' AND"

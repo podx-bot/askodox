@@ -16,11 +16,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
-from app.api.ranged import ranged
 from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.pos_store import PosError
-from app.services import rate_limit, small_picture
+from app.services import item_reels, rate_limit, small_picture
 from app.services import shop_link_pages as pages
 from app.services.shop_links import ShopLinks
 
@@ -289,10 +288,11 @@ def shop_item_photo(slug: str, product_id: str, request: Request) -> Response:
 def shop_item_clip(slug: str, product_id: str, request: Request) -> Response:
     """One menu item's own short reel from the shop video (owner 2026-12-04); the menu must be shown on the link."""
     rate_limit.check(request, "shoplink-clip", limit=120)
-    clip = links(request).clip(slug, product_id[:80])
-    if clip is None:
-        return Response(status_code=404)
-    return ranged(request, clip, "video/mp4", {"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+    shop_links = links(request)
+    clip = shop_links.clip(slug, product_id[:80])
+    answer = item_reels.shown(shop_links.store.db_path, clip, request, {
+        "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"}) if clip is not None else None
+    return answer or Response(status_code=404)
 
 
 @page_router.get("/s/{slug}/go/{kind}")

@@ -315,3 +315,205 @@ def test_a_retailer_and_a_worker_with_the_older_account_are_told_at_once(tmp_pat
     assert shop["joined"] and told == [accounts[1]]
     svc.add_worker(accounts[1], shop["id"], "Sita", numbers[2])
     assert svc.my_teams(accounts[2]), "her page knows the team"
+
+
+# ------------------------------------------------- made-up orders from the web link have an end (open-routes MISSED, 150 link orders)
+OWNER = "app-phone-919500000001"
+
+
+class _LinkShop:
+    """A real shop with its web page. The shop hears what it is told in ``told``."""
+
+    def __init__(self, path, monkeypatch) -> None:
+        from app.api.app_factory import create_app
+
+        monkeypatch.setenv("PODX_DATABASE_PATH", str(path))
+        monkeypatch.setenv("SESSION_TOKEN_SECRET", "link-shop")
+        monkeypatch.setattr(rate_limit, "_check", lambda *a, **k: None)
+        self.path, self.app = str(path), create_app()
+        self.http = TestClient(self.app, follow_redirects=False)
+        self.secret = self.app.state.container.settings.session_token_secret
+        self.id = self.made("POST", "/api/pos/businesses", name="Ravi Stores", state_code="36", template="kirana", phone="9500000009")["id"]
+        self.base = f"/api/pos/businesses/{self.id}"
+        self.item = self.made("POST", f"{self.base}/products", name="Soap", unit="pcs", price_paise=4000)["id"]
+        self.made("PUT", f"{self.base}/link", slug="ravi-stores-x", enabled=True)
+        self.app.state.container.pos_frontdesk = None
+        self.orders()
+        self.told: list = []
+        self.app.state.container.pos_frontdesk.notify = lambda user, title, body, route, key, speak=None: self.told.append((user, title, route))
+        self.n = 0
+
+    def head(self, who=OWNER):
+        return {"Authorization": f"Bearer {issue_token(who, self.secret)}"}
+
+    def made(self, method, path, who=OWNER, **body):
+        out = self.http.request(method, path, headers=self.head(who), json=body)
+        assert out.status_code < 300, (path, out.status_code, out.text[:300])
+        return out.json()
+
+    def orders(self, who=OWNER) -> dict:
+        return self.http.get(f"{self.base}/desk/orders", headers=self.head(who)).json()
+
+    def order(self, phone: str = "", known_address: bool = True, **more):
+        """One order from the page: its own (made-up) number, from an address of its own."""
+        self.n += 1
+        from_where = {"X-Forwarded-For": f"203.0.{self.n // 250}.{self.n % 250 + 1}"}
+        if not known_address:  # our website passed it on without the shared key
+            from_where["X-ASKODOX-Client-IP"] = f"198.51.100.{self.n % 250 + 1}"
+        return self.http.post("/s/ravi-stores-x/order", headers=from_where, data={
+            "name": f"Somebody {self.n}", "phone": phone or f"98{self.n:08d}", "via": "shop", f"q_{self.item}": "1", "kind": "takeaway", **more})
+
+    def stages(self) -> dict:
+        with sqlite3.connect(self.path) as conn:
+            return dict(conn.execute("SELECT stage, COUNT(*) FROM pos_desk_orders GROUP BY stage"))
+
+    def asked(self) -> int:
+        return len([t for t in self.told if "నిజమైనవేనా" in t[1]])
+
+
+@pytest.fixture()
+def link_shop(tmp_path, monkeypatch):
+    return _LinkShop(tmp_path / "link.db", monkeypatch)
+
+
+def test_new_numbers_cannot_fill_a_shop_without_end_and_its_own_customers_always_get_in(link_shop):
+    from app.services import link_orders
+
+    shop = link_shop
+    for _ in range(link_orders.MOST_WAITING):
+        assert shop.order().status_code == 303
+    over = shop.order()
+    assert over.status_code == 200 and "పంపలేదు" in over.text and 'href="tel:+919500000009"' in over.text, over.text[:400]
+    assert shop.stages() == {"placed": link_orders.MOST_WAITING}
+    # In the shop's customer list, or somebody whose order the shop took before: never held back.
+    shop.made("POST", f"{shop.base}/customers", name="Lakshmi", phone="+91 95555 00001")
+    assert shop.order("9555500001").status_code == 303
+    first = shop.orders()["orders"][-1]
+    shop.made("POST", f"{shop.base}/desk/orders/{first['id']}/confirm", decisions={})
+    shop.order()  # the place that became free
+    assert shop.order().status_code == 200
+    assert shop.order(first["customer_phone"]).status_code == 303
+
+
+def test_without_an_address_there_is_an_end_too_also_when_the_shop_turns_them_down(link_shop):
+    from app.services import link_orders
+
+    shop = link_shop
+    sent = [shop.order(known_address=False).status_code for _ in range(link_orders.MOST_WAITING + 3)]
+    assert sent == [303] * link_orders.MOST_WAITING + [200] * 3
+    ids = [o["id"] for o in shop.orders()["link_ask"]["orders"]]
+    assert shop.made("POST", f"{shop.base}/desk/link-orders", refuse=ids)["refused"] == link_orders.MOST_WAITING
+    assert shop.order(known_address=False).status_code == 200, "the same people do not start again at nothing"
+    assert shop.order().status_code == 303, "somebody whose address is known gets in"
+
+
+def test_the_same_order_sent_again_is_that_order_also_when_there_is_no_more_room(link_shop):
+    from app.services import link_orders
+
+    one = link_shop.order("9812300001", txn="abcdef123456")
+    for _ in range(link_orders.MOST_WAITING):
+        link_shop.order()
+    again = link_shop.order("9812300001", txn="abcdef123456")
+    assert again.status_code == 303 and again.headers["location"] == one.headers["location"]
+
+
+def test_the_shop_is_asked_once_and_one_answer_turns_all_of_them_down(link_shop):
+    shop = link_shop
+    for _ in range(4):
+        shop.order()
+    assert not shop.asked() and not shop.orders().get("link_ask")
+    shop.order()
+    assert shop.asked() == 1
+    card = shop.orders()["link_ask"]
+    assert card["count"] == 5 and all(o["phone"] and o["total_paise"] == 4000 for o in card["orders"])
+    for _ in range(4):
+        shop.order()
+    assert shop.asked() == 1, "one question, not one for every order"
+    card = shop.orders()["link_ask"]
+    ids = [o["id"] for o in card["orders"]]
+    # In the meantime the shop took one of them, and one more came that the page did not show.
+    shop.made("POST", f"{shop.base}/desk/orders/{ids[0]}/confirm", decisions={})
+    shop.order()
+    answer = shop.made("POST", f"{shop.base}/desk/link-orders", refuse=ids)
+    assert (answer["refused"], answer["left"], answer["link_ask"]) == (8, 1, None)
+    now = shop.stages()
+    assert now["rejected"] == 8 and now["placed"] == 1 and sum(now.values()) == 10
+    again = shop.made("POST", f"{shop.base}/desk/link-orders", refuse=ids)
+    assert again["refused"] == 0 and shop.stages() == now, "the same answer twice changes nothing"
+    for _ in range(4):
+        shop.order()
+    assert shop.asked() == 2, "a new lot is a new question"
+
+
+def test_real_ones_stay_and_are_not_asked_about_again(link_shop):
+    shop = link_shop
+    for _ in range(6):
+        shop.order()
+    ids = [o["id"] for o in shop.orders()["link_ask"]["orders"]]
+    answer = shop.made("POST", f"{shop.base}/desk/link-orders", keep=ids[:4], refuse=ids[4:])
+    assert answer["refused"] == 2 and shop.stages() == {"placed": 4, "rejected": 2}
+    assert not shop.orders().get("link_ask")
+    shop.order()
+    assert shop.asked() == 1
+
+
+def test_only_who_may_turn_an_order_down_is_asked_and_only_the_shop_can_answer(link_shop):
+    from app.services.pos_store import PosStore
+
+    shop, waiter, stranger = link_shop, "app-phone-919500000002", "app-phone-919500000003"
+    store = PosStore(shop.path)
+    store.set_member(shop.id, OWNER, waiter[-10:], "waiter")
+    with store._connect() as conn:
+        store.role_of(conn, shop.id, waiter)
+    for _ in range(5):
+        shop.order()
+    ids = [o["id"] for o in shop.orders()["link_ask"]["orders"]]
+    seen = shop.orders(waiter)
+    assert len(seen["orders"]) == 5 and "link_ask" not in seen
+    for who, status in ((waiter, 403), (stranger, 404)):
+        assert shop.http.post(f"{shop.base}/desk/link-orders", headers=shop.head(who), json={"refuse": ids}).status_code == status
+    assert shop.stages() == {"placed": 5}
+
+
+def test_a_pay_first_order_nobody_paid_counts_too_and_one_that_says_paid_is_left_alone(link_shop):
+    from app.services import pay_when
+
+    shop = link_shop
+    shop.made("POST", "/api/me/payment-methods", kind="upi", upi_id="ravi@ybl", label="shop", is_default=True)
+    shop.made("PUT", f"{shop.base}/order-rules", pay_first=["takeaway"])
+    sent = [shop.order() for _ in range(6)]
+    assert shop.stages() == {"accepted": 6}, "a pay-first order of a new number is accepted by itself and waits for the money"
+    said = shop.http.post(sent[0].headers["location"] + "/paid-first")
+    assert said.status_code == 303
+    card = shop.orders()["link_ask"]
+    assert card["count"] == 5
+    ids = [o["id"] for o in shop.orders()["orders"]]
+    answer = shop.made("POST", f"{shop.base}/desk/link-orders", refuse=ids)
+    assert answer["refused"] == 5 and shop.stages() == {"accepted": 1, "rejected": 5}
+    with sqlite3.connect(shop.path) as conn:
+        conn.row_factory = sqlite3.Row
+        left = conn.execute("SELECT * FROM pos_desk_orders WHERE stage = 'accepted'").fetchone()
+        assert pay_when.is_first(left) and left["pay_said_at"]
+
+
+# ----------------------------------------------------- why an agent did not finish, in the reader's language (engine DOUBT-2)
+def test_the_reason_of_an_agent_action_comes_in_telugu_too(api):
+    from server import container
+    from app.services.pos_agents import NOT_DONE, PosAgents
+    from app.services.pos_store import PosStore
+
+    biz, owner, _ = _shop(api)
+    store = PosStore(container.settings.database_path)
+    agents = PosAgents(store)
+    with store._tx() as conn:
+        conn.execute("INSERT INTO pos_agent_actions (id, business_id, agent, action, risk, params, summary, status, proposed_by, proposed_at)"
+                     " VALUES (?, ?, 'finance', 'record_payment', 'sensitive', '{}', 'Record Rs 400', 'RUNNING', ?, '2026-01-01T00:00:00+00:00')",
+                     (f"act-{biz}", biz, owner))
+    assert agents.unfinished() >= 1  # the server stopped in the middle of it
+    row = api.get(f"/api/pos/businesses/{biz}/agent-actions", headers=_auth(owner)).json()["actions"][0]
+    assert row["status"] == "FAILED" and row["error"] == row["reason"] == NOT_DONE, "older apps go on reading `error`"
+    assert row["reason_te"] == "ఇది మధ్యలో ఆగిపోయింది. ఒకసారి చూసి మళ్ళీ చేయండి."
+    with store._tx() as conn:  # a person's own words stay as typed
+        conn.execute("UPDATE pos_agent_actions SET status = 'REJECTED', error = 'not today' WHERE id = ?", (f"act-{biz}",))
+    row = api.get(f"/api/pos/businesses/{biz}/agent-actions", headers=_auth(owner)).json()["actions"][0]
+    assert row["reason_te"] == "not today"

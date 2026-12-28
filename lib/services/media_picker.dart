@@ -19,8 +19,9 @@ abstract interface class AskodoxMediaPicker {
   Future<List<ChatAttachment>> pick(String source);
 }
 
-/// The most the server takes: a video (what a page takes less of, it says itself: [AskodoxPickWithin]) and a paper. A video goes
-/// up as text, a third larger, and the server stops at 82 million letters: 58 MB, never the round 60 it was refused with.
+/// The most the server takes: a video (what a page takes less of, it says itself: [AskodoxPickWithin]) and a paper. A video that
+/// has to go up as text (a server without the file door, file_upload.dart) is a third larger there, and the server stops at 82
+/// million letters: 58 MB, never the round 60 it was refused with.
 const askodoxVideoMost = 58 << 20, askodoxPaperMost = 20 << 20;
 
 extension AskodoxPickWithin on AskodoxMediaPicker {

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/api/file_upload.dart';
 import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../core/i18n/app_words.dart';
 import '../../../core/navigation/said_words.dart' show askodoxSaidRoute;
@@ -1123,7 +1124,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
     }
     await _run(
         'video',
-        () => _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime}),
+        () => _repo.deskMenuVideo(widget.businessId, AskodoxUpload.bytes(bytes, mime: mime)),
         askodoxWords(_te, 'వీడియోలో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక్కో ఐటమ్ దగ్గరగా చూపించి, పేరు-రేటు చెబుతూ తీయండి.',
             'No items for sale found. Show each item up close and say its name and price.'));
   }
