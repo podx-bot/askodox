@@ -35,7 +35,10 @@ String askodoxMicClock(Duration elapsed) {
 /// shows under the stop button, so the person sees it is still listening.
 class AskodoxQuestionMic extends ConsumerStatefulWidget {
   const AskodoxQuestionMic({super.key, required this.onText, this.lang = 'en',
-      this.maxDuration = askodoxPageMicMax, this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase});
+      this.maxDuration = askodoxPageMicMax, this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase, this.recordingInk});
+
+  /// The stop icon and the clock on a dark box, where the red cannot be read; null = the recording red.
+  final Color? recordingInk;
 
   final ValueChanged<String> onText;
   final String lang;
@@ -213,10 +216,10 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
           _MicPhase.transcribing =>
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           _MicPhase.recording => Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.stop_circle_rounded, color: _stopRed, size: 20),
+              Icon(Icons.stop_circle_rounded, color: widget.recordingInk ?? _stopRed, size: 20),
               Text(askodoxMicClock(_clock.elapsed),
                   key: const Key('askodoxQuestionMicClock'),
-                  style: TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
+                  style: TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w700, color: widget.recordingInk ?? _stopRed)),
             ]),
           _MicPhase.idle => const Icon(Icons.mic_rounded),
         },

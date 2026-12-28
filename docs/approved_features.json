@@ -28409,6 +28409,57 @@
    "history": [
     "2026-12-28 owner, asked whether history, settings and modes should be changed the same way as Home: yes, change them"
    ]
+  },
+  {
+   "id": "new_look_part3",
+   "name": "New look, part 3: placing an order",
+   "purpose": "The pages of placing an order, the buyer's and the shop's, as calm as the pictures he approved.",
+   "expected_behavior": "Only while AskodoxLook.fresh is on; off = the order pages draw as before. The 3-step kit draws calm letters, cards and one gold button. Menu rows have plus and minus (the whole row still adds one) and a word for the note; the cart has plus and minus on each line and keeps the line's note; my order shows the way with its times, then the bill in one card; the shop's live orders are one card each with its own quick answers. The same actions and server calls as the old look.",
+   "roles": [
+    "buyer",
+    "seller"
+   ],
+   "domains": [
+    "orders"
+   ],
+   "api": [
+    {
+     "method": "GET",
+     "path": "/api/pos/order-desk/resolve"
+    },
+    {
+     "method": "POST",
+     "path": "/api/pos/order-desk/orders"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/desk/orders"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxOrderCodeStepsNoneYet",
+     "askodoxCartFindShop",
+     "askodoxOrderTrackStepsTotal"
+    ],
+    "symbols": [
+     "AskodoxStepCount",
+     "AskodoxStepCard",
+     "askodoxBoth"
+    ]
+   },
+   "flags": {},
+   "dependencies": [],
+   "tests": {
+    "backend": [],
+    "flutter": [
+     "test/look/fresh_order_pages_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-28 owner, asked whether the order placing pages should be changed the same way: yes, change them"
+   ]
   }
  ]
 }

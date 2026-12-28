@@ -551,6 +551,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final lastSaid = _lines.lastIndexWhere((l) => !l.news); // news never closes the bill or card before it
     return Scaffold(
       appBar: AskodoxAppBar(
+        brandTile: !AskodoxLook.fresh,
         title: Text(_shop.isNotEmpty ? _shop : _real ? askodoxWords(te, 'షాపు', 'Shop') : askodoxWords(te, 'డెమో షాప్', 'Demo shop')),
         actions: [
           TextButton(
@@ -569,7 +570,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
           Container(
             key: const Key('askodoxTalkDemoLine'),
             width: double.infinity,
-            color: AskodoxLook.warnBg,
+            color: AskodoxLook.fresh ? null : AskodoxLook.warnBg,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Text(
                 _realDesk
@@ -579,7 +580,9 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                     ? askodoxWords(te, 'మాట్లాడేది AI. షాపు, ధరలు నిజమైనవి: బిల్లు మీద అవును అంటే ఆర్డర్ షాపుకి వెళ్తుంది.',
                         'An AI is talking. The shop and its prices are real: your yes on the bill sends the order to the shop.')
                     : askodoxWords(te, 'డెమో: సెల్లర్ Claude. నిజమైన ఆర్డర్, డబ్బు లేవు.', 'Demo: Claude is the seller. No real order, no money.'),
-                style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
+                style: AskodoxLook.fresh
+                    ? TextStyle(color: AskodoxLook.muted, fontSize: 15, height: 1.4)
+                    : TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
           if (_myDesk)
             TextButton(
@@ -606,7 +609,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                               : askodoxWords(te, 'ఏ షాప్‌కి వెళ్ళినట్టయినా మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
                               'Talk as if you walked into any shop.\nThe shop you ask for opens at once.'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AskodoxLook.muted, fontSize: 16, height: 1.5)),
+                          style: TextStyle(color: AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.muted, fontSize: AskodoxLook.fresh ? 18 : 16, height: 1.5)),
                     ),
                   )
                 : ListView(
@@ -641,8 +644,14 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 key: const Key('askodoxTalkOtherPrinter'),
                 onPressed: _paperAgain,
                 child: Text(askodoxWords(te, 'వేరే ప్రింటర్ / వేరే కాగితం', 'Another printer / another paper'))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          Container(
+            // The new look: this page has no chat box of its own below, so its answer box IS the counter.
+            decoration: AskodoxLook.fresh
+                ? BoxDecoration(color: AskodoxLook.dock, borderRadius: const BorderRadius.vertical(top: Radius.circular(24)))
+                : null,
+            padding: AskodoxLook.fresh ? const EdgeInsets.fromLTRB(16, 10, 8, 10) : const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: IconTheme.merge(
+            data: IconThemeData(color: AskodoxLook.fresh ? AskodoxLook.dockInk : null),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                 child: TextField(
@@ -653,7 +662,17 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (words) => unawaited(_say(words)),
-                  decoration: InputDecoration(hintText: askodoxWords(te, 'సెల్లర్‌తో మాట్లాడండి', 'Talk to the seller')),
+                  style: AskodoxLook.fresh ? const TextStyle(fontSize: 17, color: AskodoxLook.dockInk) : null,
+                  cursorColor: AskodoxLook.fresh ? AskodoxLook.accent : null,
+                  decoration: AskodoxLook.fresh
+                      ? InputDecoration(
+                          hintText: askodoxWords(te, 'సెల్లర్‌తో మాట్లాడండి', 'Talk to the seller'),
+                          hintStyle: const TextStyle(fontSize: 17, color: AskodoxLook.dockSoft),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none)
+                      : InputDecoration(hintText: askodoxWords(te, 'సెల్లర్‌తో మాట్లాడండి', 'Talk to the seller')),
                 ),
               ),
               const SizedBox(width: 6),
@@ -661,6 +680,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 key: const Key('askodoxTalkMic'),
                 lang: _lang,
                 always: true,
+                recordingInk: AskodoxLook.fresh ? AskodoxLook.accent : null,
                 followCentre: false,
                 onPhase: (phase) => _listening = phase != 'idle',
                 onText: (words) => unawaited(_say(words, spoken: true)),
@@ -669,10 +689,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 key: const Key('askodoxTalkSend'),
                 tooltip: askodoxWords(te, 'పంపు', 'Send'),
                 onPressed: _busy ? null : () => unawaited(_say(_box.text)),
-                icon: Icon(Icons.send_rounded, color: AskodoxLook.accentInk),
+                icon: Icon(Icons.send_rounded, color: AskodoxLook.fresh ? AskodoxLook.accent : AskodoxLook.accentInk),
               ),
             ]),
-          ),
+          )),
         ]),
       ),
       ),
@@ -686,15 +706,16 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         child: Container(
           margin: const EdgeInsetsDirectional.only(start: 48, bottom: 12),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(16)),
-          child: Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.4)),
+          decoration: BoxDecoration(
+              color: AskodoxLook.fresh ? AskodoxLook.saidTint : AskodoxLook.raised, borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 20 : 16)),
+          child: Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: AskodoxLook.fresh ? 17 : 16, height: 1.4)),
         ),
       );
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: AskodoxLook.fresh ? 17 : 16, height: 1.5)),
         AskodoxHearAll(text: line.text),
         if (line.goods.isNotEmpty)
           Padding(
@@ -777,10 +798,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
               child: Text(name,
-                  style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w800 : null))),
+                  style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? (AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800) : null))),
           const SizedBox(width: 12),
           Text(value,
-              style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w800 : null)),
+              style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? (AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800) : null)),
         ]),
       );
 
@@ -934,7 +955,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
+          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 20 : 16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(te ? '$to గారికి ఇవి ఇవ్వనా?' : 'Shall I give these to $to?',
             style: TextStyle(color: AskodoxLook.text, fontSize: 17, fontWeight: FontWeight.w700)),
@@ -979,11 +1000,11 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
+          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 20 : 16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(real ? askodoxWords(te, 'మీ బిల్లు', 'Your bill') : '${b['paper_called'] ?? ''}'.isNotEmpty ? '${b['paper_called']} (${askodoxWords(te, 'డెమో', 'demo')})' : askodoxWords(te, 'మీ బిల్లు (డెమో)', 'Your bill (demo)'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         if ('${b['shop'] ?? ''}'.isNotEmpty)
-          Text('${b['shop']}', key: const Key('askodoxTalkBillShop'), style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w800)),
+          Text('${b['shop']}', key: const Key('askodoxTalkBillShop'), style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800)),
         if ('${b['shop_address'] ?? ''}'.isNotEmpty) Text('${b['shop_address']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         if ('${b['no'] ?? ''}'.isNotEmpty)
           Text('${askodoxWords(te, 'బిల్లు నంబర్', 'Bill number')} ${b['no']}   ${b['date'] ?? ''}', style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),

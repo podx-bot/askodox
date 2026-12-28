@@ -15,11 +15,11 @@ import '../../fast_bill/delivery_live.dart' show AskodoxComingMap, askodoxShopTo
 import '../../pack_check/pack_check.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
-import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/courier_sheet.dart';
 import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequestsPanel;
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxAskRating;
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
+import '../../steps/presentation/step_kit.dart' show askodoxStepPaise;
 
 /// What a person says to the order that is open in the chat. Only the whole message counts; longer words go to the AI.
 enum AskodoxOrderWord { cash, online, paid, received }
@@ -243,7 +243,9 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
         padding: const EdgeInsets.only(top: 4),
         child: Text(text,
             key: key,
-            style: TextStyle(fontSize: 14, height: 1.35, color: color ?? AskodoxLook.text, fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
+            style: AskodoxLook.fresh
+                ? TextStyle(fontSize: 16, height: 1.4, color: color ?? AskodoxLook.text, fontWeight: strong ? FontWeight.w700 : FontWeight.w400)
+                : TextStyle(fontSize: 14, height: 1.35, color: color ?? AskodoxLook.text, fontWeight: strong ? FontWeight.w800 : FontWeight.w500)),
       );
 
   Widget _big(String key, String label, Future<String> Function() tap, {bool main = true}) => Padding(
@@ -293,7 +295,11 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
               ? askodoxWords(te, 'ఆర్డర్ పంపాం ✓ షాప్ ఒప్పుకోవడానికి వేచి ఉంది…', 'Order sent ✓ Waiting for the shop to accept…')
               : words,
           key: const Key('askodoxChatOrderStage'),
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+          style: TextStyle(
+              fontSize: AskodoxLook.fresh ? 19 : 17,
+              height: AskodoxLook.fresh ? 1.35 : null,
+              fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900,
+              color: AskodoxLook.text)),
       if (steps.length > 1 && !const ['rejected', 'cancelled'].contains(_stage))
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -323,7 +329,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
       if (missing.isNotEmpty) _line('${askodoxWords(te, 'ఇవి ఈ రోజు లేవు', 'Not available today')}: $missing', color: AskodoxLook.warnText),
       if (total > 0)
         _line(
-            '${invoice.isNotEmpty ? '${askodoxWords(te, 'బిల్లు', 'Bill')} ${invoice['number'] ?? ''}' : askodoxWords(te, 'మొత్తం (సుమారు)', 'Total (about)')} · ${askodoxPaise(total)}',
+            '${invoice.isNotEmpty ? '${askodoxWords(te, 'బిల్లు', 'Bill')} ${invoice['number'] ?? ''}' : askodoxWords(te, 'మొత్తం (సుమారు)', 'Total (about)')} · ${askodoxStepPaise(total)}',
             key: const Key('askodoxChatOrderTotal'),
             strong: true),
       if (invoice.isNotEmpty && askodoxPosInt(invoice['balance_paise']) == 0)
@@ -342,7 +348,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
               color: AskodoxLook.muted),
           if (link != null)
             _big('askodoxChatOrderPayNow',
-                '${askodoxPaise(askodoxPosInt(first['amount_paise']))} · ${askodoxWords(te, 'షాప్‌కి కట్టండి', 'pay the shop')}', _online),
+                '${askodoxStepPaise(askodoxPosInt(first['amount_paise']))} · ${askodoxWords(te, 'షాప్‌కి కట్టండి', 'pay the shop')}', _online),
           _big('askodoxChatOrderSaidPaid', askodoxWords(te, 'కట్టాను', 'I have paid'), _paid, main: false),
         ],
       ],
@@ -358,8 +364,8 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
         const SizedBox(height: 6),
         _line(
             o['pay_choice'] == 'cash'
-                ? '${askodoxPaise(toPay)} · ${askodoxWords(te, 'క్యాష్ కడతారని షాప్‌కి తెలుసు ✓', 'the shop knows you pay cash ✓')}'
-                : '${askodoxPaise(toPay)} · ${askodoxWords(te, 'ఎలా కడతారు?', 'how will you pay?')}',
+                ? '${askodoxStepPaise(toPay)} · ${askodoxWords(te, 'క్యాష్ కడతారని షాప్‌కి తెలుసు ✓', 'the shop knows you pay cash ✓')}'
+                : '${askodoxStepPaise(toPay)} · ${askodoxWords(te, 'ఎలా కడతారు?', 'how will you pay?')}',
             key: const Key('askodoxChatOrderPayAsk'),
             strong: true),
         Row(children: [
@@ -370,7 +376,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
                   ? Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Online once billed'),
-                          textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)))
+                          textAlign: TextAlign.center, style: TextStyle(fontSize: AskodoxLook.fresh ? 15 : 13, color: AskodoxLook.muted)))
                   : _big('askodoxChatOrderOnline', askodoxWords(te, 'ఆన్‌లైన్ (UPI)', 'Online (UPI)'), _online)),
         ]),
       ],
