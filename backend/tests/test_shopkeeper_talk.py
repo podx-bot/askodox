@@ -644,6 +644,7 @@ def test_a_step_down_is_said_plainly():
     clean = lambda text: st.true_bargain(text, shelf, {"g1"}, "te")  # noqa: E731
     assert clean(f"ఇంతకంటే తగ్గించలేను, కానీ ₹{price}కి ఇస్తాను.") == f"₹{price}కి ఇస్తాను."
     assert clean(f"₹{price} నా చివరి ధర. ఇంతకంటే తగ్గించలేను. తీసుకుంటారా?") == f"₹{price} కి ఇస్తాను. తీసుకుంటారా?"
+    assert clean(f"ఇది నా చివరి ధర, ₹{price}. చేతి నేత.") == f"₹{price} కి ఇస్తాను. చేతి నేత."
     assert clean("చేతి నేత, మంచి ఎంపిక.") == f"మీ కోసం ₹{price} కి ఇస్తాను. చేతి నేత, మంచి ఎంపిక."
     assert st.true_bargain("ఇంతకంటే తగ్గించలేను.", shelf, set(), "te") == "ఇంతకంటే తగ్గించలేను."
 
@@ -651,9 +652,13 @@ def test_a_step_down_is_said_plainly():
 def test_small_slips_of_the_tongue():
     from datetime import datetime, timezone
     assert st.without_thoughts("Nice, పండక్కి మంచి ఎంపిక.", "te") == "పండక్కి మంచి ఎంపిక."
+    assert st.without_thoughts("ధర ₹900, usually ₹1000.", "te") == "ధర ₹900, మామూలుగా ₹1000."
+    assert st.without_thoughts("చీరల షాప్కు స్వాగతం, మీ yes ఇచ్చిన తర్వాత.", "te") == "చీరల షాప్\u200cకు స్వాగతం, మీ అవును ఇచ్చిన తర్వాత."
     assert st.plain("ఇబ్బంది అవుతుంది.కవర్ ఎంత") == "ఇబ్బంది అవుతుంది. కవర్ ఎంత"
     assert st.right_wish("శుభ మధ్యాహ్నం, రండి.", datetime(2026, 12, 28, 5, 57, tzinfo=timezone.utc)) == "శుభోదయం, రండి."
     assert st.wrong_words("ఇక్కడ ధర ఎంత అవసరమో చెప్పండి, చూద్దాం.", opened()["shelf"], None, "te")
+    assert st.wrong_words("మీరు చెప్పే ధర ఎంత?", opened()["shelf"], None, "te")
+    assert st.wrong_words("బడ్జెట్ ఎంత అనుకుంటున్నారు?", opened()["shelf"], None, "te") == ""
 
 
 def test_the_desk_never_asks_for_a_name_or_number_the_app_has():

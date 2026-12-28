@@ -760,11 +760,11 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
 _SHUT_SHOP = re.compile(r"షెల్ఫ్\S*\s+(?:\S+\s+){0,3}(?:లేదు|చెప్ప)|షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
 # "How much will you give?" is the buyer's question (real model 2026-12-24); asking the budget ("ఎంత అనుకుంటున్నారు") stays fine.
-_NAME_YOUR_PRICE = re.compile(r"ధర\s+ఎంత\s+(?:అవసర|కావాల)|ఎంత\s+అనుకున్న\S*\s+చెబితే|ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)|అనుకుంటున్న\s+ధర|"
+_NAME_YOUR_PRICE = re.compile(r"ధర\s+ఎంత\s+(?:అవసర|కావాల)|మీరు\s+(?:చెప్పే|అడిగే|ఇచ్చే)\s+ధర\s+ఎంత|ఎంత\s+అనుకున్న\S*\s+చెబితే|ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)|అనుకుంటున్న\s+ధర|"
                               r"(?:^|[.?!,;\n])(?![^.?!\n]*(?:బడ్జెట్|budget))[^.?!\n]*ఎంత[^.?!\n]{0,12}అనుకుంట", re.IGNORECASE)
 _THEIR_SHOP = re.compile(r"మీ\s+(?:షాప్|షాపు|దుకాణ)\S*\s+(?:అడ్రస్|చిరునామా)|your shop'?s? address", re.IGNORECASE)
 # Speaks of lowering, or refusing to lower, by itself: "I can bring it down", then "I cannot" (real model 2026-12-24).
-_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|తగ్గించడం\s+(?:కష్టం|కుదరదు)|"
+_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|తగ్గించడం\s+(?:కష్టం|కుదరదు|నా\s+వల్ల\s+కాదు)|"
                                    r"कम\s+(?:नहीं\s+)?कर\s+(?:सकत|दूंगा|दूँगा)")
 _LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)|last price|आख़?िरी\s+(?:दाम|कीमत)", re.IGNORECASE)
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
@@ -906,6 +906,7 @@ def true_bargain(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str],
     if price > g["lowest"]:
         reply = _NO_LOWER.sub("", reply).strip() or reply
         reply = re.sub(rf"₹\s*{price}\s*(?:నా|మా|ఇదే)?\s*(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)", f"₹{price} కి ఇస్తాను", reply)
+        reply = re.sub(rf"(?:ఇది|ఇదే)\s+(?:నా|మా)?\s*(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)\s*[,:.]?\s*₹\s*{price}(?:\s*కి)?", f"₹{price} కి ఇస్తాను", reply)
     if not money_in(reply):
         reply = {"te": f"మీ కోసం ₹{price} కి ఇస్తాను. ", "hi": f"आपके लिए ₹{price} में दूँगा। "}.get(language, f"For you I give it at ₹{price}. ") + reply
     return reply
@@ -1006,6 +1007,9 @@ def without_thoughts(text: str, language: str) -> str:
         return text
     # A thought may quote the buyer, so a line counts as English when most of its letters are.
     text = re.sub(r"^(?:Nice|Sure|Okay|Great|Good|Wow|Well|Yes|Alright|Of course)\b[,.! ]+(?=[\u0900-\u0d7f])", "", text)
+    if language == "te":  # one English word in a Telugu sentence ("usually ₹14999", "మీ yes ఇచ్చిన తర్వాత", real model 2026-12-28), and "షాప్కు" for "షాప్‌కు"
+        text = re.sub(r"\busually\b", "మామూలుగా", re.sub(r"(?<!\")\byes\b(?=\s+[\u0c00-\u0c7f])", "అవును", text), flags=re.IGNORECASE)
+        text = re.sub(r"ప్(?=క[ుి](?![\u0c00-\u0c7f]))", "ప్\u200c", text)
     lines = [t for t in text.split("\n")
              if len(re.findall(r"[A-Za-z]", t)) <= max(20, 2 * len(re.findall(r"[\u0900-\u0d7f]", t)))]
     # An English sentence between Telugu ones ("Sorry, the shop is already open.", "Written.", real model 2026-12-25). "Dr." and "OK." may stand.
@@ -1386,7 +1390,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told,
                                 **({"is_error": True} if failed else {})})
             messages.append({"role": "user", "content": answers})
-        reply = right_wish(true_bargain("\n".join(spoken), shelf, lowered, language)) if spoken else ""
+        reply = right_wish(true_bargain(re.sub(r"మా\s+షెల్ఫ్\S*", "మా దగ్గర", "\n".join(spoken)), shelf, lowered, language)) if spoken else ""
         if spoken and reply != "\n".join(spoken) and messages[-1].get("role") == "assistant":
             messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": reply}]}  # it remembers what they heard
         # Laid by the opening itself, while the answer or the bill is about another thing: what they hear is what they see (real model 2026-12-28:
