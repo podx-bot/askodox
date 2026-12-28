@@ -1016,7 +1016,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             gst
                 ? (askodoxWords(te, 'GST బిల్లులో చూపిస్తారు. డబ్బు నేరుగా షాప్ UPI కి.', 'GST is shown on the bill. You pay the shop directly.'))
                 : (askodoxWords(te, 'ఈ షాప్‌కి GST లేదు. డబ్బు నేరుగా షాప్ UPI కి.', 'This shop has no GST. You pay the shop directly.')),
-            style: TextStyle(fontSize: AskodoxLook.fresh ? 15 : 13, height: 1.4, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: AskodoxLook.fresh ? 15 : 13, height: AskodoxLook.fresh ? 1.4 : null, color: askodoxStepMuted)),
       ),
     ]);
   }

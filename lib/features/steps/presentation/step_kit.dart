@@ -33,6 +33,14 @@ bool get _fresh => AskodoxLook.fresh;
 String askodoxBoth(bool te, String teText, String en) =>
     AskodoxLook.fresh ? askodoxWords(te, teText, en) : '$teText ($en)';
 
+/// A server line "తెలుగు (english)." in the person's own language only.
+String askodoxOneTongue(String text, bool te) {
+  final english = RegExp(r'\s*\(([A-Za-z][^)]*)\)');
+  if (te) return text.replaceAll(english, '');
+  final said = english.firstMatch(text)?.group(1);
+  return said == null ? text : '${said[0].toUpperCase()}${said.substring(1)}.';
+}
+
 /// Money on an order page: the new look leaves ".00" out (₹120, ₹120.50). Bills and papers keep [askodoxPaise].
 String askodoxStepPaise(int paise) => AskodoxLook.fresh ? askodoxShortPaise(paise) : askodoxPaise(paise);
 
@@ -75,10 +83,11 @@ class AskodoxStepCount extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                      color: main ? AskodoxLook.accent : AskodoxLook.sheet,
+                      color: main ? (onTap == null ? AskodoxLook.line : AskodoxLook.accent) : AskodoxLook.sheet,
                       shape: BoxShape.circle,
                       border: main ? null : Border.all(color: AskodoxLook.line)),
-                  child: Icon(icon, size: 22, color: main ? AskodoxLook.onAccent : AskodoxLook.text),
+                  child: Icon(icon,
+                      size: 22, color: onTap == null ? AskodoxLook.muted : (main ? AskodoxLook.onAccent : AskodoxLook.text)),
                 ),
               ),
             ),

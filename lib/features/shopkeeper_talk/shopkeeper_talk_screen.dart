@@ -680,6 +680,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 key: const Key('askodoxTalkMic'),
                 lang: _lang,
                 always: true,
+                recordingInk: AskodoxLook.fresh ? AskodoxLook.accent : null,
                 followCentre: false,
                 onPhase: (phase) => _listening = phase != 'idle',
                 onText: (words) => unawaited(_say(words, spoken: true)),

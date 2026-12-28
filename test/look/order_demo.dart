@@ -68,9 +68,14 @@ Map<String, Object?>? orderDemoAnswer(String path, {DateTime? now}) {
         },
         {
           'business_id': 'S2', 'name': 'శ్రీ లక్ష్మి హోటల్', 'total_paise': 18000, 'ok': true,
+          'problems': const [
+            {'code': 'closed', 'text': 'ఈ షాప్ ఇప్పుడు తెరిచి లేదు (closed right now).'},
+            {'code': 'unavailable', 'product_id': 'm4', 'text': 'Curd rice ఈరోజు అయిపోయింది (finished for today).'},
+          ],
           'lines': [
             {'product_id': 'm3', 'name': 'Biryani', 'name_te': 'చికెన్ బిర్యానీ', 'qty': 1, 'line_paise': 18000, 'ok': true},
-            {'product_id': 'm4', 'name': 'Curd rice', 'name_te': 'పెరుగన్నం', 'qty': 1, 'ok': false, 'why': 'ఈ రోజు అయిపోయింది'},
+            {'product_id': 'm4', 'name': 'Curd rice', 'name_te': 'పెరుగన్నం', 'qty': 1, 'ok': false, 'why': 'unavailable'},
+            {'product_id': 'm6', 'name': 'Laddu', 'name_te': 'లడ్డు', 'qty': 3, 'ok': false, 'why': 'short', 'only_left': 2, 'left': 2},
           ],
         },
       ],

@@ -89,6 +89,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   /// Preview -> అవును / సరిచెయ్యి / కాదు; a changed cart shows the new preview again (at most a few times).
   Future<void> _checkout() async {
     if (_busy) return;
+    final te = askodoxPosTe(context);
     setState(() => _busy = true);
     try {
       var preview = await _repo.cartPreview(_body());
@@ -96,7 +97,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         if (!mounted) return;
         final answer = await askodoxAskYesNoStop(context,
             keyPrefix: 'askodoxCartPreview',
-            title: askodoxBoth(askodoxPosTe(context), 'ఇలా ఆర్డర్ చేయనా?', 'Order like this?'),
+            title: askodoxBoth(te, 'ఇలా ఆర్డర్ చేయనా?', 'Order like this?'),
             text: '${preview['reply'] ?? ''}');
         if (!mounted) return;
         if (answer == 'no') {
@@ -105,7 +106,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         }
         if (answer == 'edit') {
           // సరిచెయ్యి: the cart stays open -- counts, lines, delivery / address are changed right here.
-          askodoxPosSnack(context, askodoxBoth(askodoxPosTe(context), 'ఇక్కడే మార్చండి, తర్వాత మళ్ళీ ఆర్డర్ నొక్కండి', 'Change it here, then order again'));
+          askodoxPosSnack(context, askodoxBoth(te, 'ఇక్కడే మార్చండి, తర్వాత మళ్ళీ ఆర్డర్ నొక్కండి', 'Change it here, then order again'));
           return;
         }
         if (answer != 'yes') return;
@@ -118,7 +119,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
           final fresh = askodoxChangedPreview(e);
           if (fresh == null || e.code == 'nothing') rethrow;
           preview = fresh;
-          if (mounted) askodoxPosSnack(context, askodoxBoth(askodoxPosTe(context), 'కార్ట్ మారింది, కొత్తది చూడండి', 'The cart changed'));
+          if (mounted) askodoxPosSnack(context, askodoxBoth(te, 'కార్ట్ మారింది, కొత్తది చూడండి', 'The cart changed'));
         }
       }
     } on AskodoxPosException catch (e) {
@@ -175,26 +176,38 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
           Builder(builder: (context) {
             final qty = (l['qty'] as num?)?.toDouble() ?? 0;
             final fine = l['ok'] != false;
+            final why = '${l['why'] ?? ''}';
+            // More than the shop has: the count stays, so one tap less puts it right.
+            final short = !fine && why == 'short';
+            final left = (l['only_left'] as num?)?.toDouble();
+            final most = left == null || left > 50 ? 50.0 : left;
+            final name = te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}';
+            final reason = switch (why) {
+              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : 'Only ${askodoxQtyText(left ?? 0)} left',
+              'ask_price' => askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price'),
+              'not_on_menu' => askodoxWords(te, 'ఈ రోజు మెనూలో లేదు', 'Not on the menu today'),
+              _ => askodoxWords(te, 'ఈ రోజు అయిపోయింది', 'Finished for today'),
+            };
             return Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name']}', style: words(AskodoxLook.text)),
-                    Text(fine ? askodoxStepPaise(askodoxPosInt(l['line_paise'] ?? l['price_paise'])) : '${l['why'] ?? ''}',
+                    Text(name.isEmpty ? askodoxWords(te, 'ఒక ఐటమ్', 'An item') : name, style: words(AskodoxLook.text)),
+                    Text(fine ? askodoxStepPaise(askodoxPosInt(l['line_paise'] ?? l['price_paise'])) : reason,
                         style: TextStyle(fontSize: 15, color: fine ? AskodoxLook.muted : AskodoxLook.bad)),
                   ]),
                 ),
-                if (fine && qty == qty.roundToDouble())
+                if ((fine || short) && qty == qty.roundToDouble())
                   AskodoxStepCount(
                     count: askodoxQtyText(qty),
                     lessKey: Key('askodoxCartRemove_${l['product_id']}'),
                     moreKey: Key('askodoxCartMore_${l['product_id']}'),
                     onLess: _busy ? null : () => unawaited(_count(bid, l, qty - 1)),
-                    onMore: _busy ? null : () => unawaited(_count(bid, l, qty + 1)),
+                    onMore: _busy || qty + 1 > most ? null : () => unawaited(_count(bid, l, qty + 1)),
                   )
                 else ...[
-                  if (fine) Text('× ${askodoxQtyText(qty)}', style: words(AskodoxLook.text)),
+                  Text('× ${askodoxQtyText(qty)}', style: words(AskodoxLook.text)),
                   TextButton(
                     key: Key('askodoxCartRemove_${l['product_id']}'),
                     onPressed: () => _remove(bid, '${l['product_id']}'),
@@ -204,8 +217,9 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
               ]),
             );
           }),
+        // What is wrong with a line stands on that line; here only what is about the whole shop (closed, no delivery).
         for (final p in askodoxPosList(s['problems']))
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text('${p['text'] ?? ''}', style: words(AskodoxLook.warnStrong))),
+          if ('${p['product_id'] ?? ''}'.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(askodoxOneTongue('${p['text'] ?? ''}', te), style: words(AskodoxLook.warnStrong))),
       ]),
     );
   }

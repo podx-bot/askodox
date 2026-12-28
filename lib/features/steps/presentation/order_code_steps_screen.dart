@@ -30,7 +30,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
   List<AskodoxJson> _shops = const [];
   bool _searched = false;
   bool _mineLooked = false;
-  bool _mineFailed = false;
+  Object? _mineFailed;
   Timer? _debounce;
 
   bool get _te => askodoxPosTe(context);
@@ -57,11 +57,12 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
         setState(() {
           _mine = rows;
           _mineLooked = true;
+          _mineFailed = null;
         });
       }
-    } catch (_) {
+    } catch (e) {
       // the new look says so instead of showing nothing
-      if (mounted) setState(() => _mineFailed = true);
+      if (mounted) setState(() => _mineFailed = e);
     }
   }
 
@@ -92,10 +93,16 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
     });
   }
 
+  /// Back from the shop or an order: the list may have changed (the new look looks again).
+  Future<void> _goAndLookAgain(String page) async {
+    await context.push(page);
+    if (mounted && AskodoxLook.fresh) await _loadMine();
+  }
+
   void _open(String code) {
     final text = code.trim();
     if (text.isEmpty) return;
-    context.push('/order-desk?code=${Uri.encodeQueryComponent(text)}');
+    unawaited(_goAndLookAgain('/order-desk?code=${Uri.encodeQueryComponent(text)}'));
   }
 
   /// A customer cannot type a long code: photograph the shop / table QR (read on this phone).
@@ -194,11 +201,13 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text(askodoxWords(te, 'ఈ పేరుతో ASKODOX లో షాప్ గానీ వస్తువు గానీ కనబడలేదు.', 'No shop or item with this name on ASKODOX.'))),
         ] else ...[
-          if (AskodoxLook.fresh && _mine.isEmpty && (_mineLooked || _mineFailed))
+          if (AskodoxLook.fresh && _mine.isEmpty && (_mineLooked || _mineFailed != null))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
               child: Text(
-                  _mineFailed
+                  _mineFailed is AskodoxPosException && (_mineFailed! as AskodoxPosException).kind == 'sign_in'
+                      ? (_mineFailed! as AskodoxPosException).message(te)
+                      : _mineFailed != null
                       ? askodoxWords(te, 'నా పాత ఆర్డర్లు ఇప్పుడు రాలేదు. షాప్ వెతకడం, QR ఇప్పుడే పని చేస్తాయి.',
                           'My old orders did not come just now. Searching a shop and the QR still work.')
                       : askodoxWords(te, 'మీ ఆర్డర్లు ఇక్కడ కనిపిస్తాయి.', 'Your orders will show here.'),
@@ -225,7 +234,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
                       child: Text(askodoxWords(te, 'మళ్ళీ', 'Again')),
                     )
                   : null,
-              onTap: () => context.push('/order-desk/track/${o['id']}'),
+              onTap: () => unawaited(_goAndLookAgain('/order-desk/track/${o['id']}')),
             ),
         ],
       ]),

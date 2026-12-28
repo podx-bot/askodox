@@ -8,6 +8,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/home/presentation/chat_shop_menu_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/cart_steps_screen.dart';
 import 'package:podx/features/steps/presentation/order_code_steps_screen.dart';
@@ -155,6 +156,17 @@ void main() {
     expect(find.byKey(const Key('askodoxCartMore_p2')), findsNothing);
     await _tap(tester, 'askodoxCartRemove_p2');
     expect((api.body('POST /api/me/cart/items')! as Map)['qty'], 0);
+    // More than the shop has: said in words, one less is a tap away, one more is not.
+    expect(find.text('2 మాత్రమే ఉంది'), findsOneWidget);
+    expect(find.text('short'), findsNothing);
+    final before = api.calls.length;
+    await _tap(tester, 'askodoxCartMore_m6');
+    expect(api.calls.length, before);
+    await _tap(tester, 'askodoxCartRemove_m6');
+    expect((api.body('POST /api/me/cart/items')! as Map)['qty'], 2.0);
+    // The whole shop's problem once, in one language; a line's own problem is not said twice.
+    expect(find.text('ఈ షాప్ ఇప్పుడు తెరిచి లేదు.'), findsOneWidget);
+    expect(find.textContaining('finished for today'), findsNothing);
   });
 
   testWidgets('an empty cart says why and what next', (tester) async {
@@ -202,6 +214,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1500)); // a read is tried once more by itself first
     expect(find.byKey(const Key('askodoxOrderCodeStepsNoneYet')), findsOneWidget);
     expect(find.textContaining('ఇప్పుడు రాలేదు'), findsOneWidget);
+  });
+
+  testWidgets('the shop menu card in the chat fits a small phone with a rated, offered thing chosen', (tester) async {
+    await _pump(
+        tester,
+        _Api(),
+        const Scaffold(
+            body: SingleChildScrollView(
+                child: AskodoxChatShopMenuCard(te: true, card: {
+          'business_id': 'b1', 'name': 'శ్రీ లక్ష్మి హోటల్', 'code': 'ABC', 'open': true, 'modes': ['takeaway'],
+          'items': [
+            {
+              'id': 'p1', 'name': 'Chicken biryani', 'name_te': 'చికెన్ బిర్యానీ', 'price_paise': 18000, 'available': true,
+              'food_type': 'nonveg', 'rating': {'average': 4.5, 'count': 12},
+            },
+          ],
+        }))),
+        width: 320,
+        scale: 1.3);
+    await _tap(tester, 'askodoxChatShopMenuAdd-p1');
+    expect(find.byKey(const Key('askodoxChatShopMenuLess-p1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _tap(tester, 'askodoxChatShopMenuLess-p1');
+    expect(find.byKey(const Key('askodoxChatShopMenuAdd-p1')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a short small phone with big letters: the buttons slide on one line, a chosen row fits', (tester) async {
+    await _pump(tester, _Api(), _menu, width: 320, height: 640, scale: 1.3);
+    await _tap(tester, 'askodoxOrderDeskStepsPlus-m1');
+    expect(find.byKey(const Key('askodoxOrderDeskStepsMinus-m1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrderDeskStepsNote-m1')), findsOneWidget);
+    expect(tester.widget(find.byKey(const Key('askodoxStepMore'))), isA<SingleChildScrollView>());
+    expect(tester.takeException(), isNull);
   });
 
   final pages = <String, Widget>{

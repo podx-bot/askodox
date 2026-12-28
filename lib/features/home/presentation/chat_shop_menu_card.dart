@@ -689,14 +689,23 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                           style: TextStyle(
                               fontSize: AskodoxLook.fresh ? 16 : null,
                               fontWeight: FontWeight.w700, color: m['available'] == true ? null : AskodoxLook.adapt(const Color(0xFF54402D)))),
-                      Row(children: [
+                      if (AskodoxLook.fresh)
+                        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Text(
+                              m['available'] == true
+                                  ? _rupees(askodoxPosInt(m['price_paise']))
+                                  : askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today'),
+                              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                          askodoxRatingLine(m['rating'], size: 13),
+                          if (askodoxOfferLabel(m, te).isNotEmpty)
+                            Text('🏷 ${askodoxOfferLabel(m, te)}', style: TextStyle(fontSize: 14.5, color: AskodoxLook.good)),
+                        ])
+                      else Row(children: [
                         Text(
                             m['available'] == true
                                 ? _rupees(askodoxPosInt(m['price_paise']))
                                 : (askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today')),
-                            style: TextStyle(
-                                fontSize: AskodoxLook.fresh ? 15 : 12.5,
-                                color: AskodoxLook.fresh ? AskodoxLook.muted : AskodoxLook.adapt(const Color(0xFF54402D)))),
+                            style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                         const SizedBox(width: 8),
                         askodoxRatingLine(m['rating'], size: 11),
                         if (askodoxOfferLabel(m, te).isNotEmpty) ...[
