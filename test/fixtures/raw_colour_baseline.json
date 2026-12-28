@@ -114,6 +114,7 @@
  "lib/features/steps/presentation/dues_steps_screen.dart": 3,
  "lib/features/steps/presentation/hire_steps_screen.dart": 1,
  "lib/features/steps/presentation/live_face_screen.dart": 13,
+ "lib/features/steps/presentation/live_move_face.dart": 2,
  "lib/features/steps/presentation/my_deliveries_steps_screen.dart": 3,
  "lib/features/steps/presentation/my_work_steps_screen.dart": 1,
  "lib/features/steps/presentation/order_steps_screens.dart": 1,

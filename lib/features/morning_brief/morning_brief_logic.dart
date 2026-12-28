@@ -147,10 +147,9 @@ List<(String, int)> askodoxBriefHandled(Object? raw, bool te) {
 }
 
 
-/// The line under today's tip (owner 2026-12-17): what అవును does; the answers are అవును / సరిచెయ్యి / కాదు only
-/// (owner 2026-12-20: no ఆపు).
+/// The line under today's tip: which page "open it" opens ('' = the tip names none).
 String askodoxBriefTipAsk(Map tip, bool te) {
   final button = '${te ? tip['button_te'] ?? '' : tip['button_en'] ?? ''}'.trim();
-  if (button.isEmpty) return askodoxWords(te, 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.', 'Yes opens the setup.');
-  return te ? 'అవును అంటే "$button" పేజీ తెరుస్తాను.' : askodoxFill('Yes opens "{0}".', [button]);
+  if (button.isEmpty) return '';
+  return te ? 'పేజీ: $button' : askodoxFill('Page: {0}', [button]);
 }

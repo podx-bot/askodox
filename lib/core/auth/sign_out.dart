@@ -120,6 +120,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.money.layout.v1.buyer.side',
   'askodox.money.layout.v1.seller.side',
   'askodox.money.shop.v1',
+  'askodox.teach.v1', // the explaining cards this person has read or taken away (owner 2026-12-29)
   'askodox.talk.rules.v1',
   'askodox.greeting.last_text',
   'askodox.greeting.last_at',

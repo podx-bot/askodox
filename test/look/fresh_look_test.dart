@@ -169,7 +169,7 @@ void main() {
       }
     });
 
-    testWidgets("today's sales big, one offer; కాదు shows the next, then the chips", (tester) async {
+    testWidgets("today's sales big, one offer; no shows the next, then the chips", (tester) async {
       final said = <String>[], edited = <String>[];
       await _pump(tester, ListView(children: [_home(said: said, edited: edited)]), seller: true, overrides: _shop());
       await tester.pump();
@@ -182,6 +182,8 @@ void main() {
       await tester.tap(find.byKey(const Key('askodoxHomeOfferNo')));
       await tester.pump();
       expect(find.byKey(const ValueKey('askodoxHomeOffer-stock')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxHomeOfferEdit')), findsNothing, reason: 'only shown, nothing to change');
+      expect(find.text('చూపించు'), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxHomeOfferYes')));
       expect(said, ['స్టాక్ తక్కువ ఉన్నవి ఏవి?']);
       await tester.tap(find.byKey(const Key('askodoxHomeOfferNo')));

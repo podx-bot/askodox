@@ -331,7 +331,8 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
     final te = _te;
     final title = askodoxWords(te, 'కొనుగోలు బిల్లు', 'Purchase bill');
     final more = [
-      AskodoxStepMore('askodoxPurchaseStepsPhoto', askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'), Icons.photo_camera_outlined, _photo),
+      if (_step != 1 || _error != null || _suppliers == null) // the first step has the photo as its own big tile
+        AskodoxStepMore('askodoxPurchaseStepsPhoto', askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'), Icons.photo_camera_outlined, _photo),
       AskodoxStepMore('askodoxPurchaseStepsSuppliers', askodoxWords(te, 'సప్లయర్లు', 'Suppliers'), Icons.local_shipping_outlined,
           () => context.push('/pos/${widget.businessId}/suppliers').then((_) => _load())),
     ];

@@ -1311,7 +1311,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     await _load();
   }
 
-  /// Remove a team member (or take back an ask): అవును / సరిచెయ్యి (back to their sheet) / కాదు (nothing changes).
+  /// Remove a team member (or take back an ask): yes / back to their sheet / no (nothing changes).
   Future<void> _remove(AskodoxJson w) async {
     final te = _te;
     final name = '${w['name'] ?? ''}';
@@ -1323,8 +1323,8 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           : (te ? '$nameని అడగడం వెనక్కి తీసుకోవాలా?' : askodoxFill('Take back the request to {0}?', [name])),
       body: askodoxWords(te, 'మీ పనులు, ఆర్డర్లు ఇక వాళ్ళకి రావు. పాత లెక్కలు మీ దగ్గరే ఉంటాయి.', 'Your work and orders stop going to them. Old records stay with you.'),
       yes: joined ? (askodoxWords(te, 'అవును, తీసేయి', 'Yes, remove')) : (askodoxWords(te, 'అవును, వెనక్కి తీసుకో', 'Yes, take it back')),
-      edit: askodoxWords(te, 'సరిచెయ్యి, వెనక్కి', 'Change, go back'),
-      no: askodoxWords(te, 'కాదు', 'No'),
+      edit: askodoxWords(te, 'వెనక్కి', 'Back'),
+      no: askodoxWords(te, 'వద్దు', 'No'),
     );
     if (!mounted) return;
     if (answer == 'edit') return _tapWorker(w);
@@ -1738,7 +1738,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 key: const Key('askodoxTeamStepsInviteEdit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                 onPressed: () => setState(() => _step = 1),
-                child: Text(askodoxWords(te, 'సరిచెయ్యి, వేరేవాళ్ళు', 'Change, someone else')),
+                child: Text(askodoxWords(te, 'వేరేవాళ్ళు', 'Someone else')),
               ),
             ),
             const SizedBox(width: 8),
@@ -1749,7 +1749,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   key: const Key('askodoxTeamStepsInviteNo'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                   onPressed: () => setState(() => _flow = ''),
-                  child: Text(askodoxWords(te, 'కాదు', 'No')),
+                  child: Text(askodoxWords(te, 'వద్దు', 'No')),
                 ),
               ),
             ),

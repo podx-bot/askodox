@@ -398,11 +398,12 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     return _box(key: ValueKey('askodoxTripFeeOwed-$id'), children: [
       Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : askodoxFill('Did the customer give the ₹{0} cancel fee?', [f['amount']]),
           style: const TextStyle(fontWeight: FontWeight.w800)),
-      Text(askodoxWords(te, 'సరిచెయ్యి = ఫీజు వదిలేస్తా', 'Change = do not take the fee'),
-          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       AskodoxYesNoStop(
         keyPrefix: 'askodoxTripFee-$id',
+        yesLabel: askodoxWords(te, 'ఇచ్చారు', 'Paid'),
+        editLabel: askodoxWords(te, 'ఫీజు వదిలేస్తా', 'Let it go'),
+        noLabel: askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
         busy: _busy,
         onYes: () => _act(() => repo.dispatchSettleFee(id, 'paid')),
         onEdit: () => _act(() => repo.dispatchSettleFee(id, 'waived')),

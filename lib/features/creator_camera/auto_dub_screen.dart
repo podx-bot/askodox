@@ -20,6 +20,7 @@ import 'creator_upload.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/i18n/talk_lines.dart';
+import '../../shared/widgets/teach_card.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 const _base = String.fromEnvironment(
@@ -352,10 +353,14 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       Text(_t('నా గొంతు సెట్ చేయండి (ఒక్కసారి)', 'Set my voice (one time)'),
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      Text(
-          _t('10-15 సెకన్లు మామూలుగా మాట్లాడండి. ఉదా: "నమస్కారం, నేను ఈ రోజు మీకు ఒక మంచి వస్తువు చూపిస్తాను."',
-              'Speak normally for 10-15 seconds. For example: "Hello, today I will show you something good."'),
-          style: const TextStyle(fontSize: 15)),
+      AskodoxTeach(
+        id: 'auto-dub',
+        te: widget.te,
+        child: Text(
+            _t('10-15 సెకన్లు మామూలుగా మాట్లాడండి. ఉదా: "నమస్కారం, నేను ఈ రోజు మీకు ఒక మంచి వస్తువు చూపిస్తాను."',
+                'Speak normally for 10-15 seconds. For example: "Hello, today I will show you something good."'),
+            style: const TextStyle(fontSize: 15)),
+      ),
       const SizedBox(height: 16),
       SizedBox(
         height: 64,

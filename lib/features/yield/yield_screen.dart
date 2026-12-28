@@ -319,9 +319,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         const SizedBox(height: 8),
         Text(askodoxWords(te, 'మీ గత యీల్డ్ % (మీ స్వంత రికార్డ్)', 'Your last yields % (your own record)'),
             style: TextStyle(color: AskodoxLook.muted)),
-        Wrap(spacing: 8, children: [
-          for (final y in yields) Chip(label: Text(askodoxYieldPercent(y))),
-        ]),
+        Text(yields.map(askodoxYieldPercent).join('  ·  '), key: const Key('askodoxYieldPast'), style: const TextStyle(fontWeight: FontWeight.w700)),
       ],
       _next('askodoxYieldNew', askodoxWords(te, 'కొత్త సరుకు వచ్చింది', 'New lot came in'), _newLot),
       const SizedBox(height: 8),

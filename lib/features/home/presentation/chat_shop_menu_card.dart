@@ -334,13 +334,18 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}.${to.isEmpty ? '' : ' Deliver to: $to.'} Send it?';
   }
 
-  /// The person's yes / no / stop to "send it?" (a tap on the row or a bare word in the chat box).
+  /// The person's yes / change / no to "send it?" (a tap on the row or a bare word in the chat box). ONLY a yes sends.
   Future<String> _answerSend(AskodoxConfirmAnswer answer) async {
     final te = widget.te;
     if (mounted) setState(() => _askSend = false);
     _publish();
-    if (answer == AskodoxConfirmAnswer.no) return askodoxWords(te, 'సరే. ఇంకా ఏం కావాలి?', 'Okay. Anything else?');
-    if (answer == AskodoxConfirmAnswer.stop) return askodoxWords(te, 'సరే, పంపలేదు. మీ లిస్ట్ అలాగే ఉంది.', 'Okay, stopped. Your list is kept.');
+    if (answer != AskodoxConfirmAnswer.yes) {
+      return switch (answer) {
+        AskodoxConfirmAnswer.edit => askodoxWords(te, 'ఇక్కడే మార్చి మళ్ళీ పంపండి.', 'Change it here and send again.'),
+        AskodoxConfirmAnswer.stop => askodoxWords(te, 'సరే, పంపలేదు. మీ లిస్ట్ అలాగే ఉంది.', 'Okay, stopped. Your list is kept.'),
+        _ => askodoxWords(te, 'సరే. ఇంకా ఏం కావాలి?', 'Okay. Anything else?'),
+      };
+    }
     await _send();
     if (_askWhere) return _whereQuestion();
     if (_askPhone && _orderId == null) {
@@ -349,6 +354,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     return _orderId != null
         ? (askodoxWords(te, 'ఆర్డర్ పంపాను.', 'Order sent.'))
         : (askodoxWords(te, 'ఆర్డర్ పంపలేకపోయాను.', 'Could not send the order.'));
+  }
+
+  Future<void> _tapSend(AskodoxConfirmAnswer answer) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final said = await _answerSend(answer);
+    if (answer != AskodoxConfirmAnswer.yes) messenger.showSnackBar(SnackBar(content: Text(said)));
   }
 
   int _priceOf(String id) {
@@ -793,11 +804,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 kind: 'cart',
                 lang: te ? 'te' : 'en',
                 enabled: !_busy,
-                onAnswer: (answer) async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final said = await _answerSend(answer);
-                  if (answer != AskodoxConfirmAnswer.yes) messenger.showSnackBar(SnackBar(content: Text(said)));
-                },
+                onAnswer: _tapSend,
+                onEdit: () => _tapSend(AskodoxConfirmAnswer.edit),
               ),
             FilledButton(
               key: const Key('askodoxChatShopMenuSend'),

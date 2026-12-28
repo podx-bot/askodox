@@ -360,7 +360,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           ),
           if (!o.auto) ...[
             _small('askodoxLiveOrderEdit-${o.id}', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => live.change(o.id)),
-            _small('askodoxLiveOrderNo-${o.id}', askodoxWords(te, 'కాదు', 'No'), () => live.end(o.id)),
+            _small('askodoxLiveOrderNo-${o.id}', askodoxWords(te, 'ఇది ముగించు', 'End this'), () => live.end(o.id)),
           ],
         ]),
         if (o.last case final at? when !o.number)
@@ -439,8 +439,30 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         ])),
       ];
     }
-    if (live.stage == AskodoxLiveStage.names) return [_beside(AskodoxYesNoStop(keyPrefix: 'askodoxLiveNames', onYes: live.yes, onEdit: live.fix, onNo: live.fix))];
-    if (live.recall != null) return [_beside(AskodoxYesNoStop(keyPrefix: 'askodoxLiveRecall', onYes: live.yes, onEdit: live.fix, onNo: live.fix))];
+    if (live.stage == AskodoxLiveStage.names) {
+      return [
+        _beside(AskodoxYesNoStop(
+            keyPrefix: 'askodoxLiveNames',
+            yesLabel: askodoxWords(te, 'అవును', 'Yes'),
+            noLabel: askodoxWords(te, 'పేరు మారుస్తా', 'Fix a name'),
+            noEdit: true,
+            onYes: live.yes,
+            onEdit: null,
+            onNo: live.fix))
+      ];
+    }
+    if (live.recall != null) {
+      return [
+        _beside(AskodoxYesNoStop(
+            keyPrefix: 'askodoxLiveRecall',
+            yesLabel: askodoxWords(te, 'అవును, అలాగే', 'Yes, the same'),
+            noLabel: askodoxWords(te, 'వేరేది', 'Something else'),
+            noEdit: true,
+            onYes: live.yes,
+            onEdit: null,
+            onNo: live.fix))
+      ];
+    }
     if (live.stage == AskodoxLiveStage.looking && (live.gaveUp || live.quiet == AskodoxLiveQuiet.nothing)) {
       return [_wide('askodoxLiveAgain', askodoxWords(te, 'మళ్ళీ చూడు', 'Look again'), live.again)];
     }

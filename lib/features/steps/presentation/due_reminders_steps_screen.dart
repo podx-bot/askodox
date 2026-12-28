@@ -146,7 +146,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
     }..removeWhere((k, v) => v == null);
   }
 
-  /// కట్టాను / ఇక గుర్తు చేయొద్దు -> అవును / సరిచెయ్యి / కాదు. సరిచెయ్యి = photograph the new paper (new date / amount).
+  /// కట్టాను / ఇక గుర్తు చేయొద్దు, asked once. "Paid?" may also be answered with a photo of the new paper (new date / amount).
   Future<void> _act(AskodoxJson r, String what) async {
     final id = '${r['id']}';
     final name = '${r['title'] ?? r['kind_te'] ?? ''}';
@@ -154,7 +154,11 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         keyPrefix: 'askodoxDueAct',
         text: what == 'paid'
             ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I will move it to the next date.')}'
-            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?')}');
+            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా?', 'No more reminders?')}',
+        yesLabel: what == 'paid' ? askodoxWords(_te, 'కట్టాను', 'Paid') : askodoxWords(_te, 'గుర్తు చేయొద్దు', 'Do not remind'),
+        editLabel: askodoxWords(_te, 'కొత్త కాగితం ఫోటో', 'Photo of the new paper'),
+        noLabel: what == 'paid' ? askodoxWords(_te, 'ఇంకా లేదు', 'Not yet') : askodoxWords(_te, 'గుర్తు చేస్తూ ఉండు', 'Keep reminding'),
+        noEdit: what != 'paid');
     if (sure == 'edit' && mounted) {
       await _photo();
       return;

@@ -212,7 +212,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// A fourth work, a fifth: each waits until he ends one of the three (which one, he says), the oldest first.
   final List<AskodoxLiveOrder> queued = [];
 
-  /// HE ended the work (ముగించు, కాదు, "enough"): nothing starts by itself until he says something new.
+  /// HE ended the work (ముగించు, ఇది ముగించు, "enough"): nothing starts by itself until he says something new.
   bool _ended = false;
 
   /// "I show you another side": the look waits until the phone was turned.
@@ -657,7 +657,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     _what();
   }
 
-  /// సరిచెయ్యి and కాదు: to "like last time?" = "what then?"; to the names = "which one is wrong? touch it, or say its number".
+  /// "Fix a name" / "something else": to "like last time?" = "what then?"; to the names = "which one is wrong? touch it, or say its number".
   void fix() {
     touched();
     hush();
@@ -908,7 +908,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     }
   }
 
-  /// కాదు on an order's row.
+  /// "ఇది ముగించు" on an order's row.
   void end(String id) {
     touched();
     _drop((o) => o.id == id);
@@ -927,12 +927,12 @@ class AskodoxLiveLook extends ChangeNotifier {
     final all = [for (final o in queued) te ? o.te : askodoxInWords(o.en)].join('; ');
     if (queued.length > 1) {
       return te
-          ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
-          : askodoxFill('I can watch three things at a time. Tap No beside one and these begin, one after the other: {0}.', [all]);
+          ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "ఇది ముగించు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
+          : askodoxFill('I can watch three things at a time. Tap "End this" beside one and these begin, one after the other: {0}.', [all]);
     }
     return te
-        ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "కాదు" నొక్కితే ఇది మొదలవుతుంది: $all.'
-        : askodoxFill('I can watch three things at a time. Tap No beside one and this begins: {0}.', [all]);
+        ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "ఇది ముగించు" నొక్కితే ఇది మొదలవుతుంది: $all.'
+        : askodoxFill('I can watch three things at a time. Tap "End this" beside one and this begins: {0}.', [all]);
   }
 
   /// The work that waited for a place begins.
@@ -1010,6 +1010,19 @@ class AskodoxLiveLook extends ChangeNotifier {
     }
   }
 
+  /// What the two buttons under the open question say, said by mouth: the tap itself, no server.
+  AskodoxConfirmAnswer? _buttonSaid(String text) {
+    final said = text.toLowerCase().replaceAll(RegExp(r'[.,!?।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    bool one(List<String> lines) => lines.any((l) => l == said);
+    if (recall != null) {
+      if (one(['అవును అలాగే', 'yes the same', askodoxWordsFor('Yes, the same').toLowerCase().replaceAll(',', '')])) return AskodoxConfirmAnswer.yes;
+      return one(['వేరేది', 'something else', askodoxWordsFor('Something else').toLowerCase()]) ? AskodoxConfirmAnswer.no : null;
+    }
+    return stage == AskodoxLiveStage.names && one(['పేరు మారుస్తా', 'పేరు మార్చు', 'fix a name', askodoxWordsFor('Fix a name').toLowerCase()])
+        ? AskodoxConfirmAnswer.edit
+        : null;
+  }
+
   /// What he said or typed, in any words.
   Future<void> hear(String words) async {
     final text = words.trim();
@@ -1024,7 +1037,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     notCamera = false;
     // "yes" just after the one brain asked him something is for that
     final books = _talk.isNotEmpty && _talk.last.asks && _touched.difference(_talk.last.at) < const Duration(minutes: 1);
-    final bare = asks && !fixing && !books ? askodoxBareConfirmAnswer(text) : null;
+    final bare = asks && !fixing && !books ? (_buttonSaid(text) ?? askodoxBareConfirmAnswer(text)) : null;
     if (bare != null && (stage == AskodoxLiveStage.names || recall != null)) {
       heard = '';
       return bare == AskodoxConfirmAnswer.yes ? yes() : fix();

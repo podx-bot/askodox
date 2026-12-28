@@ -116,18 +116,16 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
           ..add(const SizedBox(height: 8))
           ..add(AskodoxYesNoStop(
             keyPrefix: 'askodoxSimilar',
+            yesLabel: _t('వెతుకు', askodoxSaid('Search'), 'खोजो'),
+            editLabel: _t('ఇంకోటి చూపు', askodoxSaid('Another one'), 'दूसरा दिखाओ'),
+            noLabel: _t('ఇది కాదు', askodoxSaid('Not this'), 'यह नहीं'),
+            noEdit: _names.length < 2,
             onYes: () {
               setState(() => _step = _Step.ask); // the original need can still go to the shops
               widget.onSearchFor(first);
             },
-            // సరిచెయ్యి = the next close name (round the list); with one name it moves on to asking the shops
-            onEdit: () => setState(() {
-              if (_names.length > 1) {
-                _names = [..._names.skip(1), _names.first];
-              } else {
-                _step = _Step.ask;
-              }
-            }),
+            // the next close name (round the list)
+            onEdit: () => setState(() => _names = [..._names.skip(1), _names.first]),
             onNo: () => setState(() => _step = _Step.ask), // not this one: the shops can still be asked
           ));
         if (_names.length > 1) {
@@ -165,9 +163,14 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
           ..add(const SizedBox(height: 8))
           ..add(AskodoxYesNoStop(
             keyPrefix: 'askodoxAskSellers',
+            yesLabel: _t('అడుగు', askodoxSaid('Ask'), 'पूछो'),
+            editLabel: _t('దగ్గరివి చూపు', askodoxSaid('Show similar'), 'मिलता-जुलता दिखाओ'),
+            noLabel: _t('వద్దు', askodoxSaid('No'), 'नहीं'),
+            // looked already and nothing is close (a medicine never has one): no button that leads nowhere
+            noEdit: _names.isEmpty && !widget.fromSimilar,
             busy: _step == _Step.asking,
             onYes: _ask,
-            // సరిచెయ్యి = look at close items again instead of asking the shops
+            // look at close items again instead of asking the shops
             onEdit: () {
               if (_names.isNotEmpty) {
                 setState(() => _step = _Step.similar);

@@ -2209,24 +2209,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఈ రోజు: బిల్లుల పక్కన రద్దీ గంట, ఖాళీగా కనిపించిన ర్యాక్స్. ముఖాలు గుర్తించం, వీడియో ఉంచం.',
   ]),
   '/pos/:id/camera-jobs': _H('Camera jobs', 'కెమెరా పనులు', [
-    'Owner / manager: the page suggests who gets which camera job (billing counter, goods in, filling racks). Yes sends the work to their phones; change lets you pick other people; no sends it to nobody.',
+    'Owner / manager: the page suggests who gets which camera job (billing counter, goods in, filling racks). Agree and the work goes to their phones. You can also pick other people.',
     'Staff: your work comes as an alert. Tap "On my way", then "Done". For racks and the DVR counter the camera marks it done by itself.',
     'A phone camera alone is enough for the counter alert: set the counter spot and the staff spot in camera eyes. No face, no name, no picture is kept.',
-    'Owner / manager: "Today\'s camera team" shows each camera like a helper with whole-shop numbers, and asks one question at a time (for example goods came, no supplier bill yet). Change = correct the answer, no = ask tomorrow.',
+    'Owner / manager: "Today\'s camera team" shows each camera like a helper with whole-shop numbers, and asks one question at a time (for example goods came, no supplier bill yet).',
   ], [
-    'యజమాని / మేనేజర్: ఎవరికి ఏ కెమెరా పని (బిల్లు కౌంటర్, సరుకు దించడం, ర్యాక్ నింపడం) అనేది పేజీ సూచిస్తుంది. అవును అంటే పని వాళ్ళ ఫోన్‌కు వెళ్తుంది; సరిచెయ్యి అంటే వేరే వాళ్ళని ఎంచుకోండి; కాదు అంటే ఎవరికీ పంపం.',
+    'యజమాని / మేనేజర్: ఎవరికి ఏ కెమెరా పని (బిల్లు కౌంటర్, సరుకు దించడం, ర్యాక్ నింపడం) అనేది పేజీ సూచిస్తుంది. ఒప్పుకుంటే పని వాళ్ళ ఫోన్‌కు వెళ్తుంది. వేరే వాళ్ళని కూడా ఎంచుకోవచ్చు.',
     'స్టాఫ్: మీ పని అలర్ట్‌గా వస్తుంది. "వెళ్తున్నా", తర్వాత "అయింది" నొక్కండి. ర్యాక్, DVR కౌంటర్ పనిని కెమెరానే చూసి అయింది పెడుతుంది.',
     'కౌంటర్ అలర్ట్‌కు ఫోన్ కెమెరా ఒక్కటి చాలు: కెమెరా కళ్ళలో కౌంటర్ చోటు, స్టాఫ్ చోటు పెట్టండి. ముఖం, పేరు, ఫోటో ఏదీ దాచం.',
-    'యజమాని / మేనేజర్: "ఈ రోజు కెమెరా టీమ్" ప్రతి కెమెరాను ఒక సహాయకుడిలా షాప్ మొత్తం లెక్కలతో చూపిస్తుంది, ఒక్కో ప్రశ్న అడుగుతుంది (ఉదా: సరుకు వచ్చింది, సప్లయర్ బిల్లు ఇంకా లేదు). సరిచెయ్యి = జవాబు సరిచేయండి, కాదు = రేపు అడుగుతా.',
+    'యజమాని / మేనేజర్: "ఈ రోజు కెమెరా టీమ్" ప్రతి కెమెరాను ఒక సహాయకుడిలా షాప్ మొత్తం లెక్కలతో చూపిస్తుంది, ఒక్కో ప్రశ్న అడుగుతుంది (ఉదా: సరుకు వచ్చింది, సప్లయర్ బిల్లు ఇంకా లేదు).',
   ]),
   '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
     'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. No face is identified; only up to 8 small pictures of busy or empty-rack moments are kept, with faces and writing blurred, for you and managers, deleted after 30 days.',
     'When the days are over you get a report with graphs and the monthly cost (if it is not decided yet, the report says so).',
-    'Yes picks a plan and shows the setup steps; Change shows the other plans; No deletes what the trial added.',
+    'Pick a plan and the setup steps come. If you do not want it, what the trial added is deleted.',
   ], [
     'మీకు కావాలంటేనే అవును అనండి: 2-3 రోజులు మీ ఫోన్ కెమెరా లేదా CCTV నుంచి ASKODOX మనుషులు, ఖాళీ ర్యాక్‌లు, బిల్లులు లెక్కిస్తుంది. ఎవరి ముఖమూ గుర్తించం; రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు మాత్రమే, ముఖాలు, రాతలు మసకబారి, మీకు, మేనేజర్లకు మాత్రమే, 30 రోజులకు తొలగిస్తాం.',
     'రోజులు అయ్యాక గ్రాఫ్‌లతో రిపోర్ట్, నెల ఖర్చు వస్తాయి (ఇంకా నిర్ణయించకపోతే అదే చెబుతుంది).',
-    'అవును అంటే ప్లాన్, సెటప్ స్టెప్స్ వస్తాయి; సరిచెయ్యి అంటే వేరే ప్లాన్లు; కాదు అంటే ట్రయల్ కోసం కలిపినవి తొలగిస్తాం.',
+    'ప్లాన్ ఎంచుకుంటే సెటప్ స్టెప్స్ వస్తాయి. వద్దంటే ట్రయల్ కోసం కలిపినవి తొలగిస్తాం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
     'Unloading now? "Use my phone" records with your own phone. For a camera that watches all day, keep a phone at the shop. No CCTV? Place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',

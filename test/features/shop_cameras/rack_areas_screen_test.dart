@@ -80,6 +80,8 @@ void main() {
   testWidgets('nothing found: the owner draws a rack with one drag', (tester) async {
     final got = await open(tester, (p, m, names) async => {'racks': const []}, () async {
       expect(find.byKey(const ValueKey('askodoxRackNote')), findsOneWidget);
+      expect(find.text('Done drawing'), findsOneWidget);
+      expect(find.text('Leave it'), findsOneWidget);
       final pic = find.byKey(const ValueKey('askodoxRackPicture'));
       final rect = tester.getRect(pic);
       await tester.dragFrom(

@@ -34,14 +34,14 @@ AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
       minimumSpeech: const Duration(milliseconds: 250),
     );
 
-/// A question on the page that the person answers with అవును / కాదు, or అవును / సరిచెయ్యి / కాదు when [edit]
+/// A question on the page that the person answers with అవును / కాదు, or అవును / మళ్ళీ చేయి / కాదు when [edit]
 /// (by tap or on the eye bar; owner 2026-12-20: no ఆపు -- a heard "stop" is a కాదు).
 class _Ask {
   const _Ask(this.id, this.question, {this.edit = false, this.value = ''});
   final String id;
   final String question;
 
-  /// Shows సరిచెయ్యి (the share question: make the video again).
+  /// Shows మళ్ళీ చేయి (the share question: make the video again).
   final bool edit;
   final String value;
 }
@@ -167,8 +167,13 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
   }
 
+  /// The bare words of the మళ్ళీ చేయి button (nothing longer: it lets the present video go).
+  static const _againSaid = {'మళ్ళీ చేయి', 'మళ్లీ చేయి', 'మళ్ళీ చెయ్యి', 'మళ్లీ చెయ్యి', 'మళ్ళీ', 'మళ్లీ', 'make again', 'again', 'फिर से बनाओ', 'फिर से'};
+
   void _onWords(String text) {
-    final choice = askodoxReelChoiceOf(text);
+    final said = text.toLowerCase().replaceAll(RegExp(r'[.,!?।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final again = (_ask?.edit ?? false) && (_againSaid.contains(said) || said == _againWord.toLowerCase());
+    final choice = again ? 'edit' : askodoxReelChoiceOf(text);
     if (choice.isNotEmpty && _ask != null) unawaited(_answer(choice));
   }
 
@@ -193,7 +198,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         if (choice == 'yes') {
           await _share();
         } else if (choice == 'edit') {
-          // సరిచెయ్యి: this clip goes, and a new 10 second video starts (say the line again).
+          // మళ్ళీ చేయి: this clip goes, and a new 10 second video starts (say the line again).
           await _dropClip();
           if (mounted) await _startListening(forVideo: true);
         } else {
@@ -757,29 +762,29 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
 
   Future<void> _rename() async {
     final me = _me;
-    final controller = TextEditingController(text: me.nameIn(_lang));
+    var name = me.nameIn(_lang); // no controller: it was let go while the closing dialog still drew the box
     final typed = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_t(askodoxWordsFor("Friend's name"), 'బొమ్మ పేరు', 'दोस्त का नाम')),
-        content: TextField(
+        content: TextFormField(
           key: const Key('askodoxBuddyNameBox'),
-          controller: controller,
+          initialValue: name,
+          onChanged: (text) => name = text,
           autofocus: true,
           maxLength: 24,
           decoration: InputDecoration(helperText: _t(askodoxWordsFor('Up to 16 letters, no numbers.'), '16 అక్షరాల వరకు, అంకెలు వద్దు.',
               '16 अक्षर तक, अंक नहीं।')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t(askodoxWordsFor('No'), 'కాదు', 'नहीं'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t(askodoxWordsFor('Cancel'), 'వద్దు', 'रहने दो'))),
           FilledButton(
               key: const Key('askodoxBuddyNameYes'),
-              onPressed: () => Navigator.pop(context, controller.text),
-              child: Text(_t(askodoxWordsFor('Yes'), 'అవును', 'हाँ'))),
+              onPressed: () => Navigator.pop(context, name),
+              child: Text(_t(askodoxWordsFor('Save'), 'సేవ్ చేయి', 'सेव करो'))),
         ],
       ),
     );
-    controller.dispose();
     if (typed == null) return;
     await ref.read(askodoxBuddyProvider.notifier).rename(typed);
   }
@@ -1081,6 +1086,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         ),
       );
 
+  /// The middle answer of the share question: a new video in place of this one.
+  String get _againWord => _t(askodoxWordsFor('Make again'), 'మళ్ళీ చేయి', 'फिर से बनाओ');
+
   Widget _askCard(_Ask ask) => Container(
         key: const Key('askodoxBuddyAsk'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -1097,7 +1105,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
               TextButton(
                   key: const Key('askodoxBuddyEdit'),
                   onPressed: () => unawaited(_answer('edit')),
-                  child: Text(_t(askodoxWordsFor('Change'), 'సరిచెయ్యి', 'बदलें'))),
+                  child: Text(_againWord)),
             // On a three-answer question కాదు does the old third button's job, so it keeps that registry key.
             OutlinedButton(
                 key: Key(ask.edit ? 'askodoxBuddyStop' : 'askodoxBuddyNo'),

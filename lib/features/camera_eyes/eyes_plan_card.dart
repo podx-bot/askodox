@@ -88,8 +88,7 @@ class AskodoxEyesPlanCard extends StatelessWidget {
   static String line(List<AskodoxEyesPlanRow> rows, bool te) {
     final ready = rows.where((r) => r.ready).length, unsure = rows.where((r) => r.unsure).length;
     if (ready == 0) {
-      return askodoxWords(te, 'ఏ పని సరిపోతుందో నాకు ఖచ్చితంగా తెలియలేదు. సరిచెయ్యి నొక్కి చెప్పండి.',
-          'I am not sure which work fits. Tap Change and tell me.');
+      return askodoxWords(te, 'ఏ పని సరిపోతుందో నాకు ఖచ్చితంగా తెలియలేదు. మీరు చెప్తారా?', 'I am not sure which work fits. Will you tell me?');
     }
     if (unsure == 0) return askodoxWords(te, 'ఇలాగే పెట్టనా?', 'Shall I set it like this?');
     return te
@@ -108,6 +107,9 @@ class AskodoxEyesPlanCard extends StatelessWidget {
         title: title(rows.length, te),
         line: line(rows, te),
         yes: ready ? onYes : null,
+        // no guess at all = a question of fact, not a plan to approve
+        editLabel: ready ? null : askodoxWords(te, 'నేను చెప్తాను', 'I will tell you'),
+        noLabel: ready ? null : askodoxWords(te, 'వద్దు', 'No'),
         edit: onEdit,
         no: onNo,
         chips: [
@@ -219,7 +221,9 @@ class AskodoxEyesPlanEdit extends StatelessWidget {
       title: '${AskodoxEyesCam(no: row.no).label(te)} (${at + 1}/$count)',
       line: _line,
       yes: chosen.ready ? () => onDone(chosen) : null,
-      edit: () => onRow(askodoxEyesPlanNext(row, options, shopPlan)),
+      // no guess = nothing to change: the work is picked from the chips
+      edit: row.task == null ? null : () => onRow(askodoxEyesPlanNext(row, options, shopPlan)),
+      noLabel: askodoxWords(te, 'ఈ కెమెరా వద్దు', 'Not this camera'),
       no: () => onDone(row.switchedOff()),
       chips: [
         for (final o in askodoxEyesPlanChoices(options, row.no))
@@ -261,6 +265,8 @@ class AskodoxEyesPlanPick extends StatelessWidget {
         title: askodoxWords(te, 'ఏ కెమెరాలు నేను చూడవచ్చు?', 'Which cameras may I look at?'),
         line: askodoxWords(te, 'హాల్, కౌంటర్, తలుపు కెమెరాలు మాత్రమే నొక్కండి. లోపలి గదులు, ట్రయల్ రూమ్ వద్దు: అవి ఏఐకి వెళ్ళవు.',
             'Tap only the hall, counter and door cameras. Not inner rooms or trial rooms: those never go to the AI.'),
+        yesLabel: askodoxWords(te, 'వీటిని చూడు', 'Look at these'),
+        noLabel: askodoxWords(te, 'ఏదీ చూడొద్దు, నేనే చెప్తాను', 'Look at none, I will tell you'),
         yes: picked.isEmpty ? null : onYes,
         no: onNo,
         child: Wrap(spacing: 8, runSpacing: 8, children: [

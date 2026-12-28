@@ -68,6 +68,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
   final Set<String> _skipped = {};
   final Set<String> _finished = {};
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _busy = false;
   bool _editing = false;
   bool _refusing = false;
@@ -91,6 +92,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
       setState(() {
         _orders = askodoxPosList(d['orders']);
         _loaded = true;
+        _failed = null;
         _editing = false;
         _refusing = false;
         _finished.clear();
@@ -101,7 +103,8 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
+          // Orders already on the card stay; a card that never got its answer says so.
+          if (!_loaded) _failed = e;
           _line = e.message(_te);
         });
       }
@@ -230,6 +233,15 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
     final ask = askodoxOrdersToAsk(_orders, said: widget.said, skipped: _skipped);
     final o = ask.firstOrNull;
     final fresh = _orders.where((x) => x['stage'] == 'placed').length;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load());
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillOrders'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -372,6 +384,16 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
           AskodoxYesNoStop(
             keyPrefix: 'askodoxSkillOrders',
             busy: _busy,
+            // Taking an order and an amount are proposals (they may be changed); "is it ready?" is a plain question.
+            yesLabel: canEdit ? null : askodoxWords(te, 'అవును', 'Yes'),
+            editLabel: canEdit ? null : askodoxWords(te, 'ఆర్డర్ తెరువు', 'Open the order'),
+            noLabel: step.kind == 'accept'
+                ? askodoxWords(te, 'తీసుకోను', 'Refuse')
+                : canEdit
+                    ? null
+                    : step.kind == 'ride'
+                        ? askodoxWords(te, 'వద్దు', 'No')
+                        : askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
             onYes: () => unawaited(_yes(o, step)),
             // Nothing to change on a plain step in the card = the order itself, on its page.
             editing: canEdit && _editing,

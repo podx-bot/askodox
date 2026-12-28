@@ -156,6 +156,18 @@ void main() {
     expect(saved['mode'], 'kids');
   });
 
+  testWidgets('a new name is saved or left, not answered with yes / no', (tester) async {
+    await _pump(tester, const AskodoxBuddyScreen(), prefs: {askodoxBuddyPrefsKey: jsonEncode({'animal': 'calf'})});
+    await tester.tap(find.byKey(const Key('askodoxBuddyRename')));
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxBuddyNameBox')), 'Raja');
+    await tester.tap(find.byKey(const Key('askodoxBuddyNameYes')));
+    await tester.pumpAndSettle();
+    expect(find.text('Raja'), findsWidgets);
+  });
+
   testWidgets('the corner invites before a pick', (tester) async {
     await _pump(tester, const Scaffold(body: Center(child: AskodoxBuddyCorner(lang: 'en'))));
     expect(find.byKey(const Key('askodoxBuddyCorner')), findsOneWidget);

@@ -239,3 +239,5 @@ total" failed. And, when he was told that a price line was being built: "no fixe
 - An answer stands under its own question; words said meanwhile are joined, none is lost. It stays until it has been said and read, above the works.
 - THE ONE BRAIN's answer always stays here; its page or link is one button, its chips are buttons. Results and cards: "I will show this in the chat". No answer = said as it is.
 - "This did not happen" is told to the looks for ten minutes.
+### 8.x Answers that fit (2026-12-29)
+A running order ends with "ఇది ముగించు", not కాదు (what runs is ended with ముగించు). What he says is heard as before.

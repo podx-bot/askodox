@@ -146,6 +146,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   List<List<AskodoxHeardLine>> _readings = const [];
   (String, String)? _upiId;
   bool _busy = false;
+  bool _failed = false; // the shop's items did not come: never "add your items first"
   String _error = '';
   String _dueId = ''; // the due's bill: however often it is sent, it is one bill
   final _dueName = TextEditingController();
@@ -184,7 +185,12 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       _hear(widget.said);
       _sure = true; // from here the person has seen the shop's name
     } catch (_) {
-      if (mounted) setState(() => _stage = _Stage.open);
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _stage = _Stage.open;
+        });
+      }
     }
   }
 
@@ -293,7 +299,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   }
 
   static final _cameWords = RegExp(
-      r'^(?:(?:డబ్బు|డబ్బులు|మనీ|money|paisa|पैसा|पैसे)\s+)?(?:అవును|వచ్చింది|వచ్చాయి|వచ్చేసింది|వచ్చినాయి|కట్టారు|yes|came|received|avunu|vachindi|vachesindi|हाँ|हां|आ गया|आ गए)[.!]?$',
+      r'^(?:(?:డబ్బు|డబ్బులు|మనీ|money|paisa|पैसा|पैसे)\s+)?(?:అవును|వచ్చింది|వచ్చాయి|వచ్చేసింది|వచ్చినాయి|కట్టారు|yes|came|it came|received|avunu|vachindi|vachesindi|हाँ|हां|आ गया|आ गए)[.!]?$',
       caseSensitive: false);
 
   String get _saidLines => [
@@ -487,6 +493,15 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       case _Stage.open:
         break;
     }
+    if (_failed) {
+      return _notCome(te, const AskodoxPosException('network').message(te), () {
+        setState(() {
+          _failed = false;
+          _stage = _Stage.loading;
+        });
+        unawaited(_load());
+      });
+    }
     if (_menu.isEmpty) {
       return _Note(
           askodoxWords(te, 'బిల్లుకి ముందు షాప్ ఐటమ్స్ పెట్టాలి. "ఐటమ్స్ పెట్టు" అని చెప్పండి.',
@@ -622,6 +637,9 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       const SizedBox(height: 8),
       AskodoxYesNoStop(
         keyPrefix: 'askodoxSkillBillQr',
+        yesLabel: askodoxWords(te, 'వచ్చింది', 'It came'),
+        editLabel: askodoxWords(te, 'బిల్లు మార్చు', 'Change the bill'),
+        noLabel: askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet'),
         onYes: _upiCame,
         onEdit: () => setState(() {
           _editing = true;
@@ -651,6 +669,9 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
         const SizedBox(height: 10),
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillBillDue',
+          yesLabel: askodoxWords(te, 'బాకీ రాయి', 'Write the credit'),
+          editLabel: askodoxWords(te, 'బిల్లు మార్చు', 'Change the bill'),
+          noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
           busy: _busy,
           onYes: () => unawaited(_dueYes()),
           onEdit: () => setState(() {

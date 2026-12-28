@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/guide/page_questions.dart';
 import 'package:podx/features/page_feedback/page_feedback.dart';
 import 'package:podx/features/steps/presentation/step_kit.dart';
 
@@ -45,28 +46,40 @@ void main() {
       expect(may('/me/bills', '/me/bills', last: now.subtract(const Duration(minutes: 11))), isTrue);
     });
 
+    test('"do not show again" = never, on any page', () {
+      expect(may('/me/bills', '/me/bills', asked: {askodoxPageFeedbackEverywhere}), isFalse);
+      expect(may('/pos/:id/sale', '/pos/7/sale', asked: {askodoxPageFeedbackEverywhere}), isFalse);
+    });
+
     test('switch off = never', () {
       askodoxPageFeedbackOn = false;
       expect(may('/me/bills', '/me/bills'), isFalse);
     });
   });
 
-  test('lines and buttons say yes / change / no in the screen language (owner 2026-12-20: no ఆపు)', () {
+  test('the answers fit the question: yes / not clear / do not show again (owner 2026-12-28)', () {
     expect(askodoxPageFeedbackQuestion(true), 'ఈ పేజీ మీకు అర్థమైందా?');
-    var edits = 0, nos = 0;
-    final te = askodoxPageFeedbackButtons(true, onYes: () {}, onEdit: () => edits++, onNo: () => nos++);
-    expect(te.map((b) => b.label), ['అవును', 'సరిచెయ్యి', 'కాదు']);
-    expect(askodoxPageFeedbackButtons(false, onYes: () {}, onEdit: () {}, onNo: () {}).map((b) => b.label),
-        ['Yes', 'Change', 'No']);
+    var unclear = 0, never = 0;
+    final te = askodoxPageFeedbackButtons(true, onYes: () {}, onNotClear: () => unclear++, onNever: () => never++);
+    expect(te.map((b) => b.label), ['అవును', 'అర్థం కాలేదు', 'ఇక చూపించకు']);
+    expect(askodoxPageFeedbackButtons(false, onYes: () {}, onNotClear: () {}, onNever: () {}).map((b) => b.label),
+        ['Yes', 'Not clear', 'Do not show again']);
     te[1].onTap();
     te[2].onTap();
-    expect((edits, nos), (1, 1), reason: 'సరిచెయ్యి = say what to change; కాదు = never on this page');
+    expect((unclear, never), (1, 1));
     expect(te.map((b) => b.key), ['askodoxPageFeedbackYes', 'askodoxPageFeedbackNo', 'askodoxPageFeedbackStop']);
     for (final te in [true, false]) {
       final all = '${askodoxPageFeedbackQuestion(te)} ${askodoxPageFeedbackThanks(te)} ${askodoxPageFeedbackConsent(te)}';
       expect(all.toLowerCase(), isNot(contains('demo')));
       expect(all.toLowerCase(), isNot(contains('not ready')));
     }
+  });
+
+  test('"not clear" explains: what the page is, then what can be done on it', () {
+    final said = askodoxExplainPage('/me/bills')!;
+    expect(said.lead(true), startsWith('ఇది '));
+    expect(said.steps(true), isNotEmpty);
+    expect(said.stepsTe.length, said.stepsEn.length);
   });
 
   testWidgets('the step kit ✓ tells that the page job is done', (tester) async {

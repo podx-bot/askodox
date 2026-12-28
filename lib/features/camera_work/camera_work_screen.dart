@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/chat_attachment_service.dart';
 import '../../services/media_picker.dart';
+import '../../shared/widgets/teach_card.dart';
 import '../../shared/widgets/video_viewer.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
@@ -140,6 +141,18 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   }
 
   // ------------------------------------------------------------------ words on the bottom bar
+  /// What each button of the card says now -> what it does (filled by [build]): saying a button's words is pressing it.
+  final Map<String, VoidCallback> _says = {};
+
+  static String _bare(String text) =>
+      text.toLowerCase().replaceAll(RegExp(r'[.,!?।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// A button's own words, also kept as words that can be said.
+  Text _sayable(String label, VoidCallback act) {
+    _says[_bare(label)] = act;
+    return Text(label);
+  }
+
   /// సరిచెయ్యి said on the bottom bar (any of the change words).
   static bool _isEditWord(String said) {
     final first = said.trim().toLowerCase().split(RegExp(r'[\s,.!?।]+')).first;
@@ -149,6 +162,10 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   void _onWords(String said) {
     final choice = askodoxCameraChoiceOf(said);
     if (_busy) return;
+    final button = _says[_bare(said)];
+    if (button != null) return button();
+    // A bare "వద్దు" to "add this customer?" leaves the customer out, never the whole bill.
+    if (_askCustomer && (choice == 'no' || choice == 'stop')) return _edit();
     if (choice == 'stop') return _stop(); // a stop word is still heard: it means కాదు
     if (_reelStage == 'ask') {
       final lower = said.toLowerCase();
@@ -171,6 +188,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     if (choice == 'no') return _noAnswer();
     // Words like "బిల్లు", "రిటర్న్", "వీడియో" open the camera for that.
     final lower = said.toLowerCase();
+    if (_card != null && (lower.contains('వదిలే') || lower.contains('వదిలెయ్'))) return _noAnswer();
     if (lower.contains('వీడియో') || lower.contains('video')) return unawaited(_pick('video'));
     if (lower.contains('ఫోటో') || lower.contains('కెమెరా') || lower.contains('photo') || lower.contains('camera')) {
       unawaited(_pick('camera'));
@@ -442,7 +460,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       setState(() {
         _askCustomer = name.isNotEmpty;
         _note = name.isEmpty
-            ? (askodoxWords(_te, 'ఖాతాకు కస్టమర్ పేరు కావాలి. క్యాష్ / UPI కి మార్చడానికి సరిచెయ్యి అనండి.', 'Credit needs a customer. Say change to switch to cash / UPI.'))
+            ? (askodoxWords(_te, 'ఖాతాకు కస్టమర్ పేరు కావాలి. క్యాష్ / UPI కి "పేమెంట్ మార్చు" అనండి.', 'Credit needs a customer. Say "Change payment" for cash / UPI.'))
             : '';
       });
       return;
@@ -593,6 +611,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
+    _says.clear();
     final body = <Widget>[];
     if (_card == null) {
       body.addAll(_startView(te));
@@ -637,10 +656,14 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
   }
 
   List<Widget> _startView(bool te) => [
-        Text(
-          askodoxWords(te, 'కెమెరాకు చూపించండి, నేను ఆ పని చేస్తాను. మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు.', 'Show it to the camera and I do the work. You only say yes / change / no.'),
-          key: const ValueKey('askodoxCameraWorkIntro'),
-          style: Theme.of(context).textTheme.titleMedium,
+        AskodoxTeach(
+          id: 'camera-work',
+          te: te,
+          child: Text(
+            askodoxWords(te, 'కెమెరాకు చూపించండి, నేను ఆ పని చేస్తాను.', 'Show it to the camera and I do the work.'),
+            key: const ValueKey('askodoxCameraWorkIntro'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -665,30 +688,33 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         ]),
         const SizedBox(height: 16),
         for (final k in _kinds)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text('• ${k['line'] ?? ''}'),
+          AskodoxTeach(
+            id: 'camera-work',
+            te: te,
+            ask: false,
+            child: Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• ${k['line'] ?? ''}')),
           ),
       ];
 
-  /// అవును / సరిచెయ్యి / కాదు.
-  Widget _choices({String yes = '', String no = ''}) => Padding(
+  /// అవును / సరిచెయ్యి / కాదు, or the card's own words. [noEdit]: nothing to change on this card.
+  Widget _choices({String yes = '', String edit = '', String no = '', bool noEdit = false}) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton(
             key: const ValueKey('askodoxCameraWorkYes'),
             onPressed: _busy ? null : _yes,
-            child: Text(yes.isNotEmpty ? yes : (askodoxWords(_te, 'అవును', 'Yes'))),
+            child: _sayable(yes.isNotEmpty ? yes : (askodoxWords(_te, 'అవును', 'Yes')), _yes),
           ),
-          OutlinedButton(
-            key: const ValueKey('askodoxCameraWorkEdit'),
-            onPressed: _busy ? null : _edit,
-            child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change')),
-          ),
+          if (!noEdit)
+            OutlinedButton(
+              key: const ValueKey('askodoxCameraWorkEdit'),
+              onPressed: _busy ? null : _edit,
+              child: _sayable(edit.isNotEmpty ? edit : (askodoxWords(_te, 'సరిచెయ్యి', 'Change')), _edit),
+            ),
           TextButton(
             key: const ValueKey('askodoxCameraWorkNo'),
             onPressed: _busy ? null : _noAnswer,
-            child: Text(no.isNotEmpty ? no : (askodoxWords(_te, 'కాదు', 'No'))),
+            child: _sayable(no.isNotEmpty ? no : (askodoxWords(_te, 'కాదు', 'No')), _noAnswer),
           ),
         ]),
       );
@@ -701,7 +727,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     final seenBefore = askodoxPosMap(_card?['seen_before']);
     if (seenBefore.isNotEmpty) {
       children.add(Text(
-        askodoxWords(te, 'ఈ ఫోటో ఇంతకు ముందే వాడారు. మళ్ళీ చేయాలా?', 'This photo was used before. Do it again?'),
+        askodoxWords(te, 'ఈ ఫోటో ఇంతకు ముందే వాడారు.', 'This photo was used before.'),
         key: const ValueKey('askodoxCameraWorkSeenBefore'),
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ));
@@ -728,7 +754,9 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
           ),
       ]));
       children.add(TextButton(
-          key: const ValueKey('askodoxCameraWorkStop'), onPressed: _stop, child: Text(askodoxWords(te, 'కాదు', 'No'))));
+          key: const ValueKey('askodoxCameraWorkStop'),
+          onPressed: _stop,
+          child: _sayable(askodoxWords(te, 'వదిలేయి', 'Leave it'), _stop)));
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
     }
     final perms = _card?['missing_permissions'];
@@ -742,9 +770,12 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         children.addAll(_itemsView(te));
       case 'supplier_bill':
         children.add(Text(te
-            ? 'సప్లయర్ బిల్లు చదివాను (${askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్')}). అవును అంటే బిల్లు పేజీ నింపి తెరుస్తాను, అక్కడ సేవ్ చేయండి.'
-            : askodoxFill('I read the supplier bill ({0} items). Yes opens the bill page filled in; save it there.', [_items.length])));
-        children.add(_choices());
+            ? 'సప్లయర్ బిల్లు చదివాను (${askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్')}). బిల్లు పేజీ నింపి తెరవనా? అక్కడ సేవ్ చేయండి.'
+            : askodoxFill('I read the supplier bill ({0} items). Open the bill page filled in? You save it there.', [_items.length])));
+        children.add(_choices(
+            yes: askodoxWords(te, 'తెరువు', 'Open'),
+            edit: askodoxWords(te, 'ఇది వేరే కాగితం', 'It is something else'),
+            no: askodoxWords(te, 'వదిలేయి', 'Leave it')));
       case 'sale_slip':
         children.addAll(_saleView(te));
       case 'issued_bill':
@@ -778,13 +809,16 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         children.add(TextButton(
             key: const ValueKey('askodoxCameraWorkStop'),
             onPressed: _busy ? null : _stop,
-            child: Text(askodoxWords(te, 'కాదు', 'No'))));
+            child: _sayable(askodoxWords(te, 'వదిలేయి', 'Leave it'), _stop)));
       case 'no_bill':
         final seen = askodoxPosMap(_card?['seen']);
         children.add(Text(te
-            ? 'బిల్లు నంబర్ ${seen['bill_no'] ?? ''} మన బిల్లుల్లో దొరకలేదు. అవును అంటే బిల్లుల పేజీ తెరుస్తాను, అక్కడ వెతకండి.'
-            : askodoxFill('Bill number {0} is not among our bills. Yes opens the bills page to look for it.', [seen['bill_no'] ?? ''])));
-        children.add(_choices());
+            ? 'బిల్లు నంబర్ ${seen['bill_no'] ?? ''} మన బిల్లుల్లో దొరకలేదు. బిల్లుల పేజీలో వెతుకుదామా?'
+            : askodoxFill('Bill number {0} is not among our bills. Look for it on the bills page?', [seen['bill_no'] ?? ''])));
+        children.add(_choices(
+            yes: askodoxWords(te, 'బిల్లులు తెరువు', 'Open bills'),
+            edit: askodoxWords(te, 'ఇది వేరే కాగితం', 'It is something else'),
+            no: askodoxWords(te, 'వదిలేయి', 'Leave it')));
       default:
         children.add(Text(askodoxWords(te, 'స్పష్టంగా కనిపించలేదు. వెలుతురులో, దగ్గరగా ఇంకో ఫోటో తీయండి, లేదా ఇది ఏమిటో చెప్పండి.', 'Not clear. Take another photo closer, in good light, or say what it is.')));
         children.add(Wrap(spacing: 8, children: [
@@ -792,9 +826,11 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
           OutlinedButton(
               key: const ValueKey('askodoxCameraWorkEdit'),
               onPressed: _busy ? null : () => setState(() => _askWhat = true),
-              child: Text(askodoxWords(te, 'సరిచెయ్యి: ఇది ఏమిటో చెప్తాను', 'Change: I\'ll say what it is'))),
+              child: _sayable(askodoxWords(te, 'ఇది ఏమిటో చెప్తాను', 'I will tell what it is'), _edit)),
           TextButton(
-              key: const ValueKey('askodoxCameraWorkStop'), onPressed: _stop, child: Text(askodoxWords(te, 'కాదు', 'No'))),
+              key: const ValueKey('askodoxCameraWorkStop'),
+              onPressed: _stop,
+              child: _sayable(askodoxWords(te, 'వదిలేయి', 'Leave it'), _stop)),
         ]));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
@@ -836,7 +872,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
               ),
             ),
         ]),
-      _choices(),
+      _choices(edit: askodoxWords(te, 'ఇది వేరేది', 'It is another thing')),
     ];
   }
 
@@ -848,8 +884,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       if (read['duplicate'] != null)
         Text(
             te
-                ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}). మళ్ళీ చేయాలా?'
-                : askodoxFill('This bill number was already billed ({0}). Bill it again?', [askodoxPosMap(read['duplicate'])['number']]),
+                ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}).'
+                : askodoxFill('This bill number was already billed ({0}).', [askodoxPosMap(read['duplicate'])['number']]),
             key: const ValueKey('askodoxCameraWorkDuplicate'),
             style: TextStyle(color: warn)),
       if (read['old_date'] == true)
@@ -870,8 +906,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
           key: const ValueKey('askodoxCameraWorkSaleTotal'), style: const TextStyle(fontWeight: FontWeight.w600)),
       Text(
           te
-              ? 'పేమెంట్: ${askodoxCameraPayWord(_pay, true)} (సరిచెయ్యి అంటే మారుస్తాను)'
-              : askodoxFill('Payment: {0} (tap Change to switch it)', [askodoxCameraPayWord(_pay, false)]),
+              ? 'పేమెంట్: ${askodoxCameraPayWord(_pay, true)}'
+              : askodoxFill('Payment: {0}', [askodoxCameraPayWord(_pay, false)]),
           key: const ValueKey('askodoxCameraWorkPay')),
       if (_pay == 'credit' && _customerId != null)
         Text(te
@@ -883,7 +919,16 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
                 ? '${askodoxPosMap(read['customer'])['name']} ని కస్టమర్‌గా జోడించాలా?'
                 : askodoxFill('Add {0} as a customer?', [askodoxPosMap(read['customer'])['name']]),
             key: const ValueKey('askodoxCameraWorkAskCustomer')),
-      _choices(yes: _askCustomer ? '' : (askodoxWords(te, 'అవును, బిల్లు చేయి', 'Yes, bill it'))),
+      // The middle answer goes back to the bill (still credit: "పేమెంట్ మార్చు" there makes it cash / UPI).
+      if (_askCustomer)
+        _choices(
+            yes: askodoxWords(te, 'జోడించు', 'Add'),
+            edit: askodoxWords(te, 'వద్దు, బిల్లుకి వెనక్కి', 'No, back to the bill'),
+            no: askodoxWords(te, 'బిల్లు వదిలేయి', 'Drop the bill'))
+      else
+        _choices(
+            yes: askodoxWords(te, 'అవును, బిల్లు చేయి', 'Yes, bill it'),
+            edit: askodoxWords(te, 'పేమెంట్ మార్చు', 'Change payment')),
     ];
   }
 
@@ -953,8 +998,8 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
               decoration: InputDecoration(labelText: askodoxWords(te, 'ఒక్కదాని ధర ₹', 'Price each ₹'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(askodoxWords(te, 'కాదు', 'No'))),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -986,7 +1031,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
             style: TextStyle(color: warn)),
       if (read['open_return'] != null)
         Text(
-            askodoxWords(te, 'ఈ బిల్లుకు ఒక రిటర్న్ రిక్వెస్ట్ ఇప్పటికే ఉంది. అవును అంటే రిటర్న్స్ పేజీ తెరుస్తాను.', 'A return request is already open for this bill. Yes opens the returns page.'),
+            askodoxWords(te, 'ఈ బిల్లుకు ఒక రిటర్న్ రిక్వెస్ట్ ఇప్పటికే ఉంది.', 'A return request is already open for this bill.'),
             style: TextStyle(color: warn)),
       if (caution == 'returns_off')
         Text(askodoxWords(te, 'షాప్ రిటర్న్ రూల్స్‌లో రిటర్న్స్ ఆఫ్‌లో ఉన్నాయి.', 'Returns are off in the shop\'s return rules.'),
@@ -1020,8 +1065,13 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         key: const ValueKey('askodoxCameraWorkRefund'),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      if (read['walk_in'] != true) Text(askodoxWords(te, '(సరిచెయ్యి అంటే మారుస్తాను)', '(Tap "Change" to switch it)')),
-      _choices(yes: askodoxWords(te, 'అవును, రిటర్న్ చేయి', 'Yes, record the return')),
+      // The middle answer swaps money back / dues; a walk-in customer has no dues to swap to.
+      _choices(
+          yes: read['open_return'] != null
+              ? (askodoxWords(te, 'రిటర్న్స్ పేజీ తెరువు', 'Open the returns page'))
+              : (askodoxWords(te, 'అవును, రిటర్న్ చేయి', 'Yes, record the return')),
+          edit: _refund ? (askodoxWords(te, 'బాకీలో తగ్గించు', 'Take it off the dues')) : (askodoxWords(te, 'డబ్బు వెనక్కి ఇవ్వు', 'Give the money back')),
+          noEdit: read['walk_in'] == true),
     ];
   }
 

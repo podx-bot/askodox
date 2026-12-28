@@ -473,8 +473,10 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
           Text(_question(), key: const Key('askodoxOwnPetAsk'), textAlign: TextAlign.center, style: words.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
-            _button('askodoxOwnPetYes', _t(_lang, askodoxWordsFor('Yes'), 'అవును', 'हाँ'), () => unawaited(_answer(true)), main: true),
-            _button('askodoxOwnPetNo', _t(_lang, askodoxWordsFor('No'), 'కాదు', 'नहीं'), () => unawaited(_answer(false))),
+            _button('askodoxOwnPetYes', _ask == 'delete' ? _t(_lang, askodoxWordsFor('Delete it'), 'తీసేయి', 'हटाएँ') : _t(_lang, askodoxWordsFor('Yes'), 'అవును', 'हाँ'),
+                () => unawaited(_answer(true)), main: true),
+            _button('askodoxOwnPetNo', _ask == 'delete' ? _t(_lang, askodoxWordsFor('Keep it'), 'ఉంచు', 'रहने दें') : _t(_lang, askodoxWordsFor('No'), 'కాదు', 'नहीं'),
+                () => unawaited(_answer(false))),
           ]),
         ] else if (photo == null) ...[
           if (pet.canMake) ...[

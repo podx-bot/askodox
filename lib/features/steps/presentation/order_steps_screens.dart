@@ -298,11 +298,12 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(line, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         Text(te ? 'మీ బ్యాంక్‌లో చూసి చెప్పండి: $amount వచ్చిందా?' : askodoxFill('Look in your bank: did {0} come?', [amount])),
-        Text(askodoxWords(te, 'సరిచెయ్యి = డబ్బు తర్వాత, ముందు పంపు', 'Change = send it, money later'),
-            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         const SizedBox(height: 8),
         AskodoxYesNoStop(
           keyPrefix: 'askodoxOrdersStepsPayFirst',
+          yesLabel: askodoxWords(te, 'వచ్చింది', 'It came'),
+          editLabel: askodoxWords(te, 'డబ్బు తర్వాత, ముందు పంపు', 'Send, money later'),
+          noLabel: askodoxWords(te, 'రాలేదు', 'Not come'),
           onYes: () => _payAnswer(sheet, o, 'yes'),
           onEdit: () => _payAnswer(sheet, o, 'later'),
           onNo: () => _payAnswer(sheet, o, 'no'),

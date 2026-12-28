@@ -138,9 +138,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxOrderTrackStepsSays',
         text: answer == 'received'
-            ? askodoxBoth(_te, 'సరుకు అందిందా? అవును అంటే డబ్బు షాప్‌కి వెళ్తుంది.', 'Got it? Yes sends the money to the shop.')
-            : askodoxBoth(_te, 'సమస్య ఉందా? డబ్బు షాప్‌కి వెళ్ళదు, మా దగ్గరే ఉంటుంది.', 'A problem? The money stays held.'));
-    // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the other answer (received <-> problem).
+            ? askodoxBoth(_te, 'సరుకు అందిందా? "అందింది" నొక్కితే డబ్బు షాప్‌కి వెళ్తుంది.', 'Got it? "Received" sends the money to the shop.')
+            : askodoxBoth(_te, 'సమస్య ఉందా? డబ్బు షాప్‌కి వెళ్ళదు, మా దగ్గరే ఉంటుంది.', 'A problem? The money stays held.'),
+        yesLabel: answer == 'received' ? askodoxWords(_te, 'అందింది', 'Received') : askodoxWords(_te, 'సమస్య ఉంది', 'There is a problem'),
+        editLabel: answer == 'received' ? askodoxWords(_te, 'సమస్య ఉంది', 'There is a problem') : askodoxWords(_te, 'అందింది', 'Received'),
+        noLabel: askodoxWords(_te, 'వెనక్కి', 'Back'));
+    // The middle button is the other answer (received <-> problem): asked once more, because it moves the money.
     if (sure == 'edit' && mounted) return _says(basketId, answer == 'received' ? 'problem' : 'received');
     if (sure != 'yes' || !mounted) return;
     try {

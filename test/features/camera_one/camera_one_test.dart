@@ -17,6 +17,7 @@ import 'package:podx/features/camera_one/camera_one_logic.dart';
 import 'package:podx/features/camera_one/camera_one_screen.dart';
 import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/teach_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// One camera page (owner 2026-12-25): look and report -> this camera must do this -> the moments. Made-up shop data.
@@ -90,7 +91,10 @@ Future<void> _unfold(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AskodoxTeachBook.instance.reset();
+  });
 
   test('the shop side has ONE camera page, and its agent opens it at once', () {
     final pages = [for (final s in askodoxAgentSections('camera', seller: true)) ...s.pages];
@@ -106,6 +110,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened(), '/pos/b1/unload-live?look=1');
     expect((await SharedPreferences.getInstance()).getString(askodoxLiveAiPrefs), 'yes');
+  });
+
+  testWidgets('the explaining lines ask once and go away; where the pictures go stays', (tester) async {
+    await _pump(tester, _Repo());
+    await _unfold(tester);
+    expect(find.text('Understood?'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTeachAway-camera-one')));
+    await tester.tap(find.byKey(const Key('askodoxTeachAway-camera-one')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('I tell you what I see'), findsNothing);
+    expect(find.textContaining('Say it in your own words on the mic'), findsNothing);
+    expect(_key('askodoxCameraMoments'), findsNothing, reason: 'that card held only its explaining line');
+    expect(find.text(askodoxLiveConsentLine(false)), findsOneWidget);
+    expect(_key('askodoxCameraStep2'), findsOneWidget);
   });
 
   testWidgets('only the camera, no pictures: kept as his no; what it caught stands under the card', (tester) async {

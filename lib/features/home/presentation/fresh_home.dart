@@ -356,7 +356,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
       );
 
   Widget _offer(AskodoxHomeOffer offer, bool small) {
-    final words = askodoxConfirmWords(widget.lang);
+    String t(String te, String hi, String en) => switch (widget.lang) { 'te' => te, 'hi' => hi, _ => en };
+    // Dues are something ASKODOX sends (it may be changed first); orders and stock are only shown.
+    final sends = offer.id == 'dues';
     const shape = StadiumBorder();
     // A button's own style replaces the theme's: name the letters again.
     final letters = TextStyle(
@@ -379,9 +381,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
           onPressed: widget.busy
               ? null
               : () => offer.open.isNotEmpty ? unawaited(context.push(offer.open)) : widget.onSay(offer.say),
-          child: Text(words.yes),
+          child: Text(sends ? t('పంపు', 'भेजो', askodoxSaid('Send')) : t('చూపించు', 'दिखाओ', askodoxSaid('Show'))),
         ),
-        OutlinedButton(
+        if (sends) OutlinedButton(
           key: const Key('askodoxHomeOfferEdit'),
           style: OutlinedButton.styleFrom(
               minimumSize: const Size(72, 52),
@@ -392,14 +394,14 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
               shape: shape,
               textStyle: letters),
           onPressed: widget.busy ? null : () => widget.onEdit(offer.say),
-          child: Text(words.edit),
+          child: Text(askodoxConfirmWords(widget.lang).edit),
         ),
         TextButton(
           key: const Key('askodoxHomeOfferNo'),
           style: TextButton.styleFrom(
               minimumSize: const Size(60, 52), foregroundColor: AskodoxLook.muted, shape: shape, textStyle: letters),
           onPressed: () => unawaited(_sayNo(offer.id)),
-          child: Text(words.no),
+          child: Text(sends ? t('వద్దు', 'नहीं', askodoxSaid('No')) : t('తర్వాత', 'बाद में', askodoxSaid('Later'))),
         ),
       ]),
     ]);

@@ -14,6 +14,7 @@ import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraC
 import '../../core/i18n/app_words.dart';
 import '../../core/share/own_copies.dart';
 import '../../core/net/while_in_front.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -182,10 +183,25 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-                askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one currency note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
+            // Its own light card on the dark camera page, so the answers under the words can be read. On a small phone it
+            // scrolls inside itself: the camera and the total keep their room.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.24),
+              child: Material(
+              color: AskodoxLook.cardA,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(child: AskodoxTeach(
+                id: 'cash-live',
+                te: te,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Text(
+                      askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one currency note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
+                      style: TextStyle(color: AskodoxLook.text, fontSize: 13)),
+                ),
+              )),
+            )),
           ),
           Expanded(
             flex: 3,

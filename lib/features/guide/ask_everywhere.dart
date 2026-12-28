@@ -26,6 +26,7 @@ import 'box_check.dart';
 import 'box_kinds.dart';
 import 'page_help_sheet.dart';
 import 'page_questions.dart';
+import 'page_says.dart';
 import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../location/application/location_controller.dart' show deviceLocationGatewayProvider, locationControllerProvider;
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
@@ -171,6 +172,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.addListener(_focusMoved);
       AskodoxGuideNudges.instance.addListener(_nudged);
       AskodoxPageFeedback.instance.addListener(_jobDone);
+      AskodoxPageFeedback.instance.explainAsked.addListener(_explainAsked);
       AskodoxEyeBarAway.now.addListener(_redraw);
     }
   }
@@ -195,6 +197,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.removeListener(_focusMoved);
       AskodoxGuideNudges.instance.removeListener(_nudged);
       AskodoxPageFeedback.instance.removeListener(_jobDone);
+      AskodoxPageFeedback.instance.explainAsked.removeListener(_explainAsked);
       AskodoxEyeBarAway.now.removeListener(_redraw);
     }
     _feedbackTimer?.cancel();
@@ -233,7 +236,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// "ఈ పేజీ గురించి అడగండి": the page's ready questions (page_help_sheet.dart). Opens only when the person asks.
-  Future<void> _pageHelp([AskodoxPageQuestion? first]) async {
+  /// [unclear] = asked from "అర్థం కాలేదు": the sheet also offers to say what is still not clear.
+  Future<void> _pageHelp([AskodoxPageQuestion? first, bool unclear = false]) async {
     final nav = _navContext;
     final (pattern, path) = _where();
     if (nav == null || _open) return;
@@ -242,7 +246,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final boxes = askodoxWalkBoxes().any((b) => (b.controller?.text.trim() ?? '').isEmpty);
     setState(() => _open = true);
     final next = await askodoxOpenPageHelp(nav,
-        pattern: pattern, lang: _lang(), canShow: boxes || flows.isNotEmpty, first: first);
+        pattern: pattern, lang: _lang(), canShow: boxes || flows.isNotEmpty, canTell: unclear, first: first);
     if (!mounted) return;
     setState(() => _open = false);
     switch (next) {
@@ -250,6 +254,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         if (!_startWalk() && flows.isNotEmpty) ref.read(askodoxGuideProvider.notifier).start(flows.first);
       case AskodoxPageHelpNext.type:
         _barFocus.requestFocus();
+      case AskodoxPageHelpNext.tell:
+        await _advice(pattern, _lang());
       case null:
     }
   }
@@ -567,13 +573,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
 
     _say('${askodoxGuideNewQuestion(te)} ${askodoxGuideNewWhy(te)}', stays: const Duration(seconds: 40), buttons: [
-      AskodoxEyeButton('askodoxGuideNewYes', te ? 'అవును' : askodoxWordsFor('Yes'), () => answer(true), main: true),
-      AskodoxEyeButton('askodoxGuideNewEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
+      AskodoxEyeButton('askodoxGuideNewYes', askodoxWords(te, 'అవును, కొత్త', 'Yes, new'), () => answer(true), main: true),
+      AskodoxEyeButton('askodoxGuideNewEdit', askodoxWords(te, 'నేనే ఎంచుకుంటా', 'Let me choose'), () {
         unawaited(notifier.askLater(DateTime.now()));
         _clearLine();
         widget.router?.push('/me/guide-help');
       }, icon: Icons.edit_rounded),
-      AskodoxEyeButton('askodoxGuideNewNo', te ? 'కాదు' : askodoxWordsFor('No'), () => answer(false), icon: Icons.close_rounded),
+      AskodoxEyeButton('askodoxGuideNewNo', askodoxWords(te, 'అలవాటే', 'I know it'), () => answer(false), icon: Icons.close_rounded),
     ]);
   }
 
@@ -666,6 +672,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
   }
 
+  /// "అర్థం కాలేదు" under an explaining card of the page in front.
+  void _explainAsked() {
+    if (!mounted || _open) return;
+    _clearLine();
+    unawaited(_explainAfterNo(_where().$1, _lang()));
+  }
+
   /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.
   void _jobDone() {
     if (mounted) unawaited(_countUse(_where().$1));
@@ -692,22 +705,23 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     unawaited(_sayIn(askodoxGuideOfferStopLine(false), askodoxGuideOfferStopLine(true),
         stays: const Duration(seconds: 25),
         buttons: [
-          AskodoxEyeButton('askodoxGuideStopPageYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
+          AskodoxEyeButton('askodoxGuideStopPageYes', askodoxWords(te, 'అవును, ఆఫ్', 'Yes, off'), () {
             unawaited(notifier.setPageOff(pattern, true));
             _clearLine();
             unawaited(_sayIn(askodoxGuideStoppedHereLine(false), askodoxGuideStoppedHereLine(true), always: true));
           }, main: true),
-          AskodoxEyeButton('askodoxGuideStopPageEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
+          AskodoxEyeButton('askodoxGuideStopPageEdit', askodoxWords(te, 'సహాయం సెట్టింగ్‌లు', 'Help settings'), () {
             _clearLine();
             widget.router?.push(Uri(path: '/me/guide-help', queryParameters: {'from': pattern}).toString());
           }, icon: Icons.edit_rounded),
-          AskodoxEyeButton('askodoxGuideStopPageNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
+          AskodoxEyeButton('askodoxGuideStopPageNo', askodoxWords(te, 'వద్దు, ఉంచు', 'Keep it'), _clearLine, icon: Icons.close_rounded),
         ]));
   }
 
   /// "ఈ పేజీ మీకు అర్థమైందా?" -- once per page, never on Home / private / camera pages, never over another line.
   Future<void> _askFeedback(String pattern) async {
     if (!mounted || !askodoxPageFeedbackOn || !askodoxEyeWatchOn || _where().$1 != pattern) return;
+    if (await askodoxPageFeedbackIsOff() || !mounted) return;
     final api = ref.read(askodoxPageFeedbackApiProvider);
     try {
       _feedbackAsked ??= await api.asked().timeout(const Duration(seconds: 6));
@@ -737,28 +751,37 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final te = lang == 'te';
     await _sayIn(askodoxPageFeedbackQuestion(false), askodoxPageFeedbackQuestion(true),
         always: true,
+        speak: false, // no page speaks by itself
         stays: askodoxPageFeedbackStays,
         buttons: askodoxPageFeedbackButtons(te, onYes: () {
           _clearLine();
           unawaited(api.send(pattern, understood: true, lang: lang).catchError((_) => null));
-          unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
-        }, onEdit: () {
+          unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true, speak: false));
+        }, onNotClear: () {
           _clearLine();
-          unawaited(_adviceAfterNo(pattern, lang));
-        }, onNo: () {
+          unawaited(_explainAfterNo(pattern, lang));
+        }, onNever: () {
           _clearLine();
-          unawaited(api.markAsked(pattern, never: true).catchError((_) => null));
+          asked.add(askodoxPageFeedbackEverywhere);
+          unawaited(askodoxPageFeedbackTurnOff());
+          unawaited(api.markAsked(askodoxPageFeedbackEverywhere, never: true).catchError((_) => null));
+          unawaited(_sayIn(askodoxPageFeedbackGone(false), askodoxPageFeedbackGone(true),
+              always: true, speak: false, stays: const Duration(seconds: 4)));
         }));
   }
 
-  Future<void> _adviceAfterNo(String pattern, String lang) async {
+  /// "అర్థం కాలేదు": the page is explained at once, step by step; a page with no help of its own asks what is unclear.
+  int? _unclearRow;
+  Future<void> _explainAfterNo(String pattern, String lang) async {
     final api = ref.read(askodoxPageFeedbackApiProvider);
-    int? id;
-    try {
-      id = await api.send(pattern, understood: false, lang: lang);
-    } catch (_) {
-      id = null;
-    }
+    _unclearRow = null;
+    final explain = askodoxExplainPage(pattern);
+    unawaited(api.send(pattern, understood: false, lang: lang).then((id) => _unclearRow = id).catchError((_) => null));
+    if (explain == null) return _advice(pattern, lang);
+    await _pageHelp(explain, true);
+  }
+
+  Future<void> _advice(String pattern, String lang) async {
     final nav = _navContext;
     if (nav == null || !nav.mounted) return;
     if (!mounted || _open) return;
@@ -767,12 +790,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       context: nav,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => AskodoxPageAdviceSheet(page: pattern, lang: lang, feedbackId: id),
+      builder: (_) => AskodoxPageAdviceSheet(page: pattern, lang: lang, feedbackId: _unclearRow),
     );
     if (!mounted) return;
     setState(() => _open = false);
     if (sent == true) {
-      unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
+      unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true, speak: false));
     }
   }
 
@@ -904,11 +927,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           always: true,
           stays: const Duration(seconds: 30),
           buttons: [
-            AskodoxEyeButton('askodoxGuideStuckYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
+            AskodoxEyeButton('askodoxGuideStuckYes', askodoxWords(te, 'చూపించు', 'Show me'), () {
               _clearLine();
               unawaited(_showPageOnce());
             }, main: true),
-            AskodoxEyeButton('askodoxGuideStuckNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
+            AskodoxEyeButton('askodoxGuideStuckNo', askodoxWords(te, 'వద్దు', 'No'), _clearLine, icon: Icons.close_rounded),
           ]));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -1215,7 +1238,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// Words on the bar (owner 2026-12-09): fill this page's boxes from them, else answer about the page -- in the
   /// small box above the bar, spoken. Nothing found = one button to take the words to the chat.
   /// [answers] = a tapped answer to the bar's own question.
-  Future<void> _lineAsk(String words, {bool answers = false}) async {
+  /// [chip] = a chip of the page (page_says.dart): never put into a box, and it never leaves the page by itself.
+  Future<void> _lineAsk(String words, {bool answers = false, bool chip = false}) async {
     final question = words.trim();
     if (question.isEmpty) return;
     // While the bar's own question is open, the words answer it: never a box of the page, never another reader.
@@ -1226,7 +1250,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final lang = _lang();
     final te = lang == 'te';
     _say(te ? 'ఆలోచిస్తున్నా…' : askodoxWordsFor('Thinking…'), always: true, speak: false);
-    final got = answering ? null : await _fillBoxes(question);
+    final got = answering || chip ? null : await _fillBoxes(question);
     if (!mounted) return;
     if (got != null && got.done.isNotEmpty) {
       _barTalk.clear(); // a later yes is about these boxes, not about something asked before them
@@ -1234,7 +1258,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       return;
     }
     final shop = askodoxShopOfPath(path);
-    final doer = answering ? null : AskodoxEyeBarWords.askerFor(pattern);
+    final doer = answering || chip ? null : AskodoxEyeBarWords.askerFor(pattern);
     if (doer != null) {
       final did = await doer(question);
       if (!mounted) return;
@@ -1249,7 +1273,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
     }
     final help = askodoxEyeHelpFor(pattern);
-    if (askodoxPageBrainOn && await _fromBrain(question, lang, help?.title(te) ?? '', help?.steps(te) ?? const [], shop)) return;
+    if (askodoxPageBrainOn && await _fromBrain(question, lang, help?.title(te) ?? '', help?.steps(te) ?? const [], shop, stay: chip)) return;
     if (!mounted) return;
     _barTalk.clear();
     if (askodoxPageBrainOn && asked.elapsed > const Duration(seconds: 15)) {
@@ -1331,7 +1355,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// The Home chat's own brain answers here (owner 2026-12-25: one AI). False = it gave nothing.
-  Future<bool> _fromBrain(String question, String lang, String title, List<String> steps, String shop) async {
+  Future<bool> _fromBrain(String question, String lang, String title, List<String> steps, String shop, {bool stay = false}) async {
     if (DateTime.now().difference(_barTalkAt) >= const Duration(minutes: 15)) _barTalk.clear();
     final from = _where().$2;
     final pages = await ref.read(askodoxGuidePagesProvider)(from);
@@ -1348,7 +1372,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       AskodoxPageBoxes.snapshotScreen();
       final typed = AskodoxPageBoxes.current().any((f) => f.kind != 'search' && (f.controller?.text.trim() ?? '').isNotEmpty);
       AskodoxPageBoxes.clearSnapshot();
-      if (!stayed || typed) {
+      if (!stayed || typed || stay) {
         // Going to the chat leaves this page: never with a half-filled form, never after they moved on.
         final te = lang == 'te';
         _offerChat(question, te,
@@ -1380,6 +1404,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (!mounted) return true;
     }
+    if (said.wrote && stayed && !opens) _readAgain(from);
     if (said.reply.isEmpty) {
       _clearLine();
       return true;
@@ -1404,6 +1429,16 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         ]);
     _barAsks = said.chips.isNotEmpty || said.reply.contains('?');
     return true;
+  }
+
+  /// "Ravi paid 200" was written while Ravi still stands in the list in front (owner 2026-12-28: saying it is enough): the same
+  /// page opens fresh in its own place. Only pages whose work is said there, and never over something half typed.
+  void _readAgain(String path) {
+    if (!askodoxPageSaysOn || askodoxPageSays[_where().$1]?.example == null) return;
+    AskodoxPageBoxes.snapshotScreen();
+    final typed = AskodoxPageBoxes.current().any((f) => f.kind != 'search' && (f.controller?.text.trim() ?? '').isNotEmpty);
+    AskodoxPageBoxes.clearSnapshot();
+    if (!typed) unawaited(widget.router?.pushReplacement<Object?>(path));
   }
 
   /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
@@ -1686,6 +1721,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       if (show || askodoxEyeBarHiddenOn.contains(pattern)) _pageOpened(pattern);
     }
     final lift = show && typingHere ? keyboard : 0.0;
+    final te = _lang() == 'te';
+    // The chips of the page: their room stays while an answer lies over them, so the page's own buttons never jump.
+    final fits = show && askodoxPageSaysOn && AskodoxLook.fresh && askodoxPageSaysFits(pattern, path, mq.size.height);
+    final have = fits ? ref.watch(askodoxPageSaysHaveProvider(askodoxShopOfPath(path))).valueOrNull : null;
+    final says = fits && keyboard == 0
+        ? askodoxPageChips(pattern, path, te: te, have: have)
+        : const <AskodoxPageChip>[];
     final reserved = show ? askodoxEyeBarHeight + mq.padding.bottom + lift : 0.0;
     final page = MediaQuery(
       data: show
@@ -1704,6 +1746,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
     return _EyeScope(
       show: show,
+      hint: says.isNotEmpty ? askodoxPageSaysHint(te) : '',
       onFirst: pageFirst,
       lift: lift,
       bottomSafe: mq.padding.bottom,
@@ -1755,6 +1798,24 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       child: Stack(fit: StackFit.expand, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: page),
+          if (says.isNotEmpty)
+            AskodoxPageSaysRow(
+                chips: says,
+                onTap: (chip) {
+                  askodoxHushGuide();
+                  _clearLine();
+                  switch (chip) {
+                    case AskodoxAskChip(:final label):
+                      unawaited(_lineAsk(label, chip: true));
+                    case AskodoxSampleChip(:final words):
+                      AskodoxEyeBar.draft.value = words;
+                      _barFocus.requestFocus();
+                    case AskodoxOpenChip(:final route):
+                      _openPage(route);
+                    case AskodoxQuestionChip(:final question):
+                      unawaited(_pageHelp(question));
+                  }
+                }),
           SizedBox(height: reserved),
         ]),
         Positioned.fill(child: Overlay(clipBehavior: Clip.none, initialEntries: _barEntries)),
@@ -1846,6 +1907,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 class _EyeScope extends InheritedWidget {
   const _EyeScope({
     required this.show,
+    this.hint = '',
     required this.lift,
     required this.bottomSafe,
     required this.lineBottom,
@@ -1868,6 +1930,7 @@ class _EyeScope extends InheritedWidget {
   });
 
   final bool show;
+  final String hint;
   final double lift;
   final double bottomSafe;
   final double lineBottom;
@@ -1894,6 +1957,7 @@ class _EyeScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_EyeScope old) =>
       show != old.show ||
+      hint != old.hint ||
       lift != old.lift ||
       bottomSafe != old.bottomSafe ||
       lineBottom != old.lineBottom ||
@@ -1945,6 +2009,7 @@ class _EyeOverlayContent extends StatelessWidget {
             // New look: the teal counter reaches the edge of the screen (its own round top corners stay the page's colour).
             color: AskodoxLook.fresh ? AskodoxLook.dock : null,
             child: AskodoxEyeBar(
+                hint: scope.hint,
                 focusNode: scope.focusNode,
                 onSend: scope.onSend,
                 onPlus: scope.onPlus,

@@ -496,7 +496,11 @@ void main() {
       api = await _pump(tester, const AskodoxPostScreen(postId: 'cl1'), draft);
       await area('Kothapet');
       expect(find.text('Abids → Kothapet'), findsOneWidget);
-      await tap('Edit');
+      expect(find.text('No, same place'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxPostPlaceMovedEdit')), findsNothing);
+      await tester.tapAt(const Offset(10, 10)); // closed without an answer
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askodoxPostPlaceMovedYes')), findsNothing);
       expect(api.calls.containsKey('PATCH /api/posts/cl1'), isFalse);
       expect(find.byKey(const Key('askodoxPostDraftEditSave')), findsOneWidget, reason: 'the boxes are still open');
       await tester.tap(find.byKey(const Key('askodoxPostDraftEditSave')));

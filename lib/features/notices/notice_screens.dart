@@ -89,6 +89,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
 
   /// The shop this page is about: its own address, or the shop in view on the My Business side (opened from the chat).
   Future<void> _start() async {
+    if (!mounted) return; // closed before its first frame ended
     if (widget.shopId.isEmpty && !ref.read(askodoxSellerModeProvider)) {
       if (widget.say.trim().isNotEmpty) _subject.text = widget.say.trim();
       return _refreshCount();

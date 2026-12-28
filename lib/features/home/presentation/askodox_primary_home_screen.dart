@@ -1384,7 +1384,7 @@ class _AskodoxPrimaryHomeScreenState
       if (next == null) return;
       ref.read(askodoxSkillCardRequestProvider.notifier).state = null;
       _usedThisRun = true;
-      unawaited(_skillCardTurn(next.key, said: next.said));
+      unawaited(_chipTapped(next));
     }, fireImmediately: true);
     // Glasses Mode: a press on Bluetooth glasses / earbuds = the listen button.
     ref.listenManual<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
@@ -2744,7 +2744,7 @@ class _AskodoxPrimaryHomeScreenState
     _turnAiDecided = false;
     // A bare yes / change / no answers the open confirm row (the shop cart's "send it?" first).
     if (attachments.isEmpty && typed.isNotEmpty) {
-      final bare = askodoxBareConfirmAnswer(typed);
+      final bare = _openCardHears(typed) ?? askodoxBareConfirmAnswer(typed);
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
     }
 
@@ -4133,6 +4133,14 @@ class _AskodoxPrimaryHomeScreenState
     };
   }
 
+  /// The card on the last message has buttons with their own words, and one of them was said.
+  AskodoxConfirmAnswer? _openCardHears(String typed) {
+    final open = _turns.length - 1;
+    final skill = _skillCardByTurn[open] ?? (_saidCard?.turn == open ? _saidCard!.skill : null);
+    final which = skill == null ? null : _saidBySkill[skill]?.hears(typed);
+    return which == null ? null : AskodoxConfirmAnswer.values.byName(which);
+  }
+
   /// A bare yes / change / no typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
   Future<bool> _answerOpenConfirm(AskodoxConfirmAnswer answer, String typed, bool speakResponse,
       {required bool clearComposer}) async {
@@ -4499,9 +4507,24 @@ class _AskodoxPrimaryHomeScreenState
     return answer;
   }
 
+  /// A chip of a mode was tapped (owner 2026-12-28, "the chips do not work"): a tap is always answered -- the card, or why
+  /// it did not come.
+  Future<void> _chipTapped(AskodoxSkillCardRequest chip) async {
+    final line = await _skillCardTurn(chip.key, said: chip.said, tapped: true);
+    if (!mounted || line != null) return;
+    final te = _te;
+    _addCardTurns(
+        null,
+        ref.read(authSessionProvider).user == null
+            ? askodoxWords(te, 'మీ షాప్ పనులకు ముందు సైన్ ఇన్ చేయండి.', 'Sign in first for your shop work.')
+            : const AskodoxPosException('network').message(te));
+    _scrollBottom();
+  }
+
   /// A Shop skill as a card in the chat, tied to the shop in view (design section 13). No shop / signed out = null
   /// (the AI's words stand, nothing breaks). [alreadyShown]: the person's words are already a chat turn.
-  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false, String aiLine = ''}) async {
+  /// [tapped]: a chip asked for it; its line stands in the chat at once, also while the card is being got ready.
+  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false, String aiLine = '', bool tapped = false}) async {
     if (ref.read(authSessionProvider).user == null) return null;
     List<AskodoxJson> shops;
     try {
@@ -4519,9 +4542,16 @@ class _AskodoxPrimaryHomeScreenState
       final before = _turns.reversed.where((t) => t.isUser && t.text != said).take(1).map((t) => t.text).join();
       named = askodoxShopNamed(shops, said) ?? askodoxShopNamed(shops, before);
     }
-    // A bill goes to the shop that sells what was said, never "which shop?".
+    // A bill goes to the shop that sells what was said, never "which shop?". Reading every shop's items takes a moment.
+    ConversationTurnRecord? waiting;
+    if (tapped && key == 'shop_new_bill' && shops.isNotEmpty) {
+      _addCardTurns(null, askodoxSkillCardLine(key, te: _te));
+      waiting = _turns.last;
+      _scrollBottom();
+    }
     final bill = key == 'shop_new_bill' ? await _billSpec(shops, said) : null;
     if (!mounted) return null;
+    if (waiting != null && (_turns.isEmpty || !identical(_turns.last, waiting))) return waiting.text; // they went on
     final shop = named ?? bill?.business ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
     if (shop == null) return null;
     // Nothing said yet and nothing to show: one question in the chat, never an empty box (owner phone test 2026-12-28).
@@ -4540,13 +4570,20 @@ class _AskodoxPrimaryHomeScreenState
     // Several shops: say which one this is for (the bill card shows it itself).
     final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : askodoxSaid('Shop')}: ${shop['name']}' : ownLine;
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
-    _addCardTurns(null, line, (i) {
+    void attach(int i) {
       _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
       if (slot != null) _openSkillSlot = (turn: i, slot: slot);
-    });
+    }
+
+    if (waiting == null) {
+      _addCardTurns(null, line, attach);
+    } else {
+      setState(() => attach(_turns.length - 1));
+    }
+    _cardTopTurn = tapped ? _turns.length - 1 : null;
     if (!alreadyShown) {
       unawaited(_store.save(_turns).catchError((Object _) {}));
-      _scrollBottom();
+      tapped ? _showCardTop() : _scrollBottom();
     }
     return line;
   }
@@ -6186,7 +6223,31 @@ class _AskodoxPrimaryHomeScreenState
   /// To the end of the chat -- but when the latest answer has cards under its words, only as far as its question, so
   /// the words are read first and the cards follow (owner 2026-12-16). [answered] = this answer just arrived: a
   /// question already far above means a long answer is being read, and the chat stays where the person is.
+  /// The card a chip just opened: its first line stays at the top of the chat while the card fills (its facts come a
+  /// moment later and would grow under the box), until the person touches the chat or says something.
+  int? _cardTopTurn;
+  final _cardTop = GlobalKey();
+
+  void _showCardTop([int tries = 3]) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _cardTopTurn != _turns.length - 1 || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final top = _cardTop.currentContext?.findRenderObject();
+      if (top == null) {
+        // Not built yet: the list first goes to its end.
+        position.jumpTo(position.maxScrollExtent);
+        if (tries > 0) _showCardTop(tries - 1);
+        return;
+      }
+      final target = math.min(position.maxScrollExtent, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
+      if ((target - position.pixels).abs() > 1) {
+        _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      }
+    });
+  }
+
   void _scrollBottom({bool answered = false}) {
+    _cardTopTurn = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
       final position = _scrollController.position;
@@ -7768,7 +7829,8 @@ class _AskodoxPrimaryHomeScreenState
               // Keyed as the list's own child: a new message moves the cards, and a card must keep what it holds.
               KeyedSubtree(
                 key: ObjectKey(skill),
-                child: AskodoxSaidScope(
+                child: SizeChangedLayoutNotifier(
+                    child: AskodoxSaidScope(
                   answers: _saidBySkill.putIfAbsent(skill, AskodoxSaidAnswers.new),
                   child: askodoxSkillCard(skill, te: te, onDone: (line) {
                     _saidBySkill[skill]?.done(line);
@@ -7776,7 +7838,7 @@ class _AskodoxPrimaryHomeScreenState
                   }, onSay: (line) {
                     if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
                   }),
-                ),
+                )),
               ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
@@ -7947,13 +8009,23 @@ class _AskodoxPrimaryHomeScreenState
               ),
       ];
 
-  Widget _chat(bool te) => ListView(
+  Widget _chat(bool te) => NotificationListener<Notification>(
+        onNotification: (n) {
+          if (n is SizeChangedLayoutNotification && _cardTopTurn != null) _showCardTop();
+          return false;
+        },
+        // From the first touch the person holds the page.
+        child: Listener(onPointerDown: (_) => _cardTopTurn = null, child: _chatList(te)),
+      );
+
+  Widget _chatList(bool te) => ListView(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
         children: [
           // Earlier exchanges (their results + messages) scroll up...
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
+              if (index == _cardTopTurn) SizedBox.shrink(key: _cardTop),
               ..._turnHead(index, turn, _answerLang(index) == 'te'),
               // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
               if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
@@ -7971,6 +8043,7 @@ class _AskodoxPrimaryHomeScreenState
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
               if (askodoxResultsInAnswer && index == _currentExchangeStart) SizedBox.shrink(key: _exchangeTop),
+              if (index == _cardTopTurn) SizedBox.shrink(key: _cardTop),
               // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
               ..._turnHead(index, turn, _answerLang(index) == 'te'),
               if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),

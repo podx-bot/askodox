@@ -216,7 +216,8 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     setState(() => _busy = true);
     try {
       // Owner 2026-11-23: a plain photo is not proof -- the shop phone runs the same live face check (random moves).
-      final still = await askodoxLiveFaceCheck(context, te: te);
+      // Owner 2026-12-28: marking somebody else = the back camera points at them, never a selfie of the one who marks.
+      final still = await askodoxLiveFaceCheck(context, te: te, someoneElse: true);
       if (still == null) return;
       final out = await ref.read(askodoxPosRepositoryProvider).attendanceCheck(widget.businessId, {
         'action': action,

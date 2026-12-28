@@ -189,7 +189,8 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
         ])), arrived: () => _lineIds(product['id']).difference(before).isNotEmpty);
   }
 
-  Future<String?> _askReason(String title) async {
+  /// [yes] says what the button does.
+  Future<String?> _askReason(String title, String yes) async {
     final te = _te;
     _reason.clear();
     final ok = await showDialog<bool>(
@@ -201,11 +202,11 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
             controller: _reason,
             decoration: InputDecoration(labelText: askodoxWords(te, 'కారణం', 'Reason'), border: const OutlineInputBorder())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వెనక్కి', 'Back'))),
           FilledButton(
               key: const Key('askodoxTableOrderStepsReasonYes'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+              child: Text(yes)),
         ],
       ),
     );
@@ -218,7 +219,8 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     if (status != 'pending' && status != 'sent') return;
     var reason = '';
     if (status == 'sent') {
-      final r = await _askReason(askodoxWords(te, 'వంటగదికి పంపిన ఐటమ్ రద్దు (మేనేజర్)', 'Cancel an item already sent to the kitchen (manager)'));
+      final r = await _askReason(askodoxWords(te, 'వంటగదికి పంపిన ఐటమ్ రద్దు (మేనేజర్)', 'Cancel an item already sent to the kitchen (manager)'),
+          askodoxWords(te, 'ఐటమ్ రద్దు చెయ్యి', 'Cancel the item'));
       if (r == null || r.isEmpty) return;
       reason = r;
     } else {
@@ -275,7 +277,8 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
 
   Future<void> _close() async {
     final te = _te;
-    final r = await _askReason(askodoxWords(te, 'బిల్లు లేకుండా ఆర్డర్ మూసేయాలా?', 'Close this order without a bill?'));
+    final r = await _askReason(askodoxWords(te, 'బిల్లు లేకుండా ఆర్డర్ మూసేయాలా?', 'Close this order without a bill?'),
+        askodoxWords(te, 'ఆర్డర్ మూసెయ్యి', 'Close the order'));
     if (r == null || r.isEmpty || !mounted) return;
     await _run(() => _repo.voidOrder(widget.businessId, widget.orderId, r));
   }

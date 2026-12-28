@@ -16,6 +16,7 @@ import '../native_video/native_video.dart';
 import 'auto_dub_screen.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
+import 'camera_frames.dart';
 import 'frame_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
@@ -266,12 +267,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   Future<void> _read(CameraImage image) async {
     final camera = _camera;
     if (camera == null || !mounted) return;
-    final nv21 = _nv21(image);
+    final nv21 = askodoxNv21(image);
     if (nv21 == null) return;
     // The face is read in the upright picture whichever way the phone is held (owner 2026-12-04).
     final turn = askodoxFrameRotation(
         sensor: camera.description.sensorOrientation,
-        deviceTurn: _deviceTurn(camera.value.lockedCaptureOrientation ?? camera.value.deviceOrientation),
+        deviceTurn: askodoxDeviceTurn(camera.value.lockedCaptureOrientation ?? camera.value.deviceOrientation),
         front: camera.description.lensDirection == CameraLensDirection.front);
     final rotation = InputImageRotationValue.fromRawValue(turn) ?? InputImageRotation.rotation0deg;
     final List<Face> faces;
@@ -313,31 +314,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     _afterReading(hint, light);
   }
 
-  /// NV21 bytes of a frame (the camera gives NV21 when asked; some phones still give YUV 420 planes).
-  Uint8List? _nv21(CameraImage image) {
-    if (image.planes.length == 1) return image.planes.first.bytes;
-    if (image.planes.length != 3) return null;
-    final w = image.width, h = image.height;
-    final out = Uint8List(w * h + 2 * (w ~/ 2) * (h ~/ 2));
-    final y = image.planes[0];
-    var o = 0;
-    for (var row = 0; row < h; row++) {
-      out.setRange(o, o + w, y.bytes, row * y.bytesPerRow);
-      o += w;
-    }
-    final u = image.planes[1], v = image.planes[2];
-    final px = u.bytesPerPixel ?? 1;
-    for (var row = 0; row < h ~/ 2; row++) {
-      for (var col = 0; col < w ~/ 2; col++) {
-        final i = row * u.bytesPerRow + col * px;
-        if (i >= v.bytes.length || i >= u.bytes.length) return out;
-        out[o++] = v.bytes[i];
-        out[o++] = u.bytes[i];
-      }
-    }
-    return out;
-  }
-
   void _afterReading(AskodoxFrameHint hint, AskodoxLight light) {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (_stage == _Stage.check) {
@@ -369,13 +345,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final clear = askodoxClarityLine(_clarity, _lang);
     return clear.isNotEmpty ? clear : askodoxFrameLine(hint, _lang);
   }
-
-  static int _deviceTurn(DeviceOrientation o) => switch (o) {
-        DeviceOrientation.portraitUp => 0,
-        DeviceOrientation.landscapeLeft => 90,
-        DeviceOrientation.portraitDown => 180,
-        DeviceOrientation.landscapeRight => 270,
-      };
 
   bool get _sideways {
     final o = _camera?.value.lockedCaptureOrientation ?? _camera?.value.deviceOrientation;
@@ -854,13 +823,9 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(askodoxWords(te, 'వాయిస్ గైడ్', 'Voice guide')),
               onSelected: (v) => setState(() => _voiceOn = v),
             ),
-            Chip(
-              key: const Key('askodoxCreatorCameraOrientation'),
-              avatar: Icon(_sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded, size: 18),
-              label: Text(_sideways
-                  ? (askodoxWords(te, 'అడ్డం వీడియో', 'Wide video'))
-                  : (askodoxWords(te, 'నిలువు వీడియో', 'Tall video'))),
-            ),
+            _plain(const Key('askodoxCreatorCameraOrientation'),
+                _sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded,
+                _sideways ? askodoxWords(te, 'అడ్డం వీడియో', 'Wide video') : askodoxWords(te, 'నిలువు వీడియో', 'Tall video')),
             if (_noiseOnPhone != null)
               FilterChip(
                 key: const Key('askodoxCreatorCameraNoise'),
@@ -876,14 +841,15 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               label: Text(askodoxWords(te, 'బయటికి వెళ్తే ఆటో పాజ్', 'Auto pause when I leave')),
               onSelected: (v) => setState(() => _autoPause = v),
             ),
-            ActionChip(
-              key: const Key('askodoxCreatorCameraGlasses'),
-              avatar: Icon(Icons.headset_rounded, size: 18, color: glassesOn ? AskodoxLook.good : null),
-              label: Text(glassesOn
-                  ? (askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause'))
-                  : (askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button'))),
-              onPressed: glassesOn ? null : () => context.push('/glasses'),
-            ),
+            if (glassesOn)
+              _plain(const Key('askodoxCreatorCameraGlasses'), Icons.headset_rounded, askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause'))
+            else
+              ActionChip(
+                key: const Key('askodoxCreatorCameraGlasses'),
+                avatar: const Icon(Icons.headset_rounded, size: 18),
+                label: Text(askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button')),
+                onPressed: () => context.push('/glasses'),
+              ),
           ]),
         ),
       Padding(
@@ -930,6 +896,17 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       ),
     ]);
   }
+
+  /// A fact among the switches: plain words, so it does not look like something to tap.
+  Widget _plain(Key key, IconData icon, String words) => Padding(
+        key: key,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: AskodoxLook.camMuted),
+          const SizedBox(width: 6),
+          Flexible(child: Text(words, style: const TextStyle(color: AskodoxLook.camText, fontSize: 14))),
+        ]),
+      );
 
   Widget _round({required String key, required IconData icon, required String label, required VoidCallback onTap}) =>
       Column(mainAxisSize: MainAxisSize.min, children: [

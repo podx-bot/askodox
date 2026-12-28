@@ -111,32 +111,20 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           ),
         ]),
         actions: [
-          TextButton(
-              key: const Key('askodoxBuddyHelloEdit'),
-              onPressed: () => Navigator.pop(context, 'edit'),
-              child: Text(_t(askodoxWordsFor('Change'), 'సరిచెయ్యి', 'बदलें'))),
           OutlinedButton(
               key: const Key('askodoxBuddyHelloNo'),
               onPressed: () => Navigator.pop(context, 'no'),
-              child: Text(_t(askodoxWordsFor('No'), 'కాదు', 'नहीं'))),
+              child: Text(_t(askodoxWordsFor('Later'), 'తర్వాత', 'बाद में'))),
           FilledButton(
               key: const Key('askodoxBuddyHelloYes'),
               onPressed: () => Navigator.pop(context, 'yes'),
-              child: Text(_t(askodoxWordsFor('Yes'), 'అవును', 'हाँ'))),
+              child: Text(_t(askodoxWordsFor('Yes, feed'), 'తినిపిస్తా', 'हाँ, खिलाएँ'))),
         ],
       ),
     );
     final latest = ref.read(askodoxBuddyProvider);
-    if (choice == 'edit') {
-      // సరిచెయ్యి: no feeding now; the friend's page opens to change the friend (asked again tomorrow).
-      await notifier.update(latest.copy(helloDay: today));
-      if (mounted) unawaited(context.push('/me/buddy'));
-    } else if (choice == 'no' || choice == null) {
-      await notifier.update(latest.copy(helloDay: today));
-    } else {
-      await notifier.update(latest.copy(helloDay: today));
-      if (mounted) unawaited(context.push('/me/buddy?start=feed'));
-    }
+    await notifier.update(latest.copy(helloDay: today)); // later = asked again tomorrow
+    if (choice == 'yes' && mounted) unawaited(context.push('/me/buddy?start=feed'));
   }
 
   @override

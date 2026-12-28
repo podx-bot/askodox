@@ -120,6 +120,24 @@ void main() {
     expect(find.text('In loving memory'), findsOneWidget);
   });
 
+  testWidgets('deleting the pet: the buttons say delete it / keep it, and keep it deletes nothing', (tester) async {
+    final server = _Server();
+    await _pump(tester, server);
+    await _tap(tester, 'askodoxOwnPetGallery');
+    await _tap(tester, 'askodoxOwnPetYes');
+    await _tap(tester, 'askodoxOwnPetYes');
+    await _tap(tester, 'askodoxOwnPetDelete');
+    expect(find.text('Delete it'), findsOneWidget);
+    expect(find.text('Yes'), findsNothing);
+    await tester.tap(find.text('Keep it'));
+    await tester.pumpAndSettle();
+    expect(server.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+    await _tap(tester, 'askodoxOwnPetDelete');
+    await tester.tap(find.text('Delete it'));
+    await tester.pumpAndSettle();
+    expect(server.calls.last, 'DELETE /api/buddy/pet');
+  });
+
   testWidgets('not open yet is said plainly, with no photo button', (tester) async {
     await _pump(tester, _Server(canMake: false));
     expect(find.byKey(const Key('askodoxOwnPetNotOpen')), findsOneWidget);

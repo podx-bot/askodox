@@ -241,7 +241,7 @@ List<String> askodoxPayVoiceTaps(String step, {required String maker, required b
     default:
       return [
         te ? '$yes. "100 రూపాయలు అందాయి" అని వినిపిస్తుంది.' : askodoxFill('{0}. You will hear "100 rupees received".', [yes]),
-        askodoxWords(te, 'వినిపించిందా? "అవును" నొక్కండి. వినిపించకపోతే "సరిచెయ్యి"', 'Did you hear it? Tap "Yes". If not, tap "Change"'),
+        askodoxWords(te, 'వినిపిస్తే "అవును, వినిపించింది" నొక్కండి. లేకపోతే "వినిపించలేదు" నొక్కండి', 'If you heard it, tap "Yes, I heard it". If not, tap "I did not hear it"'),
       ];
   }
 }
@@ -257,13 +257,13 @@ List<String> askodoxPayVoiceNotHeardTaps({required bool te}) => [
 /// permission (or back to the usual page), the battery setting in App info, raise the volume first, or (Autostart, which
 /// the phone cannot check) "this one later".
 String askodoxPayVoiceEditLabel(String step, {required bool te, bool grey = false}) => switch (step) {
-      'on' => askodoxWords(te, 'సరిచెయ్యి: యాప్‌లు నేనే ఎంచుకుంటా', 'Change: I pick the apps'),
+      'on' => askodoxWords(te, 'యాప్‌లు నేనే ఎంచుకుంటా', 'I pick the apps'),
       'access' => grey
-          ? (askodoxWords(te, 'సరిచెయ్యి: మామూలు అనుమతి పేజీ', 'Change: the usual permission page'))
-          : (askodoxWords(te, 'సరిచెయ్యి: స్విచ్ నొక్కలేకపోతున్నా', 'Change: the switch will not turn on')),
-      'battery' => askodoxWords(te, 'సరిచెయ్యి: App info లో చేస్తా', 'Change: do it in App info'),
-      'sound' => askodoxWords(te, 'సరిచెయ్యి: ముందు వాల్యూమ్ పెంచుతా', 'Change: raise the volume first'),
-      _ => askodoxWords(te, 'సరిచెయ్యి: ఇది తర్వాత', 'Change: this one later'),
+          ? (askodoxWords(te, 'మామూలు అనుమతి పేజీ', 'The usual permission page'))
+          : (askodoxWords(te, 'స్విచ్ నొక్కలేకపోతున్నా', 'The switch will not turn on')),
+      'battery' => askodoxWords(te, 'App info లో చేస్తా', 'Do it in App info'),
+      'sound' => askodoxWords(te, 'ముందు వాల్యూమ్ పెంచుతా', 'Raise the volume first'),
+      _ => askodoxWords(te, 'ఇది తర్వాత', 'This one later'),
     };
 
 /// The one line ASKODOX says for a step: the question, why, then the taps.

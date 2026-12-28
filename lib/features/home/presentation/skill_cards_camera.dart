@@ -507,6 +507,10 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
       AskodoxYesNoStop(
         keyPrefix: 'askodoxSkillCamera',
         busy: _busy,
+        yesLabel: red ? askodoxWords(te, 'అంతా బాగుంది', 'All well') : askodoxWords(te, 'అయింది', 'Done'),
+        editLabel: askodoxWords(te, 'వేరే జవాబు', 'Another answer'),
+        noLabel: askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
+        noEdit: i['status'] != 'open' && !red, // no other answer to unfold
         onYes: () => unawaited(_act(() => _repo.cameraJobsMark(widget.businessId, id, 'done'), done: askodoxWords(te, 'సరే, అయినట్టు రాశాను.', 'Okay, marked as done.'))),
         editing: _editing,
         onEdit: () => setState(() => _editing = !_editing),
@@ -546,6 +550,9 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillCameraQ',
           busy: _busy,
+          yesLabel: askodoxWords(te, 'ఎంటర్ చేద్దాం', 'Enter it'),
+          editLabel: askodoxWords(te, 'సప్లయర్ బిల్లులు చూడు', 'See supplier bills'),
+          noLabel: askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'),
           onYes: () => unawaited(_act(() => _repo.cameraJobsTeam(widget.businessId, '${q['q']}', 'yes')).then((ok) {
             if (ok && mounted && '${q['route'] ?? ''}'.isNotEmpty) _go('${q['route']}');
           })),

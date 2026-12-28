@@ -784,7 +784,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxBusinessPlace',
         title: askodoxWords(te, 'అడ్రస్ మారింది', 'The address changed'),
-        text: askodoxWords(te, 'మ్యాప్‌లో పెట్టిన చోటు ఇంకా సరైనదేనా?', 'Is the place on the map still right?'));
+        text: askodoxWords(te, 'మ్యాప్‌లో పెట్టిన చోటు ఇంకా సరైనదేనా?', 'Is the place on the map still right?'),
+        yesLabel: askodoxWords(te, 'సరైనదే', 'Still right'),
+        editLabel: askodoxWords(te, 'మ్యాప్‌లో మారుస్తా', 'Change on the map'),
+        noLabel: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయి', 'Take it off the map'));
     if (!mounted) return false;
     switch (answer) {
       case 'yes':
@@ -840,7 +843,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         keyPrefix: 'askodoxBusinessPlaceOff',
         title: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయనా?', 'Take your shop off the map?'),
         text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. స్టాఫ్ ఉంటే వాళ్ల హాజరు అక్కడే నడుస్తుంది. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
-            'Customers no longer see your place on the map. If you have staff, their attendance still uses that place. The address written above stays; to hide it too, clear it and save.'));
+            'Customers no longer see your place on the map. If you have staff, their attendance still uses that place. The address written above stays; to hide it too, clear it and save.'),
+        yesLabel: askodoxWords(te, 'తీసేయి', 'Take it off'),
+        editLabel: askodoxWords(te, 'వేరే చోటు పెడతా', 'Put another place'),
+        noLabel: askodoxWords(te, 'వద్దు', 'No'));
     if (!mounted || answer == null || answer == 'no') return;
     if (answer == 'edit') return _elsewhere(te);
     if (await _offTheMap(te) && mounted) {
