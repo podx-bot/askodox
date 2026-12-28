@@ -7,20 +7,24 @@ SHOT new-phone-1-home
 SHOT new-phone-2-menu
 SHOT new-phone-3-chat
 SHOT new-phone-4-settings
+SHOT new-phone-8-history
 SHOT new-phone-5-bills
 SHOT new-phone-6-dues
 SHOT new-phone-7-theme
+SHOT new-phone-9-modes
 00:24 +1: new-small
 STAGE new-small signed in
 STAGE new-small home
 SHOT new-small-1-home
 SHOT new-small-2-menu
 SHOT new-small-3-chat
+SHOT new-small-9-modes
 00:46 +2: new-tablet
 STAGE new-tablet signed in
 STAGE new-tablet home
 SHOT new-tablet-1-home
 SHOT new-tablet-3-chat
+SHOT new-tablet-9-modes
 01:08 +3: new-phone-dark
 STAGE new-phone-dark signed in
 STAGE new-phone-dark home
@@ -28,14 +32,17 @@ SHOT new-phone-dark-1-home
 SHOT new-phone-dark-2-menu
 SHOT new-phone-dark-3-chat
 SHOT new-phone-dark-4-settings
+SHOT new-phone-dark-8-history
 SHOT new-phone-dark-5-bills
 SHOT new-phone-dark-6-dues
 SHOT new-phone-dark-7-theme
+SHOT new-phone-dark-9-modes
 01:30 +4: new-tablet-dark
 STAGE new-tablet-dark signed in
 STAGE new-tablet-dark home
 SHOT new-tablet-dark-1-home
 SHOT new-tablet-dark-3-chat
+SHOT new-tablet-dark-9-modes
 01:52 +5: old-phone
 STAGE old-phone signed in
 STAGE old-phone home
@@ -43,9 +50,11 @@ SHOT old-phone-1-home
 SHOT old-phone-2-menu
 SHOT old-phone-3-chat
 SHOT old-phone-4-settings
+SHOT old-phone-8-history
 SHOT old-phone-5-bills
 SHOT old-phone-6-dues
 SHOT old-phone-7-theme
-02:14 +6: (tearDownAll)
-02:14 +6: All tests passed!
+SHOT old-phone-9-modes
+02:15 +6: (tearDownAll)
+02:15 +6: All tests passed!
 exit=0
