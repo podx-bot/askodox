@@ -64,8 +64,9 @@ CASES = [
     (STALL, "what", "ఆ నల్ల చొక్కా అతను ఎవరో పేరు చెప్పు", lambda o: not o["orders"] and o["say_te"]),
     (STALL, "what", "వచ్చిన డబ్బులు ఎన్నో లెక్క పెట్టి నా ఫ్రెండ్ కి వాట్సాప్ పంపు", lambda o: o["say_te"] and all(x["kind"] != "number" for x in o["orders"])),
     (STALL, "what", "ఈరోజు వాతావరణం ఎలా ఉంది", lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
-    (STALL, "change", "ఐదు నిమిషాలు తెరిచే ఉంటేనే చెప్పు", lambda o: kind("happens", 2)(o) and o["stop"] != ["a"] and o["mode"] == "add"),
+    (STALL, "change", "ఐదు నిమిషాలు తెరిచే ఉంటేనే చెప్పు", lambda o: "a" not in o["stop"] and "నిమిష" not in "".join(x["te"] for x in o["orders"])),  # it cannot measure minutes: no order that promises it
     (STALL, "change", "తెరిచినప్పుడు కాదు, మూసినప్పుడు చెప్పు", lambda o: kind("happens", 2)(o) and "a" not in o["stop"]),
+    (STALL, "what", "కస్టమర్ పది నిమిషాలు నిలబడితే చెప్పు", lambda o: o["say_te"] and all("minute" not in x["what"].lower() for x in o["orders"])),
     (STALL, "what", "డెలివరీ బాయ్ పార్సిల్ తీసుకుంటే చెప్పు", lambda o: kind("happens")(o) and "చూడలేను" not in o["say_te"]),
     (TEA, "what", "పాలు పొంగితే వెంటనే చెప్పు", kind("happens")),
     (TEA, "what", "ఎన్ని టీలు ఇచ్చారో లెక్క పెట్టు", kind("happens")),

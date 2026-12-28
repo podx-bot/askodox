@@ -1008,7 +1008,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     ];
     final said = te() ? answer.$1 : answer.$2;
     if (more.isNotEmpty) {
-      _begin(more, replace: out['mode'] == 'replace', instead: {...stop, if (changing.isNotEmpty) changing});
+      _begin(more, replace: changing.isEmpty && out['mode'] == 'replace', instead: {...stop, if (changing.isNotEmpty) changing});
       if (queued == null || !more.contains(queued)) return _voice(said);
       answer = ('', ''); // it did not begin: said as it is
       return _voice(fullLine(te()));

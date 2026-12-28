@@ -1177,6 +1177,16 @@ void main() {
     expect(w.kept, isEmpty);
   });
 
+  testWidgets('changing one work never ends the others, whatever the brain calls it', (tester) async {
+    final w = await working(tester, [_order('One', 'One'), _order('Two', 'Two')]);
+    w.repo.words
+      ..clear()
+      ..add(_order('Three', 'Three', mode: 'replace'));
+    await w.tap('askodoxLiveOrderEdit-b');
+    await w.talk('three');
+    expect([for (final n in ['One', 'Two', 'Three']) w.watches(n)], [true, false, true]);
+  });
+
   testWidgets('Finish, No and "enough" are an end: nothing starts again by itself', (tester) async {
     final w = await working(tester, [_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
     await w.tap('askodoxLiveEnd');
