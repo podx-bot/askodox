@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install pillow
@@ -59,7 +59,7 @@ jobs:
       CAMERA_DEMO_PUSHES: /tmp/camera_demo/pushes.jsonl
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install -r backend/requirements.txt scipy pillow

@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install -r backend/requirements.txt
@@ -136,7 +136,7 @@ jobs:
           - { id: "20-pixel-c-tablet", profile: "pixel_c", api: 33, lang: te }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - run: pip install -r backend/requirements.txt
