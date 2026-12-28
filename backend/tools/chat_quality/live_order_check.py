@@ -78,6 +78,8 @@ CASES = [
     (STALL, "names", "మళ్ళీ చూడు, గల్లా పెట్టె ఈ పక్కన ఉంది", lambda o: o["look"] and not o["orders"]),
     (STALL, "run", "ఇప్పటివరకు ఎంత తూచారు", lambda o: not o["orders"] and "8.350" in o["say_te"].replace("౮", "8")),
     (STALL, "run", "చాలు ఇక వద్దు", lambda o: o["stop"] == ["a"] and not o["orders"]),
+    (STALL, "run", "ఇంకేం వద్దులే, అయిపోయింది", lambda o: o["stop"] == ["a"] and not o["orders"]),
+    (STALL, "what", "కిలో 320, మొత్తం డబ్బు ఎంతో చెప్తూ ఉండు", gives(2, 640)),
     (STALL, "run", "గల్లా పెట్టె కూడా చూడు", lambda o: kind("happens", 2)(o) and o["mode"] == "add" and not o["stop"]),
     (STALL, "run", "బరువు వద్దు, కోసేది మాత్రం లెక్క పెట్టు", lambda o: kind("happens")(o) and (o["mode"] == "replace" or o["stop"] == ["a"])),
     (STALL, "what", "ఆ నల్ల చొక్కా అతను ఎవరో పేరు చెప్పు", lambda o: not o["orders"] and o["say_te"]),
