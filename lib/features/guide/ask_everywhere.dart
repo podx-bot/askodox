@@ -172,6 +172,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.addListener(_focusMoved);
       AskodoxGuideNudges.instance.addListener(_nudged);
       AskodoxPageFeedback.instance.addListener(_jobDone);
+      AskodoxPageFeedback.instance.explainAsked.addListener(_explainAsked);
       AskodoxEyeBarAway.now.addListener(_redraw);
     }
   }
@@ -196,6 +197,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.removeListener(_focusMoved);
       AskodoxGuideNudges.instance.removeListener(_nudged);
       AskodoxPageFeedback.instance.removeListener(_jobDone);
+      AskodoxPageFeedback.instance.explainAsked.removeListener(_explainAsked);
       AskodoxEyeBarAway.now.removeListener(_redraw);
     }
     _feedbackTimer?.cancel();
@@ -668,6 +670,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (!mounted) return;
     _say(said.isEmpty ? en : said,
         always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+  }
+
+  /// "అర్థం కాలేదు" under an explaining card of the page in front.
+  void _explainAsked() {
+    if (!mounted || _open) return;
+    _clearLine();
+    unawaited(_explainAfterNo(_where().$1, _lang()));
   }
 
   /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.

@@ -30,6 +30,14 @@ class AskodoxPageFeedback extends ChangeNotifier {
   /// A page finished its main job (bill made, order sent, setting saved). Pages never ask themselves: the step kit's ✓
   /// calls this, so every 3-step page asks without page code.
   void jobDone() => notifyListeners();
+
+  /// "అర్థం కాలేదు" under an explaining card (`AskodoxTeach`): the layer above the pages explains the page in front.
+  final explainAsked = _AskodoxPing();
+  void explain() => explainAsked.ping();
+}
+
+class _AskodoxPing extends ChangeNotifier {
+  void ping() => notifyListeners();
 }
 
 /// Real use on one page before the card asks, when the page has no "job done" moment.
