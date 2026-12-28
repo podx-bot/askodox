@@ -112,7 +112,7 @@ class AskodoxClipStory {
       'story': pair(story),
       'unclear': pair(unclear),
       'moments': [for (final m in moments) {'at': m.at, 'te': m.te, 'en': m.en}],
-      'jobs': [for (final j in jobs) {'key': j.key, 'te': j.te, 'en': j.en, 'runs': j.runs}],
+      'jobs': [for (final j in jobs) {'key': j.key, 'te': j.te, 'en': j.en, 'runs': j.runs, 'rings': j.rings}],
       'kind': kind,
     };
   }
@@ -121,11 +121,16 @@ class AskodoxClipStory {
   String say(bool te) => [
         for (final s in [placeOf(te), storyOf(te), unclearOf(te)])
           if (s.isNotEmpty) s.endsWith('.') ? s : '$s.',
-        askodoxClipAskWords(te),
+        askodoxClipAskWords(te, rings: rings),
       ].join(' ');
+
+  bool get rings => jobs.any((j) => j.rings);
 }
 
-String askodoxClipAskWords(bool te) => askodoxWords(te, 'ఇక్కడ కెమెరా ఏం గమనించాలి?', 'What should the camera watch here?');
+/// Owner 2026-12-27: after a video ask what he wants, which alert -- only when one of the works really rings his phone.
+String askodoxClipAskWords(bool te, {bool rings = false}) => rings
+    ? askodoxWords(te, 'ఇక్కడి నుంచి మీకు ఏం కావాలి? ఏ అలర్ట్ కావాలి?', 'What do you want from here? Which alert?')
+    : askodoxWords(te, 'ఇక్కడ కెమెరా ఏం గమనించాలి?', 'What should the camera watch here?');
 
 /// The pictures of the moments, on this phone only (the clear ones; the AI got blurred copies).
 class AskodoxClipPictures {

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 /// The page the person really SEES (owner 2026-12-08: "what you show is one thing, what you say is another").
@@ -15,6 +16,16 @@ RouteMatchList? _pushedIn(List<RouteMatchBase> matches) {
   }
   if (last is ShellRouteMatch) return _pushedIn(last.matches);
   return null;
+}
+
+/// Something lies over the pages the router knows: a sheet, a dialog, a page opened by hand (`Navigator.push`).
+bool askodoxCovered(NavigatorState? nav) {
+  Route<dynamic>? top;
+  nav?.popUntil((route) {
+    top = route;
+    return true; // only looks, closes nothing
+  });
+  return top != null && top!.settings is! Page;
 }
 
 /// (route pattern, real path) of the page in front, e.g. ('/desk/:id/menu', '/desk/b1/menu'). ('', '') when none.

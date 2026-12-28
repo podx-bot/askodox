@@ -43,7 +43,7 @@ def test_the_place_the_moments_with_times_and_works_of_this_shop(tmp_path, monke
                     {"n": 1, "te": "కోస్తున్నారు", "en": "Cutting"}, {"n": 9, "te": "x", "en": "x"}, {"n": True, "te": "y"}],
         "kind": "counter", "jobs": [job["key"], "open_the_safe", job["key"]]})
     assert out["read"] and [m["at"] for m in out["moments"]] == [0, 10]
-    assert [j["key"] for j in out["jobs"]] == [job["key"]] and set(out["jobs"][0]) == {"key", "te", "en", "runs"}
+    assert [j["key"] for j in out["jobs"]] == [job["key"]] and set(out["jobs"][0]) == {"key", "te", "en", "runs", "rings"}
     assert images.seen == 3 and "1=0, 2=5, 3=10" in images.prompt and job["en"] in images.prompt
     assert "never decide what the place is" in images.prompt and "Never guess an amount" in images.prompt
 

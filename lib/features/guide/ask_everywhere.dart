@@ -1,6 +1,5 @@
 import '../../config/theme/askodox_look.dart';
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,8 +36,16 @@ import 'guide_pages.dart';
 import 'guide_sheet.dart';
 import 'page_brain.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
-import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
+import '../pos/data/pos_payment_alerts.dart'
+    show
+        AskodoxMyPhoneAlerts,
+        askodoxAutoJoinStaffVoices,
+        askodoxPayAlertHearsOnly,
+        askodoxPayAlertJoinedKey,
+        askodoxPaymentAlertsBridgeProvider,
+        askodoxStaffVoicesJoining;
 import '../money_home/pay_voice_first_logic.dart';
+import '../money_home/pay_voice_memory.dart';
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import '../../shared/widgets/askodox_guided_field.dart' show AskodoxGuidedField;
@@ -1538,9 +1545,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _prefilled = const [];
     if (!askodoxEyeWatchOn || askodoxEyeQuietOn.contains(pattern)) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
-      // Owner 2026-12-13: the payment voice setup comes FIRST, then the introduction (it returns to '/' after).
-      if (pattern == '/' && AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return;
-      if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
+      if (pattern == '/' && await _homeChecks()) return;
       if (!_watching(page: true) || _where().$1 != pattern) return;
       final path = _where().$2;
       await _prefill(pattern, path);
@@ -1582,6 +1587,32 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     });
   }
 
+  bool _homeChecking = false;
+
+  /// Home is in front and nobody is using it: no keyboard, nothing written, picked or asked, no mic, nothing lying over it
+  /// (a sheet, a video, the camera), the app itself on the screen.
+  bool get _homeFree {
+    if (!mounted || _where().$1 != '/' || View.of(context).viewInsets.bottom > 0) return false;
+    if (AskodoxStartupHint.homeBusy?.call() == true) return false;
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return false;
+    return !askodoxCovered(widget.router?.routerDelegate.navigatorKey.currentState);
+  }
+
+  /// Once after a start or a sign-in: the payment voice setup FIRST (owner 2026-12-13), then the introduction. True = a page
+  /// was opened. One runner, never two at once. A check that could decide nothing (the phone / the server did not answer,
+  /// another page came in front, somebody began to write) keeps its flag for the next time Home opens.
+  Future<bool> _homeChecks() async {
+    if (_homeChecking || !(AskodoxStartupHint.checkPayVoice || AskodoxStartupHint.checkInterview) || !_homeFree) return false;
+    _homeChecking = true;
+    try {
+      if (AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return true;
+      return AskodoxStartupHint.checkInterview && _homeFree && await _interviewFirst();
+    } finally {
+      _homeChecking = false;
+    }
+  }
+
   /// At start / after sign-in: when this PHONE's payment voice is not set up (or its voice stopped), open the guided
   /// setup -- at most once a day, never in the 12 hours after the person said no, weekly after three no's in a row.
   Future<bool> _payVoiceFirst() async {
@@ -1589,36 +1620,54 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (!askodoxPayVoiceFirstOn) return false;
     try {
       final status = await ref.read(askodoxPaymentAlertsBridgeProvider).status().timeout(const Duration(seconds: 4));
+      // A staff phone is joining its shop's voice at this very moment: known before it is asked anything.
+      await askodoxStaffVoicesJoining?.timeout(const Duration(seconds: 4), onTimeout: () => 0);
       final prefs = await SharedPreferences.getInstance();
-      AskodoxPayVoiceMemory memory;
-      try {
-        memory = AskodoxPayVoiceMemory.fromJson(jsonDecode(prefs.getString(askodoxPayVoiceFirstKey) ?? '{}'));
-      } catch (_) {
-        memory = AskodoxPayVoiceMemory();
+      final ordinary = !AskodoxStartupHint.signedInNow;
+      if (ordinary && askodoxAutoJoinStaffVoices && prefs.getBool(askodoxPayAlertJoinedKey) == null) {
+        // Nobody has said yet whether this is a shop's staff phone (no net, a slow answer): it is not asked on a guess.
+        AskodoxStartupHint.checkPayVoice = true;
+        return false;
       }
-      final confirmed = (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet();
+      final memory = askodoxPayVoiceRemembered(prefs);
       final now = DateTime.now();
-      final reason = askodoxPayVoiceShouldOpen(status, memory, now, confirmed: confirmed);
-      if (reason == null || !mounted || _where().$1 != '/') return false;
+      final reason = askodoxPayVoiceShouldOpen(status, memory, now,
+          confirmed: (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet(),
+          ordinaryStart: ordinary,
+          hearsShopOnly: askodoxPayAlertHearsOnly(prefs),
+          offByHand: askodoxPayVoiceOffByHand(await AskodoxMyPhoneAlerts.load(), memory, status));
+      if (reason == null) return false;
+      if (!_homeFree) {
+        AskodoxStartupHint.checkPayVoice = true;
+        return false;
+      }
       memory.askedDay = askodoxPayVoiceDay(now);
-      await prefs.setString(askodoxPayVoiceFirstKey, jsonEncode(memory.toJson()));
+      await askodoxPayVoiceKeep(prefs, memory);
       widget.router?.go('${askodoxPayVoiceFirstLocation('/')}&reason=$reason');
       return true;
     } catch (_) {
+      AskodoxStartupHint.checkPayVoice = true;
       return false;
     }
   }
 
-  /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once.
+  /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once. At an
+  /// ordinary start only when it was never begun (its page was lost at sign-up): one begun and left is never forced open.
   Future<bool> _interviewFirst() async {
     AskodoxStartupHint.checkInterview = false;
     try {
       final state = await ref.read(askodoxPosRepositoryProvider).interviewState().timeout(const Duration(seconds: 6));
       final status = '${state['status'] ?? ''}';
-      if (status == 'done' || status == 'skipped' || !mounted || _where().$1 != '/') return false;
+      if (status == 'done' || status == 'skipped') return false;
+      if (!AskodoxStartupHint.signedInNow && status != 'none') return false;
+      if (!_homeFree) {
+        AskodoxStartupHint.checkInterview = true;
+        return false;
+      }
       widget.router?.go('/me/interview');
       return true;
     } catch (_) {
+      AskodoxStartupHint.checkInterview = true;
       return false;
     }
   }

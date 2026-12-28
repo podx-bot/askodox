@@ -1507,6 +1507,11 @@ class AskodoxPosRepository {
   Future<AskodoxJson> eyesViewLook(String id, String base64Jpeg, {String want = ''}) =>
       _send('POST', '${_b(id)}/camera-eyes/view-look',
           body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
+  /// The live look (owner 2026-12-27): one picture of what he shows now, faces already blurred on this phone.
+  Future<AskodoxJson> eyesLiveLook(String id, String base64Jpeg, {String want = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/live-look',
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
+
   /// What happened in a video he recorded (owner 2026-12-25): its stills, faces already blurred on this phone.
   Future<AskodoxJson> eyesClipLook(String id, List<(int, String)> stills, int seconds) =>
       _send('POST', '${_b(id)}/camera-eyes/clip-look',
@@ -1673,9 +1678,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> registerAlertDevice(String id, AskodoxJson body) => _send('POST', '${_pa(id)}/devices', body: body);
   /// Owner 2026-11-18: each phone's payment sound (working / permission off / not answering).
   Future<AskodoxJson> paymentAlertPhones(String id) => _send('GET', '${_pa(id)}/phones');
-  /// This phone says how its payment sound is (every shop row of this install).
-  Future<AskodoxJson> paymentAlertHeartbeat(String deviceKey, String health) =>
-      _send('POST', '/api/pos/me/payment-alerts/heartbeat', body: {'device_key': deviceKey, 'health': health});
+  /// This phone says how its payment sound is (every shop row of this install). [sound] = its one sound switch.
+  Future<AskodoxJson> paymentAlertHeartbeat(String deviceKey, String health, {bool? sound}) =>
+      _send('POST', '/api/pos/me/payment-alerts/heartbeat',
+          body: {'device_key': deviceKey, 'health': health, if (sound != null) 'sound': sound});
   /// Owner 2026-12-14: one list -- who hears the shop's payments (owner's ON / OFF), does that phone work, where the
   /// shop money reaching each phone goes.
   Future<AskodoxJson> paymentSound(String id) => _send('GET', '${_b(id)}/payment-sound');

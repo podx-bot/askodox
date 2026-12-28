@@ -74,14 +74,14 @@ def options(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
         if t["runs"] == "eyes" and not t["in_plan"]:
             continue
         out.append({k: t[k] for k in ("key", "te", "en", "way", "place", "look", "runs", "plan")}
-                   | {"mark": MARK.get(t["way"], "")})
+                   | {"mark": MARK.get(t["way"], ""), "rings": t.get("writes") == "alert"})
     covered = {t["place"] for t in out if t["runs"] == "eyes"}
     for p in plan.get("places") or ():
         way = PLACE_WAY.get(p["key"])
         if way is None or p.get("opt_in") or p["key"] in covered:
             continue
         out.append({"key": f"place_{p['key']}", "te": p["te"], "en": p["en"], "way": way, "place": p["key"],
-                    "look": p["what_en"], "runs": "eyes", "plan": "", "mark": MARK.get(way, "")})
+                    "look": p["what_en"], "runs": "eyes", "plan": "", "mark": MARK.get(way, ""), "rings": p["key"] == "night"})
     return out
 
 

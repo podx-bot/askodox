@@ -8,6 +8,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/flags/early_access.dart' show askodoxEarlyAccessSoon;
 import '../../core/i18n/app_words.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../camera_eyes/eyes_clips.dart';
@@ -227,6 +228,13 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget _words(String s) => Padding(
       padding: const EdgeInsets.only(top: 8), child: Text(s, style: TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)));
 
+  /// Owner 2026-12-27: the live picture that looks and tells, the first door of the page in every state of step 1.
+  List<Widget> _live() => [
+        if (!askodoxEarlyAccessSoon('/pos/$_id/unload-live'))
+          _button('askodoxCameraLookVideo', askodoxWords(_te, 'లైవ్‌లో చూసి చెప్పు', 'Look live and tell me'),
+              () => unawaited(_open('/pos/$_id/unload-live?look=1'))),
+      ];
+
   Widget _button(String key, String label, VoidCallback tap) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: FilledButton(
@@ -241,26 +249,26 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
     final look = askodoxCameraLook(_trial['state']);
     void trial() => unawaited(_open('/pos/$_id/camera-trial'));
     if (look == AskodoxCameraLook.start && _noLook) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-            key: const ValueKey('askodoxCameraLookAgain'),
-            onPressed: () => unawaited(_setNoLook(false)),
-            child: Text(askodoxWords(_te, '1. ముందు చూసి రిపోర్ట్ ఇవ్వమను', '1. Look first and give a report'))),
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ..._live(),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+              key: const ValueKey('askodoxCameraLookAgain'),
+              onPressed: () => unawaited(_setNoLook(false)),
+              child: Text(askodoxWords(_te, '1. ముందు చూసి రిపోర్ట్ ఇవ్వమను', '1. Look first and give a report'))),
+        ),
+      ]);
     }
     final day = '${_trial['day_n'] ?? 0}', days = '${_trial['days'] ?? 3}';
     return _card(key: const ValueKey('askodoxCameraStep1'), children: [
       _head('1', askodoxWords(_te, 'కెమెరా పెట్టండి, నేను చూసి చెప్తాను', 'Put a camera, I look and tell you')),
+      ..._live(),
       ...switch (look) {
         AskodoxCameraLook.start => [
             _words(askodoxWords(_te, 'మీ షాప్‌లో ఏం జరుగుతుందో కొన్ని రోజులు చూసి, ఏ కెమెరా ఏ పని చేయగలదో ఒక రిపోర్ట్ ఇస్తాను.',
                 'I watch what happens in your shop for a few days and give one report: which camera can do which work.')),
             _button('askodoxCameraLookStart', askodoxWords(_te, 'మొదలుపెట్టు', 'Start'), trial),
-            TextButton(
-                key: const ValueKey('askodoxCameraLookVideo'),
-                onPressed: () => unawaited(_open('/pos/$_id/unload-live?look=1')),
-                child: Text(askodoxWords(_te, 'ఇప్పుడే ఒక వీడియో తీస్తాను, చూసి చెప్పు', 'I take a video now, look and tell me'))),
             TextButton(
                 key: const ValueKey('askodoxCameraLookNo'),
                 onPressed: () => unawaited(_setNoLook(true)),
