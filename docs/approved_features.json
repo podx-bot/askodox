@@ -26422,7 +26422,7 @@
       "id": "payment_voice_first_after_signin",
       "name": "Payment voice set up first, right after sign-in",
       "purpose": "Closed testing needs every tester's phone to keep speaking payments for 14 days, so the payment voice is set up before anything else, the moment a person signs in.",
-      "expected_behavior": "A new person, after sign-in, lands on /me/payments/voice-start before the 'me / my business' introduction (/me/interview). One step at a time, ASKODOX says and shows: switch My phone voice on (every installed bank, UPI and SMS app found by itself), notification access, battery, autostart on makers that have that page, then a test voice ('100 rupees received'). Each step lists numbered taps with the exact button words for Samsung, Xiaomi/Redmi/Poco, Vivo/iQOO, Oppo/Realme/OnePlus and stock Android. The person only answers Yes / No (later) / Stop. Coming back from Android settings re-checks the phone and moves on by itself; a greyed permission switch gets the 'Allow restricted settings' taps. Stop (or Back) goes on to the next page and remembers it: not again for 12 hours, after 3 stops only once a week. Home re-opens it at most once a day while unfinished, and again when a finished setup breaks (permission or voice switched off). Web, iPhone and test builds skip it. On Android 11+ the permission step opens ASKODOX's own page with ONE switch (never the list of every app) and ASKODOX comes back by itself once it is on. Works without a business; staff phones already speaking the shop's payments count as on.",
+      "expected_behavior": "A new person, after sign-in, lands on /me/payments/voice-start before the 'me / my business' introduction (/me/interview). One step at a time, ASKODOX says and shows: switch My phone voice on (every installed bank, UPI and SMS app found by itself), notification access, battery, autostart on makers that have that page, then a test voice ('100 rupees received'). Each step lists numbered taps with the exact button words for Samsung, Xiaomi/Redmi/Poco, Vivo/iQOO, Oppo/Realme/OnePlus and stock Android. The person only answers Yes / No (later) / Stop. Coming back from Android settings re-checks the phone and moves on by itself; a greyed permission switch gets the 'Allow restricted settings' taps. Stop (or Back) goes on to the next page and remembers it: not again for 12 hours, after 3 stops only once a week. Home re-opens it at most once a day while unfinished, and again when a finished setup breaks (permission or battery). Owner 2026-12-27: every ordinary start of the app looks too, but opens it only when a main step is missing, nobody is using Home, the person did not switch the voice off by hand and the phone does not merely hear a shop; one No quiets the setup and the Home strip together; the memory belongs to the account. Web, iPhone and test builds skip it. On Android 11+ the permission step opens ASKODOX's own page with ONE switch (never the list of every app) and ASKODOX comes back by itself once it is on. Works without a business; staff phones already speaking the shop's payments count as on.",
       "roles": [
         "buyer",
         "seller"
@@ -26436,9 +26436,12 @@
       "flags": {},
       "api": [],
       "tests": {
-        "backend": [],
+        "backend": [
+          "tests/test_pos_payment_alert_phones.py"
+        ],
         "flutter": [
-          "test/features/money_home/pay_voice_first_test.dart"
+          "test/features/money_home/pay_voice_first_test.dart",
+          "test/features/money_home/pay_voice_setup_comes_test.dart"
         ]
       },
       "ui": {
@@ -28142,10 +28145,65 @@
    ]
   },
   {
+   "id": "live_look",
+   "name": "The live camera sees, asks and tells",
+   "purpose": "Owner 2026-12-27: boxes round people and things while looking; 'this is the scale, right? this is the cash box, right?'; not seen, far, blurred or dark = said at once, come nearer or add another phone. Part 1 of docs/designs/live-camera.",
+   "expected_behavior": "Only on /pos/:id/unload-live?look=1, first button of the camera page. The phone draws boxes round people and the things it knows by itself. After ONE consent (yes / this time / no; kept per account; 'No pictures to the AI' takes it back at any time) a still with blurred faces goes to POST camera-eyes/live-look when the phone is held still (20 an opening, 80 a shop a day, a look the AI did not answer is not counted and nothing is claimed from it, 403 for children / patients / private rooms, never kept). Things come from the shop's own plan (THINGS data). Found = asked once with the still and its box: yes = named and kept for this shop, change = one tap puts the box or the name right and the wrong guess does not come back, no = away (a sure one is asked once more after a turn of the phone; his own word or 'Look again' opens it); 'not the scale' also works unasked. Far / dark / blurred / hidden / half / no digits = one what-to-do line, said once; still bad at the third look = another phone or the CCTV is offered; a picture too dark = 'put on a light'. The scale's number is shown only when its point was read and two reads agree, never spoken, never a bill. Written running line: came / went, goods on the scale, weighed. Silent while recording, for 6 s after a payment and when the voice is off. Background, another page on top, heat or 10 idle minutes stop it. Nothing is a bill or an entry.",
+   "roles": [
+    "seller"
+   ],
+   "domains": [
+    "seller",
+    "pos"
+   ],
+   "api": [
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/live-look"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxLiveConsent",
+     "askodoxLiveAsk",
+     "askodoxLiveOffer",
+     "askodoxLiveVoice",
+     "askodoxLiveMine",
+     "askodoxLiveOut"
+    ],
+    "symbols": [
+     "AskodoxLiveLook",
+     "AskodoxLivePanel",
+     "AskodoxLiveTalk",
+     "AskodoxLiveScale",
+     "AskodoxLiveMotion",
+     "askodoxLivePick"
+    ]
+   },
+   "flags": {},
+   "dependencies": [
+    "one_camera_page",
+    "clip_what_happened"
+   ],
+   "tests": {
+    "backend": [
+     "tests/test_camera_live_look.py"
+    ],
+    "flutter": [
+     "test/features/camera_live/live_rules_test.dart",
+     "test/features/camera_live/live_page_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-27 owner's six points for the live camera; this is part 1, shown on his phone before anybody else gets it"
+   ]
+  },
+  {
    "id": "clip_what_happened",
    "name": "What happened in this video",
    "purpose": "Owner 2026-12-25: his video of a chicken and mutton stall was called 'work going on (kitchen, repair, farm)', because no picture of it was ever looked at; and nothing asked what to watch there.",
-   "expected_behavior": "Recorded from the camera page (/pos/:id/unload-live?look=1; button on step 1 of the camera page), the phone keeps small stills. At the stop one question (yes / change how many pictures / no; yes once = always on this phone): faces are blurred on the phone (a picture that could not be blurred is not sent), at most 24 stills go to POST camera-eyes/clip-look (owner / manager, 30 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The answer: the exact place, what happened, up to 8 moments with their seconds as small squares (clear pictures on this phone only), what could not be seen and how to hold the phone, then 'What should the camera watch here?' with works of this shop's own list or his words -> /pos/:id/camera?job= asks 'is this it?'. Money is called given only when it can be seen; no amount guessed. Nothing seen = said so and asked; never a general word. Kept with the video's record and shown under Moments.",
+   "expected_behavior": "Recorded from the camera page (/pos/:id/unload-live?look=1; the first button on step 1 of the camera page), the phone keeps small stills. At the stop one question (yes / change how many pictures / no; yes once = kept for this account on this phone): faces are blurred on the phone (a picture that could not be blurred is not sent), at most 24 stills go to POST camera-eyes/clip-look (owner / manager, 30 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The answer: the exact place, what happened, up to 8 moments with their seconds as small squares (clear pictures on this phone only), what could not be seen and how to hold the phone, then what he wants from here (when a work among them can ring his phone: also which alert), with works of this shop's own list, those that ring first, or his words -> /pos/:id/camera?job= asks 'is this it?'. Money is called given only when it can be seen; no amount guessed. Nothing seen = said so and asked; never a general word. Kept with the video's record and shown under Moments.",
    "roles": [
     "seller"
    ],

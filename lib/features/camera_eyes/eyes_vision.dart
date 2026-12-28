@@ -63,6 +63,14 @@ void askodoxEyesPixelate(img.Image image, List<(int, int, int, int)> rects, {int
   }
 }
 
+/// Hides faces: at most about six squares lie across a face, however near it is (a finer mosaic can still be recognised by
+/// somebody who knows the person). [rects] are wider than the face itself ([askodoxEyesFaceRects]).
+void askodoxEyesHideFaces(img.Image image, List<(int, int, int, int)> rects) {
+  for (final r in rects) {
+    askodoxEyesPixelate(image, [r], block: r.$3 > 120 ? r.$3 ~/ 10 : 12);
+  }
+}
+
 /// A smaller JPEG cut from [jpeg] at [box] (0..1), at most [maxW] wide. Null if the picture can't be read.
 Uint8List? askodoxEyesCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 480, int quality = 85}) {
   final pic = img.decodeImage(Uint8List.fromList(jpeg));
@@ -172,6 +180,17 @@ Future<void> _drop(File f) async {
   } catch (_) {}
 }
 
+/// The parts to pixelate for the found faces: each face with its hair and chin.
+List<(int, int, int, int)> askodoxEyesFaceRects(List<Face> faces) => [
+      for (final f in faces)
+        (
+          (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
+          (f.boundingBox.top - f.boundingBox.height * 0.4).round(),
+          (f.boundingBox.width * 1.6).round(),
+          (f.boundingBox.height * 1.8).round(),
+        )
+    ];
+
 /// A picture that may go to the AI: faces pixelated on this phone, at most [maxW] wide (640 for the setup picture). Null =
 /// not safe to send (the picture could not be read, or the face check failed: then nothing leaves the phone).
 Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) async {
@@ -181,17 +200,7 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) asy
   final file = await _temp(img.encodeJpg(small, quality: 90));
   final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
   try {
-    final faces = await detector.processImage(InputImage.fromFilePath(file.path));
-    final rects = [
-      for (final f in faces)
-        (
-          (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
-          (f.boundingBox.top - f.boundingBox.height * 0.4).round(),
-          (f.boundingBox.width * 1.6).round(),
-          (f.boundingBox.height * 1.8).round(),
-        )
-    ];
-    askodoxEyesPixelate(small, rects, block: 12);
+    askodoxEyesHideFaces(small, askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(file.path))));
     return img.encodeJpg(small, quality: 80);
   } catch (_) {
     return null;

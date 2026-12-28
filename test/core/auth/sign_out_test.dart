@@ -31,6 +31,8 @@ void main() {
     SharedPreferences.setMockInitialValues(_signedInPrefs());
     final prefs = await SharedPreferences.getInstance();
     await askodoxStashAccountData(prefs, _account);
+    // both yeses of the live camera page (names, videos) are this account's own
+    expect(askodoxAccountScopedKeys, containsAll(['askodox.live.ai.v1', 'askodox.clip.ai.v1']));
     for (final key in askodoxAccountScopedKeys) {
       expect(prefs.containsKey(key), isFalse, reason: key);
     }

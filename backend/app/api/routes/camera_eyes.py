@@ -281,6 +281,14 @@ def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
     return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
 
 
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/live-look")
+def live_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+    """The live look (owner 2026-12-27): one picture of what he shows now, faces blurred on the phone -> the scale, the cash
+    box ... of this kind of shop with their boxes, the question to ask and what to do. ASKODOX pays (capped); picture dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+
+
 @router.get("/admin/cc/camera-costs")
 def camera_costs(request: Request, days: int = 30) -> dict:
     """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""

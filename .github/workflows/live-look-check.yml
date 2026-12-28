@@ -1,0 +1,32 @@
+name: Live look check (real model)
+
+# About 60 single-picture looks with the real model: is the scale found, and is a clock or a kitchen never "the scale, for
+# sure". By hand, or when the check or the prompt changes. The test pictures are fetched for the run only.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "backend/tools/chat_quality/live_look_check.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-look-check
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt
+      - working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -u tools/chat_quality/live_look_check.py

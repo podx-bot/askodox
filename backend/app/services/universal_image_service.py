@@ -21,6 +21,8 @@ PHOTO_MAX_OUTPUT_TOKENS = 32768
 # Haiku photo reads (owner 2026-12-02): pictures Claude takes, and room for a long menu.
 CLAUDE_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 CLAUDE_PHOTO_MAX_TOKENS = 16000
+# The live camera page waits 25 s for a look, its picture's way here included.
+LIVE_WAIT_S = 15.0
 
 
 def _close_cut_json(text: str) -> str:
@@ -387,12 +389,16 @@ class UniversalImageService:
         allow_second_provider: bool = False,
         fast: bool = False,
         claude: bool = True,
+        think: bool = True,
     ) -> tuple[Dict[str, Any], int]:
         """One bounded JSON call over 1..n images with a caller's prompt
         (Vision Inspection). Returns (payload, model_calls). Tries at most
         ``max_models`` Gemini models, then OpenAI only when allowed. Never
         raises for a provider failure: an empty payload means no answer. ``fast`` turns the model's thinking off
-        (reading printed text needs none; owner 2026-11-16: a menu photo took 44-75 s with thinking on)."""
+        (reading printed text needs none; owner 2026-11-16: a menu photo took 44-75 s with thinking on).
+        ``think`` False = the same for Claude, only for a caller whose person waits in front of a live picture (the other
+        readers of money, bills and medicines were measured as they are). He is not made to wait for a second reader
+        either when Claude itself was slow; when it refused at once, the next one still answers in time."""
         parts = [(data, str(mime or "image/jpeg").lower()) for data, mime in images if data]
         if not parts:
             return {}, 0
@@ -402,8 +408,9 @@ class UniversalImageService:
         # other files still go to Gemini (Claude reads pictures only). ``claude=False`` = the caller already asked it.
         if claude and self.anthropic_api_key and all(m in CLAUDE_IMAGE_TYPES for _d, m in parts):
             calls += 1
+            began = time.monotonic()
             try:
-                payload = self._analyze_claude_many(prompt, parts)
+                payload = self._analyze_claude_many(prompt, parts, **({} if think else {"think": False}))
                 if payload:
                     print(f"ASKODOX INSPECT BRAIN: provider=anthropic model={self.anthropic_model} "
                           f"images={len(parts)} status=success", flush=True)
@@ -412,6 +419,8 @@ class UniversalImageService:
             except Exception as error:
                 print(f"ASKODOX INSPECT BRAIN: provider=anthropic status=failed error={type(error).__name__}",
                       flush=True)
+            if not think and time.monotonic() - began > LIVE_WAIT_S / 2:
+                return {}, calls
         if self.client is not None:
             for model in self.GEMINI_IMAGE_MODELS[: max(1, int(max_models))]:
                 calls += 1
@@ -484,7 +493,7 @@ class UniversalImageService:
         response.raise_for_status()
         return self._parse_json(self._openai_output_text(response.json()))
 
-    def _analyze_claude_many(self, prompt: str, parts: list[tuple[bytes, str]]) -> Dict[str, Any]:
+    def _analyze_claude_many(self, prompt: str, parts: list[tuple[bytes, str]], think: bool = True) -> Dict[str, Any]:
         """One Haiku call over 1..n pictures; the JSON it wrote ({} when none). Long output allowed (a full menu)."""
         content: list[Dict[str, Any]] = [
             {"type": "image", "source": {"type": "base64", "media_type": mime,
@@ -492,14 +501,20 @@ class UniversalImageService:
             for data, mime in parts
         ]
         content.append({"type": "text", "text": prompt + "\nReturn ONLY the JSON object, no markdown."})
-        response = self.http.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
-                     "content-type": "application/json"},
-            json={"model": self.anthropic_model, "max_tokens": CLAUDE_PHOTO_MAX_TOKENS,
-                  "messages": [{"role": "user", "content": content}]},
-            timeout=75.0,
-        )
+
+        def ask(**extra: Any) -> Any:
+            return self.http.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
+                         "content-type": "application/json"},
+                json={"model": self.anthropic_model, "max_tokens": CLAUDE_PHOTO_MAX_TOKENS, **extra,
+                      "messages": [{"role": "user", "content": content}]},
+                timeout=75.0 if think else LIVE_WAIT_S,
+            )
+
+        response = ask() if think else ask(thinking={"type": "disabled"})
+        if not think and getattr(response, "status_code", 200) == 400 and "thinking" in str(getattr(response, "text", "")):
+            response = ask()
         response.raise_for_status()
         data = response.json()
         text = "\n".join(

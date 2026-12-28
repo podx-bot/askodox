@@ -15,16 +15,26 @@ import '../../config/theme/askodox_look.dart';
 import '../camera_ai/ai_frames.dart' show AskodoxAiYuv, askodoxAiYuvSquare;
 import '../camera_ai/ai_vision.dart' show AskodoxAiKind, AskodoxAiVision;
 import '../camera_eyes/eyes_logic.dart' show askodoxEyesGridH, askodoxEyesGridW;
-import '../camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import '../camera_eyes/eyes_camera_phone.dart' show askodoxEyesLiveCamsFor;
+import '../camera_eyes/eyes_dual.dart' show askodoxEyesHeat, askodoxEyesLowBattery;
+import '../camera_eyes/eyes_session.dart' show AskodoxEyesSession, askodoxCameraClaim, askodoxCameraDone;
 import '../camera_eyes/eyes_source.dart' show askodoxEyesFrameColorJpeg, askodoxEyesYToGrey;
 import '../camera_eyes/eyes_vision.dart' show askodoxEyesBlurForGuess;
 import '../camera_eyes/eyes_widgets.dart' show AskodoxEyesAsk;
+import '../camera_live/live_look.dart';
+import '../camera_live/live_panel.dart';
+import '../camera_live/live_pictures.dart' show askodoxLiveClockProvider, askodoxLiveSensesProvider;
 import '../camera_one/camera_one_logic.dart' show AskodoxCameraJob;
 import 'clip_story.dart';
 import 'clip_watch.dart';
 import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../../shared/widgets/askodox_page_chat_bar.dart' show AskodoxPageChatBar;
+import '../guide/guide_help.dart' show askodoxGuideHelpProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../home/presentation/chat_confirm_row.dart' show AskodoxConfirmAnswer, askodoxBareConfirmAnswer;
+import '../phone_os/phone_os.dart' show askodoxPhoneOsChannel;
+import '../pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge, askodoxPaymentAlertsBridgeProvider;
 import '../pos/data/pos_repository.dart' show AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../services/push_registration.dart' show askodoxPushBackendProvider;
 import 'yield_math.dart';
@@ -46,6 +56,8 @@ import '../../core/i18n/app_words.dart';
 /// Owner 2026-12-25 (his chicken stall was called "work going on"): at the stop some stills of the video, faces blurred on
 /// this phone, go once to the AI after his one yes; it says the place, what happened and when (small squares), and asks
 /// what a camera should watch there (clip_story.dart).
+/// Owner 2026-12-27: opened with `look=1` the picture is LIVE at once, without recording: boxes round people and things, "this
+/// is the scale, right?", "come a little closer" (camera_live/, docs/designs/live-camera). The trip pad is as it was.
 class AskodoxUnloadTrip {
   const AskodoxUnloadTrip(this.count, this.grams);
   final int count, grams;
@@ -150,6 +162,33 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   bool _lookEdit = false;
   String _lookNote = '';
 
+  // the live look (owner 2026-12-27): only for any video, never beside the trip pad
+  AskodoxLiveLook? _live;
+  final _panel = GlobalKey<AskodoxLivePanelState>();
+  late final AskodoxPaymentAlertsBridge _payments;
+  StreamSubscription<Object?>? _turns, _leans;
+  Timer? _guard;
+  bool _away = false, _front = true, _appFront = true, _opening = false, _streamBusy = false, _reopened = false;
+  bool _noMic = false, _noAi = false, _voice = true, _consentSaid = false;
+  String _rest = ''; // '' | idle | hot | stopped
+  bool _hot = false; // very hot while recording: written, the video goes on
+
+  /// Camera eyes holds this phone's camera: his answer to "pause it?" stands for this opening (null = not asked).
+  bool? _mayTake;
+  bool _claiming = false;
+
+  /// The last video, or its last part, was not saved ('' | whole | part): written until the next one starts.
+  String _lostVideo = '';
+  int _parts = 0; // of this video, saved so far
+  bool _dead = false; // the trip pad's camera broke behind another app: opened again when he is back
+
+  /// Why there is no camera (only when [_noCamera]): '' = not allowed | busy (camera eyes keeps it) | failed.
+  String _shut = '';
+  int _streamFails = 0;
+  int _checks = 0;
+  DateTime _frameAt = DateTime(2000), _liveAt = DateTime(2000), _touched = DateTime(2000);
+  DateTime Function() _now = DateTime.now;
+
   /// Read once: the last part is saved also while the page is closing.
   late final Future<bool> Function(String path, String name) _save;
 
@@ -164,10 +203,359 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     unawaited(_getAi());
     final debug = AskodoxUnloadLiveScreen.debugRecord;
     if (debug != null) _record = debug;
-    if (widget.look) AskodoxEyeBarWords.takeAsks(_pattern, _said);
+    if (widget.look) {
+      AskodoxEyeBarWords.takeAsks(_pattern, _said);
+      _startLive();
+    }
     if (debug != null && widget.look && AskodoxUnloadLiveScreen.debugStills != null) {
       unawaited(_lookAt(debug, AskodoxUnloadLiveScreen.debugStills!));
     }
+  }
+
+  // ------------------------------------------------------------------------------------------ the live look (2026-12-27)
+
+  void _startLive() {
+    _now = ref.read(askodoxLiveClockProvider);
+    _touched = _now();
+    final senses = ref.read(askodoxLiveSensesProvider), repo = ref.read(askodoxPosRepositoryProvider);
+    final live = _live = AskodoxLiveLook(
+      senses: senses,
+      ask: (picture, want) => repo.eyesLiveLook(widget.businessId, picture, want: want),
+      speak: _speakLive,
+      hush: askodoxHushGuide,
+      te: () => mounted && _te,
+      onKnown: (known) => unawaited(_keepKnown(known)),
+      clock: _now,
+      onSeen: (things) => _countPeople(things.where((t) => t.label == 'person' && t.score >= 0.4).length),
+    );
+    live.addListener(_liveChanged);
+    if (_record != null) live.pause();
+    AskodoxEyeBarWords.takeQuick(_pattern, _quick);
+    _payments = ref.read(askodoxPaymentAlertsBridgeProvider)..alsoOnEvent(live.moneyCame, on: true);
+    try {
+      _turns = senses.turns().listen(live.turn, onError: (_) {});
+      _leans = senses.gravity().listen(live.lean, onError: (_) {});
+    } catch (_) {}
+    AskodoxPageChatBar.listening.addListener(_micTurned);
+    _guard = Timer.periodic(const Duration(seconds: 1), (_) => _check());
+    unawaited(_loadLive(live));
+  }
+
+  /// He speaks on the bar now: what this page is saying (or still fetching) must not be heard as his words.
+  static void _micTurned() {
+    if (AskodoxPageChatBar.listening.value) askodoxHushGuide();
+  }
+
+  Future<void> _loadLive(AskodoxLiveLook live) async {
+    var consent = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      consent = prefs.getString(askodoxLiveAiPrefs) ?? '';
+      _voice = prefs.getString(askodoxLiveVoicePrefs) != 'off';
+      final all = jsonDecode(prefs.getString(askodoxLiveKnownPrefs) ?? '{}');
+      if (all is Map && all[widget.businessId] is List) live.talk.known.addAll([for (final k in all[widget.businessId] as List) '$k']);
+    } catch (_) {}
+    if (!mounted) return;
+    live.allow(consent);
+    _askConsent();
+  }
+
+  Future<void> _keepKnown(Set<String> known) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final all = jsonDecode(prefs.getString(askodoxLiveKnownPrefs) ?? '{}');
+      await prefs.setString(askodoxLiveKnownPrefs, jsonEncode({if (all is Map) ...all, widget.businessId: known.toList()}));
+    } catch (_) {}
+  }
+
+  final _scroll = ScrollController();
+  Object? _asking;
+
+  void _liveChanged() {
+    if (!mounted) return;
+    final live = _live!, now = live.question?.key ?? live.talk.offer ?? (live.consent.isEmpty ? '' : null);
+    if (now != _asking && now != null && _scroll.hasClients) _scroll.jumpTo(0); // a new question is never out of sight
+    _asking = now;
+    setState(() {});
+  }
+
+  /// The one-time question is said once, when there is a picture to talk about.
+  void _askConsent() {
+    final live = _live;
+    if (live == null || _consentSaid || live.consent.isNotEmpty || !_liveOn || _camera == null) return;
+    _consentSaid = true;
+    _speakLive(AskodoxLivePanelState.consentLine(_te));
+  }
+
+  Future<void> _allow(String how) async {
+    _live?.allow(how);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (how == 'yes' || how == 'no') await prefs.setString(askodoxLiveAiPrefs, how);
+      if (how.isEmpty) await prefs.remove(askodoxLiveAiPrefs);
+    } catch (_) {}
+  }
+
+  /// This page is the ONE that speaks by itself (his own ask); the voice switch of the guide help and the button on the
+  /// picture both silence it.
+  void _speakLive(String line) => _speak(line);
+
+  Future<void> _turnVoice() async {
+    setState(() => _voice = !_voice);
+    if (!_voice) askodoxHushGuide();
+    try {
+      await (await SharedPreferences.getInstance()).setString(askodoxLiveVoicePrefs, _voice ? 'on' : 'off');
+    } catch (_) {}
+  }
+
+  /// The live picture works now: any video (not the pad), nothing recorded waiting for an answer, this page in front.
+  bool get _liveOn => widget.look && !_unloadOn && _record == null && !_away && _rest.isEmpty;
+
+  Future<void> _stream() async {
+    final camera = _camera, live = _live;
+    if (camera == null || live == null || !_liveOn || _recording || _changing || _streamBusy || camera.value.isStreamingImages) return;
+    _streamBusy = true;
+    try {
+      _frameAt = _now();
+      await camera.startImageStream(_onLive);
+      _streamFails = 0;
+      live.resume();
+      _askConsent();
+    } catch (_) {
+      _streamFails++;
+    } finally {
+      _streamBusy = false;
+    }
+  }
+
+  static Future<void> _quietStream(CameraController? camera) async {
+    try {
+      if (camera != null && camera.value.isStreamingImages && !camera.value.isRecordingVideo) await camera.stopImageStream();
+    } catch (_) {}
+  }
+
+  AskodoxLiveFrame _liveFrame(CameraImage f) => AskodoxLiveFrame(
+      grid: () => askodoxEyesYToGrey(f.planes.first.bytes, f.width, f.height, f.planes.first.bytesPerRow, askodoxEyesGridW, askodoxEyesGridH,
+          rotate: _rotate),
+      copy: () => f.planes.length < 3
+          ? null
+          : AskodoxAiYuv(Uint8List.fromList(f.planes[0].bytes), Uint8List.fromList(f.planes[1].bytes), Uint8List.fromList(f.planes[2].bytes),
+              f.width, f.height, f.planes[0].bytesPerRow, f.planes[1].bytesPerRow, f.planes[1].bytesPerPixel ?? 1,
+              rotate: _rotate));
+
+  void _onLive(CameraImage f) {
+    final live = _live, now = _now();
+    _frameAt = now;
+    if (live == null || f.planes.isEmpty || now.difference(_liveAt) < const Duration(milliseconds: 100)) return;
+    _liveAt = now;
+    live.frame(_liveFrame(f));
+  }
+
+  /// While recording: one of the live looks every 3 s goes to the rush count (one caller of the phone's finder).
+  void _countPeople(int n) {
+    final watch = _watch, start = _clipStart, now = _now();
+    if (!_recording || watch == null || start == null || now.difference(_lastAi) < const Duration(seconds: 3)) return;
+    _lastAi = now;
+    watch.people(n, now.difference(start).inMilliseconds / 1000);
+    if (watch.rushNow && !_rushSent) unawaited(_sendRush(watch.peopleNow));
+    if (mounted) setState(() {});
+  }
+
+  /// Another page or another app is in front: silent, the camera is given back.
+  Future<void> _leave() async {
+    if (_away || !widget.look) return;
+    _away = true;
+    _live?.pause();
+    await _stop();
+    if (_camera == null) return;
+    await _close();
+    askodoxCameraDone();
+    unawaited(_screenOn(false));
+    if (!_away && mounted) unawaited(_open()); // he was back before the camera was closed
+  }
+
+  void _back() {
+    if (!_away || !_front || !_appFront || !mounted) return;
+    _away = false;
+    _touched = _now();
+    _rest = '';
+    if (_mayTake == false) {
+      final eyes = AskodoxEyesSession.instance;
+      if (eyes.running && eyes.ownCamera) return; // he said no: only his own tap asks again
+      _mayTake = null; // camera eyes was stopped meanwhile
+      _noCamera = false;
+    }
+    unawaited(_open());
+  }
+
+  Future<void> _close() async {
+    final camera = _camera;
+    if (camera == null) return;
+    _camera = null;
+    if (mounted) setState(() {});
+    await _quietStream(camera);
+    try {
+      await camera.dispose();
+    } catch (_) {}
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.look) return;
+    final front = ModalRoute.of(context)?.isCurrent ?? true;
+    if (_claiming || front == _front) return; // the question about the camera lies on this page, it is not another page
+    _front = front;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _front ? _back() : unawaited(_leave());
+    });
+  }
+
+  void _restNow(String why) {
+    if (_rest.isNotEmpty || !mounted || _recording || _changing) return;
+    setState(() => _rest = why);
+    _live?.pause();
+    unawaited(_quietStream(_camera));
+    unawaited(_screenOn(false)); // the phone may go to sleep; then the camera is closed like behind another app
+  }
+
+  /// "Look again" also lifts the rest, else no picture would come.
+  Future<void> _lookAgain() async {
+    if (_rest.isNotEmpty) await _wake();
+    if (mounted) _live?.again();
+  }
+
+  Future<void> _wake() async {
+    _touched = _now();
+    final stopped = _rest == 'stopped';
+    _reopened = false;
+    setState(() => _rest = '');
+    if (stopped) return _reopen();
+    unawaited(_screenOn(true));
+    await _stream();
+  }
+
+  /// The camera closed and opened again; camera eyes is not let in between.
+  Future<void> _reopen() async {
+    _streamFails = 0;
+    _live?.pause();
+    await _close();
+    await _open();
+  }
+
+  /// No pictures come: opened again once by itself, then said with a tap to open it.
+  void _lost() {
+    if (_reopened) return _restNow('stopped');
+    _reopened = true;
+    unawaited(_reopen());
+  }
+
+  /// His tap on the closed camera (also after a no to camera eyes, or once he allowed it in Settings).
+  void _tryAgain() {
+    _mayTake = null;
+    setState(() => _noCamera = false);
+    unawaited(_open());
+  }
+
+  Future<void> _giveMic() async {
+    _noMic = false;
+    await _reopen();
+    if (_noMic && mounted) {
+      _say(askodoxWords(_te, 'ఫోన్ సెట్టింగ్స్‌లో ASKODOX కి మైక్ అనుమతి ఇవ్వండి.', 'Please allow the mic for ASKODOX in the phone settings.'));
+    }
+  }
+
+  /// Once a second: has the camera stopped, is the phone hot, is anybody still here?
+  void _check() {
+    if (!mounted || _unloadOn || _away || _rest.isNotEmpty || _camera == null) return;
+    final now = _now();
+    if (++_checks % 30 == 1) unawaited(_health());
+    if (_recording || _changing || _streamBusy) return;
+    if (now.difference(_touched) > const Duration(minutes: 10) && !(_live?.people ?? false)) return _restNow('idle');
+    if (!_liveOn) return; // a video's story is on the page
+    if (!(_camera?.value.isStreamingImages ?? false)) return _streamFails >= 2 ? _lost() : unawaited(_stream());
+    if (now.difference(_frameAt) > const Duration(seconds: 3)) _lost();
+  }
+
+  Future<void> _health() async {
+    try {
+      final h = Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {});
+      final heat = askodoxEyesHeat(h);
+      _live?.slow = heat > 0 || askodoxEyesLowBattery(h) ? 3 : 1;
+      _hot = heat >= 2;
+      if (_hot) _restNow('hot');
+    } catch (_) {}
+  }
+
+  String _restLine(bool te) => switch (_rest) {
+        '' => '',
+        'hot' => askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది, చూడటం ఆపాను. చల్లారాక ఇక్కడ నొక్కండి.', 'The phone is very hot, so I stopped looking. Tap here when it is cooler.'),
+        'stopped' => askodoxWords(te, 'కెమెరా నిలిచిపోయింది. ఇక్కడ నొక్కితే మళ్ళీ తెరుస్తాను.', 'The camera stopped. Tap here and I open it again.'),
+        _ => askodoxWords(te, 'ఎవరూ లేరని చూడటం మానేశాను. నొక్కితే మళ్ళీ చూస్తాను.', 'Nobody was here, so I rest. Tap and I look again.'),
+      };
+
+  /// Said on the bar while something is asked: అవును / సరిచెయ్యి / కాదు, or the name of the thing.
+  bool _quick(String words) {
+    final live = _live;
+    if (live == null || !_liveOn || _recording) return false;
+    final bare = askodoxBareConfirmAnswer(words), q = live.question;
+    if (q != null) {
+      switch (bare) {
+        case AskodoxConfirmAnswer.yes:
+          live.yes();
+        case AskodoxConfirmAnswer.edit:
+          live.edit();
+        case AskodoxConfirmAnswer.no || AskodoxConfirmAnswer.stop:
+          live.no();
+        case null:
+          switch (askodoxLiveSaid(words, live.named, asked: live.fixing ? live.fixKey : q.key)) {
+            case 'yes':
+              live.yes();
+            case 'no':
+              live.no();
+            case final name?:
+              live.rename(name.split(':').last);
+            case null:
+              return false; // not about the picture: the bar answers it
+          }
+      }
+      return true;
+    }
+    if (bare != null && (live.talk.offer != null || live.consent.isEmpty)) {
+      if (bare == AskodoxConfirmAnswer.edit) {
+        _panel.currentState?.openChange();
+      } else if (live.talk.offer != null) {
+        live.offerDone();
+        if (bare == AskodoxConfirmAnswer.yes) _otherCamera('oldPhone');
+      } else {
+        unawaited(_allow(bare == AskodoxConfirmAnswer.yes ? 'yes' : 'no'));
+      }
+      return true;
+    }
+    if (live.consent == 'no' || live.consent.isEmpty) return false;
+    final name = askodoxLiveSaid(words, live.named);
+    if (name == null) return false;
+    final key = name.split(':').last;
+    if (name.startsWith('not:')) return live.refuse(key); // no such name on the picture: the bar answers it
+    live.again(want: key);
+    return true;
+  }
+
+  void _otherCamera(String on) => unawaited(context.push('/pos/${widget.businessId}/camera-eyes?on=$on'));
+
+  /// After a video and its story: the live picture again.
+  void _more() {
+    setState(() {
+      _record = null;
+      _look = _Look.none;
+      _lookNote = '';
+      _kindDone = _kindEdit = false;
+      _touched = _now();
+      _rest = _lostVideo = '';
+    });
+    unawaited(_screenOn(true));
+    unawaited(_stream());
   }
 
   // ---------------------------------------------------------------------------- what happened in this video (2026-12-25)
@@ -181,10 +569,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   }
 
   /// A video just ended: looked at when he said yes once; else that one question.
-  Future<void> _lookAt(AskodoxClipRecord record, List<(int, List<int>)> stills) async {
+  /// [more] = the recording goes on with its next part: looked at quietly if he said yes before, never asked now.
+  Future<void> _lookAt(AskodoxClipRecord record, List<(int, List<int>)> stills, {bool more = false}) async {
     final yes = await _aiAnswer() == 'yes';
     if (yes) return _tell(record, stills);
-    if (!mounted || _record?.clip != record.clip) return;
+    if (more || !mounted || _record?.clip != record.clip) return;
     setState(() {
       _lookStills = stills;
       _lookEdit = false;
@@ -200,8 +589,12 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
 
   int _stillCount() => _lookStills.length < _lookMost ? _lookStills.length : _lookMost;
 
+  /// The one gate of this page's voice: never into a video or into the bar's open mic, never over a payment, never from
+  /// behind another page or app, never when it is off.
   void _speak(String line) {
     if (!mounted || line.isEmpty) return;
+    if (widget.look && (!_voice || _away || _recording || _changing || !ref.read(askodoxGuideHelpProvider).voice)) return;
+    if (widget.look && (AskodoxPageChatBar.listening.value || (_live?.silent ?? false))) return;
     try {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en').catchError((_) {}));
     } catch (_) {}
@@ -300,7 +693,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       return Column(key: const Key('askodoxClipStory'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AskodoxClipStoryView(clip: _record!.clip, story: story, te: te),
         const SizedBox(height: 12),
-        Text(askodoxClipAskWords(te), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+        Text(askodoxClipAskWords(te, rings: story.rings), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
         Text(askodoxWords(te, 'ఒకటి నొక్కండి, లేదా కింద మైక్‌లో మీ మాటల్లో చెప్పండి.', 'Tap one, or say it in your own words on the mic below.'),
             style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 6),
@@ -308,7 +701,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           for (final j in story.jobs)
             ActionChip(
                 key: ValueKey('askodoxClipJob-${j.key}'),
-                label: Text(te ? j.te : j.en, style: const TextStyle(fontSize: 15)),
+                label: Text('${j.rings ? '🔔 ' : ''}${te ? j.te : j.en}', style: const TextStyle(fontSize: 15)),
                 onPressed: () => _openJob(j)),
         ]),
         const SizedBox(height: 8),
@@ -391,13 +784,32 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       }
       await vision.ready(AskodoxAiKind.detect);
     } catch (_) {}
-    if (mounted) setState(() => _aiGetting = false);
+    if (mounted) {
+      setState(() {
+        _aiGetting = false;
+        _noAi = !vision.loaded(AskodoxAiKind.detect);
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AskodoxEyeBarWords.releaseAsks(_pattern, _said);
+    _scroll.dispose();
+    final live = _live;
+    if (live != null) {
+      AskodoxEyeBarWords.releaseQuick(_pattern, _quick);
+      _payments.alsoOnEvent(live.moneyCame, on: false);
+      AskodoxPageChatBar.listening.removeListener(_micTurned);
+      _guard?.cancel();
+      _turns?.cancel();
+      _leans?.cancel();
+      live.removeListener(_liveChanged);
+      live.dispose();
+      askodoxHushGuide();
+      unawaited(SystemChrome.setPreferredOrientations(const []));
+    }
     _tick?.cancel();
     _part?.cancel();
     final camera = _camera;
@@ -417,6 +829,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         if (await save(file.path, name)) await File(file.path).delete();
       }
     } catch (_) {}
+    await _quietStream(camera);
     try {
       await camera.dispose();
     } catch (_) {}
@@ -426,7 +839,18 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The camera stops working behind another app (a call): what was recorded is saved at once.
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) unawaited(_stop());
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _appFront = false;
+      if (widget.look) askodoxHushGuide(); // also a video's story, and a line whose voice is still being fetched
+      unawaited(widget.look ? _leave() : _stop());
+    } else if (state == AppLifecycleState.resumed) {
+      _appFront = true;
+      _back();
+      if (_dead) {
+        _dead = false;
+        unawaited(_reopen());
+      }
+    }
   }
 
   static String _name([bool look = false]) {
@@ -441,36 +865,134 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     } catch (_) {}
   }
 
-  Future<void> _open() async {
+  Future<bool> _smallPhone() async {
     try {
-      if (!await askodoxCameraClaim(context)) {
-        if (mounted) setState(() => _noCamera = true);
-        return;
+      final h = await _device.invokeMethod<Map>('deviceHealth');
+      return askodoxEyesLiveCamsFor(int.tryParse('${h?['deviceTotalMb']}')) <= 1;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _open() async {
+    if (_opening) return;
+    _opening = true;
+    CameraController? opened;
+    try {
+      final eyes = AskodoxEyesSession.instance;
+      if (_mayTake == true) {
+        await eyes.pauseOwn(); // he said yes once in this opening
+      } else {
+        final asked = eyes.running && eyes.ownCamera && !eyes.paused;
+        _claiming = true;
+        final may = await askodoxCameraClaim(context);
+        _claiming = false;
+        if (asked) _mayTake = may; // only his real answer is kept
+        if (!may) {
+          _shut = 'busy';
+          if (mounted) setState(() => _noCamera = true);
+          return;
+        }
+        if (mounted && widget.look && !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          _front = false; // another page came over it while it was asked
+          _away = true;
+        }
       }
+      if (widget.look) unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]));
       final all = await availableCameras();
       final back = all.where((c) => c.lensDirection == CameraLensDirection.back).firstOrNull ?? all.first;
       _rotate = back.sensorOrientation;
       // Clear enough to count the birds later, small enough for a long unloading (about 12 MB a minute). YUV frames so
-      // the phone can watch them while it records.
-      final camera = CameraController(back, ResolutionPreset.high,
-          enableAudio: true, videoBitrate: 1600000, imageFormatGroup: ImageFormatGroup.yuv420);
-      await camera.initialize();
-      if (!mounted) {
+      // the phone can watch them while it records. The live look hands every frame over: a 2 GB phone gets a smaller one.
+      final preset = widget.look && await _smallPhone() ? ResolutionPreset.medium : ResolutionPreset.high;
+      CameraController make({bool sound = true}) => CameraController(back, preset,
+          enableAudio: sound, videoBitrate: 1600000, imageFormatGroup: ImageFormatGroup.yuv420);
+      // the mic was refused: not asked again at every return, only looked up whether it is allowed by now
+      final sound = !_noMic || await _micAllowed();
+      var camera = opened = make(sound: sound);
+      try {
+        await _init(camera);
+        _noMic = !sound;
+      } on CameraException catch (e) {
+        if (!widget.look || !e.code.startsWith('Audio')) rethrow;
+        await camera.dispose(); // looking needs no microphone
+        camera = opened = make(sound: false);
+        await _init(camera);
+        _noMic = true;
+      }
+      if (!mounted || _away) {
         await camera.dispose();
+        askodoxCameraDone();
         return;
       }
-      setState(() => _camera = camera);
+      setState(() {
+        _camera = camera;
+        _noCamera = false;
+      });
       unawaited(_screenOn(true));
-    } catch (_) {
+      unawaited(_stream());
+    } catch (e) {
+      // never waited for: a camera that did not open does not answer to closing either
+      if (opened != null) unawaited(opened.dispose().catchError((Object _) {}));
+      askodoxCameraDone();
+      _shut = e is CameraException && e.code.contains('AccessDenied') || e is CameraException && e.code.contains('Restricted') ? '' : 'failed';
       if (mounted) setState(() => _noCamera = true);
+    } finally {
+      _opening = _claiming = false;
+    }
+    if (mounted && !_away && _camera == null && !_noCamera && _front && _appFront) unawaited(_open()); // came back while it opened
+  }
+
+  /// Opens it. The plugin only reports "another app holds the camera / its driver died" and never finishes: that is told
+  /// here. No time limit: Android's own permission question is asked inside.
+  Future<void> _init(CameraController camera) {
+    final done = Completer<void>();
+    void look() {
+      if (camera.value.hasError && !camera.value.isInitialized && !done.isCompleted) {
+        done.completeError(CameraException('failed', camera.value.errorDescription));
+      }
+    }
+
+    camera.addListener(look);
+    camera.initialize().then((_) {
+      if (!done.isCompleted) done.complete();
+    }, onError: (Object e) {
+      if (!done.isCompleted) done.completeError(e);
+    });
+    return done.future.whenComplete(() => camera.removeListener(look));
+  }
+
+  Future<bool> _micAllowed() async {
+    try {
+      return (await askodoxPhoneOsChannel.invokeMethod<Map>('status'))?['mic_camera'] == true;
+    } catch (_) {
+      return false;
     }
   }
 
   Future<void> _start() async {
+    if (_rest == 'stopped' && !_recording && !_changing) {
+      _rest = '';
+      await _reopen(); // that camera gives nothing any more, no video either
+    }
     final camera = _camera;
     if (camera == null || _recording || _changing) return;
     _changing = true;
+    if (_rest.isNotEmpty) unawaited(_screenOn(true));
+    _rest = _lostVideo = '';
+    _parts = 0;
+    _touched = _now();
+    final live = _unloadOn ? null : _live;
+    if (live != null) {
+      _record = null; // a new video: the last one's story is kept with it on the camera page
+      _look = _Look.none;
+      _lookNote = '';
+      live
+        ..resume()
+        ..record(true);
+    }
     try {
+      await _quietStream(camera);
       await _record0(camera);
       _took.start();
       _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
@@ -479,6 +1001,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _part ??= Timer.periodic(askodoxUnloadPart, (_) => unawaited(_next()));
       if (mounted) setState(() => _recording = true);
     } catch (_) {
+      _live?.record(false);
       if (mounted) _say(askodoxWords(_te, 'రికార్డింగ్ మొదలవ్వలేదు. మళ్ళీ నొక్కండి.', 'Recording did not start. Tap again.'));
     } finally {
       _changing = false;
@@ -496,7 +1019,9 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       path = (await camera.stopVideoRecording()).path;
     } catch (_) {}
     _recording = false;
-    final record = _endWatch(name);
+    // no video came (stopped before its first picture, or the camera was lost): this camera is of no use any more
+    final broken = path == null;
+    final watched = _endWatch(name), record = broken ? null : watched;
     final stills = [...?_stills?.kept];
     _stills = null;
     if (record != null) {
@@ -508,9 +1033,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _kindEdit = false;
       _look = _Look.none;
       _lookNote = '';
-      if (!_unloadOn && mounted) unawaited(_lookAt(record, stills));
     }
-    if (again) {
+    if (again && !broken) {
       try {
         await _record0(camera);
         _recording = true;
@@ -520,10 +1044,21 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _took.stop();
       _part?.cancel();
       _part = null;
+      _live?.record(false);
+      if (_record != null) _live?.pause(); // the video's story and its question first
     }
     _changing = false;
+    if (record != null && !_unloadOn && mounted) unawaited(_lookAt(record, stills, more: _recording));
     if (mounted) setState(() {});
-    if (path == null) return;
+    if (path == null) {
+      _lostVideo = _parts > 0 ? 'part' : 'whole'; // stays on the page: he may be in a call just now
+      if (!mounted) return;
+      setState(() {});
+      if (_away) return; // opened again when he is back
+      _appFront ? unawaited(_reopen()) : _dead = true;
+      return;
+    }
+    _parts++;
     final ok = await _save(path, name);
     if (ok) {
       try {
@@ -541,7 +1076,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _stills = widget.look && !_unloadOn ? AskodoxClipStills() : null;
     _rushSent = false;
     _rushLine = '';
-    _clipStart = DateTime.now();
+    _clipStart = _now();
     try {
       await camera.startVideoRecording(onAvailable: _onFrame);
     } catch (_) {
@@ -555,7 +1090,9 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   void _onFrame(CameraImage f) {
     final watch = _watch, start = _clipStart;
     if (watch == null || start == null || f.planes.isEmpty) return;
-    final now = DateTime.now();
+    final now = _now();
+    final live = _unloadOn ? null : _live;
+    if (live != null) _onLive(f);
     if (now.difference(_lastLook) < const Duration(milliseconds: 600)) return;
     _lastLook = now;
     final sec = now.difference(start).inMilliseconds / 1000;
@@ -563,6 +1100,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     watch.look(askodoxEyesYToGrey(y.bytes, f.width, f.height, y.bytesPerRow, askodoxEyesGridW, askodoxEyesGridH, rotate: _rotate),
         sec);
     _still(f, sec);
+    if (live != null) return; // the live look asks the finder and hands the people over (_countPeople)
     final vision = AskodoxAiVision.instance;
     if (_aiBusy || f.planes.length < 3 || !vision.loaded(AskodoxAiKind.detect)) return;
     if (now.difference(_lastAi) < const Duration(seconds: 3)) return;
@@ -778,6 +1316,9 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     final trips = w.tripsNow;
     final aiOn = AskodoxAiVision.instance.loaded(AskodoxAiKind.detect);
     return [
+      if (_hot)
+        Text(askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది. వీడియో త్వరగా ముగించండి.', 'The phone is very hot. Please end the video soon.'),
+            key: const Key('askodoxLiveHot'), style: big.copyWith(color: AskodoxLook.warnText)),
       Text(te ? 'ASKODOX చూస్తోంది · $_clock' : 'ASKODOX is watching · $_clock',
           key: const Key('askodoxClipLive'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       Text(w.movingNow ? (askodoxWords(te, 'కదలిక ఉంది', 'Movement now')) : (askodoxWords(te, 'ఇప్పుడు కదలిక లేదు', 'No movement now')), style: big),
@@ -794,6 +1335,15 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     ];
   }
 
+  Widget? _lostLine(bool te) => _lostVideo.isEmpty || _recording
+      ? null
+      : Text(
+          _lostVideo == 'part'
+              ? askodoxWords(te, 'వీడియో చివరి భాగం సేవ్ కాలేదు. కావాలంటే మళ్ళీ రికార్డ్ నొక్కండి.', 'The last part of the video was not saved. Tap record again if you need it.')
+              : askodoxWords(te, 'వీడియో సేవ్ కాలేదు. మళ్ళీ రికార్డ్ నొక్కండి.', 'The video was not saved. Tap record again.'),
+          key: const Key('askodoxUnloadLost'),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.warnText));
+
   Widget? _savedLine(bool te) => _saved + _notSaved > 0
       ? Text(
           _notSaved > 0
@@ -808,14 +1358,21 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         Expanded(flex: 3, child: _view(te)),
         Expanded(
           flex: 2,
-          child: ListView(key: const Key('askodoxClipPanel'), padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: [
+          child: ListView(key: const Key('askodoxClipPanel'), controller: _scroll, padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: [
+            if (_lostLine(te) case final w?) Padding(padding: const EdgeInsets.only(bottom: 6), child: w),
             if (_recording)
               ..._liveLines(te)
-            else if (_record == null)
-              Text(
-                  askodoxWords(te, 'రికార్డ్ నొక్కి, చూడాల్సిన చోటికి దగ్గరగా ఫోన్ పట్టుకోండి. ముగించగానే అక్కడ ఏం జరిగిందో చెప్తాను. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.', 'Tap record and hold the phone close to what matters. When you stop, I tell you what happened there. The video stays in your gallery.'),
+            else if (_record == null) ...[
+              if (_live case final live? when _camera != null)
+                AskodoxLivePanel(
+                    key: _panel,
+                    live: live, te: te, noMic: _noMic, noAi: _noAi, onAllow: _allow, onOther: _otherCamera, onMic: () => unawaited(_giveMic()), onAgain: () => unawaited(_lookAgain())),
+              const SizedBox(height: 6),
+              if (_camera == null || _live == null || !AskodoxLivePanel.asks(_live!)) Text(
+                  askodoxWords(te, 'ఫోన్ నెమ్మదిగా తిప్పుతూ షాప్ చూపించండి. వీడియో కావాలంటే రికార్డ్ నొక్కండి; అది మీ గ్యాలరీలోనే ఉంటుంది.', 'Turn the phone slowly and show me the shop. For a video tap record; it stays in your gallery.'),
                   key: const Key('askodoxClipHint'),
-                  style: const TextStyle(fontSize: 16)),
+                  style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+            ],
             if (_aiGetting)
               Text(askodoxWords(te, 'మనుషుల్ని లెక్కపెట్టే AI తెచ్చుకుంటున్నాను (ఒక్కసారే)…', 'Getting the people AI (only once)…'),
                   style: TextStyle(color: AskodoxLook.muted)),
@@ -826,6 +1383,15 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
               if (_savedLine(te) case final w?) w,
               if (_lookCard(te) case final w?) w, // what happened, with its moments
               if (_kindAsk(te) case final w?) w,
+              if (_record != null && _look != _Look.ask && _look != _Look.busy && _camera != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton(
+                      key: const Key('askodoxLiveMore'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      onPressed: _more,
+                      child: Text(askodoxWords(te, 'ఇంకా లైవ్‌లో చూపిస్తాను', 'Show me more, live'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+                ),
               if (_record?.story == null && _look != _Look.busy)
                 if (_seen(te) case final w?) w,
             ],
@@ -899,18 +1465,41 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         color: AskodoxLook.raised,
         alignment: Alignment.center,
         padding: const EdgeInsets.all(16),
-        child: Text(
-            _noCamera
-                ? (te
-                    ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.${_unloadOn ? ' లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.' : ''}'
-                    : 'The camera did not open. Allow the camera and the mic for ASKODOX in Settings.${_unloadOn ? ' You can still count here.' : ''}')
-                : (askodoxWords(te, 'కెమెరా తెరుస్తున్నాను…', 'Opening the camera…')),
-            key: const Key('askodoxUnloadNoCamera'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+              !_noCamera
+                  ? askodoxWords(te, 'కెమెరా తెరుస్తున్నాను…', 'Opening the camera…')
+                  : switch (_shut) {
+                      'busy' => askodoxWords(te, 'కెమెరా కళ్ళు ఈ కెమెరా వాడుతున్నాయి.', 'Camera eyes is using this camera.'),
+                      'failed' => askodoxWords(te, 'కెమెరా తెరుచుకోలేదు. వేరే యాప్ వాడుతోందేమో చూడండి.', 'The camera did not open. Another app may be using it.'),
+                      _ => te
+                          ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.${_unloadOn ? ' లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.' : ''}'
+                          : 'The camera did not open. Allow the camera and the mic for ASKODOX in Settings.${_unloadOn ? ' You can still count here.' : ''}',
+                    },
+              key: const Key('askodoxUnloadNoCamera'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          if (_noCamera)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: OutlinedButton(
+                  key: const Key('askodoxLiveOpenAgain'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+                  onPressed: _tryAgain,
+                  child: Text(askodoxWords(te, 'కెమెరా మళ్ళీ తెరువు', 'Open the camera again'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            ),
+        ]),
       );
     }
     final size = camera.value.previewSize;
+    final live = _unloadOn || (_record != null && !_recording) ? null : _live;
+    return LayoutBuilder(builder: (context, box) {
+      live?.view(picture: (size?.height ?? 720) / (size?.width ?? 1280), screen: box.maxWidth / box.maxHeight);
+      return _picture(te, camera, size, live);
+    });
+  }
+
+  Widget _picture(bool te, CameraController camera, Size? size, AskodoxLiveLook? live) {
     return Stack(fit: StackFit.expand, children: [
       ClipRect(
         child: FittedBox(
@@ -918,6 +1507,10 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           child: SizedBox(width: size?.height ?? 720, height: size?.width ?? 1280, child: CameraPreview(camera)),
         ),
       ),
+      if (live != null)
+        AskodoxLiveOverlay(live: live, te: te, voice: _voice, onVoice: _turnVoice, rest: _restLine(te), onWake: _wake)
+      else if (widget.look && !_unloadOn && _live != null)
+        AskodoxLiveVoice(te: te, on: _voice, onTap: _turnVoice), // the video's story is spoken too
       if (_recording && _watch != null)
         Positioned(
           left: 12,
@@ -941,8 +1534,10 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           key: const Key('askodoxUnloadRecord'),
           style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: _recording ? AskodoxLook.warnStrong : AskodoxLook.accent,
-              foregroundColor: AskodoxLook.inkOn(_recording ? AskodoxLook.warnStrong : AskodoxLook.accent)),
+              // beside the live look recording is the second thing: only its own questions are gold
+              backgroundColor: _recording ? AskodoxLook.warnStrong : (live != null ? AskodoxLook.camScrim : AskodoxLook.accent),
+              foregroundColor:
+                  _recording || live == null ? AskodoxLook.inkOn(_recording ? AskodoxLook.warnStrong : AskodoxLook.accent) : AskodoxLook.camText),
           onPressed: _recording ? _stop : _start,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.videocam_rounded),
           label: Text(_recording ? (te ? 'రికార్డ్ అవుతోంది $_clock · ముగించు' : 'Recording $_clock · Stop') : (askodoxWords(te, 'లైవ్ రికార్డింగ్ మొదలుపెట్టు', 'Start recording')),
@@ -972,6 +1567,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                     onPressed: () => setState(_trips.removeLast),
                     child: Text(askodoxWords(te, 'చివరిది తీసేయి', 'Undo last'))),
             ]),
+            if (_lostLine(te) case final w?) w,
             if (_savedLine(te) case final w?) w,
             if (_seen(te) case final w?) w,
             const SizedBox(height: 4),
@@ -1077,8 +1673,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       appBar: AskodoxAppBar(
           title: Text(_unloadOn ? (askodoxWords(te, 'సరుకు దింపడం · లైవ్', 'Unloading · live')) : (askodoxWords(te, 'నా ఫోన్ కెమెరా · లైవ్', 'My phone camera · live')),
               key: const Key('askodoxUnloadTitle'))),
-      body: SafeArea(
-          child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
+      body: Listener(
+        onPointerDown: (_) => _touched = widget.look ? _now() : _touched,
+        child: SafeArea(
+            child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
+      ),
     );
   }
 }

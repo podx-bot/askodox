@@ -90,6 +90,17 @@ def test_heartbeat_permission_off_and_hear_only_needs_no_access(env):
         alerts.heartbeat(CASHIER, {"device_key": "cashier-phone-1", "health": "whatever"})
 
 
+def test_heartbeat_leaves_one_plain_line_for_the_log(env, capsys):
+    """Owner 2026-12-27 ("the sound comes only on my staff phone"): the log said nothing about the other phone."""
+    _, alerts, *_ = env
+    capsys.readouterr()
+    alerts.heartbeat("app-phone-919812345678", {"device_key": "ordinary-phone-1", "health": "off", "sound": True})
+    alerts.heartbeat("app-phone-919812345678", {"device_key": "ordinary-phone-1", "health": "ok"})  # an older app
+    lines = [x for x in capsys.readouterr().out.splitlines() if "PAYALERT HEALTH" in x]
+    assert lines == ["ASKODOX PAYALERT HEALTH: user=..5678 state=off sound=on shops=0",
+                     "ASKODOX PAYALERT HEALTH: user=..5678 state=ok sound=? shops=0"]
+
+
 def test_answer_after_a_miss_clears_it(env):
     _, alerts, biz, owner_dev, cashier_dev, waiter_dev, clock = env
     _pay(alerts, biz, owner_dev, "1")

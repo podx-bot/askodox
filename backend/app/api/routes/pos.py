@@ -1908,6 +1908,7 @@ def payment_alert_devices(business_id: str, request: Request) -> dict:
 class AlertHeartbeatIn(BaseModel):
     device_key: str = Field(min_length=8, max_length=80)
     health: str = Field(max_length=20)
+    sound: Optional[bool] = None  # this phone's one sound switch (newer apps say it)
 
 
 @router.post("/me/payment-alerts/heartbeat")

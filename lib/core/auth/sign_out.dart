@@ -37,6 +37,9 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.newlook.old.v1',
   'askodox.newlook.asks.v1', // Home's asks answered కాదు today
   'askodox.earlyaccess.card.stop.v1',
+  'askodox.clip.ai.v1', // "look at my videos": his own yes, never the next account's
+  'askodox.live.ai.v1', // live camera: may pictures go to the AI, and which things this shop has (owner 2026-12-27)
+  'askodox.live.places.v1',
   'askodox.todayboard.v1', // today board: month target said yes to, savings jar (owner 2026-12-19)
   'askodox.ondc.address.v1', // ONDC order: the delivery address typed once (owner 2026-12-19)
   'askodox.buddy.v1', // the talking friend: animal, name, belly, last payment cheer, hello (owner 2026-12-12)
@@ -108,6 +111,8 @@ const askodoxAccountScopedKeys = <String>[
   askodoxMyPhoneAlertsKey,
   askodoxPayRowsKey,
   askodoxPayShopConfigKey,
+  // Owner 2026-12-27 round: another number on this phone was treated as already asked about the payment voice.
+  ...askodoxPayVoiceAccountKeys,
 ];
 
 /// Keys that only make sense for the session itself (never stashed).
