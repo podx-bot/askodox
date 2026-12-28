@@ -53,6 +53,13 @@ abstract final class AskodoxLook {
   /// The new look: the person's own words in the chat.
   static Color get saidTint => _pick(const Color(0xFFE2EFED), const Color(0xFF1B4547));
 
+  /// The small pictures of a page in Settings' theme row: they show the OTHER look too, so they never change.
+  static const previewLight = Color(0xFFFFFBF3);
+  static const previewDark = Color(0xFF162122);
+  static const previewCounter = Color(0xFF0B3F43);
+  static const previewLightLine = Color(0xFFDCCBB0);
+  static const previewDarkLine = Color(0xFF46605F);
+
   /// Behind the open drawer.
   static const drawerScrim = Color(0xA60B1F21);
 

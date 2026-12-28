@@ -42,26 +42,61 @@ class AskodoxSetupRow extends StatelessWidget {
         key: ValueKey('askodoxSetup-$id'),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 58),
+          constraints: BoxConstraints(minHeight: AskodoxLook.fresh ? 60 : 58),
           child: Row(children: [
-            Icon(icon, size: 25, color: tint ?? AskodoxLook.accentText),
+            Icon(icon, size: AskodoxLook.fresh ? 26 : 25, color: tint ?? AskodoxLook.accentText),
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(text, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: tint ?? AskodoxLook.text)),
-                if (line != null) Text(line!, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                Text(text,
+                    style: TextStyle(
+                        fontSize: AskodoxLook.fresh ? 17.5 : 16.5,
+                        fontWeight: AskodoxLook.fresh ? FontWeight.w400 : FontWeight.w600,
+                        color: tint ?? AskodoxLook.text)),
+                if (line != null)
+                  Text(line!, style: TextStyle(fontSize: AskodoxLook.fresh ? 14.5 : 13, color: AskodoxLook.muted)),
               ]),
             ),
             if (now.isNotEmpty)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 120),
                 child: Text(now,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AskodoxLook.fresh ? 15.5 : 14, color: AskodoxLook.muted)),
               ),
             if (tint == null) Icon(Icons.chevron_right_rounded, color: AskodoxLook.muted),
           ]),
         ),
       );
+}
+
+/// The new look: lines that belong together stand on one white card, a thin line between them. In the old look the lines
+/// stand on the page as before.
+class AskodoxSetupCard extends StatelessWidget {
+  const AskodoxSetupCard(this.lines, {super.key});
+  final List<Widget> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AskodoxLook.fresh) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: lines);
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
+        color: AskodoxLook.sheet,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24), side: BorderSide(color: AskodoxLook.line, width: 1.2)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, l) in lines.indexed) ...[if (i > 0) Divider(height: 1, color: AskodoxLook.line), l],
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 /// The page around the lines: title, back arrow, the list.
@@ -74,7 +109,7 @@ class AskodoxSetupPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: AskodoxLook.bgTop,
-        appBar: AskodoxAppBar(leading: const AskodoxBackArrow(), title: Text(title)),
+        appBar: AskodoxAppBar(leading: const AskodoxBackArrow(), brandTile: !AskodoxLook.fresh, title: Text(title)),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -104,49 +139,73 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
     final language = [for (final (c, n) in askodoxLanguageChoices) if (c == code) n].firstOrNull ?? '';
     void go(String value) => unawaited(askodoxRunMenuChoice(context, ref, value, te: te));
 
+    final fresh = AskodoxLook.fresh;
+    final gap = Divider(color: AskodoxLook.line, height: 13);
+    final shop = <Widget>[
+      if (seller && askodoxSellerSetupIds.any((id) => id != 's.voice' && ids.contains(id)))
+        AskodoxSetupRow('shop', Icons.storefront_outlined, askodoxWords(te, 'నా షాప్ సెటప్', 'My shop setup'),
+            () => go('/me/setup/shop'),
+            // Found by the phone, not answered yet: its card stands on that page.
+            line: ref.watch(askodoxShopPlaceFoundProvider(side?.shop ?? '')).valueOrNull == null
+                ? null
+                : askodoxWords(te, 'షాప్ చోటు గుర్తించాను, చూసి చెప్పండి', 'I found your shop\'s place: look and tell me')),
+      if (!seller || ids.contains('s.voice'))
+        AskodoxSetupRow('voice', Icons.volume_up_rounded, askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
+            () => seller
+                ? unawaited(askodoxOpenPaymentVoice(context, businessId: side?.shop))
+                : go('/me/payments/phone')),
+      AskodoxSetupRow('notifications', Icons.notifications_none_rounded,
+          askodoxWords(te, 'నోటిఫికేషన్లు', 'Notifications'), () => go('/settings/notifications')),
+    ];
+    final rowLanguage = AskodoxSetupRow('language', Icons.language_rounded, askodoxWords(te, 'భాష', 'Language'),
+        () => go(askodoxLanguageMenuValue), now: language);
+    final rowLocation = AskodoxSetupRow('location', Icons.location_on_outlined, askodoxWords(te, 'లొకేషన్', 'Location'),
+        () => go('/location'), now: (place.displayLocation ?? '').split(',').first);
+    final theme = AskodoxThemeRow(te: te, color: AskodoxLook.accentText);
+    final credits = AskodoxSetupRow('credits', Icons.bolt_rounded, askodoxWords(te, 'AI క్రెడిట్స్', 'AI Credits'),
+        () => go('/me/ai-credits'));
+    final last = <Widget>[
+      AskodoxSetupRow('help', Icons.support_agent_rounded, askodoxWords(te, 'సహాయం', 'Help'), () => go('/me/setup/help')),
+      AskodoxSetupRow('account', Icons.privacy_tip_outlined, askodoxWords(te, 'ఖాతా & ప్రైవసీ', 'Account & privacy'),
+          () => go(askodoxSettingsMenuValue)),
+      if (signedIn)
+        AskodoxSetupRow('signout', Icons.logout_rounded, askodoxWords(te, 'లాగ్ అవుట్', 'Logout'),
+            () => go(askodoxSignOutMenuValue), tint: AskodoxLook.bad),
+    ];
+    final more = askodoxPhase2
+        ? AskodoxSetupRow('more', Icons.badge_outlined,
+            askodoxWords(te, 'నా పాత్రలు, వీడియోలు, లిస్టింగ్‌లు', 'My roles, videos, listings'), () => go('/profile'))
+        : null;
+    void me() => go(signedIn ? askodoxProfileDetailsMenuValue : '/onboarding?signin=1');
+    final change = signedIn
+        ? askodoxWords(te, 'నా వివరాలు మార్చు', 'Change my details')
+        : askodoxWords(te, 'సైన్ ఇన్ చేయండి', 'Sign in');
+
     return AskodoxSetupPage(
       key: const Key('askodoxOneSettings'),
       title: askodoxWords(te, 'సెట్టింగ్స్', 'Settings'),
       children: [
-        AskodoxSetupRow('me', Icons.person_outline_rounded, name.isEmpty ? askodoxWords(te, 'నా వివరాలు', 'My details') : name,
-            () => go(signedIn ? askodoxProfileDetailsMenuValue : '/onboarding?signin=1'),
-            line: signedIn
-                ? (name.isEmpty ? null : askodoxWords(te, 'నా వివరాలు మార్చు', 'Change my details'))
-                : askodoxWords(te, 'సైన్ ఇన్ చేయండి', 'Sign in')),
-        if (askodoxPhase2)
-          AskodoxSetupRow('more', Icons.badge_outlined,
-              askodoxWords(te, 'నా పాత్రలు, వీడియోలు, లిస్టింగ్‌లు', 'My roles, videos, listings'), () => go('/profile')),
-        Divider(color: AskodoxLook.line, height: 13),
-        if (seller && askodoxSellerSetupIds.any((id) => id != 's.voice' && ids.contains(id)))
-          AskodoxSetupRow('shop', Icons.storefront_outlined, askodoxWords(te, 'నా షాప్ సెటప్', 'My shop setup'),
-              () => go('/me/setup/shop'),
-              // Found by the phone, not answered yet: its card stands on that page.
-              line: ref.watch(askodoxShopPlaceFoundProvider(side?.shop ?? '')).valueOrNull == null
-                  ? null
-                  : askodoxWords(te, 'షాప్ చోటు గుర్తించాను, చూసి చెప్పండి', 'I found your shop\'s place: look and tell me')),
-        if (!seller || ids.contains('s.voice'))
-          AskodoxSetupRow('voice', Icons.volume_up_rounded, askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
-              () => seller
-                  ? unawaited(askodoxOpenPaymentVoice(context, businessId: side?.shop))
-                  : go('/me/payments/phone')),
-        AskodoxSetupRow('notifications', Icons.notifications_none_rounded,
-            askodoxWords(te, 'నోటిఫికేషన్లు', 'Notifications'), () => go('/settings/notifications')),
-        AskodoxSetupRow('language', Icons.language_rounded, askodoxWords(te, 'భాష', 'Language'),
-            () => go(askodoxLanguageMenuValue), now: language),
-        AskodoxSetupRow('location', Icons.location_on_outlined, askodoxWords(te, 'లొకేషన్', 'Location'),
-            () => go('/location'), now: (place.displayLocation ?? '').split(',').first),
-        const SizedBox(height: 4),
-        AskodoxThemeRow(te: te, color: AskodoxLook.accentText),
-        const SizedBox(height: 4),
-        AskodoxSetupRow('credits', Icons.bolt_rounded, askodoxWords(te, 'AI క్రెడిట్స్', 'AI Credits'),
-            () => go('/me/ai-credits')),
-        Divider(color: AskodoxLook.line, height: 13),
-        AskodoxSetupRow('help', Icons.support_agent_rounded, askodoxWords(te, 'సహాయం', 'Help'), () => go('/me/setup/help')),
-        AskodoxSetupRow('account', Icons.privacy_tip_outlined, askodoxWords(te, 'ఖాతా & ప్రైవసీ', 'Account & privacy'),
-            () => go(askodoxSettingsMenuValue)),
-        if (signedIn)
-          AskodoxSetupRow('signout', Icons.logout_rounded, askodoxWords(te, 'లాగ్ అవుట్', 'Logout'),
-              () => go(askodoxSignOutMenuValue), tint: AskodoxLook.bad),
+        if (fresh) ...[
+          _FreshMe(name: name, change: change, onTap: me),
+          AskodoxSetupCard([if (more != null) more, ...shop]),
+          AskodoxSetupCard([theme, rowLanguage, rowLocation, credits]),
+          AskodoxSetupCard(last),
+        ] else ...[
+          AskodoxSetupRow('me', Icons.person_outline_rounded,
+              name.isEmpty ? askodoxWords(te, 'నా వివరాలు', 'My details') : name, me,
+              line: signedIn && name.isEmpty ? null : change),
+          if (more != null) more,
+          gap,
+          ...shop,
+          rowLanguage,
+          rowLocation,
+          const SizedBox(height: 4),
+          theme,
+          const SizedBox(height: 4),
+          credits,
+          gap,
+          ...last,
+        ],
         if (AskodoxPatchWatcher.instance.runningPatch != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -156,12 +215,57 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
               behavior: HitTestBehavior.opaque,
               onTap: ref.watch(askodoxTestModeProvider).allowed ? () => context.push('/test-guide') : null,
               child: Text('${askodoxWords(te, 'ప్యాచ్', 'Patch')} ${AskodoxPatchWatcher.instance.runningPatch}',
+                  textAlign: fresh ? TextAlign.center : null,
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ),
           ),
       ],
     );
   }
+}
+
+/// The new look: whose settings these are, big and in the middle. One tap = change the details (or sign in).
+class _FreshMe extends StatelessWidget {
+  const _FreshMe({required this.name, required this.change, required this.onTap});
+  final String name, change;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: InkWell(
+            key: const ValueKey('askodoxSetup-me'),
+            borderRadius: BorderRadius.circular(28),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircleAvatar(
+                  radius: 42,
+                  backgroundColor: AskodoxLook.accent,
+                  child: name.trim().isEmpty
+                      ? const Icon(Icons.person_rounded, size: 44, color: AskodoxLook.onAccent)
+                      : Text(name.trim().characters.first,
+                          style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w700, color: AskodoxLook.onAccent)),
+                ),
+                if (name.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(name.trim(),
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                ],
+                const SizedBox(height: 4),
+                Text(change,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AskodoxLook.accentText)),
+              ]),
+            ),
+          ),
+        ),
+      );
 }
 
 /// `/me/setup/help`: everything for someone who is stuck, in one place.
@@ -175,7 +279,7 @@ class AskodoxSetupHelpScreen extends ConsumerWidget {
     return AskodoxSetupPage(
       key: const Key('askodoxSetupHelp'),
       title: askodoxWords(te, 'సహాయం', 'Help'),
-      children: [
+      children: [AskodoxSetupCard([
         AskodoxSetupRow('care', Icons.support_agent_rounded, askodoxWords(te, 'సమస్య చెప్పండి', 'Tell a problem'),
             () => go(askodoxCareMenuValue), line: askodoxWords(te, 'చాట్‌లో వెంటనే జవాబు', 'Answered at once in the chat')),
         AskodoxSetupRow('phone', Icons.health_and_safety_outlined, askodoxWords(te, 'ఫోన్ ఆరోగ్యం', 'Phone health'),
@@ -189,7 +293,7 @@ class AskodoxSetupHelpScreen extends ConsumerWidget {
             line: askodoxWords(te, 'Bluetooth బటన్‌తో మాట్లాడటం', 'Talking with a Bluetooth button')),
         for (final (id, icon, en, tel, url) in askodoxCompanyLinks)
           if (id == 'contact') AskodoxSetupRow(id, icon, askodoxWords(te, tel, en), () => go(url)),
-      ],
+      ])],
     );
   }
 }
@@ -208,10 +312,12 @@ class AskodoxSetupShopScreen extends ConsumerWidget {
       title: askodoxWords(te, 'నా షాప్ సెటప్', 'My shop setup'),
       children: [
         AskodoxShopPlaceFoundCard(shopId: side?.shop ?? '', margin: const EdgeInsets.only(bottom: 12)),
-        for (final id in askodoxSellerSetupIds)
-          if (id != 's.voice' && have[id] != null)
-            AskodoxSetupRow(id, have[id]!.icon, askodoxWords(te, have[id]!.te, have[id]!.en),
-                () => askodoxOpenAgentPage(context, have[id]!, side?.shop)),
+        AskodoxSetupCard([
+          for (final id in askodoxSellerSetupIds)
+            if (id != 's.voice' && have[id] != null)
+              AskodoxSetupRow(id, have[id]!.icon, askodoxWords(te, have[id]!.te, have[id]!.en),
+                  () => askodoxOpenAgentPage(context, have[id]!, side?.shop)),
+        ]),
       ],
     );
   }

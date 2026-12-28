@@ -66,6 +66,43 @@ class _ShopApi implements ApiClient {
         'menu': {'low_stock': 0},
       };
     }
+    if (path.endsWith('/bills')) {
+      String at(int days, int h, int m) =>
+          DateTime(_now.year, _now.month, _now.day - days, h, m).toIso8601String();
+      Map<String, Object?> bill(int n, String name, int paise, String when, [int due = 0]) => {
+            'id': 'i$n', 'number': '$n', 'customer_name': name, 'total_paise': paise, 'due_paise': due, 'issued_at': when,
+            'local_date': when.substring(0, 10), 'status': 'issued', 'modes': const ['upi'],
+          };
+      return {
+        'more': false,
+        'totals': const <String, Object?>{},
+        'bills': [
+          bill(48, 'సుబ్బారావు', 128000, at(0, 18, 12)),
+          bill(47, '', 24000, at(0, 15, 40), 24000),
+          bill(41, 'లక్ష్మి', 56000, at(1, 19, 30)),
+        ],
+      };
+    }
+    if (path.endsWith('/payment-alerts/events')) {
+      return {
+        'events': [
+          {
+            'id': 'e1', 'amount_paise': 35000, 'source_app': 'phonepe', 'source_label': 'PhonePe', 'status': 'reported',
+            'detected_at': DateTime(_now.year, _now.month, _now.day, 17, 5).toIso8601String(),
+          },
+        ],
+      };
+    }
+    if (path.endsWith('/desk/orders')) {
+      return {
+        'orders': [
+          {
+            'id': 'o1', 'stage': 'delivered', 'kind': 'delivery', 'customer_name': 'కృష్ణ', 'bill_paise': 60000,
+            'placed_at': DateTime(_now.year, _now.month, _now.day - 1, 13, 20).toIso8601String(),
+          },
+        ],
+      };
+    }
     if (path == '/api/pos/businesses/S1') {
       return {'id': 'S1', 'name': 'చికెన్ మరియు మటన్ షాప్', 'role': 'owner', 'status': 'open'};
     }
@@ -260,12 +297,22 @@ void main() {
           await _save(tester, '$tag-3-chat');
           if (size == 'phone') {
             for (final (name, page) in const [
-              ('4-settings', '/me/setup'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
+              ('4-settings', '/me/setup'), ('8-history', '/me/history'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
             ]) {
               router.go(page);
               await _frames(tester, 20);
               await _save(tester, '$tag-$name');
             }
+          }
+          final pill = find.byKey(const Key('askodoxAgentPill'));
+          router.go('/');
+          await _frames(tester, 20);
+          if (pill.evaluate().isNotEmpty) {
+            await tester.tap(pill.first, warnIfMissed: false);
+            await _frames(tester, 16);
+            await _save(tester, '$tag-9-modes');
+            await tester.tapAt(const Offset(12, 12));
+            await _frames(tester, 10);
           }
           FlutterError.onError = previous;
           for (var e = tester.takeException(); e != null; e = tester.takeException()) {
