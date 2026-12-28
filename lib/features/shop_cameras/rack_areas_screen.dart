@@ -150,11 +150,11 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
             autofocus: true,
             decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: బియ్యం', 'e.g. Rice'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'కాదు', 'No'))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const ValueKey('askodoxRackNewNameOk'),
               onPressed: () => Navigator.pop(ctx, c.text),
-              child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+              child: Text(askodoxWords(te, 'కలుపు', 'Add'))),
         ],
       ),
     );

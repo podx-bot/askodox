@@ -16,8 +16,8 @@ import 'domain/ticket_view.dart';
 import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-11 ("BookMyShow marichi poyam"): the no-partner ticket pieces on the seats engine.
-/// `/biz/:id/seats/gate`   the venue's camera reads a ticket QR -> who / seats / when -> అవును / సరిచెయ్యి / కాదు
-///                         (owner 2026-12-20: no ఆపు; సరిచెయ్యి = read the QR again, కాదు = not let in).
+/// `/biz/:id/seats/gate`   the venue's camera reads a ticket QR -> who / seats / when -> let in / read the QR again /
+///                         do not let in.
 /// `/biz/:id/seats/repeat` "11, 2, 6, 9 for 7 days" in one go.
 /// `/shows/near`           open shows with free seats near the person, soonest first.
 
@@ -173,9 +173,12 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
           const SizedBox(height: 8),
           AskodoxYesNoStop(
             keyPrefix: 'askodoxGate',
+            yesLabel: askodoxWords(te, 'పంపు', 'Let in'),
+            editLabel: askodoxWords(te, 'QR మళ్ళీ తీయి', 'Scan again'),
+            noLabel: askodoxWords(te, 'పంపవద్దు', 'Do not'),
             busy: _busy,
             onYes: () => _answer('yes'),
-            // సరిచెయ్యి: the wrong QR was read -> photograph it again (the ticket stays as it is).
+            // The wrong QR was read -> photograph it again (the ticket stays as it is).
             onEdit: () => _scan('camera'),
             onNo: () => _answer('no'),
           ),

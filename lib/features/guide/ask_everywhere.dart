@@ -570,13 +570,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
 
     _say('${askodoxGuideNewQuestion(te)} ${askodoxGuideNewWhy(te)}', stays: const Duration(seconds: 40), buttons: [
-      AskodoxEyeButton('askodoxGuideNewYes', te ? 'అవును' : askodoxWordsFor('Yes'), () => answer(true), main: true),
-      AskodoxEyeButton('askodoxGuideNewEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
+      AskodoxEyeButton('askodoxGuideNewYes', askodoxWords(te, 'అవును, కొత్త', 'Yes, new'), () => answer(true), main: true),
+      AskodoxEyeButton('askodoxGuideNewEdit', askodoxWords(te, 'నేనే ఎంచుకుంటా', 'Let me choose'), () {
         unawaited(notifier.askLater(DateTime.now()));
         _clearLine();
         widget.router?.push('/me/guide-help');
       }, icon: Icons.edit_rounded),
-      AskodoxEyeButton('askodoxGuideNewNo', te ? 'కాదు' : askodoxWordsFor('No'), () => answer(false), icon: Icons.close_rounded),
+      AskodoxEyeButton('askodoxGuideNewNo', askodoxWords(te, 'అలవాటే', 'I know it'), () => answer(false), icon: Icons.close_rounded),
     ]);
   }
 
@@ -695,16 +695,16 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     unawaited(_sayIn(askodoxGuideOfferStopLine(false), askodoxGuideOfferStopLine(true),
         stays: const Duration(seconds: 25),
         buttons: [
-          AskodoxEyeButton('askodoxGuideStopPageYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
+          AskodoxEyeButton('askodoxGuideStopPageYes', askodoxWords(te, 'అవును, ఆఫ్', 'Yes, off'), () {
             unawaited(notifier.setPageOff(pattern, true));
             _clearLine();
             unawaited(_sayIn(askodoxGuideStoppedHereLine(false), askodoxGuideStoppedHereLine(true), always: true));
           }, main: true),
-          AskodoxEyeButton('askodoxGuideStopPageEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
+          AskodoxEyeButton('askodoxGuideStopPageEdit', askodoxWords(te, 'సహాయం సెట్టింగ్‌లు', 'Help settings'), () {
             _clearLine();
             widget.router?.push(Uri(path: '/me/guide-help', queryParameters: {'from': pattern}).toString());
           }, icon: Icons.edit_rounded),
-          AskodoxEyeButton('askodoxGuideStopPageNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
+          AskodoxEyeButton('askodoxGuideStopPageNo', askodoxWords(te, 'వద్దు, ఉంచు', 'Keep it'), _clearLine, icon: Icons.close_rounded),
         ]));
   }
 
@@ -917,11 +917,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           always: true,
           stays: const Duration(seconds: 30),
           buttons: [
-            AskodoxEyeButton('askodoxGuideStuckYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
+            AskodoxEyeButton('askodoxGuideStuckYes', askodoxWords(te, 'చూపించు', 'Show me'), () {
               _clearLine();
               unawaited(_showPageOnce());
             }, main: true),
-            AskodoxEyeButton('askodoxGuideStuckNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
+            AskodoxEyeButton('askodoxGuideStuckNo', askodoxWords(te, 'వద్దు', 'No'), _clearLine, icon: Icons.close_rounded),
           ]));
     });
     WidgetsBinding.instance.ensureVisualUpdate();

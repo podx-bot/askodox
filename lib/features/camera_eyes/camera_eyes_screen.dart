@@ -539,9 +539,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         line: lines.isEmpty
             ? (askodoxWords(te, 'ఈ రోజు కెమెరాకి పెద్దగా కదలిక కనబడలేదు. సరేనా?', 'The camera saw little today. OK?'))
             : (askodoxWords(te, 'ఇవి కెమెరా అంచనాలు. సరిగ్గా ఉన్నాయా?', 'These are camera estimates. Do they look right?')),
-        yesLabel: askodoxWords(te, 'సరే, చూశాను', 'Right, seen'),
+        yesLabel: askodoxWords(te, 'సరే, చూశాను', 'OK, seen'),
+        editLabel: askodoxWords(te, 'తప్పుగా ఉన్నాయి', 'They are wrong'),
+        noLabel: askodoxWords(te, 'రిపోర్ట్‌లు వద్దు', 'No reports'),
         yes: () => _reportAnswer(fresh, 'yes'),
-        // సరిచెయ్యి = the numbers are off: how to fix the spots on the camera phone; కాదు = day report cards off
+        // wrong numbers: how to fix the spots on the camera phone; no reports = day report cards off
         // ("Show day report cards again" brings them back)
         edit: () => _reportAnswer(fresh, 'no'),
         no: () => _reportAnswer(fresh, 'stop'),
@@ -611,9 +613,12 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           te: te,
           title: title,
           line: line,
+          yesLabel: askodoxWords(te, 'సరిగ్గా ఉంది', 'Right'),
+          editLabel: askodoxWords(te, 'తప్పు', 'Wrong'),
+          noLabel: askodoxWords(te, 'ఇవి చూపించొద్దు', 'Do not show these'),
           yes: () => _salesAnswer('ok',
               note: askodoxWords(te, 'సరే ✓ ఇలా ఇంకొన్ని రోజులు సరిచూస్తాను.', 'OK ✓ I will check like this for a few more days.')),
-          // సరిచెయ్యి = the camera was wrong (it learns; check the display box); కాదు = these cards off
+          // wrong = the camera was wrong (it learns; check the display box); the last one = these cards off
           edit: () => _salesAnswer('notok',
               note: askodoxWords(te, 'సరే, నేర్చుకుంటాను. కాటా డిస్‌ప్లే బాక్స్ సరిగ్గా ఉందో కెమెరా ఫోన్‌లో చూడండి.', 'OK, I will learn. Check the scale display box on the camera phone.')),
           no: () => _salesAnswer('stop'),
@@ -625,6 +630,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           title: title,
           line: line,
           yesLabel: askodoxWords(te, 'సరే, చూశాను', 'OK, seen'),
+          noLabel: askodoxWords(te, 'ఇవి చూపించొద్దు', 'Do not show these'),
           yes: () => _salesAnswer('seen'),
           no: () => _salesAnswer('stop'),
         );
@@ -651,6 +657,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
               ? 'బిల్లు లేని కాటాలు ${open.length}. ప్రతి దానికి: క్యాష్ బిల్లు / UPI బిల్లు / అమ్మకం కాదు. (బిల్లులో "కెమెరా కాటా" అని ఉంటుంది)'
               : askodoxFill('{0} weighings with no bill. For each: cash bill / UPI bill / not a sale. (The bill says "camera weighing")', [open.length]),
           yesLabel: askodoxWords(te, 'అన్నీ క్యాష్ బిల్లులు', 'All cash bills'),
+          noLabel: askodoxWords(te, 'మిగతావి వదిలేయి', 'Leave the rest'),
           busy: _salesBusy,
           yes: open.any((s) => _rowItem(s).isNotEmpty) ? () => _bill(open, 'cash') : null,
           no: () => _salesAnswer('yes', note: askodoxWords(te, 'సరే, మిగతావి వదిలేశాను.', 'OK, I left the rest.')),
@@ -931,13 +938,14 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
               te ? '${_clock('${a['at']}')} · ${a['cam_name']} లో కదలిక' : askodoxFill('{0} · movement at {1}', [_clock('${a['at']}'), a['cam_name']])
         ].join('\n'),
         yesLabel: askodoxWords(te, 'చూశాను, సరే', 'Seen, OK'),
+        noLabel: askodoxWords(te, 'ఈ రాత్రికి అలర్ట్‌లు వద్దు', 'No alerts tonight'),
         yes: () => setState(() => _seenAlerts.addAll([for (final a in tonight) '${a['id']}'])),
         no: _quietTonight ? null : _quiet,
         child: _quietTonight ? Text(askodoxWords(te, 'ఈ రాత్రికి అలర్ట్‌లు ఆఫ్ చేశాను.', 'Alerts are off for tonight.')) : null,
       ));
-      // owner 2026-12-20 (no ఆపు): కాదు = quiet tonight; every night off = the "Night alert on this phone" switch below
+      // quiet tonight is a button; every night off = the "Night alert on this phone" switch below
       out.add(Text(
-          askodoxWords(te, 'కాదు = ఈ రాత్రికి అలర్ట్‌లు వద్దు · ఎప్పటికీ వద్దంటే కింద "రాత్రి అలర్ట్ ఈ ఫోన్‌లో" ఆఫ్ చేయండి', 'No = quiet tonight · For every night, turn off "Night alert on this phone" below'),
+          askodoxWords(te, 'ఎప్పటికీ వద్దంటే కింద "రాత్రి అలర్ట్ ఈ ఫోన్‌లో" ఆఫ్ చేయండి', 'For every night, turn off "Night alert on this phone" below'),
           key: const ValueKey('askodoxEyesAlertsHelp'),
           style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     }

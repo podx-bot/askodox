@@ -298,7 +298,7 @@ void main() {
       expect(find.text('The baby is crying'), findsOneWidget);
       expect(api.calls.containsKey('GET /api/camera-ai/listeners'), isTrue);
 
-      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-vehicle')), matching: find.text('Yes')));
+      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-vehicle')), matching: find.text('Choose')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiAid')), findsOneWidget);
       // the speed limit is the person's own: Start waits for their yes to it
@@ -310,7 +310,7 @@ void main() {
 
       await tester.tap(find.text('No').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-home')), matching: find.text('Yes')));
+      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-home')), matching: find.text('Choose')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiAid')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxCameraAiPair')));

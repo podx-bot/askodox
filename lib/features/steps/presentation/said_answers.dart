@@ -57,8 +57,10 @@ class AskodoxSaidAnswers {
     final look = askodoxWords(te, 'పైన కార్డ్ ఒకసారి చూడండి.', 'Please look at the card above.');
     if (act == null) return look;
     _line = '';
+    final own = _words != null;
     if (which != 'edit' || !_editing) act();
-    if (which == 'edit') {
+    // A middle button with its own words did its own work at once: nothing is left to change.
+    if (which == 'edit' && !own) {
       return askodoxWords(te, 'సరే, పైన కార్డ్‌లో మార్చి అవును అనండి.', 'Okay, change it in the card above and say yes.');
     }
     if (which == 'no') return askodoxWords(te, 'సరే.', 'Okay.');

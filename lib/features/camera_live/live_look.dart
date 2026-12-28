@@ -591,7 +591,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     _what();
   }
 
-  /// సరిచెయ్యి and కాదు: to "like last time?" = "what then?"; to the names = "which one is wrong? touch it, or say its number".
+  /// "Fix a name" / "something else": to "like last time?" = "what then?"; to the names = "which one is wrong? touch it, or say its number".
   void fix() {
     touched();
     hush();
@@ -901,6 +901,19 @@ class AskodoxLiveLook extends ChangeNotifier {
     _changed();
   }
 
+  /// What the two buttons under the open question say, said by mouth: the tap itself, no server.
+  AskodoxConfirmAnswer? _buttonSaid(String text) {
+    final said = text.toLowerCase().replaceAll(RegExp(r'[.,!?।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    bool one(List<String> lines) => lines.any((l) => l == said);
+    if (recall != null) {
+      if (one(['అవును అలాగే', 'yes the same', askodoxWordsFor('Yes, the same').toLowerCase().replaceAll(',', '')])) return AskodoxConfirmAnswer.yes;
+      return one(['వేరేది', 'something else', askodoxWordsFor('Something else').toLowerCase()]) ? AskodoxConfirmAnswer.no : null;
+    }
+    return stage == AskodoxLiveStage.names && one(['పేరు మారుస్తా', 'పేరు మార్చు', 'fix a name', askodoxWordsFor('Fix a name').toLowerCase()])
+        ? AskodoxConfirmAnswer.edit
+        : null;
+  }
+
   /// What he said or typed, in any words.
   Future<void> hear(String words) async {
     final text = words.trim();
@@ -912,7 +925,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     unsent = '';
     cutOff = false;
     notCamera = false;
-    final bare = asks && !fixing ? askodoxBareConfirmAnswer(text) : null;
+    final bare = asks && !fixing ? (_buttonSaid(text) ?? askodoxBareConfirmAnswer(text)) : null;
     if (bare != null && (stage == AskodoxLiveStage.names || recall != null)) {
       heard = '';
       return bare == AskodoxConfirmAnswer.yes ? yes() : fix();

@@ -279,7 +279,6 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           color: AskodoxLook.warnBg, border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${_te ? q['te'] : askodoxInWords(q['en'])}', style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
-        _muted(askodoxWords(_te, 'సరిచెయ్యి అంటే సప్లయర్ బిల్లులు తెరుస్తా (బిల్లు ఉంటే అక్కడ చూడండి / మార్చండి). కాదు అంటే రేపు మళ్లీ అడుగుతా.', 'Change opens the supplier bills (check or fix the bill there). No asks again tomorrow.')),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           FilledButton(
@@ -291,7 +290,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                       await _act(() => _repo.cameraJobsTeam(widget.businessId, id, 'yes'));
                       if (mounted && route.isNotEmpty) unawaited(context.push('/pos/${widget.businessId}/$route'));
                     },
-              child: Text(askodoxWords(_te, 'అవును', 'Yes'))),
+              child: Text(askodoxWords(_te, 'ఎంటర్ చేద్దాం', 'Enter it'))),
           OutlinedButton(
               key: const Key('askodoxTeamEdit'),
               onPressed: _busy
@@ -301,11 +300,11 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                       final route = id.startsWith('goods:') ? 'suppliers' : '${q['route'] ?? ''}';
                       if (route.isNotEmpty) unawaited(context.push('/pos/${widget.businessId}/$route'));
                     },
-              child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change'))),
+              child: Text(askodoxWords(_te, 'సప్లయర్ బిల్లులు చూడు', 'See supplier bills'))),
           OutlinedButton(
               key: const Key('askodoxTeamNo'),
               onPressed: _busy ? null : () => _act(() => _repo.cameraJobsTeam(widget.businessId, id, 'no')),
-              child: Text(askodoxWords(_te, 'కాదు', 'No'))),
+              child: Text(askodoxWords(_te, 'ఇప్పుడు వద్దు', 'Not now'))),
         ]),
         // The long quiet (server 'stop') stays reachable as its own switch, not a fourth answer.
         Align(
@@ -517,7 +516,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                 key: ValueKey('askodoxJobsDone-${i['id']}'),
                 onPressed: _busy ? null : () => _act(() => _repo.cameraJobsMark(widget.businessId, '${i['id']}', 'done')),
                 child: Text(askodoxWords(_te, 'అయింది', 'Done'))),
-            // a boss's సరిచెయ్యి: the check's own switches below (night times, or off until turned on again)
+            // a boss can change the check: its own switches below (night times, or off until turned on again)
             if (red && _view['boss'] == true && _view['checks'] is Map)
               OutlinedButton(
                   key: ValueKey('askodoxJobsRedEdit-${i['id']}'),
@@ -525,18 +524,15 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                     final at = _checksKey.currentContext;
                     if (at != null) unawaited(Scrollable.ensureVisible(at, duration: const Duration(milliseconds: 300)));
                   },
-                  child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change'))),
+                  child: Text(askodoxWords(_te, 'ఈ చెక్ మార్చు', 'Change this check'))),
             if (red)
               OutlinedButton(
                   key: ValueKey('askodoxJobsRedNo-${i['id']}'),
                   onPressed: _busy ? null : () => _act(() => _repo.cameraJobsRed(widget.businessId, '${i['id']}', 'no')),
-                  child: Text(askodoxWords(_te, 'కాదు', 'No'))),
+                  child: Text(askodoxWords(_te, 'కెమెరా తప్పు చూసింది', 'The camera was wrong'))),
           ]),
         if (open && red)
-          _muted(_te
-              ? 'కాదు అంటే ఈ కెమెరా చెక్ ఒక గంట ఆగుతుంది.'
-                  '${_view['boss'] == true && _view['checks'] is Map ? ' సరిచెయ్యి అంటే కింద ఈ చెక్ మార్చొచ్చు / వద్దనొచ్చు (మళ్లీ ఆన్ చేయొచ్చు).' : ''}'
-              : askodoxFill('"No" pauses this camera\'s check for an hour.{0}', [_view['boss'] == true && _view['checks'] is Map ? askodoxWordsFor(' Change takes you to this check below: change it or turn it off (on again any time).') : ''])),
+          _muted(askodoxWords(_te, 'తప్పు అని చెప్తే ఈ చెక్ ఒక గంట ఆగుతుంది.', 'If it was wrong, this check rests for an hour.')),
       ]),
     );
   }

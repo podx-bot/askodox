@@ -185,6 +185,9 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
             const SizedBox(height: 10),
             AskodoxYesNoStop(
                 keyPrefix: 'askodoxFairGot',
+                yesLabel: askodoxWords(te, 'వచ్చాయి', 'Yes, came'),
+                editLabel: askodoxWords(te, 'వేరే మొత్తం వచ్చింది', 'Another amount came'),
+                noLabel: askodoxWords(te, 'రాలేదు', 'Did not come'),
                 busy: _busy,
                 editing: _edit,
                 onYes: () => _got(c, 'yes'),
@@ -422,6 +425,19 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
       const SizedBox(height: 10),
       AskodoxYesNoStop(
           keyPrefix: 'askodoxShopFair-$id-',
+          // An amount is there to approve or change; "will you take it back?" and "how much?" have their own answers.
+          yesLabel: wantBack
+              ? askodoxWords(te, 'తీసుకుంటా', 'I will take it')
+              : shown > 0
+                  ? null
+                  : askodoxWords(te, 'మొత్తం రాస్తా', 'Write the amount'),
+          editLabel: wantBack ? askodoxWords(te, 'బదులు డబ్బు తగ్గిస్తా', 'Reduce money instead') : null,
+          noLabel: wantBack
+              ? askodoxWords(te, 'తీసుకోను', 'No')
+              : shown > 0
+                  ? null
+                  : askodoxWords(te, 'తగ్గించను', 'No'),
+          noEdit: !wantBack && shown <= 0,
           busy: _busy,
           editing: _edit == id,
           onYes: shown > 0 || wantBack ? () => decide('yes') : () => setState(() => _edit = id),

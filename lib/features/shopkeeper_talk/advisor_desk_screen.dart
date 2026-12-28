@@ -167,7 +167,10 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       final answer = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxLeadWipe',
           text: askodoxWords(te, 'ఈ లీడ్ ముగించనా? కస్టమర్ నంబర్, వివరాలు చెరిగిపోతాయి, మళ్ళీ రావు.',
-              'End this lead? The customer\'s number and details are wiped for good.'));
+              'End this lead? The customer\'s number and details are wiped for good.'),
+          yesLabel: askodoxWords(te, 'ముగించు', 'End it'),
+          noLabel: askodoxWords(te, 'వద్దు', 'No'),
+          noEdit: true);
       if (answer != 'yes' || !mounted) return;
     }
     await _ask((api) => api.post<Map<String, Object?>>('$_path/leads/$id', body: {'outcome': outcome}),

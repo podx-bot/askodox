@@ -105,6 +105,24 @@ void main() {
     expect((api.calls['POST /api/pos/order-desk/mine/o1/fair/f1/answer'] as Map)['answer'], 'yes');
   });
 
+  testWidgets('"how much less?" and "will you take it back?" have their own answers', (tester) async {
+    for (final (extra, words, middle) in const [
+      ({'suggest_paise': 0}, ['మొత్తం రాస్తా', 'తగ్గించను'], false),
+      ({'want_back': true}, ['తీసుకుంటా', 'బదులు డబ్బు తగ్గిస్తా', 'తీసుకోను'], true),
+    ]) {
+      final api = _Api((m, p) => {
+            'cases': [
+              {..._case('asked'), 'suggest_paise': 6000, 'claim_paise': 0, 'items': ['కేక్'], 'bill': 'A/1', 'photos': [], ...extra},
+            ],
+          });
+      await _pump(tester, api, AskodoxShopFairStrip(key: ValueKey(words.first), businessId: 'b1', te: true));
+      for (final w in words) {
+        expect(find.text(w), findsOneWidget);
+      }
+      expect(find.byKey(const Key('askodoxShopFair-f1-Edit')), middle ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('the shop decides, says why when it says no, and writes the money it gave back', (tester) async {
     AskodoxJson shop(String status, {int back = 0}) => {
           'rule': null, 'start': <String, dynamic>{}, 'is_owner': true,

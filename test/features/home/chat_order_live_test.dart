@@ -173,6 +173,22 @@ void main() {
     expect(changed, 1);
   });
 
+  testWidgets('with no list to change, only the yes button can cancel', (tester) async {
+    final api = _Api(_base);
+    await _pump(tester, api);
+    await tester.tap(find.byKey(const Key('askodoxChatOrderCancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxChatOrderCancelEdit')), findsNothing);
+    await tester.tap(find.text('No, keep it'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.endsWith('/cancel')), isEmpty);
+    await tester.tap(find.byKey(const Key('askodoxChatOrderCancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, cancel'));
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.endsWith('/cancel')), hasLength(1));
+  });
+
   testWidgets('owner 2026-12-27: the map opens inside the card on a tap only, closes on a tap and when it is delivered', (tester) async {
     const live = {
       'state': 'picked', 'minutes': 4,

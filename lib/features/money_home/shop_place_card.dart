@@ -130,6 +130,9 @@ class _AskodoxShopPlaceCardState extends ConsumerState<AskodoxShopPlaceCard> {
       AskodoxYesNoStop(
         keyPrefix: 'askodoxShopPlace',
         busy: _busy,
+        yesLabel: askodoxWords(te, 'మ్యాప్‌లో చూపిస్తా', 'Show on the map'),
+        editLabel: askodoxWords(te, 'అడ్రస్ రాస్తా', 'Write the address'),
+        noLabel: askodoxWords(te, 'తర్వాత', 'Later'),
         onYes: () => unawaited(_show(te)),
         onEdit: () => unawaited(_details()),
         onNo: () => unawaited(_notNow()),

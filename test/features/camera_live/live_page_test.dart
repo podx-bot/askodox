@@ -514,7 +514,7 @@ void main() {
     final w = _World(tester);
     await w.open(_yes);
     await w.run(3);
-    await w.tap('askodoxLiveNamesEdit');
+    await w.tap('askodoxLiveNamesNo');
     await w.tap('askodoxLiveAllWrong');
     await w.run(3);
     expect(w.repo.looks, 2);
@@ -541,6 +541,16 @@ void main() {
     await w.tap('askodoxLiveEnd');
     expect(w.words('askodoxLiveWhat'), isNotEmpty);
     expect(w.there('askodoxLiveOrder-a'), isFalse);
+  });
+
+  testWidgets('what the buttons say, said by mouth, is the tap: "fix a name" and "something else" need no server', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.there('askodoxLiveNamesEdit'), isFalse, reason: 'two answers that do the same are one');
+    await w.talk('పేరు మారుస్తా');
+    expect(w.words('askodoxLiveFix'), contains('Touch it on the picture'));
+    expect(w.repo.asked, isEmpty);
   });
 
   testWidgets('the older list of things (before 2026-12-28) is not mistaken for names; an older no stays a no, an older yes is asked again', (tester) async {
@@ -1307,12 +1317,12 @@ void main() {
     expect(w.there('askodoxLiveWhat'), isTrue);
   });
 
-  testWidgets('a small phone: the three answers keep the size of their letters, and it says that it listens', (tester) async {
+  testWidgets('a small phone: the answers keep the size of their letters, and it says that it listens', (tester) async {
     final w = _World(tester);
     await w.open(_yes);
     tester.view.physicalSize = const Size(360, 640);
     await w.run(3);
-    for (final word in ['Yes', 'Change', 'No']) {
+    for (final word in ['Yes', 'Fix a name']) {
       final at = find.text(word);
       // the test's letters are square, far wider than real ones: there they were a third of their size before
       expect(tester.getRect(at).height / tester.getSize(at).height, greaterThan(0.8), reason: word);

@@ -98,7 +98,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
     final small = TextStyle(fontSize: 14, height: 1.4, color: AskodoxLook.muted);
     final big = TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w800, color: AskodoxLook.text);
 
-    Widget three(String prefix, String yes, VoidCallback onYes, VoidCallback onEdit, VoidCallback onNo) =>
+    Widget three(String prefix, String yes, VoidCallback onYes, VoidCallback? onEdit, VoidCallback onNo, {String? no}) =>
         Row(children: [
           Expanded(
             child: FilledButton(
@@ -107,8 +107,8 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
                 onPressed: onYes,
                 child: Text(yes, maxLines: 1)),
           ),
-          const SizedBox(width: 8),
-          Expanded(
+          if (onEdit != null) const SizedBox(width: 8),
+          if (onEdit != null) Expanded(
             child: OutlinedButton(
                 key: Key('${prefix}Edit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
@@ -121,7 +121,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
                 key: Key('${prefix}No'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
                 onPressed: onNo,
-                child: Text(askodoxWords(te, 'కాదు', 'No'))),
+                child: Text(no ?? askodoxWords(te, 'కాదు', 'No'))),
           ),
         ]);
 
@@ -170,10 +170,11 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
           const SizedBox(height: 10),
           three(
               'askodoxOfferGrow',
-              askodoxWords(te, 'అవును', 'Yes'),
+              askodoxWords(te, 'పంపు', 'Send'),
               () => unawaited(_answer(d, 'yes', open: '/pos/$shop/link')),
-              () => unawaited(_answer(d, 'edit', open: '/pos/$shop/link')),
-              () => unawaited(_answer(d, 'no'))),
+              null, // nothing to change here: the link page is the same for both
+              () => unawaited(_answer(d, 'no')),
+              no: askodoxWords(te, 'తర్వాత', 'Later')),
         ];
       default:
         return const SizedBox.shrink();

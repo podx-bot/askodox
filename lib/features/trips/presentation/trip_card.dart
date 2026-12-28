@@ -140,9 +140,10 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       final answer = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxTripCancelFee',
           title: askodoxWords(te, 'రద్దు చేయాలా?', 'Cancel the trip?'),
-          text: te
-              ? '$said\n\nఅవును = రద్దు చేసి ₹$amount డ్రైవర్‌కి ఇస్తా.\nసరిచెయ్యి = రద్దు వద్దు, డ్రైవర్ కోసం ఆగుతా.\nకాదు = అలాగే ఉంచు.'
-              : askodoxFill('{0}\n\nYes = cancel and give ₹{1} to the driver.\nChange = keep it, I will wait for the driver.\nNo = leave it as it is.', [said, amount]));
+          text: said, // the server's own line: the driver started, and how much is theirs
+          yesLabel: te ? 'రద్దు చేయి, ₹$amount ఇస్తా' : askodoxFill('Cancel, I pay ₹{0}', [amount]),
+          noLabel: askodoxWords(te, 'వద్దు, వెయిట్ చేస్తా', 'No, I will wait'),
+          noEdit: true);
       if (answer == 'yes' && mounted) await _act(() => repo.dispatchCancel(id, te: te, acceptFee: true));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -371,8 +372,8 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     if (card['sos'] == true) {
       final check = card['check'] is Map ? Map<String, Object?>.from(card['check'] as Map) : null;
       if (check != null) {
-        // Owner 2026-12-22: the ride looked odd (off the line / stopped / no signal). అవును = fine; సరిచెయ్యి = send the
-        // ride to family; కాదు = the SOS count.
+        // Owner 2026-12-22: the ride looked odd (off the line / stopped / no signal). Fine / send the ride to
+        // family / the SOS count: each button says its own.
         out.add(Container(
           key: const Key('askodoxRideCheck'),
           padding: const EdgeInsets.all(12),
@@ -380,11 +381,12 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxWords(te, 'అంతా బాగుందా?', 'Is everything okay?'),
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AskodoxLook.warnText)),
-            Text(askodoxWords(te, 'సరిచెయ్యి = ఇంట్లో వాళ్ళకి రైడ్ పంపు · కాదు = SOS', 'Change = send the ride to family · No = SOS'),
-                style: TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
             const SizedBox(height: 8),
             AskodoxYesNoStop(
               keyPrefix: 'askodoxRideCheck',
+              yesLabel: askodoxWords(te, 'బాగుంది', 'All fine'),
+              editLabel: askodoxWords(te, 'ఇంట్లో వాళ్ళకి పంపు', 'Send to family'),
+              noLabel: askodoxWords(te, 'SOS (112)', 'SOS (112)'),
               busy: _busy,
               onYes: () => _act(() async {
                 await repo.dispatchCheck(id, 'yes');

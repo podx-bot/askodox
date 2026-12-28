@@ -858,8 +858,11 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                 final answer = await askodoxAskYesNoStop(sheet,
                     keyPrefix: 'askodoxPostPlaceMoved',
                     title: askodoxWords(te, 'మ్యాప్‌లో చోటు కూడా మారిందా?', 'Has the place on the map changed too?'),
-                    text: [if (before.isNotEmpty) before, words].join(' → '));
-                if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // సరిచెయ్యి: the boxes are still open
+                    text: [if (before.isNotEmpty) before, words].join(' → '),
+                    yesLabel: askodoxWords(te, 'మారింది', 'Yes, moved'),
+                    noLabel: askodoxWords(te, 'లేదు, అదే చోటు', 'No, same place'),
+                    noEdit: true);
+                if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // closed: the boxes are still open
                 if (answer == 'yes') {
                   final place = await AskodoxMapPinPicker.open(sheet, title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'), here: true);
                   if (place == null || !sheet.mounted) return;

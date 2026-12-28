@@ -374,9 +374,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     ]);
   }
 
-  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. అవును / సరిచెయ్యి (the next
-  /// waiting party instead) / కాదు (no suggestions until the list changes). Owner 2026-12-20: no ఆపు.
-  Widget _nextCard(AskodoxJson n, bool te) => Card(
+  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. Call / the next waiting
+  /// party instead / not now (no suggestions until the list changes).
+  Widget _nextCard(AskodoxJson n, bool te, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 8, vertical: 4)}) => Card(
         key: const Key('askodoxTableNext'),
         color: AskodoxLook.tealTint,
         child: Padding(
@@ -389,8 +389,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
               Expanded(
                 child: FilledButton(
                   key: const Key('askodoxTableWaitYes'),
+                  style: FilledButton.styleFrom(padding: pad),
                   onPressed: () => unawaited(_callNext(n)),
-                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
+                  child: Text(askodoxWords(te, 'పిలువు', 'Call'), textAlign: TextAlign.center),
                 ),
               ),
               const SizedBox(width: 8),
@@ -400,8 +401,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   key: const Key('askodoxTableWaitNo'),
                   child: OutlinedButton(
                     key: const Key('askodoxTableWaitEdit'),
+                    style: OutlinedButton.styleFrom(padding: pad),
                     onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
-                    child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+                    child: Text(askodoxWords(te, 'తర్వాతి వాళ్ళు', 'Next party'), textAlign: TextAlign.center),
                   ),
                 ),
               ),
@@ -409,8 +411,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
               Expanded(
                 child: TextButton(
                   key: const Key('askodoxTableWaitStop'),
+                  style: TextButton.styleFrom(padding: pad),
                   onPressed: () => setState(() => _stopNext = true),
-                  child: Text(askodoxWords(te, 'కాదు', 'No')),
+                  child: Text(askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'), textAlign: TextAlign.center),
                 ),
               ),
             ]),

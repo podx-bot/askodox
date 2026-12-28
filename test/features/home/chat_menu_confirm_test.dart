@@ -125,6 +125,31 @@ void main() {
     expect(api.calls.where((c) => c.endsWith('/order-desk/orders')), hasLength(1), reason: 'sent on the yes');
   });
 
+  testWidgets('the change answer never places the order: tapped or handed over, the list stays to be changed', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final api = _Api();
+    final container = ProviderContainer(overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AskodoxChatShopMenuCard(card: _card, te: true)))),
+    ));
+    await tester.pumpAndSettle();
+    await container.read(askodoxChatShopCartProvider)!.hear('రెండు ఇడ్లీ, అంతే');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxChatConfirm-cart-edit')));
+    await tester.tap(find.byKey(const Key('askodoxChatConfirm-cart-edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('ఇక్కడే మార్చి మళ్ళీ పంపండి.'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatConfirm-cart-yes')), findsNothing, reason: 'the question is closed');
+    expect(container.read(askodoxChatShopCartProvider)!.count, 2, reason: 'the list is kept');
+    await container.read(askodoxChatShopCartProvider)!.answer!(AskodoxConfirmAnswer.edit);
+    await tester.pumpAndSettle();
+    expect(api.calls.where((c) => c.endsWith('/order-desk/orders')), isEmpty);
+  });
+
   testWidgets('"put in cart" moves the picked items into the one cart from many shops, no order is placed',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

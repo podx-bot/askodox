@@ -159,10 +159,12 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
             const SizedBox(height: 8),
             AskodoxYesNoStop(
               keyPrefix: 'askodoxOndcCancel',
+              yesLabel: askodoxWords(te, 'రద్దు చేయి', 'Cancel the order'),
+              noLabel: askodoxWords(te, 'వద్దు, ఉంచు', 'Keep it'),
+              noEdit: true, // another reason is one tap above
               busy: _busy == id,
               onYes: _reason.isEmpty ? null : () => _cancel(id),
-              // సరిచెయ్యి: clear the picked reason so another one is picked (owner 2026-12-20: no ఆపు).
-              onEdit: () => setState(() => _reason = ''),
+              onEdit: null,
               onNo: () => setState(() => _cancelling = ''),
             ),
           ] else

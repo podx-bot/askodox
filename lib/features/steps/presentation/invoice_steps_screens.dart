@@ -62,8 +62,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     }
   }
 
-  /// One reason box, shown for a return or a cancel (the record always stays).
-  Future<String?> _reason(String title) async {
+  /// One reason box, shown for a return or a cancel (the record always stays). [yes] says what the button does.
+  Future<String?> _reason(String title, String yes) async {
     final te = _te;
     final c = TextEditingController();
     final ok = await showDialog<bool>(
@@ -76,8 +76,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             autofocus: true,
             decoration: InputDecoration(labelText: askodoxWords(te, 'కారణం', 'Reason'), border: const OutlineInputBorder())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వెనక్కి', 'Back'))),
+          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
         ],
       ),
     );
@@ -87,7 +87,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _creditAll(AskodoxJson inv) async {
     final te = _te;
-    final reason = await _reason(askodoxWords(te, 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)', 'Return the whole bill (credit note)'));
+    final reason = await _reason(askodoxWords(te, 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)', 'Return the whole bill (credit note)'),
+        askodoxWords(te, 'రిటర్న్ చెయ్యి', 'Return it'));
     if (reason == null || !mounted) return;
     final lines = [
       for (final l in askodoxPosList(inv['lines'])) {'line_no': l['line_no'], 'qty_milli': l['qty_milli']},
@@ -109,7 +110,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _cancel() async {
     final te = _te;
-    final reason = await _reason(askodoxWords(te, 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)', 'Cancel this bill? (the record stays)'));
+    final reason = await _reason(askodoxWords(te, 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)', 'Cancel this bill? (the record stays)'),
+        askodoxWords(te, 'బిల్లు రద్దు చెయ్యి', 'Cancel the bill'));
     if (reason == null || !mounted) return;
     try {
       await _repo.cancel(widget.businessId, widget.invoiceId, reason);

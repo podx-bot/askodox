@@ -284,6 +284,9 @@ void main() {
     final q = {'q': 'goods:9', 'route': 'purchase/new', 'te': 'సప్లయర్ బిల్లు', 'en': 'No supplier bill yet. Enter the bill now?'};
     final repo = await _pump(tester, _Repo(withTeam(questions: [q])));
     expect(find.text('No supplier bill yet. Enter the bill now?'), findsOneWidget);
+    for (final w in ['Enter it', 'See supplier bills', 'Not now']) {
+      expect(find.text(w), findsOneWidget);
+    }
     await tester.tap(find.byKey(const Key('askodoxTeamNo')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxTeamNo')), findsNothing);
@@ -326,6 +329,8 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxChecksSmokeStop')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxChecksSmokeYes')), findsOneWidget);
+    expect(find.text('Change this check'), findsOneWidget);
+    expect(find.text('The camera was wrong'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('askodoxJobsRedNo-9')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['checks queue_people=5', 'checks night=on,open=09:00,close=21:00', 'checks smoke=off', 'red no 9']);

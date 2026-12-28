@@ -47,60 +47,70 @@ class AskodoxEyesAsk extends StatelessWidget {
   final String? noLabel;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
-                style: big ? const TextStyle(fontSize: 21, height: 1.25, fontWeight: FontWeight.w900) : Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text(line, style: const TextStyle(fontSize: 16)),
-            if (child != null) ...[const SizedBox(height: 10), child!],
-            if (chips.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 8, runSpacing: 6, children: chips)],
-            const SizedBox(height: 10),
-            if (busy)
-              const LinearProgressIndicator()
-            else
-              Row(children: [
-                if (yes != null)
-                  Expanded(
-                    child: SizedBox(
-                      height: 50,
-                      child: FilledButton(
-                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-yes'),
-                          onPressed: yes,
-                          child: FittedBox(child: Text(yesLabel ?? (askodoxWords(te, 'అవును', 'Yes'))))),
-                    ),
-                  ),
-                if (edit != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SizedBox(
-                      height: 50,
-                      child: OutlinedButton(
-                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-edit'),
-                          onPressed: edit,
-                          child: FittedBox(child: Text(editLabel ?? askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
-                    ),
-                  ),
-                ],
-                if (no != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SizedBox(
-                      height: 50,
-                      child: OutlinedButton(
-                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-no'),
-                          onPressed: no,
-                          child: FittedBox(child: Text(noLabel ?? (askodoxWords(te, 'కాదు', 'No'))))),
-                    ),
-                  ),
-                ],
-              ]),
-          ]),
+  Widget build(BuildContext context) {
+    final id = key is ValueKey ? (key as ValueKey).value : title;
+    final own = yesLabel != null || editLabel != null || noLabel != null;
+    final words = [
+      if (yes != null) yesLabel ?? askodoxWords(te, 'అవును', 'Yes'),
+      if (edit != null) editLabel ?? askodoxWords(te, 'సరిచెయ్యి', 'Change'),
+      if (no != null) noLabel ?? askodoxWords(te, 'కాదు', 'No'),
+    ];
+    // Answers in their own words need room: they keep their size and break into two lines, never shrink to dust.
+    Widget word(String w) => own
+        ? Text(w, maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(height: 1.2))
+        : FittedBox(child: Text(w));
+    final style = ButtonStyle(
+        padding: own ? const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8, vertical: 4)) : null,
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(50)));
+    final first = yes == null
+        ? null
+        : FilledButton(
+            key: ValueKey('$id-yes'), style: style, onPressed: yes, child: word(yesLabel ?? askodoxWords(te, 'అవును', 'Yes')));
+    final rest = [
+      if (edit != null)
+        Expanded(
+          child: OutlinedButton(
+              key: ValueKey('$id-edit'),
+              style: style,
+              onPressed: edit,
+              child: word(editLabel ?? askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
         ),
-      );
+      if (edit != null && no != null) const SizedBox(width: 8),
+      if (no != null)
+        Expanded(
+          child: OutlinedButton(
+              key: ValueKey('$id-no'), style: style, onPressed: no, child: word(noLabel ?? askodoxWords(te, 'కాదు', 'No'))),
+        ),
+    ];
+    final stacked = first != null && words.length == 3 && words.any((w) => w.length > 12);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: big ? const TextStyle(fontSize: 21, height: 1.25, fontWeight: FontWeight.w900) : Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(line, style: const TextStyle(fontSize: 16)),
+          if (child != null) ...[const SizedBox(height: 10), child!],
+          if (chips.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 8, runSpacing: 6, children: chips)],
+          const SizedBox(height: 10),
+          if (busy)
+            const LinearProgressIndicator()
+          else if (stacked) ...[
+            first,
+            const SizedBox(height: 8),
+            Row(children: rest),
+          ] else
+            Row(children: [
+              if (first != null) Expanded(child: first),
+              if (first != null && rest.isNotEmpty) const SizedBox(width: 8),
+              ...rest,
+            ]),
+        ]),
+      ),
+    );
+  }
 }
 
 /// The camera's own picture (it never leaves this phone) with the drawn line, the zone and the display box.

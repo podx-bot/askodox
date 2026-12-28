@@ -260,6 +260,8 @@ void main() {
       await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstYes')));
       await tester.pumpAndSettle();
       expect(calls, contains('speakTest'));
+      expect(find.text('I did not hear it'), findsOneWidget);
+      expect(find.text('Not now'), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstHeardNo')));
       await tester.pumpAndSettle();
       expect(calls, contains('showVolume'));

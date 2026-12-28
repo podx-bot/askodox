@@ -101,17 +101,12 @@ class AskodoxFlowAskCard extends ConsumerWidget {
               FilledButton(
                 key: const Key('askodoxFlowAskYes'),
                 onPressed: () => go('yes'),
-                child: Text(askodoxWords(te, 'అవును', 'Yes')),
-              ),
-              OutlinedButton(
-                key: const Key('askodoxFlowAskEdit'),
-                onPressed: () => go('edit'),
-                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+                child: Text(askodoxWords(te, 'అవును, చేద్దాం', 'Yes, let us')),
               ),
               TextButton(
                 key: const Key('askodoxFlowAskNo'),
-                onPressed: () => go('no'),
-                child: Text(askodoxWords(te, 'కాదు', 'No')),
+                onPressed: () => go('no'), // the server asks nothing more about this setup
+                child: Text(askodoxWords(te, 'ఇక అడగొద్దు', 'Do not ask again')),
               ),
             ]),
           ]),
@@ -122,7 +117,7 @@ class AskodoxFlowAskCard extends ConsumerWidget {
 }
 
 /// The setup checklist card (shown when no ask is waiting): steps with ✓, a progress line, ONE gold button for the next
-/// step, కాదు = hide for today.
+/// step, "later" = hide for today.
 class AskodoxFlowChecklistCard extends ConsumerStatefulWidget {
   const AskodoxFlowChecklistCard({super.key});
 
@@ -195,7 +190,7 @@ class _AskodoxFlowChecklistCardState extends ConsumerState<AskodoxFlowChecklistC
               TextButton(
                 key: const Key('askodoxFlowChecklistHide'),
                 onPressed: () => setState(() => _hiddenDay = _today()),
-                child: Text(askodoxWords(te, 'కాదు', 'No')),
+                child: Text(askodoxWords(te, 'తర్వాత', 'Later')),
               ),
             ]),
           ]),

@@ -461,13 +461,10 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
     final te = _te;
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxPrintSetupRemove',
-        text: te ? 'ఈ కంప్యూటర్ తీసేయాలా? (${d['name'] ?? d['browser']})' : askodoxFill('Remove this computer? ({0})', [d['name'] ?? d['browser']]));
-    if (sure == 'edit' && mounted) {
-      // సరిచెయ్యి: put another computer in its place -- the cursor goes to the 6-digit code box.
-      _codeFocus.requestFocus();
-      askodoxPosSnack(context, askodoxWords(te, 'వేరే కంప్యూటర్ 6 అంకెలు ఇక్కడ రాయండి.', 'Type the other computer\'s 6 digits here.'));
-      return;
-    }
+        text: te ? 'ఈ కంప్యూటర్ తీసేయాలా? (${d['name'] ?? d['browser']})' : askodoxFill('Remove this computer? ({0})', [d['name'] ?? d['browser']]),
+        yesLabel: askodoxWords(te, 'తీసేయి', 'Remove'),
+        noLabel: askodoxWords(te, 'వద్దు', 'No'),
+        noEdit: true);
     if (sure != 'yes' || !mounted) return;
     await _guard(() async {
       await _repo.printDeviceRemove(_id, '${d['id']}');

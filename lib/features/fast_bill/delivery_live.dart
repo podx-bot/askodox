@@ -160,8 +160,8 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
   /// The apps the person said no to, per order.
   final _refused = <String, Set<String>>{};
 
-  /// కాదు to "shall I install X?" on this many orders in a row: the 3rd one stops that question for good (it was the
-  /// old Stop button; owner 2026-12-20: no ఆపు, the three answers are అవును / సరిచెయ్యి / కాదు).
+  /// "Not now" to "shall I install X?" on this many orders in a row: the 3rd one stops that question for good (it was the
+  /// old Stop button).
   int _installNos = 0;
 
   /// The order whose app was just opened: asked aloud once, when the person is back.
@@ -241,7 +241,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
         (_refused[id] ??= {}).add(app);
       });
 
-  /// సరిచెయ్యి to "shall I install X?": ask about the next known delivery app instead (round again after the last).
+  /// "Another app" to "shall I install X?": ask about the next known delivery app instead (round again after the last).
   void _otherInstall(String id, String app) => setState(() {
         final refused = _refused[id] ??= {};
         refused.add(app);
@@ -250,7 +250,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
         }
       });
 
-  /// కాదు to the install question: not for this order; the 3rd such కాదు stops asking it.
+  /// "Not now" to the install question: not for this order; the 3rd one stops asking it.
   void _noInstall(String id) {
     _no(id, 'install');
     if (++_installNos >= 3) ref.read(askodoxDeliveryAppsProvider.notifier).stopInstall();
@@ -293,7 +293,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     final apps = ref.watch(askodoxDeliveryAppsProvider);
     final refused = _refused[id] ?? const <String>{};
     final first = nobody && gone == null ? apps.ask(refused) : null;
-    // the install question goes round the known apps (సరిచెయ్యి = another app)
+    // the install question goes round the known apps ("Another app")
     final ask = first != null && apps.none ? askodoxDeliveryAppsKnown.where((a) => !refused.contains(a.id)).firstOrNull ?? first : first;
     final others = nobody && !apps.none ? [for (final a in apps.open) if (a.id != ask?.id && a.id != gone?.id) a] : const <AskodoxDeliveryApp>[];
     final question = gone != null ? askodoxOutsideBooked(gone.name, te ? 'te' : 'en') : (ask == null ? '' : askodoxOutsideAsk(ask.name, te ? 'te' : 'en', install: apps.none));
@@ -394,9 +394,9 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                 ],
                 if (ask != null) ...[
                   act('askodoxDeliveryYes', askodoxWords(te, 'అవును', 'Yes'), () => unawaited(_openApp(r, ask, install: apps.none)), main: true),
-                  // install question: అవును / సరిచెయ్యి (another app) / కాదు (not now; the 3rd no = never asked again)
-                  if (apps.none) act('askodoxDeliveryEdit', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => _otherInstall(id, ask.id)),
-                  act('askodoxDeliveryNo', askodoxWords(te, 'కాదు', 'No'), () {
+                  // install question: yes / another app / not now (the 3rd one = never asked again)
+                  if (apps.none) act('askodoxDeliveryEdit', askodoxWords(te, 'వేరే యాప్', 'Another app'), () => _otherInstall(id, ask.id)),
+                  act('askodoxDeliveryNo', apps.none ? askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now') : askodoxWords(te, 'కాదు', 'No'), () {
                     if (apps.none) {
                       _noInstall(id);
                     } else {

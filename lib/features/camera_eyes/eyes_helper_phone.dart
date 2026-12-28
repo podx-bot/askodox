@@ -263,7 +263,8 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       title: askodoxWords(te, 'ఈ ఫోన్ = కెమెరా', 'This phone = a camera'),
       line: '${askodoxEyesStandLine(_stand, te).split('.').first}.\n'
           '${askodoxEyesHelperLine(paired: paired, main: _main, te: te, lastSeen: _server?.lastSeen)}',
-      // కాదు = this phone is not a camera any more: the pairing is removed (owner 2026-12-20: no ఆపు)
+      // this phone is not a camera any more: the pairing is removed
+      noLabel: askodoxWords(te, 'కెమెరాగా వద్దు', 'Remove as camera'),
       no: _stopAll,
       chips: [
         for (final (k, tTe, tEn) in const [

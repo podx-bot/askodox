@@ -613,7 +613,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
                 _job = j;
                 _note = '';
               }),
-              child: Text(askodoxWords(te, 'అవును', 'Yes')),
+              child: Text(askodoxWords(te, 'ఎంచుకో', 'Choose')),
             ),
           ),
         ),

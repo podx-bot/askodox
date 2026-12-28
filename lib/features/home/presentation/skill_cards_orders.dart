@@ -384,6 +384,16 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
           AskodoxYesNoStop(
             keyPrefix: 'askodoxSkillOrders',
             busy: _busy,
+            // Taking an order and an amount are proposals (they may be changed); "is it ready?" is a plain question.
+            yesLabel: canEdit ? null : askodoxWords(te, 'అవును', 'Yes'),
+            editLabel: canEdit ? null : askodoxWords(te, 'ఆర్డర్ తెరువు', 'Open the order'),
+            noLabel: step.kind == 'accept'
+                ? askodoxWords(te, 'తీసుకోను', 'Refuse')
+                : canEdit
+                    ? null
+                    : step.kind == 'ride'
+                        ? askodoxWords(te, 'వద్దు', 'No')
+                        : askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
             onYes: () => unawaited(_yes(o, step)),
             // Nothing to change on a plain step in the card = the order itself, on its page.
             editing: canEdit && _editing,
