@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.database import pool, sqlite_defaults
+from app.database.database import Database
 from app.services import rate_limit
 from app.services.session_tokens import issue_token
 
@@ -179,3 +180,20 @@ def test_an_order_still_moves_by_itself_when_its_customer_looks(shop):
     assert desk.view_mine(CUSTOMER, shop.order)["stage"] == "preparing", "the next look moves it"
     with store._tx() as conn:  # the connection of a try goes back to waiting as usual
         assert conn.execute("PRAGMA busy_timeout").fetchone()[0] >= 10_000
+
+
+def test_a_table_made_on_another_connection_is_known_before_it_is_asked_for_again(tmp_path):
+    """The rare one: only when the table was born after this connection last read anything (GitHub, 2026-12-28)."""
+    path = str(tmp_path / "born.db")
+    ours = Database(path)
+    ours.connection.execute("PRAGMA busy_timeout=50")
+    ours.fetchone("SELECT COUNT(*) FROM sqlite_master")
+    other = sqlite_defaults._original(path, isolation_level=None)
+    other.execute("CREATE TABLE born(x)")
+    other.execute("BEGIN IMMEDIATE")
+    try:
+        ours.execute("CREATE TABLE IF NOT EXISTS born(x)")
+        ours.execute("CREATE TABLE IF NOT EXISTS born(x)")
+    finally:
+        other.execute("ROLLBACK")
+        other.close()

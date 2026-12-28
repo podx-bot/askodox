@@ -33,6 +33,11 @@ class Database:
         parameters: Iterable = ()
     ) -> sqlite3.Cursor:
         with self._lock:
+            if query.lstrip()[:6].upper() == "CREATE" and "IF NOT EXISTS" in query.upper():
+                # A table made on another connection is not on this one's list yet: it would be taken for new, and a page
+                # that only shows something would wait for somebody else's save. The same care as pool._know_the_tables.
+                self.connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+                self.connection.execute(query, tuple(parameters))  # may really make it; the next one keeps the plan "it is there"
             cursor = self.connection.execute(
                 query,
                 tuple(parameters)
