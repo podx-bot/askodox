@@ -1,6 +1,7 @@
 """Real model check for ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md, sections 6 and 9): does the mind behind the live
 camera understand what he says (Telugu, English letters, Hindi, a mechanic, a petrol pump), does the watcher tell only what
-happened? By hand or when a prompt changes; the pictures are public ones, fetched for the run. Prints counts; the numbers decide."""
+happened? By hand or when a prompt changes; the pictures are public ones, fetched for the run. Prints counts; the numbers decide.
+Parts: words, asks, watch (all = about nine rupees); in a commit message "[live:words]" and so on starts only that part."""
 from __future__ import annotations
 
 import contextvars
