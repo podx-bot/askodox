@@ -11,21 +11,37 @@ SHOT new-phone-8-history
 SHOT new-phone-5-bills
 SHOT new-phone-6-dues
 SHOT new-phone-7-theme
+SHOT new-phone-a-enter
+SHOT new-phone-b-menu
+SHOT new-phone-c-how
+SHOT new-phone-d-send
+SHOT new-phone-e-cart
+SHOT new-phone-f-track
+SHOT new-phone-g-shop
+SHOT new-phone-h-talk
 SHOT new-phone-9-modes
-00:24 +1: new-small
+00:26 +1: new-small
 STAGE new-small signed in
 STAGE new-small home
 SHOT new-small-1-home
 SHOT new-small-2-menu
 SHOT new-small-3-chat
+SHOT new-small-a-enter
+SHOT new-small-b-menu
+SHOT new-small-c-how
+SHOT new-small-d-send
+SHOT new-small-e-cart
+SHOT new-small-f-track
+SHOT new-small-g-shop
+SHOT new-small-h-talk
 SHOT new-small-9-modes
-00:46 +2: new-tablet
+00:49 +2: new-tablet
 STAGE new-tablet signed in
 STAGE new-tablet home
 SHOT new-tablet-1-home
 SHOT new-tablet-3-chat
 SHOT new-tablet-9-modes
-01:08 +3: new-phone-dark
+01:11 +3: new-phone-dark
 STAGE new-phone-dark signed in
 STAGE new-phone-dark home
 SHOT new-phone-dark-1-home
@@ -36,14 +52,22 @@ SHOT new-phone-dark-8-history
 SHOT new-phone-dark-5-bills
 SHOT new-phone-dark-6-dues
 SHOT new-phone-dark-7-theme
+SHOT new-phone-dark-a-enter
+SHOT new-phone-dark-b-menu
+SHOT new-phone-dark-c-how
+SHOT new-phone-dark-d-send
+SHOT new-phone-dark-e-cart
+SHOT new-phone-dark-f-track
+SHOT new-phone-dark-g-shop
+SHOT new-phone-dark-h-talk
 SHOT new-phone-dark-9-modes
-01:30 +4: new-tablet-dark
+01:35 +4: new-tablet-dark
 STAGE new-tablet-dark signed in
 STAGE new-tablet-dark home
 SHOT new-tablet-dark-1-home
 SHOT new-tablet-dark-3-chat
 SHOT new-tablet-dark-9-modes
-01:52 +5: old-phone
+01:57 +5: old-phone
 STAGE old-phone signed in
 STAGE old-phone home
 SHOT old-phone-1-home
@@ -54,7 +78,15 @@ SHOT old-phone-8-history
 SHOT old-phone-5-bills
 SHOT old-phone-6-dues
 SHOT old-phone-7-theme
+SHOT old-phone-a-enter
+SHOT old-phone-b-menu
+SHOT old-phone-c-how
+SHOT old-phone-d-send
+SHOT old-phone-e-cart
+SHOT old-phone-f-track
+SHOT old-phone-g-shop
+SHOT old-phone-h-talk
 SHOT old-phone-9-modes
-02:15 +6: (tearDownAll)
-02:15 +6: All tests passed!
+02:21 +6: (tearDownAll)
+02:21 +6: All tests passed!
 exit=0
