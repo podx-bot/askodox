@@ -83,7 +83,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
     final te = _te;
     return Scaffold(
       key: const Key('askodoxIdeas'),
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: AskodoxLook.page,
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సలహాలు & సూచనలు', 'Ideas & suggestions'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [

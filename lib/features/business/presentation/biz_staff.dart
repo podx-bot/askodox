@@ -19,6 +19,9 @@ import '../../../core/i18n/app_words.dart';
 /// were removed 2026-12-11 (tester advice 25).
 
 const _purple = Color(0xFF0F5E63);
+
+Color get _face => AskodoxLook.fresh ? AskodoxLook.dock : const Color(0xFF2B1A0B);
+
 const _green = Color(0xFF2B8251);
 const _red = Color(0xFFCF2C17);
 const _orange = Color(0xFFC15315);
@@ -240,11 +243,13 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     final people = askodoxPosList(ref.watch(askodoxAttTodayProvider(widget.businessId)).valueOrNull?['people']);
     return Scaffold(
       key: const Key('askodoxBizKiosk'),
-      backgroundColor: const Color(0xFF2B1A0B),
+      // The shop's own phone on the counter: one dark face (the new look: the counter's teal).
+      backgroundColor: _face,
       appBar: AskodoxAppBar(
-        backgroundColor: const Color(0xFF2B1A0B),
-        foregroundColor: AskodoxLook.sheet,
-        titleTextStyle: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w800),
+        backgroundColor: _face,
+        foregroundColor: AskodoxLook.mockPage,
+        titleTextStyle: (Theme.of(context).textTheme.titleLarge ?? const TextStyle())
+            .copyWith(color: AskodoxLook.mockPage, fontSize: 20, fontWeight: FontWeight.w800),
         title: Text(askodoxWords(te, 'హాజరు — షాప్ ఫోన్', 'Attendance — shop phone')),
       ),
       body: SafeArea(
@@ -260,7 +265,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 child: FilledButton(
                   key: Key('askodoxKioskName-${p['ref']}'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: _who == '${p['ref']}' ? _green : const Color(0xFF2B1A0B), foregroundColor: AskodoxLook.sheet,
+                      backgroundColor: _who == '${p['ref']}' ? _green : (AskodoxLook.fresh ? AskodoxLook.dockRaised : _face), foregroundColor: AskodoxLook.mockPage,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: () => setState(() => _who = '${p['ref']}'),
                   child: Text('${p['name']}'.isEmpty ? '••${p['ref']}' : '${p['name']}',

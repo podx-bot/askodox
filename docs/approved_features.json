@@ -28460,6 +28460,53 @@
    "history": [
     "2026-12-28 owner, asked whether the order placing pages should be changed the same way: yes, change them"
    ]
+  },
+  {
+   "id": "new_look_part4",
+   "name": "New look, parts 4 and 6: the bill, the dues, the day close, the money pages",
+   "purpose": "The pages a shop uses every day, as calm as the pictures he approved (picture 7, money).",
+   "expected_behavior": "Only while AskodoxLook.fresh is on; off = these pages draw as before (light look). Dates and bill numbers are said in words (Today 9:24, Bill 10); the bill's own page keeps the full number, and the paper, the PDF and anything sent out are unchanged. The bill page lists the items, what came and what is still to come. After a bill or a collect request on UPI a teal card shows whose, how much and the QR; money that came is one gold card. A 3-step page has one gold button whatever colour it had. The money pages have no teal block. A whole rupee has no .00 on screen. The same actions and server calls as before.",
+   "roles": [
+    "seller",
+    "buyer"
+   ],
+   "domains": [
+    "billing"
+   ],
+   "api": [
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/bills"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/dues"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxInvoiceStepsCalm",
+     "askodoxStepScanFace"
+    ],
+    "symbols": [
+     "askodoxCalmWords",
+     "AskodoxStepScanFace",
+     "AskodoxStepMoneyFace"
+    ]
+   },
+   "flags": {},
+   "dependencies": [],
+   "tests": {
+    "backend": [],
+    "flutter": [
+     "test/look/fresh_bill_pages_test.dart",
+     "test/look/calm_words_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-28 owner, asked whether to go on changing every part in order without asking before each one, each only to his own phone: yes, change them all"
+   ]
   }
  ]
 }

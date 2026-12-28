@@ -42,6 +42,8 @@ abstract final class AskodoxLook {
 
   // Page: a soft light at the top fading into the page colour. Dark: a deep teal-grey, never pure black (owner
   // 2026-11-27: a fully black page felt uncomfortable).
+  /// The page behind the cards of the older pages that painted their own cream: the new look's one page colour.
+  static Color get page => _fresh ? bg : adapt(const Color(0xFFFFF6E8));
   static Color get bgTop => _pick(const Color(0xFFFFFBF3), _fresh ? const Color(0xFF162122) : const Color(0xFF1D2A2B));
   static Color get bg => _pick(_fresh ? const Color(0xFFFFFBF3) : const Color(0xFFFFF6E8), const Color(0xFF162122));
 
@@ -121,7 +123,7 @@ abstract final class AskodoxLook {
   static const sheet54 = Color(0x8AFFFFFF);
 
   /// A soft teal tint behind teal icons, and the "check this" (warning) card.
-  static Color get tealTint => _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
+  static Color get tealTint => _fresh ? saidTint : _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
   static Color get warnBg => _pick(const Color(0xFFFEF3C7), const Color(0xFF3B3216));
   static Color get warnText => _pick(const Color(0xFF78350F), const Color(0xFFF6D88E));
   static Color get warnStrong => _pick(const Color(0xFFB45309), const Color(0xFFF2A65A));

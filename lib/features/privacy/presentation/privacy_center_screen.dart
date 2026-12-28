@@ -115,7 +115,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           ),
           for (final line in _retention)
             Padding(
-              key: const Key('askodoxPrivacyRetentionRow'),
+              key: Key('askodoxPrivacyRetentionRow-$line'),
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
               child: Text('• $line'),
             ),

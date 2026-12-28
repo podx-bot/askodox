@@ -187,8 +187,8 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
     final te = askodoxPosTe(context);
     final shops = _shops;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AskodoxAppBar(backgroundColor: const Color(0xFFFFF6E8), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
+      backgroundColor: AskodoxLook.page,
+      appBar: AskodoxAppBar(backgroundColor: AskodoxLook.page, elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
       body: SafeArea(
         top: false,
         child: shops == null

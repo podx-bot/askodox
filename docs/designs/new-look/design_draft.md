@@ -113,3 +113,22 @@ line, one gold button standing on the page above the counter. Pages of later par
 ## The shop
 Live orders: one line says how many are new, then one card for each order: whose, money, what to make, its one big answer. New ones have a
 teal line. The full sheet behind a tap is unchanged.
+
+# Every page at once (2026-12-28, his "yes, change them all")
+Same flag, same people (his account), Dart only. What every page gets, set in one place each:
+- letters: `AskodoxLetterSize` lifts the small ones (11 to 13 become 14 to 15); 8 and below (marks) and 16 up stay; papers and pictures are
+  not touched. The phone's own letter size still counts on top.
+- buttons, cards, chips, list lines, tabs, snack bars, the round "+" button: the theme (`askodoxLookTheme`).
+- `AskodoxLook.page`: one page colour in place of the cream each older page painted for itself.
+- `test/look/all_pages_test.dart` + `look-all-pages.yml`: every route with a demo town's data: a light picture, a dark picture, and a small
+  phone (320 px, letters 1.3) that writes down what runs out of its box. A commit message with `[pages]` starts it.
+
+# Parts 4 and 6: the bill, the dues, the day close, the money pages
+- `askodoxCalmWords`: "2026-12-28 09:24" is "ఈ రోజు ఉదయం 9:24", "INV/2627/000010" is "బిల్లు 10". The 3-step kit uses it for rows, the
+  header line and the label over a big number. The bill's own page keeps the full number. Papers, PDFs and messages are not touched.
+- The bill page: whose and when, the amount, then the items, the tax, what came, what is still to come. The paper is one tap away.
+- `AskodoxStepScanFace` (approved picture 7): UPI money to come = a teal card, whose, how much, the QR on white paper. After a bill, and in
+  "collect by UPI". `AskodoxStepMoneyFace`: the money is in, or the bill is made = one gold card. No animal on it.
+- One gold button on every 3-step page; the older green, purple and black ones and the bar take it.
+- The counter: cash is gold, UPI and due stand calmly beside it; only what can be pressed now is in the top bar.
+- The money pages: no teal block, white cards, dark letters; colours written by hand follow the dark look.

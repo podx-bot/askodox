@@ -50,7 +50,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         };
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: AskodoxLook.page,
       appBar: AskodoxAppBar(
         backgroundColor: AskodoxLook.sheet,
         surfaceTintColor: AskodoxLook.sheet,

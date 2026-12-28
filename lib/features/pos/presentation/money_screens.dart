@@ -1288,7 +1288,7 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
     final diff = t.outPaise - prev.outPaise;
     return Scaffold(
       key: const Key('askodoxMoneyMonthScreen'),
-      backgroundColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+      backgroundColor: AskodoxLook.page,
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఎక్కడ ఖర్చు / ఎక్కడ నుంచి వచ్చింది', 'Where it went / came from'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
