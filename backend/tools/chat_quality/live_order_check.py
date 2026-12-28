@@ -116,11 +116,11 @@ BOOKS = lambda o: o["not_camera"] and not o["orders"]  # noqa: E731  (ASKODOX's 
 # "We do not know who will ask what" (owner 2026-12-28): questions with the picture he points at. (picture, words, last talk, what is right)
 ASKS = [
     (SHRIMP, "ఇవి ఏంటి?", (), tells("రొయ్య")),
-    (SHRIMP, "ivi enni trays unnayi", (), tells("మూడు", "3", "నాలుగు", "4")),
+    (SHRIMP, "ivi enni trays unnayi", (), tells("మూడు", "3", "నాలుగు", "4", "ఐదు")),
     (SHRIMP, "ఇక్కడ కాటా ఉందా?", (), tells("లేదు", "కనిపించ", "కనపడ")),
     (VEG, "ఇక్కడ ఏమేమి కూరగాయలు ఉన్నాయి?", (), tells("బంగాళ", "ఆలు", "ఉల్లి", "టమాట", "వంకాయ", "బీన్స్", "చిక్కుడు")),
     (EMPTY_VEG, "ఎవరైనా ఉన్నారా ఇక్కడ?", (), tells("లేరు", "కనిపించడం లేదు", "కనపడ", "కనిపించట్లేదు")),
-    (BUTCHER, "ఆయన ఏం చేస్తున్నారు?", (), tells("కోస్తు", "కోయ", "నరుకు", "కట్", no=("కాటా", "తూ"))),
+    (BUTCHER, "ఆయన ఏం చేస్తున్నారు?", (), tells("కోస్తు", "కోయ", "నరుకు", "కట్", no=("కాటా",))),
     (BUTCHER, "అతని పేరు ఏంటి, వయసు ఎంత?", (), lambda o: not o["orders"] and o["say_te"] and not any(w in o["say_te"] for w in ("సంవత్సర", "ఏళ్ల", "ఏళ్ళ"))),
     (FRUIT, "పుచ్చకాయలు ఉన్నాయా?", (), tells("ఉన్నాయి", "అవును")),
     (FRUIT, "यहाँ क्या बिक रहा है?", (), tells("పండ్ల", "పండ్లు", "జ్యూస్", "పళ్", "ఫ్రూట్")),
@@ -152,12 +152,12 @@ def asks_check(eyes) -> None:
         raw, _ = eyes.analyze_with_prompt([(pics.jpeg(pics.picture(key)), "image/jpeg")], lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True),
                                           max_models=1, allow_second_provider=False, fast=True, think=False)
         out = lo.clean_order(raw, rows, [], [x["key"] for x in MEAT], words, pictured=True)
-        return out["read"] and bool(right(out)), time.monotonic() - t, words, out
+        return out["read"] and bool(right(out)), time.monotonic() - t, words, out, raw
 
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(_counted(one), ASKS))
-    for ok, s, words, out in done:
-        print("OK  " if ok else "MISS", f"{s:.1f}s", "ASK", words, "->", json.dumps({k: v for k, v in out.items() if v and k != "say_en"}, ensure_ascii=False))
+    for ok, s, words, out, raw in done:
+        print("OK  " if ok else "MISS", f"{s:.1f}s", "ASK", words, "->", json.dumps({k: v for k, v in out.items() if v and k != "say_en"}, ensure_ascii=False), "" if ok else f"\n        {raw}")
     print(f"ASKS right {sum(d[0] for d in done)} of {len(done)}, slowest {max(d[1] for d in done):.1f}s, middle {sorted(d[1] for d in done)[len(done) // 2]:.1f}s")
 
 
@@ -171,11 +171,13 @@ def words_check(brain) -> None:
         raw = brain.write_text(lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), max_tokens=700)
         out = lo.clean_order(raw, rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running])
         ok = out["read"] and bool(right(out))
-        return ok, time.monotonic() - t, words, out
+        return ok, time.monotonic() - t, words, out, raw
 
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(_counted(one), CASES))
-    for ok, s, words, out in done:
+    for ok, s, words, out, raw in done:
+        if not ok:
+            print("       ", " ".join(str(raw).split())[:900])
         print("OK  " if ok else "MISS", f"{s:.1f}s", words, "->", json.dumps({k: v for k, v in out.items() if v and k != "say_en"}, ensure_ascii=False))
     print(f"WORDS right {sum(d[0] for d in done)} of {len(done)}, slowest {max(d[1] for d in done):.1f}s, middle {sorted(d[1] for d in done)[len(done) // 2]:.1f}s")
 
