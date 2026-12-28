@@ -319,7 +319,8 @@ _NOBODY = re.compile("ఎవరూ|లేరు|లేడు")
 
 def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES, people: Sequence[int] = ()) -> Dict[str, Any]:
     """``read`` False = the AI gave nothing: nothing happened is then NOT claimed. One event an order. What was not surely seen is
-    no event at all ("maybe" filled his list with things that never were). ``people`` = what the phone's own finder counted on
+    no event at all ("maybe" filled his list with things that never were); only a coming or going that its own count of the people
+    shows stays, marked unsure, for the second look to decide. ``people`` = what the phone's own finder counted on
     each picture (-1 = not looked): it saw nobody, so nobody came, went or stands there."""
     data = _json(raw)
     if data is None or not ("events" in data or "now" in data):
@@ -328,16 +329,19 @@ def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES, people: 
     counted = [n for n in people if n >= 0]
     if counted and counted[-1] == 0 and _SOMEBODY.search(now["te"]) and not _NOBODY.search(now["te"]):
         now = _pair({}, 90)
+    saw = [n for n in data["people"] if isinstance(n, int)] if isinstance(data.get("people"), list) else []
+    more = saw[-1] - saw[0] if len(saw) == pictures > 1 else 0
     events: List[Dict[str, Any]] = []
     for row in data.get("events") if isinstance(data.get("events"), list) else ():
         ident = str(row.get("id") or "").strip().lower() if isinstance(row, dict) else ""
         words = _pair(row, 120)
-        if ident not in ids or not words["te"] or row.get("sure") is not True or any(e["id"] == ident for e in events):
-            continue
         at, about = _count(row.get("at"), pictures, pictures), str(row.get("about") or "").strip().lower()
+        sure = row.get("sure") is True
+        if ident not in ids or not words["te"] or any(e["id"] == ident for e in events) or not (sure or (about == "came" and more > 0) or (about == "left" and more < 0)):
+            continue
         if about in ("came", "left") and (pictures < 2 or (counted and len(people) == pictures and people[at - 1 if about == "came" else 0] == 0)):
             continue
-        events.append({"id": ident, "sure": True, "at": at, "count": _count(row.get("count"), 9, 1), "about": about if about in ("came", "left") else "other", **words})
+        events.append({"id": ident, "sure": sure, "at": at, "count": _count(row.get("count"), 9, 1), "about": about if about in ("came", "left") else "other", **words})
     return {"read": True, "now_te": now["te"], "now_en": now["en"], "events": events}
 
 
@@ -361,14 +365,14 @@ def proven(raw: Any, events: Sequence[Dict[str, Any]], one: bool = False) -> Lis
         if ok and e.get("about") in ("came", "left"):
             ok = not one and isinstance(a, int) and isinstance(b, int) and (b > a if e["about"] == "came" else a > b)
         if ok:
-            out.append(e)
+            out.append({**e, "sure": True})
     return out
 
 
 def watch(ask: Any, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]], marks: Sequence[Dict[str, Any]],
           told: Sequence[Dict[str, Any]], people: Sequence[int] = (), hand: bool = False, wrong: Sequence[str] = ()) -> Dict[str, Any]:
     """Look, then look again at what is claimed. ``ask(pictures, prompt)`` = one AI call. ``claimed`` = how many events the first
-    look was sure of (for the log)."""
+    look brought up (for the log)."""
     ids, people = [str(o.get("id") or "") for o in orders], list(people) if len(people) == len(pictures) else []
     out = clean_watch(ask(pictures, watch_prompt(ago, orders, marks, told, people, hand, wrong)), ids, len(pictures), people)
     out["claimed"] = len(out["events"])
@@ -378,7 +382,7 @@ def watch(ask: Any, pictures: Sequence[bytes], ago: Sequence[float], orders: Seq
         last = at if at > 1 else len(pictures)
         pair = [pictures[0], pictures[last - 1]] if last > 1 else [pictures[0]]
         kept = proven(ask(pair, proof_prompt(same, last == 1, hand)), same, last == 1)
-        out["events"] = [e for e in out["events"] if e["at"] != at or e in kept]
+        out["events"] = [e for e in out["events"] if e["at"] != at] + kept
     return out
 
 

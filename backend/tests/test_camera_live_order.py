@@ -276,11 +276,21 @@ def test_the_routes_take_what_the_phones_send(monkeypatch):
                              ("view-look", {"data": pic, "want": "scale"}, "view_look"),
                              ("live-order", {"words": "బరువు రాయి", "marks": MARKS, "orders": [order_row], "facts": ["x"], "asked": "what", "about": 0, "changing": "a"}, "live_order"),
                              ("live-order", {"words": "బరువు రాయి"}, "live_order"),
+                             ("live-order", {"words": "రేటు 240, టోటల్ చెప్పు", "marks": MARKS, "orders": [{**order_row, "rate_paise": 24000, "per": 1000}], "facts": [], "asked": "fix",
+                                             "about": 0, "changing": "a", "prices": True}, "live_order"),
+                             ("live-watch", {"pictures": [pic, pic], "ago": [2.5, 0.0], "orders": [order_row], "marks": MARKS, "told": [], "people": [-1, 0], "hand": True,
+                                             "wrong": ["One person came"]}, "live_watch"),
                              ("live-watch", {"pictures": [pic], "ago": [0.0], "orders": [order_row], "marks": MARKS, "told": [{"id": "a", "en": "x", "ago": 3}]}, "live_watch"),
                              ("live-read", {"data": pic, "name": "scale"}, "live_read")):
         out = client.post(at + path, json=body)
         assert out.status_code == 200 and out.json() == {"ok": name}, (path, out.text)
+    import inspect
+
+    from app.services.camera_eyes import CameraEyes
+
     assert len([c for c in calls if c[0] == "view_look"][0][1]) == 6  # what CameraEyes.view_look takes
+    for name, a in calls:
+        inspect.signature(getattr(CameraEyes, name)).bind(None, *a)  # the real one takes exactly this
 
 
 def test_only_the_owner_or_a_manager(tmp_path, monkeypatch):
@@ -370,3 +380,17 @@ def test_the_price_of_a_running_order_stays_when_he_changes_something_else():
     # an app that cannot multiply yet promises no total
     out, got = price({"rate": 240}, "రేటు 240", prices=False)
     assert got == [(24000, 1000)] and "రేటుతో" in out["say_te"] and price({"rate": 240}, "రేటు 240")[0]["say_te"] == "సరే, లెక్కేసి చెప్తాను."
+
+
+def test_a_coming_it_only_supposes_is_decided_by_the_second_look():
+    maybe = {**CAME, "sure": False}
+    yes = {"claims": [{"n": 1, "people_first": 0, "people_then": 1, "verdict": "yes"}]}
+    first = {"now": {}, "people": [0, 1, 1], "events": [maybe]}
+    ids, asked = looked(first, yes)
+    assert ids == ["a"] and len(asked) == 2
+    assert looked(first, {"claims": [{"n": 1, "people_first": 1, "people_then": 1, "verdict": "yes"}]})[0] == []
+    assert lo.proven(yes, [maybe])[0]["sure"] is True and lo.clean_watch(first, ["a"], 3)["events"][0]["sure"] is False  # only what is sure is told
+    # its own count shows nobody more, or it is only "maybe the goods moved": not even asked again
+    for no in ({"people": [1, 1, 1], "events": [maybe]}, {"events": [maybe]}, {"people": [0, 1, 1], "events": [{**MEAT, "sure": False}]}):
+        ids, asked = looked({"now": {}, **no}, yes)
+        assert ids == [] and len(asked) == 1
