@@ -5,6 +5,7 @@ library;
 // EVERY PAGE IN THE NEW LOOK (part 4 on, docs/designs/new-look/pages.md): opens each route of the real app with demo data and
 // (1) takes one small picture on an ordinary phone, (2) opens it again on a small phone with big letters; what runs out of
 // its box is written down. Runs only in .github/workflows/look-all-pages.yml: SHARD / SHARDS split the pages, ONLY = a prefix.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -25,6 +26,7 @@ import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'demo_server_api.dart';
 import 'look_shots_test.dart' show LookShopApi, lookFont;
 
 List<String> _paths(List<RouteBase> routes, [String parent = '']) {
@@ -41,10 +43,29 @@ List<String> _paths(List<RouteBase> routes, [String parent = '']) {
   return out;
 }
 
-/// The shop's id where a page belongs to a shop, else a made-up one.
-String _location(String pattern) => pattern
-    .replaceFirstMapped(RegExp(r'^(/(?:pos|desk|biz|shop|shops))/:[A-Za-z_]+'), (m) => '${m[1]}/S1')
-    .replaceAll(RegExp(r':[A-Za-z_]+'), 'demo');
+/// A real address: the demo shop where a page belongs to a shop, the first bill / item / customer ... of that shop.
+String _location(String pattern, DemoServer? server) {
+  final shop = server == null || server.shop.isEmpty ? 'S1' : server.shop;
+  var out = pattern
+      .replaceFirstMapped(RegExp(r'^(/(?:pos|desk|biz|shop|shops|me/business|me/payment-alerts))/:[A-Za-z_]+'), (m) => '${m[1]}/$shop');
+  if (server != null) {
+    String id(String path, String list) => server.firstId('/api/pos/businesses/$shop/$path', list);
+    out = out.replaceAllMapped(RegExp(r':(iid|oid|pid|cid|lid)\b'), (m) {
+      final found = switch (m[1]) {
+        'iid' => id('bills', 'bills'),
+        'oid' => id('desk/orders', 'orders'),
+        'pid' => id('products', 'products'),
+        'cid' => id('customers', 'customers'),
+        _ => id('leads', 'leads'),
+      };
+      return found.isEmpty ? 'demo' : found;
+    });
+  }
+  return out
+      .replaceAll('/theme/:set', '/theme/dark')
+      .replaceAll('/tools/calc/:id', '/tools/calc/emi')
+      .replaceAll(RegExp(r':[A-Za-z_]+'), 'demo');
+}
 
 Future<void> _frames(WidgetTester tester, int n) async {
   for (var i = 0; i < n; i++) {
@@ -53,8 +74,8 @@ Future<void> _frames(WidgetTester tester, int n) async {
 }
 
 String _where(FlutterErrorDetails d) {
-  final widget = RegExp(r'The relevant error-causing widget was:\s*\n\s*(.+)').firstMatch(d.toString())?.group(1);
-  if (widget != null) return widget.replaceAll(RegExp(r'file:///\S*?/lib/'), 'lib/').trim();
+  final at = RegExp(r'error-causing widget was:\s*\n.*\n?.*?(lib/\S+)').firstMatch(d.toString())?.group(1);
+  if (at != null) return at;
   for (final line in '${d.stack ?? ''}'.split('\n')) {
     if (line.contains('package:podx/')) return line.replaceAll(RegExp(r'^#\d+\s+'), '').trim();
   }
@@ -98,6 +119,8 @@ void main() {
     if (i % shards != shard || (only.isNotEmpty && !pattern.startsWith(only))) continue;
     testWidgets(pattern, (tester) async {
       final me = RegExp(r'^/(me|cart|order-desk|shops|posts|jobs)').hasMatch(pattern);
+      final server = DemoServer.open(buyer: me);
+      final place = _location(pattern, server);
       for (final (size, w, h, scale) in const [('phone', 390.0, 844.0, 1.0), ('small', 320.0, 640.0, 1.3)]) {
         final errors = <String>{};
         final previous = FlutterError.onError;
@@ -120,15 +143,18 @@ void main() {
           await tester.pumpWidget(RepaintBoundary(
             key: shot,
             child: ProviderScope(overrides: [
-              apiClientProvider.overrideWithValue(LookShopApi()),
+              apiClientProvider.overrideWithValue(server == null ? LookShopApi() : DemoServerApi(server)),
               localStoreProvider.overrideWithValue(MemoryLocalStore()),
             ], child: const PodxApp()),
           ));
           await _frames(tester, 6);
           final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
+          unawaited(box.read(authSessionProvider.notifier).completeOnboarding(
+              mobile: '9999999999', displayName: 'రవి', token: 'shots-token'));
+          await _frames(tester, 4);
           if (!me) box.read(askodoxSellerModeProvider.notifier).state = true;
           final router = box.read(appRouterProvider);
-          router.go(_location(pattern));
+          router.go(place);
           await _frames(tester, 24);
           if (size == 'phone') {
             await tester.runAsync(() async {
@@ -141,7 +167,7 @@ void main() {
           }
           final landed = router.routerDelegate.currentConfiguration.uri.path;
           report.add({
-            'page': pattern, 'size': size, if (landed != _location(pattern)) 'went': landed, 'errors': errors.toList(),
+            'page': pattern, 'size': size, if (landed != place) 'went': landed, 'errors': errors.toList(),
           });
         } catch (e) {
           report.add({'page': pattern, 'size': size, 'errors': [...errors, 'shots: ${'$e'.split('\n').first}']});

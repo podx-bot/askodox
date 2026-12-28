@@ -39,6 +39,34 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r backend/requirements.txt
+      - name: Start the TEST server with a small demo town (never the live server; no keys, nothing is sent)
+        env:
+          DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
+          PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 127.0.0.1 --port 8765 > ../server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+          cd ..
+          python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/town.json --personas out/personas.json \
+            --staff-db "$PODX_DATABASE_PATH" --only restaurant,chicken | tail -5
+          cd backend
+          python - >> "$GITHUB_ENV" <<'PY'
+          import json, os
+          from app.services.session_tokens import issue_token
+          who = json.load(open("../out/personas.json"))
+          token = lambda phone: issue_token("app-phone-" + phone, os.environ["DEMO_SECRET"])
+          print("DEMO_BASE=http://127.0.0.1:8765")
+          print("DEMO_SHOP=" + str(who["shop_id"]))
+          print("DEMO_OWNER=" + token(who["owner"]))
+          print("DEMO_BUYER=" + token(who["buyer"]))
+          PY
       - name: Open the pages
         env:
           TZ: Asia/Kolkata
