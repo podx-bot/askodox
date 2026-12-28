@@ -344,7 +344,7 @@ def test_a_welcome_never_asks_why_they_came_at_this_hour():
     cold = "సుప్రభాతం! మీరు రావడం చాలా సంతోషం. ఈ పొద్దున్నే ఏం కావాలి చెప్పండి, ఏ వస్తువు కోసం చూస్తున్నారు?"
     warm = "శుభోదయం అండి! మీరు వచ్చినందుకు చాలా సంతోషం, ఏం కావాలన్నా ఆనందంగా చూపిస్తాను."
     brain = Brain([say(cold)], [say(warm)])
-    assert st.turn({}, "", ask=brain, enter=True)["reply"] == warm
+    assert st.turn({}, "", ask=brain, enter=True)["reply"] == st.right_wish(warm)  # the wish itself follows the clock
     assert st.turn({}, "", ask=Brain(*[[say(cold)]] * 3), enter=True)["reply"] == "సుప్రభాతం! మీరు రావడం చాలా సంతోషం."  # the last net
     for fine in ("శుభ సాయంత్రం అండి! రండి.", "శుభ మధ్యాహ్నం! మీకోసమే ఉన్నాను.", "నమస్తే! ఎలా ఉన్నారు?", "Good evening! So happy to have you.", "शुभ प्रभात! आपका स्वागत है."):
         assert st.cold_welcome(fine) == ""
@@ -655,6 +655,7 @@ def test_small_slips_of_the_tongue():
     assert st.without_thoughts("ధర ₹900, usually ₹1000.", "te") == "ధర ₹900, మామూలుగా ₹1000."
     assert st.without_thoughts("చీరల షాప్కు స్వాగతం, మీ yes ఇచ్చిన తర్వాత.", "te") == "చీరల షాప్\u200cకు స్వాగతం, మీ అవును ఇచ్చిన తర్వాత."
     assert st.plain("ఇబ్బంది అవుతుంది.కవర్ ఎంత") == "ఇబ్బంది అవుతుంది. కవర్ ఎంత"
+    assert st.plain("2.5 కి.మీ దూరంలో, 750 మి.లీ. డా.రవి") == "2.5 కి.మీ దూరంలో, 750 మి.లీ. డా.రవి"
     assert st.right_wish("శుభ మధ్యాహ్నం, రండి.", datetime(2026, 12, 28, 5, 57, tzinfo=timezone.utc)) == "శుభోదయం, రండి."
     assert st.wrong_words("ఇక్కడ ధర ఎంత అవసరమో చెప్పండి, చూద్దాం.", opened()["shelf"], None, "te")
     assert st.wrong_words("మీరు చెప్పే ధర ఎంత?", opened()["shelf"], None, "te")

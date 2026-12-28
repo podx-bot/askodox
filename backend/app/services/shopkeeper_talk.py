@@ -718,7 +718,7 @@ def plain(text: str) -> str:
     """Spoken words only: a heading / bullet / bold mark the model still wrote is taken out."""
     text = (text or "").translate(_DIGITS)  # "౬౫౦ గ్రాములు": prices and sizes are read in 0-9 everywhere
     text = re.sub(r"[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}", "", text or "")
-    text = re.sub(r"(?<=[\u0900-\u0d7f]{2}[.?!])(?=[\u0900-\u0d7f]{2})", " ", text)  # "అవుతుంది.కవర్": two sentences grown together
+    text = re.sub(r"(?<=[\u0900-\u0d7f]{3}[.?!])(?=[\u0900-\u0d7f]{3})", " ", text)  # "అవుతుంది.కవర్": two sentences grown together
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^\s*(?:[-•]\s+)", "", text)).strip()
 
 
