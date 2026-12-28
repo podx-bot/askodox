@@ -293,7 +293,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: ValueKey('askodoxServicePlan-${p['id']}'),
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
-            title: Text('₹${(p['price_paise'] as num) ~/ 100} · ${te ? askodoxHowMany(p['days'], 'రోజు', 'రోజులు') : '${p['days']} days'}'
+            title: Text('₹${(p['price_paise'] as num) ~/ 100} · ${te ? askodoxHowMany(p['days'], 'రోజు', 'రోజులు') : askodoxFill('{0} days', [p['days']])}'
                 '${(p['data_gb_day'] as num? ?? 0) > 0 ? ' · ${p['data_gb_day']}GB/${te ? 'రోజు' : askodoxWordsFor('day')}' : ''}',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('${p['reason'] ?? ''}'),

@@ -482,7 +482,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(te
                         ? askodoxHowMany(rows.where((r) => '${r['menu_group'] ?? ''}' == g).length, 'ఐటమ్', 'ఐటమ్స్')
-                        : '${rows.where((r) => '${r['menu_group'] ?? ''}' == g).length} items'),
+                        : askodoxFill('{0} items', [rows.where((r) => '${r['menu_group'] ?? ''}' == g).length])),
                     Icon(_open == g ? Icons.expand_less : Icons.expand_more),
                   ]),
                   onTap: () => setState(() => _open = _open == g ? null : g),

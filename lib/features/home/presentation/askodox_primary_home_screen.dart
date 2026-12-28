@@ -728,13 +728,13 @@ class _AskodoxPrimaryHomeScreenState
         _voiceError(switch (error.code) {
           'mic_denied' => te
               ? askodoxTalk('మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.')
-              : 'Microphone permission is off. Allow it in Settings and try again.',
+              : askodoxWordsFor('Microphone permission is off. Allow it in Settings and try again.'),
           'voice_unavailable' => te
               ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది మూసేసి మళ్లీ నొక్కండి.'
               : askodoxSaid('Another app or call is using the mic. Close it and tap again.'),
           _ => te
               ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.')
-              : 'Voice could not start. Please try again.',
+              : askodoxWordsFor('Voice could not start. Please try again.'),
         });
       }
       return;
@@ -743,7 +743,7 @@ class _AskodoxPrimaryHomeScreenState
         setState(() => _voicePhase = _VoicePhase.idle);
         _voiceError(te
             ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.')
-            : 'Voice could not start. Please try again.');
+            : askodoxWordsFor('Voice could not start. Please try again.'));
       }
       return;
     }
@@ -900,7 +900,7 @@ class _AskodoxPrimaryHomeScreenState
     if (started != true) {
       _stopVoiceTimer();
       setState(() => _voicePhase = _VoicePhase.idle);
-      _voiceError(_te ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.') : 'Voice could not start. Please try again.');
+      _voiceError(_te ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Voice could not start. Please try again.'));
       return;
     }
     _endpointer = _newEndpointer();
@@ -1041,7 +1041,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _voicePhase = _VoicePhase.idle);
       _voiceError(te
           ? askodoxTalk('మీ మాటను అర్థం చేసుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.')
-          : 'I could not understand that. Please try again or type your message.');
+          : askodoxWordsFor('I could not understand that. Please try again or type your message.'));
       return;
     }
     if (toField) {
@@ -1434,7 +1434,7 @@ class _AskodoxPrimaryHomeScreenState
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
           ? (_te ? 'మీ ఆసక్తి పంపాను. కస్టమర్ ఒప్పుకుంటే డీల్ మొదలవుతుంది.' : askodoxSaid('Sent. If the customer accepts, the deal starts here.'))
-          : (_te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం.') : 'Could not send right now.')),
+          : (_te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం.') : askodoxWordsFor('Could not send right now.'))),
     ));
   }
 
@@ -2140,7 +2140,7 @@ class _AskodoxPrimaryHomeScreenState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_te
             ? askodoxTalk('సపోర్ట్‌ను చేరుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి.')
-            : 'Could not reach ASKODOX Support. Please try again.'),
+            : askodoxWordsFor('Could not reach ASKODOX Support. Please try again.')),
       ));
       return;
     }
@@ -2237,7 +2237,7 @@ class _AskodoxPrimaryHomeScreenState
             ? raw
             : (_te
                 ? askodoxTalk('లిస్టింగ్ సేవ్ చేయడం సాధ్యం కాలేదు.')
-                : 'Unable to save this listing.'),
+                : askodoxWordsFor('Unable to save this listing.')),
         true,
       );
     } catch (_) {
@@ -2245,7 +2245,7 @@ class _AskodoxPrimaryHomeScreenState
       return (
         _te
             ? askodoxTalk('లిస్టింగ్ సేవ్ చేయడం సాధ్యం కాలేదు.')
-            : 'Unable to save this listing.',
+            : askodoxWordsFor('Unable to save this listing.'),
         true
       );
     }
@@ -4159,7 +4159,7 @@ class _AskodoxPrimaryHomeScreenState
     try {
       reply = await confirm.run(answer);
     } catch (_) {
-      reply = _te ? askodoxTalk('ఇప్పుడు చేయలేకపోయాను. మళ్లీ ప్రయత్నించండి.') : 'Could not do that right now. Please try again.';
+      reply = _te ? askodoxTalk('ఇప్పుడు చేయలేకపోయాను. మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Could not do that right now. Please try again.');
     }
     if (!mounted) return;
     _addCardTurns(null, reply, (i) {
@@ -4974,7 +4974,7 @@ class _AskodoxPrimaryHomeScreenState
             ? '"${target.title}" కి రిక్వెస్ట్ పంపాను${id == null ? '' : ' (#$id)'}. వారు ఒప్పుకున్నాకే డీల్ ఖాయం అవుతుంది, కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
             : askodoxSaid('Request sent to "{0}"{1}. It becomes a confirmed deal -- and contact details are shared -- only after they accept.', [target.title, id == null ? '' : ' (#$id)']);
       } else {
-        reply = result.message ?? (_te ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : 'Unable to send this request.');
+        reply = result.message ?? (_te ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : askodoxWordsFor('Unable to send this request.'));
       }
     }
     if (!mounted) return reply;
@@ -5217,7 +5217,7 @@ class _AskodoxPrimaryHomeScreenState
     final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, fields);
     _pendingDraft = null;
     return listingId == null
-        ? (_te ? askodoxTalk('ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.') : 'Could not publish right now; please try again.')
+        ? (_te ? askodoxTalk('ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Could not publish right now; please try again.'))
         : (_te
             ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ అయింది (#$listingId). కొనేవాళ్ళకి ఇప్పుడు కనిపిస్తుంది.'
             : askodoxSaid('Listed "{0}" at ₹{1} (#{2}). Buyers can now find it.', [draft.title, price.toStringAsFixed(0), listingId]));
@@ -5381,7 +5381,7 @@ class _AskodoxPrimaryHomeScreenState
     } catch (error) {
       reply = _te
           ? askodoxTalk('ఇప్పుడు విక్రేతకు పంపలేకపోయాను. దయచేసి మళ్లీ ప్రయత్నించండి.')
-          : 'I could not reach the seller right now. Please try again.';
+          : askodoxWordsFor('I could not reach the seller right now. Please try again.');
     }
     if (!mounted) return reply;
     setState(() {
@@ -6290,7 +6290,7 @@ class _AskodoxPrimaryHomeScreenState
     } on AskodoxPosException catch (e) {
       failure = e.message(te);
     } catch (_) {
-      failure = te ? askodoxTalk('కాలేదు. మళ్ళీ ప్రయత్నించండి.') : 'That did not work. Please try again.';
+      failure = te ? askodoxTalk('కాలేదు. మళ్ళీ ప్రయత్నించండి.') : askodoxWordsFor('That did not work. Please try again.');
     }
     if (!mounted) return;
     final found = trip;
@@ -6440,7 +6440,7 @@ class _AskodoxPrimaryHomeScreenState
         _talkPaused = true;
         _talkNote = _te
             ? askodoxTalk('మైక్ మొదలవ్వలేదు. గోళం నొక్కి మళ్ళీ ప్రయత్నించండి.')
-            : 'The mic did not start. Tap the orb to try again.';
+            : askodoxWordsFor('The mic did not start. Tap the orb to try again.');
       });
       return;
     }
@@ -7287,7 +7287,7 @@ class _AskodoxPrimaryHomeScreenState
     final text = answer == null
         ? (te
             ? askodoxTalk('ఇప్పుడు ఈ వీడియో అధ్యయనాన్ని చేరుకోలేకపోయాను. "వీడియో ప్రశ్నలు" తెరిచి మళ్లీ అడగండి.')
-            : 'I could not reach this video\'s study right now. Open "Ask about this video" and try again.')
+            : askodoxWordsFor('I could not reach this video\'s study right now. Open "Ask about this video" and try again.'))
         : askodoxVideoAnswerText(answer.answer, answer.timestamps,
             found: answer.found, lang: _lang, basis: answer.basis);
     setState(() {
@@ -7972,7 +7972,7 @@ class _AskodoxPrimaryHomeScreenState
     try {
       reply = await answer();
     } catch (_) {
-      reply = _te ? askodoxTalk('ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నొక్కండి.') : 'Could not read it right now. Please tap again.';
+      reply = _te ? askodoxTalk('ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నొక్కండి.') : askodoxWordsFor('Could not read it right now. Please tap again.');
     }
     if (!mounted) return;
     setState(() {
@@ -8100,7 +8100,7 @@ class _AskodoxPrimaryHomeScreenState
       messenger.showSnackBar(SnackBar(
           content: Text(te
               ? askodoxTalk('స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.')
-              : 'Could not open the Staff Workspace. Check the connection.')));
+              : askodoxWordsFor('Could not open the Staff Workspace. Check the connection.'))));
     }
   }
 
@@ -8149,7 +8149,7 @@ class _AskodoxPrimaryHomeScreenState
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('${te ? askodoxHowMany(cart.count, 'ఐటమ్', 'ఐటమ్స్') : '${cart.count} items'} · ${cart.kindLabel} · ${cart.shopName}',
+            Text('${te ? askodoxHowMany(cart.count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [cart.count])} · ${cart.kindLabel} · ${cart.shopName}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
             Text(money, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 17)),
           ]),
@@ -8504,7 +8504,7 @@ class _AskodoxPrimaryHomeScreenState
         try {
           await _device.invokeMethod<bool>('shareText', <String, Object?>{'text': text, 'title': 'ASKODOX'});
         } catch (_) {
-          if (mounted) _voiceError(te ? askodoxTalk('షేర్ చేయలేకపోయాను.') : 'Could not open sharing.');
+          if (mounted) _voiceError(te ? askodoxTalk('షేర్ చేయలేకపోయాను.') : askodoxWordsFor('Could not open sharing.'));
         }
       case 'replay':
         await _replayReply(turn.text);
@@ -8585,7 +8585,7 @@ class _AskodoxPrimaryHomeScreenState
         key: const Key('askodoxWrongAnswerSent'),
         content: Text(ok
             ? (te ? 'ధన్యవాదాలు! ఇప్పుడే సరిచేస్తున్నాను.' : askodoxSaid('Thanks! Fixing it now.'))
-            : (te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.') : 'Could not send now. Please try again.'))));
+            : (te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.') : askodoxWordsFor('Could not send now. Please try again.')))));
     // Owner 2026-12-05: the wrong answer is fixed AT ONCE in the chat (the report still goes to the night agent).
     final label = reasons.firstWhere((r) => r.$1 == reason, orElse: () => reasons.first);
     unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : askodoxInWords(label.$2), note.text, te: te)));
@@ -8975,7 +8975,7 @@ class _SupportCardState extends State<_SupportCard> {
       if (sent) {
         _reply = te ? 'మీ జవాబు సపోర్ట్‌కి వెళ్ళింది.' : askodoxSaid('Your answer was sent to Support.');
       } else if (status == null) {
-        _reply = te ? askodoxTalk('స్థితి ఇప్పుడు అందుబాటులో లేదు.') : 'Status is unavailable right now.';
+        _reply = te ? askodoxTalk('స్థితి ఇప్పుడు అందుబాటులో లేదు.') : askodoxWordsFor('Status is unavailable right now.');
       } else {
         final state = '${status['status'] ?? ''}';
         final note = status['resolution_note']?.toString();
@@ -9179,7 +9179,7 @@ class _ChatResultsView extends StatelessWidget {
             icon: Icons.cloud_off_rounded,
             text: te
                 ? askodoxTalk('మ్యాచింగ్ ఇప్పుడు అందుబాటులో లేదు.')
-                : 'Matching is unavailable right now.',
+                : askodoxWordsFor('Matching is unavailable right now.'),
             action: onRetry == null
                 ? null
                 : TextButton.icon(
@@ -9435,7 +9435,7 @@ class _ChatResultsView extends StatelessWidget {
     final parts = [
       if (none.contains(mine)) te ? 'ASKODOX లో దీనికి ఇంకా ఎవరూ చేరలేదు' : askodoxSaid('No one on ASKODOX offers this yet'),
       if (others.isNotEmpty) (te ? '${others.join(', ')} దొరకలేదు' : askodoxSaid('No results from: {0}', [others.join(', ')])),
-      if (down.isNotEmpty) (te ? askodoxTalk('ప్రస్తుతం అందుబాటులో లేదు: ') : 'Not available right now: ') + down.join(', '),
+      if (down.isNotEmpty) (te ? askodoxTalk('ప్రస్తుతం అందుబాటులో లేదు: ') : askodoxWordsFor('Not available right now: ')) + down.join(', '),
     ];
     return parts.join(' · ');
   }
@@ -9964,7 +9964,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_te
             ? askodoxTalk('లింక్ తెరవడం సాధ్యం కాలేదు.')
-            : 'This destination could not be opened.'),
+            : askodoxWordsFor('This destination could not be opened.')),
       ));
     }
   }
@@ -10010,7 +10010,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
               : (result.message ??
                   (_te
                       ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.')
-                      : 'Unable to send this request.'));
+                      : askodoxWordsFor('Unable to send this request.')));
     });
   }
 

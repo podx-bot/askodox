@@ -50,7 +50,7 @@ String askodoxTermStateText(String state, int daysLeft, bool te) {
     case 'stopped':
       return askodoxWords(te, 'ముగిసింది', 'Stopped');
     default:
-      return te ? askodoxHowMany(daysLeft, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి') : '$daysLeft days left';
+      return te ? askodoxHowMany(daysLeft, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి') : askodoxFill('{0} days left', [daysLeft]);
   }
 }
 

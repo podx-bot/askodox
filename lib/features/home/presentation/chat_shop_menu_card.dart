@@ -805,7 +805,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
                   ? (askodoxWords(te, 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి', 'Add items, or say them below'))
-                  : '${te ? askodoxHowMany(count, 'ఐటమ్', 'ఐటమ్స్') : '$count items'} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
+                  : '${te ? askodoxHowMany(count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [count])} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
                   textAlign: AskodoxLook.fresh ? TextAlign.center : null),
             ),
             if (count > 0 && _kind != 'dine_in' && _orderId == null)

@@ -337,7 +337,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : '${live.length} bills', size: 40),
+                        label: te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [live.length]), size: 40),
                     const SizedBox(height: 10),
                     AskodoxStepSearch(
                       controller: _search,
@@ -637,7 +637,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
     final entries = askodoxPosList(d?['entries']);
     const monthsTe = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
     const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    final monthName = '${(te ? monthsTe : monthsEn)[_month.month - 1]} ${_month.year}';
+    final monthName = '${(te ? monthsTe : askodoxInWords(monthsEn))[_month.month - 1]} ${_month.year}';
     return AskodoxStepScaffold(
       key: const Key('askodoxCashbookSteps'),
       title: askodoxWords(te, 'క్యాష్‌బుక్', 'Cashbook'),

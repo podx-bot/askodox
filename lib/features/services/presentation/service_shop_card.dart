@@ -157,7 +157,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               Text([
                 '${r['amount']}',
                 if (plan != null && (plan['data_gb_day'] as num? ?? 0) > 0) '${plan['data_gb_day']}GB',
-                if (plan != null && (plan['days'] as num? ?? 0) > 0) (te ? askodoxHowMany(plan['days'], 'రోజు', 'రోజులు') : '${plan['days']} days'),
+                if (plan != null && (plan['days'] as num? ?? 0) > 0) (te ? askodoxHowMany(plan['days'], 'రోజు', 'రోజులు') : askodoxFill('{0} days', [plan['days']])),
               ].join(' · '), style: const TextStyle(fontWeight: FontWeight.w700)),
               if (!offered)
                 IconButton(

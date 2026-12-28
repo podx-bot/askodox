@@ -175,7 +175,7 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
   if (results.failed) {
     return telugu
         ? askodoxTalk('ఇప్పుడు మ్యాచింగ్ సేవను చేరుకోలేకపోయాం. మీ అభ్యర్థన సురక్షితంగా ఉంది -- క్రింద "మళ్లీ ప్రయత్నించండి" నొక్కండి.')
-        : 'I could not reach matching right now. Your request is safe -- tap Retry below.';
+        : askodoxWordsFor('I could not reach matching right now. Your request is safe -- tap Retry below.');
   }
   if (results.hasLocal) {
     return telugu
@@ -633,9 +633,9 @@ const askodoxProviderFailureStatuses = {'quota_exhausted', 'rate_limited', 'auth
 String? askodoxProviderProblemText(AskodoxChatResults results, {required bool telugu}) {
   String reason(String status) => switch (status) {
         'quota_exhausted' => telugu ? 'సెర్చ్ కోటా అయిపోయింది' : 'search quota used up',
-        'rate_limited' => telugu ? askodoxTalk('చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ') : 'too many requests -- try again shortly',
-        'auth_failed' => telugu ? askodoxTalk('సర్వీస్ కీ సమస్య') : 'service key problem',
-        _ => telugu ? askodoxTalk('చేరుకోలేకపోయాను') : 'could not be reached',
+        'rate_limited' => telugu ? askodoxTalk('చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ') : askodoxWordsFor('too many requests -- try again shortly'),
+        'auth_failed' => telugu ? askodoxTalk('సర్వీస్ కీ సమస్య') : askodoxWordsFor('service key problem'),
+        _ => telugu ? askodoxTalk('చేరుకోలేకపోయాను') : askodoxWordsFor('could not be reached'),
       };
   final byReason = <String, List<String>>{};
   for (final e in results.sourceStatus.entries) {
@@ -837,7 +837,7 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
     parts.add(telugu ? 'వెతికాను: $searched -- సరైన ఫలితం లేదు.' : 'Searched $searched -- nothing suitable yet.');
   } else if (failed.isNotEmpty) {
     // Nothing answered: a failure, not an empty market.
-    parts.add(telugu ? askodoxTalk('ఇప్పుడు వెతకలేకపోయాను.') : 'I could not search right now.');
+    parts.add(telugu ? askodoxTalk('ఇప్పుడు వెతకలేకపోయాను.') : askodoxWordsFor('I could not search right now.'));
   } else {
     parts.add(telugu ? 'ఇంకా సరైన ఫలితం దొరకలేదు.' : 'No suitable result yet.');
   }

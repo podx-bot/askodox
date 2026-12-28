@@ -1731,7 +1731,7 @@ class _PlaceSheetState extends ConsumerState<_PlaceSheet> {
     } on AskodoxScanException catch (e) {
       setState(() => _error = e.code == 'not_found'
           ? (widget.te ? 'ఫోటోలో QR కనిపించలేదు. దగ్గరగా మళ్ళీ తీయండి.' : 'No QR found in the photo. Try again, closer.')
-          : (widget.te ? askodoxTalk('కెమెరా తెరవలేకపోయాం.') : 'Could not open the camera.'));
+          : (widget.te ? askodoxTalk('కెమెరా తెరవలేకపోయాం.') : askodoxWordsFor('Could not open the camera.')));
     }
   }
 

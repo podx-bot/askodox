@@ -69,7 +69,7 @@ const _draftNoteEn = 'ASKODOX drafts · it goes only when you send it';
 
 Widget _draftNote(bool te) => Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Text(te ? _draftNoteTe : _draftNoteEn,
+      child: Text(te ? _draftNoteTe : askodoxWordsFor(_draftNoteEn),
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     );
 
@@ -486,7 +486,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : askodoxFill('{0} days', [askodoxTermInt(a['days'])])),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(

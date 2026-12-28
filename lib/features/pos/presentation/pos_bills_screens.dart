@@ -54,13 +54,13 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
                 for (final m in askodoxBillSettleWays)
                   ListTile(
                     key: Key('askodoxBillSettle-$m'),
-                    title: Text(te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1),
+                    title: Text(te ? askodoxBillModeLabel(m).$2 : askodoxWordsFor(askodoxBillModeLabel(m).$1)),
                     onTap: () => Navigator.of(sheet).pop(m),
                   ),
               ]),
             ));
     if (pay == null || !context.mounted) return false;
-    final way = te ? askodoxBillModeLabel(pay).$2 : askodoxBillModeLabel(pay).$1;
+    final way = te ? askodoxBillModeLabel(pay).$2 : askodoxWordsFor(askodoxBillModeLabel(pay).$1);
     final answer = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(

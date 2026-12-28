@@ -152,7 +152,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
           icon: Icons.select_all_rounded,
           color: askodoxStepGreen,
           title: askodoxWords(te, 'అన్నీ', 'All items'),
-          sub: te ? askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్') : '${_items.length} items',
+          sub: te ? askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [_items.length]),
           selected: _scope == 'all',
           onTap: () => setState(() => _scope = 'all'),
         ),

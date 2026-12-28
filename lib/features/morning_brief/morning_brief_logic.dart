@@ -64,7 +64,7 @@ const _daysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturd
 
 /// "శుభోదయం · శుక్రవారం" before noon, "నమస్తే · శుక్రవారం" after. [weekday] 0 = Monday (the server's India day).
 String askodoxBriefGreeting(int weekday, int hour, bool te) {
-  final day = (te ? _daysTe : _daysEn)[weekday.clamp(0, 6)];
+  final day = (te ? _daysTe : askodoxInWords(_daysEn))[weekday.clamp(0, 6)];
   final hello = AskodoxLook.fresh && te
       ? askodoxDayWish(DateTime(2026, 1, 1, hour.clamp(0, 23)), 'te')
       : hour < 12 ? (askodoxWords(te, 'శుభోదయం', 'Good morning')) : (askodoxWords(te, 'నమస్తే', 'Hello'));

@@ -549,7 +549,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           ]
         : [
             tile('pending', askodoxWords(te, 'రావాల్సిన బాకీ', 'Customers owe'), _rs(pendingSum),
-                te ? askodoxHowMany(pending.length, 'బిల్లు', 'బిల్లులు') : '${pending.length} bills', _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
+                te ? askodoxHowMany(pending.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [pending.length]), _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
             const SizedBox(width: 8),
             tile('cash', askodoxWords(te, 'క్యాష్ / UPI', 'Cash / UPI'), '${_rs(cash)} / ${_rs(totals.inPaise - cash)}', '', AskodoxLook.adapt(const Color(0xFF2B1A0B)),
                 AskodoxLook.sheet, () => _openList(kind: 'in')),
@@ -612,7 +612,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                       stat(askodoxWords(te, 'ఖర్చు', 'Spent'), _rs(totals.outPaise)),
                     ]
                   : [
-                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? askodoxHowMany(sales.length, 'బిల్లు', 'బిల్లులు') : '${sales.length} bills'),
+                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? askodoxHowMany(sales.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [sales.length])),
                       const SizedBox(width: 8),
                       stat(askodoxWords(te, 'వచ్చిన డబ్బు', 'Money in'), _rs(totals.inPaise),
                           sub: te ? '${payments.where((p) => !p.at.isBefore(range.$1) && p.at.isBefore(range.$2)).length} పేమెంట్లు' : ''),

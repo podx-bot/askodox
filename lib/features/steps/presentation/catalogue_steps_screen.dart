@@ -219,7 +219,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
               icon: Icons.category_outlined,
               color: askodoxStepGreen,
               title: _n(c['name'], te),
-              sub: (te ? askodoxHowMany(askodoxPosList(c['items']).length, 'సరుకు', 'సరుకులు') : '${askodoxPosList(c['items']).length} items'),
+              sub: (te ? askodoxHowMany(askodoxPosList(c['items']).length, 'సరుకు', 'సరుకులు') : askodoxFill('{0} items', [askodoxPosList(c['items']).length])),
               badge: () {
                 final n = askodoxPosList(c['items']).where((i) => _picked.containsKey('${i['key']}')).length;
                 return n > 0 ? '$n ✓' : null;

@@ -1192,7 +1192,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 Text(
                     [
                       if (works.isNotEmpty) works,
-                      (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : '${w['jobs'] ?? 0} jobs'),
+                      (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [w['jobs'] ?? 0])),
                       if (w['rating'] != null) '${w['rating']} ⭐',
                     ].join(' · '),
                     style: TextStyle(color: askodoxStepMuted)),
@@ -1678,7 +1678,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         _teamWorks(c['work_types'], te),
         '${c['town'] ?? ''}',
         if (c['km_away'] != null) '${c['km_away']} km',
-        (te ? askodoxHowMany(c['jobs'] ?? 0, 'పని', 'పనులు') : '${c['jobs'] ?? 0} jobs'),
+        (te ? askodoxHowMany(c['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [c['jobs'] ?? 0])),
       ].where((x) => x.isNotEmpty).join(' · ');
 
   String _cardName(AskodoxJson c, bool te) =>

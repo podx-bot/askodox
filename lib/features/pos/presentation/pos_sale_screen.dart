@@ -1398,7 +1398,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     // A held bill is found again by what is on it.
     final title = kind == 'hold'
         ? '${_customer == null ? '' : '${_customer!['name']} · '}${_said.length > 60 ? '${_said.substring(0, 60)}…' : _said}$total'
-        : '${_customer?['name'] ?? (askodoxWords(te, 'వాక్-ఇన్', 'Walk-in'))} · ${te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : '${_cart.length} items'}'
+        : '${_customer?['name'] ?? (askodoxWords(te, 'వాక్-ఇన్', 'Walk-in'))} · ${te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [_cart.length])}'
         '${preview == null ? '' : ' · ${askodoxPaise(preview.totalPaise)}'}';
     try {
       await ref.read(askodoxPosRepositoryProvider).saveDraft(widget.businessId, {
@@ -1735,7 +1735,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             : _typed.isNotEmpty
                 ? (te ? '$_typed · ఐటమ్ నొక్కండి' : askodoxFill('{0} · tap an item', [_typed]))
                 : _cart.isNotEmpty
-                    ? (te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : '${_cart.length} items')
+                    ? (te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [_cart.length]))
                     : (askodoxWords(te, 'ఏం ఇచ్చారు?', 'What did they take?'));
     final size = MediaQuery.sizeOf(context);
     final pad = _products.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom < 80 && size.height >= 560;

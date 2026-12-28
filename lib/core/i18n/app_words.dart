@@ -97,7 +97,12 @@ String _filled(String line, List<Object?> values) => values.isEmpty
       });
 
 /// An English line with holes ("Bill {0} is ready") in the screen language, each hole filled.
-String askodoxFill(String en, List<Object?> values) => _filled(askodoxWordsFor(en), values);
+String askodoxFill(String en, List<Object?> values) {
+  final line = _filled(askodoxWordsFor(en), values);
+  return line == _filled(en, values) ? line.replaceFirstMapped(_oneMany, (m) => '1 ${m[1]}') : line;
+}
+
+final _oneMany = RegExp(r'^1 (item|bill|day|job|member)s\b'); // English says "1 item", never "1 items".
 
 /// The same for a line of the CHAT, in the language the chat is answering in.
 String askodoxSaid(String en, [List<Object?> values = const []]) =>

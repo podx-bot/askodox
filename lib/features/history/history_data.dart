@@ -69,7 +69,7 @@ String askodoxHistoryDay(DateTime day, DateTime now, bool te) {
   final key = askodoxDay(day);
   if (key == askodoxDay(now)) return askodoxWords(te, 'ఈ రోజు', 'Today');
   if (key == askodoxDay(DateTime(now.year, now.month, now.day - 1))) return askodoxWords(te, 'నిన్న', 'Yesterday');
-  return '${day.day} ${(te ? _monthsTe : _monthsEn)[day.month - 1]}${day.year == now.year ? '' : ' ${day.year}'}';
+  return '${day.day} ${(te ? _monthsTe : askodoxInWords(_monthsEn))[day.month - 1]}${day.year == now.year ? '' : ' ${day.year}'}';
 }
 
 String _line(List<String> parts) => parts.where((p) => p.trim().isNotEmpty).join(', ');

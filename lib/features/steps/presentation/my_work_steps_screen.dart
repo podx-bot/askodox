@@ -372,7 +372,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             Text('${w['name'] ?? ''}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             Text([
               askodoxPosList(w['work_types']).map(_work).join(', '),
-              (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : '${w['jobs'] ?? 0} jobs'),
+              (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [w['jobs'] ?? 0])),
               if (w['rating'] != null) '${w['rating']} ⭐',
             ].join(' · ')),
             const SizedBox(height: 14),
@@ -381,7 +381,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             for (final e in askodoxPosMap(badge['steps']).entries)
               Text('${e.value == true ? '✓' : '○'} ${switch (e.key) {
                 'days' => te ? '${askodoxHowMany(need['days'], 'రోజు', 'రోజులు')} ఒక బిజినెస్ కింద' : askodoxFill('{0} days of work under a business', [need['days']]),
-                'jobs' => te ? askodoxHowMany(need['jobs'], 'పని', 'పనులు') : '${need['jobs']} jobs',
+                'jobs' => te ? askodoxHowMany(need['jobs'], 'పని', 'పనులు') : askodoxFill('{0} jobs', [need['jobs']]),
                 'rating' => te ? 'రేటింగ్ ${need['rating']}+' : askodoxFill('Rating {0}+', [need['rating']]),
                 'complaints' => askodoxWords(te, 'ఫిర్యాదులు లేవు', 'No open complaints'),
                 _ => askodoxWords(te, 'మీ Udyam నంబర్', 'Your Udyam number'),

@@ -406,7 +406,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                     ? (te
                         ? '${askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి')}, బిల్లులో $pieces. ఒకసారి చూడండి.'
                         : askodoxFill('{0} things crossed the line, the bill has {1}. Please look once.', [moving, pieces]))
-                    : (te ? askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి') : '$moving things crossed the line'),
+                    : (te ? askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి') : askodoxFill('{0} things crossed the line', [moving])),
                 key: const Key('askodoxCounterMoving'),
                 style: TextStyle(
                     color: pieces != null && pieces > 0 && pieces != moving ? AskodoxLook.warnStrong : AskodoxLook.muted)),
