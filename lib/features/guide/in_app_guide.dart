@@ -419,7 +419,8 @@ typedef AskodoxGuideSpeaker = Future<void> Function(String text, String language
 /// so the voice never says an old step while the screen shows a new one.
 /// The server voice gets [askodoxGuideVoiceWait]; slower than that, the
 /// phone's own voice speaks at once, so the words and the voice come together.
-final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text, language) async {
+final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text, pageLanguage) async {
+      final language = askodoxVoiceLanguage(text, pageLanguage);
       const device = MethodChannel('com.askodox.app/device');
       final turn = ++askodoxGuideSpeechTurn;
       final voice = ref.read(appSettingsProvider).voicePreference.storageValue;
@@ -466,7 +467,8 @@ void askodoxHushGuide() {
 /// answer to the full-quality guide voice in one piece, so the voice came many seconds after the words.
 typedef AskodoxAnswerSpeaker = Future<void> Function(String text, String language);
 
-final askodoxAnswerSpeakerProvider = Provider<AskodoxAnswerSpeaker>((ref) => (text, language) {
+final askodoxAnswerSpeakerProvider = Provider<AskodoxAnswerSpeaker>((ref) => (text, pageLanguage) {
+      final language = askodoxVoiceLanguage(text, pageLanguage);
       final started = Completer<void>();
       void start() {
         if (!started.isCompleted) started.complete();

@@ -38,6 +38,48 @@ T askodoxInWords<T>(T en) => switch (en) {
       _ => en,
     };
 
+/// The voice for [text] on a page that knows only Telugu and English: a line already in the person's own language is read
+/// in that language, not with the English voice.
+String askodoxVoiceLanguage(String text, String language) =>
+    language == 'en' && askodoxWordsLanguage.isNotEmpty && askodoxWordsLanguage != 'te' && RegExp(r'[\u0600-\u0DFF\uFB50-\uFEFF]').hasMatch(text)
+        ? askodoxWordsLanguage
+        : language;
+
+/// The language a mic listens in when its page knows only Telugu and English.
+String askodoxMicLanguage(String language) =>
+    language == 'en' && askodoxWordsLanguage.isNotEmpty && askodoxWordsLanguage != 'te' ? askodoxWordsLanguage : language;
+
+/// Under an English title some pages say the Telugu name too. In any other language that second name helps no one.
+String askodoxTeluguToo(String teText) => askodoxWordsLanguage.isEmpty || askodoxWordsLanguage == 'en' ? teText : '';
+
+const _serverKeys = {'title', 'label', 'about', 'short', 'why', 'kept', 'shared', 'summary', 'disclaimer', 'note'};
+
+/// The server's own English lines ("en", "about_en", "title" ...) in the screen language, where a known line is there. What
+/// people wrote (names, chats) is never a known line, so it stays as it is.
+void askodoxServerWords(Object? json) {
+  final words = _dicts[askodoxWordsLanguage];
+  if (words == null || askodoxWordsLanguage == 'en' || askodoxWordsLanguage == 'te') return;
+  void walk(Object? at) {
+    if (at is List) {
+      at.forEach(walk);
+    } else if (at is Map) {
+      for (final key in at.keys.toList()) {
+        final value = at[key];
+        if (value is String) {
+          // A person's own short title ("Milk") or an item's English name is theirs: only our full lines change there.
+          final ours = key == 'en' || ('$key'.endsWith('_en') && key != 'name_en') || (_serverKeys.contains(key) && value.length > 15 && value.contains(' '));
+          final said = ours ? words[value] : null;
+          if (said != null && said.isNotEmpty) at[key] = said;
+        } else {
+          walk(value);
+        }
+      }
+    }
+  }
+
+  walk(json);
+}
+
 String _in(String lang, String en) {
   if (lang.isEmpty || lang == 'en' || lang == 'te') return en;
   final out = _dicts[lang]?[en];

@@ -27,6 +27,32 @@ void main() {
     expect(askodoxFill('{0} of {1} left', [2, 5]), '2 of 5 left');
   });
 
+  test('The server\'s own lines come in the language of the screen; what people wrote stays', () {
+    askodoxSetWordsForTest('hi', const {'Counter sale': 'काउंटर बिक्री', 'Online payment / UPI scams': 'ऑनलाइन पेमेंट / UPI धोखाधड़ी', 'Rice': 'चावल'});
+    final json = {
+      'rows': [
+        {'id': 'x', 'en': 'Counter sale', 'te': 'కౌంటర్ అమ్మకం', 'title': 'Online payment / UPI scams'},
+        {'name': 'Rice', 'name_en': 'Rice', 'title': 'Rice', 'text': 'Rice'},
+      ],
+    };
+    askodoxServerWords(json);
+    expect(json['rows']![0], {'id': 'x', 'en': 'काउंटर बिक्री', 'te': 'కౌంటర్ అమ్మకం', 'title': 'ऑनलाइन पेमेंट / UPI धोखाधड़ी'});
+    expect(json['rows']![1], {'name': 'Rice', 'name_en': 'Rice', 'title': 'Rice', 'text': 'Rice'});
+    expect(askodoxTeluguToo('బియ్యం'), '');
+    askodoxSetWordsForTest('en', const {});
+    expect(askodoxTeluguToo('బియ్యం'), 'బియ్యం');
+  });
+
+  test('A page that knows only Telugu and English still speaks and listens in the person\'s language', () {
+    askodoxSetWordsForTest('hi', const {});
+    expect(askodoxVoiceLanguage('काउंटर बिक्री', 'en'), 'hi');
+    expect(askodoxVoiceLanguage('Counter sale', 'en'), 'en');
+    expect(askodoxVoiceLanguage('అమ్మకం', 'te'), 'te');
+    expect(askodoxMicLanguage('en'), 'hi');
+    askodoxSetWordsForTest('en', const {});
+    expect(askodoxMicLanguage('en'), 'en');
+  });
+
   test('The chat answers in its own language, whatever the screen is in', () {
     askodoxSetWordsForTest('hi', const {'Close': 'बंद करें'});
     expect(askodoxSaid('Close'), 'बंद करें');

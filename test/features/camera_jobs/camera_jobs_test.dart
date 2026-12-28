@@ -155,7 +155,7 @@ AskodoxJson _boss({bool on = false}) => {
     };
 
 Future<_Repo> _pump(WidgetTester tester, _Repo repo) async {
-  tester.view.physicalSize = const Size(360, 3000);
+  tester.view.physicalSize = const Size(360, 3800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -377,7 +377,7 @@ void main() {
       'not_yet': <Object>[], 'gate_ok': true, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
     };
     final repo = _Repo(guard);
-    tester.view.physicalSize = const Size(360, 3000);
+    tester.view.physicalSize = const Size(360, 3800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(overrides: [

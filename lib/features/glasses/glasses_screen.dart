@@ -45,10 +45,10 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             'కింది స్విచ్ ఆన్ చేయండి.',
             'Play / Pause బటన్ లేదా టచ్ ఏరియా నొక్కండి (కొన్ని గ్లాసెస్‌కి కొంచెం నొక్కి పట్టుకోవాలి).',
           ]
-        : const [
-            'Connect the glasses / earbuds by Bluetooth — music should play in them.',
-            'Turn on the switch below.',
-            'Press the play / pause button or touch area (some glasses need a short hold).',
+        : [
+            askodoxWordsFor('Connect the glasses / earbuds by Bluetooth — music should play in them.'),
+            askodoxWordsFor('Turn on the switch below.'),
+            askodoxWordsFor('Press the play / pause button or touch area (some glasses need a short hold).'),
           ];
     final presses = te
         ? const [
@@ -56,10 +56,10 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             ('వింటుండగా', 'అయిపోయింది — వెంటనే జవాబు'),
             ('మాట్లాడుతుండగా', 'ఆపి మళ్ళీ వింటుంది'),
           ]
-        : const [
-            ('Once', 'ASKODOX listens — speak in any language'),
-            ('While listening', "I'm done — answer now"),
-            ('While it speaks', 'Stops and listens again'),
+        : [
+            (askodoxWordsFor('Once'), askodoxWordsFor('ASKODOX listens — speak in any language')),
+            (askodoxWordsFor('While listening'), askodoxWordsFor("I'm done — answer now")),
+            (askodoxWordsFor('While it speaks'), askodoxWordsFor('Stops and listens again')),
           ];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,

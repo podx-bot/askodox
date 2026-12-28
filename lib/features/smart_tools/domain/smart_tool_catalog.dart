@@ -243,7 +243,7 @@ AskodoxSmartTool? askodoxToolById(String id) {
 }
 
 /// The safety line of a tool in the person's language (the list above keeps the English one).
-String askodoxToolNote(String note, bool te) => te ? (_notesTe[note] ?? note) : note;
+String askodoxToolNote(String note, bool te) => te ? (_notesTe[note] ?? note) : askodoxWordsFor(note);
 
 const _notesTe = <String, String>{
   _notCertified: 'సుమారుగా మాత్రమే చూపిస్తుంది. ఇది సర్టిఫైడ్ కొలత పరికరం కాదు.',

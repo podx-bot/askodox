@@ -52,7 +52,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   bool get _gmail => widget.kind == 'gmail';
   bool get _gmailApp => widget.kind == 'gmailapp';
   static const _device = MethodChannel('com.askodox.app/device');
-  bool get _te => Localizations.localeOf(context).languageCode != 'en';
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   @override
   void initState() {

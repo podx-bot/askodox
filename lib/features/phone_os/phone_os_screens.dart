@@ -147,9 +147,9 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
               child: ListTile(
                 leading: Icon(_done(steps[i].id, os) ? Icons.check_circle : Icons.radio_button_unchecked,
                     color: _done(steps[i].id, os) ? AskodoxLook.good : null),
-                title: Text(te ? steps[i].te : steps[i].en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(te ? steps[i].te : askodoxWordsFor(steps[i].en), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text([
-                  te ? steps[i].whyTe : steps[i].whyEn,
+                  te ? steps[i].whyTe : askodoxWordsFor(steps[i].whyEn),
                   if (i == _step && steps[i].id == 'battery') askodoxPhoneFixSteps('battery', os.maker, te: te),
                   if (i == _step && steps[i].id == 'assistant') askodoxPhoneOsSay('assistant', _family, te: te),
                 ].join('\n')),

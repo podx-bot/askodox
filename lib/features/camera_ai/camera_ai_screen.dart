@@ -48,25 +48,25 @@ List<AskodoxAiJob> askodoxCameraAiJobs({required bool shop}) => [
 (String, String) askodoxCameraAiJobName(AskodoxAiJob job, bool te) => switch (job) {
       AskodoxAiJob.gate => te
           ? ('గేటు దగ్గర లెక్క', 'పశువులు, గొర్రెలు, కోళ్ళు, మనుషులు, బండ్లు: ఎన్ని వెళ్ళాయి, ఎన్ని వచ్చాయి')
-          : ('Count at the gate', 'Cattle, sheep, birds, people, vehicles: how many went out, how many came back'),
+          : (askodoxWordsFor('Count at the gate'), askodoxWordsFor('Cattle, sheep, birds, people, vehicles: how many went out, how many came back')),
       AskodoxAiJob.produce => te
           ? ('పండినవి / పచ్చివి లెక్క', 'టమోటా, మామిడి, అరటి, మిర్చి, నిమ్మ: రంగు చూసి గ్రేడ్ వారీగా సుమారు లెక్క')
-          : ('Ripe / raw count', 'Tomato, mango, banana, chilli, lemon: a rough count per grade by colour'),
+          : (askodoxWordsFor('Ripe / raw count'), askodoxWordsFor('Tomato, mango, banana, chilli, lemon: a rough count per grade by colour')),
       AskodoxAiJob.vehicle => te
           ? ('బండి నడిపేటప్పుడు', 'స్పీడ్ ఎక్కువైతే, ముందు బండి దగ్గరైతే, రెడ్ సిగ్నల్, నిద్ర వస్తే చెబుతుంది')
-          : ('While driving', 'Says when you go too fast, the vehicle ahead is close, a red signal, or you look sleepy'),
+          : (askodoxWordsFor('While driving'), askodoxWordsFor('Says when you go too fast, the vehicle ahead is close, a red signal, or you look sleepy')),
       AskodoxAiJob.home => te
           ? ('ఇంట్లో పాప / పెద్దవాళ్ళు', 'పాప ఏడుపు, పడిపోవడం, అరుపు, పొగ అలారం: మీ వేరే ఫోన్‌కి చెబుతుంది')
-          : ('Baby / elder at home', 'Baby crying, a fall, a scream, a smoke alarm: tells your other phone'),
+          : (askodoxWordsFor('Baby / elder at home'), askodoxWordsFor('Baby crying, a fall, a scream, a smoke alarm: tells your other phone')),
       AskodoxAiJob.birth => te
           ? ('పశువు ఈనే సమయం', 'షెడ్‌లో పశువు అశాంతిగా ఉంటే, పడుకుని లేవకపోతే చెబుతుంది')
-          : ('Animal close to giving birth', 'Says when an animal in the shed is very restless or lies flat'),
+          : (askodoxWordsFor('Animal close to giving birth'), askodoxWordsFor('Says when an animal in the shed is very restless or lies flat')),
       AskodoxAiJob.night => te
           ? ('రాత్రి కాపలా', 'కెమెరా కళ్ళలో: పిల్లి / కుక్క వస్తే అలారం మోగదు, మనిషి వస్తే మోగుతుంది')
-          : ('Night guard', 'In camera eyes: a cat or dog no longer rings the alarm, a person still does'),
+          : (askodoxWordsFor('Night guard'), askodoxWordsFor('In camera eyes: a cat or dog no longer rings the alarm, a person still does')),
       AskodoxAiJob.exercise => te
           ? ('వ్యాయామం లెక్క', 'స్కిప్పింగ్, గుంజీలు, జంపింగ్ జాక్స్: ఎన్నిసార్లు చేశారో లెక్కిస్తుంది')
-          : ('Exercise count', 'Skipping, squats, jumping jacks: counts how many you did'),
+          : (askodoxWordsFor('Exercise count'), askodoxWordsFor('Skipping, squats, jumping jacks: counts how many you did')),
     };
 
 /// The jobs in the order the person's words point to (chat "?job=vehicle", or a word such as "బండి").

@@ -500,7 +500,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                   icon: k.value.$3,
                   color: askodoxStepInfo,
                   title: te ? k.value.$2 : askodoxInWords(k.value.$1),
-                  sub: te ? k.value.$1 : askodoxInWords(k.value.$2),
+                  sub: te ? k.value.$1 : askodoxTeluguToo(k.value.$2),
                   selected: _kind == k.key,
                   onTap: () => setState(() {
                     _kind = k.key;

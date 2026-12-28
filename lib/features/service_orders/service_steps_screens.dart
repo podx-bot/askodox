@@ -167,7 +167,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                   icon: Icons.home_repair_service_rounded,
                   color: askodoxStepInfo,
                   title: askodoxServiceKindName(k, te),
-                  sub: askodoxServiceKindName(k, !te),
+                  sub: te ? askodoxServiceKinds[k]!.$1 : askodoxTeluguToo(askodoxServiceKinds[k]!.$2),
                   selected: _kind == k,
                   onTap: () => unawaited(_pickKind(k)),
                 ),

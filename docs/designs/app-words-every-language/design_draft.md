@@ -88,3 +88,9 @@ gets the English side. The owner's rule: every Indian language on screen and in 
 - MERGE RULE: on a conflict in a rewritten file, take the branch's side and run `python3 tool/app_words.py --rewrite`
   again (it only touches what is left). On a patch base (`claude/patch-2016-p1`) run the tool there, never
   cherry-pick the codemod commit.
+
+Lines the SERVER sends in Telugu and English (`te` / `en`, `about_en`, `title` ...) and pages show as they come: listed by hand in
+`tool/server_words.json` (1,053 on 2026-12-28), merged into the allow-list, and put in the person's language when the answer
+arrives (`askodoxServerWords` in the API client). `name_en`, short titles and chat words are never touched: people write those.
+A page that knows only Telugu / English still speaks and listens in the person's language (`askodoxVoiceLanguage`, `askodoxMicLanguage`).
+

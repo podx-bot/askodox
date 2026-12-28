@@ -145,7 +145,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     bool? started;
     try {
       await askodoxFreeMicForRecording();
-      started = await _device.invokeMethod<bool>('startVoiceRecording', {'languageCode': widget.lang});
+      started = await _device.invokeMethod<bool>('startVoiceRecording', {'languageCode': askodoxMicLanguage(widget.lang)});
     } on PlatformException catch (error) {
       started = false;
       if (error.code == 'mic_denied') {
@@ -192,7 +192,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     }
     String? text;
     if (path != null && path.isNotEmpty) {
-      text = await ref.read(askodoxVoiceTranscriptionServiceProvider).transcribeFile(path, locale: widget.lang);
+      text = await ref.read(askodoxVoiceTranscriptionServiceProvider).transcribeFile(path, locale: askodoxMicLanguage(widget.lang));
     }
     if (!mounted) return;
     setState(() => _phase = _MicPhase.idle);

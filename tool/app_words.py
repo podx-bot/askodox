@@ -324,6 +324,11 @@ def done_words(src: str):
             yield b[1]
 
 
+# The server's own English lines that pages show as they come (kits, privacy notes, money library ...): add a line here by
+# hand when a page shows it; the app puts it in the person's language on arrival (askodoxServerWords).
+_SERVER = ROOT / "tool/server_words.json"
+
+
 def words():
     out = set()
     for path, _ in files(parts=True):
@@ -342,6 +347,7 @@ def words():
                 other = colon and _literal(src, one[0] + colon.end())
                 out |= {x[1] for x in (one, other) if x}
     out |= {text for _, text, _ in arb_words()} | chat_labels() | pairs()
+    out |= set(json.loads(_SERVER.read_text(encoding="utf-8")))
     return sorted(out)
 
 
