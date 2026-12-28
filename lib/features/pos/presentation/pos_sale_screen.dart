@@ -1398,7 +1398,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     // A held bill is found again by what is on it.
     final title = kind == 'hold'
         ? '${_customer == null ? '' : '${_customer!['name']} · '}${_said.length > 60 ? '${_said.substring(0, 60)}…' : _said}$total'
-        : '${_customer?['name'] ?? (askodoxWords(te, 'వాక్-ఇన్', 'Walk-in'))} · ${_cart.length} ${te ? 'ఐటమ్స్' : 'items'}'
+        : '${_customer?['name'] ?? (askodoxWords(te, 'వాక్-ఇన్', 'Walk-in'))} · ${te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : '${_cart.length} items'}'
         '${preview == null ? '' : ' · ${askodoxPaise(preview.totalPaise)}'}';
     try {
       await ref.read(askodoxPosRepositoryProvider).saveDraft(widget.businessId, {

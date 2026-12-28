@@ -695,7 +695,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                     AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(d['net_paise'])), label: askodoxWords(te, 'అమ్మకం', 'Sales'), size: 40),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('${d['bills']} ${te ? 'బిల్లులు' : 'bills'} · ${askodoxWords(te, 'బాకీ', 'Baaki')} ${askodoxStepRupees(askodoxPosInt(d['dues_paise']))}',
+                      child: Text('${te ? askodoxHowMany(d['bills'], 'బిల్లు', 'బిల్లులు') : '${d['bills']} bills'} · ${askodoxWords(te, 'బాకీ', 'Baaki')} ${askodoxStepRupees(askodoxPosInt(d['dues_paise']))}',
                           key: const Key('askodoxSalesStepsSplit'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),

@@ -372,7 +372,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             Text('${w['name'] ?? ''}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             Text([
               askodoxPosList(w['work_types']).map(_work).join(', '),
-              '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+              (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : '${w['jobs'] ?? 0} jobs'),
               if (w['rating'] != null) '${w['rating']} ⭐',
             ].join(' · ')),
             const SizedBox(height: 14),

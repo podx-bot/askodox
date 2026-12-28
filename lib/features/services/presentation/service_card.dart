@@ -10,6 +10,7 @@ import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
 import 'proof_picker.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 typedef AskodoxServiceAction = Future<Map<String, Object?>?> Function(String action, Map<String, Object?> data);
 
@@ -292,7 +293,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: ValueKey('askodoxServicePlan-${p['id']}'),
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
-            title: Text('₹${(p['price_paise'] as num) ~/ 100} · ${p['days']} ${te ? 'రోజులు' : 'days'}'
+            title: Text('₹${(p['price_paise'] as num) ~/ 100} · ${te ? askodoxHowMany(p['days'], 'రోజు', 'రోజులు') : '${p['days']} days'}'
                 '${(p['data_gb_day'] as num? ?? 0) > 0 ? ' · ${p['data_gb_day']}GB/${te ? 'రోజు' : 'day'}' : ''}',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('${p['reason'] ?? ''}'),

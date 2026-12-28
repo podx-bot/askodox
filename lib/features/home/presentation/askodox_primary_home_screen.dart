@@ -167,6 +167,7 @@ import 'fresh_home.dart';
 import 'skill_cards.dart';
 import '../../steps/presentation/said_answers.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -8148,7 +8149,7 @@ class _AskodoxPrimaryHomeScreenState
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('${cart.count} ${te ? 'ఐటమ్స్' : 'items'} · ${cart.kindLabel} · ${cart.shopName}',
+            Text('${te ? askodoxHowMany(cart.count, 'ఐటమ్', 'ఐటమ్స్') : '${cart.count} items'} · ${cart.kindLabel} · ${cart.shopName}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
             Text(money, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 17)),
           ]),

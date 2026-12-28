@@ -31,6 +31,7 @@ import 'step_kit.dart';
 import 'supplier_sheet.dart' show askodoxGstStateChoices;
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
 /// `/pos/:id/crm`, Workers & team `/pos/:id/team`. One number on top, one list in the middle, ONE big button at the
@@ -1191,7 +1192,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 Text(
                     [
                       if (works.isNotEmpty) works,
-                      '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+                      (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : '${w['jobs'] ?? 0} jobs'),
                       if (w['rating'] != null) '${w['rating']} ⭐',
                     ].join(' · '),
                     style: TextStyle(color: askodoxStepMuted)),
@@ -1677,7 +1678,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         _teamWorks(c['work_types'], te),
         '${c['town'] ?? ''}',
         if (c['km_away'] != null) '${c['km_away']} km',
-        '${c['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+        (te ? askodoxHowMany(c['jobs'] ?? 0, 'పని', 'పనులు') : '${c['jobs'] ?? 0} jobs'),
       ].where((x) => x.isNotEmpty).join(' · ');
 
   String _cardName(AskodoxJson c, bool te) =>

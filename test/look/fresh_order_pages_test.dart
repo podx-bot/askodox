@@ -217,7 +217,7 @@ void main() {
         const AskodoxOrderCodeStepsScreen());
     await tester.pump(const Duration(milliseconds: 1500)); // a read is tried once more by itself first
     expect(find.byKey(const Key('askodoxOrderCodeStepsNoneYet')), findsOneWidget);
-    expect(find.textContaining('ఇప్పుడు రాలేదు'), findsOneWidget);
+    expect(find.textContaining('ఇప్పుడు చూపలేకపోయాను'), findsOneWidget);
   });
 
   testWidgets('the shop menu card in the chat fits a small phone with a rated, offered thing chosen', (tester) async {

@@ -148,7 +148,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
           AskodoxStepPersonRow(
             key: ValueKey('askodoxBranchesStepsRow-${b['id']}'),
             name: '${b['name']}',
-            sub: '${b['invoices']} ${te ? 'బిల్లులు' : 'bills'}',
+            sub: (te ? askodoxHowMany(b['invoices'], 'బిల్లు', 'బిల్లులు') : '${b['invoices']} bills'),
             amount: askodoxRupee(b['sales_paise']),
             onTap: () => _remove(b),
           ),

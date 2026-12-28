@@ -12,6 +12,7 @@ import '../data/ptt_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/guess_chips.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// The round button while the person is talking.
 Color get _talkRed => AskodoxLook.adapt(const Color(0xFFCF2A17));
@@ -188,7 +189,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                       key: ValueKey('askodoxPttChannel-${c.id}'),
                       leading: const Icon(Icons.record_voice_over_outlined),
                       title: Text(c.name),
-                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${c.members} ${te ? 'సభ్యులు' : 'members'}'),
+                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${te ? askodoxHowMany(c.members, 'సభ్యుడు', 'సభ్యులు') : '${c.members} members'}'),
                       onTap: () => _open((repo) async => c),
                     ),
                   ),
