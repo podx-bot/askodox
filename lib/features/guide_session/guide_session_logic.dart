@@ -30,7 +30,7 @@ const askodoxGuideTopicNames = <String, (String, String)>{
 String askodoxGuideTopicName(String key, {required bool te}) {
   final n = askodoxGuideTopicNames[key];
   if (n == null) return key;
-  return te ? n.$2 : n.$1;
+  return te ? n.$2 : askodoxInWords(n.$1);
 }
 
 /// The topic keys of a server list (`done` / `remaining` ...), as plain strings.

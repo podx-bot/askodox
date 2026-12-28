@@ -161,7 +161,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
   bool _preorder = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
   String get _status => '${_detail['status'] ?? widget.video.status}';
 
   @override
@@ -513,7 +513,7 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
   String? _notice;
   bool _busy = false;
 
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -646,7 +646,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
   Map<String, Object?>? _data;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

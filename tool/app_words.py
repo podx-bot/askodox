@@ -341,7 +341,7 @@ def words():
                 colon = one and re.match(r"\s*:\s*", src[one[0]:])
                 other = colon and _literal(src, one[0] + colon.end())
                 out |= {x[1] for x in (one, other) if x}
-    out |= {text for _, text, _ in arb_words()} | chat_labels()
+    out |= {text for _, text, _ in arb_words()} | chat_labels() | pairs()
     return sorted(out)
 
 
@@ -393,6 +393,56 @@ def l10n_file() -> str:
               "      : SynchronousFuture<AppLocalizations>(AskodoxL10nWords());", "",
               "  @override", "  bool shouldReload(AskodoxL10nDelegate old) => false;", "}", ""]
     return "\n".join(lines)
+
+
+# Word tables the app reads (what a person may type, item keys), and pages only ASKODOX's own staff see: not screen lines.
+_NOT_WORDS = ("deal_brain/", "tool_intent_router", "pos_item_icons", "home_request_routing", "semantic_deal_input",
+              "conversation_closing", "need_state", "camera_work_logic", "step_logic", "mobility_repository", "/admin/",
+              "/staff/", "deal_prompt_policy", "eyes_logic", "chat_result_policy", "pdf", "l10n", "talk_lines",
+              "mock_", "phone_os.dart", "steps/data", "conversation_language", "app_words")
+_ALL_LINES = ("guide/screen_help.dart", "guide/page_questions.dart", "guide/picture_guide_steps.dart",
+              "test_guide/test_guide_steps.dart")
+
+
+def pairs():
+    """English lines kept beside their Telugu in a table or a helper call: ('Rice', 'బియ్యం'), t('Save', 'సేవ్')."""
+    out = set()
+    for path in sorted((ROOT / "lib").rglob("*.dart")):
+        rel = str(path.relative_to(ROOT))
+        if any(x in rel for x in _NOT_WORDS):
+            continue
+        src = path.read_text(encoding="utf-8")
+        lits, k = [], 0
+        while k < len(src):
+            if src.startswith("//", k):
+                k = src.find("\n", k)
+                if k < 0:
+                    break
+            elif src[k] in "'\"" and not src.startswith(src[k] * 3, k):
+                end = _any_end(src, k)
+                if end:
+                    lits.append((k, end))
+                    k = end
+                    continue
+            k += 1
+        near = set()
+        if rel.endswith(_ALL_LINES):
+            near = {a[0] for a in lits}
+        for a, b in zip(lits, lits[1:]):
+            if not re.fullmatch(r"\s*,\s*(?:\w+:\s*)?", src[a[1]:b[0]]):
+                continue
+            x, y = src[a[0]:a[1]], src[b[0]:b[1]]
+            if re.search(r"[\u0900-\u097F]", x + y) or bool(_TE.search(x)) == bool(_TE.search(y)):
+                continue
+            near.add(b[0] if _TE.search(x) else a[0])
+        for i in near:
+            lit = _literal(src, i)
+            text = lit[1] if lit else ""
+            if _TE.search(text) or not re.search(r"[A-Za-z]{2}", text) or len(text) > 700:
+                continue
+            if " " in text.strip() or re.match(r"[A-Z][a-z]", text):
+                out.add(text)
+    return out
 
 
 def rewrite() -> int:

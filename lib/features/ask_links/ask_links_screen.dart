@@ -46,7 +46,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
   bool _loading = true;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

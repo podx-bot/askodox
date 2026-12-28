@@ -30,15 +30,15 @@ class AskodoxFieldGuide {
   /// Returns (en, te) "write it like this" when the value is not right.
   final (String, String)? Function(String value)? check;
 
-  String example(bool te) => te ? exampleTe : exampleEn;
-  String help(bool te) => te ? helpTe : helpEn;
+  String example(bool te) => te ? exampleTe : askodoxInWords(exampleEn);
+  String help(bool te) => te ? helpTe : askodoxInWords(helpEn);
 
   /// null = fine (or empty and optional); otherwise the message to show.
   String? problem(String raw, bool te) {
     final value = raw.trim();
     if (value.isEmpty) return null; // empty: no complaint while typing
     final p = check?.call(value);
-    return p == null ? null : (te ? p.$2 : p.$1);
+    return p == null ? null : (te ? p.$2 : askodoxInWords(p.$1));
   }
 }
 

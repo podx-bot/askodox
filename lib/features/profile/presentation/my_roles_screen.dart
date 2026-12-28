@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../home/domain/active_role.dart';
 import 'registration_progress.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Profile -> My Roles: ONE personal identity (edited once, in Profile) and
 /// the sections each role adds. Buyer, Seller, Service provider and Service
@@ -16,7 +17,7 @@ class MyRolesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final owned = ref.watch(askodoxRoleProvider).owned;
     final roles = <({String id, String title, bool holds, List<({String key, String label, IconData icon, String route})> tiles})>[
       (

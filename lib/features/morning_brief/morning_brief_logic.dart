@@ -142,7 +142,7 @@ List<(String, int)> askodoxBriefHandled(Object? raw, bool te) {
   };
   return [
     for (final entry in labels.entries)
-      if (raw[entry.key] is num) (te ? entry.value.$1 : entry.value.$2, (raw[entry.key] as num).toInt()),
+      if (raw[entry.key] is num) (te ? entry.value.$1 : askodoxInWords(entry.value.$2), (raw[entry.key] as num).toInt()),
   ];
 }
 

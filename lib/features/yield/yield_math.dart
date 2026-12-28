@@ -149,7 +149,7 @@ const askodoxYieldItems = <(String, String, String)>[
 
 String askodoxYieldItemName(String item, bool te) {
   for (final row in askodoxYieldItems) {
-    if (row.$1 == item) return te ? row.$3 : row.$2;
+    if (row.$1 == item) return te ? row.$3 : askodoxInWords(row.$2);
   }
   return item;
 }

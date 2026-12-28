@@ -17,7 +17,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = Localizations.localeOf(context).languageCode;
     final te = language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(sellerOpportunitiesProvider(language));
     return Scaffold(
@@ -126,7 +126,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final te = widget.language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final expires = item.expiresAt?.toLocal();
     return Card(
       key: ValueKey('askodoxOpportunity-${item.id}'),

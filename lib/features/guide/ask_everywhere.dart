@@ -627,7 +627,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             ListTile(
               key: Key('askodoxEyeBarPlus-${a.name}'),
               leading: Icon(icon),
-              title: Text(te ? tel : en),
+              title: Text(te ? tel : askodoxInWords(en)),
               onTap: () => Navigator.pop(ctx, a),
             ),
         ]),
@@ -947,15 +947,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       _boxHelped.add(node);
       final lang = _lang();
       final te = lang == 'te';
-      final title = info == null ? label : (te ? info.titleTe : info.titleEn);
+      final title = info == null ? label : (te ? info.titleTe : askodoxInWords(info.titleEn));
       // Owner 2026-12-08: the box's KIND decides how it is filled -- a place gets the map / current place, a time
       // gets day chips; one line for every box was wrong. A search box is the person's own question: left alone.
       final kind = askodoxBoxKind('$title ${deco?.hintText ?? ''}', editable.keyboardType);
       if (kind == AskodoxBoxKind.search) return;
       String line(bool te) => askodoxEyeBoxLine(
-          label: info == null ? label : (te ? info.titleTe : info.titleEn),
-          help: info == null ? '' : (te ? info.te : info.en),
-          example: info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? ''),
+          label: info == null ? label : (te ? info.titleTe : askodoxInWords(info.titleEn)),
+          help: info == null ? '' : (te ? info.te : askodoxInWords(info.en)),
+          example: info == null ? '' : ((te ? info.exampleTe : askodoxInWords(info.exampleEn)) ?? ''),
           te: te);
       final (pattern, path) = _where();
       // Owner 2026-12-08 ("how many times did I tell you"): every box says what to write and how much, and shows
@@ -1264,12 +1264,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         question,
         help?.title(te) ?? path,
         help?.steps(te) ?? const <String>[],
-        [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) te ? f.titleTe : f.titleEn],
+        [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) te ? f.titleTe : askodoxInWords(f.titleEn)],
         lang);
     if (!mounted) return;
     final page = pick.picked;
     if (page != null && !askodoxAlreadyOn(_where().$2, page.route)) {
-      final name = te ? page.te : page.en;
+      final name = te ? page.te : askodoxInWords(page.en);
       if (pick.open) {
         _openPage(page.route);
         // The page comes first; the words come on it (a page change hushes the voice of the page before).
@@ -2241,7 +2241,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         question,
         help?.title(_te) ?? widget.path,
         help?.steps(_te) ?? const <String>[],
-        [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) _te ? f.titleTe : f.titleEn],
+        [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) _te ? f.titleTe : askodoxInWords(f.titleEn)],
         _lang);
     if (!mounted) return;
     setState(() {

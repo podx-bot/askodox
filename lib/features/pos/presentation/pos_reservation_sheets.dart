@@ -133,7 +133,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
             for (final (m, en, tel) in const [(30, '30 min', '30 నిమిషాల్లో'), (60, '1 hour', '1 గంటలో'), (120, '2 hours', '2 గంటల్లో')])
               ChoiceChip(
                 key: ValueKey('askodoxReserveIn-$m'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _picked == null && _minutes == m,
                 onSelected: (_) {
                   setState(() {

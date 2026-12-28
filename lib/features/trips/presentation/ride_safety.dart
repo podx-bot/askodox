@@ -35,10 +35,10 @@ Future<void> askodoxStartSos(BuildContext context, AskodoxPosRepository repo, St
   try {
     out = await repo.dispatchSos(jobId);
   } catch (_) {}
-  final text = '${(te ? out['share_te'] : out['share_en']) ?? ''}';
+  final text = '${(te ? out['share_te'] : askodoxInWords(out['share_en'])) ?? ''}';
   if (text.isNotEmpty) await askodoxShareText(text);
   if (!context.mounted) return;
-  final note = '${(te ? out['note_te'] : out['note_en']) ?? ''}';
+  final note = '${(te ? out['note_te'] : askodoxInWords(out['note_en'])) ?? ''}';
   if (note.isNotEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 8), content: Text(note)));
   }

@@ -23,8 +23,8 @@ class AskodoxVoiceKind {
   /// Always on (the fake-message warning).
   final bool locked;
 
-  String label(bool te) => te ? this.te : en;
-  String sample(bool te) => te ? sampleTe : sampleEn;
+  String label(bool te) => te ? this.te : askodoxInWords(en);
+  String sample(bool te) => te ? sampleTe : askodoxInWords(sampleEn);
 }
 
 const _in = AskodoxVoiceKind('in', 'Money received', 'డబ్బు వచ్చింది', '"200 rupees received from Ramesh"',
@@ -392,7 +392,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
         for (final (pct, teLabel, enLabel) in _callLevels)
           ChoiceChip(
             key: ValueKey('askodoxCallLevel-$pct'),
-            label: Text(te ? teLabel : enLabel),
+            label: Text(te ? teLabel : askodoxInWords(enLabel)),
             selected: (_callLevel ?? 25) == pct,
             onSelected: (_) => _setCallLevel(pct),
           ),

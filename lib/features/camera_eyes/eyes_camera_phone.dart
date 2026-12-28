@@ -120,7 +120,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   List<String> get _placeKeys => [for (final p in _places) '${p['key']}'];
   String _placeName(String key) {
     for (final p in _places) {
-      if (p['key'] == key) return '${_te ? p['te'] : p['en']}';
+      if (p['key'] == key) return '${_te ? p['te'] : askodoxInWords(p['en'])}';
     }
     return key;
   }
@@ -904,7 +904,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       if (!other) _h._view = view ?? _h._view;
     });
     if (other) return unawaited(_viewLook());
-    if (view != null) _say(askodoxEyesViewSay(view, _te, job: want == null ? '' : (_te ? want.te : want.en)));
+    if (view != null) _say(askodoxEyesViewSay(view, _te, job: want == null ? '' : (_te ? want.te : askodoxInWords(want.en))));
   }
 
   void _viewTick() {
@@ -2072,7 +2072,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             .holdBack(() => sources.picture(cam, sub: true)),
       ),
       onNote: (te, en) {
-        setState(() => _h._runNote = _te ? te : en);
+        setState(() => _h._runNote = _te ? te : askodoxInWords(en));
       },
       // 2 GB phones: one AI people count every 5 s at most
       peopleGap: Duration(seconds: _h._phone.liveCams <= 1 ? 5 : 2),
@@ -3107,7 +3107,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               ('path', 'దించే దారి + కాటా కనిపించాలి', 'Unloading path + scale in view'),
               ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
             ])
-              Chip(key: ValueKey('askodoxEyesStandTip-$k'), label: Text(te ? tTe : tEn)),
+              Chip(key: ValueKey('askodoxEyesStandTip-$k'), label: Text(te ? tTe : askodoxInWords(tEn))),
           ],
           child: ctrl == null || !ctrl.value.isInitialized
               ? null
@@ -3442,7 +3442,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             chips: [
               for (final p in _spotPlaces)
                 if (askodoxEyesManyPlaces.contains('${p['key']}') || !spots.any((s) => s.place == p['key']))
-                  _chip('askodoxEyesAddSpot-${cam.no}-${p['key']}', '+ ${te ? p['te'] : p['en']}', false,
+                  _chip('askodoxEyesAddSpot-${cam.no}-${p['key']}', '+ ${te ? p['te'] : askodoxInWords(p['en'])}', false,
                       () => _addSpot('${p['key']}')),
               for (final (i, sp) in spots.indexed)
                 _chip('askodoxEyesSpot-${cam.no}-${sp.id}', '${i + 1}. ${name(sp)}', sp.id == sel?.id,
@@ -3560,7 +3560,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           },
           chips: [
             for (final it in askodoxEyesItems)
-              _chip('askodoxEyesItem-${it.key}', te ? it.te : it.en, _h._phone.item == it.key, () {
+              _chip('askodoxEyesItem-${it.key}', te ? it.te : askodoxInWords(it.en), _h._phone.item == it.key, () {
                 unawaited(_savePhone(_h._phone.copyWith(item: it.key)));
                 setState(() {});
               }),

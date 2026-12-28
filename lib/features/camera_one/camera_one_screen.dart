@@ -575,7 +575,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 }
 
 extension AskodoxCameraJobName on AskodoxCameraJob {
-  String name(bool te) => te ? this.te : en;
+  String name(bool te) => te ? this.te : askodoxInWords(en);
 }
 
 /// The box of small squares: what happened, newest first. A tap plays that moment.

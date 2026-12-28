@@ -19,6 +19,7 @@ import '../domain/data_notes.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
@@ -149,7 +150,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     );
   }
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   ApiRequestOptions get _auth =>
       ApiRequestOptions(timeout: const Duration(seconds: 30), authToken: ref.read(authSessionProvider).tokenPlaceholder);

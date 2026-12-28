@@ -379,7 +379,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                     color: i < _filled ? AskodoxLook.accentText : AskodoxLook.line),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(te ? askodoxAutoSetupSteps[i].$2 : askodoxAutoSetupSteps[i].$1,
+                  child: Text(te ? askodoxAutoSetupSteps[i].$2 : askodoxInWords(askodoxAutoSetupSteps[i].$1),
                       style: TextStyle(fontSize: 15, fontWeight: i < _filled ? FontWeight.w700 : FontWeight.w400)),
                 ),
               ]),
@@ -494,7 +494,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
               for (final c in d.choices)
                 ChoiceChip(
                   key: Key('askodoxAutoSetupKind-${c.key}'),
-                  label: Text(te ? c.te : c.en),
+                  label: Text(te ? c.te : askodoxInWords(c.en)),
                   selected: d.subcategory == c.key,
                   onSelected: (_) => setState(() => _draft = d.withKind(c.key)),
                 ),

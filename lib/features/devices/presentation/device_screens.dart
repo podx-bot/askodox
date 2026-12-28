@@ -275,7 +275,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
                 child: ListTile(
                   key: ValueKey('askodoxBleFound-${d.id}'),
                   title: Text(d.name.isEmpty ? (askodoxWords(te, '(పేరు లేదు)', '(no name)')) : d.name),
-                  subtitle: Text('${d.rssi} dBm · ${askodoxProfilesFor(d.serviceUuids).map((p) => te ? p.nameTe : p.nameEn).join(', ')}'),
+                  subtitle: Text('${d.rssi} dBm · ${askodoxProfilesFor(d.serviceUuids).map((p) => te ? p.nameTe : askodoxInWords(p.nameEn)).join(', ')}'),
                   onTap: () => _choose(d),
                 ),
               ),
@@ -289,7 +289,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
                 key: const Key('askodoxBleNoProfile'),
               )
             else
-              Text('${askodoxWords(te, 'సపోర్ట్', 'Supported')}: ${profiles.map((p) => te ? p.nameTe : p.nameEn).toSet().join(', ')}',
+              Text('${askodoxWords(te, 'సపోర్ట్', 'Supported')}: ${profiles.map((p) => te ? p.nameTe : askodoxInWords(p.nameEn)).toSet().join(', ')}',
                   key: const Key('askodoxBleProfiles')),
             const SizedBox(height: 8),
             if (step == AskodoxPairingStep.ready)

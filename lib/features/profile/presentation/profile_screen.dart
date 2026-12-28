@@ -185,7 +185,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : selectedLocation.address.trim().isNotEmpty
             ? selectedLocation.address
             : selectedLocation.name;
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     final early = ref.watch(askodoxEarlyAccessProvider).valueOrNull ?? EarlyAccessInfo.inactive;
     final signedIn = ref.watch(authSessionProvider).user != null;
     final owned = ref.watch(askodoxRoleProvider).owned;

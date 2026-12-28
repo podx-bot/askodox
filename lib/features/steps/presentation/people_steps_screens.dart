@@ -166,7 +166,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
             ChoiceChip(
               key: Key('askodoxCustomersStepsState-$code'),
               visualDensity: VisualDensity.compact,
-              label: Text(te ? tel : en),
+              label: Text(te ? tel : askodoxInWords(en)),
               selected: _state == code,
               onSelected: (on) => setState(() => _state = on ? code : ''),
             ),
@@ -1497,7 +1497,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+              Text('${o['label'] ?? ''} ${(te ? o['work_te'] : askodoxInWords(o['work_en'])) ?? ''}'.trim(),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               Text(
                   [
@@ -2143,7 +2143,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         for (final o in _orders)
           AskodoxStepPersonRow(
             key: Key('askodoxAuthorityOrder-${o['id']}'),
-            name: '${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+            name: '${o['label'] ?? ''} ${(te ? o['work_te'] : askodoxInWords(o['work_en'])) ?? ''}'.trim(),
             sub: [
               if ('${o['place'] ?? ''}'.isNotEmpty) '${o['place']}',
               _teamOrderStatus('${o['status']}', te),

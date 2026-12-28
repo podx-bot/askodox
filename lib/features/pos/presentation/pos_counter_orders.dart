@@ -74,7 +74,7 @@ class AskodoxCounterKindChips extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: FittedBox(
-                        child: Text(te ? tel : en,
+                        child: Text(te ? tel : askodoxInWords(en),
                             style: TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                       ),
                     ),

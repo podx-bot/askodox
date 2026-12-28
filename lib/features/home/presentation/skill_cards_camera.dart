@@ -89,10 +89,10 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
         // An item the menu names is read alone; free words show every fit.
         final mine = items.isEmpty ? rows : rows.where((r) => '${r['name']}' == name).toList();
         for (final r in mine.isEmpty ? rows.take(1) : mine) {
-          final line = '${te ? r['te'] : r['en']}';
+          final line = '${te ? r['te'] : askodoxInWords(r['en'])}';
           if (!lines.contains(line)) lines.add(line);
         }
-        none = '${te ? out['none_te'] : out['none_en']}';
+        none = '${te ? out['none_te'] : askodoxInWords(out['none_en'])}';
       }
       if (!mounted) return;
       setState(() {
@@ -505,7 +505,7 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
     final at = DateTime.tryParse('${i['opened_at']}')?.toUtc().add(const Duration(hours: 5, minutes: 30));
     final clock = at == null ? '' : '${at.hour % 12 == 0 ? 12 : at.hour % 12}:${'${at.minute}'.padLeft(2, '0')}';
     return [
-      Text(clock.isEmpty ? '${te ? i['te'] : i['en']}.' : askodoxWords(te, '$clock కి: ${i['te']}.', 'At $clock: ${i['en']}.'),
+      Text(clock.isEmpty ? '${te ? i['te'] : askodoxInWords(i['en'])}.' : askodoxWords(te, '$clock కి: ${i['te']}.', 'At $clock: ${i['en']}.'),
           key: Key('askodoxSkillCameraWork-$id'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.35, color: red ? AskodoxLook.bad : null)),
       if (i['kind'] == 'smoke')
         Text(askodoxWords(te, 'నిజమైన మంట అయితే 101 కి కాల్ చేయండి. ఇది ఫైర్ అలారం కాదు.', 'For a real fire call 101. This is not a fire alarm.'),
@@ -552,7 +552,7 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
   }
 
   List<Widget> _question(AskodoxJson q, bool te) => [
-        Text('${te ? q['te'] : q['en']}', key: const Key('askodoxSkillCameraQuestion'), style: _askStyle),
+        Text('${te ? q['te'] : askodoxInWords(q['en'])}', key: const Key('askodoxSkillCameraQuestion'), style: _askStyle),
         const SizedBox(height: 10),
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillCameraQ',
@@ -692,7 +692,7 @@ class _CameraPeopleState extends ConsumerState<AskodoxCameraPeopleSkillCard> wit
 
   String _job(String key, bool te) {
     for (final j in askodoxPosList(_view['jobs'])) {
-      if ('${j['key']}' == key) return '${te ? j['te'] : j['en']}';
+      if ('${j['key']}' == key) return '${te ? j['te'] : askodoxInWords(j['en'])}';
     }
     return key;
   }

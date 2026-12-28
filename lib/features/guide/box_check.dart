@@ -49,8 +49,8 @@ class AskodoxBoxMistake {
   final String countEn;
   final String countTe;
 
-  String say(bool te) => te ? sayTe : sayEn;
-  String count(bool te) => te ? countTe : countEn;
+  String say(bool te) => te ? sayTe : askodoxInWords(sayEn);
+  String count(bool te) => te ? countTe : askodoxInWords(countEn);
   String line(bool te) => [say(te), count(te)].where((s) => s.isNotEmpty).join(' ');
 }
 

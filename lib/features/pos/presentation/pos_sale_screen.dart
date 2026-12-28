@@ -2323,7 +2323,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
             for (final c in _dueChoices)
               ChoiceChip(
                 key: ValueKey('askodoxPosDueWhen-${c.$1}'),
-                label: Text(te ? c.$2 : c.$1),
+                label: Text(te ? c.$2 : askodoxInWords(c.$1)),
                 selected: _dueWhen == c,
                 onSelected: (_) => setState(() => _dueWhen = c),
               ),

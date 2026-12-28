@@ -3,6 +3,8 @@
 /// read this list -- a tool is never shown as working unless it is.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 /// What a tool needs to work.
 enum AskodoxToolNeed {
   phoneSensor, // built-in accelerometer / magnetometer / light sensor
@@ -62,7 +64,7 @@ class AskodoxSmartTool {
   bool get opens => route != null &&
       (readiness == AskodoxToolReadiness.ready || readiness == AskodoxToolReadiness.hardwareUnverified);
 
-  String name(bool te) => te ? nameTe : nameEn;
+  String name(bool te) => te ? nameTe : askodoxInWords(nameEn);
 }
 
 const _notCertified = 'Approximate. Not a certified measuring instrument.';

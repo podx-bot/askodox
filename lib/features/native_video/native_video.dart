@@ -253,7 +253,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
   }
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
   final _title = TextEditingController();
   final _caption = TextEditingController();
   final _category = TextEditingController();
@@ -576,7 +576,7 @@ class _NativeReelsScreenState extends ConsumerState<NativeReelsScreen> {
   late int _current = widget.initialIndex.clamp(0, widget.videos.length - 1);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -799,7 +799,7 @@ class _VideoInbox extends ConsumerStatefulWidget {
 
 class _VideoInboxState extends ConsumerState<_VideoInbox> {
   ({List<Map<String, Object?>> inbox, List<Map<String, Object?>> sent})? _data;
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {

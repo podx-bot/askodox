@@ -194,7 +194,7 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
               ('60_to_80', '60–80', '60–80'),
               ('80_plus', '80+', '80+'),
             ])
-              ChoiceChip(label: Text(te ? tel : en), selected: _age == id, onSelected: (_) => setState(() => _age = id)),
+              ChoiceChip(label: Text(te ? tel : askodoxInWords(en)), selected: _age == id, onSelected: (_) => setState(() => _age = id)),
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -365,7 +365,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
           ]),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (final (id, en, tel) in const [('goods', 'Goods', 'వస్తువులు'), ('services', 'Services', 'సేవలు'), ('both', 'Both', 'రెండూ')])
-              ChoiceChip(label: Text(te ? tel : en), selected: _supply == id, onSelected: (_) => setState(() => _supply = id)),
+              ChoiceChip(label: Text(te ? tel : askodoxInWords(en)), selected: _supply == id, onSelected: (_) => setState(() => _supply = id)),
           ]),
           const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 4, children: [
@@ -375,7 +375,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
               ('restaurant', 'Restaurant', 'రెస్టారెంట్'),
               ('services', 'Service provider', 'సేవలు'),
             ])
-              ChoiceChip(label: Text(te ? tel : en), selected: _business == id, onSelected: (_) => setState(() => _business = id)),
+              ChoiceChip(label: Text(te ? tel : askodoxInWords(en)), selected: _business == id, onSelected: (_) => setState(() => _business = id)),
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -878,7 +878,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
             for (final e in _trickNames.entries)
               ChoiceChip(
                 key: ValueKey('askodoxTrick-${e.key}'),
-                label: Text(te ? e.value.$2 : e.value.$1),
+                label: Text(te ? e.value.$2 : askodoxInWords(e.value.$1)),
                 selected: _calc == e.key,
                 onSelected: (_) => setState(() {
                   _calc = e.key;
@@ -906,7 +906,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
             for (final f in fields)
               AskodoxNumberField(
                   key: ValueKey('askodoxTrickField-${f.key}'), controller: _field(f.key),
-                  label: te ? f.te : f.en, suffix: f.suffix),
+                  label: te ? f.te : askodoxInWords(f.en), suffix: f.suffix),
           FilledButton(
             key: const Key('askodoxTrickRun'),
             onPressed: _busy ? null : _run,

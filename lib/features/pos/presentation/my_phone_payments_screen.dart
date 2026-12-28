@@ -693,8 +693,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(icon, size: 22, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))),
                 const SizedBox(height: 4),
-                Text(te ? tel : en, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(te ? subTe : subEn,
+                Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(te ? subTe : askodoxInWords(subEn),
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
               ]),
             ),
@@ -1459,7 +1459,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             if (askodoxRowDoubt(e) case final d?)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(te ? d.$2 : d.$1, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w600)),
+                child: Text(te ? d.$2 : askodoxInWords(d.$1), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w600)),
               ),
             const SizedBox(height: 12),
             Text(askodoxWords(te, 'ఈ మెసేజ్ నుంచి చదివాం', 'Read from this message'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -1656,13 +1656,13 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                       color: e['excluded'] == true ? AskodoxLook.adapt(const Color(0xFF7A5E42)) : null,
                       decoration: e['excluded'] == true ? TextDecoration.lineThrough : null)),
               subtitle: _withBillAsk(m, e, te, Text([
-                if (askodoxRowDoubt(e) case final d?) te ? d.$2 : d.$1,
+                if (askodoxRowDoubt(e) case final d?) te ? d.$2 : askodoxInWords(d.$1),
                 if (e['note'] == 'refund') askodoxWords(te, 'రిఫండ్ జమ', 'Refund received'),
                 if (e['note'] == 'cashback') askodoxWords(te, 'క్యాష్‌బ్యాక్', 'Cashback'),
                 if (e['note'] == 'interest') askodoxWords(te, 'వడ్డీ', 'Interest'),
                 '${e['source_label'] ?? ''}${'${e['also_from'] ?? ''}'.isEmpty ? '' : ' + ${e['also_from']}'}',
                 _placeName(m, accountOf(e), te),
-                if (askodoxBankConfirmedLabel(e) case final b?) te ? b.$2 : b.$1,
+                if (askodoxBankConfirmedLabel(e) case final b?) te ? b.$2 : askodoxInWords(b.$1),
                 _time(e['detected_at']),
                 (te ? askodoxSpokenLabel('${e['spoken']}').$2 : askodoxSpokenLabel('${e['spoken']}').$1),
               ].where((x) => x.isNotEmpty).join(' · '))),

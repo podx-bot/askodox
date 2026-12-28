@@ -7,6 +7,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../data/kyc_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Verification (KYC): level + badges (completed verification only), consent
 /// first, documents read by AI (shown masked; never "verified" by AI), and
@@ -25,7 +26,7 @@ class AskodoxKycScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final state = ref.watch(kycProvider);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Verification', 'సరిచూశాం'))),
@@ -46,7 +47,7 @@ class AskodoxKycScreen extends ConsumerWidget {
                 if (s.requirements.containsKey(a.key))
                   ListTile(
                     dense: true,
-                    title: Text(te ? a.value.$2 : a.value.$1),
+                    title: Text(te ? a.value.$2 : askodoxInWords(a.value.$1)),
                     trailing: Icon(s.requirements[a.key]! ? Icons.check_circle : Icons.radio_button_unchecked,
                         color: s.requirements[a.key]! ? AskodoxLook.adapt(const Color(0xFF2B823E)) : AskodoxLook.adapt(const Color(0xFF795D41))),
                   ),

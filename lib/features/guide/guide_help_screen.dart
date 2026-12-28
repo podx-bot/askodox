@@ -46,13 +46,13 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                     }
                   : null,
           secondary: icon == null ? null : Icon(icon, color: AskodoxLook.accentText),
-          title: Text(te ? tel : en, style: icon == null ? null : const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          subtitle: Text(te ? subTe : subEn),
+          title: Text(te ? tel : askodoxInWords(en), style: icon == null ? null : const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          subtitle: Text(te ? subTe : askodoxInWords(subEn)),
         );
 
     String pageName(String p) {
       final h = askodoxEyeHelpFor(p);
-      return h == null ? p : (te ? h.titleTe : h.titleEn);
+      return h == null ? p : (te ? h.titleTe : askodoxInWords(h.titleEn));
     }
 
     final asks = from.isNotEmpty && askodoxQuestionsFor(from).isNotEmpty ? from : '/me/guide-help';

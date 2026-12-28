@@ -176,7 +176,7 @@ class _AskodoxPosPaymentAlertStripState extends ConsumerState<AskodoxPosPaymentA
                 ? (askodoxWords(te, 'Razorpay / సిబ్బంది అలర్ట్స్ ఈ ఫోన్ చెబుతుంది', 'This phone speaks Razorpay and staff alerts'))
             : last == null
                 ? (askodoxWords(te, 'వింటోంది. పేమెంట్ వస్తే చెబుతుంది.', 'Listening. It will speak when a payment notification comes.'))
-                : '${te ? stTe : stEn}${spoken.isEmpty ? '' : ' · ${te ? spokenTe : spokenEn}'}'),
+                : '${te ? stTe : askodoxInWords(stEn)}${spoken.isEmpty ? '' : ' · ${te ? spokenTe : askodoxInWords(spokenEn)}'}'),
         trailing: const Icon(Icons.chevron_right),
         onTap: open,
       ),
@@ -1023,7 +1023,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
             for (final (value, en, tel) in filters)
               ChoiceChip(
                 key: ValueKey('askodoxPayAlertFilter-${value.isEmpty ? 'all' : value}'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _filter == value,
                 onSelected: (_) {
                   _filter = value;
@@ -1062,8 +1062,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(why, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)), fontSize: 12.5, fontWeight: FontWeight.w600)),
-        if (askodoxBankConfirmedLabel(l) case final b?) Text(te ? b.$2 : b.$1, style: const TextStyle(fontSize: 12)),
-        Text('${askodoxPayAlertTime(l['detected_at'])} · ${askodoxWords(te, 'వాయిస్', 'Voice')}: ${te ? spTe : spEn} · ${askodoxWords(te, 'ఈ ఫోన్ మాత్రమే', 'this phone only')}',
+        if (askodoxBankConfirmedLabel(l) case final b?) Text(te ? b.$2 : askodoxInWords(b.$1), style: const TextStyle(fontSize: 12)),
+        Text('${askodoxPayAlertTime(l['detected_at'])} · ${askodoxWords(te, 'వాయిస్', 'Voice')}: ${te ? spTe : askodoxInWords(spEn)} · ${askodoxWords(te, 'ఈ ఫోన్ మాత్రమే', 'this phone only')}',
             style: const TextStyle(fontSize: 12)),
       ]),
     );
@@ -1090,9 +1090,9 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       ),
       title: Text('${askodoxRupees(e['amount_paise'])} · ${e['source_label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(te ? stTe : stEn, style: TextStyle(color: _statusColor(e), fontSize: 12.5, fontWeight: FontWeight.w600)),
+        Text(te ? stTe : askodoxInWords(stEn), style: TextStyle(color: _statusColor(e), fontSize: 12.5, fontWeight: FontWeight.w600)),
         if (askodoxBankConfirmedLabel(local) case final b?)
-          Text(te ? b.$2 : b.$1,
+          Text(te ? b.$2 : askodoxInWords(b.$1),
               key: ValueKey('askodoxPayAlertBankSms-${e['id']}'),
               style: TextStyle(
                   fontSize: 12.5,
@@ -1102,7 +1102,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           askodoxPayAlertTime(e['detected_at']),
           if (ref.isNotEmpty) 'Ref ••$ref',
           if ('${e['receiving_device'] ?? ''}'.isNotEmpty) '${e['receiving_device']}',
-          '${askodoxWords(te, 'వాయిస్', 'Voice')}: ${te ? spTe : spEn}',
+          '${askodoxWords(te, 'వాయిస్', 'Voice')}: ${te ? spTe : askodoxInWords(spEn)}',
           if (askodoxPosInt(e['duplicates']) > 0)
             te ? 'అదే మొత్తం మళ్ళీ ×${e['duplicates']} (2 నిమిషాల్లో — ఒక్కటిగా లెక్క)' : askodoxFill('same amount again ×{0} (within 2 min — counted once)', [e['duplicates']]),
         ].join(' · '), style: const TextStyle(fontSize: 12)),

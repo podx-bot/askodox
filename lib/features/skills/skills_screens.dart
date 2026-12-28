@@ -504,10 +504,10 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
             for (final (i, ex) in askodoxAutoJobExamples.indexed)
               ActionChip(
                 key: Key('askodoxAutoJobExample-$i'),
-                label: _busyId == 'example:${te ? ex.$1 : ex.$2}'
+                label: _busyId == 'example:${te ? ex.$1 : askodoxInWords(ex.$2)}'
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(te ? ex.$1 : ex.$2),
-                onPressed: _busyId.isEmpty ? () => unawaited(_tryExample(te ? ex.$1 : ex.$2)) : null,
+                    : Text(te ? ex.$1 : askodoxInWords(ex.$2)),
+                onPressed: _busyId.isEmpty ? () => unawaited(_tryExample(te ? ex.$1 : askodoxInWords(ex.$2))) : null,
               ),
           ]),
         ]),

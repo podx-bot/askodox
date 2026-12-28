@@ -1079,7 +1079,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               for (final c in choices)
                 ChoiceChip(
                   key: Key('askodoxBillDueWhen-${c.$1}'),
-                  label: Text(te ? c.$2 : c.$1),
+                  label: Text(te ? c.$2 : askodoxInWords(c.$1)),
                   selected: pick == c,
                   onSelected: (_) => setInner(() => pick = c),
                 ),
@@ -2074,7 +2074,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           ChoiceChip(
             key: Key('askodoxBillStepsApp-${a.$1}'),
             visualDensity: VisualDensity.compact,
-            label: Text(te ? a.$3 : a.$2),
+            label: Text(te ? a.$3 : askodoxInWords(a.$2)),
             selected: _app == a.$1,
             onSelected: (on) => setState(() {
               _app = on ? a.$1 : '';

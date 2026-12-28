@@ -130,7 +130,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
   Future<void> _buy(AskodoxJson item, bool te) async {
     if (_busy) return;
     setState(() => _busy = true);
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     try {
       final repo = ref.read(plansRepositoryProvider);
       final started = await repo.startCheckout('${item['code']}', businessId: widget.businessId);
@@ -484,7 +484,7 @@ class _Term extends StatelessWidget {
           for (final k in kinds)
             _Bar(
               key: ValueKey('askodoxPlanBar-${k['kind']}'),
-              label: '${te ? k['label_te'] : k['label']}',
+              label: '${te ? k['label_te'] : askodoxInWords(k['label'])}',
               text: [
                 k['kind'] == 'camera'
                     ? (te ? '${askodoxPosInt(k['left']) ~/ 60} గంటలు మిగిలాయి' : askodoxFill('{0} hours left', [askodoxPosInt(k['left']) ~/ 60]))
@@ -517,7 +517,7 @@ class _Taste extends StatelessWidget {
           Text(askodoxWords(te, 'ఫ్రీగా వాడి చూడండి', 'Try it free'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           for (final k in view.taste)
             _Bar(
-              label: '${te ? k['label_te'] : k['label']}',
+              label: '${te ? k['label_te'] : askodoxInWords(k['label'])}',
               text: te ? '${k['limit']} లో ${k['left']} మిగిలాయి' : askodoxFill('{0} of {1} left', [k['left'], k['limit']]),
               share: askodoxPosInt(k['limit']) == 0 ? 0 : askodoxPosInt(k['left']) / askodoxPosInt(k['limit']),
             ),

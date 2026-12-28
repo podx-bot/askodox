@@ -642,7 +642,7 @@ String? askodoxProviderProblemText(AskodoxChatResults results, {required bool te
     if (!askodoxProviderFailureStatuses.contains(e.value)) continue;
     final name = _sourceNames[e.key];
     if (name == null) continue;
-    byReason.putIfAbsent(e.value, () => []).add(telugu ? name.$2 : name.$1);
+    byReason.putIfAbsent(e.value, () => []).add(telugu ? name.$2 : askodoxInWords(name.$1));
   }
   if (byReason.isEmpty) return null;
   final parts = [for (final e in byReason.entries) '${e.value.join(', ')}: ${reason(e.key)}'];
@@ -822,7 +822,7 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
   String names(String status) => [
         for (final e in results.sourceStatus.entries)
           if (e.value == status && _sourceNames.containsKey(e.key))
-            telugu ? _sourceNames[e.key]!.$2 : _sourceNames[e.key]!.$1,
+            telugu ? _sourceNames[e.key]!.$2 : askodoxInWords(_sourceNames[e.key]!.$1),
       ].join(', ');
   final searched = names('no_results');
   // Every way a source can be down is said -- never silently skipped
@@ -830,7 +830,7 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
   final failed = [
     for (final e in results.sourceStatus.entries)
       if (_downStatuses.contains(e.value) && _sourceNames.containsKey(e.key))
-        telugu ? _sourceNames[e.key]!.$2 : _sourceNames[e.key]!.$1,
+        telugu ? _sourceNames[e.key]!.$2 : askodoxInWords(_sourceNames[e.key]!.$1),
   ].join(', ');
   final parts = <String>[];
   if (searched.isNotEmpty) {

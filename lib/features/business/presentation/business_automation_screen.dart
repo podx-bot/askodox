@@ -49,7 +49,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
 
   ApiRequestOptions get _auth => ApiRequestOptions(authToken: ref.read(authSessionProvider).tokenPlaceholder);
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

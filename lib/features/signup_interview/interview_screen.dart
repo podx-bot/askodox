@@ -463,7 +463,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 for (final (code, teName, enName) in askodoxInterviewStates)
                   ActionChip(
                     key: Key('askodoxInterviewState-${s.ref}-$code'),
-                    label: Text(te ? teName : enName),
+                    label: Text(te ? teName : askodoxInWords(enName)),
                     onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewSetState(s.ref, code))),
                   ),
               ]),

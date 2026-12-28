@@ -488,7 +488,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Flexible(
-                              child: Text(te ? m.alias : m.aliasEn,
+                              child: Text(te ? m.alias : askodoxInWords(m.aliasEn),
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _green)),
                             ),
                             if (m.kind == 'voice')

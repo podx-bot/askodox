@@ -184,7 +184,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
             for (final w in _ways)
               ChoiceChip(
                 key: Key('askodoxChatBillPay-${w.$1}'),
-                label: Text(te ? w.$3 : w.$2),
+                label: Text(te ? w.$3 : askodoxInWords(w.$2)),
                 selected: _pay == w.$1,
                 onSelected: (_) => setState(() => _pay = w.$1),
               ),

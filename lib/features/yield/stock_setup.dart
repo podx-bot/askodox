@@ -178,7 +178,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
               for (final r in askodoxYieldItems)
                 ChoiceChip(
                     key: ValueKey('askodoxSetupItem-${r.$1}'),
-                    label: Text(te ? r.$3 : r.$2),
+                    label: Text(te ? r.$3 : askodoxInWords(r.$2)),
                     selected: _item == r.$1,
                     onSelected: (_) => setState(() => _item = r.$1)),
               ChoiceChip(

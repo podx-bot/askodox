@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'askodox_companion.dart';
 import 'companion_3d.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Profile > ASKODOX friend. Human/3D personas are intentionally hidden in
 /// this release; expose the lightweight ASKODOX robot and a still fallback.
@@ -16,7 +17,7 @@ class AskodoxCompanionPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(askodoxCompanionSettingsProvider);
     final notifier = ref.read(askodoxCompanionSettingsProvider.notifier);
-    String t(String en, String te) => telugu ? te : en;
+    String t(String en, String te) => telugu ? te : askodoxInWords(en);
     final off3d = !settings.render3d;
 
     Widget option({

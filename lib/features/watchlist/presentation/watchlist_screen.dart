@@ -38,7 +38,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   @override
   Widget build(BuildContext context) {
     final isTelugu = Localizations.localeOf(context).languageCode == 'te';
-    String t(String english, String telugu) => isTelugu ? telugu : english;
+    String t(String english, String telugu) => isTelugu ? telugu : askodoxInWords(english);
     final all = ref.watch(askodoxConversationArchiveProvider);
     final visible = _filter == null
         ? all

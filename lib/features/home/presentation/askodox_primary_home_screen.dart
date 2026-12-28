@@ -3823,7 +3823,7 @@ class _AskodoxPrimaryHomeScreenState
     }
 
     var reply = needClarification != null
-      ? (_te ? needClarification.teluguQuestion : needClarification.question)
+      ? (_te ? needClarification.teluguQuestion : askodoxInWords(needClarification.question))
       // A video ask answers from the REAL results (or the next detail it
       // needs), never with an AI claim of results / specs it did not fetch.
       : videoAsk && results != null
@@ -7635,11 +7635,11 @@ class _AskodoxPrimaryHomeScreenState
                   child: Wrap(spacing: 8, runSpacing: 6, children: [
                     for (final option in clarification.options)
                       ActionChip(
-                        label: Text(te ? option.teluguLabel : option.label,
+                        label: Text(te ? option.teluguLabel : askodoxInWords(option.label),
                             style: const TextStyle(fontWeight: FontWeight.w800)),
                         onPressed: _sending
                             ? null
-                            : () => _send(te ? option.teluguLabel : option.label),
+                            : () => _send(te ? option.teluguLabel : askodoxInWords(option.label)),
                       ),
                   ]),
                 ),
@@ -8557,7 +8557,7 @@ class _AskodoxPrimaryHomeScreenState
             for (final r in reasons)
               ListTile(
                 key: ValueKey('askodoxWrongAnswer-${r.$1}'),
-                title: Text(te ? r.$3 : r.$2),
+                title: Text(te ? r.$3 : askodoxInWords(r.$2)),
                 trailing: const Icon(Icons.send_rounded, size: 18),
                 onTap: () => Navigator.pop(sheet, r.$1),
               ),
@@ -8588,7 +8588,7 @@ class _AskodoxPrimaryHomeScreenState
             : (te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.') : 'Could not send now. Please try again.'))));
     // Owner 2026-12-05: the wrong answer is fixed AT ONCE in the chat (the report still goes to the night agent).
     final label = reasons.firstWhere((r) => r.$1 == reason, orElse: () => reasons.first);
-    unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : label.$2, note.text, te: te)));
+    unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : askodoxInWords(label.$2), note.text, te: te)));
   }
 
   /// Level for bar [i]; the newest sample is the right-most bar.
@@ -9138,7 +9138,7 @@ class _ChatResultsView extends StatelessWidget {
   final bool retrying;
 
   String _l(String key, String telugu, String english) =>
-      lang == 'te' || lang == 'en' ? (te ? telugu : english) : askodoxChatLabel(key, lang);
+      lang == 'te' || lang == 'en' ? (te ? telugu : askodoxInWords(english)) : askodoxChatLabel(key, lang);
   final VoidCallback? onRetry;
   final VoidCallback? onJoin;
   final bool Function(UniversalMatch match) isActionable;
@@ -9201,7 +9201,7 @@ class _ChatResultsView extends StatelessWidget {
           _notice(
             key: ValueKey('askodoxAdvice-$i'),
             icon: Icons.lightbulb_outline_rounded,
-            text: te ? tip.textTe : tip.text,
+            text: te ? tip.textTe : askodoxInWords(tip.text),
           ),
         if (results.nextActions.contains('refer_provider') && onRefer != null)
           Padding(
@@ -9227,7 +9227,7 @@ class _ChatResultsView extends StatelessWidget {
               ),
             ]),
           ),
-        if ((te ? results.scopeMessageTe : results.scopeMessage) case final scope?)
+        if ((te ? results.scopeMessageTe : askodoxInWords(results.scopeMessage)) case final scope?)
           _notice(
             key: const Key('askodoxResultsScope'),
             icon: Icons.travel_explore_rounded,
@@ -9887,7 +9887,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
 
   String _l(String key, String telugu, String english) {
     final lang = widget.lang;
-    return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
+    return lang == 'te' || lang == 'en' ? (_te ? telugu : askodoxInWords(english)) : askodoxChatLabel(key, lang);
   }
 
   /// Videos play inside ASKODOX; back returns to this exact chat position.

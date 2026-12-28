@@ -175,7 +175,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
             ('egg', 'Egg', 'ఎగ్'),
             ('', 'Not food / no mark', 'గుర్తు లేదు'),
           ])
-            ListTile(leading: AskodoxFoodMark(v), title: Text(te ? tel : en), onTap: () => Navigator.pop(ctx, v)),
+            ListTile(leading: AskodoxFoodMark(v), title: Text(te ? tel : askodoxInWords(en)), onTap: () => Navigator.pop(ctx, v)),
         ]),
       ),
     );

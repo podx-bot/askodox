@@ -61,7 +61,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 18, color: AskodoxLook.adapt(const Color(0xFFC54F16))),
             const SizedBox(width: 8),
-            Expanded(child: Text(te ? tel : en, style: const TextStyle(fontSize: 12))),
+            Expanded(child: Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontSize: 12))),
           ]),
         ),
     ];

@@ -73,7 +73,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
   }
 
   bool get _te => _mine == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

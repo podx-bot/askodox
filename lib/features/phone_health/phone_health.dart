@@ -5,6 +5,8 @@
 /// automation: a Google Play rule). A report goes to ASKODOX only when the person presses "పంపు", every time.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 /// One thing the app can see about itself. [id] is one of the server's fixed check ids.
 class AskodoxPhoneCheck {
   const AskodoxPhoneCheck(this.id, this.state, {this.fix = ''});
@@ -145,7 +147,7 @@ String askodoxPhoneFixSteps(String fix, String maker, {required bool te}) {
     'voice' => ('Download the voice of your language, then come back.', 'మీ భాష వాయిస్ డౌన్‌లోడ్ చేసి, వెనక్కి రండి.'),
     _ => ('', ''),
   };
-  return te ? tel : en;
+  return te ? tel : askodoxInWords(en);
 }
 
 /// The report the person may send: only the check ids and states, the maker and the app build. Nothing else.

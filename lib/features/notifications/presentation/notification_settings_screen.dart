@@ -19,7 +19,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final settings = ref.watch(askodoxNotificationSettingsProvider);
     final controller = ref.read(askodoxNotificationSettingsProvider.notifier);
     String kindLabel(AskodoxUpdateKind kind) => switch (kind) {
@@ -104,7 +104,7 @@ class _AskodoxInAppOffersSwitchState extends ConsumerState<AskodoxInAppOffersSwi
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final messaging = ref.watch(askodoxInAppMessagingProvider);
     return SwitchListTile(
       key: const Key('askodoxInAppOffersSwitch'),

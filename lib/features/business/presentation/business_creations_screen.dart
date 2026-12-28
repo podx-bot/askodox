@@ -44,7 +44,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
 
   ApiRequestOptions get _auth => ApiRequestOptions(authToken: ref.read(authSessionProvider).tokenPlaceholder);
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -242,7 +242,7 @@ class _ComposerState extends State<_Composer> {
   bool _fromAi = false;
   String? _error;
 
-  String _t(String en, String te) => widget.te ? te : en;
+  String _t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   Widget build(BuildContext context) {

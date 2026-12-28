@@ -374,7 +374,7 @@ String _mins(int s, bool te) {
 /// The day report's lines (design F6 / F7) from a `day` box. [names] = place key -> (te, en) from the plan.
 List<String> askodoxEyesDayLines(Map<String, Object?> box,
     {required bool te, Map<String, (String, String)> names = const {}, String startTime = ''}) {
-  String name(String k) => names[k] == null ? k : (te ? names[k]!.$1 : names[k]!.$2);
+  String name(String k) => names[k] == null ? k : (te ? names[k]!.$1 : askodoxInWords(names[k]!.$2));
   final out = <String>[];
   final opened = '${box['opened'] ?? ''}', closed = '${box['closed'] ?? ''}';
   if (opened.isNotEmpty || closed.isNotEmpty) {

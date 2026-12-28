@@ -888,7 +888,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           mapKey: const Key('askodoxBusinessMapPick'),
           title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
           te: te,
-          label: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
+          label: '${f.must ? '★ ' : ''}${te ? f.te : askodoxInWords(f.en)}',
           point: _point,
           showMap: !_found(ref), // one map on a page: the found card shows it, where it asks
           // Other words do not drop the shop's place by themselves: Save asks (see [_placeRight]).
@@ -934,7 +934,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           key: Key(key),
           controller: box,
           decoration: InputDecoration(
-              labelText: te ? teLabel : en,
+              labelText: te ? teLabel : askodoxInWords(en),
               border: const OutlineInputBorder(),
               suffixIcon: askodoxBoxMic(context, box)),
         ),
@@ -942,7 +942,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   /// What you sell: category, then sub-category, both picked from the ready list; "Others" = type your own.
   List<Widget> _categoryPickers(bool te) {
-    String label(AskodoxJson m) => '${te ? m['te'] : m['en']}';
+    String label(AskodoxJson m) => '${te ? m['te'] : askodoxInWords(m['en'])}';
     final others = askodoxWords(te, 'ఇతరాలు (మీరే రాయండి)', 'Others (type your own)');
     final subs = _subsOf(_cat);
     return [
@@ -1057,7 +1057,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                       maxLines: f.lines,
                       keyboardType: _keyboard(f.fill, f.lines),
                       decoration: InputDecoration(
-                          labelText: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
+                          labelText: '${f.must ? '★ ' : ''}${te ? f.te : askodoxInWords(f.en)}',
                           border: const OutlineInputBorder(),
                           suffixIcon: _suffix(f, te)),
                     ),

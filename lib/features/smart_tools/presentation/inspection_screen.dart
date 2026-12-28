@@ -117,7 +117,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
     final profile = _profiles.where((p) => p.domain == _domain).firstOrNull;
     final domains = _profiles.isNotEmpty
         ? {for (final p in _profiles) p.domain: p.label}
-        : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : e.value.$1};
+        : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : askodoxInWords(e.value.$1)};
     final limit = _modeLimits[_mode]!;
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'AI ఫోటో పరిశీలన', 'AI photo check'))),

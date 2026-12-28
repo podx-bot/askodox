@@ -930,7 +930,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
               AskodoxBizTile(
                 key: Key('askodoxBizGroup-${g.id}'),
                 icon: g.icon,
-                title: te ? g.te : g.en,
+                title: te ? g.te : askodoxInWords(g.en),
                 sub: g.sub(hub, te),
                 tone: g.tone,
                 minHeight: 104,
@@ -1004,8 +1004,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
       businessId: businessId,
       tone: group.tone,
       icon: group.icon,
-      title: te ? group.te : group.en,
-      trail: [te ? group.te : group.en],
+      title: te ? group.te : askodoxInWords(group.en),
+      trail: [te ? group.te : askodoxInWords(group.en)],
       page: group.id,
       onRefresh: refresh,
       children: data.when(
@@ -1020,8 +1020,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
           Widget tile(AskodoxBizTileSpec t) => AskodoxBizTile(
                 key: Key(t.key ?? 'askodoxBizTile-${t.page}'),
                 icon: t.icon,
-                title: te ? t.te : t.en,
-                sub: te ? t.subTe : t.subEn,
+                title: te ? t.te : askodoxInWords(t.en),
+                sub: te ? t.subTe : askodoxInWords(t.subEn),
                 tone: askodoxBizTones[t.tone]!,
                 badge: t.badge?.call(hub),
                 minHeight: t.setup ? 80 : 92,
@@ -1031,7 +1031,7 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
           final setup = tiles.where((t) => t.setup).toList();
           final strip = group.strip(hub);
           return [
-            AskodoxBizStrip(cells: [for (final c in strip) (te ? c.$2 : c.$1, c.$3, c.$4)]),
+            AskodoxBizStrip(cells: [for (final c in strip) (te ? c.$2 : askodoxInWords(c.$1), c.$3, c.$4)]),
             if (daily.isNotEmpty) ...[
               AskodoxBizSection(askodoxWords(te, 'రోజూ వాడేవి', 'Every day')),
               AskodoxBizGrid(children: [for (final t in daily) tile(t)]),
@@ -1043,8 +1043,8 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
             ],
             if (group.history != null)
               AskodoxBizHistoryRow(
-                title: te ? group.history!.$2 : group.history!.$1,
-                sub: te ? group.history!.$4 : group.history!.$3,
+                title: te ? group.history!.$2 : askodoxInWords(group.history!.$1),
+                sub: te ? group.history!.$4 : askodoxInWords(group.history!.$3),
                 onTap: () => context.push(askodoxBizRoute(businessId, group.history!.$5)),
               ),
           ];

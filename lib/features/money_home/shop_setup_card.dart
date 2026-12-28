@@ -132,8 +132,8 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? tel : en, style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-                  Text(te ? lineTe : lineEn, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  Text(te ? tel : askodoxInWords(en), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                  Text(te ? lineTe : askodoxInWords(lineEn), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 ]),
               ),
             ]),
@@ -215,7 +215,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
             key: ValueKey('askodoxShopKind-$id'),
             selected: _kind == id,
             avatar: Icon(icon, size: 18),
-            label: Text(te ? tel : en),
+            label: Text(te ? tel : askodoxInWords(en)),
             onSelected: (_) => setState(() => _kind = id),
           ),
       ]),

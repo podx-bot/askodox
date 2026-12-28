@@ -52,7 +52,7 @@ class AskodoxEyesView {
     );
   }
 
-  String words(List<(String, String)> of, bool te) => [for (final p in of) te ? p.$1 : p.$2].join(', ');
+  String words(List<(String, String)> of, bool te) => [for (final p in of) te ? p.$1 : askodoxInWords(p.$2)].join(', ');
 }
 
 double _changed(List<int> a, List<int> b) {
@@ -163,7 +163,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const id = ValueKey('askodoxEyesView');
-    final v = view, name = job == null ? '' : (te ? job!.te : job!.en);
+    final v = view, name = job == null ? '' : (te ? job!.te : askodoxInWords(job!.en));
     // an old answer is never passed off as the new one
     final state = [
       if (looking) const LinearProgressIndicator(key: ValueKey('askodoxEyesViewLooking')),
@@ -200,7 +200,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
         no: onBack,
         chips: [
           for (final o in jobs)
-            ActionChip(key: ValueKey('askodoxEyesViewJob-${o.key}'), label: Text(te ? o.te : o.en), onPressed: () => onJob(o)),
+            ActionChip(key: ValueKey('askodoxEyesViewJob-${o.key}'), label: Text(te ? o.te : askodoxInWords(o.en)), onPressed: () => onJob(o)),
           again,
         ],
         child: column([
@@ -266,7 +266,7 @@ class _Box extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: c, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: TextStyle(color: c, fontWeight: FontWeight.w800)),
-        for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: Text(te ? l.$1 : l.$2)),
+        for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: Text(te ? l.$1 : askodoxInWords(l.$2))),
       ]),
     );
   }

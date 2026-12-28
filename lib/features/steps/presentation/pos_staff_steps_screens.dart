@@ -247,7 +247,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       <String>{...((m['tools'] as List?)?.map((e) => '$e') ?? askodoxStaffToolsFor('${m['role']}'))};
 
   String _toolNames(Iterable<String> ids, bool te) =>
-      [for (final t in askodoxStaffTools) if (ids.contains(t.$1)) te ? t.$3 : t.$2].join(', ');
+      [for (final t in askodoxStaffTools) if (ids.contains(t.$1)) te ? t.$3 : askodoxInWords(t.$2)].join(', ');
 
   String _canOpenLine(AskodoxJson m, bool te) {
     final names = _toolNames(_toolsOf(m).where((t) => t != 'payalerts'), te);
@@ -298,7 +298,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                     if (allowed.contains(t.$1) && t.$1 != 'payalerts')
                       FilterChip(
                         key: Key('askodoxStaffTool-${t.$1}'),
-                        label: Text(te ? t.$3 : t.$2),
+                        label: Text(te ? t.$3 : askodoxInWords(t.$2)),
                         selected: tools.contains(t.$1),
                         onSelected: (on) => setInner(() => on ? tools.add(t.$1) : tools.remove(t.$1)),
                       ),

@@ -18,7 +18,7 @@ const askodoxServiceKinds = <String, (String, String)>{
 
 String askodoxServiceKindName(String key, bool te) {
   final k = askodoxServiceKinds[key] ?? askodoxServiceKinds['other_service']!;
-  return te ? k.$2 : k.$1;
+  return te ? k.$2 : askodoxInWords(k.$1);
 }
 
 /// Where the job is, in the customer's words.

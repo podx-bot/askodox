@@ -705,7 +705,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
                   key: Key('askodoxNightStepsTime-$k'),
                   icon: Icons.schedule,
                   color: askodoxStepGreen,
-                  title: te ? tel : en,
+                  title: te ? tel : askodoxInWords(en),
                   sub: '',
                   selected: time == k,
                   onTap: _busy

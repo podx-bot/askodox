@@ -12,6 +12,7 @@ import 'map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Location in one step: "Use my location" OR search a place. Done -- the
 /// chat uses it for every nearby request. Recently used places are one tap
@@ -32,7 +33,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
   String? _searchMessage;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

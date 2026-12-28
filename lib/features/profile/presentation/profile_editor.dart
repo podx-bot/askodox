@@ -10,6 +10,7 @@ import '../../home/domain/active_role.dart';
 import '../../home/presentation/question_mic.dart';
 import '../../location/application/location_controller.dart';
 import '../data/user_profile_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Opens the ONE profile editor (mini boxes, one open at a time). [section] opens that box first.
 Future<bool?> askodoxOpenProfileEditor(BuildContext context, WidgetRef ref, AskodoxUserProfile profile,
@@ -102,7 +103,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
   String? _error;
   String? _notice;
 
-  String _t(String en, String te) => widget.telugu ? te : en;
+  String _t(String en, String te) => widget.telugu ? te : askodoxInWords(en);
 
   String get _mobileDigits {
     final d = (p.mobile ?? '').replaceAll(RegExp(r'\D'), '');

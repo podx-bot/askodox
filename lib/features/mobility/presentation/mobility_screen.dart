@@ -68,7 +68,7 @@ String askodoxKindLabel(String kind, bool te) => switch (kind) {
 
 class _MobilityScreenState extends ConsumerState<MobilityScreen> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +142,7 @@ class _BookTab extends ConsumerStatefulWidget {
 }
 
 class _BookTabState extends ConsumerState<_BookTab> {
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
   AskodoxPlace? _from;
   AskodoxPlace? _to;
   AskodoxRouteQuote? _route;
@@ -515,7 +515,7 @@ class _JobCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final repo = ref.read(mobilityRepositoryProvider);
     return Card(
       key: ValueKey('mobility-job-${job.id}'),
@@ -666,7 +666,7 @@ class _CarpoolTab extends ConsumerStatefulWidget {
 }
 
 class _CarpoolTabState extends ConsumerState<_CarpoolTab> {
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
   final _from = TextEditingController();
   final _to = TextEditingController();
   final _date = TextEditingController();
@@ -834,7 +834,7 @@ class _PartnerTab extends ConsumerStatefulWidget {
 }
 
 class _PartnerTabState extends ConsumerState<_PartnerTab> {
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
   MobilityResult<MobilityPartner?>? _me;
   List<MobilityJob> _offers = const [];
   ({List<MobilityJob> active, List<MobilityJob> history}) _trips = (active: const [], history: const []);

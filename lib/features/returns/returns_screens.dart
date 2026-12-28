@@ -117,7 +117,7 @@ class _ReturnTile extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Text([for (final l in lines) '${l['name']} × ${((l['qty_milli'] as num? ?? 0) / 1000).toStringAsFixed(0)}'].join(', ')),
-          if (reason != null) Text(te ? reason.$2 : reason.$1, style: TextStyle(color: AskodoxLook.muted)),
+          if (reason != null) Text(te ? reason.$2 : askodoxInWords(reason.$1), style: TextStyle(color: AskodoxLook.muted)),
           if (r['bring_self'] == true)
             Text(askodoxWords(te, 'కస్టమర్ స్వయంగా తెస్తారు', 'Customer brings it'), style: TextStyle(color: AskodoxLook.muted))
           else if (pickup.length >= 16)
@@ -448,7 +448,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
               for (final e in _reasons.entries)
                 ChoiceChip(
                     key: Key('askodoxReturnReason-${e.key}'),
-                    label: Text(te ? e.value.$2 : e.value.$1),
+                    label: Text(te ? e.value.$2 : askodoxInWords(e.value.$1)),
                     selected: _reason == e.key,
                     onSelected: (_) => setState(() => _reason = e.key)),
             ]),
@@ -498,7 +498,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                 for (final e in _whens.entries)
                   ChoiceChip(
                       key: Key('askodoxReturnWhen-${e.key}'),
-                      label: Text(te ? e.value.$2 : e.value.$1),
+                      label: Text(te ? e.value.$2 : askodoxInWords(e.value.$1)),
                       selected: _when == e.key,
                       onSelected: (_) => setState(() => _when = e.key)),
               ]),
@@ -636,7 +636,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
           for (final m in const [('cash', 'Cash', 'క్యాష్'), ('upi', 'UPI', 'UPI'), ('bank_transfer', 'Bank', 'బ్యాంక్')])
             ListTile(
                 key: Key('askodoxShopReturnRefund-${m.$1}'),
-                title: Text(te ? m.$3 : m.$2),
+                title: Text(te ? m.$3 : askodoxInWords(m.$2)),
                 onTap: () => Navigator.of(context).pop(m.$1)),
         ]),
       ),

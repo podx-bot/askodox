@@ -87,7 +87,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   String _saved = '';
 
   bool get _te => widget.te;
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   Map<String, String> get _headers {
     final token = ref.read(askodoxSignedApiProvider).token ?? '';

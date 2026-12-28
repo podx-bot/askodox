@@ -271,7 +271,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
           ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
           ('wifi', 'మెయిన్ ఫోన్ ఉన్న Wi-Fi లోనే', 'Same Wi-Fi as the main phone'),
         ])
-          Chip(key: ValueKey('askodoxEyesHelperTip-$k'), label: Text(te ? tTe : tEn)),
+          Chip(key: ValueKey('askodoxEyesHelperTip-$k'), label: Text(te ? tTe : askodoxInWords(tEn))),
       ],
       child: ctrl == null || !ctrl.value.isInitialized
           ? null

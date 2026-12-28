@@ -261,7 +261,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
             for (final g in askodoxExplainerGroups)
               ChoiceChip(
                 key: ValueKey('askodoxExplainerGroup-${g.$1}'),
-                label: Text(te ? g.$3 : g.$2),
+                label: Text(te ? g.$3 : askodoxInWords(g.$2)),
                 selected: group == g.$1,
                 onSelected: (_) => ref.read(askodoxExplainerGroupProvider.notifier).state = g.$1,
               ),
@@ -295,7 +295,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
             for (final c in [('whatsapp', 'WhatsApp', 'WhatsApp'), ('call', 'Phone call', 'ఫోన్ కాల్'), ('app', 'In the app', 'యాప్‌లో')])
               ChoiceChip(
                 key: ValueKey('askodoxContact-${c.$1}'),
-                label: Text(te ? c.$3 : c.$2),
+                label: Text(te ? c.$3 : askodoxInWords(c.$2)),
                 selected: ref.watch(askodoxContactPrefProvider) == c.$1,
                 onSelected: (_) => ref.read(askodoxContactPrefProvider.notifier).choose(c.$1),
               ),
@@ -311,11 +311,11 @@ class AskodoxExplainersScreen extends ConsumerWidget {
         key: ValueKey('askodoxExplainer-${e.id}'),
         child: ExpansionTile(
           initiallyExpanded: open,
-          title: Text(te ? e.titleTe : e.titleEn, style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(te ? e.titleTe : askodoxInWords(e.titleEn), style: const TextStyle(fontWeight: FontWeight.w800)),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(te ? e.problemTe : e.problemEn, style: TextStyle(color: AskodoxLook.muted)),
+            Text(te ? e.problemTe : askodoxInWords(e.problemEn), style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (var i = 0; i < e.steps.length; i++) _step(context, e, i, te, shopId),
           ],
@@ -330,7 +330,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
       dense: true,
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(radius: 13, child: Text('${i + 1}')),
-      title: Text(te ? s.te : s.en),
+      title: Text(te ? s.te : askodoxInWords(s.en)),
       trailing: route == null ? null : const Icon(Icons.chevron_right),
       subtitle: route == null ? Text(askodoxWords(te, 'ముందు మీ షాప్ సెటప్ చేయండి', 'Set up your shop first')) : null,
       onTap: route == null ? null : () => context.push(route),

@@ -434,7 +434,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
             controller: c,
             keyboardType: type,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(isDense: true, labelText: te ? te1 : en, border: const OutlineInputBorder()),
+            decoration: InputDecoration(isDense: true, labelText: te ? te1 : askodoxInWords(en), border: const OutlineInputBorder()),
           ),
         );
     return Column(key: const Key('askodoxOndcAddress'), children: [

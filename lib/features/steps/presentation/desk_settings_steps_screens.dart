@@ -177,7 +177,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
         final chosen = ((askodoxPosMap(_data?['routing'])[step.$1] as List?) ?? const []).map((e) => '$e').toSet();
         return SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-            Text(te ? step.$3 : step.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+            Text(te ? step.$3 : askodoxInWords(step.$2), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
             Text(askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.', 'If you choose nobody, the people of that role are told.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 6),
@@ -258,7 +258,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
             final names = _chosenNames(step.$1, people, routing);
             return AskodoxStepPersonRow(
               key: Key('askodoxDeskStepsPick-${step.$1}'),
-              name: te ? step.$3 : step.$2,
+              name: te ? step.$3 : askodoxInWords(step.$2),
               sub: names.isEmpty ? (askodoxWords(te, 'పాత్ర ప్రకారం', 'By role')) : names.join(', '),
               amount: names.isEmpty ? (askodoxWords(te, 'పాత్ర', 'Role')) : '${names.length}',
               amountColor: names.isEmpty ? askodoxStepMuted : askodoxStepGreen,

@@ -154,7 +154,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
               for (final v in askodoxJoinVehicles.entries)
                 ChoiceChip(
                   key: ValueKey('askodoxJoinVehicle-${v.key}'),
-                  label: Text(te ? v.value.$1 : v.value.$2),
+                  label: Text(te ? v.value.$1 : askodoxInWords(v.value.$2)),
                   selected: _vehicle == v.key,
                   onSelected: (_) => setState(() {
                     _vehicle = v.key;
@@ -167,7 +167,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
               for (final s in _serviceWords.entries)
                 FilterChip(
                   key: ValueKey('askodoxJoinService-${s.key}'),
-                  label: Text(te ? s.value.$1 : s.value.$2),
+                  label: Text(te ? s.value.$1 : askodoxInWords(s.value.$2)),
                   selected: _services.contains(s.key),
                   onSelected: (on) => setState(() => on ? _services.add(s.key) : _services.remove(s.key)),
                 ),
@@ -180,7 +180,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                 for (final t in _tradeWords.entries)
                   FilterChip(
                     key: ValueKey('askodoxJoinTrade-${t.key}'),
-                    label: Text(te ? t.value.$1 : t.value.$2),
+                    label: Text(te ? t.value.$1 : askodoxInWords(t.value.$2)),
                     selected: _trades.contains(t.key),
                     onSelected: (on) => setState(() => on ? _trades.add(t.key) : _trades.remove(t.key)),
                   ),

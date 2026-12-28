@@ -116,7 +116,7 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
             isExpanded: true,
             decoration: InputDecoration(labelText: askodoxWords(te, 'రిఫరెన్స్ వస్తువు', 'Reference object'), border: const OutlineInputBorder(), isDense: true),
             items: [
-              for (final r in askodoxReferenceObjects) DropdownMenuItem(value: r.id, child: Text(te ? r.nameTe : r.nameEn)),
+              for (final r in askodoxReferenceObjects) DropdownMenuItem(value: r.id, child: Text(te ? r.nameTe : askodoxInWords(r.nameEn))),
               DropdownMenuItem(value: 'custom', child: Text(askodoxWords(te, 'ఇతర (మి.మీ.లో టైప్ చేయండి)', 'Other (type length in mm)'))),
             ],
             onChanged: (v) => setState(() => _reference = v ?? _reference),

@@ -67,7 +67,7 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
 
   void _say(String en, String te) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.te ? te : en)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.te ? te : askodoxInWords(en))));
   }
 
   Future<void> _save() async {
@@ -100,8 +100,8 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
   @override
   Widget build(BuildContext context) {
     final te = widget.te;
-    final instruction = te ? widget.instructionTe : widget.instructionEn;
-    final footnote = te ? widget.footnoteTe : widget.footnoteEn;
+    final instruction = te ? widget.instructionTe : askodoxInWords(widget.instructionEn);
+    final footnote = te ? widget.footnoteTe : askodoxInWords(widget.footnoteEn);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       RepaintBoundary(
         key: _boundary,

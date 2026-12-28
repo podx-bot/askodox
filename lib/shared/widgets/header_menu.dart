@@ -387,7 +387,7 @@ class AskodoxMenuBox extends ConsumerWidget {
       for (final e in askodoxHeaderMenuEntries)
         if (e.key != 'saved' && e.key != 'more' && askodoxRouteShownNow(e.route) &&
             (seller ? const {'business', 'listings', 'enquiries'} : const {'orders', 'mobility'}).contains(e.key))
-          ('askodoxMenu-${e.key}', e.icon, te ? e.te : e.en, e.route),
+          ('askodoxMenu-${e.key}', e.icon, te ? e.te : askodoxInWords(e.en), e.route),
       // Owner 2026-12-04: a recharge / bill shop's requests -- only for people who run or work in such a shop
       // (tester advice 33, 2026-12-14: everyone else got an empty page).
       if (seller && (ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false))
@@ -424,7 +424,7 @@ class AskodoxMenuBox extends ConsumerWidget {
         ('askodoxMenu-guide', Icons.assistant_navigation, askodoxWords(te, 'స్క్రీన్ గైడ్', 'Screen Guide'), askodoxGuideMenuValue),
     ];
     final about = <(String, IconData, String, String)>[
-      for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
+      for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : askodoxInWords(en), url),
     ];
     final pins = ref.watch(askodoxChatPinsProvider).pins.take(askodoxMenuPinsShown).toList();
     final use = ref.watch(askodoxPageUseProvider);

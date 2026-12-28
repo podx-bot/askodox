@@ -14,6 +14,7 @@ import '../../location/application/location_controller.dart';
 import '../data/user_profile_repository.dart';
 import 'profile_editor.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The top of Profile: the signed-in user's OWN stored data (photo, name,
 /// mobile, address, language, roles, business details and verification) --
@@ -35,7 +36,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
   bool _synced = false;
   String? _message;
 
-  String _t(String en, String te) => widget.telugu ? te : en;
+  String _t(String en, String te) => widget.telugu ? te : askodoxInWords(en);
 
   /// First load after sign-in: values the user already gave on this phone
   /// (the name typed at sign-up, the app language, held roles) go to the

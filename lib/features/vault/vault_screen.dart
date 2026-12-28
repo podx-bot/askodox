@@ -246,7 +246,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         for (final f in filters)
           ChoiceChip(
             key: ValueKey('askodoxVaultFilter-${f.$1}'),
-            label: Text(te ? f.$3 : f.$2),
+            label: Text(te ? f.$3 : askodoxInWords(f.$2)),
             selected: _filter == f.$1,
             onSelected: (_) => setState(() => _filter = f.$1),
           ),

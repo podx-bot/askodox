@@ -498,7 +498,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 foregroundColor: AskodoxLook.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : () => _step(engine, id, next, d),
-            child: Text(te ? word.$1 : word.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            child: Text(te ? word.$1 : askodoxInWords(word.$2), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ),
         ),
     ]);
@@ -533,7 +533,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI')])
                   ListTile(
                       key: ValueKey('askodoxTripMoney-${m.$1}'),
-                      title: Text(te ? m.$2 : m.$3),
+                      title: Text(te ? m.$2 : askodoxInWords(m.$3)),
                       onTap: () => Navigator.pop(c, m.$1)),
               ]),
             ),

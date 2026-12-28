@@ -49,7 +49,7 @@ const askodoxPostFields = <String, List<(String, String, String)>>{
 
 String askodoxPostKindName(String k, bool te) {
   final v = askodoxPostKinds[k];
-  return v == null ? k : (te ? v.$2 : v.$1);
+  return v == null ? k : (te ? v.$2 : askodoxInWords(v.$1));
 }
 
 String _priceLabel(String kind, bool te) => kind == 'rent' ? (askodoxWords(te, 'నెల అద్దె ₹', 'Rent a month ₹')) : (askodoxWords(te, 'ధర ₹', 'Price ₹'));
@@ -499,8 +499,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                   key: Key('askodoxPostNewKind-${k.key}'),
                   icon: k.value.$3,
                   color: askodoxStepInfo,
-                  title: te ? k.value.$2 : k.value.$1,
-                  sub: te ? k.value.$1 : k.value.$2,
+                  title: te ? k.value.$2 : askodoxInWords(k.value.$1),
+                  sub: te ? k.value.$1 : askodoxInWords(k.value.$2),
                   selected: _kind == k.key,
                   onTap: () => setState(() {
                     _kind = k.key;
@@ -583,7 +583,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                 child: TextField(
                   key: Key('askodoxPostNewField-${f.$1}'),
                   controller: _d(f.$1),
-                  decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? f.$3 : f.$2),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? f.$3 : askodoxInWords(f.$2)),
                 ),
               ),
             TextField(
@@ -1105,7 +1105,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                   const SizedBox(height: 8),
                   for (final f in askodoxPostFields['${p['kind']}'] ?? const <(String, String, String)>[])
                     if ('${askodoxPosMap(p['details'])[f.$1] ?? ''}'.isNotEmpty)
-                      Text('${te ? f.$3 : f.$2}: ${askodoxPosMap(p['details'])[f.$1]}'),
+                      Text('${te ? f.$3 : askodoxInWords(f.$2)}: ${askodoxPosMap(p['details'])[f.$1]}'),
                   if ('${p['about'] ?? ''}'.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text('${p['about']}'),

@@ -263,7 +263,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
               for (final (id, en, tel) in askodoxStoryKinds)
                 FilterChip(
                   key: ValueKey('askodoxAboutYouKind-$id'),
-                  label: Text(te ? tel : en),
+                  label: Text(te ? tel : askodoxInWords(en)),
                   selected: _kinds.contains(id),
                   onSelected: (on) => setState(() {
                     if (on) {

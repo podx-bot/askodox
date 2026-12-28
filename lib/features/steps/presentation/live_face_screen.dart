@@ -197,7 +197,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                 Text(
                     hint.$1.isEmpty
                         ? (te ? '${_check.done} / ${_check.moves.length} అయ్యాయి' : askodoxFill('{0} / {1} done', [_check.done, _check.moves.length]))
-                        : (te ? hint.$2 : hint.$1),
+                        : (te ? hint.$2 : askodoxInWords(hint.$1)),
                     style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14)),
                 const SizedBox(height: 16),
                 Expanded(

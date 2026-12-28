@@ -255,7 +255,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 for (final c in askodoxMoneyCategories)
                   ChoiceChip(
                     key: ValueKey('askodoxMoneyCat-${c.$1}'),
-                    label: Text(te ? c.$3 : c.$2),
+                    label: Text(te ? c.$3 : askodoxInWords(c.$2)),
                     selected: _cat(item) == c.$1,
                     onSelected: (_) => Navigator.pop(ctx, c.$1),
                   ),
@@ -1466,7 +1466,7 @@ class _DueSheetState extends State<_DueSheet> {
           Text(askodoxWords(te, 'రకం', 'Category'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final c in askodoxMoneyCategories.where((c) => const ['emi', 'power', 'rent', 'phone', 'insurance', 'education', 'medical', 'other'].contains(c.$1)))
-              ChoiceChip(label: Text(te ? c.$3 : c.$2), selected: _category == c.$1, onSelected: (_) => setState(() => _category = c.$1)),
+              ChoiceChip(label: Text(te ? c.$3 : askodoxInWords(c.$2)), selected: _category == c.$1, onSelected: (_) => setState(() => _category = c.$1)),
           ]),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: TextStyle(color: _red))),
           const SizedBox(height: 12),

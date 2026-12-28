@@ -378,7 +378,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${lux.round()} lux', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                Text(te ? band.te : band.en, key: const Key('askodoxLightBand')),
+                Text(te ? band.te : askodoxInWords(band.en), key: const Key('askodoxLightBand')),
                 const SizedBox(height: 4),
                 Text(askodoxWords(te, '≈ 300–500 lux: చదువు / ఆఫీస్; 500+ : సన్నని పని.', '≈ 300–500 lux: reading / office; 500+: fine detailed work.'),
                     style: const TextStyle(fontSize: 12)),
@@ -669,8 +669,8 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
                       child: Image.memory(_photos[side.id]!.bytes, width: 48, height: 48, fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Icon(Icons.check_circle, color: AskodoxLook.adapt(const Color(0xFF2B823E)))),
                     ),
-              title: Text(te ? side.te : side.en),
-              subtitle: Text(te ? side.tipTe : side.tipEn, style: const TextStyle(fontSize: 12)),
+              title: Text(te ? side.te : askodoxInWords(side.en)),
+              subtitle: Text(te ? side.tipTe : askodoxInWords(side.tipEn), style: const TextStyle(fontSize: 12)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(tooltip: askodoxIconTip(Icons.photo_camera_outlined), 
                   key: ValueKey('askodoxVehicleShoot-${side.id}'),

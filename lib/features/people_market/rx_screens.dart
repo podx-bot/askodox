@@ -157,7 +157,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
     final title = askodoxWords(te, 'ప్రిస్క్రిప్షన్ పంపండి', 'Send a prescription');
     final line = Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+      child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
           key: const Key('askodoxRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
     );
     if (_step == 1) {
@@ -494,7 +494,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
                         key: const Key('askodoxMyRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)
@@ -763,7 +763,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
                         style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)

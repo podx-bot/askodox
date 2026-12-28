@@ -114,7 +114,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   Future<void> _shareRide(AskodoxPosRepository repo, String id) async {
     try {
       final got = await repo.dispatchShare(id);
-      await askodoxShareText('${(te ? got['text_te'] : got['text_en']) ?? ''}');
+      await askodoxShareText('${(te ? got['text_te'] : askodoxInWords(got['text_en'])) ?? ''}');
       _set(await repo.dispatchTrip(id, te: te));
     } on AskodoxPosException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
@@ -456,7 +456,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         ])
           ActionChip(
             key: ValueKey('askodoxTripStarWhy-${r.$1}'),
-            label: Text(te ? r.$2 : r.$3),
+            label: Text(te ? r.$2 : askodoxInWords(r.$3)),
             onPressed: () async {
               setState(() => _reasonSent = true);
               try {

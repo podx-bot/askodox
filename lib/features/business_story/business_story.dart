@@ -230,7 +230,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
             for (final k in askodoxStoryKinds)
               FilterChip(
                 key: ValueKey('askodoxStoryKind-${k.$1}'),
-                label: Text(te ? k.$3 : k.$2),
+                label: Text(te ? k.$3 : askodoxInWords(k.$2)),
                 selected: story.picks.contains(k.$1),
                 onSelected: (_) => ref.read(askodoxStoryProvider.notifier).togglePick(k.$1),
               ),

@@ -129,7 +129,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         isExpanded: true,
         decoration: InputDecoration(labelText: askodoxWords(te, 'వ్యాపార రకం', 'Business type'), border: const OutlineInputBorder(), isDense: true),
         items: [
-          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : e.value.$1)),
+          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : askodoxInWords(e.value.$1))),
         ],
         onChanged: (v) => setState(() => _template = v ?? _template),
       ),
@@ -145,7 +145,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: Icon(_registration == value ? Icons.radio_button_checked : Icons.radio_button_off),
-          title: Text(te ? tel : en),
+          title: Text(te ? tel : askodoxInWords(en)),
           onTap: () => setState(() => _registration = value),
         ),
       if (_registration != 'unregistered')
@@ -276,7 +276,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                     AskodoxTile(
                       id: key,
                       icon: icon,
-                      title: te ? tel : en,
+                      title: te ? tel : askodoxInWords(en),
                       pinRoute: route.contains(':') ? null : route,
                       onTap: () async {
                         await context.push(route);

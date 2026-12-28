@@ -209,7 +209,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                   key: Key('askodoxAccountStepsMethod-$k'),
                   icon: icon,
                   color: askodoxStepGreen,
-                  title: te ? tel : en,
+                  title: te ? tel : askodoxInWords(en),
                   sub: '',
                   selected: _method == k,
                   onTap: () => setState(() => _method = k),

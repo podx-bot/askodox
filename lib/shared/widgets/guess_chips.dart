@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../features/profile/data/user_profile_repository.dart';
+import '../../core/i18n/app_words.dart';
 
 /// New look (owner 2026-12-04 / 2026-12-28: "no empty boxes"): under a box that can only be filled by the person,
 /// two or three ready answers. One tap fills the box; the person still sends it. Gone once the box holds words.
@@ -33,9 +34,9 @@ class AskodoxGuessChips extends StatelessWidget {
                 for (final (i, g) in guesses.indexed)
                   ActionChip(
                     key: ValueKey('askodoxGuess-$i'),
-                    label: Text(te ? g.$1 : g.$2),
+                    label: Text(te ? g.$1 : askodoxInWords(g.$2)),
                     onPressed: () {
-                      final words = fill?[i] ?? (te ? g.$1 : g.$2);
+                      final words = fill?[i] ?? (te ? g.$1 : askodoxInWords(g.$2));
                       box.value = TextEditingValue(text: words, selection: TextSelection.collapsed(offset: words.length));
                       onPick?.call(words);
                     },

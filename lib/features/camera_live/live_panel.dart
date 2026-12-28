@@ -153,7 +153,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
   /// Why no names come, in one line.
   (String, bool)? get _quietLine => switch (live.quiet) {
         AskodoxLiveQuiet.none => null,
-        AskodoxLiveQuiet.dark => (te ? live.darkLine.$1 : live.darkLine.$2, true),
+        AskodoxLiveQuiet.dark => (te ? live.darkLine.$1 : askodoxInWords(live.darkLine.$2), true),
         AskodoxLiveQuiet.dayCap => (askodoxWords(te, 'ఈ రోజుకి AI చూడగలిగినన్ని చూసింది. కాటా అంకెలు మాత్రం ఈ ఫోన్ చదువుతుంది. రేపు మళ్ళీ చూస్తాను.', 'The AI has looked as many times as it can today. This phone still reads the scale. I will look again tomorrow.'), true),
         AskodoxLiveQuiet.namesCap => (askodoxWords(te, 'ఈ రోజుకి కొత్త వస్తువుల పేర్లు ఇక చెప్పలేను. మీరు చెప్పిన పని మాత్రం చూస్తాను. రేపు మళ్ళీ చెప్తాను.', 'I cannot name any more new things today. I still do the work you gave me. I can name more tomorrow.'), true),
         AskodoxLiveQuiet.notHere => (askodoxWords(te, 'ఇలాంటి షాపులో (ప్రైవేట్ గదులు, పిల్లలు, రోగులు) లేదా స్టాఫ్ ఫోన్ నుంచి ఏ ఫోటో AI కి వెళ్ళదు. ఈ ఫోన్ మనుషుల చుట్టూ బాక్సులు వేస్తుంది, వీడియో తీస్తుంది.', 'From a shop like this (private rooms, children, patients) or from a staff phone, no picture goes to the AI. This phone draws boxes around people and takes videos.'), false),
@@ -259,7 +259,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
   List<Widget> _heard() => [
         if (live.heard.isNotEmpty) Text(te ? 'మీరు చెప్పింది: ${live.heard}' : askodoxFill('You said: {0}', [live.heard]), key: const Key('askodoxLiveHeard'), style: _muted),
         if (live.thinking) Text(askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding what you mean…'), key: const Key('askodoxLiveThinking'), style: _line),
-        if (live.answer.$1.isNotEmpty) Text(te ? live.answer.$1 : live.answer.$2, key: const Key('askodoxLiveAnswer'), style: _line.copyWith(color: AskodoxLook.accentText)),
+        if (live.answer.$1.isNotEmpty) Text(te ? live.answer.$1 : askodoxInWords(live.answer.$2), key: const Key('askodoxLiveAnswer'), style: _line.copyWith(color: AskodoxLook.accentText)),
         if (live.notCamera)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -282,7 +282,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
 
   List<Widget> _examples() => [
         for (final (i, c) in live.can.indexed)
-          ActionChip(key: ValueKey('askodoxLiveCan-$i'), label: Text(te ? c.$1 : c.$2, style: const TextStyle(fontSize: 16)), onPressed: () => live.hear(te ? c.$1 : c.$2)),
+          ActionChip(key: ValueKey('askodoxLiveCan-$i'), label: Text(te ? c.$1 : askodoxInWords(c.$2), style: const TextStyle(fontSize: 16)), onPressed: () => live.hear(te ? c.$1 : askodoxInWords(c.$2))),
       ];
 
   List<Widget> _what() => [
@@ -327,7 +327,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         else if (o.number && value.isEmpty && (o.digits.unread || o.digits.told))
           Text(AskodoxLiveLook.unreadLine(te), key: ValueKey('askodoxLiveUnread-${o.id}'), style: _warn)
         else if (m != null && m.say.$1.isNotEmpty)
-          Text(te ? m.say.$1 : m.say.$2, style: _warn),
+          Text(te ? m.say.$1 : askodoxInWords(m.say.$2), style: _warn),
         Row(children: [
           Expanded(
             child: value.isNotEmpty
@@ -343,7 +343,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           ],
         ]),
         if (o.last case final at? when !o.number)
-          Text('${clock(at)}  ${te ? o.told.$1 : o.told.$2}', key: ValueKey('askodoxLiveTold-${o.id}'), style: _line),
+          Text('${clock(at)}  ${te ? o.told.$1 : askodoxInWords(o.told.$2)}', key: ValueKey('askodoxLiveTold-${o.id}'), style: _line),
         if (o.weighs.rows.isNotEmpty) ...[
           Text(
               te

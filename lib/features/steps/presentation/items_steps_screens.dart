@@ -118,7 +118,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
   /// The stock value page's ONE name (`askodoxShopPageNames`).
   static String _stockPageName(bool te) {
     final names = askodoxShopPageNames['/pos/<id>/stock-report']!;
-    return te ? names.$2 : names.$1;
+    return te ? names.$2 : askodoxInWords(names.$1);
   }
 
   @override

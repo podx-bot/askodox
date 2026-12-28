@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+import '../../../core/i18n/app_words.dart';
 
 enum AskodoxLengthUnit { metre, foot }
 
@@ -21,7 +22,7 @@ class AskodoxCalcException implements Exception {
   const AskodoxCalcException(this.en, this.te);
   final String en;
   final String te;
-  String message(bool te) => te ? this.te : en;
+  String message(bool te) => te ? this.te : askodoxInWords(en);
   @override
   String toString() => en;
 }

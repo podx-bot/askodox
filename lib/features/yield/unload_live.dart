@@ -653,8 +653,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           for (final j in story.jobs)
             ActionChip(
                 key: ValueKey('askodoxClipJob-${j.key}'),
-                label: Text('${j.rings ? '🔔 ' : ''}${te ? j.te : j.en}', style: const TextStyle(fontSize: 15)),
-                onPressed: () => _job(te ? j.te : j.en)),
+                label: Text('${j.rings ? '🔔 ' : ''}${te ? j.te : askodoxInWords(j.en)}', style: const TextStyle(fontSize: 15)),
+                onPressed: () => _job(te ? j.te : askodoxInWords(j.en))),
         ]),
         const SizedBox(height: 8),
       ]);

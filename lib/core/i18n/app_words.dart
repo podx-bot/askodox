@@ -31,6 +31,13 @@ String askodoxWords(bool te, String teText, String en) => te ? askodoxTalk(teTex
 /// The English line in the screen language when a translation is here, else the English line.
 String askodoxWordsFor(String en) => _in(askodoxWordsLanguage, en);
 
+/// The same for a value that may be absent or a list of lines (`te ? tool.nameTe : askodoxInWords(tool.nameEn)`).
+T askodoxInWords<T>(T en) => switch (en) {
+      final String line => askodoxWordsFor(line) as T,
+      final List<String> lines => [for (final line in lines) askodoxWordsFor(line)] as T,
+      _ => en,
+    };
+
 String _in(String lang, String en) {
   if (lang.isEmpty || lang == 'en' || lang == 'te') return en;
   final out = _dicts[lang]?[en];

@@ -113,7 +113,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
   }
 
   void _tell(String en, String te, {bool wrong = false}) {
-    final line = _te ? te : en;
+    final line = _te ? te : askodoxInWords(en);
     setState(() {
       _note = line;
       _noteWrong = wrong;

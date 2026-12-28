@@ -580,7 +580,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
               for (final r in reasons)
                 ChoiceChip(
                   key: ValueKey('askodoxYieldReason-${r.$1}'),
-                  label: Text(te ? r.$3 : r.$2),
+                  label: Text(te ? r.$3 : askodoxInWords(r.$2)),
                   selected: _reason == r.$1,
                   onSelected: (_) => setState(() => _reason = r.$1),
                 ),

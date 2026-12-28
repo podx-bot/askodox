@@ -190,7 +190,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                 Navigator.pop(ctx);
                 unawaited(_setDate(r, c.$3));
               },
-              child: Text(te ? c.$2 : c.$1),
+              child: Text(te ? c.$2 : askodoxInWords(c.$1)),
             ),
         ]),
       ),
@@ -779,7 +779,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
 
   Future<void> _listen(AskodoxJson r) async {
     final te = _te;
-    final text = '${te ? r['say_te'] : r['say_en']}';
+    final text = '${te ? r['say_te'] : askodoxInWords(r['say_en'])}';
     if (text.isEmpty || text == 'null') return;
     try {
       await ref.read(askodoxGuideSpeakerProvider)(text, te ? 'te' : 'en');

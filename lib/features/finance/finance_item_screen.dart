@@ -65,7 +65,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
   final _question = TextEditingController();
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

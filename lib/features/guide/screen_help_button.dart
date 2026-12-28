@@ -90,14 +90,14 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
     String? example;
     if (nudge.kind == 'error') {
       title = askodoxWords(te, 'అది జరగలేదు', 'That did not go through');
-      body = '${te ? nudge.messageTe : nudge.messageEn}\n\n${askodoxWords(te, 'ఎరుపులో చూపిన బాక్స్ సరిచేసి మళ్ళీ ప్రయత్నించండి.', 'Fix the box shown in red and try again.')}';
+      body = '${te ? nudge.messageTe : askodoxInWords(nudge.messageEn)}\n\n${askodoxWords(te, 'ఎరుపులో చూపిన బాక్స్ సరిచేసి మళ్ళీ ప్రయత్నించండి.', 'Fix the box shown in red and try again.')}';
     } else if (field != null) {
-      title = te ? field.titleTe : field.titleEn;
-      body = te ? field.te : field.en;
-      example = te ? field.exampleTe : field.exampleEn;
+      title = te ? field.titleTe : askodoxInWords(field.titleEn);
+      body = te ? field.te : askodoxInWords(field.en);
+      example = te ? field.exampleTe : askodoxInWords(field.exampleEn);
       if (askodoxExampleAlreadyShown(example, nudge.fieldHint)) example = null;
     } else {
-      final label = te ? nudge.messageTe : nudge.messageEn;
+      final label = te ? nudge.messageTe : askodoxInWords(nudge.messageEn);
       title = label.isEmpty ? (askodoxWords(te, 'ఇక్కడ ఏం రాయాలి', 'What to write here')) : label;
       body = te
           ? 'ఈ బాక్స్‌లో ${label.isEmpty ? 'అడిగిన వివరం' : '"$label"'} రాయండి.'

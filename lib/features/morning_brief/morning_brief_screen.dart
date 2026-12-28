@@ -159,7 +159,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
           Text(askodoxWords(te, 'ఈ రోజు సలహా', "Today's tip"),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
-          Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
+          Text('${te ? tip['te'] : askodoxInWords(tip['en'])}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
           if (route.startsWith('/'))
             Padding(
               padding: const EdgeInsets.only(top: 6),

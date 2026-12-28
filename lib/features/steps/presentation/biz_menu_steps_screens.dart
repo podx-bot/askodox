@@ -214,7 +214,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
             ])
               ChoiceChip(
                 key: Key('askodoxSectionFilter-$key'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _filter == key,
                 onSelected: (_) => setState(() => _filter = key),
               ),

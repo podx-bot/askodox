@@ -6,6 +6,8 @@
 /// Every choice described here is అవును / సరిచెయ్యి / కాదు (Yes / Change / No) (owner 2026-12-20: no ఆపు).
 library;
 
+import '../../core/i18n/app_words.dart';
+
 class AskodoxScreenHelp {
   const AskodoxScreenHelp(this.titleEn, this.titleTe, this.stepsEn, this.stepsTe);
   final String titleEn;
@@ -13,8 +15,8 @@ class AskodoxScreenHelp {
   final List<String> stepsEn;
   final List<String> stepsTe;
 
-  String title(bool te) => te ? titleTe : titleEn;
-  List<String> steps(bool te) => te ? stepsTe : stepsEn;
+  String title(bool te) => te ? titleTe : askodoxInWords(titleEn);
+  List<String> steps(bool te) => te ? stepsTe : askodoxInWords(stepsEn);
 }
 
 typedef _H = AskodoxScreenHelp;

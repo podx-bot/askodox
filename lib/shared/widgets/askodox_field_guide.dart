@@ -3,6 +3,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 
 import '../../core/flags/askodox_release_phase.dart';
 import 'askodox_mascot.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The small "?" next to a field: one press and ASKO explains what to type
 /// there, with an example (English / Telugu from the app language). Used on
@@ -33,9 +34,9 @@ class AskodoxFieldGuideButton extends StatelessWidget {
       icon: Icon(Icons.help_outline, size: 20, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
       onPressed: () => askodoxShowFieldGuide(
         context,
-        title: telugu ? titleTe : titleEn,
-        text: telugu ? te : en,
-        example: telugu ? exampleTe : exampleEn,
+        title: telugu ? titleTe : askodoxInWords(titleEn),
+        text: telugu ? te : askodoxInWords(en),
+        example: telugu ? exampleTe : askodoxInWords(exampleEn),
       ),
     );
   }

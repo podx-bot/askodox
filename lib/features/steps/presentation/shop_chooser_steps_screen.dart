@@ -82,7 +82,7 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? widget.titleTe : widget.titleEn;
+    final title = te ? widget.titleTe : askodoxInWords(widget.titleEn);
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final shops = _shops;

@@ -117,7 +117,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   void _say(String en, String te) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : en)));
+    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : askodoxInWords(en))));
   }
 
   Future<void> _toggle() async {

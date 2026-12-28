@@ -398,7 +398,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepToggle(
-            options: [for (final c in const ['free', 'busy', 'off']) (c, te ? askodoxWorkColours[c]!.$3 : askodoxWorkColours[c]!.$2)],
+            options: [for (final c in const ['free', 'busy', 'off']) (c, te ? askodoxWorkColours[c]!.$3 : askodoxInWords(askodoxWorkColours[c]!.$2))],
             value: colour,
             onChanged: (c) => _do(() => _repo.setWorkStatus(c)),
           ),

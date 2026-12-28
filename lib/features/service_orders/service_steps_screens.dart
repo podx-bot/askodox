@@ -307,11 +307,11 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                       ? FilledButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1))
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1)))
                       : OutlinedButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1)),
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1))),
               ]),
             ],
             const SizedBox(height: 12),

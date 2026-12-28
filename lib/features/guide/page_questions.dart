@@ -1,4 +1,5 @@
 import 'screen_help.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-16 (help modes): ready questions of a page with the answer already on the phone, so a tap answers at
 /// once. The words come only from the page's own checked help (`screen_help.dart`): change a page = change its help and
@@ -15,9 +16,9 @@ class AskodoxPageQuestion {
   final List<String> stepsEn;
   final List<String> stepsTe;
 
-  String ask(bool te) => te ? askTe : askEn;
-  String lead(bool te) => te ? leadTe : leadEn;
-  List<String> steps(bool te) => te ? stepsTe : stepsEn;
+  String ask(bool te) => te ? askTe : askodoxInWords(askEn);
+  String lead(bool te) => te ? leadTe : askodoxInWords(leadEn);
+  List<String> steps(bool te) => te ? stepsTe : askodoxInWords(stepsEn);
 }
 
 typedef _Q = AskodoxPageQuestion;

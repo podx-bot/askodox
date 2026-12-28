@@ -660,7 +660,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   ListTile(
                     key: ValueKey('askodoxSidePageHit-${p.id}'),
                     leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: 20)),
-                    title: Text(te ? p.te : p.en),
+                    title: Text(te ? p.te : askodoxInWords(p.en)),
                     subtitle: Text(askodoxMoneySectionIds.contains(p.id) && !askodoxBothSectionIds.contains(p.id) ? (askodoxWords(te, 'మనీ లో', 'in Money')) : (askodoxWords(te, 'ఈ పేజీలో', 'on this page'))),
                     onTap: () => _open(p, shop),
                   ),

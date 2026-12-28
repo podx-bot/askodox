@@ -108,7 +108,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
             for (final (k, tl, en) in _topics)
               ChoiceChip(
                 key: Key('askodoxIdeaTopic-$k'),
-                label: Text(te ? tl : en),
+                label: Text(te ? tl : askodoxInWords(en)),
                 selected: _topic == k,
                 onSelected: (_) => setState(() => _topic = k),
               ),

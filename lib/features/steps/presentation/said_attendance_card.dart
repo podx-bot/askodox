@@ -255,7 +255,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
           for (final (id, en, tel) in askodoxSaidStaffRoles)
             ChoiceChip(
               key: ValueKey('askodoxSaidAttRole-$id'),
-              label: Text(te ? tel : en),
+              label: Text(te ? tel : askodoxInWords(en)),
               selected: _role == id,
               onSelected: (_) => setState(() => _role = id),
             ),

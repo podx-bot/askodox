@@ -74,9 +74,9 @@ class AskodoxWalkWords {
 /// What the walk says on a box, from the box's own guide when it has one, else from its name.
 AskodoxWalkWords askodoxWalkLine(AskodoxWalkBox box, bool te) {
   final info = box.info;
-  final name = info == null ? box.label.trim() : (te ? info.titleTe : info.titleEn).trim();
-  final why = info == null ? '' : (te ? info.te : info.en).trim();
-  final eg = info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? '').trim();
+  final name = info == null ? box.label.trim() : (te ? info.titleTe : askodoxInWords(info.titleEn)).trim();
+  final why = info == null ? '' : (te ? info.te : askodoxInWords(info.en)).trim();
+  final eg = info == null ? '' : ((te ? info.exampleTe : askodoxInWords(info.exampleEn)) ?? '').trim();
   final buf = StringBuffer();
   if (te) {
     buf.write(name.isEmpty ? 'ఇక్కడ అడిగిన వివరం రాయండి.' : 'ఇక్కడ "$name" రాయండి.');

@@ -124,7 +124,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), alignment: Alignment.centerLeft),
                 onPressed: () => Navigator.pop(ctx, value),
                 icon: Icon(icon),
-                label: Text(te ? tel : en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                label: Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(height: 8),
             ],

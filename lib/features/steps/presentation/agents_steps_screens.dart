@@ -91,8 +91,8 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
           for (final a in agents)
             AskodoxStepPersonRow(
               key: ValueKey('askodoxAgentsStepsAgent-${a['id']}'),
-              name: '${te ? a['name_te'] : a['name_en']}',
-              sub: a['enabled'] == false ? (askodoxWords(te, 'ఆఫ్‌లో ఉంది', 'Switched off')) : '${te ? a['about_te'] : a['about_en']}',
+              name: '${te ? a['name_te'] : askodoxInWords(a['name_en'])}',
+              sub: a['enabled'] == false ? (askodoxWords(te, 'ఆఫ్‌లో ఉంది', 'Switched off')) : '${te ? a['about_te'] : askodoxInWords(a['about_en'])}',
               amount: '›',
               amountColor: askodoxStepMuted,
               onTap: () => a['enabled'] == false ? _open('settings') : _open('${a['id']}'),
@@ -265,7 +265,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: () => s['action'] == 'complaint_note' ? _writeNote(askodoxPosMap(s['params'])) : _propose('${s['action']}', askodoxPosMap(s['params'])),
                 icon: Icon(askodoxAgentIcon(widget.agent), size: 18),
-                label: Text('${te ? s['label_te'] : s['label_en']}'),
+                label: Text('${te ? s['label_te'] : askodoxInWords(s['label_en'])}'),
               ),
             ),
         ],

@@ -149,7 +149,7 @@ class AskodoxReportProblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final high = p['level'] == 'high';
     final color = switch ('${p['level']}') { 'high' => askodoxStepBad, 'mid' => askodoxStepWarn, _ => askodoxStepMuted };
-    final why = '${(te ? p['why_te'] : p['why_en']) ?? ''}';
+    final why = '${(te ? p['why_te'] : askodoxInWords(p['why_en'])) ?? ''}';
     final page = '${p['page'] ?? ''}';
     final route = page.isEmpty ? '' : askodoxBizRoute(businessId, page);
     return Container(
@@ -164,14 +164,14 @@ class AskodoxReportProblem extends StatelessWidget {
         Row(children: [
           Icon(high ? Icons.error_rounded : Icons.warning_amber_rounded, color: color),
           const SizedBox(width: 6),
-          Expanded(child: Text('${te ? p['text_te'] : p['text_en']}', style: TextStyle(fontWeight: FontWeight.w900, color: color))),
+          Expanded(child: Text('${te ? p['text_te'] : askodoxInWords(p['text_en'])}', style: TextStyle(fontWeight: FontWeight.w900, color: color))),
         ]),
         if (why.isNotEmpty && why != 'null') ...[
           const SizedBox(height: 4),
           Text('${askodoxWords(te, 'కారణం', 'Why')}: $why', style: TextStyle(color: askodoxStepMuted)),
         ],
         const SizedBox(height: 4),
-        Text('${AskodoxLook.fresh ? '' : '💡 '}${te ? p['do_te'] : p['do_en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${AskodoxLook.fresh ? '' : '💡 '}${te ? p['do_te'] : askodoxInWords(p['do_en'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
         if (route.isNotEmpty && askodoxRouteShownNow(route))
           Align(
             alignment: Alignment.centerRight,

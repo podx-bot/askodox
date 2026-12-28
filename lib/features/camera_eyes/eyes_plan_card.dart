@@ -22,7 +22,7 @@ String askodoxEyesPlanRowText(AskodoxEyesPlanRow r, Object? shopPlan, bool te) {
   final t = r.task;
   if (r.off) return askodoxWords(te, 'పని లేదు', 'No work');
   if (t == null) return askodoxWords(te, '? మీరు చెప్పండి', '? You choose');
-  final name = te ? t.te : t.en;
+  final name = te ? t.te : askodoxInWords(t.en);
   if (askodoxEyesPlanLocked(t, shopPlan)) {
     final plan = askodoxEyesPlanName(t.plan, te);
     return te ? '$name\nఈ పని $planలో ఉంది' : askodoxFill('{0}\nThis is in {1}', [name, plan]);
@@ -197,7 +197,7 @@ class AskodoxEyesPlanEdit extends StatelessWidget {
   String get _line {
     final t = row.task;
     if (t == null) return askodoxWords(te, 'ఈ కెమెరా ఏ పని చూడాలి? కింద ఒకటి నొక్కండి.', 'What should this camera watch? Tap one below.');
-    final name = te ? t.te : t.en;
+    final name = te ? t.te : askodoxInWords(t.en);
     if (!row.marked) {
       final what = switch (t.mark) {
         'line' => askodoxWords(te, 'దాటే దారికి అడ్డంగా ఫోటో మీద రెండు చోట్ల నొక్కండి (గీత).', 'Tap two points on the picture across the path (a line).'),
@@ -226,7 +226,7 @@ class AskodoxEyesPlanEdit extends StatelessWidget {
           if (!askodoxEyesPlanLocked(o, shopPlan))
             ChoiceChip(
                 key: ValueKey('askodoxEyesPlanPick-${o.key}'),
-                label: Text(te ? o.te : o.en),
+                label: Text(te ? o.te : askodoxInWords(o.en)),
                 selected: o.key == row.task?.key,
                 onSelected: (_) => onRow(askodoxEyesPlanPick(row, o))),
         if (row.task?.mark == 'line' && row.line != null)

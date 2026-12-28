@@ -217,7 +217,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
       for (final r in saved)
         AskodoxStepPersonRow(
           key: Key('askodoxPrintSetupRate-${r['colour']}-${r['sides']}-${r['size']}'),
-          name: '${te ? r['name_te'] : r['name']}',
+          name: '${te ? r['name_te'] : askodoxInWords(r['name'])}',
           sub: askodoxWords(te, 'ఒక పేజీ', 'one page'),
           amount: askodoxPaise(askodoxPosInt(r['price_paise'])),
           amountColor: askodoxStepInk,
@@ -268,7 +268,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(children: [
-                  Expanded(child: Text('${te ? r['name_te'] : r['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('${te ? r['name_te'] : askodoxInWords(r['name'])}', style: const TextStyle(fontWeight: FontWeight.w700))),
                   Text(askodoxPaise(askodoxPosInt(r['price_paise'])), style: const TextStyle(fontWeight: FontWeight.w900)),
                 ]),
               ),

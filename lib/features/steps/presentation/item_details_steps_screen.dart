@@ -216,7 +216,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                 ])
                   ChoiceChip(
                     key: ValueKey('askodoxItemDetailsStepsStockKind-$value'),
-                    label: Text(te ? tel : en, style: const TextStyle(fontSize: 15)),
+                    label: Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontSize: 15)),
                     selected: kind == value,
                     onSelected: (_) => setInner(() => kind = value),
                   ),
@@ -517,7 +517,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                   ])
                     ChoiceChip(
                       key: ValueKey('askodoxPosOfferKind-$value'),
-                      label: Text(te ? tel : en, style: const TextStyle(fontSize: 15)),
+                      label: Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontSize: 15)),
                       selected: kind == value,
                       onSelected: (_) => setInner(() => kind = value),
                     ),
@@ -877,7 +877,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(_label(spec), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text(te ? guide.te : guide.en, style: TextStyle(color: askodoxStepMuted)),
+              Text(te ? guide.te : askodoxInWords(guide.en), style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 12),
               if (isChoice)
                 Wrap(spacing: 8, runSpacing: 8, children: [
@@ -899,7 +899,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                   autofocus: true,
                   keyboardType: '${spec['kind']}' == 'number' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
                   style: const TextStyle(fontSize: 20),
-                  decoration: InputDecoration(border: const OutlineInputBorder(), hintText: te ? guide.exampleTe : guide.exampleEn),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), hintText: te ? guide.exampleTe : askodoxInWords(guide.exampleEn)),
                 ),
               const SizedBox(height: 12),
               FilledButton(

@@ -844,7 +844,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// "Three at a time": what waits, and what lets it begin.
   String fullLine(bool te) {
     if (queued.isEmpty) return '';
-    final all = [for (final o in queued) te ? o.te : o.en].join('; ');
+    final all = [for (final o in queued) te ? o.te : askodoxInWords(o.en)].join('; ');
     if (queued.length > 1) {
       return te
           ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'

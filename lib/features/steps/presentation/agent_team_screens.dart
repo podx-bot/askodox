@@ -16,7 +16,7 @@ import '../../../core/i18n/app_words.dart';
 
 String _agentName(AskodoxJson settings, String id, bool te) {
   for (final a in askodoxPosList(settings['all_agents'])) {
-    if (a['id'] == id) return '${te ? a['name_te'] : a['name_en']}';
+    if (a['id'] == id) return '${te ? a['name_te'] : askodoxInWords(a['name_en'])}';
   }
   return id;
 }
@@ -344,7 +344,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
           SwitchListTile(
             key: ValueKey('askodoxAgentSettingsSwitch-${a['id']}'),
             contentPadding: EdgeInsets.zero,
-            title: Text('${te ? a['name_te'] : a['name_en']}', style: TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w700)),
+            title: Text('${te ? a['name_te'] : askodoxInWords(a['name_en'])}', style: TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w700)),
             value: !off.contains('${a['id']}'),
             onChanged: owner
                 ? (on) {
