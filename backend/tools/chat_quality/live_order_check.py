@@ -106,7 +106,7 @@ CASES = [
     (STALL, "what", "బరువు రెండు కిలోలు దాటితేనే నాకు చెప్పు", gives(1, None, (2.1, 1.9))),
     (TEA, "what", "ఒక్కో టీ 10 రూపాయలు, ఎన్ని ఇచ్చారో చూసి మొత్తం ఎంతో చెప్పు", gives(7, 70, way="happens")),
     (PUMP, "what", "లీటర్ 102.5 రూపాయలు, మీటర్ చూసి ఎంతైందో చెప్పు", gives(2, 205)),
-    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: all("calc" not in x for x in o["orders"]) and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
+    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: all(not (x.get("calc") or {}).get("f") for x in o["orders"]) and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
     (STALL, "run", "కిలో 240 చొప్పున డబ్బులు కూడా చెప్పు", gives(1.85, 444)),
     (STALL, "what", "1 కిలో రెండొందల నలభై, కాటా చూసి టోటల్ చెప్పు", gives(1.85, 444)),
     (STALL, "what", "5 నుంచి 10 కిలోల మధ్య ఉంటేనే చెప్పు", lambda o: [spoken_sum.holds(o["orders"][0]["calc"]["only_if"], {"x": v, "total": v, "n": v}) for v in (4, 7, 11)] == [False, True, False]),

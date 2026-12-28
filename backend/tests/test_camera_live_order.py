@@ -489,6 +489,8 @@ def test_a_coming_it_only_supposes_is_decided_by_the_second_look():
 
 @pytest.mark.parametrize("row,words,talk,got", [
     ({"f": "x*240", "heard": "రెండొందల నలభై"}, "1 కిలో రెండొందల నలభై, టోటల్ చెప్పు", [], "x*240"),  # a digit beside the figure said in words
+    ({"f": "x*240", "heard": "ఒక కిలో రెండొందల నలభై"}, "1 కిలో రెండొందల నలభై, టోటల్ చెప్పు", [], "x*240"),
+    ({"f": "x*300", "heard": "కిలో మూడొందలు"}, "కిలో రెండొందల నలభై", [], None),  # not his words
     ({"f": "x-1.2"}, "గిన్నె 1 కిలో 200 గ్రాములు, తీసేసి చెప్పు", [], "x-1.2"),
     ({"f": "x*240*0.95"}, "240, 5 శాతం తగ్గించు", [], "x*240*0.95"),
     ({"f": "x*240"}, "కాటా చూసి టోటల్ చెప్పు", ["రేటు 240", "ఏది తూచాలి?"], "x*240"),  # he said the price a moment ago
