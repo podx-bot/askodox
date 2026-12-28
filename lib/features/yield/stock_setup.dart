@@ -162,7 +162,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    final titles = te ? ['ఐటమ్ + ఇప్పటి స్టాక్', 'కొలత', 'క్లోజింగ్ టైమ్ + అలర్ట్'] : ['Item + stock now', 'Measure', 'Closing time + alert'];
+    final titles = te ? ['ఐటమ్ + ఇప్పటి స్టాక్', 'కొలత', 'క్లోజింగ్ టైమ్ + అలర్ట్'] : askodoxInWords(const ['Item + stock now', 'Measure', 'Closing time + alert']);
     final isOwn = !askodoxYieldItems.any((r) => r.$1 == _item);
     return Scaffold(
       key: const Key('askodoxStockSetup'),

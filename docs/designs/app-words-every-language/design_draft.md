@@ -90,7 +90,7 @@ gets the English side. The owner's rule: every Indian language on screen and in 
   cherry-pick the codemod commit.
 
 Lines the SERVER sends in Telugu and English (`te` / `en`, `about_en`, `title` ...) and pages show as they come: listed by hand in
-`tool/server_words.json` (1,053 on 2026-12-28), merged into the allow-list, and put in the person's language when the answer
+`tool/server_words.json` (1,150 on 2026-12-28; also a few app lines kept in tables the tool cannot see), merged into the allow-list, and put in the person's language when the answer
 arrives (`askodoxServerWords` in the API client). `name_en`, short titles and chat words are never touched: people write those.
 A page that knows only Telugu / English still speaks and listens in the person's language (`askodoxVoiceLanguage`, `askodoxMicLanguage`).
 

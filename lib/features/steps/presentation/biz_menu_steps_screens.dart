@@ -206,7 +206,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
           child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
             for (final (key, en, tel) in [
-              ('all', 'All ${all.length}', 'అన్నీ ${all.length}'),
+              ('all', askodoxFill('All {0}', [all.length]), 'అన్నీ ${all.length}'),
               if (food) ('veg', 'Veg', 'వెజ్'),
               if (food) ('nonveg', 'Non-veg', 'నాన్-వెజ్'),
               ('off', 'Off today', 'లేనివి'),

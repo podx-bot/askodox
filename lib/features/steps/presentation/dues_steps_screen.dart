@@ -326,7 +326,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(_data?['total_paise'])),
-            label: te ? '${all.length} మంది బాకీ' : (all.length == 1 ? '1 person owes' : '${all.length} people owe'), color: askodoxStepWarn, size: 40),
+            label: te ? '${all.length} మంది బాకీ' : (all.length == 1 ? askodoxWordsFor('1 person owes') : askodoxFill('{0} people owe', [all.length])), color: askodoxStepWarn, size: 40),
         const SizedBox(height: 12),
         if (all.isEmpty)
           Padding(
