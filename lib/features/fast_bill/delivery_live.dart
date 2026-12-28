@@ -1,19 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
+import 'package:podx/shared/maps/place_row.dart' show askodoxWithoutNumbers;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/net/shop_changes_watch.dart';
 import '../../core/providers/backend_providers.dart' show askodoxSignedApiProvider;
+import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../home/presentation/question_mic.dart' show AskodoxQuestionMic;
+import '../location/application/location_controller.dart';
+import '../location/presentation/map_pin_picker.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../pos/presentation/pos_counter_orders.dart' show askodoxDeliveryOutside, askodoxHearDeliverySaid, askodoxShareDelivery;
+import '../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'delivery_apps.dart';
 import 'delivery_live_logic.dart';
 import 'fast_bill_desk.dart';
@@ -37,6 +42,9 @@ class AskodoxDeliveryLive extends ChangeNotifier {
   AskodoxShopWatch? _watch;
 
   List<AskodoxJson> _all = const [];
+
+  /// The shop's own pin: a delivery nobody has taken yet carries no map of its own.
+  LatLng? shopPin;
   final _closed = <String>{};
 
   /// State + person of each delivery the last time we looked; null = never looked.
@@ -66,8 +74,10 @@ class AskodoxDeliveryLive extends ChangeNotifier {
     _next?.cancel();
     try {
       if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) {
-        final rows = askodoxPosList((await _repo().deskDeliveries(businessId))['deliveries']);
+        final out = await _repo().deskDeliveries(businessId);
+        final rows = askodoxPosList(out['deliveries']);
         if (_gone) return;
+        shopPin = askodoxLatLngOf(out['shop_pin']) ?? shopPin;
         _told(rows);
         _all = rows;
         _closed.retainWhere((id) => rows.any((r) => '${r['order_id']}' == id));
@@ -203,6 +213,20 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     unawaited(_do(() => _repo.deskSayPlace(widget.businessId, '${r['order_id']}', heard.place, phone: heard.phone)));
   }
 
+  /// The place shown on the map instead of said; never a needed step.
+  Future<void> _placeShown(AskodoxDeliveryLive live, AskodoxJson r) async {
+    final te = askodoxPosTe(context), words = '${r['place'] ?? ''}'.trim();
+    final drop = askodoxLatLngOf(r['drop']), shop = askodoxLatLngOf(r['shop']) ?? live.shopPin;
+    final here = ref.read(locationControllerProvider);
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(te, 'డెలివరీ ఎక్కడికి?', 'Where does it go?'),
+        initial: drop == null ? null : AskodoxPlace(latitude: drop.latitude, longitude: drop.longitude, label: words),
+        center: shop != null ? (shop.latitude, shop.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
+    if (place == null || !mounted) return;
+    unawaited(_do(() => _repo.deskSayPlace(widget.businessId, '${r['order_id']}', words.isEmpty ? askodoxWithoutNumbers(place.label, te) : '',
+        lat: place.latitude, lng: place.longitude)));
+  }
+
   Future<void> _openApp(AskodoxJson r, AskodoxDeliveryApp app, {bool install = false}) async {
     final id = '${r['order_id']}';
     if (!install) {
@@ -257,8 +281,10 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     final id = '${r['order_id']}';
     final state = '${r['state']}';
     final done = state == 'done', nobody = state == 'nobody';
-    final back = nobody ? AskodoxLook.warnBg : (done ? AskodoxLook.good : AskodoxLook.accentText);
-    final ink = nobody ? AskodoxLook.warnText : AskodoxLook.sheet;
+    // The new look: a calm card (teal for "on the way", amber only when nobody took it), never a loud green or teal block.
+    final calm = AskodoxLook.fresh && !nobody;
+    final back = nobody ? AskodoxLook.warnBg : (calm ? AskodoxLook.saidTint : (done ? AskodoxLook.good : AskodoxLook.accentText));
+    final ink = nobody ? AskodoxLook.warnText : (calm ? AskodoxLook.text : AskodoxLook.sheet);
     final token = askodoxPosInt(r['token']);
     final phone = '${r['rider_phone'] ?? ''}';
     final place = '${r['place'] ?? ''}';
@@ -342,7 +368,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
               tween: Tween(begin: (left / 20).clamp(0.0, 1.0), end: 0),
               duration: Duration(seconds: left),
               builder: (_, v, __) => LinearProgressIndicator(
-                  value: v, minHeight: 5, color: AskodoxLook.sheet, backgroundColor: AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
+                  value: v, minHeight: 5, color: calm ? AskodoxLook.accent : AskodoxLook.sheet, backgroundColor: calm ? AskodoxLook.line : AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
             ),
           ),
         if (open && !done)
@@ -351,6 +377,9 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (widget.roomy && (state == 'given' || state == 'picked') && (r['drop'] is Map || r['rider_at'] is Map))
                 Padding(padding: const EdgeInsets.only(right: 8, bottom: 2), child: AskodoxDeliveryMap(row: r)),
+              if (r['drop_guess'] == true)
+                Text(askodoxWords(te, 'చోటు సుమారుగా ఇక్కడ. సరిగ్గా తెలిస్తే మ్యాప్‌లో చూపించండి.', 'The place is about here. Show it on the map if you know it.'),
+                    key: Key('askodoxDeliveryAbout-$id'), style: TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
               if (nobody && question.isNotEmpty)
                 Text(question,
                     key: Key('askodoxDeliveryQuestion-$id'),
@@ -412,6 +441,8 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                     ]),
                   ),
                 ),
+                act('askodoxDeliveryPin', askodoxWords(te, 'మ్యాప్‌లో చూపించు', 'Show on the map'), () => unawaited(_placeShown(live, r)),
+                    icon: Icons.map_outlined),
                 if ('${r['share_text'] ?? ''}'.isNotEmpty)
                   act('askodoxDeliveryShare', askodoxWords(te, 'కస్టమర్‌కి లింక్', 'Link to customer'),
                       () => _do(() => askodoxShareDelivery(ref, widget.businessId,
@@ -425,55 +456,79 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
   }
 }
 
+/// A {lat, lng} of the server as a place, or null.
+LatLng? askodoxLatLngOf(Object? p) => p is Map ? askodoxPinOf(p['lat'], p['lng']) : null;
+
 /// Shop, the customer's place and the delivery person moving between them (their own phone's point, only on this trip).
 class AskodoxDeliveryMap extends StatelessWidget {
   const AskodoxDeliveryMap({super.key, required this.row});
   final AskodoxJson row;
 
-  static LatLng? _at(Object? p) =>
-      p is Map && p['lat'] is num && p['lng'] is num ? LatLng((p['lat'] as num).toDouble(), (p['lng'] as num).toDouble()) : null;
-
   @override
   Widget build(BuildContext context) {
-    final shop = _at(row['shop']), drop = _at(row['drop']), rider = _at(row['rider_at']);
+    final shop = askodoxLatLngOf(row['shop']), drop = askodoxLatLngOf(row['drop']), rider = askodoxLatLngOf(row['rider_at']);
     final points = [if (shop != null) shop, if (drop != null) drop, if (rider != null) rider];
     if (points.isEmpty) return const SizedBox.shrink();
-    Marker mark(LatLng p, IconData icon, Color colour) => Marker(point: p, width: 34, height: 34, child: Icon(icon, color: colour, size: 30));
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         height: 112,
-        child: FlutterMap(
+        child: AskodoxMap(
           key: ValueKey('askodoxDeliveryMap-${row['order_id']}-${shop != null}-$drop-${rider != null}'),
-          options: MapOptions(
-            initialCameraFit: CameraFit.bounds(
-                bounds: LatLngBounds.fromPoints(points.length == 1 ? [points.first, points.first] : points),
-                padding: const EdgeInsets.all(22),
-                maxZoom: 16),
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
-          ),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
-            if (shop != null && drop != null)
-              PolylineLayer(polylines: [
-                Polyline(points: [shop, drop], strokeWidth: 4, color: AskodoxLook.accent),
-              ]),
-            MarkerLayer(markers: [
-              if (shop != null) mark(shop, Icons.trip_origin, AskodoxLook.accentText),
-              if (drop != null) mark(drop, Icons.location_on, AskodoxLook.accent),
-            ]),
-            if (rider != null)
-              TweenAnimationBuilder<Offset>(
-                tween: Tween(end: Offset(rider.latitude, rider.longitude)),
-                duration: const Duration(seconds: 2),
-                builder: (_, at, __) => MarkerLayer(markers: [mark(LatLng(at.dx, at.dy), Icons.two_wheeler, AskodoxLook.text)]),
-              ),
-            // The newer flutter_map marks this deprecated; deps float (no pubspec.lock), so keep it until we pin.
-            // ignore: deprecated_member_use
-            const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
+          moves: true,
+          padding: 22,
+          line: [if (shop != null && drop != null) ...[shop, drop]],
+          lineColour: AskodoxLook.accent,
+          marks: [
+            if (shop != null) AskodoxMapMark(shop, AskodoxLook.accentText, icon: Icons.trip_origin),
+            if (drop != null) AskodoxMapMark(drop, AskodoxLook.accent, icon: Icons.location_on),
+            if (rider != null) AskodoxMapMark(rider, AskodoxLook.text, icon: Icons.two_wheeler, glides: true),
           ],
         ),
       ),
     );
   }
+}
+
+/// The buyer's own delivery on the map (owner 2026-12-27): [live] is there only while a person has the goods or goes for
+/// them. No recent point = no mark of the person, and the line says so.
+class AskodoxComingMap extends StatelessWidget {
+  const AskodoxComingMap({super.key, required this.orderId, required this.live, required this.te});
+  final String orderId;
+  final AskodoxJson live;
+  final bool te;
+
+  static bool shows(AskodoxJson live) =>
+      const ['given', 'picked'].contains('${live['state']}') && (askodoxLatLngOf(live['drop']) ?? askodoxLatLngOf(live['rider_at'])) != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = askodoxPosInt(live['minutes']);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+          [
+            live['state'] == 'picked'
+                ? askodoxWords(te, 'మీ దగ్గరికి తెస్తున్నారు', 'On the way to you')
+                : askodoxWords(te, 'మీ ఆర్డర్ తీసుకోవడానికి వెళ్తున్నారు', 'Going to pick up your order'),
+            if (minutes > 0) te ? 'సుమారు $minutes నిమిషాలు' : 'about $minutes min',
+            if (askodoxLatLngOf(live['rider_at']) == null)
+              askodoxWords(te, 'వాళ్ళు ఎక్కడ ఉన్నారో ఇప్పుడు కనబడటం లేదు', 'where they are is not known right now'),
+          ].join(' · '),
+          key: Key('askodoxComingLine-$orderId'),
+          style: TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+      const SizedBox(height: 6),
+      AskodoxDeliveryMap(row: {...live, 'order_id': orderId}),
+    ]);
+  }
+}
+
+/// The shop's place on the buyer's order ({address, lat, lng}); null when there is neither a pin nor an address. The way is
+/// asked only while the goods still wait at the shop, and never of somebody who ordered from its own table.
+({LatLng? pin, String words})? askodoxShopToGo(AskodoxJson order) {
+  if (order['kind'] == 'delivery' || order['source'] == 'table_qr') return null;
+  if (const ['', 'handed', 'served', 'delivered', 'done', 'rejected', 'cancelled'].contains('${order['stage'] ?? ''}')) return null;
+  final shop = askodoxPosMap(order['shop_place']);
+  final pin = askodoxPinOf(shop['lat'], shop['lng']), address = '${shop['address'] ?? ''}'.trim();
+  if (pin == null && address.isEmpty) return null;
+  return (pin: pin, words: ['${order['business_name'] ?? ''}'.trim(), address].where((w) => w.isNotEmpty).join(', '));
 }

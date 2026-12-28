@@ -1,0 +1,2301 @@
+{
+ "about": "What each chat card must know and check, taken from its code. Not a script: the AI asks only what is missing, in any order. covered = how much an existing talk does today (full / part / none). Keys come from ai_choice.py; rows with not_in_ai_choice are cards the home chat draws by itself.",
+ "cards": [
+  {
+   "key": "fare",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "distance in km, or from where and to where",
+     "why": "the price is minimum fare + km x rate",
+     "if_missing": "ask km or the two places; nothing is guessed (fare_estimate.estimate)"
+    },
+    {
+     "fact": "vehicle",
+     "why": "each vehicle has its own rate",
+     "if_missing": "show bike, auto and cab side by side"
+    }
+   ],
+   "checks": [
+    "km from the words, else a real route between the two places",
+    "always said to be an estimate; the person who comes quotes the real rate"
+   ],
+   "limits": [
+    "at most 4 vehicles",
+    "30 asks per rate limit window"
+   ],
+   "permission": "anyone, no sign-in for the estimate",
+   "writes": [
+    "POST /api/mobility/estimate"
+   ],
+   "screen_only": [
+    "three plain prices side by side"
+   ],
+   "talk": "demand_talk: `tell` and `prices` (ways ride and parcel)",
+   "covered": "part",
+   "gaps": [
+    "demand_talk is a staff/tester demo; it uses the model's own guess of km, the card uses a real route",
+    "waiting charge and local demand (heat) are not in the talk"
+   ],
+   "read_only": true,
+   "widget": "lib/features/home/presentation/fare_card.dart::AskodoxFareCard"
+  },
+  {
+   "key": "recharge",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "service type (prepaid, DTH, postpaid, electricity, gas, water, FASTag, broadband)",
+     "why": "decides the number format, operator list and whether plans apply",
+     "if_missing": "taken from the words, else mobile prepaid; the person may change it"
+    },
+    {
+     "fact": "the number or consumer id",
+     "why": "money goes to this line",
+     "if_missing": "own number, a saved name, or ask; an invalid number is refused"
+    },
+    {
+     "fact": "operator, confirmed by the person",
+     "why": "the prefix table is only a guess because numbers are ported",
+     "if_missing": "show the guess and ask yes or change; no confirmation = cannot be sent"
+    },
+    {
+     "fact": "circle (state)",
+     "why": "plans differ per circle",
+     "if_missing": "ask; prepaid and other lookup services cannot be sent without it"
+    },
+    {
+     "fact": "plan of today's list, or the bill amount",
+     "why": "a price that is not a plan today fails at the operator",
+     "if_missing": "offer today's plans; no plan at that price = ask for another"
+    }
+   ],
+   "checks": [
+    "number, operator, confirmed, circle, plan valid today, amount: all must pass before it is sent (verify_failed)",
+    "pay only after the shop accepted (a shop with workers: at once)",
+    "payment note is the request code",
+    "the shop confirms money on its own UPI; the buyer saying 'paid' is not proof",
+    "not received: dispute, refund to the same UPI, staff ticket",
+    "operator SMS is read only with consent and only for the person's own line"
+   ],
+   "limits": [
+    "amount Rs 10 to 10,000",
+    "shop accepts in 120 s, completes in 10 min, refund in 24 h",
+    "shop within 25 km when places are known",
+    "2 strikes pause a shop, 3 hide it",
+    "cancel only before paid",
+    "up to 3 proof pictures a side, 700 KB, kept 90 days"
+   ],
+   "permission": "signed in; flag services.assisted",
+   "writes": [
+    "POST /api/services/flow"
+   ],
+   "screen_only": [
+    "UPI pay link of the shop",
+    "plan list",
+    "proof photo"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk engine touches assisted_services: start, number, operator, plan, send, paid, got it, not received, proof, reminder, rate all need the card",
+    "no shop found: the official operator link has to be given"
+   ],
+   "widget": "lib/features/services/presentation/service_card.dart::AskodoxServiceCard"
+  },
+  {
+   "key": "partner_join",
+   "kind": "chat_card",
+   "who": "partner",
+   "must_know": [
+    {
+     "fact": "name (2 letters or more)",
+     "why": "the customer and staff see it",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "vehicle",
+     "why": "decides which jobs are offered",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "at least one kind of work (ride, parcel, goods ...)",
+     "why": "nobody is offered a job of a kind they did not choose",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "town or area",
+     "why": "jobs are given by nearness",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "agreement to share location during trips only",
+     "why": "joining is refused without it (422 location_consent)",
+     "if_missing": "ask yes or no; no = cannot join"
+    }
+   ],
+   "checks": [
+    "one application per account (409 when already applied); a correction changes the same application",
+    "lands in review: staff check licence, RC, insurance and ID before the first job",
+    "only the last 4 digits of the licence are kept"
+   ],
+   "limits": [
+    "0% commission",
+    "a disabled partner cannot change the application"
+   ],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/delivery/partners/apply",
+    "PATCH /api/delivery/partners/me"
+   ],
+   "screen_only": [
+    "documents are seen in person by staff"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "join_talk is for businesses only and writes nothing real; no talk writes delivery_partners",
+    "status after joining (in review, correction asked, approved) is not talked about"
+   ],
+   "widget": "lib/features/trips/presentation/join_card.dart::AskodoxJoinCard"
+  },
+  {
+   "key": "delivery_capability",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "the thing to be carried or ordered",
+     "why": "the answer depends on the category of the thing",
+     "if_missing": "ask what it is"
+    }
+   ],
+   "checks": [
+    "only capabilities of the staff-configured category tree are told"
+   ],
+   "limits": [
+    "60 asks per rate limit window"
+   ],
+   "permission": "anyone",
+   "writes": [
+    "GET /api/taxonomy/resolve"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk reads the category tree; demand_talk only refuses forbidden parcels by its prompt"
+   ],
+   "read_only": true
+  },
+  {
+   "key": "seller_catalogue",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "kind of shop",
+     "why": "chooses the ready catalogue",
+     "if_missing": "ask, or show the kinds"
+    },
+    {
+     "fact": "which categories and items they really sell",
+     "why": "only chosen items are published",
+     "if_missing": "let them choose"
+    },
+    {
+     "fact": "own price of every item",
+     "why": "a ready catalogue has no selling prices",
+     "if_missing": "ask; an item without a price stays a draft"
+    },
+    {
+     "fact": "GST percent when the shop charges GST",
+     "why": "a wrong rate makes wrong bills",
+     "if_missing": "ask, never guess"
+    },
+    {
+     "fact": "shop name and place",
+     "why": "buyers must know who sells and where",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "every online listing passes the listing quality check; contact details or links hold it for staff review"
+   ],
+   "limits": [],
+   "permission": "signed in, seller side",
+   "writes": [
+    "POST /api/catalog/templates/{key}/publish"
+   ],
+   "screen_only": [
+    "long list of items to tick"
+   ],
+   "talk": "shop_talk: propose item_new, one per item",
+   "covered": "part",
+   "gaps": [
+    "shop_talk adds items one by one with a price; it does not know the ready catalogues of the shop's kind",
+    "item details (brand, size, material) are not asked"
+   ],
+   "widget": "lib/features/selling/presentation/catalogue_widgets.dart::AskodoxCatalogueCard"
+  },
+  {
+   "key": "order_rule",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "the rule in the owner's words (closing hour, smallest order, farthest km, no delivery, auto accept, pay first)",
+     "why": "ASKODOX accepts or refuses real orders by it",
+     "if_missing": "a sentence without a rule changes nothing and is told so"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "dry_run first: the changed rules are read back, saved only after the yes"
+   ],
+   "limits": [
+    "words up to 300 letters",
+    "km up to 500"
+   ],
+   "permission": "owner of the shop",
+   "writes": [
+    "POST /api/pos/me/order-rules/say"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "shop_talk has no kind for standing rules (it only answers one waiting order: order_yes / order_no)"
+   ]
+  },
+  {
+   "key": "shop_agent",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which helper (owner, sales, support, finance, inventory, hr, tax)",
+     "why": "each sees only its role's facts",
+     "if_missing": "chosen from the question"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    },
+    {
+     "fact": "the question",
+     "why": "the answer comes from that part of the books",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "facts from the shop's own records, the model only words them",
+    "an action that touches money, people or messages waits for the owner's approval"
+   ],
+   "limits": [
+    "AI Credits when charging is on"
+   ],
+   "permission": "the helper's own POS permission; the owner can switch a helper off (409 agent_off)",
+   "writes": [
+    "POST /api/pos/businesses/{id}/agents/{agent}/ask"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: Desk.look (today, orders, dues, stock, staff), bills, salaries, gst",
+   "covered": "part",
+   "gaps": [
+    "actions proposed by a helper that wait for the owner's approval are not in shop_talk",
+    "customer enquiries, follow-ups and profit questions are not in Desk.look"
+   ],
+   "read_only": true
+  },
+  {
+   "key": "sell_listing",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "what is sold",
+     "why": "a listing without a subject is refused (422)",
+     "if_missing": "ask, or read it from the photo or video"
+    },
+    {
+     "fact": "price",
+     "why": "buyers compare by it",
+     "if_missing": "ask; it may be published without one, then the price shows as not told"
+    },
+    {
+     "fact": "in stock or not",
+     "why": "otherwise it is written as UNKNOWN",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "place",
+     "why": "local results need it",
+     "if_missing": "ask, or the person's own place"
+    }
+   ],
+   "checks": [
+    "read back and published only after the yes",
+    "prohibited goods and flooding are refused; contact details, links or one number on many accounts are held for staff",
+    "a draft can be published once (409)"
+   ],
+   "limits": [
+    "text up to 4000 letters",
+    "10 pictures"
+   ],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/catalog/drafts",
+    "POST /api/catalog/drafts/{draft_id}/publish"
+   ],
+   "screen_only": [
+    "photo or video of the thing"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "shop_talk item_new writes a shop's own item, not a listing of a person without a shop",
+    "reading the photo or video belongs to the chat, no talk uses it"
+   ]
+  },
+  {
+   "key": "several_needs",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "each need with its own budget, size and place",
+     "why": "mixing them gives wrong results",
+     "if_missing": "an unclear need gets its own one question; the clear ones are searched"
+    }
+   ],
+   "checks": [
+    "at least two different needs",
+    "each need keeps its own results"
+   ],
+   "limits": [],
+   "permission": "anyone",
+   "writes": [
+    "POST /deals/discover"
+   ],
+   "screen_only": [
+    "result cards with pictures and prices"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "counter_talk sells one shop's shelf; no talk splits several needs over several shops"
+   ],
+   "read_only": true
+  },
+  {
+   "key": "message_seller",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "which open order",
+     "why": "the words go to that seller only",
+     "if_missing": "only offered while one order is open"
+    },
+    {
+     "fact": "the words, or the amount offered",
+     "why": "an offer needs an amount, a question needs words (422)",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "the person says yes before it is sent",
+    "closed, cancelled or rejected deals take no words (409)"
+   ],
+   "limits": [
+    "2000 letters"
+   ],
+   "permission": "the buyer of that order",
+   "writes": [
+    "POST /api/orders/{order_id}/messages"
+   ],
+   "screen_only": [],
+   "talk": "counter_talk: ask_shop and offer_price",
+   "covered": "part",
+   "gaps": [
+    "counter_talk asks the owner before buying; words to the shop about a running order do not exist there",
+    "deals of the /api/orders kind (individual sellers) are in no talk"
+   ]
+  },
+  {
+   "key": "shop_talk",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "exact person, item, bill or order from the books",
+     "why": "a wrong target writes wrong money",
+     "if_missing": "ask which one, with something that tells them apart"
+    },
+    {
+     "fact": "the figure: money, count, day or status",
+     "why": "never guessed",
+     "if_missing": "ask only that"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "the model only proposes; the question with exact figures and the write are code",
+    "a yes counts only for what was read back; a changed figure is asked again",
+    "the same yes twice writes once"
+   ],
+   "limits": [
+    "4 model rounds a turn",
+    "60 items and 60 people in sight, more are looked up",
+    "a talk left 15 minutes is over"
+   ],
+   "permission": "per part: sell, products, stock, collect, purchases, members, day_close, cancel, reports",
+   "writes": [
+    "shop_talk.Desk.write"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: the talk itself (no card)",
+   "covered": "full",
+   "gaps": [
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ]
+  },
+  {
+   "key": "shop_new_bill",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "goods and how much of each, from the shop's own items",
+     "why": "price, tax and stock come from the item",
+     "if_missing": "ask how much; a name not in the shop's items is told, never swapped for another"
+    },
+    {
+     "fact": "how it is paid: cash, UPI or credit",
+     "why": "cash and dues books differ",
+     "if_missing": "cash"
+    },
+    {
+     "fact": "on credit: the customer's name, a phone when two have that name, and when they will pay",
+     "why": "a due without a person is lost",
+     "if_missing": "ask the name; ask which one"
+    },
+    {
+     "fact": "price, when the item has none",
+     "why": "there is nothing to bill",
+     "if_missing": "ask the price it was sold at"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "UPI: showing the QR is no payment; the seller says that the money came",
+    "totals, GST and the shop's own offers are worked out by the bill engine",
+    "the same bill is never made twice",
+    "a shop without items: add items first"
+   ],
+   "limits": [
+    "a cash bill can be changed or cancelled for 5 s",
+    "a bill is cancelled only on its own day"
+   ],
+   "permission": "sell; customers to add a new credit customer",
+   "writes": [
+    "POST /api/pos/businesses/{id}/invoices",
+    "POST /api/pos/businesses/{id}/customers"
+   ],
+   "screen_only": [
+    "the owner's UPI QR with the amount",
+    "printed bill"
+   ],
+   "talk": "shop_talk: propose bill, bill_cancel",
+   "covered": "part",
+   "gaps": [
+    "serial / IMEI goods: no field for the number, the bill is refused (pos_store.py:1665)",
+    "sending or printing the bill for the customer",
+    "table, parcel and delivery bills with a running order",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_bill.dart::AskodoxBillSkillCard"
+  },
+  {
+   "key": "shop_items",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "name of each item",
+     "why": "it is what the shop and buyers see",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "selling price of each, more than zero",
+     "why": "an item without a price cannot be billed",
+     "if_missing": "ask only the missing ones; those are left out"
+    },
+    {
+     "fact": "GST percent when the shop charges GST",
+     "why": "never guessed",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "unit (piece, kg, litre ...)",
+     "why": "price is per unit",
+     "if_missing": "piece"
+    }
+   ],
+   "checks": [
+    "an item that is there already shows old and new price and is not added twice",
+    "nothing is saved before the yes"
+   ],
+   "limits": [
+    "200 items at once (card); 40 changes in one yes (talk)"
+   ],
+   "permission": "products",
+   "writes": [
+    "POST /api/pos/businesses/{id}/desk/menu/import"
+   ],
+   "screen_only": [
+    "checking a long list"
+   ],
+   "talk": "shop_talk: propose item_new, price",
+   "covered": "full",
+   "gaps": [
+    "removing an item is not in the talk",
+    "photo of an item cannot be added by words",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxItemsSkillCard"
+  },
+  {
+   "key": "shop_prices",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which item, or all of them",
+     "why": "a price is changed for everybody",
+     "if_missing": "ask which one"
+    },
+    {
+     "fact": "the new price, or how much more or less (Rs or %)",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "old and new price are read back before the yes",
+    "prices that changed meanwhile are asked again (409)",
+    "only the shop's own items"
+   ],
+   "limits": [
+    "a price stays above zero",
+    "changes for all are rounded to whole rupees"
+   ],
+   "permission": "products",
+   "writes": [
+    "PATCH /api/pos/businesses/{id}/products/{product_id}",
+    "POST /api/pos/businesses/{id}/prices/bulk"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: propose price, price_all",
+   "covered": "full",
+   "gaps": [
+    "a change for one group of items (only the snacks) has to be said item by item",
+    "rates by quantity are kept, not edited",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxPricesSkillCard"
+  },
+  {
+   "key": "shop_stock_in",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which item",
+     "why": "stock belongs to one item",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "how much came, in the item's own unit",
+     "why": "the work needs it",
+     "if_missing": "ask; grams and dozens are turned into the unit"
+    }
+   ],
+   "checks": [
+    "the new stock is read back",
+    "an item whose stock is not counted is told"
+   ],
+   "limits": [
+    "batch items need batch number and expiry (pos_store.py:1220)"
+   ],
+   "permission": "stock",
+   "writes": [
+    "POST /api/pos/businesses/{id}/stock"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: propose stock_in, stock_count, stock_waste",
+   "covered": "full",
+   "gaps": [
+    "batch and expiry goods are refused in the talk (shop_talk.py:811), the card cannot take them either",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxStockInSkillCard"
+  },
+  {
+   "key": "shop_catalog_video",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "photo, shelf photo or video of the goods",
+     "why": "the items are read from it",
+     "if_missing": "open the camera"
+    },
+    {
+     "fact": "price of every item that shows none",
+     "why": "an item without a price is left out unless it is marked 'ask the price'",
+     "if_missing": "ask item by item, or mark it"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "what was read is shown and saved only after the yes",
+    "prices come from the video or the seller, never guessed",
+    "an item that has a price keeps it"
+   ],
+   "limits": [
+    "4 photos of 4.4 MB",
+    "video under 3 minutes and 60 MB",
+    "one AI Credits picture use when charging is on"
+   ],
+   "permission": "products",
+   "writes": [
+    "POST /api/pos/businesses/{id}/desk/menu/video",
+    "POST /api/pos/businesses/{id}/desk/menu/photo",
+    "POST /api/pos/businesses/{id}/desk/menu/shelf",
+    "POST /api/pos/businesses/{id}/desk/menu/import"
+   ],
+   "screen_only": [
+    "camera, photo, video",
+    "long list of read items"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "shop_talk gets no photo or video of goods: only bought bills read from a photo wait there (Desk._photo_words)",
+    "saying the missing prices of the read items by talk"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxCatalogSkillCard"
+  },
+  {
+   "key": "shop_catalog_site",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "the address of the shop's own website",
+     "why": "items are read from it",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "proof that the site is theirs (their number or our code on its first page)",
+     "why": "otherwise anybody could take another shop's goods (403 site_not_verified)",
+     "if_missing": "show the code and where to put it"
+    }
+   ],
+   "checks": [
+    "a site that refuses reading is told honestly",
+    "price follows the site only until the owner changes it"
+   ],
+   "limits": [
+    "checked again about every 20 h"
+   ],
+   "permission": "products",
+   "writes": [
+    "POST /api/pos/businesses/{id}/desk/menu/site",
+    "POST /api/pos/businesses/{id}/desk/menu/site/import"
+   ],
+   "screen_only": [
+    "the code to copy",
+    "long list of items"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk reads a website"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxCatalogSkillCard"
+  },
+  {
+   "key": "shop_purchase_bill",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "from whom it was bought",
+     "why": "supplier account and GST belong to one supplier",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "each thing, how much and what it cost",
+     "why": "stock and cost price come from it",
+     "if_missing": "ask only the missing one"
+    },
+    {
+     "fact": "GST percent when the supplier charges GST",
+     "why": "input tax is never guessed",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "bill number and date",
+     "why": "the same bill is not entered twice",
+     "if_missing": "no number is fine; date today"
+    },
+    {
+     "fact": "batch and expiry for goods kept by batch",
+     "why": "expired goods must not be sold",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "printed total against the rows, and printed quantity against the rows: a difference is asked once",
+    "a saved bill or photo is never saved again",
+    "goods bought go up in stock",
+    "a new item without a selling price can be bought but not sold"
+   ],
+   "limits": [
+    "4 photos of 4.4 MB",
+    "a read photo waits 3 days"
+   ],
+   "permission": "purchases",
+   "writes": [
+    "POST /api/pos/businesses/{id}/purchases/photo",
+    "POST /api/pos/businesses/{id}/purchases/from-photo"
+   ],
+   "screen_only": [
+    "photo of the bill",
+    "rows of the read bill"
+   ],
+   "talk": "shop_talk: propose purchase, purchase_cancel, tool bought_bills",
+   "covered": "part",
+   "gaps": [
+    "the photo itself still opens the card (in_app_assistant.py:668)",
+    "batch, expiry and the selling price of a new item have no field in `purchase`",
+    "money paid to a supplier cannot be written in the talk",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxPurchaseBillSkillCard"
+  },
+  {
+   "key": "shop_dues",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "who paid",
+     "why": "two people with one name exist",
+     "if_missing": "ask which one"
+    },
+    {
+     "fact": "how much",
+     "why": "the work needs it",
+     "if_missing": "the whole due"
+    },
+    {
+     "fact": "cash or UPI",
+     "why": "the day count keeps them apart",
+     "if_missing": "cash"
+    },
+    {
+     "fact": "or: the day they will pay",
+     "why": "reminders go by it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "never more than what is owed; more is asked again",
+    "oldest bill first",
+    "the due and what stays are read back"
+   ],
+   "limits": [
+    "more than zero"
+   ],
+   "permission": "collect; sell for the pay date and reminders",
+   "writes": [
+    "POST /api/pos/businesses/{id}/bills/{invoice_id}/settle"
+   ],
+   "screen_only": [
+    "WhatsApp opens with the text; the owner sends it"
+   ],
+   "talk": "shop_talk: propose due_paid, due_date, tool remind",
+   "covered": "part",
+   "gaps": [
+    "receipt after the money came (the card makes a WhatsApp receipt)",
+    "a reminder to all who owe at once: one person at a time",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxDuesSkillCard"
+  },
+  {
+   "key": "shop_day",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "cash counted in the drawer",
+     "why": "the difference is found only by counting",
+     "if_missing": "the talk takes the book figure and shows it; the card asks"
+    },
+    {
+     "fact": "cash that was there in the morning",
+     "why": "it is part of what should be there",
+     "if_missing": "zero"
+    },
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    }
+   ],
+   "checks": [
+    "what should be there = morning cash + cash of the day; the difference is told",
+    "a closed day cannot be closed again or changed",
+    "a new bill meanwhile is asked again (409 day_changed)"
+   ],
+   "limits": [
+    "up to 62 days back"
+   ],
+   "permission": "day_close; reports to only see it",
+   "writes": [
+    "POST /api/pos/businesses/{id}/day-close"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: TODAY lines and propose day_close",
+   "covered": "full",
+   "gaps": [
+    "not told that the drawer was never counted when no figure was said",
+    "sending the day's summary on WhatsApp",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards.dart::AskodoxDaySkillCard"
+  },
+  {
+   "key": "shop_orders",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which order",
+     "why": "two may run at once",
+     "if_missing": "the one that fits; several = ask by name or token"
+    },
+    {
+     "fact": "yes or no to it",
+     "why": "the buyer waits",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "in how many minutes",
+     "why": "the buyer is told and late alarms use it",
+     "if_missing": "10 minutes; 5 to 45 to choose"
+    },
+    {
+     "fact": "items that are not there",
+     "why": "the buyer is told and not charged",
+     "if_missing": "all are there"
+    },
+    {
+     "fact": "why not, when refused (finished, busy, closed)",
+     "why": "the buyer hears the reason",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "who takes it, for a delivery",
+     "why": "somebody must carry it",
+     "if_missing": "ask the name, or let ASKODOX ask the free people"
+    },
+    {
+     "fact": "cash or UPI, when money is taken",
+     "why": "the bill is closed by it",
+     "if_missing": "the buyer's own choice, else ask"
+    }
+   ],
+   "checks": [
+    "steps only go forward and are told to the buyer",
+    "accept before bill, bill before close",
+    "print orders move from the print screen",
+    "a buyer who said no to the packing photo holds the order"
+   ],
+   "limits": [],
+   "permission": "tables, kitchen, sell or deliver; the owner or an allowed person accepts",
+   "writes": [
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/confirm",
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/reject",
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/advance",
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/ride",
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/bill",
+    "POST /api/pos/businesses/{id}/desk/orders/{order_id}/not-ready"
+   ],
+   "screen_only": [
+    "packing photo",
+    "place on the map"
+   ],
+   "talk": "shop_talk: propose order_yes, order_no, order_ready, order_out, order_given",
+   "covered": "part",
+   "gaps": [
+    "minutes until ready have no field (order_yes)",
+    "money taken for an order: only as a due, the talk has no bill-and-take-money for an order",
+    "asking free delivery people (ride) is not there, only a name",
+    "answer to 'I have paid' of a pay-first order",
+    "courier name and AWB, packing photo, print orders",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_orders.dart::AskodoxOrdersSkillCard"
+  },
+  {
+   "key": "shop_send",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "where it goes",
+     "why": "a job without a place is refused (400 places)",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "what is sent",
+     "why": "the person sees what to carry",
+     "if_missing": "may stay empty"
+    },
+    {
+     "fact": "from where, when not the shop",
+     "why": "the work needs it",
+     "if_missing": "the shop"
+    },
+    {
+     "fact": "money to take at the door",
+     "why": "the person must collect the right amount",
+     "if_missing": "nothing to collect"
+    },
+    {
+     "fact": "what the person gets",
+     "why": "the work needs it",
+     "if_missing": "may stay empty"
+    },
+    {
+     "fact": "who takes it",
+     "why": "the work needs it",
+     "if_missing": "the free people are asked in turn"
+    }
+   ],
+   "checks": [
+    "nobody free is told (409 nobody) and a person can be chosen",
+    "only people who agreed to share location during trips",
+    "handed over with the buyer's 4-digit number"
+   ],
+   "limits": [
+    "asked 20 s each, three at once after two misses"
+   ],
+   "permission": "sell",
+   "writes": [
+    "POST /api/pos/businesses/{id}/delivery-jobs/draft",
+    "POST /api/pos/businesses/{id}/delivery-jobs"
+   ],
+   "screen_only": [
+    "map of the way"
+   ],
+   "talk": "demand_talk: way parcel (practice people only)",
+   "covered": "part",
+   "gaps": [
+    "shop_talk has no kind for sending a thing without an order",
+    "demand_talk writes nothing into pos_delivery_jobs"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_orders.dart::AskodoxSendSkillCard"
+  },
+  {
+   "key": "shop_attendance",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "who",
+     "why": "two may share a name",
+     "if_missing": "ask which one"
+    },
+    {
+     "fact": "came, did not come, half day, leave",
+     "why": "pay is worked out from it",
+     "if_missing": "ask; people not named stay as they are"
+    },
+    {
+     "fact": "the day",
+     "why": "the work needs it",
+     "if_missing": "today"
+    }
+   ],
+   "checks": [
+    "only the changed people are written"
+   ],
+   "limits": [
+    "up to 62 days back"
+   ],
+   "permission": "members; a worker marks only their own day, on their phone at the shop",
+   "writes": [
+    "POST /api/pos/businesses/{id}/attendance/mark"
+   ],
+   "screen_only": [
+    "live face and place for a worker's own check-in"
+   ],
+   "talk": "shop_talk: propose attendance, worker_new",
+   "covered": "full",
+   "gaps": [
+    "a worker's own check-in stays a camera page",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_staff.dart::AskodoxAttendanceSkillCard"
+  },
+  {
+   "key": "shop_salary",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "who",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "salary of the month, an advance or a gift",
+     "why": "they are counted differently",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "how much, for an advance or gift",
+     "why": "the work needs it",
+     "if_missing": "ask; the month's salary comes from the books"
+    },
+    {
+     "fact": "which month",
+     "why": "the work needs it",
+     "if_missing": "this month; in the first ten days the card means last month"
+    },
+    {
+     "fact": "the monthly or daily pay, once",
+     "why": "the net cannot be worked out without it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "net = pay for days worked - advances + gifts, worked out by code",
+    "the same month is never paid twice",
+    "a figure that changed meanwhile is asked again"
+   ],
+   "limits": [
+    "not a coming month"
+   ],
+   "permission": "members",
+   "writes": [
+    "POST /api/pos/businesses/{id}/staff/{ref}/advance",
+    "POST /api/pos/businesses/{id}/staff/{ref}/salary/{month}/paid"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: propose advance, bonus, salary_given, salary_set, tool salaries",
+   "covered": "full",
+   "gaps": [
+    "in the first days of a month the talk takes this month, the card last month",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_staff.dart::AskodoxSalarySkillCard"
+  },
+  {
+   "key": "send_offer",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "what the offer is, with its true price",
+     "why": "people come for it",
+     "if_missing": "ASKODOX proposes one from the shop's own records"
+    },
+    {
+     "fact": "who gets it: followers, people near, or both",
+     "why": "it decides reach and cost",
+     "if_missing": "near people within 3 km"
+    },
+    {
+     "fact": "a heading (words) and a picture",
+     "why": "the work needs it",
+     "if_missing": "made ready, may be changed"
+    }
+   ],
+   "checks": [
+    "every number in it comes from the records or the owner's words",
+    "no links or phone numbers",
+    "cost and number of people are shown before the yes",
+    "sent once per yes"
+   ],
+   "limits": [
+    "heading 60, words 200 letters, picture 3 MB",
+    "goes out 8 am to 9 pm only",
+    "a daily limit a sender",
+    "nobody reachable is told"
+   ],
+   "permission": "owner",
+   "writes": [
+    "POST /api/notices/draft",
+    "POST /api/notices"
+   ],
+   "screen_only": [
+    "the picture"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk drafts or sends a notice; the result after 3 h is not talked about either"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_marketing.dart::AskodoxOfferSkillCard"
+  },
+  {
+   "key": "shop_link",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which shop",
+     "why": "one person may own or work in several shops",
+     "if_missing": "the shop in view; several and none in view: ask which one"
+    },
+    {
+     "fact": "the name in the link",
+     "why": "it must be free",
+     "if_missing": "made from the shop's own name"
+    },
+    {
+     "fact": "a WhatsApp number to show",
+     "why": "buyers write there",
+     "if_missing": "the shop's phone, else the owner's own"
+    }
+   ],
+   "checks": [
+    "the name is checked to be free; an old name keeps leading to the new one"
+   ],
+   "limits": [],
+   "permission": "reports to see it; only the owner changes it",
+   "writes": [
+    "PUT /api/pos/businesses/{id}/link"
+   ],
+   "screen_only": [
+    "QR poster",
+    "WhatsApp share"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "shop_talk hands the shop link back to the chat (`leave`)"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_marketing.dart::AskodoxLinkSkillCard"
+  },
+  {
+   "key": "shop_post",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "what to say today",
+     "why": "the work needs it",
+     "if_missing": "ask, or take an offer of the shop"
+    },
+    {
+     "fact": "a picture",
+     "why": "the work needs it",
+     "if_missing": "draw one, or their own photo"
+    }
+   ],
+   "checks": [
+    "only the shop's own item prices"
+   ],
+   "limits": [
+    "300 letters",
+    "one picture"
+   ],
+   "permission": "owner",
+   "writes": [
+    "POST /api/shops/{business_id}/posts"
+   ],
+   "screen_only": [
+    "the picture"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk writes a post"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_marketing.dart::AskodoxPostSkillCard"
+  },
+  {
+   "key": "shop_customers",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "name",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "10-digit phone starting 6 to 9",
+     "why": "bills, dues and reminders go there",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "a number that is saved already is told"
+   ],
+   "limits": [],
+   "permission": "customers",
+   "writes": [
+    "POST /api/pos/businesses/{id}/customers",
+    "POST /api/pos/businesses/{id}/customers/suggestions/skip"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: a new customer only inside a credit bill",
+   "covered": "part",
+   "gaps": [
+    "saving a customer on its own has no kind in shop_talk",
+    "ASKODOX's suggestions of buyers who are not saved yet"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_marketing.dart::AskodoxCustomersSkillCard"
+  },
+  {
+   "key": "shop_find",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which item",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "says when a count is old or was never made"
+   ],
+   "limits": [],
+   "permission": "sell, stock, kitchen, tables or products; without stock the number is not told",
+   "writes": [
+    "POST /api/pos/businesses/{id}/camera-jobs/where"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: STOCK lines and find_items",
+   "covered": "part",
+   "gaps": [
+    "the rack and the time a camera last saw it are not in Desk.look"
+   ],
+   "read_only": true,
+   "widget": "lib/features/home/presentation/skill_cards_camera.dart::AskodoxFindSkillCard"
+  },
+  {
+   "key": "shop_count",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "photo of the things",
+     "why": "they are counted from it",
+     "if_missing": "open the camera"
+    },
+    {
+     "fact": "which item it is",
+     "why": "the count is written on that item",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "the person sees a mark on every piece and can add or remove",
+    "goods billed but not handed over are taken off",
+    "far below the books: another photo is asked",
+    "things in a stack are told"
+   ],
+   "limits": [
+    "one AI Credits picture use when charging is on"
+   ],
+   "permission": "stock",
+   "writes": [
+    "POST /api/me/photo-count/read",
+    "POST /api/pos/businesses/{id}/stock/from-count"
+   ],
+   "screen_only": [
+    "photo with a mark on every piece"
+   ],
+   "talk": "shop_talk: propose stock_count (a count they say)",
+   "covered": "part",
+   "gaps": [
+    "counting from a photo is not in the talk; only a number they say"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_camera.dart::AskodoxCountSkillCard"
+  },
+  {
+   "key": "camera_today",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which open work",
+     "why": "the work needs it",
+     "if_missing": "the first one; one at a time"
+    },
+    {
+     "fact": "done, going, or the camera was wrong",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "smoke or fire: call 101 first"
+   ],
+   "limits": [
+    "a wrong alarm rests for an hour"
+   ],
+   "permission": "sell, members or stock",
+   "writes": [
+    "POST /api/pos/businesses/{id}/camera-jobs/{item_id}/done",
+    "POST /api/pos/businesses/{id}/camera-jobs/{item_id}/going",
+    "POST /api/pos/businesses/{id}/camera-jobs/{item_id}/red",
+    "POST /api/pos/businesses/{id}/camera-jobs/team"
+   ],
+   "screen_only": [
+    "the camera's picture"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "shop_talk hands cameras back to the chat (`leave`)"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_camera.dart::AskodoxCameraTodaySkillCard"
+  },
+  {
+   "key": "camera_people",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which camera work",
+     "why": "the work needs it",
+     "if_missing": "one after the other"
+    },
+    {
+     "fact": "who does it",
+     "why": "the alert goes to that person",
+     "if_missing": "the person whose role fits is proposed"
+    }
+   ],
+   "checks": [
+    "only people on the staff list",
+    "only works this person may change"
+   ],
+   "limits": [],
+   "permission": "members",
+   "writes": [
+    "POST /api/pos/businesses/{id}/camera-jobs/assign"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk gives camera work to people"
+   ],
+   "widget": "lib/features/home/presentation/skill_cards_camera.dart::AskodoxCameraPeopleSkillCard"
+  },
+  {
+   "key": "shop_bills",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which days, bill number or customer, or only unpaid",
+     "why": "the work needs it",
+     "if_missing": "the last 30 days"
+    }
+   ],
+   "checks": [
+    "says when there are more than were read"
+   ],
+   "limits": [
+    "1000 bills read; 25 told one by one in the talk"
+   ],
+   "permission": "sell, return, cancel or reports; totals only with reports",
+   "writes": [
+    "GET /api/pos/businesses/{id}/bills"
+   ],
+   "screen_only": [
+    "the bill itself, to show or print"
+   ],
+   "talk": "shop_talk: tool bills, propose bill_cancel",
+   "covered": "full",
+   "gaps": [
+    "sending or printing an old bill, taking goods back",
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "read_only": true,
+   "widget": "lib/features/home/presentation/skill_cards_history.dart::AskodoxBillsSkillCard"
+  },
+  {
+   "key": "shop_gst",
+   "kind": "skill",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which month",
+     "why": "the work needs it",
+     "if_missing": "this month"
+    }
+   ],
+   "checks": [
+    "recorded figures, not tax advice"
+   ],
+   "limits": [],
+   "permission": "reports",
+   "writes": [
+    "GET /api/pos/businesses/{id}/reports/gst"
+   ],
+   "screen_only": [
+    "WhatsApp opens with the text for the accountant"
+   ],
+   "talk": "shop_talk: tools gst, gst_message",
+   "covered": "full",
+   "gaps": [
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "read_only": true,
+   "widget": "lib/features/home/presentation/skill_cards_history.dart::AskodoxGstSkillCard"
+  },
+  {
+   "key": "income_tax",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "income and the tax year",
+     "why": "the slabs are of one year",
+     "if_missing": "ask; a year without checked rules is refused"
+    }
+   ],
+   "checks": [
+    "worked out by code from sourced rules",
+    "how to evade tax is refused"
+   ],
+   "limits": [
+    "an estimate, never a filing"
+   ],
+   "permission": "anyone",
+   "writes": [
+    "tax_intelligence (worked out in code)"
+   ],
+   "screen_only": [
+    "table of the steps"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk uses tax_intelligence"
+   ],
+   "read_only": true,
+   "widget": "lib/features/intelligence/presentation/intelligence_card.dart::AskodoxIntelligenceCard"
+  },
+  {
+   "key": "gst",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "amount and rate, or yearly sales",
+     "why": "the sum or the need to register depends on it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "never a HSN or rate that nobody said"
+   ],
+   "limits": [
+    "an estimate"
+   ],
+   "permission": "anyone",
+   "writes": [
+    "tax_intelligence (worked out in code)"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: tool gst (the shop's own month only)",
+   "covered": "part",
+   "gaps": [
+    "registration, composition and one-off GST sums stay in the chat"
+   ],
+   "read_only": true,
+   "widget": "lib/features/intelligence/presentation/intelligence_card.dart::AskodoxIntelligenceCard"
+  },
+  {
+   "key": "fraud",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "what happened: a message, call or payment",
+     "why": "the warning fits the scheme",
+     "if_missing": "ask only when unclear"
+    },
+    {
+     "fact": "has money already gone",
+     "why": "then the first word is to call 1930",
+     "if_missing": "say it anyway"
+    }
+   ],
+   "checks": [
+    "education only, never how to cheat",
+    "normal trade is not called fraud"
+   ],
+   "limits": [],
+   "permission": "anyone",
+   "writes": [
+    "fraud_awareness (sourced text)"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "demand_talk and the shop talks do not carry the 1930 help line"
+   ],
+   "read_only": true,
+   "widget": "lib/features/intelligence/presentation/intelligence_card.dart::AskodoxIntelligenceCard"
+  },
+  {
+   "key": "smart_tricks",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "their own numbers (prices, months, use)",
+     "why": "nothing is computed from invented prices",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "the assumptions and what would change the answer are told"
+   ],
+   "limits": [],
+   "permission": "anyone",
+   "writes": [
+    "smart_tricks (worked out in code)"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk uses smart_tricks"
+   ],
+   "read_only": true,
+   "widget": "lib/features/intelligence/presentation/intelligence_card.dart::AskodoxIntelligenceCard"
+  },
+  {
+   "key": "chat_shop_menu",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "which shop",
+     "why": "the menu and prices are that shop's",
+     "if_missing": "the shop named, else ask"
+    },
+    {
+     "fact": "what and how much, from the shop's own menu",
+     "why": "only things that are there can be ordered",
+     "if_missing": "ask; 1 when no number was said"
+    },
+    {
+     "fact": "how they get it: at the table, they collect it, or delivery",
+     "why": "dine-in needs the code of a table, delivery a place",
+     "if_missing": "the table when a table code was scanned, else they collect it"
+    },
+    {
+     "fact": "delivery: the address or a map pin",
+     "why": "the person must find it (400 address)",
+     "if_missing": "ask; the last place may be offered"
+    },
+    {
+     "fact": "delivery: a phone number",
+     "why": "the delivery person has to call (400 phone)",
+     "if_missing": "the account's own number, else ask"
+    },
+    {
+     "fact": "yes to the total, and to paying first when the shop wants it",
+     "why": "nothing is ordered before (409 pay_first)",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "prices, offers and GST from the shop's own bill engine",
+    "finished or short items are told",
+    "an item without a fixed price is asked from the shop, never ordered (409 ask_price)",
+    "the shop is open and its own rules hold: hours, smallest order, farthest km",
+    "the same order is sent once"
+   ],
+   "limits": [
+    "50 of one item, 60 lines",
+    "3 running orders per person in one shop"
+   ],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/pos/order-desk/orders"
+   ],
+   "screen_only": [
+    "map pin",
+    "photos of the goods",
+    "the bill before the yes",
+    "QR code of the shop or table"
+   ],
+   "talk": "counter_talk: show_goods, checkout, ask_shop, offer_price and the yes on the bill",
+   "covered": "part",
+   "gaps": [
+    "staff and tester numbers only (routes/shopkeeper_talk.py:383); from the Home chat it opens as its own page, not in the chat",
+    "delivery goes without a map pin (counter_talk.py:285): the shop's farthest-km rule cannot be checked (pos_frontdesk.py:1803 works the km out from the pin)",
+    "no phone number asked when the account has none: the desk refuses the order (pos_frontdesk.py:1426)",
+    "goods with no fixed price end at ask_shop: the owner's price does not come back into the bill (counter_talk.py:214)",
+    "table reservation, cash note for change and one cart over several shops are not in the talk"
+   ],
+   "widget": "lib/features/home/presentation/chat_shop_menu_card.dart::AskodoxChatShopMenuCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_order_live",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "where the order stands",
+     "why": "the buyer waits",
+     "if_missing": "read from the shop's own steps, never guessed"
+    },
+    {
+     "fact": "how they pay: cash or online",
+     "why": "the shop prepares change or shows its UPI",
+     "if_missing": "ask once"
+    },
+    {
+     "fact": "the note they will give, for cash",
+     "why": "change has to come along",
+     "if_missing": "may stay unsaid"
+    },
+    {
+     "fact": "that it came, and whether something is wrong",
+     "why": "it closes the order or starts a fair settlement",
+     "if_missing": "ask once when it should be there"
+    }
+   ],
+   "checks": [
+    "'I have paid' is no proof: the shop looks and answers",
+    "money goes to the shop's own UPI; no online pay before there is a bill or the shop asked for it",
+    "the 4-digit number is told only when the goods are in hand",
+    "cancel only until the shop accepted",
+    "money to go back is sent by the shop and confirmed by the buyer",
+    "a no to the packing photo holds the order"
+   ],
+   "limits": [
+    "looked at again every 8 s"
+   ],
+   "permission": "the buyer of the order",
+   "writes": [
+    "POST /api/pos/order-desk/mine/{order_id}/pay-choice",
+    "POST /api/pos/order-desk/mine/{order_id}/paid",
+    "POST /api/pos/order-desk/mine/{order_id}/received",
+    "POST /api/pos/order-desk/mine/{order_id}/cancel",
+    "POST /api/pos/order-desk/mine/{order_id}/rate",
+    "POST /api/pos/order-desk/mine/{order_id}/cash-note",
+    "POST /api/pos/order-desk/mine/{order_id}/fair",
+    "POST /api/pos/order-desk/mine/{order_id}/pack/answer",
+    "POST /api/pos/order-desk/mine/{order_id}/requests"
+   ],
+   "screen_only": [
+    "UPI link or QR",
+    "packing photo",
+    "delivery person on the map",
+    "courier link"
+   ],
+   "talk": "counter_talk: the shop's steps are told, cancel_order",
+   "covered": "part",
+   "gaps": [
+    "paying, 'I have paid', 'it came' and the stars are only on the order page behind a button (shopkeeper_talk_screen.dart:1023)",
+    "cash note and change, wrong or missing goods (fair_deal), packing photo, table wishes (water, bill) are not in counter_talk",
+    "demand_talk has the full conversation for trouble, change and stars, but only in its practice job"
+   ],
+   "widget": "lib/features/home/presentation/chat_order_live_card.dart::AskodoxChatOrderLive",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_nothing_found",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "what they looked for",
+     "why": "the closest thing and the sellers asked depend on it",
+     "if_missing": "taken from the search"
+    },
+    {
+     "fact": "yes to asking the sellers near",
+     "why": "a message goes out",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "never another medicine in place of one",
+    "only thing and area are told, never name or number"
+   ],
+   "limits": [
+    "up to 3 closest names",
+    "25 sellers within 15 km",
+    "5 asks a day for a buyer, 10 a day for a shop",
+    "once per need, pushes 8 to 21 h"
+   ],
+   "permission": "anyone for the closest thing; signed in to ask sellers",
+   "writes": [
+    "POST /deals/{deal_id}/ask-sellers"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "counter_talk offers the nearest thing of its own shelf only",
+    "no talk asks other sellers"
+   ],
+   "widget": "lib/features/home/presentation/chat_nothing_found_card.dart::AskodoxNothingFoundCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_match_send",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "which of the shown options",
+     "why": "the request goes to that seller",
+     "if_missing": "ask by number or name"
+    },
+    {
+     "fact": "how much, when it is counted",
+     "why": "the work needs it",
+     "if_missing": "one"
+    }
+   ],
+   "checks": [
+    "the option is named again and sent only after the yes",
+    "online things only open their page"
+   ],
+   "limits": [],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/orders",
+    "POST /deals/{deal_id}/accept-match"
+   ],
+   "screen_only": [
+    "result cards"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "sellers who are not a POS shop have no talk at all"
+   ],
+   "widget": "lib/features/home/presentation/chat_confirm_row.dart::AskodoxChatConfirmRow",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_deal",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "the answer of the other side (price, yes, no)",
+     "why": "the deal moves by it",
+     "if_missing": "wait"
+    },
+    {
+     "fact": "how it was paid",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    },
+    {
+     "fact": "that it was received",
+     "why": "it closes the deal",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "only steps the server allows for this side now",
+    "an offer can be accepted only by the other side"
+   ],
+   "limits": [],
+   "permission": "buyer or seller of that order",
+   "writes": [
+    "POST /api/orders/{order_id}/status",
+    "POST /api/orders/{order_id}/messages",
+    "POST /api/orders/{order_id}/payment",
+    "POST /api/orders/{order_id}/confirm",
+    "POST /api/orders/{order_id}/problem",
+    "POST /api/orders/{order_id}/review",
+    "POST /api/orders/{order_id}/return"
+   ],
+   "screen_only": [
+    "scratch card"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "the whole /api/orders life (individual sellers, services) is in no talk"
+   ],
+   "widget": "lib/features/home/presentation/deal_lifecycle_panel.dart::AskodoxDealPanel",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_ride_where",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "pickup point",
+     "why": "nobody is asked for a guessed place",
+     "if_missing": "the place said, else where the phone is, shown for a yes"
+    },
+    {
+     "fact": "drop point",
+     "why": "the work needs it",
+     "if_missing": "ask, or a point on the map"
+    },
+    {
+     "fact": "vehicle",
+     "why": "the work needs it",
+     "if_missing": "the one chosen from the fare"
+    }
+   ],
+   "checks": [
+    "both points are shown and asked before anybody is called",
+    "one running ride per person (409 one_ride)"
+   ],
+   "limits": [
+    "12 asks per rate limit window"
+   ],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/dispatch/request"
+   ],
+   "screen_only": [
+    "map with two pins"
+   ],
+   "talk": "demand_talk: `tell` (from, to, vehicle) and the slip",
+   "covered": "part",
+   "gaps": [
+    "demand_talk keeps places as words: no pins, no real distance, and does not call /api/dispatch/request"
+   ],
+   "widget": "lib/features/trips/presentation/ride_where_card.dart::AskodoxRideWhereCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_trip",
+   "kind": "chat_card",
+   "who": "buyer",
+   "must_know": [
+    {
+     "fact": "which person and price, when several offer",
+     "why": "the ride is booked at that amount",
+     "if_missing": "after 20 s the lowest"
+    },
+    {
+     "fact": "the 4-digit numbers at pickup and drop",
+     "why": "the right person takes the right one",
+     "if_missing": "told on the card"
+    },
+    {
+     "fact": "when it is paid: before or after",
+     "why": "it is the driver's own choice",
+     "if_missing": "told before the ride"
+    },
+    {
+     "fact": "yes to the cancel fee when the driver has started",
+     "why": "cancelling costs then (409 fee)",
+     "if_missing": "ask with the amount"
+    },
+    {
+     "fact": "how it went",
+     "why": "better people are asked first",
+     "if_missing": "stars, a reason when 3 or fewer"
+    }
+   ],
+   "checks": [
+    "driver's price between the minimum and twice the fair price",
+    "nobody free: said honestly, with outside apps",
+    "SOS dials 112 and tells the family by a link",
+    "'is all well?' is asked when a ride stops or leaves the road",
+    "an unpaid earlier fee is told",
+    "money goes to the driver, ASKODOX holds none"
+   ],
+   "limits": [
+    "20 s a person, three at once after two misses",
+    "location only during the trip, deleted after 24 h"
+   ],
+   "permission": "the person who asked for the trip",
+   "writes": [
+    "POST /api/dispatch/trips/{job_id}/choose",
+    "POST /api/dispatch/trips/{job_id}/cancel",
+    "POST /api/dispatch/trips/{job_id}/rate",
+    "POST /api/dispatch/trips/network/{job_id}/sos",
+    "POST /api/dispatch/trips/network/{job_id}/share",
+    "POST /api/dispatch/trips/network/{job_id}/check"
+   ],
+   "screen_only": [
+    "driver on the map",
+    "112 button",
+    "driver's UPI"
+   ],
+   "talk": "demand_talk: answer, change, trouble, stars, danger words first",
+   "covered": "part",
+   "gaps": [
+    "demand_talk is a practice: people, prices agreed and stages are its own, nothing is written to delivery_jobs",
+    "choosing between several offers, SOS link for the family and the unpaid earlier fee are not there"
+   ],
+   "widget": "lib/features/trips/presentation/trip_card.dart::AskodoxTripCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_calc_bill",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "each thing with quantity and rate",
+     "why": "the sum needs both",
+     "if_missing": "ask only the missing one"
+    },
+    {
+     "fact": "yes to keeping the bill",
+     "why": "nothing is saved without it",
+     "if_missing": "it is dropped after 30 minutes"
+    }
+   ],
+   "checks": [
+    "worked out in whole paise without AI"
+   ],
+   "limits": [
+    "600 letters"
+   ],
+   "permission": "signed in; free for ever",
+   "writes": [
+    "POST /api/pos/calc-bill",
+    "POST /api/pos/calc-bill/confirm"
+   ],
+   "screen_only": [
+    "own UPI QR",
+    "WhatsApp"
+   ],
+   "talk": "shop_talk: propose bill, only for goods of the shop",
+   "covered": "part",
+   "gaps": [
+    "a bill of plain numbers without items is refused by the talk ('An amount without any goods cannot be billed here')",
+    "people without a shop have no talk for it"
+   ],
+   "widget": "lib/features/home/presentation/chat_calc_card.dart::AskodoxCalcBillCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_number_bill",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "item numbers and how many",
+     "why": "each number is an item of the shop",
+     "if_missing": "an unknown number is named and asked"
+    },
+    {
+     "fact": "way of paying",
+     "why": "the work needs it",
+     "if_missing": "cash"
+    },
+    {
+     "fact": "credit: a 10-digit phone",
+     "why": "the due belongs to a person",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "prices from the shop's items"
+   ],
+   "limits": [],
+   "permission": "sell",
+   "writes": [
+    "POST /api/pos/businesses/{id}/quick-bill"
+   ],
+   "screen_only": [
+    "the bill, own UPI QR"
+   ],
+   "talk": "shop_talk: propose bill (the item number stands beside each item)",
+   "covered": "full",
+   "gaps": [
+    "Only staff and tester numbers get the shop talk (ASKODOX_SHOP_TALK=testers)."
+   ],
+   "widget": "lib/features/home/presentation/chat_bill_card.dart::AskodoxChatBillCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "chat_video_study",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "which video",
+     "why": "an answer may use only that video",
+     "if_missing": "the video on screen"
+    },
+    {
+     "fact": "the question",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "answers name what the video shows or say that it is not in it"
+   ],
+   "limits": [
+    "studied only when asked (cost)"
+   ],
+   "permission": "signed in",
+   "writes": [
+    "POST /api/videos/{video_id}/study",
+    "POST /api/videos/{video_id}/ask"
+   ],
+   "screen_only": [
+    "the video"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk answers from a video"
+   ],
+   "widget": "lib/features/home/presentation/video_study_panel.dart::AskodoxVideoStudyPanel",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_unpaid",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "did the money come, and how",
+     "why": "goods were given and the bill is open",
+     "if_missing": "ask once, once more after 5 minutes, then it waits for the day close"
+    },
+    {
+     "fact": "a part, on credit, or not taken",
+     "why": "the work needs it",
+     "if_missing": "ask when they say it was different"
+    }
+   ],
+   "checks": [
+    "a UPI message is only named, it never closes a bill",
+    "a total that changed is shown again"
+   ],
+   "limits": [
+    "2 minutes after it was given; a table bill 10, a ready parcel 20 minutes"
+   ],
+   "permission": "sell and collect; cancel for 'not taken'",
+   "writes": [
+    "POST /api/pos/businesses/{id}/unpaid/{ask_id}"
+   ],
+   "screen_only": [],
+   "talk": "shop_talk: TODAY line says how many are not paid",
+   "covered": "part",
+   "gaps": [
+    "the answer to that question cannot be given in shop_talk; it knows only the number and the sum"
+   ],
+   "widget": "lib/features/unpaid/unpaid_card.dart::AskodoxUnpaidCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_offer",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "yes, change or no to the proposed offer",
+     "why": "nothing is sent alone",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "one card at a time: offer, result, or how to reach more people"
+   ],
+   "limits": [
+    "the same item not again within 7 days",
+    "results counted for 3 days"
+   ],
+   "permission": "owner",
+   "writes": [
+    "POST /api/notices/home/answer",
+    "POST /api/notices"
+   ],
+   "screen_only": [
+    "the picture"
+   ],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk speaks of offers or their result"
+   ],
+   "widget": "lib/features/notices/offer_home_card.dart::AskodoxOfferHomeCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_flow_ask",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "yes, change or no to going on with something left half done",
+     "why": "the work needs it",
+     "if_missing": "ask"
+    }
+   ],
+   "checks": [
+    "asked only when the database says that a step is missing"
+   ],
+   "limits": [
+    "2 a person a day",
+    "08 to 21 h",
+    "3 asks, then a person of ASKODOX looks"
+   ],
+   "permission": "the person it belongs to",
+   "writes": [
+    "POST /api/me/flow-asks/{flow}/{step}"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "the half-done thing is reopened as a page"
+   ],
+   "widget": "lib/features/flow_asks/flow_ask_card.dart::AskodoxFlowAskCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_setup_list",
+   "kind": "chat_card",
+   "who": "seller",
+   "must_know": [
+    {
+     "fact": "which setup steps of the shop are done and which is next",
+     "why": "an unfinished shop cannot take orders or money",
+     "if_missing": "read from the database, never asked"
+    }
+   ],
+   "checks": [
+    "shown only when no single step is being asked"
+   ],
+   "limits": [
+    "no = hidden for today"
+   ],
+   "permission": "the owner",
+   "writes": [
+    "GET /api/me/flow-asks"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk goes through the setup of a real shop: join_talk covers the questions, but writes nothing real",
+    "each step opens a page"
+   ],
+   "read_only": true,
+   "widget": "lib/features/flow_asks/flow_ask_card.dart::AskodoxFlowChecklistCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_place_moved",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "the place in use changed to where the phone is",
+     "why": "prices, shops and delivery go by it",
+     "if_missing": "told; one tap keeps the old place"
+    }
+   ],
+   "checks": [
+    "only after the app itself left a place chosen by hand"
+   ],
+   "limits": [],
+   "permission": "the phone's own location permission",
+   "writes": [
+    "GET /api/discover/place"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "no talk tells that the place changed"
+   ],
+   "read_only": true,
+   "widget": "lib/features/location/presentation/place_moved_card.dart::AskodoxPlaceMovedCard",
+   "not_in_ai_choice": true
+  },
+  {
+   "key": "home_page_ready",
+   "kind": "chat_card",
+   "who": "both",
+   "must_know": [
+    {
+     "fact": "yes or no to a page opened for this person",
+     "why": "the work needs it",
+     "if_missing": "asked one at a time"
+    }
+   ],
+   "checks": [
+    "only pages that really work are offered"
+   ],
+   "limits": [
+    "no more today when the person says so"
+   ],
+   "permission": "signed in, early access",
+   "writes": [
+    "POST /api/me/early-access/{id}"
+   ],
+   "screen_only": [],
+   "talk": "",
+   "covered": "none",
+   "gaps": [
+    "it speaks of pages; with the talk there is nothing left to open"
+   ],
+   "widget": "lib/features/early_access/ready_for_you.dart::AskodoxReadyForYouCard",
+   "not_in_ai_choice": true
+  }
+ ]
+}

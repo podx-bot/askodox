@@ -10,6 +10,9 @@ The rule a shop is told: what you do by hand is free for ever; what ASKODOX does
   per feature. Without either a shop has the taste: a few voice entries and photo fills, once.
 * Plan credits sit in ``ai_credit_ledger`` under the mode ``plan:<term>`` and count only while the term runs; recharge
   credits never end.
+* FAMILIES (owner 2026-12-26, docs/designs/full-setup part B): ``shop`` = the four above, ``online`` = month plans counted in
+  online orders (``online_plans.py``), ``camera`` = the add-on for the smallest online plan. A bigger plan replaces a smaller one
+  only inside its own family. A term keeps a snapshot (``snap``) of what it was sold with: a later change never touches it.
 """
 from __future__ import annotations
 
@@ -54,6 +57,15 @@ PLANS: List[Dict[str, Any]] = [
      "limits": {"voice": 1500, "photo": 300, **_GOLD, **_CAMERA}},
     {"code": "shop_diamond", "name": "Diamond", "price": 1999, "credits_paise": 1500_00, "shops": 3, "soon": True,
      "limits": {"voice": 3000, "photo": 900, **_GOLD, **_CAMERA}},
+    # Numbers of orders, credits and camera minutes are staff's boxes (online_plans.BOXES); the ones here are the start.
+    {"code": "online_100", "family": "online", "name": "Online 100", "price": 2999, "credits_paise": 300_00, "shops": 1, "soon": False,
+     "orders": 100, "limits": {}},
+    {"code": "online_300", "family": "online", "name": "Online 300", "price": 7999, "credits_paise": 700_00, "shops": 1, "soon": False,
+     "orders": 300, "limits": {"camera": ANY, "night": ANY}},
+    {"code": "online_1000", "family": "online", "name": "Online 1000", "price": 24999, "credits_paise": 2000_00, "shops": 1, "soon": False,
+     "orders": 1000, "limits": {"camera": ANY, "night": ANY}},
+    {"code": "camera_addon", "family": "camera", "name": "Camera add-on", "price": 499, "credits_paise": 0, "shops": 1, "soon": False,
+     "needs": "online_100", "limits": {"camera": ANY, "night": ANY}},
 ]
 TRIALS: List[Dict[str, Any]] = [
     {"code": "trial_gold", "plan": "shop_gold", "price": 99, "shops": 1, "soon": False,
@@ -69,7 +81,10 @@ TRIALS: List[Dict[str, Any]] = [
 TASTE = {"voice": 20, "photo": 10}
 FIRST_SHOPS = 3  # taste and trials are for an owner's first shops: adding shops never farms them
 STATES = ("off", "test", "on")  # test = the checks run only for shops owned by a billing tester
-BY_CODE = {p["code"]: {**p, "kind": kind} for kind, rows in (("plan", PLANS), ("trial", TRIALS)) for p in rows}
+# The free trial of online orders: 15 days or 50 orders. Never bought, so it is in no list of the shop.
+FREE_TRIAL = {"code": "online_trial", "family": "online", "name": "Online trial", "price": 0, "credits_paise": 50_00, "shops": 1, "soon": False,
+              "orders": 50, "days": 15, "limits": {}}
+BY_CODE = {p["code"]: {"family": "shop", **p, "kind": kind} for kind, rows in (("plan", PLANS), ("trial", [*TRIALS, FREE_TRIAL])) for p in rows}
 RANK = {p["code"]: i for i, p in enumerate(PLANS)}
 
 SCHEMA = [
@@ -92,6 +107,40 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS shop_plan_settings (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL,"
     " updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)",
 ]
+# snap = what the term was sold with (limits, credits, orders, price ...); on the cart it is what was on the page when he paid.
+_ADDED = (("shop_plan_terms", "snap", "TEXT NOT NULL DEFAULT ''"), ("shop_plan_carts", "snap", "TEXT NOT NULL DEFAULT ''"))
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    for table, column, kind in _ADDED:
+        if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+
+
+def rows_of(conn: sqlite3.Connection, sql: str, args: Any = ()) -> List[Dict[str, Any]]:
+    """Rows by name, whatever row factory the caller's connection has."""
+    cursor = conn.execute(sql, args)
+    names = [d[0] for d in cursor.description]
+    return [dict(zip(names, tuple(row))) for row in cursor.fetchall()]
+
+
+def spec_of(term: Any) -> Dict[str, Any]:
+    """A term's plan as it was SOLD; a term from before the snapshots = the plan as it is written here."""
+    row = dict(term)
+    try:
+        snap = json.loads(row.get("snap") or "{}")
+    except ValueError:
+        snap = {}
+    return {**(BY_CODE.get(row["code"]) or {"limits": {}, "shops": 1}), **snap}
+
+
+def snapshot(conn: sqlite3.Connection, code: str, price_paise: int = 0) -> Dict[str, Any]:
+    from app.services import online_plans
+
+    spec = BY_CODE[code]
+    out = {k: spec[k] for k in ("limits", "credits_paise", "shops", "orders", "days") if k in spec}
+    out.update(online_plans.plan_numbers(conn, code), gst_bp=online_plans.boxes(conn)["gst.plan_bp"], price_paise=int(price_paise))
+    return out
 
 
 class PlanError(Exception):
@@ -119,7 +168,7 @@ def running_plan_modes(conn: sqlite3.Connection, owner: str, now: datetime, busi
     first first."""
     at = now.isoformat()
     try:
-        rows = conn.execute("SELECT id FROM shop_plan_terms WHERE owner_user_id = ? AND kind = 'plan' AND status = 'ACTIVE' AND"
+        rows = conn.execute("SELECT id FROM shop_plan_terms WHERE owner_user_id = ? AND (kind = 'plan' OR code = 'online_trial') AND status = 'ACTIVE' AND"
                             " starts_at <= ? AND ends_at > ?" + _COVERS + " ORDER BY ends_at, id",
                             (owner, at, at, business_id, business_id)).fetchall()
     except sqlite3.OperationalError:  # no plan was ever opened on this database
@@ -134,13 +183,12 @@ def take_credit_try(conn: sqlite3.Connection, owner: str, feature: str, ref: str
     if not kind or n <= 0:
         return False
     try:
-        rows = conn.execute("SELECT id, code FROM shop_plan_terms WHERE owner_user_id = ? AND kind = 'trial' AND"
-                            " status = 'ACTIVE'" + _COVERS + " ORDER BY created_at, id",
-                            (owner, business_id, business_id)).fetchall()
+        rows = rows_of(conn, "SELECT * FROM shop_plan_terms WHERE owner_user_id = ? AND kind = 'trial' AND ends_at IS NULL AND"
+                       " status = 'ACTIVE'" + _COVERS + " ORDER BY created_at, id", (owner, business_id, business_id))
     except sqlite3.OperationalError:
         return False
-    for term_id, code in rows:
-        limit = (BY_CODE.get(code) or {}).get("limits", {}).get(kind, 0)
+    for term in rows:
+        term_id, limit = term["id"], spec_of(term)["limits"].get(kind, 0)
         if limit - _used(conn, term_id, kind) >= n:
             conn.execute("INSERT OR IGNORE INTO shop_plan_uses(term_id, kind, n, source, ref, created_at)"
                          " VALUES(?, ?, ?, 'trial', ?, ?)", (term_id, kind, n, f"credit:{ref}", now.isoformat()))
@@ -154,6 +202,14 @@ def shop_owner(conn: sqlite3.Connection, business_id: str) -> str:
     except sqlite3.OperationalError:
         return ""
     return str(row[0]) if row else ""
+
+
+def owner_tests(conn: sqlite3.Connection, business_id: str) -> bool:
+    """Is this shop's owner a billing tester (the state "test")?"""
+    try:
+        return conn.execute("SELECT 1 FROM billing_testers WHERE user_id = ?", (shop_owner(conn, business_id),)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
 
 
 def give_back_credit_try(conn: sqlite3.Connection, ref: str) -> bool:
@@ -171,7 +227,7 @@ def _used(conn: sqlite3.Connection, term_id: str, kind: str) -> int:
 def seed_plans(growth: Any) -> None:
     """Into the one plan list, ONCE and INACTIVE; what staff change there is never overwritten."""
     for row in BY_CODE.values():
-        if growth.plan(row["code"]) is None:
+        if row["price"] and growth.plan(row["code"]) is None:
             name = row.get("name") or BY_CODE[row["plan"]]["name"] + " trial"
             growth.upsert_plan(row["code"], name=name, audience=AUDIENCE, price=row["price"],
                                period_days=TERM_DAYS if row["kind"] == "plan" else 0, entitlements={}, active=False)
@@ -181,8 +237,9 @@ class ShopPlans:
     def __init__(self, db_path: str, *, clock=_now) -> None:
         self.db_path, self.clock = db_path, clock
         with closing(sqlite3.connect(db_path)) as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
+            from app.services import online_plans
+
+            online_plans.ensure_schema(conn)
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -200,16 +257,25 @@ class ShopPlans:
         row = conn.execute("SELECT data, updated_by, updated_at FROM shop_plan_settings WHERE id = 1").fetchone()
         data = json.loads(row["data"]) if row else {}
         soon = data.get("soon")
-        return {"state": data.get("state") if data.get("state") in STATES else "off",
+        from app.services import online_plans
+
+        return {"online": online_plans.boxes(conn), "state": data.get("state") if data.get("state") in STATES else "off",
                 "play_ready": bool(data.get("play_ready", False)),
                 "soon": [c for c in soon if c in BY_CODE] if isinstance(soon, list)
                 else [c for c, p in BY_CODE.items() if p["soon"]],
                 "updated_by": row["updated_by"] if row else "", "updated_at": row["updated_at"] if row else ""}
 
     def update_settings(self, data: Dict[str, Any], *, actor: str, charging: bool = False) -> Dict[str, Any]:
+        from app.services import online_plans
+
         now = self.settings()
         new = {"state": data.get("state", now["state"]), "play_ready": bool(data.get("play_ready", now["play_ready"])),
                "soon": now["soon"]}
+        from app.services import plan_invoice
+
+        boxes = online_plans.checked(data.get("online") or {}, play_ready=new["play_ready"], lacks=bool(plan_invoice.lacks(self.db_path)))
+        if not new["play_ready"] and {**now["online"], **boxes}["state"] == "on":
+            raise PlanError(409, "play_not_ready", "Switch the online plans off or to test first.", "ముందు ఆన్‌లైన్ ప్లాన్‌లు off లేదా test చేయండి.")
         if new["state"] not in STATES:
             raise PlanError(400, "state", "Choose off, test or on.", "off, test, on లో ఒకటి ఎంచుకోండి.")
         if new["state"] == "on" and not charging:
@@ -220,9 +286,14 @@ class ShopPlans:
         if isinstance(data.get("soon"), list):
             new["soon"] = [c for c in data["soon"] if c in BY_CODE]
         with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT data FROM shop_plan_settings WHERE id = 1").fetchone()
+            saved = json.loads(row[0]) if row else {}  # what this version does not know stays as it was
+            new = {**saved, **new, "online": {**(saved.get("online") or {}), **boxes}}
             conn.execute("INSERT INTO shop_plan_settings(id, data, updated_by, updated_at) VALUES(1, ?, ?, ?) ON CONFLICT(id)"
                          " DO UPDATE SET data = excluded.data, updated_by = excluded.updated_by,"
                          " updated_at = excluded.updated_at", (json.dumps(new), actor, self.clock().isoformat()))
+            conn.execute("COMMIT")
         return self.settings()
 
     # ------------------------------------------------------------ reading
@@ -233,13 +304,7 @@ class ShopPlans:
     def _checks(self, conn: sqlite3.Connection, business_id: str) -> bool:
         """Do the limits run for this shop? test = only when its owner is a billing tester."""
         state = self._settings(conn)["state"]
-        if state != "test":
-            return state == "on"
-        try:
-            return conn.execute("SELECT 1 FROM billing_testers WHERE user_id = ?",
-                                (self._owner(conn, business_id),)).fetchone() is not None
-        except sqlite3.OperationalError:
-            return False
+        return state == "on" or (state == "test" and owner_tests(conn, business_id))
 
     def _first_shop(self, conn: sqlite3.Connection, business_id: str) -> bool:
         rows = conn.execute("SELECT id FROM pos_businesses WHERE owner_user_id = ? ORDER BY created_at, id LIMIT ?",
@@ -252,7 +317,7 @@ class ShopPlans:
         rows = conn.execute("SELECT t.* FROM shop_plan_terms t JOIN shop_plan_shops s ON s.term_id = t.id WHERE"
                             " s.business_id = ? AND t.status = 'ACTIVE' ORDER BY t.kind, t.starts_at, t.id",
                             (business_id,)).fetchall()
-        return [r for r in rows if r["code"] in BY_CODE and (r["kind"] == "trial" or
+        return [r for r in rows if r["code"] in BY_CODE and (r["ends_at"] is None or
                                                               (r["ends_at"] > at and (later or r["starts_at"] <= at)))]
 
     @staticmethod
@@ -274,7 +339,7 @@ class ShopPlans:
         return bool(row and row[0])
 
     def _term_view(self, conn: sqlite3.Connection, term: sqlite3.Row) -> Dict[str, Any]:
-        spec = BY_CODE[term["code"]]
+        spec = spec_of(term)
         now = self.clock()
         starts = datetime.fromisoformat(term["starts_at"])
         kinds = []
@@ -290,8 +355,8 @@ class ShopPlans:
                 if ends < datetime.fromisoformat(term["ends_at"]) - timedelta(days=1):
                     row["ends_on"] = ends.isoformat()
             kinds.append(row)
-        left, given = self._credits_left(conn, term["id"]) if term["kind"] == "plan" else (0, 0)
-        return {"id": term["id"], "code": term["code"], "kind": term["kind"], "mode": term["mode"],
+        left, given = self._credits_left(conn, term["id"]) if term["ends_at"] else (0, 0)
+        return {"family": spec["family"], "id": term["id"], "code": term["code"], "kind": term["kind"], "mode": term["mode"],
                 "name": spec.get("name") or BY_CODE[spec["plan"]]["name"], "starts_at": term["starts_at"],
                 "ends_at": term["ends_at"], "running": starts <= now, "kinds": kinds,
                 "credits_left_paise": left, "credits_paise": given,
@@ -300,6 +365,8 @@ class ShopPlans:
                                                      " rowid", (term["id"],))]}
 
     def view(self, business_id: str, user: str) -> Dict[str, Any]:
+        from app.services import online_plans
+
         with closing(self._connect()) as conn:
             settings, on, first = self._settings(conn), self._checks(conn, business_id), self._first_shop(conn, business_id)
             terms = [self._term_view(conn, t) for t in self._terms(conn, business_id, later=True)]
@@ -313,8 +380,12 @@ class ShopPlans:
                    "can": {}, "plans": [], "trials": []}
             for kind in KINDS:
                 out["can"][kind] = not on or self._source(conn, business_id, kind, 1) is not None
+            out["online"] = online_plans.view(conn, business_id, self.clock())
             for row in BY_CODE.values():
-                item = {k: row[k] for k in ("code", "shops", "limits")}
+                if not row["price"]:
+                    continue
+                row = {**row, **online_plans.plan_numbers(conn, row["code"])}
+                item = {"family": row["family"], "orders": row.get("orders", 0), **{k: row[k] for k in ("code", "shops", "limits")}}
                 item.update(soon=row["code"] in settings["soon"])
                 if row["kind"] == "plan":
                     out["plans"].append({**item, "name": row["name"], "credits_paise": row["credits_paise"]})
@@ -326,12 +397,55 @@ class ShopPlans:
     def _source(self, conn: sqlite3.Connection, business_id: str, kind: str, n: int) -> Optional[Tuple[str, str]]:
         """(where this use comes from, term id): the plan, else the trial, else the taste; None = over."""
         for term in self._terms(conn, business_id):
-            limit = BY_CODE[term["code"]]["limits"].get(kind, 0)
+            spec = spec_of(term)
+            limit, a_day = spec["limits"].get(kind, 0), (spec.get("a_day") or {}).get(kind)
+            if limit and a_day is not None and self._used_today(conn, term["id"], kind) + n > a_day:
+                continue
             if limit == ANY or limit - _used(conn, term["id"], kind) >= n:
                 return term["kind"], term["id"]
         if TASTE.get(kind, 0) - self._tasted(conn, business_id, kind) >= n and self._first_shop(conn, business_id):
             return "taste", ""
         return None
+
+    def _used_today(self, conn: sqlite3.Connection, term_id: str, kind: str) -> int:
+        ist = timezone(timedelta(hours=5, minutes=30))
+        start = datetime.combine(self.clock().astimezone(ist).date(), datetime.min.time(), ist).astimezone(timezone.utc).isoformat()
+        return int(conn.execute("SELECT COALESCE(SUM(n), 0) FROM shop_plan_uses WHERE term_id = ? AND kind = ? AND created_at >= ?",
+                                (term_id, kind, start)).fetchone()[0])
+
+    # ------------------------------------------------------------ online orders (online_plans.py)
+    def _online(self, job: Any) -> Any:
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                out = job(conn, self.clock())
+                conn.execute("COMMIT")
+                return out
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+
+    def online_ok(self, business_id: str) -> Dict[str, Any]:
+        """May this shop take one more online order now? {"ok", "why"}"""
+        from app.services import online_plans
+
+        return self._online(lambda conn, now: online_plans.online_ok(conn, business_id, now))
+
+    def count_order(self, order_row: Any) -> Optional[str]:
+        from app.services import online_plans
+
+        return self._online(lambda conn, now: online_plans.count_order(conn, order_row, now))
+
+    def give_back_order(self, order_id: str) -> bool:
+        from app.services import online_plans
+
+        return self._online(lambda conn, now: online_plans.give_back_order(conn, order_id, now))
+
+    def start_trial(self, business_id: str, *, phone: str = "", upi: str = "", gstin: str = "") -> Dict[str, Any]:
+        """The free trial, once for a shop, a phone, a UPI id and a GSTIN. {"ok", "state": started | running | later | waiting | taken, "te", "en"}"""
+        from app.services import online_plans
+
+        return self._online(lambda conn, now: online_plans.start_trial(conn, business_id, now, phone=phone, upi=upi, gstin=gstin))
 
     def allow(self, business_id: str, kind: str, ref: str, *, n: int = 1, credits: Any = None,
               done: bool = False) -> Dict[str, Any]:
@@ -342,7 +456,9 @@ class ShopPlans:
         key = f"{business_id}:{kind}:{ref}"
         conn = self._connect()
         try:
-            if not self._checks(conn, business_id):
+            from app.services import online_plans
+
+            if not self._checks(conn, business_id) and not (kind == "camera" and online_plans.camera_counts(conn, business_id, self.clock())):
                 return {"ok": True, "source": "off"}
             conn.execute("BEGIN IMMEDIATE")
             before = conn.execute("SELECT source FROM shop_plan_uses WHERE ref = ?", (key,)).fetchone()
@@ -423,7 +539,7 @@ class ShopPlans:
                 if other_id in shops:
                     conn.execute("COMMIT")
                     return
-                if len(shops) < BY_CODE[term["code"]]["shops"]:
+                if len(shops) < spec_of(term)["shops"]:
                     conn.execute("INSERT INTO shop_plan_shops(term_id, business_id) VALUES(?, ?)", (term["id"], other_id))
                     conn.execute("COMMIT")
                     return
@@ -433,13 +549,18 @@ class ShopPlans:
 
     # ------------------------------------------------------------ buying
     def _unused(self, conn: sqlite3.Connection, term: sqlite3.Row) -> int:
-        """What is left of a paid plan, in paise: the smallest share left of its days, voice, photos and credits."""
+        """What is left of a paid plan, in paise: the smallest share left of its days, voice, photos, orders and credits."""
+        from app.services import online_plans
+
         now = self.clock()
         starts, ends = datetime.fromisoformat(term["starts_at"]), datetime.fromisoformat(term["ends_at"])
         share = min(1.0, max(0.0, (ends - max(now, starts)).total_seconds() / (TERM_DAYS * 86400)))
-        for kind, limit in BY_CODE[term["code"]]["limits"].items():
+        spec = spec_of(term)
+        for kind, limit in spec["limits"].items():
             if limit > 0:
                 share = min(share, max(0.0, 1 - _used(conn, term["id"], kind) / limit))
+        if spec.get("orders"):
+            share = min(share, max(0.0, 1 - online_plans.used(conn, term["id"]) / spec["orders"]))
         left, given = self._credits_left(conn, term["id"])
         if given:
             share = min(share, left / given)
@@ -447,20 +568,26 @@ class ShopPlans:
 
     def price_for(self, business_id: str, user: str, code: str, price_paise: int, *, mode: str) -> Dict[str, Any]:
         """What this owner pays for ``code`` now. Raises when it cannot be bought."""
+        from app.services import online_plans
+
         spec = BY_CODE.get(code)
-        if spec is None:
+        if spec is None or not spec["price"]:
             raise PlanError(404, "UNKNOWN_PLAN", "This plan does not exist.", "ఈ ప్లాన్ లేదు.")
         with closing(self._connect()) as conn:
             self._owner_only(conn, business_id, user)
-            if code in self._settings(conn)["soon"]:
+            if code in self._settings(conn)["soon"] or (spec["family"] != "shop" and online_plans.boxes(conn)["state"] == "off"):
                 raise PlanError(409, "PLAN_SOON", "This plan opens soon.", "ఈ ప్లాన్ త్వరలో తెరుస్తాం.")
             if spec["kind"] == "trial":
                 if conn.execute("SELECT 1 FROM shop_plan_terms t JOIN shop_plan_shops s ON s.term_id = t.id WHERE"
                                 " s.business_id = ? AND t.code = ? AND t.mode = ?",
                                 (business_id, code, mode)).fetchone() or not self._first_shop(conn, business_id):
                     raise PlanError(409, "TRIAL_TAKEN", "This shop already used this trial.", "ఈ షాపు ఈ ట్రయల్ వాడేసింది.")
-                return {"price_paise": price_paise, "trial_off_paise": 0, "plan_off_paise": 0, "starts_after": None}
-            mine = [t for t in self._terms(conn, business_id, later=True) if t["kind"] == "plan" and t["mode"] == mode]
+                return {"price_paise": price_paise, "trial_off_paise": 0, "plan_off_paise": 0, "starts_after": None,
+                        "snap": snapshot(conn, code, price_paise)}
+            if spec.get("needs") and not any(t["code"] == spec["needs"] for t in self._terms(conn, business_id)):
+                raise PlanError(409, "ADDON_NEEDS_PLAN", "This goes with the smallest online plan; the bigger ones have it inside.",
+                                "ఇది చిన్న ఆన్‌లైన్ ప్లాన్‌తో మాత్రమే; పెద్ద ప్లాన్‌లలో ఇది ఉంటుంది.")
+            mine = [t for t in self._family(conn, business_id, spec["family"]) if t["mode"] == mode]
             up = bool(mine) and all(RANK[t["code"]] < RANK[code] for t in mine)
             plan_off = sum(self._unused(conn, t) for t in mine) if up else 0
             trial = conn.execute(
@@ -472,13 +599,23 @@ class ShopPlans:
                                  " t.status != 'REFUNDED'", (business_id, code, mode)).fetchone()
             trial_off = int(trial[0]) if trial and not spent else 0
             return {"price_paise": max(100, price_paise - trial_off - plan_off), "trial_off_paise": trial_off,
-                    "plan_off_paise": plan_off,
+                    "plan_off_paise": plan_off, "snap": snapshot(conn, code, price_paise),
                     "starts_after": max(t["ends_at"] for t in mine) if mine and not up else None}
 
     def note_cart(self, purchase_id: str, business_id: str, quote: Dict[str, Any]) -> None:
         with closing(self._connect()) as conn:
-            conn.execute("INSERT OR REPLACE INTO shop_plan_carts(purchase_id, business_id, trial_off_paise, plan_off_paise)"
-                         " VALUES(?, ?, ?, ?)", (purchase_id, business_id, quote["trial_off_paise"], quote["plan_off_paise"]))
+            conn.execute("INSERT OR REPLACE INTO shop_plan_carts(purchase_id, business_id, trial_off_paise, plan_off_paise, snap)"
+                         " VALUES(?, ?, ?, ?, ?)", (purchase_id, business_id, quote["trial_off_paise"], quote["plan_off_paise"],
+                                                    json.dumps(quote["snap"]) if quote.get("snap") else ""))
+
+    def purchases(self, business_id: str) -> List[str]:
+        """The payments made for this shop's plans, the newest first."""
+        with closing(self._connect()) as conn:
+            return [r[0] for r in conn.execute("SELECT purchase_id FROM shop_plan_carts WHERE business_id = ? ORDER BY rowid DESC LIMIT 24", (business_id,))]
+
+    def _family(self, conn: sqlite3.Connection, business_id: str, family: str) -> List[sqlite3.Row]:
+        """The paid plans of one family, running or paid ahead."""
+        return [t for t in self._terms(conn, business_id, later=True) if t["kind"] == "plan" and BY_CODE[t["code"]]["family"] == family]
 
     def start(self, *, purchase_id: str, user: str, code: str, mode: str, price_paise: int) -> Dict[str, Any]:
         """The gateway says PAID: the term begins (once per purchase), with its own credits."""
@@ -490,14 +627,16 @@ class ShopPlans:
             if old:
                 conn.execute("COMMIT")
                 return dict(old)
-            cart = conn.execute("SELECT business_id, trial_off_paise FROM shop_plan_carts WHERE purchase_id = ?", (purchase_id,)).fetchone()
+            cart = conn.execute("SELECT business_id, trial_off_paise, snap FROM shop_plan_carts WHERE purchase_id = ?", (purchase_id,)).fetchone()
             if not cart:
                 conn.execute("COMMIT")
                 raise PlanError(409, "no_cart", "The shop of this purchase is not known.", "ఈ కొనుగోలు ఏ షాపుకో తెలియలేదు.")
             business_id, now = cart[0], self.clock()
+            snap = json.loads(cart["snap"] or "{}") or snapshot(conn, code, price_paise)
+            spec, price_paise = {**spec, **snap}, snap["price_paise"]
             term_id, starts, shops = f"spt_{uuid.uuid4().hex[:16]}", now, [business_id]
             if spec["kind"] == "plan":
-                mine = [t for t in self._terms(conn, business_id, later=True) if t["kind"] == "plan" and t["mode"] == mode]
+                mine = [t for t in self._family(conn, business_id, spec["family"]) if t["mode"] == mode]
                 if mine and all(RANK[t["code"]] < RANK[code] for t in mine):
                     for t in mine:
                         conn.execute("UPDATE shop_plan_terms SET status = 'REPLACED', replaced_by = ? WHERE id = ?",
@@ -510,10 +649,10 @@ class ShopPlans:
                                                             (last["id"],))]
             ends = (starts + timedelta(days=TERM_DAYS)).isoformat() if spec["kind"] == "plan" else None
             conn.execute("INSERT INTO shop_plan_terms(id, owner_user_id, code, kind, mode, starts_at, ends_at, purchase_id, price_paise,"
-                         " status, created_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
+                         " status, created_at, snap) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)",
                          (term_id, user, code, spec["kind"], mode, starts.isoformat(), ends, purchase_id,
                           max(0, price_paise - int(cart[1])),
-                          now.isoformat()))
+                          now.isoformat(), json.dumps(snap)))
             conn.executemany("INSERT INTO shop_plan_shops(term_id, business_id) VALUES(?, ?)", [(term_id, b) for b in shops])
             if spec.get("credits_paise"):
                 conn.execute("INSERT OR IGNORE INTO ai_credit_ledger(user_id, mode, delta_paise, kind, feature, ref, note,"
@@ -531,7 +670,7 @@ class ShopPlans:
     def refund(self, purchase_id: str) -> None:
         """Money given back: the term ends and a plan it had replaced runs on."""
         with closing(self._connect()) as conn:
-            row = conn.execute("SELECT id FROM shop_plan_terms WHERE purchase_id = ? AND status != 'REFUNDED'",
+            row = conn.execute("SELECT id, code FROM shop_plan_terms WHERE purchase_id = ? AND status != 'REFUNDED'",
                                (purchase_id,)).fetchone()
             if not row:
                 return
@@ -540,7 +679,7 @@ class ShopPlans:
             conn.execute("UPDATE shop_plan_terms SET status = 'ACTIVE', replaced_by = '' WHERE replaced_by = ? AND"
                          " status = 'REPLACED'", (row[0],))
             shops = [r[0] for r in conn.execute("SELECT business_id FROM shop_plan_shops WHERE term_id = ?", (row[0],))]
-            later = [t for t in self._terms(conn, shops[0], later=True) if t["kind"] == "plan"] if shops else []
+            later = self._family(conn, shops[0], BY_CODE[row["code"]]["family"]) if shops else []
             now = self.clock()
             if later and all(t["starts_at"] > now.isoformat() for t in later):  # a month paid ahead begins now
                 at = now

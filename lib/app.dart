@@ -9,6 +9,7 @@ import 'config/brand/brand_config.dart';
 import 'config/router/app_router.dart';
 import 'core/api/api_client.dart';
 import 'core/navigation/back_goes_home.dart';
+import 'config/theme/askodox_letter_size.dart';
 import 'config/theme/app_theme.dart';
 import 'shared/widgets/askodox_inner_theme.dart';
 import 'config/theme/askodox_design_tokens.dart';
@@ -110,7 +111,8 @@ class PodxApp extends ConsumerWidget {
         askodoxErrorLanguage = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
         return _AppReadyCallback(
         onReady: onReady,
-        child: _StartupGate(
+        // The new look's smallest letters, on every page (off = the phone's own, as before).
+        child: AskodoxLetterSize(child: _StartupGate(
           // The iPhone web app (owner 2026-12-14): a strip in iPhone Safari to put ASKODOX on the Home Screen.
           // Outside a browser it is only its child.
           child: AskodoxIphoneWebLayer(router: ref.watch(appRouterProvider), child:
@@ -132,7 +134,7 @@ class PodxApp extends ConsumerWidget {
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
                           : (child ?? const SizedBox.shrink()))))))))))),
-        ),
+        )),
       );
       },
     );

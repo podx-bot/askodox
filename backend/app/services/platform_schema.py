@@ -638,7 +638,10 @@ _register(Resource(
           options=("food", "grocery", "parcel", "product", "pickup_drop", "documents", "other", "ride_taxi",
                    "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service", "medical", "local_delivery")),
+        F("trades", "Works at home (which)", "list", options=("ac_fridge", "electrician", "plumber", "carpenter", "painter", "cleaning", "appliances", "phone_computer",
+                                                              "mason", "beauty", "care", "cook", "other"),
+          help="Only for home service: empty = asked for every work."),
         F("vehicle", "Vehicle", "enum", options=("walk", "bicycle", "two_wheeler", "three_wheeler", "car",
                                                   "van", "truck", "any")),
         F("fleet_size", "Fleet: vehicles", "int", min=0, max=10000,
@@ -685,7 +688,7 @@ _register(Resource(
           options=("parcel", "food", "grocery", "product", "pickup_drop", "documents", "local_delivery", "other",
                    "ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service")),
         F("town", "Town / city (blank = everywhere)", filter=True, list_column=True),
         F("pricing_model", "Pricing model", "enum",
           options=("base_plus_distance", "fixed", "per_km", "per_kg", "per_hour", "per_stop", "quotation"),
@@ -1269,6 +1272,43 @@ _register(Resource(
     actions=ENABLE_DISABLE,
 ))
 
+CAMERA_WAYS = ("line", "scale", "counter", "spot", "people", "night", "load", "rack", "herd", "aid", "label", "count",
+               "paper", "show", "condition", "progress", "pick", "estimate", "machine")
+
+_register(Resource(
+    name="camera_task_library", label="Camera tasks", group="Advisor", prefix="ctk",
+    permission="advisor", name_field="label_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="Every kind of work a camera can do (owner 2026-12-22). One row = one task; kits pick tasks by key. "
+                "'Way' is how ASKODOX looks (only ways it has). Work that touches bills, stock, job cards or "
+                "attendance always asks a person first, whatever is chosen here.",
+    fields=(
+        F("key", "Key (stable id)", required=True, list_column=True, filter=True),
+        F("label_en", "Name (English)", required=True, list_column=True),
+        F("label_te", "Name (Telugu)", list_column=True),
+        F("way", "Way of looking", "enum", options=CAMERA_WAYS, required=True, list_column=True, filter=True),
+        F("place", "Place (camera eyes place key, or photo)", list_column=True),
+        F("look", "What the AI looks for (English; never a person)", "longtext"),
+        F("writes", "What it does with it", "enum", options=("report", "alert", "ask")),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
+_register(Resource(
+    name="camera_kits", label="Camera tasks of each business", group="Advisor", prefix="ckt",
+    permission="advisor", name_field="key", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="One row per Business Kit sub-category: its camera tasks in order, and the lowest shop plan that opens "
+                "them (owner's map of 213 kits, 2026-12-22).",
+    fields=(
+        F("key", "Business Kit sub-category key", required=True, list_column=True, filter=True),
+        F("tasks", "Camera task keys, most useful first", "list", list_column=True),
+        F("plan", "Lowest plan", "enum", options=("silver", "gold", "platinum", "diamond"), list_column=True, filter=True),
+        F("first", "Do first", "bool", list_column=True),
+        F("see_te", "What the camera sees (owner's words)", "longtext"),
+        F("do_te", "What the app does (owner's words)", "longtext"),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
 _register(Resource(
     name="advisor_questions", label="Advisor questions", group="Advisor", prefix="adq",
     permission="advisor", name_field="question_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
@@ -1386,6 +1426,14 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # Commission way (owner 2026-12-26, docs/designs/market-money): starting figures at the low end of the known apps; no money moves yet.
+    "market.food_percent": (0, 40, 18),
+    "market.goods_percent": (0, 40, 4),
+    "market.goods_free_below_inr": (0, 100000, 1000),  # under this a thing is sold without commission
+    "market.service_percent": (0, 40, 20),
+    "market.ride_day_inr": (0, 1000, 19),  # a fee for a day he works, no share of the fare
+    "market.parcel_day_inr": (0, 1000, 19),
+    "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     # Camera trial (owner 2026-12-18, docs/designs/camera-trial): money is NOT decided -- 0 = "not decided yet" in the app.
     "trial.fees_decided": (0, 1, 0),  # 1 = the monthly fee below is real
     "trial.fee_base_inr": (0, 1000000, 0),  # monthly base fee a shop
@@ -1427,6 +1475,13 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
     "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
     "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
+    # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): off until the owner switches it on; AI rupees of one night.
+    "company.on": (0, 1, 0),
+    "company.rupees_a_night": (0, 500, 10),
+    # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
+    "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
+    "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it
+    "price.food_app_percent": (0, 50, 22),  # what a big food app may take (reports say 18 to 25), before 18% GST on it
     # Workers' independent (స్వతంత్రుడు) badge (owner plan 2026-11-24 rule 9).
     "workforce.badge_days": (0, 730, 90),
     "workforce.badge_jobs": (0, 1000, 50),
@@ -1448,6 +1503,8 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "notices.per_day_sender": (1, 20, 3),
     "notices.per_day_receiver": (1, 10, 3),
     "video_ai.daily_max": (0, 500, 40),  # AI product videos per day (all staff); 0 = off
+    "demand.visit_fee": (49, 999, 199),  # coming and looking at home, when neither the worker nor the services table says it
+    "demand.visit_cancel": (0, 500, 50),  # they cancel while the worker is already on the way (0 = nothing); never more than his coming costs
     "studio.voice_line_cost": (0.0, 100.0, 3.0),  # ₹ per NEW Studio voice line (cached lines cost 0)
     "video_upload.max_mb": (1, 200, 60),
     "advisor.max_questions_per_turn": (0, 3, 1),
@@ -1480,6 +1537,11 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "radio.geocode_inr_per_call": (0, 50, 0.42),
     "radio.cell_km": (0.5, 20, 5),
     "radio.nearby_places": (0, 1, 1),
+    # Care for orders (owner 2026-12-26): how long a shop has to answer before an ASKODOX person looks.
+    "care.food_minutes": (5, 240, 30),
+    "care.other_hours": (1, 72, 24),
+    "care.close_days": (1, 14, 3),  # silence after an answer closes a case, never while money or goods are owed
+    "care.everybody": (0, 1, 0),  # 0 = staff and tester numbers only
 }
 
 _register(Resource(

@@ -7,9 +7,11 @@ import '../../location/application/location_controller.dart' show deviceLocation
 import '../../location/domain/geo_models.dart' show GeoPoint, LocationPermissionStatus;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../shops/domain/shop_pin.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 20): how attendance works `/biz/:id/staff/setup`. Top = ONE question, middle =
 /// ONE list (tap a row = a small sheet with the big choices), bottom = ONE big button (the shop is here: sets the shop
@@ -270,6 +272,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
     final s = _s;
     if (s == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     final pinned = s['shop_pin'] == true;
+    final at = askodoxPosMap(s['pin']), pin = askodoxPinOf(at['lat'], at['lng']);
     final methods = [if (s['own_phone'] == true) askodoxWords(te, 'ఫోన్', 'Phone'), if (s['kiosk'] == true) askodoxWords(te, 'షాప్ ట్యాబ్', 'Shop tablet')];
     final checks = [s['require_location'] != false, s['require_live_face'] != false, s['outside_needs_ok'] != false].where((e) => e).length;
     return AskodoxStepScaffold(
@@ -281,6 +284,19 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
           : (askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు. షాప్ లో నిలబడి కింద బటన్ నొక్కండి — ఒక్కసారే.', 'No shop location yet. Stand in the shop and tap the button below — once.')),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        // A picture only: the place is set standing in the shop (attendance rule), never moved from home.
+        if (pin != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AskodoxStillMap(
+                key: const Key('askodoxAttSetupStepsMap'),
+                at: pin,
+                metres: askodoxPosInt(s['radius_m']).toDouble(),
+                height: 150,
+                semantics: te
+                    ? 'షాప్ చోటు, చుట్టూ ${s['radius_m']} మీటర్లు'
+                    : 'The shop and ${s['radius_m']} metres around it'),
+          ),
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsMethod'),
           name: askodoxWords(te, 'పద్ధతి', 'Method'),

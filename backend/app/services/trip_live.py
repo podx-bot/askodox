@@ -30,12 +30,14 @@ ARRIVE_METRES = 100
 FALLBACK_KMPH = 22.0
 PHOTO_DAYS = 7
 MAX_PHOTO_BYTES = 1_500_000
-CONSENT_VERSION = "trip-location-v1"
+CONSENT_VERSION = "trip-location-v2"  # v2 (2026-12-22): an SOS keeps that ride's points 7 days
 CONSENT_TEXT = {
     "te": "ట్రిప్ సమయంలో మాత్రమే (ఆర్డర్ ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు) నా లొకేషన్ ASKODOX కస్టమర్‌కి / షాప్‌కి "
-          "చూపిస్తుంది. ఖాళీగా ఉన్నప్పుడు, డ్యూటీ ఆఫ్‌లో ఉన్నప్పుడు తీసుకోదు. ట్రిప్ పాయింట్లు 24 గంటల్లో తీసేస్తారు.",
+          "చూపిస్తుంది. ఖాళీగా ఉన్నప్పుడు, డ్యూటీ ఆఫ్‌లో ఉన్నప్పుడు తీసుకోదు. ట్రిప్ పాయింట్లు 24 గంటల్లో తీసేస్తారు. "
+          "ఆ రైడ్‌లో ఎవరైనా SOS నొక్కితే మాత్రం ఆ రైడ్ పాయింట్లు 7 రోజులు ఉంచుతాం (ఫిర్యాదు చూడటానికి).",
     "en": "My location is shared with the customer / shop ONLY during a trip (from accepting until delivered). Never "
-          "while I am free or off duty. Trip points are deleted within 24 hours.",
+          "while I am free or off duty. Trip points are deleted within 24 hours; if someone presses SOS on that ride, "
+          "its points are kept 7 days (to look into it).",
 }
 
 SCHEMA = [
@@ -77,6 +79,22 @@ def _point(lat: Any, lng: Any) -> Tuple[float, float]:
     if not (-90 <= la <= 90 and -180 <= ln <= 180) or (la == 0 and ln == 0):
         raise TripError("point", "That is not a real place.", 400)
     return la, ln
+
+
+def from_segment(p: Tuple[float, float], a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    """Metres from point ``p`` to the straight segment a -> b (flat-earth near the trip; plenty for 'off the road?')."""
+    lat0 = math.radians((a[0] + b[0]) / 2)
+    def xy(q: Tuple[float, float]) -> Tuple[float, float]:
+        return (math.radians(q[1]) * math.cos(lat0) * 6371000, math.radians(q[0]) * 6371000)
+    (px, py), (ax, ay), (bx, by) = xy(p), xy(a), xy(b)
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def off_route_limit(trip_km: Optional[float]) -> float:
+    """How far from the straight line still counts as 'on the way': max(1.5 km, 25% of the trip)."""
+    return max(1500.0, 0.25 * 1000.0 * float(trip_km or 0))
 
 
 class TripLive:
@@ -173,16 +191,27 @@ class TripLive:
                                " LIMIT 1", (trip_key, since)).fetchone()
         return dict(row) if row else None
 
+    def points_since(self, trip_key: str, since_iso: str, limit: int = 500) -> list:
+        """This trip's points from ``since_iso`` on, oldest first (for 'did the partner really come closer?')."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT lat, lng, at FROM trip_points WHERE trip_key = ? AND at >= ? ORDER BY id"
+                                " LIMIT ?", (trip_key, since_iso, limit)).fetchall()
+        return [dict(r) for r in rows]
+
     def end(self, trip_key: str) -> None:
         """Trip over: the ETA row goes; points stay only until the 24 h purge (a complaint can still be checked)."""
         with self._connect() as conn:
             conn.execute("DELETE FROM trip_eta WHERE trip_key = ?", (trip_key,))
 
-    def purge(self) -> Dict[str, int]:
+    def purge(self, keep: Optional[list] = None) -> Dict[str, int]:
+        """``keep`` = trip keys with an SOS (their points stay SOS days; trip_safety decides which)."""
         now = self._now()
+        keep = [k for k in (keep or []) if k][:500]
+        marks = ",".join("?" * len(keep))
         with self._connect() as conn:
-            points = conn.execute("DELETE FROM trip_points WHERE at < ?",
-                                  ((now - timedelta(hours=KEEP_HOURS)).isoformat(),)).rowcount
+            points = conn.execute("DELETE FROM trip_points WHERE at < ?" + (f" AND trip_key NOT IN ({marks})" if keep else "")
+                                  + " OR at < ?", ((now - timedelta(hours=KEEP_HOURS)).isoformat(), *keep,
+                                                   (now - timedelta(days=7)).isoformat())).rowcount
             photos = conn.execute("DELETE FROM trip_photos WHERE at < ?",
                                   ((now - timedelta(days=PHOTO_DAYS)).isoformat(),)).rowcount
         return {"points": points, "photos": photos}

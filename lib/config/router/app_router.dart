@@ -7,6 +7,10 @@ import '../../core/flags/askodox_release_phase.dart';
 import '../../core/auth/route_guard.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../features/print/print_logic.dart';
+import '../../features/shopkeeper_talk/advisor_desk_screen.dart';
+import '../../features/shopkeeper_talk/care_talk_screen.dart';
+import '../../features/shopkeeper_talk/demo_talk_screen.dart';
+import '../../features/shopkeeper_talk/shopkeeper_talk_screen.dart';
 import '../../features/test_guide/test_guide_screen.dart';
 import '../../features/home/presentation/chat_first_home_host.dart';
 import '../../features/catalog/presentation/product_details_screen.dart';
@@ -65,6 +69,7 @@ import '../../core/startup/startup_hint.dart';
 import '../../features/guide_session/guide_session_screen.dart';
 import '../../features/phone_health/phone_health_screen.dart';
 import '../../features/glasses/glasses_screen.dart';
+import '../../features/staff/askodox_staff_access.dart';
 import '../../features/phone_os/phone_os_screens.dart';
 import '../../features/phone_os/write_for_app.dart';
 import '../../features/services/presentation/service_request_screen.dart';
@@ -73,6 +78,7 @@ import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
 import '../../features/web_app/web_app_routes.dart';
 import '../../features/agents/agent_picker.dart' show AskodoxOneSetupHop;
+import '../../features/history/history_screen.dart';
 import '../../features/home/presentation/saved_screen.dart';
 import '../../features/settings/one_settings_screen.dart';
 import '../../features/trips/presentation/join_partner_screen.dart';
@@ -220,6 +226,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               title: state.uri.queryParameters['title'] ?? '', body: state.uri.queryParameters['body'] ?? '')),
       GoRoute(path: '/me/account', builder: (context, state) => const ProfileScreen(view: 'settings', alone: true)),
       GoRoute(path: '/me/saved', builder: (context, state) => const AskodoxSavedScreen()),
+      GoRoute(path: '/me/history', builder: (context, state) => const AskodoxHistoryScreen()),
       GoRoute(path: '/me/join-partner', builder: (context, state) => const AskodoxJoinPartnerScreen()),
       GoRoute(path: '/watchlist', builder: (context, state) => const WatchlistScreen()),
       GoRoute(path: '/alerts', redirect: (context, state) => '/updates'),
@@ -320,6 +327,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/phone-health',
           builder: (context, state) => AskodoxPhoneHealthScreen(why: state.uri.queryParameters['why'] ?? 'user_asked')),
+      GoRoute(path: '/staff-calls', builder: (context, state) => const AskodoxStaffCallsScreen()),
       GoRoute(path: '/glasses', builder: (context, state) => const AskodoxGlassesScreen()),
       // Phone-as-OS (owner 2026-12-08): one-time setup (screen 4) and the optional ASKODOX home screen (screen 2).
       GoRoute(path: '/phone-os', builder: (context, state) => const AskodoxPhoneOsSetupScreen()),
@@ -327,6 +335,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/write-for-app', builder: (context, state) => const AskodoxWriteForAppScreen()),
       // Voice test guide (owner 2026-12-05): start a test run / add testers; the run goes on over every screen.
       GoRoute(path: '/test-guide', builder: (context, state) => const AskodoxTestGuideScreen()),
+      // Claude sells, the tester buys (owner 2026-12-24): a demo shop, a free talk, only the bill is fixed.
+      GoRoute(path: '/shopkeeper-talk', builder: (context, state) => (state.uri.queryParameters['code'] ?? '').isNotEmpty || (state.uri.queryParameters['desk'] ?? '').isNotEmpty
+          // a real shop's seller, from the customer's phone or the shop's desk phone (owner 2026-12-26)
+          ? AskodoxShopkeeperTalkScreen(
+              key: ValueKey('askodoxCounterTalk-${state.uri}'), code: state.uri.queryParameters['code'] ?? '', desk: state.uri.queryParameters['desk'] ?? '', lang: state.uri.queryParameters['lang'] ?? '')
+          // the work a push opened (owner 2026-12-26): the one who asked, or the one who is asked to come
+          : (state.uri.queryParameters['job'] ?? '').isNotEmpty
+          ? AskodoxCareTalkScreen(key: ValueKey('askodoxRealWork-${state.uri}'), demand: true, real: true, job: state.uri.queryParameters['job']!)
+          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', real: state.uri.queryParameters['real'] == '1', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand', say: state.uri.queryParameters['say'] ?? '')),
+      GoRoute(path: '/me/advisor-desk', builder: (context, state) => const AskodoxAdvisorDeskScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),
       GoRoute(
@@ -337,7 +355,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           builder: (context, state) => AskodoxIdeasScreen(about: state.uri.queryParameters['about'] ?? '')),
       GoRoute(
           path: '/notices/new',
-          builder: (context, state) => AskodoxNoticeCreateScreen(shopId: state.uri.queryParameters['shop'] ?? '')),
+          builder: (context, state) => AskodoxNoticeCreateScreen(
+              shopId: state.uri.queryParameters['shop'] ?? '',
+              say: state.uri.queryParameters['say'] ?? '',
+              again: state.uri.queryParameters['again'] ?? '',
+              edit: state.uri.queryParameters['edit'] == '1')),
       GoRoute(
           path: '/notice/:id',
           builder: (context, state) => AskodoxNoticeViewScreen(id: state.pathParameters['id']!)),

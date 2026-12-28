@@ -8,11 +8,13 @@ import '../../../core/net/net_quality.dart';
 import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
+import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
+import '../../agents/agent_pages.dart' show askodoxAgentById, askodoxAutoAgent;
 import '../../agents/agent_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
@@ -57,10 +59,11 @@ import '../../phone_os/phone_os.dart'
         askodoxPhoneOsProvider,
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxEyeShown, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
+import '../../unpaid/unpaid_card.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
 import '../../catalog/application/conversation_turn_store.dart';
@@ -80,6 +83,7 @@ import '../../companion/companion_hub.dart';
 import '../application/saved_options.dart';
 import '../domain/follow_up_router.dart';
 import '../domain/search_readiness.dart';
+import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../domain/shopping_mode.dart';
 import '../domain/reply_links.dart';
 import 'reply_link_chips.dart';
@@ -102,6 +106,7 @@ import '../../mobility/data/mobility_repository.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../growth/presentation/benefits_widgets.dart';
 import '../../../core/share/askodox_image_share.dart';
+import '../../../core/startup/startup_hint.dart';
 import '../../../services/chat_attachment_service.dart';
 import '../../../services/image_studio_service.dart';
 import '../../../services/media_picker.dart';
@@ -140,8 +145,10 @@ import '../../trips/domain/trip_logic.dart';
 import '../../trips/presentation/join_card.dart';
 import '../../trips/presentation/trip_card.dart';
 import '../../trips/presentation/trip_strip.dart';
+import '../../trips/presentation/ride_where_card.dart';
 import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
+import 'chat_order_live_card.dart' show AskodoxOpenOrder;
 import 'chat_shop_menu_card.dart';
 import 'chat_confirm_row.dart';
 import '../application/chat_shop_cart.dart';
@@ -156,7 +163,9 @@ import '../../../core/async/within.dart';
 import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'fresh_home.dart';
 import 'skill_cards.dart';
+import '../../steps/presentation/said_answers.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -174,6 +183,7 @@ String askodoxAppActionRoute(String route, String said) {
       route == '/catalog-site' ||
       route == '/mentor' ||
       route == '/reels/auto' ||
+      route == '/notices/new' ||
       route == '/my-shop/split' ||
       RegExp(r'^/biz/[^/]+/staff/(today|split)$').hasMatch(route);
   if (carriesWords && said.trim().isNotEmpty) {
@@ -186,6 +196,19 @@ String askodoxAppActionRoute(String route, String said) {
 
 Color get _muted => AskodoxLook.adapt(const Color(0xFF57432F));
 Color get _blue => AskodoxLook.adapt(const Color(0xFF0F5E63));
+
+// New look (owner 2026-12-27): the person's words in a soft tint, ASKODOX's words plain on the page, both in bigger letters.
+Color get _userFill => AskodoxLook.fresh ? AskodoxLook.saidTint : _blue;
+Color get _userInk => AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.sheet;
+BorderRadius get _userShape => AskodoxLook.fresh
+    ? const BorderRadius.only(
+        topLeft: Radius.circular(22), topRight: Radius.circular(22), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(6))
+    : BorderRadius.circular(18);
+TextStyle _replyStyle() => TextStyle(
+    color: _ink,
+    fontSize: AskodoxLook.fresh ? 18 : null,
+    height: AskodoxLook.fresh ? 1.5 : 1.35,
+    fontWeight: AskodoxLook.fresh ? FontWeight.w400 : FontWeight.w500);
 
 String askodoxAttachmentMimeType(String filename) {
   final extension = filename.toLowerCase().split('.').last;
@@ -358,6 +381,20 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxSupportCase> _supportCaseByTurn = {};
   int _issueTurns = 0;
   bool _active = false;
+
+  /// Somebody asked or spoke here since the app was opened: no page of ours opens over this chat by itself any more.
+  bool _usedThisRun = false;
+  int _picking = 0; // the camera / gallery / file list is open
+  bool _inUse() =>
+      _usedThisRun ||
+      _picking > 0 ||
+      _attachments.isNotEmpty ||
+      askodoxCovered(Navigator.maybeOf(context)) ||
+      _sending ||
+      _talkMode ||
+      _analyzingAttachments ||
+      _controller.text.trim().isNotEmpty ||
+      (_voicePhase != _VoicePhase.idle && _voicePhase != _VoicePhase.speaking);
   bool _sendingNow = false;
   // Owner 2026-12-10 (design docs/designs/chat-status-line): every start / end of a turn clears the status line in
   // ONE place, whichever of the many paths set it.
@@ -661,6 +698,7 @@ class _AskodoxPrimaryHomeScreenState
       await _stopSpeaking();
     }
     if (_voicePhase != _VoicePhase.idle || _sending) return;
+    _usedThisRun = true;
     final te = _te;
     setState(() {
       _voicePhase = _VoicePhase.recording;
@@ -1234,6 +1272,7 @@ class _AskodoxPrimaryHomeScreenState
   /// Camera / Photos / Video / Files from the companion -> the ONE
   /// attachment pipeline (real bytes, analyzed on Send).
   Future<void> _pickAttachment(String choice) async {
+    _picking++;
     try {
       final picked = await ref.read(askodoxMediaPickerProvider).pick(choice);
       for (final attachment in picked) {
@@ -1245,6 +1284,8 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {
       if (!mounted) return;
       _attachmentNotice('attach_open_failed');
+    } finally {
+      _picking--;
     }
   }
 
@@ -1319,6 +1360,10 @@ class _AskodoxPrimaryHomeScreenState
         unawaited(_refreshResultsForPlace(before, after));
       }
     });
+    // A video opened from the chat: the answer being read stops, or two voices are heard.
+    ref.listenManual<int>(askodoxDetailPagesOpenProvider, (previous, next) {
+      if (next > (previous ?? 0) && (_voicePhase == _VoicePhase.speaking || _speechPaused)) unawaited(_stopSpeaking());
+    });
     ref.listenManual<AskodoxChatRequest?>(askodoxChatRequestProvider,
         (previous, next) {
       if (next != null) unawaited(_handleChatRequest(next));
@@ -1326,12 +1371,14 @@ class _AskodoxPrimaryHomeScreenState
     ref.listenManual<AskodoxSkillCardRequest?>(askodoxSkillCardRequestProvider, (previous, next) {
       if (next == null) return;
       ref.read(askodoxSkillCardRequestProvider.notifier).state = null;
+      _usedThisRun = true;
       unawaited(_skillCardTurn(next.key, said: next.said));
     }, fireImmediately: true);
     // Glasses Mode: a press on Bluetooth glasses / earbuds = the listen button.
     ref.listenManual<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) unawaited(_glassesPress());
     });
+    AskodoxStartupHint.homeBusy = _inUse;
     _restoring = _restore();
     // Lite step 3: questions kept while there was no net are asked by themselves when it is back.
     AskodoxNetQuality.instance.state.addListener(_onNetChanged);
@@ -1441,6 +1488,12 @@ class _AskodoxPrimaryHomeScreenState
       return;
     }
     final prompt = request.prompt;
+    if (request.edit) {
+      _controller.text = (prompt ?? '').trim();
+      _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+      _focusNode.requestFocus();
+      return;
+    }
     if (prompt != null && prompt.trim().isNotEmpty) {
       _pendingForcedSearch = request.search;
       await _send(prompt);
@@ -1650,10 +1703,17 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxJson> _serviceByTurn = {};
   // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
   final Map<int, AskodoxJson> _tripByTurn = {};
+  /// Owner 2026-12-22: the ride's two ends shown in the chat before anyone is asked (AskodoxRideWhereCard).
+  final Map<int, ({AskodoxJson fare, String vehicle, AskodoxPlace? pickup, AskodoxPlace? drop})> _rideWhereByTurn = {};
   final Map<int, AskodoxJson> _joinByTurn = {};
 
   /// Agents instead of pages (design section 13): the skill card drawn under an assistant turn.
   final Map<int, AskodoxSkillCardSpec> _skillCardByTurn = {};
+  ({int turn, AskodoxSkillCardSlot slot})? _openSkillSlot;
+
+  /// Said answers of each skill card (owner 2026-12-24); [_saidCard] = the card a said answer went to last, still open.
+  final Map<AskodoxSkillCardSpec, AskodoxSaidAnswers> _saidBySkill = {};
+  ({int turn, AskodoxSkillCardSpec skill})? _saidCard;
   bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
@@ -1682,8 +1742,12 @@ class _AskodoxPrimaryHomeScreenState
     _fareByTurn.clear();
     _serviceByTurn.clear();
     _tripByTurn.clear();
+    _rideWhereByTurn.clear();
     _joinByTurn.clear();
     _skillCardByTurn.clear();
+    _openSkillSlot = null;
+    _saidBySkill.clear();
+    _saidCard = null;
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -2605,6 +2669,7 @@ class _AskodoxPrimaryHomeScreenState
     if (_sending || _analyzingAttachments || (typed.isEmpty && attachments.isEmpty)) {
       return;
     }
+    _usedThisRun = true;
     // Owner 2026-12-04: a shop video sent here is kept in memory so the menu page the reply opens ("ఇవన్నీ అమ్మాలి")
     // reads the SAME video (`/my-shop/catalog-video`) without picking it again.
     for (final a in attachments.where((a) => a.isVideo).take(1)) {
@@ -2613,9 +2678,11 @@ class _AskodoxPrimaryHomeScreenState
     }
     // Owner 2026-12-11: a photo sent here (a bill, a packet, a returned bill) is kept in memory so "do it with the
     // camera" (`/my-shop/camera-work`) reads the SAME photo when the reply opens it.
-    for (final a in attachments.where((a) => a.isImage).take(1)) {
-      ref.read(askodoxCameraWorkPhotoProvider.notifier).state =
-          AskodoxCameraWorkPhoto(bytes: a.bytes, mimeType: a.mimeType, at: DateTime.now());
+    final sentPhotos = attachments.where((a) => a.isImage).take(4).toList();
+    if (sentPhotos.isNotEmpty) {
+      ref.read(askodoxCameraWorkPhotoProvider.notifier).state = AskodoxCameraWorkPhoto(
+          bytes: sentPhotos.first.bytes, mimeType: sentPhotos.first.mimeType, at: DateTime.now(),
+          more: [for (final a in sentPhotos.skip(1)) (bytes: a.bytes, mimeType: a.mimeType)]);
     }
     // The running-order chips above the chat follow what is happening (a new order, a finished one).
     if (askodoxLiveOrderChip) unawaited(ref.read(askodoxLiveOrdersProvider.notifier).refresh());
@@ -2645,6 +2712,21 @@ class _AskodoxPrimaryHomeScreenState
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
     }
 
+    // Money not in (owner 2026-12-24): "yes" / "gave 500, rest on credit" answers that card's own question, nothing else.
+    // Its line is never spoken: the customer may be standing there.
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onUnpaid = AskodoxUnpaid.hear(typed, te: _te, chatOpen: _active);
+      if (onUnpaid != null) {
+        setState(() => _sending = true);
+        if (preset == null) _controller.clear();
+        final reply = await onUnpaid;
+        if (!mounted) return;
+        _addCardTurns(typed, reply);
+        await _finishCardTurn(reply, typed, false);
+        return;
+      }
+    }
+
     // A shop's menu is open in the chat with a cart being filled: "ఇంకో బిర్యానీ" / "one cool drink too" changes THAT
     // cart (owner 2026-11-17: the whole order happens in the chat). Anything else goes on to the normal assistant.
     final shopCart = ref.read(askodoxChatShopCartProvider);
@@ -2664,6 +2746,49 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
+    // The bill open in the chat (owner 2026-12-23: a whole order in 10-20 seconds): "UPI" / "one more tea" / "cancel".
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onBill = AskodoxOpenBill.hear(typed);
+      if (onBill != null) {
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, onBill);
+        await _finishCardTurn(onBill, typed, false); // the bill's own voice says the money
+        return;
+      }
+      // The person's own order in the chat asks how they pay / whether it came: "cash", "UPI", "I paid", "I got it".
+      final onOrder = AskodoxOpenOrder.hear(typed);
+      if (onOrder != null) {
+        setState(() => _sending = true);
+        if (preset == null) _controller.clear();
+        final reply = await onOrder;
+        if (!mounted) return;
+        _addCardTurns(typed, reply);
+        await _finishCardTurn(reply, typed, speakResponse);
+        return;
+      }
+    }
+
+    // "2 కాఫీ 3 టీ బిల్ వేయి" with every word one of this shop's own items: the bill card at once, no AI wait (the
+    // shop's free core). Any doubt -> the AI reads it below. On BOTH sides and in whichever of the person's shops sells
+    // these items (phone test 2026-12-24: said on the Me side, the old page came and asked which of two shops).
+    // On the seller side "2 coffee, 3 tea" alone is a sale too (phone test 2026-12-24), but never while ASKODOX's own
+    // question is open: "tea 15" may be the answer to it.
+    final asked = _turns.isNotEmpty && !_turns.last.isUser && _turns.last.text.trimRight().endsWith('?');
+    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+        askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
+      setState(() => _sending = true);
+      final spec = await _shopIsTalked() ? null : await _clearBill(typed);
+      if (!mounted) return;
+      if (spec != null) {
+        final line = askodoxSkillCardLine('shop_new_bill', te: _te);
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, line, (i) => _skillCardByTurn[i] = spec);
+        await _finishCardTurn(line, typed, false);
+        return;
+      }
+      setState(() => _sending = false);
+    }
+
     // A shop's own staff billing by item NUMBERS ("బిల్ 1 2, 3 1", owner 2026-11-19): the bill is made right here from
     // the shop's own numbered items -- no AI call, no guessed items, no name questions. Not a seller / not a number
     // bill -> the server says "no card" and the chat carries on below.
@@ -2672,7 +2797,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = true);
       AskodoxJson? bill;
       try {
-        bill = await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
+        bill = await _shopIsTalked() ? null : await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
       } catch (_) {
         bill = null;
       }
@@ -2742,6 +2867,9 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = false);
     }
 
+    // The side kept on the phone can come back before this page listens for changes (demo test 2026-12-23: the app
+    // opened on the seller side and told the brain "buyer", so no shop card could open). Read it for every question.
+    askodoxSellerMode = ref.read(askodoxSellerModeProvider);
     // A person who runs a business (seller side, free core): "ఈ రోజు ఎంత అమ్మాం?" / "చికెన్ 65 ఆఫ్ చెయ్యి" (owner
     // 2026-11-18) -- the answer appears in the chat, a page opens, or ONE change waits for ✓. Anything else -> the AI.
     if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
@@ -2846,12 +2974,12 @@ class _AskodoxPrimaryHomeScreenState
       // cards or referral prompts.
       if (!askodoxAttachmentWantsAction(typed)) {
         _pendingAiContext = askodoxAttachmentGuidance(
-            lowConfidence: lowConfidence, failed: [for (final f in failed) f.name]);
+            lowConfidence: lowConfidence, failed: [for (final f in failed) f.name], said: typed.isNotEmpty);
         _pendingDiscussOnly = true;
         ref.read(selfHealReporterProvider).report('attachment_intent_mismatch',
             turnKind: sentAttachments.isEmpty ? '' : sentAttachments.first['kind'] ?? '', language: _lang);
       } else if (lowConfidence) {
-        _pendingAiContext = askodoxAttachmentGuidance(lowConfidence: true);
+        _pendingAiContext = askodoxAttachmentGuidance(lowConfidence: true, said: typed.isNotEmpty);
       }
       text = askodoxAttachmentRequest(typed.isEmpty ? askodoxAttachmentOnlyAsk : typed, facts.join('\n'));
     }
@@ -3053,12 +3181,17 @@ class _AskodoxPrimaryHomeScreenState
     if (aiUsable && decision!.switchMode != null) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     // A card the AI chose wins over a page on the same turn (design §2.3).
+    // The AI named a shop page whose work has a card: the seller gets the card in the chat, not the old page.
+    // On both sides: the job is the same whichever side the person stands on (phone test 2026-12-24).
+    final actionCard = aiUsable && askodoxSkillCardsOn && askodoxAutoOpenAppActions &&
+        decision!.chatCard.isEmpty && decision.shopMenu == null && !decision.transactional &&
+        askodoxSkillCardKeys.contains(decision.appAction?.key);
     if (aiUsable && decision!.appAction != null && decision.chatCard.isEmpty &&
         askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
-      if (askodoxAutoOpenAppActions && decision.shopMenu == null && !decision.transactional &&
+      if (askodoxAutoOpenAppActions && !actionCard && decision.appAction!.key != 'shop_purchase_bill' && decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3078,6 +3211,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     final chips = aiUsable ? askodoxSuggestionChips(decision!.suggestions) : const <String>[];
     if (chips.isNotEmpty) _suggestionsByTurn[userTurnIndex] = chips;
+    // A bill was just made by talk, on this phone: where the shop stands is learned from it (owner 2026-12-27).
+    unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${decision?.entities['billed_shop'] ?? ''}'));
     // APK 1305: the deterministic conversation-relation layer (backend)
     // classifies this turn against the ACTIVE need. A replaced subject or a
     // genuine new topic retires the previous active result deck NOW: those
@@ -3112,6 +3247,22 @@ class _AskodoxPrimaryHomeScreenState
     if (aiUsable) {
       // C1: the in-chat card the AI chose. No card from its endpoint -> the AI's answer stays (no word fallback).
       final chosenCard = decision!.chatCard;
+      // The AI only answered (or opened the orders list) while every word is a counted item of the person's own shop:
+      // the bill card, never a "noted" with nothing under it (phone test 2026-12-24).
+      if (attachments.isEmpty && !decision.transactional && decision.shopMenu == null &&
+          (chosenCard.isEmpty || '${decision.entities['skill'] ?? ''}' == 'shop_orders') &&
+          (ref.read(askodoxSellerModeProvider) || !decision.reply.trimRight().endsWith('?')) &&
+          askodoxMayBeBill(typed, counted: true)) {
+        final spec = await _clearBill(typed);
+        if (!mounted) return;
+        if (spec != null) {
+          _appActionByTurn.remove(userTurnIndex);
+          final line = askodoxSkillCardLine('shop_new_bill', te: _te);
+          _addCardTurns(null, line, (i) => _skillCardByTurn[i] = spec);
+          await _finishCardTurn(line, text, speakResponse);
+          return;
+        }
+      }
       if (chosenCard.isNotEmpty) {
         final cardReply = await _aiCardTurn(chosenCard, decision, typed: typed, text: text,
             speakResponse: speakResponse, mediaImage: mediaImage, mediaVideo: mediaVideo);
@@ -3123,6 +3274,19 @@ class _AskodoxPrimaryHomeScreenState
         if (chosenCard == 'message_seller' && openOrderId != null) {
           discussOnly = true;
           relayOffer = (orderId: openOrderId, text: text, shop: _openOrderShop() ?? '');
+        }
+      }
+      // A bill the person bought goods with is entered in the chat on BOTH sides (Me too): the AI's own app action opens
+      // the card; no shop yet = the page button under the answer stays.
+      if (actionCard || (chosenCard.isEmpty && decision.appAction?.key == 'shop_purchase_bill')) {
+        final key = decision.appAction!.key;
+        final line = await _skillCardTurn(key, said: typed, alreadyShown: true,
+            aiLine: key == 'shop_purchase_bill' ? '' : decision.reply.trim());
+        if (!mounted) return;
+        if (line != null) {
+          _appActionByTurn.remove(userTurnIndex);
+          await _finishCardTurn(line, text, speakResponse);
+          return;
         }
       }
       // C2: order / book / contact ONE of the options on screen -- the option the AI named, never "the first".
@@ -3948,6 +4112,30 @@ class _AskodoxPrimaryHomeScreenState
       return true;
     }
     final open = _turns.length - 1;
+    // The open purchase bill card (nothing else was said since): a said అవును enters it.
+    if (_openSkillSlot case final skill? when skill.turn == open && skill.slot.answer != null) {
+      setState(() => _sending = true);
+      if (clearComposer) _controller.clear();
+      final reply = await skill.slot.answer!(answer);
+      if (!mounted) return true;
+      _addCardTurns(typed, reply, (i) => _openSkillSlot = (turn: i, slot: skill.slot));
+      await _finishCardTurn(reply, typed, speakResponse);
+      return true;
+    }
+    // Any other skill card on the last message: the said word does what its button does. The bill card hears its own
+    // words first ("వచ్చింది", "cancel").
+    final skill = _skillCardByTurn[open] ?? (_saidCard?.turn == open ? _saidCard!.skill : null);
+    final said = skill == null ? null : _saidBySkill[skill];
+    if (skill != null && said != null && said.open) {
+      setState(() => _sending = true);
+      if (clearComposer) _controller.clear();
+      final own = skill.key == 'shop_new_bill' ? AskodoxOpenBill.hear(typed) : null;
+      final reply = own ?? await said.answer(answer.name, te: _te);
+      if (!mounted) return true;
+      _addCardTurns(typed, reply, (i) => _saidCard = (turn: i, skill: skill));
+      await _finishCardTurn(reply, typed, speakResponse && own == null); // the bill's own voice says the money
+      return true;
+    }
     if (!_confirmByTurn.containsKey(open)) return false;
     if (clearComposer) _controller.clear();
     await _answerConfirmAt(open, answer, typed, speakResponse);
@@ -4058,7 +4246,7 @@ class _AskodoxPrimaryHomeScreenState
       case 'seller_catalogue':
         return _cardCatalogue(typed, aiChose: true);
       case 'order_rule':
-        return _cardOrderRule(typed, dryRun: true);
+        return _cardOrderRule(typed, dryRun: true, rule: _saidBefore(typed));
       case 'shop_agent':
         final agent = (decision.entityText('agent') ?? '').toLowerCase();
         const agents = {'owner', 'sales', 'support', 'finance', 'inventory', 'hr', 'tax'};
@@ -4161,7 +4349,10 @@ class _AskodoxPrimaryHomeScreenState
   Future<String?> _cardFare(String typed, {String? user}) async {
     AskodoxJson? fare;
     try {
-      fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te);
+      final here = ref.read(locationControllerProvider).defaultLocation?.point;
+      fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te,
+          lat: here == null || (here.latitude == 0 && here.longitude == 0) ? null : here.latitude,
+          lng: here == null || (here.latitude == 0 && here.longitude == 0) ? null : here.longitude);
     } catch (_) {
       fare = null;
     }
@@ -4209,13 +4400,30 @@ class _AskodoxPrimaryHomeScreenState
     return reply;
   }
 
+  /// The person's message just before this one ('' = none).
+  String _saidBefore(String typed) =>
+      _turns.where((t) => t.isUser && t.text.trim() != typed.trim()).map((t) => t.text).lastOrNull ?? '';
+
   /// A shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"). [dryRun] (the AI chose the card): the
   /// change is shown and saved only on the owner's yes; AI silent = saved at once, as before.
-  Future<String?> _cardOrderRule(String typed, {required bool dryRun}) async {
+  Future<String?> _cardOrderRule(String typed, {required bool dryRun, String rule = ''}) async {
     if (!askodoxSellerMode || ref.read(authSessionProvider).user == null) return null;
+    // Phone test 2026-12-23: the shop in view (never just the first one); a bare "yes" means the rule said just before it.
     AskodoxJson out = const {};
+    var shop = '';
+    var said = typed;
     try {
-      out = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te, dryRun: dryRun);
+      shop = await _shopInView() ?? '';
+    } catch (_) {} // shops not loaded: the server takes the person's own shop
+    if (!mounted) return null;
+    try {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      if (dryRun && rule.isNotEmpty && rule != typed && out['changed'] is List && (out['changed'] as List).isEmpty &&
+          out['would_change'] != false) {
+        said = rule;
+        out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      }
     } catch (_) {
       out = const {};
     }
@@ -4225,9 +4433,9 @@ class _AskodoxPrimaryHomeScreenState
     _addCardTurns(null, reply, (i) {
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
-          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(typed);
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(said);
           if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
-          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
+          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(said, businessId: shop, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
               ? (_te ? 'సేవ్ చేశాను.' : 'Saved.')
               : '${saved['reply']}';
@@ -4248,7 +4456,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// A Shop skill as a card in the chat, tied to the shop in view (design section 13). No shop / signed out = null
   /// (the AI's words stand, nothing breaks). [alreadyShown]: the person's words are already a chat turn.
-  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false}) async {
+  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false, String aiLine = ''}) async {
     if (ref.read(authSessionProvider).user == null) return null;
     List<AskodoxJson> shops;
     try {
@@ -4256,10 +4464,30 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {
       return null;
     }
-    final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
-    if (!mounted || shop == null) return null;
-    final line = askodoxSkillCardLine(key, te: _te);
-    _addCardTurns(null, line, (i) => _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said));
+    if (key == 'shop_purchase_bill') {
+      final may = shops.where((s) => askodoxBizAllowed('purchases', s)).toList();
+      if (may.isNotEmpty) shops = may;
+    }
+    // The shop they NAMED for this bill (this message, else the one before it) wins over the shop in view.
+    AskodoxJson? named;
+    if (key == 'shop_purchase_bill' && shops.length > 1) {
+      final before = _turns.reversed.where((t) => t.isUser && t.text != said).take(1).map((t) => t.text).join();
+      named = askodoxShopNamed(shops, said) ?? askodoxShopNamed(shops, before);
+    }
+    // A bill goes to the shop that sells what was said, never "which shop?".
+    final bill = key == 'shop_new_bill' ? await _billSpec(shops, said) : null;
+    if (!mounted) return null;
+    final shop = named ?? bill?.business ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+    if (shop == null) return null;
+    // What the AI answered beside the card is kept (it may be the answer to a question).
+    final ownLine = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
+    // Several shops: say which one this is for (the bill card shows it itself).
+    final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : 'Shop'}: ${shop['name']}' : ownLine;
+    final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
+    _addCardTurns(null, line, (i) {
+      _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
+      if (slot != null) _openSkillSlot = (turn: i, slot: slot);
+    });
     if (!alreadyShown) {
       await _store.save(_turns);
       _scrollBottom();
@@ -4267,10 +4495,90 @@ class _AskodoxPrimaryHomeScreenState
     return line;
   }
 
+  /// This person's shop work is TALKED about (the server says so with each shop, owner 2026-12-25): no bill card before
+  /// the AI; "2 కాఫీ, 3 టీ" goes to the talk, which asks its one yes in words.
+  Future<bool> _shopIsTalked() async {
+    try {
+      return (await ref.read(askodoxMyShopsProvider.future)).any((s) => s['shop_talk'] == true);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The bill card for words the shop's own items explain completely; null = the AI should read them.
+  Future<AskodoxSkillCardSpec?> _clearBill(String said) async {
+    try {
+      final shops = await ref.read(askodoxMyShopsProvider.future);
+      return await _billSpec(shops, said, clearOnly: true);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The bill card for the shop whose own items explain the words best; the shop in view wins a tie. The words fit two
+  /// shops and none is in view = the card shows both names, and nothing is billed before the person's tap.
+  Future<AskodoxSkillCardSpec?> _billSpec(List<AskodoxJson> shops, String said, {bool clearOnly = false}) async {
+    final chosen = ref.read(askodoxMoneyShopProvider);
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final first = askodoxPickShop(shops, chosen);
+    final may = [
+      for (final s in [if (first != null) first, ...shops.where((s) => s['id'] != first?['id'])])
+        if (askodoxBizAllowed('sell', s)) s,
+    ];
+    final menus = await Future.wait([
+      for (final s in may)
+        AskodoxBillMenu.of(repo, '${s['id']}')
+            .timeout(const Duration(seconds: 4))
+            .then<AskodoxBillMenu?>((menu) => menu, onError: (Object _) => null),
+    ]);
+    final plan = askodoxBillPlan(said, menus, before: _saidBeforeBill(said));
+    if (plan == null || (clearOnly && !plan.clear)) return null;
+    // Nothing said about items: only the shop side may open an empty bill before the AI has read the words.
+    if (clearOnly && plan.said == said && plan.empty && !ref.read(askodoxSellerModeProvider)) return null;
+    final fit = [for (final i in plan.shops) may[i]];
+    return AskodoxSkillCardSpec(
+      key: 'shop_new_bill',
+      business: fit.first,
+      said: plan.said,
+      shops: shops.length > 1 ? fit : const [],
+      sure: plan.fresh && (fit.length == 1 || '${fit.first['id']}' == chosen),
+    );
+  }
+
+  /// What the person said just before "make the bill", newest first; a bill card already shown ends it (its items are
+  /// billed or dropped).
+  List<String> _saidBeforeBill(String said) {
+    final out = <String>[];
+    var i = _turns.length - 1;
+    if (i >= 0 && _turns[i].isUser && _turns[i].text == said) i--; // the words of this very turn
+    for (; i >= 0 && out.length < 3; i--) {
+      if (_skillCardByTurn[i]?.key == 'shop_new_bill') break;
+      if (_turns[i].isUser) out.add(_turns[i].text);
+    }
+    return out;
+  }
+
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
   Future<String?> _cardBusiness(String typed, {String? user, bool clearComposer = false}) async {
     final biz = await askodoxChatBusinessAsk(ref, typed, _te);
     if (!mounted || biz == null) return null;
+    // A page whose work has a chat card opens as that card, never as the old page (owner 2026-12-23).
+    final skill = askodoxSkillCardsOn && biz.confirm.isEmpty ? askodoxSkillOfHubPage[biz.open] : null;
+    if (skill != null) {
+      setState(() {
+        _active = true;
+        if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
+      });
+      if (clearComposer) _controller.clear();
+      final line = await _skillCardTurn(skill, said: typed, alreadyShown: true);
+      if (!mounted) return null;
+      if (line != null) {
+        setState(() => _sending = false);
+        _scrollBottom();
+        return line;
+      }
+      user = null; // the words are already in the chat; no shop for the card = the page, as before
+    }
     setState(() {
       _active = true;
       if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
@@ -4928,6 +5236,7 @@ class _AskodoxPrimaryHomeScreenState
     final place = await AskodoxMapPinPicker.open(
       context,
       title: pickup ? (_te ? 'పికప్ ఎక్కడ?' : 'Pickup point') : (_te ? 'డ్రాప్ ఎక్కడ?' : 'Drop point'),
+      here: pickup,
     );
     if (place == null || !mounted) return;
     final notifier = ref.read(universalDealControllerProvider.notifier);
@@ -5865,11 +6174,7 @@ class _AskodoxPrimaryHomeScreenState
     // study page pushed on top is closed first, so the hub, the composer and
     // the voice controls are visible instead of opening underneath it.
     ref.listen<bool>(askodoxCompanionHubOpenProvider, (previous, open) {
-      if (!open || !mounted) return;
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) {
-        Navigator.of(context).popUntil((r) => r == route || r.isFirst);
-      }
+      if (open && mounted) _closeOverHome();
     });
     // The voice conversation covers the WHOLE screen (header + bottom bar): the root overlay.
     // ignore: deprecated_member_use
@@ -5878,7 +6183,7 @@ class _AskodoxPrimaryHomeScreenState
         overlayChildBuilder: (_) => ValueListenableBuilder<int>(
             valueListenable: _voiceTick, builder: (_, __, ___) => _talkOverlay(te)),
         child: ColoredBox(
-        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+        color: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         child: Stack(children: [
           // ONE conversational page: the active results stay above, the
           // conversation about them scrolls below, then the input -- the
@@ -5919,7 +6224,8 @@ class _AskodoxPrimaryHomeScreenState
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
-              if (!keyboard)
+              // The money-not-in card keeps its own box on the screen while the person types in it.
+              if (!keyboard || AskodoxUnpaid.instance.step.isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip(chatOpen: _active)),
               _shoppingModeBanner(te),
@@ -5940,29 +6246,45 @@ class _AskodoxPrimaryHomeScreenState
       unawaited(context.push('/onboarding?signin=1'));
       return;
     }
-    final to = '${fare['to'] ?? ''}'.trim();
-    if (to.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'ఎక్కడికి వెళ్ళాలో చెప్పండి (ఉదా: "విజయవాడ కి ఆటో").' : 'Say where to (e.g. "auto to Vijayawada").')));
-      return;
-    }
+    final to = '${fare['to'] ?? ''}'.trim();  // not said = the card asks for the drop on the map
+    // Owner 2026-12-22: never search on a guessed place. Find both ends, show them on a map card in the chat
+    // (pickup = the place said, else where the phone is now), and ask only after అవును there.
     final from = '${fare['from'] ?? ''}'.trim();
-    AskodoxJson pickup = {'label': from};
-    if (from.isEmpty) {
-      final place = ref.read(locationControllerProvider);
-      if (!place.hasPlace) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(te ? 'ఎక్కడి నుంచో చెప్పండి, లేదా లొకేషన్ ఆన్ చేయండి.' : 'Say where from, or turn on location.')));
-        return;
+    final loc = ref.read(locationControllerProvider);
+    final near = loc.hasPlace ? (loc.centre.latitude, loc.centre.longitude) : null;
+    Future<AskodoxPlace?> find(String text) async {
+      try {
+        final hits = await ref.read(growthRepositoryProvider)
+            .searchPlaces(text, latitude: near?.$1, longitude: near?.$2);
+        return hits.isEmpty ? null : hits.first;
+      } catch (_) {
+        return null;
       }
-      pickup = {'label': te ? 'నా చోటు' : 'My place', 'latitude': place.centre.latitude, 'longitude': place.centre.longitude};
     }
+
+    final pickupPlace = from.isNotEmpty
+        ? await find(from)
+        : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : 'Where you are now'));
+    final dropPlace = to.isEmpty ? null : await find(to);
+    if (!mounted) return;
+    setState(() {
+      _turns.add(ConversationTurnRecord(text: te ? 'ఇక్కడి నుంచి ఇక్కడికేనా? చూసి అవును నొక్కండి.' : 'From here to here? Check and tap Yes.', isUser: false));
+      _rideWhereByTurn[_turns.length - 1] = (fare: fare, vehicle: vehicle, pickup: pickupPlace, drop: dropPlace);
+    });
+    _scrollBottom();
+  }
+
+  /// The where card's అవును: the dispatcher asks nearby people for exactly these two points.
+  Future<void> _dispatchTrip(String vehicle, AskodoxPlace from, AskodoxPlace to) async {
+    final te = _te;
+    final AskodoxJson pickup = {'label': from.label, 'latitude': from.latitude, 'longitude': from.longitude};
+    final AskodoxJson drop = {'label': to.label, 'latitude': to.latitude, 'longitude': to.longitude};
     setState(() => _sending = true);
     AskodoxJson? trip;
     String failure = '';
     try {
       trip = await ref.read(askodoxPosRepositoryProvider).dispatchRequest(
-          vehicle: vehicle, kind: askodoxVehicleKind[vehicle] ?? '', pickup: pickup, drop: {'label': to}, te: te);
+          vehicle: vehicle, kind: askodoxVehicleKind[vehicle] ?? '', pickup: pickup, drop: drop, te: te);
     } on AskodoxPosException catch (e) {
       failure = e.message(te);
     } catch (_) {
@@ -6189,15 +6511,21 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   Widget _talkOverlay(bool te) {
+    // The new look: the counter grows over the whole screen -- the same teal, the same gold.
+    final fresh = AskodoxLook.fresh;
+    final ink = fresh ? AskodoxLook.dockInk : AskodoxLook.text;
+    final soft = fresh ? AskodoxLook.dockSoft : AskodoxLook.muted;
+    final strong = fresh ? AskodoxLook.dockInk : AskodoxLook.accentText;
+    final dash = fresh ? ': ' : ' — ';
     final level = _voiceLevels.isEmpty ? 0.0 : _voiceLevels.last;
     final (label, color) = switch (_voicePhase) {
-      _ when _talkPaused => (te ? 'ఆగింది — మాట్లాడటానికి గోళం నొక్కండి' : 'Paused — tap the orb to talk', AskodoxLook.muted),
-      _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', AskodoxLook.accentText),
+      _ when _talkPaused => (te ? 'ఆగింది$dashమాట్లాడటానికి గోళం నొక్కండి' : 'Paused${dash}tap the orb to talk', soft),
+      _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', strong),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
-      _VoicePhase.transcribing || _VoicePhase.thinking => ('', AskodoxLook.accentText),
-      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
-      _VoicePhase.idle when _sending || _analyzingAttachments => ('', AskodoxLook.accentText),
-      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', AskodoxLook.muted),
+      _VoicePhase.transcribing || _VoicePhase.thinking => ('', strong),
+      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', fresh ? AskodoxLook.dockInk : AskodoxLook.good),
+      _VoicePhase.idle when _sending || _analyzingAttachments => ('', strong),
+      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', soft),
     };
     final lastUser = _turns.lastWhere((t) => t.isUser, orElse: () => const ConversationTurnRecord(text: '', isUser: true));
     // The previous answer is never shown under a NEW question (owner phone test 2026-11-19): until this question's
@@ -6211,15 +6539,15 @@ class _AskodoxPrimaryHomeScreenState
     return Positioned.fill(
       child: Material(
         key: const Key('askodoxTalkMode'),
-        color: AskodoxLook.bg,
+        color: fresh ? AskodoxLook.dock : AskodoxLook.bg,
         child: SafeArea(
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: Row(children: [
-                const AskodoxBrand(size: 28),
+                AskodoxBrand(size: 28, onDark: fresh),
                 const Spacer(),
-                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: soft, fontSize: fresh ? 16 : 14)),
               ]),
             ),
             Expanded(
@@ -6234,35 +6562,36 @@ class _AskodoxPrimaryHomeScreenState
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _talkPaused ? AskodoxLook.raised : AskodoxLook.accent,
+                      color: _talkPaused ? (fresh ? AskodoxLook.dockRaised : AskodoxLook.raised) : AskodoxLook.accent,
                       boxShadow: [
-                        BoxShadow(color: AskodoxLook.accentText.withValues(alpha: .14), spreadRadius: 20),
-                        BoxShadow(color: AskodoxLook.accentText.withValues(alpha: .07), spreadRadius: 44),
+                        BoxShadow(color: (fresh ? AskodoxLook.dockSoft : AskodoxLook.accentText).withValues(alpha: .14), spreadRadius: 20),
+                        BoxShadow(color: (fresh ? AskodoxLook.dockSoft : AskodoxLook.accentText).withValues(alpha: .07), spreadRadius: 44),
                       ],
                     ),
                     child: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.graphic_eq_rounded,
-                        size: 76, color: AskodoxLook.onAccent),
+                        size: 76, color: fresh && _talkPaused ? AskodoxLook.dockInk : AskodoxLook.onAccent),
                   ),
                 ),
               ),
             ),
-            Text(label, key: const Key('askodoxTalkStatus'), style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(label, key: const Key('askodoxTalkStatus'), textAlign: TextAlign.center,
+                style: TextStyle(color: color, fontSize: fresh ? 17 : 15, fontWeight: fresh ? FontWeight.w400 : FontWeight.w700)),
             if (_talkTiming != null && _talkNote == null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
                 child: Text(_talkTiming!, key: const Key('askodoxTalkTiming'), textAlign: TextAlign.center,
-                    style: TextStyle(color: AskodoxLook.muted, fontSize: 11.5)),
+                    style: TextStyle(color: soft, fontSize: 11.5)),
               ),
             if (_talkNote != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                 child: Text(_talkNote!, key: const Key('askodoxTalkNote'), textAlign: TextAlign.center,
-                    style: TextStyle(color: AskodoxLook.text, fontSize: 13.5, height: 1.3)),
+                    style: TextStyle(color: ink, fontSize: fresh ? 15.5 : 13.5, height: fresh ? 1.4 : 1.3)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
               child: Text(lastUser.text, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                  style: TextStyle(color: AskodoxLook.text, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
+                  style: TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
             ),
             if (answer.isNotEmpty)
               Container(
@@ -6270,11 +6599,11 @@ class _AskodoxPrimaryHomeScreenState
                 margin: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                    color: AskodoxLook.sheet,
+                    color: fresh ? AskodoxLook.dockRaised : AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AskodoxLook.line)),
+                    border: fresh ? null : Border.all(color: AskodoxLook.line)),
                 child: Text(answer, maxLines: 4, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.5)),
+                    style: TextStyle(color: ink, fontSize: fresh ? 17 : 15, height: 1.5)),
               ),
             Padding(
               padding: const EdgeInsets.only(bottom: 22),
@@ -6283,10 +6612,10 @@ class _AskodoxPrimaryHomeScreenState
                   key: const Key('askodoxTalkMute'),
                   iconSize: 30,
                   style: IconButton.styleFrom(
-                      backgroundColor: AskodoxLook.raised,
-                      foregroundColor: AskodoxLook.text,
+                      backgroundColor: fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
+                      foregroundColor: ink,
                       minimumSize: const Size(60, 60),
-                      side: BorderSide(color: AskodoxLook.line)),
+                      side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
                   tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆఫ్' : 'Mute'),
                   onPressed: () => unawaited(_toggleTalkMute()),
                   icon: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.mic_rounded),
@@ -6295,10 +6624,10 @@ class _AskodoxPrimaryHomeScreenState
                   key: const Key('askodoxTalkClose'),
                   iconSize: 30,
                   style: IconButton.styleFrom(
-                      backgroundColor: AskodoxLook.raised,
-                      foregroundColor: AskodoxLook.text,
+                      backgroundColor: fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
+                      foregroundColor: ink,
                       minimumSize: const Size(60, 60),
-                      side: BorderSide(color: AskodoxLook.line)),
+                      side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
                   tooltip: te ? 'మూసివేయి' : 'Close',
                   onPressed: () => unawaited(_exitTalkMode()),
                   icon: const Icon(Icons.close_rounded),
@@ -6323,16 +6652,21 @@ class _AskodoxPrimaryHomeScreenState
     if (!_sending) unawaited(_startVoice());
   }
 
+  /// A video or study page lies over the whole screen, a sheet over this tab: both go, or the chat works unseen.
+  void _closeOverHome() {
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) Navigator.of(context).popUntil((r) => r == route || r.isFirst);
+    if (ref.read(askodoxDetailPagesOpenProvider) == 0) return;
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.settings is Page<Object?> || r.isFirst);
+  }
+
   /// Voice, Chat, Camera, Photos, Video, Files, Location -- from the ring,
   /// the nav avatar or the floating companion -- into THIS conversation.
   Future<void> _companionAction(AskodoxHubAction action) async {
     ref.read(askodoxCompanionHubOpenProvider.notifier).state = false;
     // "Ask" from the nav while a video / details page sits on top of Main
     // Chat: close it first so the voice controls are visible.
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) {
-      Navigator.of(context).popUntil((r) => r == route || r.isFirst);
-    }
+    _closeOverHome();
     switch (action) {
       case AskodoxHubAction.voice:
         // The centre "Ask": the full-screen voice conversation (owner 2026-11-15, pani E).
@@ -6423,6 +6757,7 @@ class _AskodoxPrimaryHomeScreenState
   Widget _home(bool te) => ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
         children: [
+          if (AskodoxLook.fresh) ..._freshHome(te) else
           // Staff only: one tap to the Staff Workspace (never shown to customers).
           if (ref.watch(askodoxIsStaffProvider).valueOrNull == true)
             Padding(
@@ -6431,16 +6766,7 @@ class _AskodoxPrimaryHomeScreenState
                 key: const ValueKey('askodoxHomeStaffShortcut'),
                 icon: const Icon(Icons.badge_outlined),
                 label: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final opened = await openStaffWorkspace(context, ref);
-                  if (!opened && mounted) {
-                    messenger.showSnackBar(SnackBar(
-                        content: Text(te
-                            ? 'స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.'
-                            : 'Could not open the Staff Workspace. Check the connection.')));
-                  }
-                },
+                onPressed: () => unawaited(_openStaffWork(te)),
               ),
             ),
           if (_leads.isNotEmpty)
@@ -6469,6 +6795,7 @@ class _AskodoxPrimaryHomeScreenState
                 ]),
               ),
             ),
+          if (!AskodoxLook.fresh) ...[
           const SizedBox(height: 24),
           // AI-first Home: the companion greets the user -- no shortcut grid,
           // no suggestion cards without a request. Tap it for Voice, Chat,
@@ -6531,9 +6858,10 @@ class _AskodoxPrimaryHomeScreenState
           const SizedBox(height: 16),
           if (askodoxHomeTilesOn) ...[_homeTiles(te), const SizedBox(height: 18)],
           if (askodoxOneSetupOn) AskodoxAgentHome(te: te, auto: _homeAsk(te)) else _homeAsk(te),
+          ],
           // Demo profiles are fake local businesses: only ever shown in the
           // mock/sandbox build, never against the live REST backend.
-          if (ref.watch(appConfigProvider).backendProvider ==
+          if (!AskodoxLook.fresh && ref.watch(appConfigProvider).backendProvider ==
               BackendProvider.mock) ...[
           const SizedBox(height: 24),
           Row(children: [
@@ -6978,7 +7306,7 @@ class _AskodoxPrimaryHomeScreenState
     pages.state++;
     final String? result;
     try {
-      result = await Navigator.of(context).push<String>(MaterialPageRoute(
+      result = await Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
         builder: (context) => Scaffold(
           appBar: AskodoxAppBar(title: Text(askodoxChatLabel('video_study_ask', lang))),
           body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -7046,13 +7374,16 @@ class _AskodoxPrimaryHomeScreenState
                key: ValueKey('askodoxBubble-$index'),
                onLongPress: turn.text.trim().isEmpty ? null : () => _messageActions(turn, te, index: index),
                child: Container(
-                constraints: const BoxConstraints(maxWidth: 330),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                    color: turn.isUser ? _blue : AskodoxLook.sheet,
-                    borderRadius: BorderRadius.circular(18),
+                constraints: BoxConstraints(maxWidth: AskodoxLook.fresh && !turn.isUser ? 620 : 330),
+                margin: EdgeInsets.only(bottom: AskodoxLook.fresh && turn.isUser ? 16 : 10),
+                padding: AskodoxLook.fresh && !turn.isUser
+                    ? const EdgeInsets.symmetric(horizontal: 6)
+                    : EdgeInsets.symmetric(horizontal: AskodoxLook.fresh ? 18 : 14, vertical: 11),
+                decoration: AskodoxLook.fresh && !turn.isUser
+                    ? null
+                    : BoxDecoration(
+                    color: turn.isUser ? _userFill : AskodoxLook.sheet,
+                    borderRadius: turn.isUser ? _userShape : BorderRadius.circular(18),
                     border: turn.isUser
                         ? null
                         : Border.all(color: AskodoxLook.line)),
@@ -7089,7 +7420,7 @@ class _AskodoxPrimaryHomeScreenState
                                 cacheWidth: 360,
                                 semanticLabel: attachment['name'],
                                 errorBuilder: (_, __, ___) => Text(attachment['name'] ?? '',
-                                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 12))),
+                                    style: TextStyle(color: _userInk, fontSize: 12))),
                           ),
                         )
                       else
@@ -7103,14 +7434,14 @@ class _AskodoxPrimaryHomeScreenState
                               _ => Icons.description_rounded,
                             },
                             size: 16,
-                            color: turn.isUser ? AskodoxLook.sheet : _blue,
+                            color: turn.isUser ? _userInk : _blue,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(attachment['name'] ?? '',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                    color: turn.isUser ? AskodoxLook.sheet : _ink,
+                                    color: turn.isUser ? _userInk : _ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700)),
                           ),
@@ -7133,7 +7464,7 @@ class _AskodoxPrimaryHomeScreenState
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(note,
                               style: TextStyle(
-                                  fontSize: 12, color: turn.isUser ? AskodoxLook.sheet70 : _muted)),
+                                  fontSize: 12, color: turn.isUser && !AskodoxLook.fresh ? AskodoxLook.sheet70 : _muted)),
                         ),
                     if (!turn.isUser && turn.text.isNotEmpty)
                       if (_replyLinksFor(index, turn) case final links when links.isNotEmpty)
@@ -7143,17 +7474,21 @@ class _AskodoxPrimaryHomeScreenState
                       // points, bold, tables, links) -- never raw "**".
                       turn.isUser
                           ? Text(turn.text,
-                              style: TextStyle(color: AskodoxLook.sheet, height: 1.35, fontWeight: FontWeight.w500))
+                              style: TextStyle(
+                                  color: _userInk,
+                                  fontSize: AskodoxLook.fresh ? 18 : null,
+                                  height: AskodoxLook.fresh ? 1.5 : 1.35,
+                                  fontWeight: FontWeight.w500))
                           : _revealTurn == index
                               ? ValueListenableBuilder<int?>(
                                   valueListenable: _revealNote,
                                   // Being read aloud: the text appears as it is spoken.
                                   builder: (_, end, __) => AskodoxRichReply(
                                       end != null ? askodoxRevealPrefix(turn.text, end) : turn.text,
-                                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                      style: _replyStyle()),
                                 )
                               : AskodoxRichReply(turn.text,
-                                  style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                  style: _replyStyle()),
                     if (!turn.isUser && _voiceComingTurn == index)
                       Padding(
                         key: const Key('askodoxVoiceComing'),
@@ -7373,11 +7708,29 @@ class _AskodoxPrimaryHomeScreenState
               ),
             if (_fareByTurn[index] case final fare? when !turn.isUser)
               AskodoxFareCard(card: fare, te: te, onFind: (vehicle) => unawaited(_findTrip(fare, vehicle))),
+            if (_rideWhereByTurn[index] case final where? when !turn.isUser)
+              AskodoxRideWhereCard(
+                  te: te,
+                  pickup: where.pickup,
+                  drop: where.drop,
+                  onYes: (a, b) => unawaited(_dispatchTrip(where.vehicle, a, b))),
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
             if (_skillCardByTurn[index] case final skill? when !turn.isUser)
-              askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns))),
+              // Keyed as the list's own child: a new message moves the cards, and a card must keep what it holds.
+              KeyedSubtree(
+                key: ObjectKey(skill),
+                child: AskodoxSaidScope(
+                  answers: _saidBySkill.putIfAbsent(skill, AskodoxSaidAnswers.new),
+                  child: askodoxSkillCard(skill, te: te, onDone: (line) {
+                    _saidBySkill[skill]?.done(line);
+                    unawaited(_store.save(_turns));
+                  }, onSay: (line) {
+                    if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
+                  }),
+                ),
+              ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
@@ -7526,6 +7879,7 @@ class _AskodoxPrimaryHomeScreenState
                 te: te,
                 critical: support.critical,
                 supportCase: _supportCaseByTurn[index],
+                signedIn: ref.read(authSessionProvider).user != null,
                 onCheckReply: (caseId) {
                   final session = ref.read(authSessionProvider);
                   return ref.read(askodoxSupportEscalationServiceProvider).caseStatus(
@@ -7580,17 +7934,19 @@ class _AskodoxPrimaryHomeScreenState
               alignment: Alignment.centerLeft,
               child: Container(
                 key: const Key('askodoxStreamingReply'),
-                constraints: const BoxConstraints(maxWidth: 330),
+                constraints: BoxConstraints(maxWidth: AskodoxLook.fresh ? 620 : 330),
                 margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
+                padding: AskodoxLook.fresh
+                    ? const EdgeInsets.symmetric(horizontal: 6)
+                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: AskodoxLook.fresh ? null : BoxDecoration(
                     color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _streamNote,
                   builder: (_, text, __) => AskodoxRichReply(text ?? '',
-                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                      style: _replyStyle()),
                 ),
               ),
             ),
@@ -7698,6 +8054,54 @@ class _AskodoxPrimaryHomeScreenState
   }
 
 
+  /// Home of the new look (fresh_home.dart). A chosen agent's pages, a missing shop and bills waiting for the net show
+  /// exactly as before (AskodoxAgentHome); the staff button is the last thing, not the first.
+  List<Widget> _freshHome(bool te) => [
+        if (_newChatCue case final cue?) Align(alignment: Alignment.centerLeft, child: _newChatCueLine(cue)),
+        AskodoxFreshHome(
+          lang: _lang,
+          guidance: _companionGuidance(),
+          busy: _sending,
+          onSay: (words) => unawaited(_send(words)),
+          onEdit: (words) {
+            // Words already typed stay; these come after them.
+            _controller.text = askodoxMergeVoiceDraft(_controller.text, words);
+            _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+            _focusNode.requestFocus();
+          },
+          chosen: askodoxOneSetupOn &&
+              askodoxAgentById(ref.watch(askodoxAgentProvider), seller: ref.watch(askodoxSellerModeProvider)).id !=
+                  askodoxAutoAgent,
+          asks: (offered) {
+            final auto = offered ? const SizedBox.shrink() : _homeAsk(te);
+            return askodoxOneSetupOn ? AskodoxAgentHome(te: te, auto: auto) : auto;
+          },
+        ),
+        if (ref.watch(askodoxIsStaffProvider).valueOrNull == true)
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('askodoxHomeStaffShortcut'),
+                onPressed: () => unawaited(_openStaffWork(te)),
+                child: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
+              ),
+            ),
+          ),
+      ];
+
+  Future<void> _openStaffWork(bool te) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final opened = await openStaffWorkspace(context, ref);
+    if (!opened && mounted) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(te
+              ? 'స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.'
+              : 'Could not open the Staff Workspace. Check the connection.')));
+    }
+  }
+
   /// "You can ask": the title and its chips.
   Widget _homeAsk(bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
@@ -7766,10 +8170,19 @@ class _AskodoxPrimaryHomeScreenState
     );
   }
 
+  /// The new counter is taller: on a small phone with the keyboard open the box grows to 3 lines, so Send stays in sight.
+  int _boxLines() {
+    final view = View.of(context);
+    return (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio < 440 ? 3 : 5;
+  }
+
   Widget _composer(bool te) => Container(
         padding: EdgeInsets.fromLTRB(
-            10, 8, 10, 8 + MediaQuery.paddingOf(context).bottom),
-        decoration: BoxDecoration(
+            10, AskodoxLook.fresh ? 10 : 8, 10, (AskodoxLook.fresh ? 10 : 8) + MediaQuery.paddingOf(context).bottom),
+        // New look: the teal counter the person talks at, down to the edge of the screen.
+        decoration: AskodoxLook.fresh
+            ? BoxDecoration(color: AskodoxLook.dock, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)))
+            : BoxDecoration(
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -7798,8 +8211,10 @@ class _AskodoxPrimaryHomeScreenState
           // Owner phone 2026-11-28 (a friend's test): Enter starts the next line (the box grows to 5 lines); the round
           // up-arrow sends.
           multiline: true,
-          maxLines: 5,
-          hint: te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
+          maxLines: AskodoxLook.fresh ? _boxLines() : 5,
+          hint: AskodoxLook.fresh
+              ? (te ? 'చెప్పండి, నేను చేస్తాను' : 'Tell me, I will do it')
+              : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
           keyPrefix: 'askodoxComposer',
           fieldKey: const Key('askodoxComposerField'),
           micKey: const Key('askodoxComposerMic'),
@@ -7819,8 +8234,9 @@ class _AskodoxPrimaryHomeScreenState
           ),
           agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active) : null,
           eyeOn: ref.watch(askodoxEyeOnProvider),
-          onEye: (on) => _eyeFromChat(on, te),
-          onCamera: () => unawaited(_pickAttachment('camera')),
+          // Owner 2026-12-25: no eye. Its place goes to the words (the camera is under +).
+          onEye: askodoxEyeShown ? (on) => _eyeFromChat(on, te) : null,
+          onCamera: askodoxEyeShown ? () => unawaited(_pickAttachment('camera')) : null,
           onMic: () => unawaited(_startVoice()),
           onMicLongPress: () => unawaited(_voiceModes(te)),
           onTalk: _enterTalkMode,
@@ -7849,7 +8265,9 @@ class _AskodoxPrimaryHomeScreenState
                 _ => 'ASKODOX can make mistakes. Check important details.',
               },
               textAlign: TextAlign.center,
-              style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF795D41)), fontSize: 10.5),
+              style: TextStyle(
+                  color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.adapt(const Color(0xFF795D41)),
+                  fontSize: 10.5),
             ),
           ),
       ]),
@@ -8271,6 +8689,7 @@ class _AskodoxPrimaryHomeScreenState
   @override
   void dispose() {
     if (AskodoxBackGoesHome.homeChat.value == _closeChatOnBack) AskodoxBackGoesHome.homeChat.value = null;
+    if (AskodoxStartupHint.homeBusy == _inUse) AskodoxStartupHint.homeBusy = null;
     _statusSlowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeMoved);
@@ -8485,6 +8904,7 @@ class _SupportCard extends StatefulWidget {
     required this.onChat,
     required this.onOpen,
     this.supportCase,
+    this.signedIn = false,
     this.onCheckReply,
     this.onSendReply,
   });
@@ -8492,6 +8912,8 @@ class _SupportCard extends StatefulWidget {
   final bool te;
   final bool critical;
   final AskodoxSupportCase? supportCase;
+  /// Only somebody who is signed in has a number to be called on.
+  final bool signedIn;
   final Future<Map<String, Object?>?> Function(String caseId)? onCheckReply;
   final Future<Map<String, Object?>?> Function(String caseId, String message)? onSendReply;
   final Future<void> Function() onChat;
@@ -8605,12 +9027,12 @@ class _SupportCardState extends State<_SupportCard> {
         else ...[
           Text(
             te
-                ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). సమాధానం ఇక్కడే వస్తుంది.'
-                : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). The answer comes back here.',
+                ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). ${widget.signedIn ? 'మా మనిషి మీకు తిరిగి కాల్ చేస్తారు.' : 'సమాధానం ఇక్కడే వస్తుంది.'}'
+                : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). ${widget.signedIn ? 'Our person will call you back.' : 'The answer comes back here.'}',
             key: const Key('askodoxSupportCaseCreated'),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8239)), fontWeight: FontWeight.w700),
           ),
-          // No live chat / call with staff (owner 2026-11-15, pani D): the team answers the ticket here.
+          // The team calls back (owner 2026-12-27) or answers the ticket here.
           Wrap(spacing: 8, children: [
             if (widget.onCheckReply != null)
               TextButton.icon(
@@ -9475,7 +9897,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
     pages.state++;
     final String? result;
     try {
-      result = await Navigator.of(context).push<String>(MaterialPageRoute(
+      result = await Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
         builder: (_) => AskodoxVideoViewerScreen(
           video: _match,
           telugu: _te,

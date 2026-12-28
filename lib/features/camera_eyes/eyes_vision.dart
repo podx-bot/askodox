@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -62,12 +63,106 @@ void askodoxEyesPixelate(img.Image image, List<(int, int, int, int)> rects, {int
   }
 }
 
+/// Hides faces: at most about six squares lie across a face, however near it is (a finer mosaic can still be recognised by
+/// somebody who knows the person). [rects] are wider than the face itself ([askodoxEyesFaceRects]).
+void askodoxEyesHideFaces(img.Image image, List<(int, int, int, int)> rects) {
+  for (final r in rects) {
+    askodoxEyesPixelate(image, [r], block: r.$3 > 120 ? r.$3 ~/ 10 : 12);
+  }
+}
+
 /// A smaller JPEG cut from [jpeg] at [box] (0..1), at most [maxW] wide. Null if the picture can't be read.
 Uint8List? askodoxEyesCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 480, int quality = 85}) {
   final pic = img.decodeImage(Uint8List.fromList(jpeg));
   if (pic == null) return null;
   final (x, y, w, h) = askodoxEyesPixelBox(box, pic.width, pic.height);
   var cut = img.copyCrop(pic, x: x, y: y, width: w, height: h);
+  if (cut.width > maxW) cut = img.copyResize(cut, width: maxW, interpolation: img.Interpolation.average);
+  return img.encodeJpg(cut, quality: quality);
+}
+
+/// Degrees a scale display is tilted in the picture (+ = downhill to the right), or 0 when it is level or not clear.
+/// The window's and the scale's own long edges tell it (a histogram of edge directions). A real shop photo with the
+/// display about 30 degrees off was read as 3695 / 36.95 instead of 3.605; made level it was read right every time.
+double askodoxEyesTilt(img.Image picture) {
+  final pic = picture.width > 200
+      ? img.copyResize(picture, width: 200, interpolation: img.Interpolation.average)
+      : picture;
+  final w = pic.width, h = pic.height;
+  if (w < 12 || h < 12) return 0;
+  var grey = List<int>.filled(w * h, 0);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final p = pic.getPixel(x, y);
+      grey[y * w + x] = (p.r * 30 + p.g * 59 + p.b * 11) ~/ 100;
+    }
+  }
+  // smoothed twice: the pixel steps of a sharp edge would otherwise look like level / 45 degree edges
+  for (var pass = 0; pass < 2; pass++) {
+    final soft = List<int>.of(grey);
+    for (var y = 1; y < h - 1; y++) {
+      for (var x = 1; x < w - 1; x++) {
+        var sum = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            sum += grey[(y + dy) * w + x + dx];
+          }
+        }
+        soft[y * w + x] = sum ~/ 9;
+      }
+    }
+    grey = soft;
+  }
+  int at(int x, int y) => grey[y * w + x];
+  final hist = List<double>.filled(91, 0);
+  var total = 0.0;
+  for (var y = 1; y < h - 1; y++) {
+    for (var x = 1; x < w - 1; x++) {
+      final gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) -
+          (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      final gy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) -
+          (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+      final m = math.sqrt((gx * gx + gy * gy).toDouble());
+      if (m < 40) continue;
+      final a = (math.atan2(gx, -gy) * 180 / math.pi + 90) % 180 - 90;
+      if (a.abs() > 45) continue;
+      final v = math.min(m, 200.0);
+      hist[a.round() + 45] += v;
+      total += v;
+    }
+  }
+  if (total <= 0) return 0;
+  var best = 0.0, at0 = 45;
+  for (var i = 0; i < 91; i++) {
+    var sum = 0.0;
+    for (var j = math.max(0, i - 3); j <= math.min(90, i + 3); j++) {
+      sum += hist[j];
+    }
+    if (sum > best) {
+      best = sum;
+      at0 = i;
+    }
+  }
+  if (best / total < 0.18) return 0; // no clear direction: left as it is
+  var mean = 0.0;
+  for (var j = math.max(0, at0 - 3); j <= math.min(90, at0 + 3); j++) {
+    mean += hist[j] * (j - 45);
+  }
+  final deg = mean / best;
+  return deg.abs() < 4 ? 0 : deg;
+}
+
+/// The scale display cut out of [jpeg] and turned level, for the phone's own reader and for the AI.
+Uint8List? askodoxEyesDisplayCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 640, int quality = 90}) {
+  final pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  final (x, y, w, h) = askodoxEyesPixelBox(box, pic.width, pic.height);
+  var cut = img.copyCrop(pic, x: x, y: y, width: w, height: h);
+  final tilt = askodoxEyesTilt(cut);
+  if (tilt != 0) {
+    if (cut.width < 480) cut = img.copyResize(cut, width: cut.width * 2, interpolation: img.Interpolation.cubic);
+    cut = img.copyRotate(cut, angle: -tilt, interpolation: img.Interpolation.linear);
+  }
   if (cut.width > maxW) cut = img.copyResize(cut, width: maxW, interpolation: img.Interpolation.average);
   return img.encodeJpg(cut, quality: quality);
 }
@@ -85,17 +180,8 @@ Future<void> _drop(File f) async {
   } catch (_) {}
 }
 
-/// The ONE setup picture that may go to the AI: faces pixelated on this phone, at most 640 wide. Null = not safe to
-/// send (the picture could not be read, or the face check failed: then nothing leaves the phone).
-Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
-  final pic = img.decodeImage(Uint8List.fromList(jpeg));
-  if (pic == null) return null;
-  var small = pic.width > 640 ? img.copyResize(pic, width: 640, interpolation: img.Interpolation.average) : pic;
-  final file = await _temp(img.encodeJpg(small, quality: 90));
-  final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
-  try {
-    final faces = await detector.processImage(InputImage.fromFilePath(file.path));
-    final rects = [
+/// The parts to pixelate for the found faces: each face with its hair and chin.
+List<(int, int, int, int)> askodoxEyesFaceRects(List<Face> faces) => [
       for (final f in faces)
         (
           (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
@@ -104,7 +190,17 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
           (f.boundingBox.height * 1.8).round(),
         )
     ];
-    askodoxEyesPixelate(small, rects, block: 12);
+
+/// A picture that may go to the AI: faces pixelated on this phone, at most [maxW] wide (640 for the setup picture). Null =
+/// not safe to send (the picture could not be read, or the face check failed: then nothing leaves the phone).
+Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) async {
+  final pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  var small = pic.width > maxW ? img.copyResize(pic, width: maxW, interpolation: img.Interpolation.average) : pic;
+  final file = await _temp(img.encodeJpg(small, quality: 90));
+  final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
+  try {
+    askodoxEyesHideFaces(small, askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(file.path))));
     return img.encodeJpg(small, quality: 80);
   } catch (_) {
     return null;
@@ -153,7 +249,7 @@ class AskodoxEyesDisplayReader {
 
   /// The weight shown in [box] of [jpeg], or null when it can't be read for sure.
   Future<double?> read(List<int> jpeg, AskodoxEyesBox box, {int decimals = 2}) async {
-    final crop = askodoxEyesCrop(jpeg, box, maxW: 640, quality: 92);
+    final crop = askodoxEyesDisplayCrop(jpeg, box, quality: 92);
     if (crop == null) return null;
     final file = await _temp(crop);
     try {

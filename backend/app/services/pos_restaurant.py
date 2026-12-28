@@ -247,7 +247,7 @@ class PosRestaurant:
         """Kitchen display: tickets not yet served, oldest first."""
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "kitchen")
-            ids = [r["id"] for r in conn.execute("SELECT id FROM pos_kots WHERE business_id = ? AND status != 'served'"
+            ids = [r["id"] for r in conn.execute("SELECT id FROM pos_kots WHERE business_id = ? AND status NOT IN ('served', 'held')"
                                                   " ORDER BY created_at", (business_id,))]
             return [self._kot(conn, i) for i in ids]
 
@@ -331,6 +331,8 @@ class PosRestaurant:
                                           for p, q in merged.items()],
                                 "customer_id": data.get("customer_id"), "payments": data.get("payments") or [],
                                 "notes": f"order {order_id}"}
+                if data.get("gst_by_app"):
+                    invoice_data["gst_by_app"] = True
                 if data.get("pay_full_method") and not invoice_data["payments"]:  # paid in full (print orders)
                     invoice_data["pay_full_method"] = data["pay_full_method"]
                     invoice_data["pay_reference"] = data.get("pay_reference")

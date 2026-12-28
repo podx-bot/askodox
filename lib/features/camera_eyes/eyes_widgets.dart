@@ -26,10 +26,14 @@ class AskodoxEyesAsk extends StatelessWidget {
     this.yesLabel,
     this.noLabel,
     this.busy = false,
+    this.big = false,
   });
 
   final String title, line;
   final bool te, busy;
+
+  /// The question itself in big letters (the live camera: read from an arm's length).
+  final bool big;
   final VoidCallback? yes, no;
 
   /// "సరిచెయ్యి": change what yes would do (owner 2026-12-20: the three answers are అవును / సరిచెయ్యి / కాదు).
@@ -47,7 +51,8 @@ class AskodoxEyesAsk extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Text(title,
+                style: big ? const TextStyle(fontSize: 21, height: 1.25, fontWeight: FontWeight.w900) : Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(line, style: const TextStyle(fontSize: 16)),
             if (child != null) ...[const SizedBox(height: 10), child!],
@@ -64,7 +69,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: FilledButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-yes'),
                           onPressed: yes,
-                          child: Text(yesLabel ?? (askodoxWords(te, 'అవును', 'Yes')))),
+                          child: FittedBox(child: Text(yesLabel ?? (askodoxWords(te, 'అవును', 'Yes'))))),
                     ),
                   ),
                 if (edit != null) ...[
@@ -87,7 +92,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: OutlinedButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-no'),
                           onPressed: no,
-                          child: Text(noLabel ?? (askodoxWords(te, 'కాదు', 'No')))),
+                          child: FittedBox(child: Text(noLabel ?? (askodoxWords(te, 'కాదు', 'No'))))),
                     ),
                   ),
                 ],

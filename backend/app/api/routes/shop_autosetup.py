@@ -37,6 +37,7 @@ class CreateIn(BaseModel):
     place: str = Field(default="", max_length=200)
     lat: str = Field(default="", max_length=12, pattern=r"^(-?\d{1,2}(\.\d{1,8})?)?$")
     lng: str = Field(default="", max_length=12, pattern=r"^(-?\d{1,3}(\.\d{1,8})?)?$")
+    not_here: bool = False  # "Is your shop here?" was answered no (owner 2026-12-27)
 
 
 @router.post("/guess")

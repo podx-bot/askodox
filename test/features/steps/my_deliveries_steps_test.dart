@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:podx/features/steps/presentation/my_deliveries_steps_screen.dart';
 
 /// Owner 2026-11-24: My deliveries in 3 pieces (made-up data only).
@@ -108,5 +109,58 @@ void main() {
     final api = _Api((m, path, b) => {'status': {'colour': 'busy'}, 'running': <Object?>[], 'offers': <Object?>[], 'cash_today': <Object?>[]});
     await _pump(tester, api, const AskodoxMyDeliveriesStepsScreen());
     expect(find.byKey(const Key('askodoxMyDeliveriesStepsOpen')), findsNothing);
+  });
+
+  testWidgets('owner 2026-12-27: the opened job shows the place to go NOW, the list shows no map', (tester) async {
+    Map<String, Object?> job(String status, Object? point) => {
+          'id': 'j1', 'status': status, 'label': '#12', 'shop': 'Test Shop', 'from': 'Test Shop', 'to': 'Gandhi Road', 'collect_paise': 0,
+          'maps_url': 'https://maps.example/x', if (point != null) 'point': point,
+        };
+    var running = job('given', {'lat': 16.36, 'lng': 80.84, 'exact': true});
+    final api = _Api((m, path, b) => {'status': {'colour': 'busy'}, 'cash_today': <Object?>[], 'running': [running], 'offers': <Object?>[]});
+    Future<void> open() async {
+      await tester.tap(find.byKey(const ValueKey('askodoxMyDeliveriesStepsJob-j1')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> again(Map<String, Object?> next) async {
+      running = next;
+      Navigator.of(tester.element(find.byKey(const ValueKey('askodoxMyDeliveriesStepsMaps-j1')))).pop();
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(milliseconds: 100));
+      await open();
+    }
+
+    String now() => tester.widget<Text>(find.byKey(const ValueKey('askodoxMyDeliveriesStepsNow-j1'))).data!;
+
+    await _pump(tester, api, const AskodoxMyDeliveriesStepsScreen());
+    expect(find.byType(AskodoxMap), findsNothing);
+    await open();
+    expect(find.byType(AskodoxMap), findsOneWidget);
+    expect(now(), 'Pick it up here now: Test Shop');
+    expect(find.byKey(const ValueKey('askodoxMyDeliveriesStepsMaps-j1')), findsOneWidget);
+
+    await again(job('picked', {'lat': 16.37, 'lng': 80.85, 'exact': false}));
+    expect(now(), 'Take it here now: Gandhi Road (about here)');
+
+    await again(job('picked', null));
+    expect(find.byType(AskodoxMap), findsNothing, reason: 'no place known: the way by the words only');
+    expect(find.byKey(const ValueKey('askodoxMyDeliveriesStepsMaps-j1')), findsOneWidget);
+    expect(find.text('Directions'), findsOneWidget, reason: 'an older server does not say whose way it is');
+
+    // A shop without a pin: no map, but the person is told the way is to the shop, and when the customer's comes.
+    final next = find.byKey(const ValueKey('askodoxMyDeliveriesStepsNext-j1'));
+    await again({...job('given', null), 'way_to': 'shop', 'desk_order_id': 'dsk1'});
+    expect(find.byType(AskodoxMap), findsNothing);
+    expect(now(), 'Pick it up here now: Test Shop');
+    expect(find.text('Way to the shop'), findsOneWidget);
+    expect(tester.widget<Text>(next).data, contains('the way to the customer'));
+
+    await again({...job('picked', null), 'way_to': 'customer', 'desk_order_id': 'dsk1'});
+    expect(now(), 'Take it here now: Gandhi Road');
+    expect(find.text('Way to the customer'), findsOneWidget);
+    expect(next, findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 }

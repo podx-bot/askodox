@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../fast_bill/delivery_apps.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../../../core/net/outbound_clicks.dart';
-import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart' show AskodoxQuestionMic;
-import '../../location/application/location_controller.dart' show locationControllerProvider;
-import '../../location/presentation/map_pin_picker.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
+import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import '../../trips/presentation/trip_card.dart' show askodoxOpenOutsideApp;
+import '../../../shared/maps/place_row.dart' show AskodoxPlaceRow, askodoxWordsKeepPin;
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
@@ -256,10 +256,13 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
   final _name = TextEditingController();
   final _address = TextEditingController();
   String _phone = '';
-  double? _lat, _lng;
+  LatLng? _pin;
+
+  /// The place in the box is an earlier customer's: another number or another place never keeps their pin.
+  bool _theirs = false;
   List<AskodoxJson> _known = const [];
   List<AskodoxJson> _people = const [];
-  (double, double)? _shop;
+  LatLng? _shop;
 
   /// null = ASKODOX asks the shop's own people; '' = nobody now; else a person.
   String? _rider;
@@ -278,8 +281,10 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
       _phone = '${b['phone'] ?? ''}';
       _name.text = '${b['name'] ?? ''}';
       _address.text = '${b['address'] ?? ''}';
-      _lat = b['lat'] is num ? (b['lat'] as num).toDouble() : null;
-      _lng = b['lng'] is num ? (b['lng'] as num).toDouble() : null;
+      _pin = askodoxPinOf(b['lat'], b['lng']);
+      // Brought back (Change, no net, the bill's customer) with a number: the place is that number's. Another number said
+      // now must not go to their home.
+      _theirs = _phone.length == 10 && (_address.text.trim().isNotEmpty || _pin != null);
       _rider = b['rider'] as String?;
       _riderLabel = '${b['rider_label'] ?? ''}';
     }
@@ -303,13 +308,28 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
   void _heard(String said) {
     final heard = askodoxHearDeliverySaid(said);
     setState(() {
-      if (heard.phone.length == 10) _phone = heard.phone;
-      if (heard.place.isNotEmpty) _address.text = heard.place;
+      if (heard.phone.length == 10) {
+        if (_theirs && _phone != heard.phone) _forget();
+        _phone = heard.phone;
+      }
+      if (heard.place.isNotEmpty) {
+        final before = _address.text.trim();
+        if ((before.isEmpty && _theirs) || !askodoxWordsKeepPin(before, heard.place)) _pin = null;
+        _address.text = heard.place;
+        _theirs = false;
+      }
     });
     if (heard.phone.length == 10) unawaited(_find());
     if (heard.phone.isEmpty && heard.place.isEmpty && mounted) {
       askodoxPosSnack(context, askodoxPosTe(context) ? 'వినబడలేదు. మళ్ళీ చెప్పండి, లేదా అలాగే పంపండి.' : 'Not heard. Say it again, or just send.');
     }
+  }
+
+  void _forget() {
+    _name.clear();
+    _address.clear();
+    _pin = null;
+    _theirs = false;
   }
 
   @override
@@ -326,14 +346,12 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     try {
       final out = await _repo.deskReceivers(widget.businessId, phone: _phone);
       if (!mounted || mine != _ask) return;
-      final pin = out['shop_pin'];
+      final shop = askodoxPosMap(out['shop_pin']);
       setState(() {
         _known = askodoxPosList(out['receivers']);
-        if (pin is Map && pin['lat'] is num && pin['lng'] is num) {
-          _shop = ((pin['lat'] as num).toDouble(), (pin['lng'] as num).toDouble());
-        }
+        _shop = askodoxPinOf(shop['lat'], shop['lng']) ?? _shop;
       });
-      if (_phone.length == 10 && _known.length == 1 && '${_known.first['phone']}' == _phone && _address.text.isEmpty && _lat == null) _take(_known.first);
+      if (_phone.length == 10 && _known.length == 1 && '${_known.first['phone']}' == _phone && _address.text.isEmpty && _pin == null) _take(_known.first);
     } catch (_) {
       // an older server or no net: the number and address are typed
     }
@@ -351,8 +369,8 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
         _phone = '${r['phone'] ?? ''}';
         if ('${r['name'] ?? ''}'.isNotEmpty) _name.text = '${r['name']}';
         _address.text = [r['address'], r['landmark']].map((v) => '${v ?? ''}'.trim()).where((v) => v.isNotEmpty).join(', ');
-        _lat = r['lat'] is num ? (r['lat'] as num).toDouble() : null;
-        _lng = r['lng'] is num ? (r['lng'] as num).toDouble() : null;
+        _pin = askodoxPinOf(r['lat'], r['lng']);
+        _theirs = true;
       });
 
   void _key(String k) {
@@ -360,23 +378,6 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     if (next.length > 10) return;
     setState(() => _phone = next);
     if (next.isEmpty || next.length == 10 || next.length >= 3) unawaited(_find());
-  }
-
-  Future<void> _map() async {
-    final te = askodoxPosTe(context);
-    final here = ref.read(locationControllerProvider);
-    // The map opens at the shop (or this phone); only a tap there is the customer's place.
-    final view = _shop ?? (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
-    final place = await AskodoxMapPinPicker.open(context,
-        title: askodoxWords(te, 'ఎక్కడికి డెలివరీ?', 'Deliver where?'),
-        center: view,
-        initial: _lat == null || _lng == null ? null : AskodoxPlace(latitude: _lat!, longitude: _lng!, label: _address.text));
-    if (place == null || !mounted) return;
-    setState(() {
-      _lat = place.latitude;
-      _lng = place.longitude;
-      if (_address.text.trim().isEmpty) _address.text = place.label;
-    });
   }
 
   void _pickRider(String? id, String label) => setState(() {
@@ -394,8 +395,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
       'name': name,
       'phone': _phone,
       'address': address.length > 240 ? address.substring(0, 240) : address,
-      if (_lat != null) 'lat': _lat,
-      if (_lng != null) 'lng': _lng,
+      if (_pin case final LatLng pin) ...{'lat': pin.latitude, 'lng': pin.longitude},
       if (_rider != null) 'rider': _rider,
       if (_riderLabel.isNotEmpty) 'rider_label': _riderLabel,
       'pay': pay,
@@ -432,7 +432,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     final address = _address.text.trim();
     final placeLine = address.isNotEmpty
         ? [if (_name.text.trim().isNotEmpty) _name.text.trim(), address].join(' · ')
-        : _lat != null
+        : _pin != null
             ? (askodoxWords(te, 'మ్యాప్‌లో పెట్టారు', 'Marked on the map'))
             : full
                 ? (askodoxWords(te, 'చోటు తెలియదు: పంపాక లింక్‌లో కస్టమరే పెడతారు', 'Place not known: the customer marks it on the link'))
@@ -532,10 +532,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                     onPressed: () {
                       setState(() {
                         _phone = '';
-                        _name.clear();
-                        _address.clear();
-                        _lat = null;
-                        _lng = null;
+                        _forget();
                       });
                       unawaited(_find());
                     },
@@ -546,26 +543,23 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
               decided('askodoxCounterPlace', Icons.place_outlined, placeLine, _placeOpen, () => setState(() => _placeOpen = !_placeOpen)),
               if (_placeOpen) ...[
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('askodoxCounterMap'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: _map,
-                icon: Icon(_lat == null ? Icons.map_outlined : Icons.check_circle, color: _lat == null ? null : AskodoxLook.good),
-                label: Text(
-                    _lat == null ? (askodoxWords(te, 'మ్యాప్‌లో చూపించండి', 'Show it on the map')) : (askodoxWords(te, 'మ్యాప్‌లో పెట్టారు · మార్చు', 'Set on the map · change')),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              AskodoxPlaceRow(
+                boxKey: const Key('askodoxCounterAddress'),
+                mapKey: const Key('askodoxCounterMap'),
+                controller: _address,
+                point: _pin,
+                onPoint: (p) => setState(() {
+                  _pin = p;
+                  _theirs = false;
+                }),
+                onWords: (_) => setState(() {}),
+                te: te,
+                title: askodoxWords(te, 'ఎక్కడికి డెలివరీ?', 'Deliver where?'),
+                label: _pin == null ? askodoxWords(te, 'అడ్రస్ (కావాలంటే)', 'Address (if you like)') : askodoxWords(te, 'అడ్రస్, ఇంటి నంబర్, గుర్తు', 'Address, house number, landmark'),
+                centre: _shop,
+                own: false,
+                maxLines: 3,
               ),
-              const SizedBox(height: 8),
-              TextField(
-                  key: const Key('askodoxCounterAddress'),
-                  controller: _address,
-                  minLines: 1,
-                  maxLines: 3,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                      isDense: true,
-                      labelText: _lat == null ? (askodoxWords(te, 'లేదా చిరునామా రాయండి', 'Or write the address')) : (askodoxWords(te, 'ఇంటి నంబర్, గుర్తు', 'House number, landmark')),
-                      border: const OutlineInputBorder())),
               const SizedBox(height: 10),
               TextField(
                   key: const Key('askodoxCounterName'),
@@ -838,7 +832,9 @@ class AskodoxReadyChips extends StatelessWidget {
                 backgroundColor: chosen == m ? AskodoxLook.raised : AskodoxLook.sheet,
                 side: BorderSide(color: chosen == m ? AskodoxLook.accent : AskodoxLook.line, width: chosen == m ? 2.5 : 1.5)),
             onPressed: onTap == null ? null : () => onTap!(m),
-            child: FittedBox(child: Text(te ? '$m ని.' : '$m min', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+            child: FittedBox(
+                child: Text(te ? '$m ని.' : '$m min',
+                    style: TextStyle(fontSize: 17, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900))),
           ),
         ),
       ],

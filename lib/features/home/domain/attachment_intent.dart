@@ -25,7 +25,14 @@ bool askodoxAttachmentWantsAction(String typed) {
 /// Instructions for the reasoning turn that answers an attachment sent to be
 /// understood. Only the extracted facts may be used; uncertainty and failed
 /// files are stated honestly.
-String askodoxAttachmentGuidance({bool lowConfidence = false, List<String> failed = const []}) => [
+///
+/// [said] = the customer wrote or spoke something with it. Owner 2026-12-22: "upload this bill in my shop" was only
+/// explained back to him, because this text told the AI to explain. What they ask for comes first.
+String askodoxAttachmentGuidance({bool lowConfidence = false, List<String> failed = const [], bool said = false}) => [
+      if (said)
+        "FIRST read the customer's own words. If they ask you to DO something with it (enter / upload / save it in their "
+            'shop, make a bill, add items, anything else), choose that action, card or page for it; do not describe the '
+            'attachment back to them. The lines below are only for when they want it understood.',
       'The customer shared attachment(s) to be understood. Explain what the attachment facts show, using only '
           'those facts; never describe anything the facts do not contain. Then ask ONE short question about what '
           'they want to do with it, with options that fit THIS content.',

@@ -104,7 +104,7 @@ void main() {
     expect(askodoxClipGuess(rec(people: 8, ai: true)), 'crowd');
     expect(askodoxClipGuess(rec(people: 8, ai: true, line: true, ins: 5)), 'crowd');
     expect(askodoxClipGuess(rec(line: true, ins: 4)), 'unload');
-    expect(askodoxClipGuess(rec()), 'work');
+    expect(askodoxClipGuess(rec()), '', reason: 'movement alone says nothing: ask, never a general word');
     for (final k in askodoxClipKinds) {
       expect(askodoxClipKindName(k, true), isNot(contains('ఆపు')));
     }

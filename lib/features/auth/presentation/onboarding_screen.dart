@@ -1,3 +1,5 @@
+import '../../../config/theme/askodox_new_look.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstLocation;
 import '../../../config/theme/askodox_look.dart';
@@ -11,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/localization/askodox_language_catalog.dart';
+import '../../../config/router/app_router.dart' show appRouterProvider;
 import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
 import '../../../core/auth/auth_log.dart';
@@ -27,7 +30,9 @@ import '../../guide/guide_switch.dart';
 import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
-import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsSignedIn;
+import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertOwnerKey, askodoxPayAlertsSignedIn, askodoxPayVoiceAccountKeys;
+import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
 import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
@@ -146,7 +151,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _speakStage(String stage, {bool again = false}) async {
     if (stage.isEmpty || !askodoxEyeWatchOn || !mounted) return;
     if (!again && ref.read(askodoxGuideProvider) != null) return; // the sign-in walkthrough speaks its own steps
-    if (!again && !ref.read(askodoxEyeOnProvider)) return;
+    if (!again && askodoxEyeShown && !ref.read(askodoxEyeOnProvider)) return; // sign-up is spoken without the eye too
     final lang = _languageCode;
     final pick = askodoxSignupLine(stage, lang);
     var line = pick.line;
@@ -167,7 +172,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// A refused step (wrong number, wrong code, no network...) is said aloud at once: CORRECT, not only show red text.
   void _speakError(String error) {
-    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return;
+    if (!askodoxEyeWatchOn || !mounted || (askodoxEyeShown && !ref.read(askodoxEyeOnProvider))) return;
     unawaited(ref.read(askodoxGuideSpeakerProvider)(error, _languageCode).catchError((Object _) {}));
   }
 
@@ -402,9 +407,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       'locAuto': {'en': 'Taken automatically', 'te': 'ఆటోమేటిక్‌గా తీసుకున్నాం', 'hi': 'अपने-आप ले ली गई'},
       'locWaiting': {'en': 'Allow location when the phone asks', 'te': 'ఫోన్ అడిగినప్పుడు లొకేషన్ అనుమతించండి', 'hi': 'फोन पूछे तो लोकेशन की अनुमति दें'},
       'locKept': {
-        'en': 'Your place stays on your phone. You can change it later by hand.',
-        'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది. తర్వాత చేత్తో మార్చుకోవచ్చు.',
-        'hi': 'आपकी जगह आपके फोन में ही रहती है। बाद में हाथ से बदल सकते हैं।',
+        'en': 'Your place stays on your phone (your shop’s place, if you have one, is for customers). You can change it later by hand.',
+        'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది (షాప్ ఉంటే, షాప్ చోటు మాత్రం కస్టమర్లకు). తర్వాత చేత్తో మార్చుకోవచ్చు.',
+        'hi': 'आपकी जगह आपके फोन में ही रहती है (दुकान हो तो दुकान की जगह ग्राहकों को दिखती है)। बाद में हाथ से बदल सकते हैं।',
       },
       'locAllow': {'en': 'Allow location', 'te': 'లొకేషన్ అనుమతించండి', 'hi': 'लोकेशन की अनुमति दें'},
       'introHello': {'en': 'Hello', 'te': 'నమస్కారం', 'hi': 'नमस्ते'},
@@ -968,18 +973,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
+    final goOn = _goOn();
     final prefs = await SharedPreferences.getInstance();
     final account = askodoxAccountDigits(_verifiedAccount) ?? (_e164 ?? _mobile.text.trim());
+    // Another number was on this phone before (signed out by an older version, which left these behind): its "asked today"
+    // and its "no" are not this person's.
+    final before = prefs.getString(askodoxPayAlertOwnerKey) ?? '';
+    if (before.isNotEmpty && before != 'phone-${account.replaceAll(RegExp(r'\D'), '')}') {
+      for (final key in askodoxPayVoiceAccountKeys) {
+        await prefs.remove(key);
+      }
+    }
     // This account's own phone-side data (chats, saved options, roles) comes
     // back if it was put away at sign-out on this phone.
     final restored = await askodoxRestoreAccountData(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}');
+    await askodoxLoadNewLook(); // the look this account had on this phone
     await prefs.setString(_mobileKey, account);
     await prefs.setString(_nameKey, _name.text.trim());
     final token = _verifiedToken?.trim();
     if (token != null && token.isNotEmpty) {
       await prefs.setString(_tokenKey, token);
     }
-    await prefs.setBool(_completeKey, true);
     // Owner 2026-12-16: this number's payment history, apps and voice come back as they were before the sign-out.
     try {
       await askodoxPayAlertsSignedIn(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}',
@@ -988,6 +1002,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted) return;
     AskodoxStartupHint.onboardingComplete = true;
     AskodoxStartupHint.justOnboarded = true;
+    AskodoxStartupHint.signedInNow = true;
     // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).
     AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn && !widget.signIn;
     // Owner 2026-12-13: the payment voice is set up on THIS phone first (new and returning numbers alike); Home checks.
@@ -998,6 +1013,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           displayName: _name.text.trim(),
           token: (token == null || token.isEmpty) ? null : token,
         );
+    // Only now, and never waited for: written earlier, the app's own start-up timer could finish the sign-up first -- this
+    // page was gone and the typed name, language and roles were never saved. No wait from here to the end.
+    unawaited(prefs.setBool(_completeKey, true));
     // A NEW person's name, language and roles go to the ONE stored profile;
     // a returning person's saved profile is never overwritten here.
     if (!_returning && token != null && token.isNotEmpty) {
@@ -1022,13 +1040,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Owner 2026-12-13: payment voice FIRST (closed testing: the phone speaks every payment for 14 days), then the
         // introduction. The setup goes straight on where the phone has nothing to set up (web / iPhone).
         AskodoxStartupHint.checkPayVoice = false;
-        context.go(askodoxPayVoiceFirstLocation('/me/interview'));
+        _joinStaffVoices(token);
+        goOn(askodoxPayVoiceFirstLocation('/me/interview'));
       } else {
-        context.go('/me/interview');
+        goOn('/me/interview');
       }
     } else {
-      context.go('/');
+      goOn('/');
     }
+  }
+
+  /// Where this page goes when it is done. Signing in REPLACES the app's router in the same turn (app_router.dart follows the
+  /// session); what is said to the old one is lost with it: a new number never saw the payment voice setup nor the
+  /// introduction (owner 2026-12-27, "the sound comes only on my staff phone"). Read before the first wait; a page that
+  /// stands in another router (a test) keeps its own.
+  void Function(String location) _goOn() {
+    final own = GoRouter.maybeOf(context);
+    final inApp = own != null && ref.exists(appRouterProvider) && identical(own, ref.read(appRouterProvider));
+    return (location) => (inApp ? ref.read(appRouterProvider) : own)?.go(location);
+  }
+
+  /// A staff number hears its shop's payments from the first minute (Home, which also does this, comes later here).
+  void _joinStaffVoices(String token) {
+    try {
+      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token));
+    } catch (_) {}
   }
 
   void _useDeviceLanguage() {
@@ -1321,7 +1358,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       const SizedBox(height: 12),
       Container(
         height: 300,
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFCEED9))),
+        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.adapt(const Color(0xFFFCEED9)))),
         child: NotificationListener<ScrollNotification>(
           onNotification: (_) {
             check();
@@ -1341,7 +1378,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
       const SizedBox(height: 8),
       Text(_termsRead ? _t('termsDone') : _t('termsMore'),
-          style: TextStyle(fontSize: 12.5, color: _termsRead ? const Color(0xFF2A8450) : const Color(0xFF57432F))),
+          style: TextStyle(fontSize: 12.5, color: _termsRead ? AskodoxLook.adapt(const Color(0xFF2A8450)) : AskodoxLook.adapt(const Color(0xFF57432F)))),
       CheckboxListTile(
         key: const Key('askodoxTermsTick'),
         value: _termsTicked,
@@ -1498,7 +1535,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _ => '',
                 },
                 key: const Key('askodoxOtpChannel'),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
           ),
         const SizedBox(height: 18),
         TextField(

@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
+import '../config/theme/askodox_look.dart';
+
 /// Main Chat reply voice via the backend (`POST /api/in-app/voice/speak`):
 /// an ElevenLabs human voice first, Sarvam Bulbul v3 when ElevenLabs is off or
 /// failing. Returns the audio only when the backend confirms one of those
@@ -65,6 +67,8 @@ class ReplySpeechService {
       if (engine.isNotEmpty) 'engine': engine,
       // 'guide' = a fixed page-guide line: the server records it once and plays it to everyone.
       if (purpose.isNotEmpty) 'purpose': purpose,
+      // Telugu money, weights and times said as words: the new look's phones first (owner 2026-12-27).
+      if (AskodoxLook.fresh) 'words': true,
     });
     final started = Stopwatch()..start();
     final client = _client ?? _shared;

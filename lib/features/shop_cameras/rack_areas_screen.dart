@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../camera_eyes/eyes_vision.dart';
 import 'shop_cameras_logic.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -83,8 +84,12 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
       _note = '';
     });
     final find = widget.find ??
-        (List<int> p, String m, List<String> n) =>
-            ref.read(askodoxPosRepositoryProvider).findCameraRacks(widget.businessId, p, m, n);
+        (List<int> p, String m, List<String> n) async {
+          // faces blurred on this phone first; a failed blur = nothing is sent, the owner draws the racks by finger
+          final safe = await askodoxCamSafePicture(p, (b) => askodoxEyesBlurForGuess(b, maxW: 1280));
+          if (safe == null) throw StateError('blur');
+          return ref.read(askodoxPosRepositoryProvider).findCameraRacks(widget.businessId, safe, 'image/jpeg', n);
+        };
     try {
       final out = await find(widget.picture, widget.mime, _names);
       final found = askodoxCamFoundAreas(out['racks']);

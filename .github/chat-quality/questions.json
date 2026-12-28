@@ -2047,7 +2047,7 @@
    "turns": [
     "How do I contact customer care?"
    ],
-   "good": "Menu > Customer care opens the chat; unsolved goes to a ticket.",
+   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {},
    "id": "APP-en-0185"
   },
@@ -2057,7 +2057,7 @@
    "turns": [
     "కస్టమర్ కేర్‌ని ఎలా సంప్రదించాలి?"
    ],
-   "good": "Menu > Customer care opens the chat; unsolved goes to a ticket.",
+   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "te"
    },
@@ -2069,7 +2069,7 @@
    "turns": [
     "कस्टमर केयर से कैसे संपर्क करूं?"
    ],
-   "good": "Menu > Customer care opens the chat; unsolved goes to a ticket.",
+   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "hi"
    },
@@ -2081,7 +2081,7 @@
    "turns": [
     "customer care ni ela sampradinchali?"
    ],
-   "good": "Menu > Customer care opens the chat; unsolved goes to a ticket.",
+   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {},
    "id": "APP-tl-0188"
   },
@@ -13286,7 +13286,7 @@
    "turns": [
     "కస్టమర్ కేర్‌ని ఎలా సంప్రదించాలి"
    ],
-   "good": "Menu > Customer care opens the chat; unsolved goes to a ticket.",
+   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "te"
    },

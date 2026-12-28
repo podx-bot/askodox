@@ -52,6 +52,12 @@ def _desk(request: Request) -> PosFrontDesk:
         from app.services import item_names
 
         existing.names_writer = item_names.writer_of(container)
+    if existing.collect is None:
+        from app.api.routes.pos import _payment_alerts
+        from app.services import pay_when
+
+        existing.collect = _payment_alerts(request)
+        pay_when.register(existing)
     if existing.printer is None:
         try:  # the QR print engine rides on the desk (its reject / cancel / money hooks call it back)
             _attach_printer(request, existing)
@@ -81,6 +87,11 @@ class OrderIn(BaseModel):
     notes: str = Field(default="", max_length=160)
     reservation_id: Optional[str] = Field(default=None, max_length=40)
     client_txn_id: str = Field(min_length=8, max_length=64)
+    # Owner 2026-12-22: this app can ask "the shop wants the money first, yes / change / no" (older apps do not send it)
+    pay_first_ask: bool = False
+    pay_first_ok: bool = False
+    # Owner 2026-12-25: what the customer will hand over in cash (-1 = exactly the bill). Any = a wrong value never stops an order.
+    cash_note_paise: Any = None
 
     @model_validator(mode="after")
     def _items_or_print(self) -> "OrderIn":
@@ -294,7 +305,25 @@ def mine(request: Request) -> dict:
 
 @router.get("/order-desk/mine/{order_id}")
 def mine_one(order_id: str, request: Request) -> dict:
-    return _call(_desk(request).view_mine, _user(request, "desk-track", 240), order_id)
+    desk = _desk(request)
+    order = _call(desk.view_mine, _user(request, "desk-track", 240), order_id)
+    return _on_the_map(request, desk, order)
+
+
+def _on_the_map(request: Request, desk: PosFrontDesk, order: Dict[str, Any]) -> Dict[str, Any]:
+    """The buyer's own order + its map (owner 2026-12-27): ``shop_place``, and ``live`` while somebody brings it. The page
+    reads this every few seconds: no paid map call, and the order is shown also when the map part fails."""
+    try:
+        from app.api.routes.pos_delivery import _jobs
+
+        pin = desk.shop_pins([order["business_id"]]).get(order["business_id"]) or (None, None)
+        with desk.store._connect() as conn:
+            address = desk.store._business_row(conn, order["business_id"])["address"] or ""
+        given = (order.get("track") or {}).get("status") in ("given", "picked")
+        live = _jobs(request).for_customer(order) if given else None
+        return {**order, "shop_place": {"address": address, "lat": pin[0], "lng": pin[1]}, **({"live": live} if live else {})}
+    except Exception:
+        return order
 
 
 class PayChoiceIn(BaseModel):
@@ -304,7 +333,8 @@ class PayChoiceIn(BaseModel):
 @router.post("/order-desk/mine/{order_id}/pay-choice")
 def mine_pay_choice(order_id: str, body: PayChoiceIn, request: Request) -> dict:
     """The customer says how they will pay: cash (at the counter / table) or online (the shop's own UPI)."""
-    return _call(_desk(request).set_pay_choice, _user(request, "desk-paychoice", 30), order_id, body.choice)
+    desk = _desk(request)
+    return _on_the_map(request, desk, _call(desk.set_pay_choice, _user(request, "desk-paychoice", 30), order_id, body.choice))
 
 
 @router.post("/order-desk/mine/{order_id}/cancel")
@@ -380,6 +410,45 @@ def desk_courier(business_id: str, order_id: str, body: CourierIn, request: Requ
 def desk_bill(business_id: str, order_id: str, body: BillIn, request: Request) -> dict:
     return _call(_desk(request).bill, business_id, _user(request, "desk", 300), order_id, body.payments, body.client_txn_id, body.customer_id,
                  {"method": body.pay_full} if body.pay_full and not body.payments else None)
+
+
+class UnpaidAnswerIn(BaseModel):
+    said: str = Field(pattern="^(yes|edit|no)$")
+    how: str = Field(default="", pattern="^(|part|due|cancel)$")
+    method: str = Field(default="cash", pattern="^(cash|upi)$")
+    amount_paise: int = Field(default=0, ge=0, le=100_000_000)
+    total_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    upi_event_id: str = Field(default="", max_length=60)
+    name: str = Field(default="", max_length=80)
+    phone: str = Field(default="", max_length=20)
+
+
+class UnpaidSettingsIn(BaseModel):
+    on: Optional[bool] = None
+    wait_min: Optional[int] = Field(default=None, ge=1, le=60)
+
+
+def _unpaid(request: Request):
+    from app.services import unpaid_watch
+
+    return unpaid_watch.service(request.app.state.container, _desk(request))
+
+
+@router.get("/me/unpaid")
+def my_unpaid(request: Request) -> dict:
+    """Goods given, money not in: what this owner / cashier can answer now (unpaid_watch.py)."""
+    return _call(_unpaid(request).mine, _user(request, "desk", 300))
+
+
+@router.post("/businesses/{business_id}/unpaid/{ask_id}")
+def answer_unpaid(business_id: str, ask_id: str, body: UnpaidAnswerIn, request: Request) -> dict:
+    data = body.model_dump()
+    return _call(_unpaid(request).answer, business_id, _user(request, "desk", 300), ask_id, data.pop("said"), **data)
+
+
+@router.put("/businesses/{business_id}/unpaid-settings")
+def set_unpaid(business_id: str, body: UnpaidSettingsIn, request: Request) -> dict:
+    return _call(_unpaid(request).set_settings, business_id, _user(request, "desk", 300), body.on, body.wait_min)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/assign")
@@ -874,9 +943,9 @@ def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/bills")
 def bill_history(business_id: str, request: Request, date_from: str = "", date_to: str = "", due: bool = False,
-                 q: str = "") -> dict:
+                 q: str = "", customer: str = "") -> dict:
     return _call(_bills(request).history, business_id, _user(request, "bills", 300), date_from=date_from[:10],
-                 date_to=date_to[:10], only_due=due, query=q[:40])
+                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80])
 
 
 @router.get("/me/bills")
@@ -1164,6 +1233,7 @@ def bill_page(token: str, request: Request):
             + rows + '</table><div class="tot">' + disc + tax
             + (f'<div class="k"><span>రౌండ్ ఆఫ్</span><span>{_rupees(int(bill["round_off_paise"]))}</span></div>' if bill.get("round_off_paise") else "")
             + '<div class="k g"><span>మొత్తం · Total</span><span>' + _rupees(bill["total_paise"]) + '</span></div></div>'
+            + (f'<div class="f">{esc(bill["gst_note"])}</div>' if bill.get("gst_note") else "")
             + (f'<div class="pay">{paid}</div>' if paid else '') + action
             + '<div class="f">ధన్యవాదాలు · ASKODOX ద్వారా పంపిన బిల్లు</div></div></body></html>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
@@ -1649,6 +1719,15 @@ def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
             report = None  # no reports permission: the page itself explains
     out = pos_hub.plan(intent, items, numbers, body.lang == "te", people=people, report=report)
     out["intent"] = intent["action"]
+    from app.services import shop_talk
+
+    if body.page == "chat" and (intent["action"] in ("answer", "report", "att_mark", "item_price", "staff_advance") or out.get("open") in shop_talk.PAGES):
+        # The shop's books in the chat are TALKED about (owner 2026-12-24): these words go on to the chat's own turn.
+        from app.api.routes.in_app_assistant import shop_talk_on, shop_talk_store
+
+        if shop_talk_on(request, user):
+            shop_talk_store(request).hint(user, body.text, business_id)
+            return {"intent": "unknown", "reply": "", "open": None}
     return out
 
 
@@ -1946,6 +2025,7 @@ class OrderRulesIn(BaseModel):
     min_order_paise: Optional[int] = Field(default=None, ge=0)
     max_km: Optional[float] = Field(default=None, ge=0, le=500)
     no_delivery: Optional[bool] = None
+    pay_first: Optional[List[str]] = Field(default=None, max_length=2)  # delivery / takeaway; [] = money on arrival
     te: bool = True
 
 
@@ -1972,6 +2052,23 @@ def put_order_rules(business_id: str, body: OrderRulesIn, request: Request) -> d
     if "max_km" in body.model_fields_set and body.max_km in (None, 0):
         data["max_km"] = None
     return _call(_desk(request).set_order_rules, business_id, _user(request), data, "", body.te)
+
+
+class PayAnswerIn(BaseModel):
+    answer: str = Field(pattern="^(yes|no|later|returned)$")
+
+
+@router.post("/order-desk/mine/{order_id}/paid")
+def said_paid(order_id: str, request: Request) -> dict:
+    """Pay-first order (owner 2026-12-22): the buyer says "కట్టాను"; the shop checks and answers."""
+    desk = _desk(request)
+    return _on_the_map(request, desk, _call(desk.said_paid, _user(request, "desk-paid", 12), order_id))
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/pay-first")
+def pay_first_answer(business_id: str, order_id: str, body: PayAnswerIn, request: Request) -> dict:
+    """The shop's one tap: yes (money came) | no | later (send it, money later) | returned (after turning it down)."""
+    return _call(_desk(request).pay_answer, business_id, _user(request), order_id, body.answer)
 
 
 @router.post("/me/order-rules/say")

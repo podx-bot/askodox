@@ -1,3 +1,4 @@
+import '../../camera_one/camera_one_screen.dart';
 import '../../today_board/today_board_screen.dart';
 import 'package:flutter/foundation.dart' show ValueKey;
 import '../../bargain/bargain.dart';
@@ -94,6 +95,8 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   // The Payments tab (redesign 2026-11-13): today, the week, latest payments, QR / alerts / accounts.
   GoRoute(
       path: '/me/payments',
+      // Its doors all have their own place (page audit 2026-12-26): the person's own money page opens instead.
+      redirect: (context, state) => askodoxOneSetupOn ? '/money?owner=me&lock=1' : null,
       builder: (context, state) => AskodoxPaymentsHubScreen(mineOnly: state.uri.queryParameters['mine'] == '1')),
   // Bills (owner 2026-11-16): the customer's own bills from shops, and a shop's bill history.
   GoRoute(
@@ -222,9 +225,12 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/payment-alerts', builder: (context, state) => AskodoxShopToolScreen(tool: 'payment-alerts', query: state.uri.query)),
   GoRoute(path: '/my-shop/collect', builder: (context, state) => AskodoxShopToolScreen(tool: 'collect', query: state.uri.query)),
   GoRoute(path: '/my-shop/orders', builder: (context, state) => AskodoxShopToolScreen(tool: 'orders', query: state.uri.query)),
+  GoRoute(path: '/my-shop/send', builder: (context, state) => AskodoxShopToolScreen(tool: 'send', query: state.uri.query)),
   GoRoute(path: '/my-shop/tables', builder: (context, state) => AskodoxShopToolScreen(tool: 'tables', query: state.uri.query)),
   GoRoute(path: '/my-shop/kitchen', builder: (context, state) => AskodoxShopToolScreen(tool: 'kitchen', query: state.uri.query)),
   GoRoute(path: '/my-shop/items', builder: (context, state) => AskodoxShopToolScreen(tool: 'items', query: state.uri.query)),
+  GoRoute(path: '/my-shop/prices', builder: (context, state) => AskodoxShopToolScreen(tool: 'prices', query: state.uri.query)),
+  GoRoute(path: '/my-shop/stock-in', builder: (context, state) => AskodoxShopToolScreen(tool: 'stock-in', query: state.uri.query)),
   GoRoute(path: '/my-shop/suppliers', builder: (context, state) => AskodoxShopToolScreen(tool: 'suppliers', query: state.uri.query)),
   GoRoute(path: '/my-shop/expiry', builder: (context, state) => AskodoxShopToolScreen(tool: 'expiry', query: state.uri.query)),
   GoRoute(path: '/my-shop/customers', builder: (context, state) => AskodoxShopToolScreen(tool: 'customers', query: state.uri.query)),
@@ -235,6 +241,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/gst', builder: (context, state) => AskodoxShopToolScreen(tool: 'gst', query: state.uri.query)),
   GoRoute(path: '/my-shop/staff', builder: (context, state) => AskodoxShopToolScreen(tool: 'staff', query: state.uri.query)),
   GoRoute(path: '/my-shop/attendance', builder: (context, state) => AskodoxShopToolScreen(tool: 'attendance', query: state.uri.query)),
+  GoRoute(path: '/my-shop/salary', builder: (context, state) => AskodoxShopToolScreen(tool: 'salary', query: state.uri.query)),
   GoRoute(path: '/my-shop/split', builder: (context, state) => AskodoxShopToolScreen(tool: 'split', query: state.uri.query)),
   GoRoute(path: '/my-shop/printer', builder: (context, state) => AskodoxShopToolScreen(tool: 'printer', query: state.uri.query)),
   GoRoute(path: '/my-shop/advance', builder: (context, state) => AskodoxShopToolScreen(tool: 'advance', query: state.uri.query)),
@@ -252,6 +259,7 @@ final askodoxPosRoutes = <GoRoute>[
           page: '/desk/<id>/menu',
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-trial', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-trial', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-jobs', query: state.uri.query)),
@@ -386,6 +394,8 @@ final askodoxPosRoutes = <GoRoute>[
           AskodoxCustomerAccountStepsScreen(businessId: state.pathParameters['id']!, customerId: state.pathParameters['cid']!)),
   GoRoute(
       path: '/pos/:id/invoices',
+      // One list of bills (page audit 2026-12-26): Bill history, now also by the customer's name and with what came back.
+      redirect: (context, state) => askodoxOneSetupOn ? '/biz/${state.pathParameters['id']}/money/history' : null,
       builder: (context, state) => AskodoxInvoicesStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/invoice/:iid',
@@ -457,11 +467,16 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/pos/:id/stock-setup', builder: (context, state) => AskodoxStockSetupScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-12-04: ASKODOX Desk on the entrance phone / tablet (orders, owner UPI QR, token, owner PIN lock).
   GoRoute(path: '/pos/:id/desk-phone', builder: (context, state) => AskodoxDeskKioskScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-25: ONE camera page (look and report, this camera must do this, the moments).
+  GoRoute(path: '/pos/:id/camera', builder: (context, state) => AskodoxCameraOneScreen(businessId: state.pathParameters['id']!, want: state.uri.queryParameters['job'] ?? '')),
   GoRoute(path: '/pos/:id/cameras', builder: (context, state) => AskodoxShopCamerasScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/camera-eyes',
       builder: (context, state) => AskodoxCameraEyesScreen(
-          businessId: state.pathParameters['id']!, card: state.uri.queryParameters['card'] ?? '')),
+          businessId: state.pathParameters['id']!,
+          card: state.uri.queryParameters['card'] ?? '',
+          on: state.uri.queryParameters['on'] ?? '',
+          job: state.uri.queryParameters['job'] ?? '')),
   // Owner 2026-12-18: the camera trial (2-3 day look with the shop's yes, report, estimate, setup plan).
   GoRoute(
       path: '/pos/:id/camera-trial',

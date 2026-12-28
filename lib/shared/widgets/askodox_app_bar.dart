@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../core/navigation/page_state.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../features/guide/in_app_guide.dart';
 import 'askodox_brand.dart';
@@ -68,13 +68,7 @@ class AskodoxBarTitle extends StatelessWidget {
   /// 2026-12-09: a second logo tile in front of the ☰ looked ugly -- one logo beside the three lines, never two.
   final bool brandTile;
 
-  String _location(BuildContext context) {
-    try {
-      return GoRouterState.of(context).uri.toString();
-    } catch (_) {
-      return '';
-    }
-  }
+  String _location(BuildContext context) => askodoxPageState(context)?.uri.toString() ?? '';
 
   @override
   Widget build(BuildContext context) {

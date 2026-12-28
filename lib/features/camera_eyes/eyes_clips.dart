@@ -163,6 +163,7 @@ class AskodoxEyesClip {
     this.te = '',
     this.en = '',
     this.kind = '',
+    this.job = '',
     this.ai = '',
     this.trigger = 'move',
   }) : lastMove = lastMove ?? start;
@@ -177,6 +178,9 @@ class AskodoxEyesClip {
 
   /// What happened: the AI's line when it looked, else empty (the screen then says "movement").
   String te, en, kind;
+
+  /// Is this the work the owner gave this camera? 'yes' / 'no' = the AI's look, '' = nobody looked.
+  String job;
 
   /// The AI look: '' not yet, 'yes' answered, 'off' (no yes from the owner), 'cap' (today's limit), 'low' (AI Credits
   /// low), 'skip' (no safe picture, a hot phone, no-AI business, too soon after the last look), 'none' (no answer).
@@ -205,6 +209,7 @@ class AskodoxEyesClip {
         if (te.isNotEmpty) 'te': te,
         if (en.isNotEmpty) 'en': en,
         if (kind.isNotEmpty) 'kind': kind,
+        if (job.isNotEmpty) 'job': job,
         'ai': ai,
         'trigger': trigger,
       };
@@ -223,6 +228,7 @@ class AskodoxEyesClip {
       te: '${raw['te'] ?? ''}',
       en: '${raw['en'] ?? ''}',
       kind: '${raw['kind'] ?? ''}',
+      job: '${raw['job'] ?? ''}',
       ai: '${raw['ai'] ?? ''}',
       trigger: '${raw['trigger'] ?? 'move'}',
     )..aiAsked = '${raw['ai'] ?? ''}'.isNotEmpty;
@@ -295,8 +301,8 @@ class AskodoxEyesClipBook {
 
 /// The AI's answer for one clip ([status] as in [AskodoxEyesClip.ai]).
 class AskodoxEyesEventLook {
-  const AskodoxEyesEventLook(this.status, {this.te = '', this.en = '', this.kind = ''});
-  final String status, te, en, kind;
+  const AskodoxEyesEventLook(this.status, {this.te = '', this.en = '', this.kind = '', this.job = ''});
+  final String status, te, en, kind, job;
 }
 
 /// The clips folder, beside the hour recording (never inside it: the recorder's trim reads its own tree).

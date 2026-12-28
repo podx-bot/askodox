@@ -33,6 +33,9 @@ const askodoxEyeBarHeight = 64.0;
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
 
+/// A page that IS a talk has its own box and mic; the bar beside it would be a second pair (owner's phone 2026-12-25 and 12-27).
+const askodoxAskTalkPages = {'/shopkeeper-talk'};
+
 /// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
 const askodoxEyeQuietOn = {'/me/practice', '/pos/:id/desk-phone'};
 
@@ -53,6 +56,7 @@ bool askodoxEyeBarShownOn(String pattern, String path, {bool pageTyping = false,
     askodoxEyeBarOn &&
     pattern.isNotEmpty &&
     !askodoxEyeBarHiddenOn.contains(pattern) &&
+    !askodoxAskTalkPages.contains(pattern) &&
     !askodoxGuideIsPrivate(path) &&
     !pageTyping &&
     !guiding;
@@ -124,8 +128,8 @@ class AskodoxEyeBarWords {
 
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
 class AskodoxEyeSwitch extends StateNotifier<bool> {
-  AskodoxEyeSwitch() : super(true) {
-    unawaited(_load());
+  AskodoxEyeSwitch() : super(askodoxEyeShown) {
+    if (askodoxEyeShown) unawaited(_load()); // no eye in the app (owner 2026-12-25) = closed, whatever was kept
   }
 
   Future<void> _load() async {
@@ -137,6 +141,7 @@ class AskodoxEyeSwitch extends StateNotifier<bool> {
   }
 
   Future<void> set(bool on) async {
+    if (!askodoxEyeShown) return;
     state = on;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -316,10 +321,13 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
     final eyeOn = ref.watch(askodoxEyeOnProvider);
     return Material(
       key: const Key('askodoxEyeBar'),
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.sheet,
       child: Container(
         constraints: const BoxConstraints(minHeight: askodoxEyeBarHeight),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: AskodoxLook.fresh
+            ? BoxDecoration(
+                color: AskodoxLook.dock, borderRadius: const BorderRadius.vertical(top: Radius.circular(26)))
+            : BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
         child: AskodoxPageChatBar(
           keyPrefix: 'askodoxEyeBar',
@@ -333,8 +341,8 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
-          onEye: widget.onEye,
-          onEyeLong: widget.onEyeLong,
+          onEye: askodoxEyeShown ? widget.onEye : null,
+          onEyeLong: askodoxEyeShown ? widget.onEyeLong : null,
           onPhase: (phase) {
             if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
           },
@@ -410,7 +418,10 @@ class AskodoxEyeLine extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.2)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Owner's phone 2026-12-25 ("the box takes half the screen"): the words get the width (the two small buttons
+          // stand one under the other beside a long text), and the answers to tap lie below them, full width.
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (onFill != null || onAi != null)
               Semantics(
                 button: true,
@@ -434,24 +445,50 @@ class AskodoxEyeLine extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            else if (askodoxEyeShown)
               Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
+            // A long answer (a list of dues) scrolls here, it is never cut.
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(text,
-                  style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
-                  maxLines: 9,
-                  overflow: TextOverflow.ellipsis),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: SingleChildScrollView(
+                    child: Text(text, style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text))),
+              ),
+            ),
+            Flex(
+              direction: text.length > 70 ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+            IconButton(
+              key: const Key('askodoxEyeLineHear'),
+              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
+              onPressed: onHear,
+              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+            ),
+            IconButton(
+              key: const Key('askodoxEyeLineClose'),
+              tooltip: te ? 'మూసేయి' : 'Close',
+              onPressed: onClose,
+              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
+            ),
+            ]),
+          ]),
               if (chips.isNotEmpty && onChip != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final (i, c) in chips.indexed)
-                      ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
-                  ]),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final (i, c) in chips.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
+                        ),
+                    ]),
+                  ),
                 ),
               if (buttons.isNotEmpty)
                 Padding(
@@ -474,19 +511,6 @@ class AskodoxEyeLine extends StatelessWidget {
                               label: Text(b.label)),
                   ]),
                 ),
-            ])),
-            IconButton(
-              key: const Key('askodoxEyeLineHear'),
-              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
-              onPressed: onHear,
-              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
-            ),
-            IconButton(
-              key: const Key('askodoxEyeLineClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
-              onPressed: onClose,
-              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
-            ),
           ]),
         ),
       );

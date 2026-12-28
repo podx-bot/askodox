@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/services/reply_speech_service.dart';
 
 void main() {
@@ -21,6 +22,19 @@ void main() {
       expect(await speech.sarvamAudio('hello', locale: 'en-IN', voice: voice), isNotNull);
     }
     expect([for (final b in sent) b['voice']], ['automatic', 'male', 'female']);
+  });
+
+  test('only the new look asks for Telugu amounts said as words', () async {
+    final sent = <Map<String, dynamic>>[];
+    final speech = ReplySpeechService(client: MockClient((request) async {
+      sent.add(jsonDecode(request.body) as Map<String, dynamic>);
+      return audio('automatic');
+    }));
+    addTearDown(() => AskodoxLook.setFresh(false));
+    await speech.sarvamAudio('మొత్తం ₹1,280', locale: 'te');
+    AskodoxLook.setFresh(true);
+    await speech.sarvamAudio('మొత్తం ₹1,280', locale: 'te');
+    expect([for (final b in sent) b['words']], [null, true]);
   });
 
   test('audio made with a different voice than asked is refused (device TTS takes over)', () async {

@@ -355,3 +355,104 @@ def test_packing_photo_is_the_reference_when_the_parcel_was_photographed(env):
 
     read_photos(_Svc(), [(b"c", "image/jpeg")], "damaged", ["Bottle"], (b"pack", "image/jpeg", "packing"))
     assert _Svc.seen[1][0] == (b"pack", "image/jpeg") and "while packing" in _Svc.seen[0]
+
+
+HOME = (16.36012, 80.84034)
+SHOP = (16.43111, 80.99222)
+
+
+def _desk_order(store, biz, inv, user, lat, lng, address="Door 4-12, Gandhi Nagar"):
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+
+    PosFrontDesk(store, PosRestaurant(store), notify=lambda *a, **k: None)  # makes the table
+    with sqlite3.connect(store.db_path) as conn:
+        conn.execute("INSERT INTO pos_desk_orders (id, business_id, source, kind, customer_user, address, lat, lng,"
+                     " items_json, stage, invoice_id, client_txn_id, placed_at, updated_at)"
+                     " VALUES ('do1', ?, 'app', 'delivery', ?, ?, ?, ?, '[]', 'delivered', ?, 't1', '2026-12-04', '')",
+                     (biz, user, address, lat, lng, inv["id"]))
+
+
+def test_the_pickup_form_starts_from_where_the_bill_was_delivered_only_for_who_ordered_it(env):
+    store, returns, biz, inv, pushes, jobs, now = env
+    assert returns.options(CUSTOMER, inv["id"])["place"] is None  # a counter bill: nothing is guessed
+    _desk_order(store, biz, inv, CUSTOMER, *HOME)
+    assert returns.options(CUSTOMER, inv["id"])["place"] == {"address": "Door 4-12, Gandhi Nagar", "lat": HOME[0],
+                                                             "lng": HOME[1]}
+    with sqlite3.connect(store.db_path) as conn:
+        token = conn.execute("SELECT token FROM pos_bill_shares WHERE invoice_id = ?", (inv["id"],)).fetchone()[0]
+    assert "place" not in returns.web_options(token)  # anyone may hold the bill link
+    with sqlite3.connect(store.db_path) as conn:  # 0,0 is no pin: the words stay
+        conn.execute("UPDATE pos_desk_orders SET lat = 0, lng = 0")
+    assert returns.options(CUSTOMER, inv["id"])["place"]["lat"] is None
+    with sqlite3.connect(store.db_path) as conn:  # somebody else ordered, the bill was only sent on to this person
+        conn.execute("UPDATE pos_desk_orders SET customer_user = ?", (OTHER,))
+    assert returns.options(CUSTOMER, inv["id"])["place"] is None
+
+
+def test_a_pickup_job_starts_at_the_customers_door_and_the_place_goes_with_the_account(env):
+    import json
+
+    from app.services.pos_returns import erase_in
+    from app.services.shop_follows import ShopFollows
+
+    store, returns, biz, inv, pushes, jobs, now = env
+    ShopFollows(store.db_path)
+    with sqlite3.connect(store.db_path) as conn:
+        conn.execute("INSERT INTO shop_profiles (business_id, data, updated_at) VALUES (?, ?, '')",
+                     (biz, json.dumps({"lat": str(SHOP[0]), "lng": str(SHOP[1])})))
+    got = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                                 "address": "Door 4-12, Gandhi Nagar", "lat": HOME[0], "lng": HOME[1]})
+    assert "lat" not in got
+    seen = returns.shop_list(biz, OWNER)["returns"][0]
+    assert (seen["lat"], seen["lng"]) == HOME  # the shop must come here
+    returns.decide_owner(biz, OWNER, got["id"], True)
+    returns.pickup(biz, OWNER, got["id"])
+    made = jobs.made[-1][2]
+    assert (made["from_lat"], made["from_lng"]) == HOME and (made["to_lat"], made["to_lng"]) == SHOP
+    assert "lat" not in returns.received(biz, OWNER, got["id"], "cash")  # done: nobody has to come there any more
+    with sqlite3.connect(store.db_path) as conn:
+        erase_in(conn, CUSTOMER)
+        assert conn.execute("SELECT address, lat, lng FROM pos_returns").fetchone() == ("", None, None)
+
+
+def test_the_real_delivery_engine_sends_the_person_to_the_customer_first(env):
+    from app.services.pos_delivery_jobs import PosDeliveryJobs
+
+    store, returns, biz, inv, pushes, jobs, now = env
+    store.set_member(biz, OWNER, "9500000009", "delivery")
+    returns.deliveries = PosDeliveryJobs(store)
+    returns.deliveries.set_status("app-phone-9500000009", "free")
+    got = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                                 "address": "Door 4-12, Gandhi Nagar", "lat": HOME[0], "lng": HOME[1]})
+    returns.decide_owner(biz, OWNER, got["id"], True)
+    returns.pickup(biz, OWNER, got["id"])
+    with sqlite3.connect(store.db_path) as conn:
+        assert conn.execute("SELECT from_lat, from_lng, to_lat FROM pos_dlv_jobs").fetchone() == (*HOME, None)
+
+
+@pytest.mark.parametrize("bad", [{}, {"lat": 0, "lng": 0}, {"lat": 16.3}, {"lat": 95.0, "lng": 80.8}])
+def test_a_return_without_a_real_pin_has_none(env, bad):
+    store, returns, biz, inv, pushes, jobs, now = env
+    got = returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "damaged",
+                                 "address": "Door 4-12, Gandhi Nagar", **bad})
+    returns.decide_owner(biz, OWNER, got["id"], True)
+    assert "lat" not in returns.pickup(biz, OWNER, got["id"])
+    assert not {"from_lat", "from_lng", "to_lat", "to_lng"} & set(jobs.made[-1][2])
+
+
+def test_who_brings_it_shows_no_home(env):
+    store, returns, biz, inv, pushes, jobs, now = env
+    returns.ask(CUSTOMER, {"invoice_id": inv["id"], "lines": [{"line_no": 1}], "reason": "size", "bring_self": True,
+                           "lat": HOME[0], "lng": HOME[1]})
+    assert "lat" not in returns.shop_list(biz, OWNER)["returns"][0]
+    with sqlite3.connect(store.db_path) as conn:
+        assert conn.execute("SELECT lat, lng FROM pos_returns").fetchone() == (None, None)
+
+
+def test_the_route_takes_the_pin_and_an_older_app_sends_none():
+    from app.api.routes.pos_returns import ReturnIn
+
+    old = ReturnIn(invoice_id="i", reason="size").model_dump()
+    assert old["lat"] is None and old["lng"] is None
+    assert ReturnIn(invoice_id="i", reason="size", lat=16.3, lng=80.8).model_dump()["lng"] == 80.8

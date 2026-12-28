@@ -24,6 +24,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
+from app.services import openai_models
 
 logger = logging.getLogger(__name__)
 
@@ -568,7 +569,7 @@ _MODE_RULES = {
         "App mode = BUYER (the person's own switch): read an unclear message that names an item with a quantity or "
         "a price as something they want to buy or find. When they plainly ask for their own shop's work (a bill, "
         "items, staff, orders to handle), answer briefly and add one short line that the shop tools open on the "
-        '"My Business" side (Telugu: "నా బిజినెస్"), and also return switch_mode = "seller" (the app then shows a one-tap switch button); never claim the '
+        '"My Business" side (Telugu: "నా బిజినెస్"), and also return switch_mode = "seller" (the app then shows a one-tap switch button). But when a chat card listed below does that work, choose the card with no switch line; a shop card is ONLY for words plainly about their own shop, an item with a quantity stays a thing to buy; never claim the '
         "mode was switched. "
     ),
     SELLER_MODE_CAPABILITY: (
@@ -1048,7 +1049,7 @@ class UniversalAIAssistantService:
         model: str,
         client: Any | None = None,
         openai_api_key: str = "",
-        openai_model: str = "gpt-5",
+        openai_model: str = openai_models.TEXT_MODEL,
         http_client: Any | None = None,
         research_service: Any | None = None,
         clock: Any | None = None,
@@ -1075,7 +1076,7 @@ class UniversalAIAssistantService:
         self.model = str(model or "gemini-3.6-flash").strip()
         self.client = client or (genai.Client(api_key=self.api_key) if self.api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
-        self.openai_model = str(openai_model or "gpt-5").strip()
+        self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
         self.http = http_client or httpx.Client(timeout=20.0)
         # APK 1305: deterministic conversation-relation layer. Corrects the
         # model's probabilistic new_need judgment and anchors result-deck
@@ -1360,6 +1361,8 @@ class UniversalAIAssistantService:
                   f"out_tokens={usage.get('output_tokens', '-')} "
                   f"in_tokens={usage.get('input_tokens', '-')} cache_read={usage.get('cache_read_input_tokens', '-')} "
                   f"cache_write={usage.get('cache_creation_input_tokens', '-')}", flush=True)
+            from app.services import ai_usage_meter
+            ai_usage_meter.streamed("anthropic", chosen, usage)
             _observe_ai("anthropic", ok=bool(text))
             return text
         except Exception as exc:
@@ -1421,6 +1424,7 @@ class UniversalAIAssistantService:
         "The customer shared attachment",
         "The customer is ending the conversation",
         "Attachment facts:",
+        "ASKODOX page in front:",
     )
     _ABOUT_SHOWN_MARKERS = _APP_CONTEXT_MARKERS[:3]
     # Instructions the APP writes in place of the user's words (attachment
@@ -1564,6 +1568,12 @@ class UniversalAIAssistantService:
         context = text[cut:].strip()
         about = any(m in context for m in cls._ABOUT_SHOWN_MARKERS)
         return (user or text.strip()), context, about
+
+    @classmethod
+    def _page_in_front(cls, message: str) -> str:
+        """The page whose bar these words came from, for the long writer (it gets only the person's own words otherwise)."""
+        context = cls.split_app_context(message)[1]
+        return "\n" + context if context.startswith("ASKODOX page in front:") else ""
 
     # Advice / decision questions get reasoning, not result cards.
     _ADVICE_ASK = re.compile(
@@ -2476,7 +2486,7 @@ class UniversalAIAssistantService:
             prepared_guide, _meta = self._advise(
                 said_early, compact_history, locale, clean_location, ledger, capabilities,
                 user_memory=user_memory, lessons=lessons, reading=reading,
-                evidence=runtime_block + "\n" + (grounding_block or ""),
+                evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                 guide=True, attachment_facts=facts_early, on_text=on_text)
             answer_ms = int((time.monotonic() - t0) * 1000)
         if prepared_guide:
@@ -2535,13 +2545,23 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            if "shop_talk" in tuple(chat_cards or ()):
+                # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
+                picked = ai_choice.read(data, chat_cards)
+                ai_choice.settle_skill(picked, data, entities, chat_cards)
+                if picked["chat_card"] == "shop_talk":
+                    return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
+                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk"}
             if not reply:
                 return None
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
             chose = ai_choice.read(data, chat_cards)
+            ai_choice.settle_skill(chose, data, entities, chat_cards)
             # Smart Answer chips: only the brain's own words for THIS reply; any
             # path below that replaces the reply text drops them.
             chips_wanted = reply_suggestions.wanted(capabilities)
+            # A shop job's card asks its own question: chips under it offered to send a link that was not made yet.
+            chips_wanted = chips_wanted and chose.get("chat_card") != "skill"
             suggestions_raw: Any = data.get("suggestions") if chips_wanted else None
             user_text, _app_context, about_shown = self.split_app_context(clean)
             # Deterministic rules read ONLY the user's own words -- never the
@@ -2640,7 +2660,7 @@ class UniversalAIAssistantService:
                     t0 = time.monotonic()
                     answer, _meta = self._advise(said, compact_history, locale, clean_location, ledger,
                                                  capabilities, user_memory=user_memory, lessons=lessons, reading=reading,
-                                                 evidence=runtime_block + "\n" + (grounding_block or ""),
+                                                 evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                                                  guide=True, attachment_facts=facts, on_text=on_text)
                     answer_ms = int((time.monotonic() - t0) * 1000)
                 if answer:
@@ -2662,7 +2682,7 @@ class UniversalAIAssistantService:
                 else:
                     advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
                                                        user_memory=user_memory, lessons=lessons, reading=reading,
-                                                       evidence=runtime_block + "\n" + (grounding_block or ""),
+                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                                                        on_text=on_text)
                 if advice:
                     reply = advice

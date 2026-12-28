@@ -28,6 +28,8 @@ void main() {
     _spoken.clear();
     _asked.clear();
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
+    askodoxEyeShown = true; // these tests cover the eye; the owner's app has none (no_eye_test.dart)
     askodoxEyeBarOn = false; // these tests cover the older side Ask button (eye_bar_test.dart covers the bar)
   });
   tearDown(() {
@@ -44,6 +46,7 @@ void main() {
       expect(askodoxAskShownOn(root, root), isFalse, reason: root);
     }
     expect(askodoxAskShownOn('/onboarding', '/onboarding'), isFalse);
+    expect(askodoxAskShownOn('/shopkeeper-talk', '/shopkeeper-talk'), isFalse); // the talk has its own box and mic
     expect(askodoxAskShownOn('/pos/:id/items', '/pos/b1/items', keyboard: 280), isFalse);
     expect(askodoxAskShownOn('/pos/:id/items', '/pos/b1/items', guiding: true), isFalse);
     askodoxAskEverywhereOn = false;

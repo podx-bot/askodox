@@ -365,6 +365,36 @@ def _desk_escalate(container: Any) -> Any:
     return {"owners_told": desk.escalate_due()}
 
 
+def _setup_shops(container: Any) -> Any:
+    """A shop that joined by a talk and was never tried by its owner: told the next day and once after three days (owner 2026-12-26)."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.services import join_open
+    from app.services.pos_store import PosStore
+    from app.services.push_service import push_service
+
+    now = datetime.now(timezone.utc)
+    if not 9 <= (now + timedelta(hours=5, minutes=30)).hour < 20:
+        return {"skipped": "night"}
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+    told = join_open.waiting(store, now)
+    for shop in told:
+        push_service(container).notify_async(shop["user"], title=f"{shop['name']}: ఇంకా తెరవలేదు · Not open yet",
+                                             body="ఒక పరీక్ష ఆర్డర్ చేసి చూడండి. అంతా బాగుంటే తెరుద్దాం. (One test order, then it opens)",
+                                             route="/shopkeeper-talk?mode=open", event_key=f"setup:{shop['id']}:{shop['nth']}")
+    return {"told": len(told)}
+
+
+def _unpaid_watch(container: Any) -> Any:
+    """Owner 2026-12-24: goods given and the money did not come -> one silent message to the owner and the cashier."""
+    from app.services import unpaid_watch
+
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None:
+        return {"skipped": "no order desk yet"}
+    return unpaid_watch.service(container, desk).tick()
+
+
 def _service_requests(container: Any) -> Any:
     """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
     from app.api.routes.assisted_services import services
@@ -400,11 +430,59 @@ def _paymail_purge(container: Any) -> Any:
     return purge_tick(container)
 
 
+def _advisor_leads_purge(container: Any) -> Any:
+    """Insurance / card leads (owner 2026-12-24): gone after 90 days, also when nobody opens the desk."""
+    from app.services.advisor_desk import AdvisorDesks
+
+    return AdvisorDesks(container.settings.database_path).purge()
+
+
+def _change_purge(container: Any) -> Any:
+    from app.services.change_money import ChangeMoney
+    from app.services.pos_store import PosStore
+
+    return {"rows": ChangeMoney(PosStore(container.settings.database_path)).purge()}
+
+
+def _fair_tick(container: Any) -> Any:
+    """Keep the goods, pay less (owner 2026-12-25): the shop is reminded; photos 90 days."""
+    from app.api.routes.fair_deal import engine_of
+
+    return engine_of(container).tick()
+
+
+def _call_back_remind(container: Any) -> Any:
+    """Nobody called a customer back yet: support staff and the owner are reminded (owner 2026-12-27)."""
+    from app.services import call_back
+    from app.services.push_service import push_service
+
+    def tell(title: str, body: str, key: str) -> None:
+        for who in call_back.people(container, owner_too=True):
+            push_service(container).notify(who, title=title, body=body, route=call_back.ROUTE, event_key=key)
+
+    return {"told": call_back.remind(container.settings.database_path, tell)}
+
+
+def _care_tick(container: Any) -> Any:
+    """Order care (owner 2026-12-26): a silent shop is reminded once, then an ASKODOX person looks; settled cases close."""
+    from app.api.routes.order_care import engine_of
+
+    return engine_of(container).tick()
+
+
 def _page_feedback_purge(container: Any) -> Any:
     """Page feedback (owner 2026-12-09): photos / videos 90 days, words 1 year."""
     from app.api.routes.page_feedback import feedback
 
     return feedback(container).purge()
+
+
+def _forget_places(container: Any) -> Any:
+    """Deleted accounts (2026-12-27): the home address leaves an order that was still on its way."""
+    from app.services.forget_places import purge
+    from app.services.pos_store import PosStore
+
+    return purge(PosStore(container.settings.database_path))
 
 
 def _outbound_purge(container: Any) -> Any:
@@ -557,6 +635,35 @@ def _flow_watch(container: Any) -> Any:
                      skip_user=lambda user: staff_calls._staff_or_tester(container, user)).run()
 
 
+def _notice_results(container: Any) -> Any:
+    """Offer notifications: tell each sender once how the offer did; drop old ones (notice_offers.py)."""
+    from app.services import platform_settings
+    from app.services.notice_broadcast import NoticeBroadcast
+    from app.services.notice_offers import NoticeOffers
+    from app.services.push_service import push_service
+
+    offers = NoticeOffers(NoticeBroadcast(container.settings.database_path, setting=platform_settings.get))
+    offers.purge()
+    return offers.tell_results(push_service(container).notify)
+
+
+def _company_agents(container: Any) -> Any:
+    """ASKODOX's own company agents: one short report a role, once a night, only when the owner switched it on."""
+    from app.services import company_agents
+
+    return company_agents.run_soon(container)
+
+
+def _online_plans(container: Any) -> Any:
+    """Online orders of the shops' plans: the trial's day words, ends of plans, "80 % used", "it waits" (online_plans.py)."""
+    from datetime import datetime, timezone
+
+    from app.services import online_plans
+    from app.services.push_service import push_service
+
+    return online_plans.tick(container.settings.database_path, datetime.now(timezone.utc), push_service(container).notify_async)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -571,11 +678,13 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
+            ("unpaid_watch", 30.0, _unpaid_watch),
+            ("setup_shops", 3600.0, _setup_shops),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
-            ("page_feedback_purge", 21600.0, _page_feedback_purge),
-            ("outbound_purge", 21600.0, _outbound_purge),
+            ("page_feedback_purge", 21600.0, _page_feedback_purge), ("change_purge", 21600.0, _change_purge), ("fair_tick", 600.0, _fair_tick), ("care_tick", 60.0, _care_tick), ("call_back_remind", 600.0, _call_back_remind), ("advisor_leads_purge", 21600.0, _advisor_leads_purge),
+            ("outbound_purge", 21600.0, _outbound_purge), ("forget_places", 21600.0, _forget_places),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("camera_trial_tick", 300.0, _camera_trial_tick),
             ("camera_jobs_tick", 60.0, _camera_jobs_tick),
@@ -583,4 +692,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
-            ("flow_watch", 600.0, _flow_watch)]
+            ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
+            ("company_agents", 600.0, _company_agents)]

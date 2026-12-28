@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "backend/app/assets/app_words_en.json"
 SKIP = {"lib/core/i18n/app_words.dart"}
 _COND = re.compile(r"(?<![\w.$!])(te|_te|isTe)\s*\?\s*")
-_DONE = re.compile(r"askodoxWords\(\s*(?:te|_te|isTe)\s*,\s*")
+_DONE = re.compile(r"(?:askodoxWords|askodoxBoth)\(\s*(?:te|_te|isTe)\s*,\s*")
 # A file whose `te` comes from a reply / voice / guide language, not the screen: left as it is (design review A.3).
 _OTHER_LANG = re.compile(r"\bte\s*=\s*(?:\(?\s*)?(?:widget\.)?(?:lang|language|_lang|_language|reply\w*|voice\w*|locale)\b\s*==")
 _ID_LIKE = re.compile(r"^(?:[a-z_]{1,12}|[a-z]{2,3}-[A-Z]{2})$")
@@ -96,13 +96,15 @@ def scan(src: str):
         yield m.start(), b_end, m.group(1), src[m.end():a_end], src[b_start:b_end], en_val
 
 
-def files():
+def files(parts: bool = False):
+    """``parts`` = also `part of` files: they cannot take an import (never rewritten), but the words they already ask
+    for with askodoxWords belong in the allow-list (2026-12-23: the chat cards' words stayed English for Hindi ...)."""
     for path in sorted((ROOT / "lib").rglob("*.dart")):
         rel = str(path.relative_to(ROOT))
         if rel in SKIP or rel.endswith(".g.dart"):
             continue
         src = path.read_text(encoding="utf-8")
-        if _OTHER_LANG.search(src) or re.search(r"^part of ", src, re.M):
+        if _OTHER_LANG.search(src) or (not parts and re.search(r"^part of ", src, re.M)):
             continue
         yield path, rel
 
@@ -123,9 +125,10 @@ def done_words(src: str):
 
 def words():
     out = set()
-    for path, _ in files():
+    for path, _ in files(parts=True):
         src = path.read_text(encoding="utf-8")
-        out |= {hit[5] for hit in scan(src)}
+        if not re.search(r"^part of ", src, re.M):
+            out |= {hit[5] for hit in scan(src)}
         out |= set(done_words(src))
     return sorted(out)
 

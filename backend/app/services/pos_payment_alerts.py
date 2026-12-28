@@ -35,6 +35,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, PosError, PosStore,
                                     role_tools)
 from app.services.shop_changes import bump as shop_changed
@@ -304,17 +305,17 @@ class PosPaymentAlerts:
             for statement in SCHEMA:
                 conn.execute(statement)
             try:  # added 2026-11-13: speak the payer's name in the thank-you (ALTER, never recreate)
-                conn.execute("ALTER TABLE pos_alert_settings ADD COLUMN say_name INTEGER NOT NULL DEFAULT 1")
+                add_column(conn, "ALTER TABLE pos_alert_settings ADD COLUMN say_name INTEGER NOT NULL DEFAULT 1")
             except sqlite3.OperationalError:
                 pass
             for column in ("health TEXT NOT NULL DEFAULT ''", "health_at TEXT NOT NULL DEFAULT ''"):  # 2026-11-18
                 try:
-                    conn.execute(f"ALTER TABLE pos_alert_devices ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE pos_alert_devices ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass
             for column in ("confirm_basis TEXT", "confirmed_at TEXT", "ref_key TEXT"):  # added 2026-10-27 (ALTER, never recreate)
                 try:
-                    conn.execute(f"ALTER TABLE pos_payment_requests ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE pos_payment_requests ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass
 
@@ -930,6 +931,11 @@ class PosPaymentAlerts:
         with self.store._tx() as conn:
             cur = conn.execute("UPDATE pos_alert_devices SET health = ?, health_at = ?, last_seen_at = ?"
                                " WHERE user_id = ? AND device_key = ? AND revoked = 0", (health, now, now, user, device_key))
+        # Owner 2026-12-27 ("the sound comes only on my staff phone"): nothing on the server said how the other phone was.
+        # One line per app start; no amount, no payer, no app -- the same last 4 as the ACK line.
+        sound = data.get("sound")
+        print(f"ASKODOX PAYALERT HEALTH: user=..{user[-4:]} state={health}"
+              f" sound={'?' if sound is None else 'on' if sound else 'off'} shops={cur.rowcount}", flush=True)
         return {"updated": cur.rowcount, "health": health}
 
     @staticmethod
@@ -1378,9 +1384,11 @@ class PosPaymentAlerts:
             # asking the owner which). Both amounts arriving = both paid.
             asked = amount
             since = (self._now() - self.MATCH_WINDOW).isoformat()
+            day = (self._now() - timedelta(hours=24)).isoformat()
             taken = {int(r["amount_paise"]) for r in conn.execute(
                 "SELECT amount_paise FROM pos_payment_requests WHERE business_id = ? AND status = 'pending'"
-                " AND created_at >= ? AND amount_paise BETWEEN ? AND ?", (business_id, since, amount, amount + 99))}
+                " AND (created_at >= ? OR (created_at >= ? AND (ref_key LIKE 'print:%' OR ref_key LIKE 'order:%')))"
+                " AND amount_paise BETWEEN ? AND ?", (business_id, since, day, amount, amount + 99))}
             while amount in taken and amount < asked + 99:
                 amount += 1
             now = self._now().isoformat()
@@ -1445,6 +1453,8 @@ class PosPaymentAlerts:
             if action == "reopen":
                 if not self._can_reopen(row):
                     raise PosError(409, "reopen_window", "Only a confirmation from the last 15 minutes can be undone.")
+                if str(row["ref_key"] or "").startswith("order:"):
+                    raise PosError(409, "billed", "బిల్ చేశాం · బిల్‌లో సరిచేయండి (already billed: fix it on the bill).")
                 if str(row["ref_key"] or "").startswith("print:"):
                     billed = conn.execute("SELECT billed_at FROM pos_print_jobs WHERE order_id = ?",
                                           (str(row["ref_key"])[6:],)).fetchone()
@@ -1486,7 +1496,8 @@ class PosPaymentAlerts:
         # QR print (owner 2026-12-13): a print order's request matches for 24 h (its paise are unique for that long)
         print_since = (self._now() - timedelta(hours=24)).isoformat()
         row = conn.execute("SELECT id FROM pos_payment_requests WHERE business_id = ? AND status = 'pending'"
-                           " AND amount_paise = ? AND (created_at >= ? OR (ref_key LIKE 'print:%' AND created_at >= ?))"
+                           " AND amount_paise = ? AND (created_at >= ? OR ((ref_key LIKE 'print:%' OR ref_key LIKE"
+                           " 'order:%') AND created_at >= ?))"
                            " ORDER BY created_at LIMIT 1",
                            (business_id, int(amount), since, print_since)).fetchone()
         if row:
@@ -1528,9 +1539,11 @@ class PosPaymentAlerts:
         for user in dict.fromkeys([req["created_by"], owner["owner_user_id"] if owner else ""]):
             if not user:
                 continue
+            order = str(req["ref_key"] or "").startswith("order:")
             try:
                 self.notify(user, title, "Payment notice matched · bank లో ఒకసారి చూడండి",
-                            f"/pos/{business_id}/payment-alerts" if req["ref_key"] else "/me/deliveries",
+                            f"/desk/{business_id}" if order and owner and user == owner["owner_user_id"] else
+                            f"/pos/{business_id}/payment-alerts" if req["ref_key"] and not order else "/me/deliveries",
                             f"collect:{request_id}:matched:{user}")
             except Exception:
                 pass

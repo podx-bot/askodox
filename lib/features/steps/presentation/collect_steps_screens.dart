@@ -10,6 +10,8 @@ import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
+import '../../../config/theme/askodox_look.dart';
+import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -275,9 +277,16 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           total: 3,
           more: _more(),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
-            const Center(child: AskodoxStepDoneMark()),
-            const SizedBox(height: 26),
-            AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(cur['amount_paise'])), label: askodoxWords(te, 'అందింది', 'Received'), size: 44),
+            if (AskodoxLook.fresh)
+              AskodoxStepMoneyFace(
+                  amount: askodoxStepRupees(askodoxPosInt(cur['amount_paise'])),
+                  word: askodoxWords(te, 'వచ్చింది', 'Received'),
+                  sub: ['${cur['label'] ?? ''}', 'UPI'].where((p) => p.trim().isNotEmpty).join(' · '))
+            else ...[
+              const Center(child: AskodoxStepDoneMark()),
+              const SizedBox(height: 26),
+              AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(cur['amount_paise'])), label: askodoxWords(te, 'అందింది', 'Received'), size: 44),
+            ],
             const SizedBox(height: 8),
             Text(
                 cur['confirm_basis'] == 'shop_checked'
@@ -309,8 +318,8 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
         title: title,
         step: 2,
         total: 3,
-        question: askodoxStepRupees(askodoxPosInt(cur['amount_paise'])),
-        hint: matched
+        question: AskodoxLook.fresh ? null : askodoxStepRupees(askodoxPosInt(cur['amount_paise'])),
+        hint: AskodoxLook.fresh ? null : matched
             ? (askodoxWords(te, 'నోటిఫికేషన్ వచ్చింది — బ్యాంక్ యాప్‌లో చూసి "అందింది" నొక్కండి', 'A notification came — check your bank app, then tap received'))
             : (askodoxWords(te, 'కస్టమర్ ఏ UPI యాప్‌తో అయినా స్కాన్ చేయవచ్చు', 'The customer scans with any UPI app')),
         onBack: () => _decide('cancel'),
@@ -322,7 +331,18 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           ..._more(),
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          if ('${cur['upi_link'] ?? ''}'.isNotEmpty)
+          if (AskodoxLook.fresh)
+            AskodoxStepScanFace(
+              qrKey: const Key('askodoxCollectStepsQr'),
+              data: '${cur['upi_link'] ?? cur['share_url'] ?? ''}',
+              who: '${cur['label'] ?? ''}'.isEmpty ? askodoxWords(te, 'ఇవ్వాల్సింది', 'To pay') : '${cur['label']}',
+              amount: askodoxStepRupees(askodoxPosInt(cur['amount_paise'])),
+              shop: '${cur['payee'] ?? ''}',
+              note: matched
+                  ? askodoxWords(te, 'నోటిఫికేషన్ వచ్చింది. బ్యాంక్ యాప్‌లో చూసి కింద నొక్కండి.', 'A notification came. Check your bank app, then tap below.')
+                  : askodoxWords(te, 'డబ్బు రాగానే నేనే పైకి చెబుతాను', 'I say it aloud the moment the money comes'),
+            )
+          else if ('${cur['upi_link'] ?? ''}'.isNotEmpty)
             Center(
               child: AskodoxQrPoster(
                 qrKey: const Key('askodoxCollectStepsQr'),
@@ -336,7 +356,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
                 footnoteTe: 'షాప్ సొంత UPI · ASKODOX మీ డబ్బు ఉంచుకోదు',
               ),
             ),
-          if ('${cur['label'] ?? ''}'.isNotEmpty)
+          if (!AskodoxLook.fresh && '${cur['label'] ?? ''}'.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text('${cur['label']}',

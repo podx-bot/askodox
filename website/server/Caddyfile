@@ -135,6 +135,18 @@
 		}
 	}
 
+	# Share my ride (owner 2026-12-22): askodox.com/r/<token> = the live ride a customer sent to family. No script.
+	@askodox_rides path /r/*
+	handle @askodox_rides {
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"
+		header -Cache-Control
+		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
+			header_up Host {upstream_hostport}
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
+		}
+	}
+
 	# AI ask links (owner 2026-12-01): askodox.com/c/<token> = a person NOT on ASKODOX answers / asks in the browser;
 	# ASKODOX answers from the sender's facts. One same-origin script (mic, listen); forms work without it.
 	@askodox_ask path /c/*

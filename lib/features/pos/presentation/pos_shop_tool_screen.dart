@@ -1,7 +1,10 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider;
 import '../data/pos_repository.dart';
 import '../domain/shop_page_names.dart';
 import 'pos_common.dart';
@@ -54,10 +57,15 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final shops = snap.data!;
-          if (shops.length == 1 && !_jumped) {
+          // Several shops: the one the person works in now, never the same question each time (phone test 2026-12-24).
+          final chosen = ref.watch(askodoxMoneyShopProvider);
+          final straight = shops.length == 1
+              ? '${shops.first['id']}'
+              : (shops.any((s) => '${s['id']}' == chosen) ? chosen : null);
+          if (straight != null && !_jumped) {
             _jumped = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) context.replace(_route('${shops.first['id']}'));
+              if (mounted) context.replace(_route(straight));
             });
             return const Center(child: CircularProgressIndicator());
           }
@@ -84,7 +92,11 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
                 title: Text('${s['name']}'),
                 subtitle: Text('${s['my_role'] ?? ''}'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.replace(_route('${s['id']}')),
+                onTap: () {
+                  _jumped = true;
+                  unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose('${s['id']}'));
+                  context.replace(_route('${s['id']}'));
+                },
               ),
           ]);
         },

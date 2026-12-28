@@ -21,9 +21,15 @@ class AskodoxShopPlanView {
   bool get show => json['show'] == true;
   bool get owner => json['owner'] == true;
   bool get goOn => json['go_on'] == true;
+
+  /// The online orders of the shop's month plan or free trial (server online_plans.py); empty from an older server.
+  AskodoxJson get online => askodoxPosMap(json['online']);
   List<AskodoxJson> get plans => askodoxPosList(json['plans']);
   List<AskodoxJson> get trials => askodoxPosList(json['trials']);
   List<AskodoxJson> get terms => askodoxPosList(json['terms']);
+
+  /// The GST bills of the plans this shop paid for (the owner sees them).
+  List<AskodoxJson> get bills => askodoxPosList(json['bills']);
   List<AskodoxJson> get taste => askodoxPosList(json['taste']);
 
   /// false only when the server said this feature is used up; anything unknown is never a "no".

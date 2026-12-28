@@ -236,6 +236,7 @@ class PosBillPhoto:
                 ask.append(f"line:{n}")
         return {**bill, "supplier_id": found["id"] if found else None,
                 "supplier_name": found["name"] if found else bill["supplier"]["name"],
+                "registered": bool(gstin_ok or (found and found["gstin"])),  # GST is added to the total only then
                 "ask": ask, "new_items": sum(1 for line in bill["lines"] if line["new"])}
 
     def save(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:

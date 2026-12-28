@@ -14,8 +14,8 @@ const Map<String, (String, String)> askodoxDataNotes = {
     'మీ నంబర్ సైన్-ఇన్ కోసం మాత్రమే. మీ అనుమతి లేకుండా ఎవరికీ చూపించం.',
   ),
   'location': (
-    'Location only finds shops near you. Your exact spot is never shown.',
-    'దగ్గర షాపులు చూపడానికి మాత్రమే లొకేషన్. మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.',
+    'Location finds shops near you. Your exact spot is never shown, except your shop’s place.',
+    'దగ్గర షాపులు చూపడానికే లొకేషన్. మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.',
   ),
   'voice': (
     'Your voice is only turned into text. ASKODOX does not keep the audio.',

@@ -61,7 +61,7 @@ class _Fake {
         grey: (jpeg, w, h) async => grids.isEmpty ? _grid() : grids.removeAt(0),
         readDisplay: (jpeg, box, decimals) async => reads.isEmpty ? null : reads.removeAt(0),
         crop: (jpeg, box) => 'abc',
-        ask: (b64) async => null,
+        ask: (b64, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async {
           boxes.add(box);
           return true;
@@ -314,6 +314,22 @@ void main() {
       expect(pic.getPixel(0, 0).r, pic.getPixel(15, 15).r);
       expect(pic.getPixel(40, 40).r, 160);
       expect(askodoxEyesPixelBox(const AskodoxEyesBox(0.9, 0.9, 1.0, 1.0), 100, 50), (90, 45, 10, 5));
+    });
+
+    test('a face near the phone is hidden as well as a far one: never more than about six squares across it', () {
+      int squares(int wide) {
+        final pic = img.Image(width: 720, height: 720);
+        for (final p in pic) {
+          p.setRgb((p.x * 7) % 256, (p.y * 5) % 256, 0);
+        }
+        askodoxEyesHideFaces(pic, [(40, 40, wide, wide)]); // the hidden part is 1.6 times the face
+        return {for (var x = 40; x < 40 + wide; x++) pic.getPixel(x, 45).r.toInt()}.length;
+      }
+
+      for (final wide in [60, 200, 400, 640]) {
+        expect(squares(wide), lessThanOrEqualTo(11), reason: '$wide');
+      }
+      expect(squares(60), 5, reason: 'a small one as before');
     });
 
     test('background: a passing thing never becomes background, the picture settles', () {

@@ -279,7 +279,7 @@ def geocode_text(maps, text: str, *, junction: bool = False) -> dict[str, Any]:
         return {"status": "not_found", "point": None}
     out: dict[str, Any] = {"status": "ok", "point": {"label": point.get("name") or query,
                                                      "latitude": point["latitude"], "longitude": point["longitude"],
-                                                     "place_id": point.get("place_id")}}
+                                                     "place_id": point.get("place_id"), "types": point.get("types") or []}}
     if junction:
         out["junction"] = find_junction(maps, point["latitude"], point["longitude"]).get("junction")
     return out

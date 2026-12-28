@@ -30,8 +30,11 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
+from app.services import fair_deal, online_plans
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
+from app.services.shop_directory import pin
 
 IST = timezone(timedelta(hours=5, minutes=30))
 STATUSES = ("asked", "accepted", "declined", "pickup", "received", "refunded", "cancelled")
@@ -54,7 +57,10 @@ SCHEMA = (
     "CREATE INDEX IF NOT EXISTS pos_return_photos_ret ON pos_return_photos (return_id)",
 )
 MIGRATIONS = (("pos_returns", "photo_verdict", "TEXT NOT NULL DEFAULT ''"),
-              ("pos_returns", "share_token", "TEXT NOT NULL DEFAULT ''"))
+              ("pos_returns", "share_token", "TEXT NOT NULL DEFAULT ''"),
+              ("pos_returns", "lat", "REAL"), ("pos_returns", "lng", "REAL"))
+# While one of these stands, somebody of the shop may still have to come to the customer's place.
+COMING = ("asked", "accepted", "pickup")
 PHOTO_MAX = 3
 PHOTO_RAW_MAX = 6 * 1024 * 1024
 PHOTO_KEEP_DAYS = 90
@@ -257,7 +263,7 @@ class PosReturns:
             have = {r["name"] for r in conn.execute("PRAGMA table_info(pos_returns)")}
             for table, column, ddl in MIGRATIONS:
                 if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
     # ------------------------------------------------------------------ rules
     def rules(self, conn, business_id: str) -> Optional[Dict[str, Any]]:
@@ -309,7 +315,25 @@ class PosReturns:
             share = self._share(conn, user, invoice_id)
         if share is None:
             raise PosError(404, "bill", "This bill was not sent to you.")
-        return self._options(share)
+        out = self._options(share)
+        with self.store._connect() as conn:
+            out["place"] = self._delivered_to(conn, user, share)
+        return out
+
+    @staticmethod
+    def _delivered_to(conn, user: str, share) -> Optional[Dict[str, Any]]:
+        """Where this bill was delivered, to fill the pickup form -- only for the account that ordered it. A bill can be
+        sent on to somebody else, and the open bill link never gets it."""
+        try:
+            row = conn.execute("SELECT address, lat, lng FROM pos_desk_orders WHERE invoice_id = ? AND business_id = ?"
+                               " AND customer_user = ? AND kind = 'delivery' ORDER BY placed_at DESC LIMIT 1",
+                               (share["invoice_id"], share["business_id"], user)).fetchone()
+        except Exception:  # this shop never took an order in the app
+            return None
+        at = pin(row["lat"], row["lng"]) if row else None
+        if row is None or not (row["address"] or at):
+            return None
+        return {"address": row["address"], "lat": at[0] if at else None, "lng": at[1] if at else None}
 
     def _options(self, share) -> Dict[str, Any]:
         invoice_id = share["invoice_id"]
@@ -445,6 +469,7 @@ class PosReturns:
         address = _clean(data.get("address"), 200)
         if not bring_self and len(address) < 6:
             raise PosError(400, "address", "Say where to pick it up, or choose 'I will bring it'.")
+        at = None if bring_self else pin(data.get("lat"), data.get("lng"))
         when = str(data.get("when") or "now")
         if when not in WHEN:
             when = "now"
@@ -472,20 +497,23 @@ class PosReturns:
             rules = self.rules(conn, share["business_id"])
             verdict = decide(rules, self._window_start(conn, inv), [p["name"] for p in picked], now)
             status, why = verdict["status"], verdict["reason"]
+            if fair_deal.goes_back(conn, inv["id"]):  # the shop already said yes to taking this order back
+                status, why = "accepted", "owner"
             # AI never declines: a photo that does not show the claimed problem only moves the yes to the owner.
-            if status == "accepted" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:
+            if status == "accepted" and why != "owner" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:
                 status, why = "asked", "photo_doubt"
             rid = f"ret_{uuid.uuid4().hex[:16]}"
             photo_note = check["seen_te"] or check["seen_en"] or _clean(data.get("photo_note"), 200)
             conn.execute(
                 "INSERT INTO pos_returns (id, business_id, invoice_id, invoice_number, customer_user, lines, reason,"
                 " note, photo_note, pickup_when, pickup_at, address, bring_self, status, decided_by, decide_reason,"
-                " created_at, updated_at, photo_verdict, share_token) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " created_at, updated_at, photo_verdict, share_token, lat, lng)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (rid, share["business_id"], inv["id"], inv["number"], user, json.dumps(picked, ensure_ascii=False),
                  reason, _clean(data.get("note"), 200), photo_note[:200], when,
                  "" if bring_self else pickup_time(when, now), "" if bring_self else address, 1 if bring_self else 0,
                  status, "rules" if status == "accepted" or status == "declined" else "", why, iso, iso,
-                 check["verdict"], token))
+                 check["verdict"], token, at[0] if at else None, at[1] if at else None))
             for data_bytes, mime in photos:
                 conn.execute("INSERT INTO pos_return_photos (id, return_id, business_id, data, mime, created_at)"
                              " VALUES (?,?,?,?,?,?)", (f"rph_{uuid.uuid4().hex[:16]}", rid, share["business_id"],
@@ -534,7 +562,7 @@ class PosReturns:
             self.store._require(conn, business_id, user, "return")
             rows = conn.execute("SELECT * FROM pos_returns WHERE business_id = ? AND status != 'cancelled'"
                                 " ORDER BY created_at DESC LIMIT 100", (business_id,)).fetchall()
-            return {"returns": [self._view(conn, r) for r in rows], "rules": self.rules(conn, business_id)}
+            return {"returns": [self._shop_view(conn, r) for r in rows], "rules": self.rules(conn, business_id)}
 
     def _shop_row(self, conn, business_id: str, user: str, rid: str):
         self.store._require(conn, business_id, user, "return")
@@ -570,11 +598,15 @@ class PosReturns:
             raise PosError(503, "deliveries", "Delivery is not set up.")
         with self.store._connect() as conn:
             shop = self.store._business_row(conn, business_id)["name"]
+            home, here = pin(row["lat"], row["lng"]), self._shop_pin(conn, business_id)
         lines = json.loads(row["lines"])
         when = row["pickup_at"][11:16] if row["pickup_at"] else ""
         job = self.deliveries.create(business_id, user, {
             "from": row["address"], "to": shop, "item": f"↩️ {lines[0]['name']}"[:80], "ask": "auto",
-            "note": f"Return {row['invoice_number']} · pickup {when}".strip()})
+            "note": f"Return {row['invoice_number']} · pickup {when}".strip(),
+            # the way starts at the customer's door; without these it led to the shop
+            **({"from_lat": home[0], "from_lng": home[1]} if home else {}),
+            **({"to_lat": here[0], "to_lng": here[1]} if here else {})})
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_returns SET status = 'pickup', job_id = ?, updated_at = ? WHERE id = ?",
                          (job.get("id", ""), self.clock().isoformat(), rid))
@@ -600,15 +632,30 @@ class PosReturns:
             conn.execute("UPDATE pos_returns SET status = 'refunded', credit_note_id = ?, refund_paise = ?,"
                          " refund_method = ?, updated_at = ? WHERE id = ?",
                          (note.get("id", ""), total, method, self.clock().isoformat(), rid))
+            online_plans.bill_returned(conn, row["invoice_id"], self.clock())
         self._push(row["customer_user"], f"↩️ ₹{total / 100:,.0f} తిరిగి ఇచ్చారు · Refunded",
                    f"{method.upper()} · {row['invoice_number']}", "/me/returns", f"ret:{rid}:refund")
         return self.shop_one(business_id, user, rid)
 
     def shop_one(self, business_id: str, user: str, rid: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
-            return self._view(conn, self._shop_row(conn, business_id, user, rid))
+            return self._shop_view(conn, self._shop_row(conn, business_id, user, rid))
 
     # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _shop_pin(conn, business_id: str) -> Optional[tuple]:
+        try:
+            row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
+            data = json.loads(row["data"] or "{}") if row else {}
+        except Exception:
+            return None
+        return pin(data.get("lat"), data.get("lng"))
+
+    def _shop_view(self, conn, row) -> Dict[str, Any]:
+        """The shop's view: the exact place only while somebody may have to come there."""
+        at = pin(row["lat"], row["lng"]) if row["status"] in COMING and not row["bring_self"] else None
+        return {**self._view(conn, row), **({"lat": at[0], "lng": at[1]} if at else {})}
+
     def _view(self, conn, row) -> Dict[str, Any]:
         biz = self.store._business_row(conn, row["business_id"])
         return {"id": row["id"], "business_id": row["business_id"], "shop": biz["name"],
@@ -643,3 +690,11 @@ class PosReturns:
                 self.notify(user, title, body, route, key)
             except Exception:
                 pass
+
+
+def erase_in(conn, user: str) -> None:
+    """Delete account: the shop keeps the return (its credit note hangs on it); the person's place leaves it."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pos_returns'").fetchone() is None:
+        return
+    pins = ", lat = NULL, lng = NULL" if "lat" in {r[1] for r in conn.execute("PRAGMA table_info(pos_returns)")} else ""
+    conn.execute(f"UPDATE pos_returns SET address = ''{pins} WHERE customer_user = ?", (user,))

@@ -43,6 +43,7 @@ class AskodoxFastBill {
       this.showPaise,
       this.way,
       this.tookMs,
+      this.method = 'cash',
       String? txn,
       DateTime? at})
       : txn = txn ?? askodoxNewTxnId(),
@@ -56,6 +57,7 @@ class AskodoxFastBill {
         order: j['order'] is Map ? askodoxPosMap(j['order']) : null,
         showPaise: j['show'] is num ? askodoxPosInt(j['show']) : null,
         way: j['way'] is String ? '${j['way']}' : null,
+        method: j['method'] == 'upi' ? 'upi' : 'cash',
         tookMs: j['took_ms'] is num ? askodoxPosInt(j['took_ms']) : null,
         lines: [
           for (final l in askodoxPosList(j['lines']))
@@ -82,6 +84,9 @@ class AskodoxFastBill {
   final String? way;
   final int? tookMs;
 
+  /// How a plain bill was paid in full: cash | upi (owner 2026-12-23: UPI finished in the chat too).
+  final String method;
+
   /// The order's token, once the server gave it.
   int token = 0;
 
@@ -96,7 +101,7 @@ class AskodoxFastBill {
     return switch (pay) { 'cash' => (shownPaise, 0), '' => (0, 0), _ => (0, shownPaise) };
   }
 
-  String get pay => order == null ? 'cash' : '${order!['pay'] ?? ''}';
+  String get pay => order == null ? method : '${order!['pay'] ?? ''}';
 
   /// The sale's id: however often it is sent, it is one bill.
   final String txn;
@@ -115,6 +120,7 @@ class AskodoxFastBill {
         if (byVoice) 'voice': true,
         if (order != null) 'order': order,
         if (showPaise != null) 'show': showPaise,
+        if (method != 'cash') 'method': method,
         if (way != null && tookMs != null) ...{'way': way, 'took_ms': tookMs},
         'lines': [
           for (final l in lines) {'id': l.id, 'name': l.name, 'qty': l.qtyMilli, 'price': l.pricePaise},
@@ -351,7 +357,8 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_send(bill));
   }
 
-  Future<void> _send(AskodoxFastBill bill) async {
+  /// [here] false = it waited (no net, the app was closed): it may be sent from home.
+  Future<void> _send(AskodoxFastBill bill, {bool here = true}) async {
     bill.stage = AskodoxFastStage.sending;
     _tell();
     final body = <String, Object?>{
@@ -359,12 +366,12 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
       'lines': [
         for (final l in bill.lines) {'product_id': l.id, 'qty_milli': l.qtyMilli},
       ],
-      'pay_full_method': 'cash',
+      'pay_full_method': bill.method,
       if (bill.way != null && bill.tookMs != null) ...{'way': bill.way, 'took_ms': bill.tookMs},
     };
     try {
       if (bill.order != null) {
-        final out = await _repoNow().deskFast(businessId, orderBody(bill));
+        final out = await _repoNow().deskFast(businessId, orderBody(bill), here: here);
         bill.result = out;
         bill.token = askodoxPosInt(out['token']);
         if (bill.token > 0 && !identical(current, bill) && !identical(hidden, bill)) {
@@ -376,7 +383,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
           bill.invoice = {...inv, 'totals': {'grand_total_paise': askodoxPosInt(inv['total_paise'])}};
         }
       } else {
-        bill.invoice = await _repoNow().createInvoice(businessId, body);
+        bill.invoice = await _repoNow().createInvoice(businessId, body, here: here);
       }
       bill.stage = AskodoxFastStage.saved;
       _waiting.remove(bill);
@@ -457,7 +464,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _flushing = true;
     try {
       for (final bill in [..._waiting]) {
-        await _send(bill);
+        await _send(bill, here: false);
         if (bill.stage == AskodoxFastStage.waiting || bill.stage == AskodoxFastStage.kept) break; // still no net
       }
       final queue = _queueNow();

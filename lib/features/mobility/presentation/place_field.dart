@@ -133,7 +133,7 @@ class _AskodoxPlaceFieldState extends ConsumerState<AskodoxPlaceField> {
   Future<void> _map() async {
     final v = widget.value;
     final place = await AskodoxMapPinPicker.open(context,
-        title: widget.label, initial: v != null && (v.latitude != 0 || v.longitude != 0) ? v : null);
+        title: widget.label, here: widget.allowCurrent, initial: v != null && (v.latitude != 0 || v.longitude != 0) ? v : null);
     if (place != null && mounted) _choose(place);
   }
 

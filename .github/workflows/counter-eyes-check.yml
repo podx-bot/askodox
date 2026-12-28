@@ -1,0 +1,36 @@
+name: Counter eyes check (real model)
+
+# About 135 small picture reads with the real model: notes on a counter from above, and the one hand sign. By hand, or
+# when the check itself changes. The test pictures are cloned for the run only.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "backend/tools/chat_quality/counter_eyes_check.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: counter-eyes-check
+  cancel-in-progress: false
+
+jobs:
+  eyes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt
+      - run: |
+          mkdir -p /tmp/eyes
+          git clone -q --depth 1 https://github.com/Gowtham-369/IndianCurrencyNotesDetection /tmp/eyes/notes
+          git clone -q --depth 1 https://github.com/hukenovs/hagrid /tmp/eyes/hagrid
+      - working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -u tools/chat_quality/counter_eyes_check.py /tmp/eyes

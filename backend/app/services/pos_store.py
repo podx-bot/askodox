@@ -30,7 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from app.services import name_change_policy, pos_tax
+from app.services import food_gst, name_change_policy, pos_tax
 from app.services.account_identity import phone_key
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -141,6 +141,10 @@ def _id(prefix: str) -> str:
 
 def _round_div(numerator: int, denominator: int) -> int:
     return (2 * numerator + denominator) // (2 * denominator)
+
+
+def in_setup(row: Any) -> bool:
+    return (row["status"] or "open") == "closed" and (row["status_note"] or "") == SETUP
 
 
 def _clean(value: Any, limit: int = 120) -> str:
@@ -277,6 +281,7 @@ MIGRATIONS = [
     ("pos_members", "tools", "TEXT"),
 ]
 
+SETUP = "setup"  # status_note of a shop that joined by a talk and is not open to customers yet: closed for everybody but its owner's test order
 BUSINESS_STATUSES = ("open", "paused", "closed")
 
 # Selling units beyond the item's base unit (box of 12 pcs, 25 kg bag ...).
@@ -324,25 +329,60 @@ def imei_valid(value: str) -> bool:
     return (10 - total % 10) % 10 == int(value[14])
 
 
-class _PooledConnection(sqlite3.Connection):
-    """``close()`` gives the connection back to its pool (an open transaction is rolled back first, as a real close
-    would). Code never uses a connection after closing it (that raises today), so this is safe; a connection that is
-    never closed (``with store._connect() as conn:``) is simply dropped by Python as before."""
+class _Lease:
+    """A pooled connection while somebody uses it. ``close()`` gives it back; so does simply letting go of it: most code
+    writes ``with store._connect() as conn:`` and never closes, and each of those threw its connection away (load test
+    2026-12-26: 818 of 1,472 connections in ten seconds were new ones, 3.5 ms each). An open transaction is rolled back
+    first, as a real close would."""
 
-    _pool: "Optional[_ConnectionPool]" = None
+    __slots__ = ("_conn", "_pool", "__weakref__")
+
+    def __init__(self, conn: sqlite3.Connection, pool: "_ConnectionPool") -> None:
+        object.__setattr__(self, "_conn", conn)
+        object.__setattr__(self, "_pool", pool)
+
+    def _real(self) -> sqlite3.Connection:
+        if self._conn is None:
+            raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+        return self._conn
+
+    def execute(self, *args: Any) -> sqlite3.Cursor:
+        return self._real().execute(*args)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real(), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(self._real(), name, value)
+
+    def __enter__(self) -> "_Lease":
+        self._real()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any:
+        return self._real().__exit__(exc_type, exc, tb)
 
     def close(self) -> None:
-        pool = self._pool
-        self._pool = None
-        if pool is not None:
-            try:
-                if self.in_transaction:
-                    self.execute("ROLLBACK")
-                if pool.put(self):
-                    return
-            except sqlite3.Error:
-                pass
-        super().close()
+        conn = self._conn
+        if conn is None:
+            return
+        object.__setattr__(self, "_conn", None)
+        try:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            conn.row_factory = sqlite3.Row
+            if self._pool.put(conn):
+                return
+        except sqlite3.Error:
+            pass
+        self._pool.out.pop(id(conn), None)
+        conn.close()
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001 - while Python itself is closing down
+            pass
 
 
 class _ConnectionPool:
@@ -356,7 +396,10 @@ class _ConnectionPool:
     def __init__(self, path: str) -> None:
         self.path = path
         self.idle: List[Tuple[Any, sqlite3.Connection]] = []
-        self.lock = threading.Lock()
+        # Every connection somebody holds. Without this a refused request (its traceback keeps the lease in a circle) let the garbage collector
+        # finish the lease AND the connection together: from Python 3.12 on a closed connection went back into the pool (review 2026-12-26).
+        self.out: Dict[int, sqlite3.Connection] = {}
+        self.lock = threading.RLock()  # a lease let go by the garbage collector may come back while this thread is in here
 
     def _ident(self) -> Any:
         try:
@@ -365,7 +408,7 @@ class _ConnectionPool:
         except OSError:
             return None
 
-    def get(self) -> sqlite3.Connection:
+    def get(self) -> _Lease:
         ident = self._ident()
         conn = None
         stale: List[sqlite3.Connection] = []
@@ -376,17 +419,16 @@ class _ConnectionPool:
                     conn = c
                     break
                 stale.append(c)
-        for c in stale:
+        if conn is None:
+            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False)
+            conn.row_factory = sqlite3.Row
+        for c in stale:  # after the new file is there: else it could get the old file's number and pass for it
             try:
-                sqlite3.Connection.close(c)
+                c.close()
             except sqlite3.Error:
                 pass
-        if conn is None:
-            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False,
-                                   factory=_PooledConnection)
-            conn.row_factory = sqlite3.Row
-        conn._pool = self
-        return conn
+        self.out[id(conn)] = conn
+        return _Lease(conn, self)
 
     def put(self, conn: sqlite3.Connection) -> bool:
         ident = self._ident()
@@ -396,6 +438,7 @@ class _ConnectionPool:
             if len(self.idle) >= self.SIZE:
                 return False
             self.idle.append((ident, conn))
+            self.out.pop(id(conn), None)
             return True
 
 
@@ -467,7 +510,7 @@ class PosStore:
     def _connect(self) -> sqlite3.Connection:
         """A connection from the pool of this database file (load test 2026-12-19: every new connection reads the
         whole schema -- hundreds of tables -- before its first query, about 2.5 ms each, 6-10 times a request; that
-        was most of the server's time). ``close()`` gives it back (see ``_PooledConnection``)."""
+        was most of the server's time). ``close()`` gives it back (see ``_Lease``)."""
         return _pool_for(self.db_path).get()
 
     class _Tx:
@@ -642,12 +685,29 @@ class PosStore:
             role = self._require(conn, business_id, user, "view")
             if role != "owner":
                 raise PosError(403, "permission", "Only the owner can open, pause or close the business.", role=role)
+            if in_setup(self._business_row(conn, business_id)):
+                raise PosError(409, "setup", "This shop is not open yet: do the test order first, then say it is all right.")
             now = self.clock().isoformat()
             conn.execute("UPDATE pos_businesses SET status = ?, status_changed_at = ?, status_note = ?, updated_at = ?"
                          " WHERE id = ?", (status, now, _clean(note, 160), now, business_id))
             self._audit(conn, business_id, user, "business.status", business_id, {"status": status}, now)
         return self.business(business_id, user)  # the route re-syncs the online listings
 
+
+    def setup(self, business_id: str, user: str, open_now: bool = False) -> None:
+        """Joining by a talk (join_open.py): closed until its owner has tried it, then open. Only for a shop without any bill."""
+        with self._tx() as conn:
+            if self._require(conn, business_id, user, "view") != "owner":
+                raise PosError(403, "permission", "Only the owner can open, pause or close the business.")
+            row, now = self._business_row(conn, business_id), self.clock().isoformat()
+            if open_now and not in_setup(row):
+                return
+            if not open_now and conn.execute("SELECT 1 FROM pos_invoices WHERE business_id = ? LIMIT 1", (business_id,)).fetchone():
+                return
+            status, note = ("open", "") if open_now else ("closed", SETUP)
+            conn.execute("UPDATE pos_businesses SET status = ?, status_note = ?, status_changed_at = ?, updated_at = ? WHERE id = ?",
+                         (status, note, now, now, business_id))
+            self._audit(conn, business_id, user, "business.setup", business_id, {"status": status}, now)
 
     def is_open(self, business_id: str) -> bool:
         with self._connect() as conn:
@@ -663,7 +723,10 @@ class PosStore:
                 " JOIN pos_businesses b ON b.id = m.business_id WHERE m.active = 1 AND (m.app_user_id = ?"
                 " OR (length(?) >= 10 AND m.phone_key = ?)) ORDER BY b.created_at",
                 (user, key, key)).fetchall()
-            return [{**dict(r), "kit": self._kit(conn, r["id"], r["template"] or "")} for r in rows]
+            # What this person may do travels with the list: the chat cards open from it (demo test 2026-12-23: without
+            # it every staff member was told "ask your owner", even for work the owner had ticked).
+            return [{**dict(r), "kit": self._kit(conn, r["id"], r["template"] or ""),
+                     "permissions": sorted(self.permissions_of(conn, r["id"], user, r["role"]))} for r in rows]
 
     def update_settings(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         allowed = {"address": 240, "phone": 20, "name": 80}
@@ -1675,6 +1738,8 @@ class PosStore:
                           "cess_bp": product["cess_bp"], "category": product["category"],
                           "price_includes_tax": bool(product["price_includes_tax"]), "weight": weight,
                           "track_stock": bool(product["track_stock"]), "track_batches": bool(product["track_batches"])})
+        if data.get("gst_by_app"):  # online food of a restaurant: the app pays its GST (food_gst.py)
+            lines = food_gst.move(lines, business["registration_type"])
         place = data.get("place_of_supply")
         if place:
             place = str(place).zfill(2)
@@ -1687,6 +1752,9 @@ class PosStore:
         except pos_tax.TaxError as error:
             raise PosError(400, error.code, error.message)
         totals = computed["totals"]
+        by_app = food_gst.of(computed["lines"]) if data.get("gst_by_app") else 0
+        if by_app:
+            totals["gst_by_app_paise"] = by_app
         grand = totals["grand_total_paise"]
         problems = self._hsn_problems(business, customer, computed)
         if problems:
@@ -1779,6 +1847,8 @@ class PosStore:
             if paid:
                 self._ledger(conn, business_id, customer["id"], "payment", invoice_id, credit=paid, at=at,
                              note=f"paid with {number}", user=user)
+        if by_app:
+            food_gst.billed(conn, business_id, invoice_id, by_app, self.clock())
         closed = conn.execute("SELECT 1 FROM pos_day_close WHERE business_id = ? AND local_date = ?",
                               (business_id, local_date)).fetchone()
         self._audit(conn, business_id, user, "invoice.issue", invoice_id,
@@ -1912,6 +1982,7 @@ class PosStore:
         for key in ("customer_snapshot", "business_snapshot", "totals", "rate_summary"):
             out[key] = json.loads(out[key])
         out["offline"] = bool(out["offline"])
+        out["gst_note"] = food_gst.note(int(out["totals"].get("gst_by_app_paise") or 0))
         out["lines"] = []
         for line in lines:
             item = dict(line)
@@ -2037,15 +2108,28 @@ class PosStore:
         except pos_tax.TaxError as error:
             raise PosError(400, error.code, error.message)
         total = computed["totals"]["grand_total_paise"]
+        by_app = food_gst.of(computed["lines"])
+        if by_app:
+            computed["totals"]["gst_by_app_paise"] = by_app
+        # Never more than the customer really paid: what was taken off this bill (or already given back) stays off.
+        from app.services import fair_deal
+
+        off = fair_deal.not_kept(conn, invoice_id)
+        most = total
+        if off:
+            before = sum(int(json.loads(r["totals"])["grand_total_paise"]) for r in conn.execute(
+                "SELECT totals FROM pos_invoices WHERE original_invoice_id = ? AND status = 'issued'", (invoice_id,)))
+            most = min(total, max(0, int(json.loads(original["totals"])["grand_total_paise"]) - before - off))
         refund = data.get("refund") if isinstance(data.get("refund"), dict) else None
         # "full": the whole credit note goes back (a customer return asked in the app; the caller cannot know the
         # rounded total before it is worked out here).
         refund_amount = (total if refund.get("full") else int(refund.get("amount_paise") or 0)) if refund else 0
+        refund_amount = min(refund_amount, most) if refund_amount <= total else refund_amount
         if refund and refund.get("method") not in PAY_METHODS:
             raise PosError(400, "refund", "Refund method must be cash, upi, card, bank_transfer or cheque.")
         if refund_amount < 0 or refund_amount > total:
             raise PosError(400, "refund", "Refund cannot be more than the credit note.")
-        if original["customer_id"] is None and refund_amount != total:
+        if original["customer_id"] is None and refund_amount != most:
             raise PosError(400, "refund", "A walk-in sale's return must be refunded in full.")
         at = self.clock()
         fy = pos_tax.financial_year(self._local(at))
@@ -2094,9 +2178,14 @@ class PosStore:
         if original["customer_id"]:
             self._ledger(conn, business_id, original["customer_id"], "credit_note", note_id, credit=total, at=at,
                          note=f"{number} against {original['number']}", user=user)
+            if total > most:
+                self._ledger(conn, business_id, original["customer_id"], "allowance_back", note_id, debit=total - most, at=at,
+                             note=f"already taken off {original['number']}", user=user)
             if refund_amount:
                 self._ledger(conn, business_id, original["customer_id"], "refund", note_id, debit=refund_amount, at=at,
                              note=f"refund {number}", user=user)
+        if by_app:
+            food_gst.came_back(conn, invoice_id, note_id, by_app, self.clock())
         self._audit(conn, business_id, user, "credit_note.issue", note_id,
                     {"number": number, "against": original["number"], "total_paise": total, "reason": reason}, now)
         return note_id
@@ -2146,6 +2235,10 @@ class PosStore:
                 if row["paid_paise"]:
                     self._ledger(conn, business_id, row["customer_id"], "cancel_payment", invoice_id,
                                  debit=row["paid_paise"], at=at, note=f"payment returned {row['number']}", user=user)
+            from app.services import fair_deal
+
+            fair_deal.on_cancel(self, conn, business_id, row, user, at)
+            food_gst.came_back(conn, invoice_id, f"cancel:{invoice_id}", -1, self.clock())
             self._audit(conn, business_id, user, "invoice.cancel", invoice_id, {"number": row["number"], "reason": reason}, now)
         return self.invoice(business_id, user, invoice_id)
 
@@ -2227,6 +2320,8 @@ class PosStore:
             row["net_paise"] += p["amount_paise"]
             if p["verification"] == "cashier_confirmed":
                 row["cashier_confirmed_paise"] += p["amount_paise"]
+        from app.services.unpaid_watch import day_unpaid
+
         closed = conn.execute("SELECT * FROM pos_day_close WHERE business_id = ? AND local_date = ?",
                               (business_id, local_date)).fetchone()
         # camera eyes phase 3: bills paid (at least partly) in cash today, next to the drawer's camera count
@@ -2248,6 +2343,7 @@ class PosStore:
             "note": "UPI / card / bank amounts are what the cashier confirmed; match them with your bank statement.",
             "closed": dict(closed) if closed else None,
             "bill_speed": self._bill_speed(conn, business_id, local_date=local_date),
+            "unpaid": day_unpaid(conn, business_id, local_date),  # goods given, money not in (unpaid_watch.py)
         }
 
     def close_day(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:

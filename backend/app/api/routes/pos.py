@@ -9,6 +9,7 @@ Public: GET /api/pos/meta  -- templates, units, GST rates, State codes, rule sou
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -273,7 +274,11 @@ def check_gstin(gstin: str, request: Request) -> dict:
 @router.get("/businesses")
 def my_businesses(request: Request) -> dict:
     user = _user(request)
-    return {"businesses": _store(request).my_businesses(user)}
+    from app.api.routes.in_app_assistant import shop_talk_on
+
+    # ``shop_talk``: this person's shop work is talked about, so the app opens no bill card before the AI (owner 2026-12-25).
+    talk = shop_talk_on(request, user)
+    return {"businesses": [{**b, "shop_talk": talk} for b in _store(request).my_businesses(user)]}
 
 
 @router.post("/businesses")
@@ -1225,7 +1230,19 @@ def purchase_bill_photo(business_id: str, body: BillPhotoIn, request: Request) -
         out = _call(_bill_photo(request).preview, business_id, user, photos, service)
         if not out.get("lines"):
             use.empty()
+    _bill_reads(request, "keep_bill_read", user, business_id, out)
     return out
+
+
+def _bill_reads(request: Request, do: str, *args: Any, **more: Any) -> None:
+    """The read bill waits for "save it" in the chat (owner 2026-12-25); never stops the page or card."""
+    from app.api.routes.in_app_assistant import shop_talk_on, shop_talk_store
+
+    try:
+        if shop_talk_on(request, args[0]):
+            getattr(shop_talk_store(request), do)(*args, **more)
+    except Exception:
+        logging.getLogger(__name__).exception("bill reads: %s failed", do)
 
 
 class CombosIn(BaseModel):
@@ -1279,6 +1296,7 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
 def purchase_from_photo(business_id: str, body: BillPhotoSaveIn, request: Request) -> dict:
     """The confirmed bill: missing supplier / items are created, then the SAME purchase record as a typed bill."""
     out = _call(_bill_photo(request).save, business_id, _user(request), body.model_dump())
+    _bill_reads(request, "bill_entered", _user(request), business=business_id)
     _online_sync(request, business_id, out.get("product_ids") or [])
     return out
 
@@ -1890,6 +1908,7 @@ def payment_alert_devices(business_id: str, request: Request) -> dict:
 class AlertHeartbeatIn(BaseModel):
     device_key: str = Field(min_length=8, max_length=80)
     health: str = Field(max_length=20)
+    sound: Optional[bool] = None  # this phone's one sound switch (newer apps say it)
 
 
 @router.post("/me/payment-alerts/heartbeat")
@@ -2109,7 +2128,10 @@ def upi_pay_page(request_id: str, request: Request, t: str = ""):
     payee = _html.escape(row["payee"] or row["upi_id"])
     open_ = row["status"] in ("pending", "matched")
     link = _html.escape(row["upi_link"] or "", quote=True)
-    body = (f'<a class="b" href="{link}">Pay {amount} with any UPI app · UPI app తో కట్టండి</a>'
+    import segno
+
+    qr = segno.make(row["upi_link"], error="m").svg_inline(scale=6, border=4) if open_ and row["upi_link"] else ""  # black on white, scanned from this screen
+    body = (f'<div class="q">{qr}</div>' f'<a class="b" href="{link}">Pay {amount} with any UPI app · UPI app తో కట్టండి</a>'
             f'<p class="m">Opens PhonePe / Google Pay / Paytm / BHIM with the amount filled in. Money goes straight to'
             f' {payee}. ASKODOX never holds it.</p>' if open_ else
             '<p class="m">This payment request is closed · ఈ request ముగిసింది.</p>')
@@ -2118,7 +2140,7 @@ def upi_pay_page(request_id: str, request: Request, t: str = ""):
             'background:#f6f7fb;margin:0;padding:24px;color:#1d1b20;text-align:center}.c{background:#fff;'
             'border-radius:18px;padding:24px;max-width:420px;margin:24px auto;box-shadow:0 2px 12px #0001}'
             'h1{font-size:40px;margin:8px 0}.b{display:block;background:#5b4fa0;color:#fff;padding:16px;'
-            'border-radius:14px;text-decoration:none;font-weight:700;margin-top:16px}.m{color:#555;font-size:14px}'
+            'border-radius:14px;text-decoration:none;font-weight:700;margin-top:16px}.m{color:#555;font-size:14px}.q svg{width:100%;max-width:300px;height:auto;background:#fff}'
             '</style></head><body><div class="c"><div>' + payee + '</div><h1>' + amount + '</h1><div class="m">'
             + _html.escape(row["label"] or "") + '</div>' + body + '</div></body></html>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})

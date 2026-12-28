@@ -64,7 +64,14 @@ def _safe_for(container: Any, cart: BuyerCart) -> SafePay:
     return existing
 
 
+# Owner 2026-12-22: Safe Pay is retired -- "pay in advance brings headaches". Money is paid on arrival, or first straight to
+# the shop when that shop asks (services/pay_when.py). No new basket can choose it; the code below only serves old rows.
+SAFE_PAY_RETIRED = True
+
+
 def _escrow_ok(request: Request):
+    if SAFE_PAY_RETIRED:
+        return lambda user, business_ids: {b: False for b in business_ids}
     from app.api.routes.command_center import feature_enabled
     from app.api.routes.test_runs import who_tests
 
@@ -108,7 +115,7 @@ class CheckoutIn(BaseModel):
 @router.get("/cart")
 def cart_view(request: Request) -> dict:
     out = _call(_cart(request).view, _user(request, "cart", 240))
-    out["escrow_possible"] = bool(_safe(request).provider())
+    out["escrow_possible"] = not SAFE_PAY_RETIRED and bool(_safe(request).provider())
     return out
 
 

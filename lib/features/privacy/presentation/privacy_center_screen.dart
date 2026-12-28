@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../config/theme/askodox_new_look.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
@@ -80,8 +81,9 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           child: Text(_t('What we take and why', 'మేము ఏ డేటా ఎందుకు తీసుకుంటాం'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
-        for (final row in rows)
-          ExpansionTile(
+        // One line for each thing, even when the server says one twice.
+        for (final (i, row) in rows.indexed)
+          if (rows.indexWhere((r) => r['id'] == row['id']) == i) ExpansionTile(
             key: Key('askodoxPrivacyData-${row['id']}'),
             initiallyExpanded: widget.item == row['id'],
             tilePadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -113,7 +115,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           ),
           for (final line in _retention)
             Padding(
-              key: const Key('askodoxPrivacyRetentionRow'),
+              key: Key('askodoxPrivacyRetentionRow-$line'),
               padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
               child: Text('• $line'),
             ),
@@ -216,7 +218,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'రద్దు'))),
             FilledButton(
               key: const Key('askodoxConfirmDelete'),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF2F17), foregroundColor: AskodoxLook.sheet),
+              style: FilledButton.styleFrom(backgroundColor: AskodoxLook.adapt(const Color(0xFFCF2F17)), foregroundColor: AskodoxLook.sheet),
               onPressed: typed.text.trim().toUpperCase() == 'DELETE' ? () => Navigator.pop(context, true) : null,
               child: Text(_t('Delete account', 'ఖాతా తొలగించండి')),
             ),
@@ -238,9 +240,11 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     }
     // Forget the session on this phone too.
     final prefs = await SharedPreferences.getInstance();
-    for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name']) {
+    for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name',
+        askodoxNewLookMayKey, askodoxNewLookOldKey, 'askodox.newlook.asks.v1']) {
       await prefs.remove(key);
     }
+    askodoxResetNewLook();
     await askodoxPayAlertsForget(prefs);
     AskodoxStartupHint.onboardingComplete = false;
     await ref.read(locationControllerProvider.notifier).clearSaved();
@@ -257,7 +261,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     final signedIn = ref.watch(authSessionProvider).user != null;
     Widget promise(String text) => ListTile(
           dense: true,
-          leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF2B8239)),
+          leading: Icon(Icons.check_circle_rounded, color: AskodoxLook.adapt(const Color(0xFF2B8239))),
           title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
         );
     return Scaffold(
@@ -270,7 +274,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             KeyedSubtree(key: const Key('askodoxPrivacyDataList'), child: _dataSection()),
             const Divider(),
           ],
-          promise(_t('Exact location stays private', 'మీ ఖచ్చితమైన లొకేషన్ ప్రైవేట్‌గా ఉంటుంది')),
+          promise(_t('Exact location stays private, except your shop’s place', 'మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన లొకేషన్ ప్రైవేట్‌గా ఉంటుంది')),
           promise(_t('Contact information is protected', 'మీ కాంటాక్ట్ వివరాలు సురక్షితం')),
           promise(_t('ASKODOX shares only what is needed for the request',
               'అభ్యర్థనకు అవసరమైనంత మాత్రమే ASKODOX పంచుకుంటుంది')),
@@ -281,11 +285,11 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(_t(
-                '• Sellers see your area, never your exact location.\n'
+                '• Sellers see your area, never your exact location. Customers see where your own shop stands.\n'
                     '• Your phone number is shared only after you and the other person accept a request.\n'
                     '• ASKODOX keeps your requests, listings and orders to run them, and orders stay on record for the other person.\n'
                     '• Your chosen location is saved only on this phone.',
-                '• విక్రేతలకు మీ ప్రాంతం మాత్రమే కనిపిస్తుంది, ఖచ్చితమైన లొకేషన్ కాదు.\n'
+                '• విక్రేతలకు మీ ప్రాంతం మాత్రమే కనిపిస్తుంది, ఖచ్చితమైన లొకేషన్ కాదు. మీకు షాప్ ఉంటే, షాప్ చోటు కస్టమర్లకు కనిపిస్తుంది.\n'
                     '• మీరు, అవతలి వ్యక్తి అభ్యర్థనను అంగీకరించిన తర్వాతే మీ ఫోన్ నంబర్ పంచుకోబడుతుంది.\n'
                     '• అభ్యర్థనలు, లిస్టింగ్‌లు, ఆర్డర్లు నడపడానికి ASKODOX వాటిని ఉంచుతుంది; ఆర్డర్లు అవతలి వ్యక్తి కోసం రికార్డులో ఉంటాయి.\n'
                     '• మీరు ఎంచుకున్న లొకేషన్ ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది.',
@@ -308,8 +312,8 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             ),
             ListTile(
               key: const Key('askodoxDeleteAccount'),
-              leading: const Icon(Icons.delete_forever_outlined, color: Color(0xFFCF2F17)),
-              title: Text(_t('Delete my account', 'నా ఖాతా తొలగించండి'), style: const TextStyle(color: Color(0xFFCF2F17))),
+              leading: Icon(Icons.delete_forever_outlined, color: AskodoxLook.adapt(const Color(0xFFCF2F17))),
+              title: Text(_t('Delete my account', 'నా ఖాతా తొలగించండి'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF2F17)))),
               onTap: _busy ? null : _deleteAccount,
             ),
           ],

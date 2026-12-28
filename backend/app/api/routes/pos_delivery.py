@@ -77,7 +77,9 @@ class StatusIn(BaseModel):
 
 @router.post("/api/pos/businesses/{business_id}/delivery-jobs/draft")
 def draft(business_id: str, payload: DraftIn, request: Request) -> dict:
-    return _call(_jobs(request).draft, business_id, _user(request), payload.text)
+    from app.api.routes.pos import _phraser
+
+    return _call(_jobs(request).draft, business_id, _user(request), payload.text, lambda: _phraser(request, "te")[0])
 
 
 @router.post("/api/pos/businesses/{business_id}/delivery-jobs")
@@ -148,15 +150,18 @@ def order_ride(business_id: str, order_id: str, payload: RideIn, request: Reques
 class SaidPlaceIn(BaseModel):
     text: str = Field(default="", max_length=240)
     phone: str = Field(default="", max_length=20)
+    lat: Optional[float] = None  # shown on the map; both or neither
+    lng: Optional[float] = None
 
 
 @router.post("/api/pos/businesses/{business_id}/desk/orders/{order_id}/place")
 def order_place(business_id: str, order_id: str, payload: SaidPlaceIn, request: Request) -> dict:
-    """The cashier said (or typed) where the delivery goes, after it was sent."""
+    """The cashier said, typed or showed on the map where the delivery goes, after it was sent."""
     from app.api.routes.pos_frontdesk import _desk
     from app.services.fast_order import say_place
 
-    return _call(say_place, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.text, payload.phone)
+    return _call(say_place, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.text, payload.phone,
+                 payload.lat, payload.lng)
 
 
 @router.get("/api/pos/businesses/{business_id}/desk/deliveries")
@@ -223,7 +228,8 @@ def track_page(token: str, request: Request):
     from app.services.delivery_track_page import render
 
     data = _jobs(request).public(token)
-    page = render(data, token, again=request.query_params.get("again") == "1")
+    page = render(data, token, again=request.query_params.get("again") == "1",
+                  cash_again=request.query_params.get("cash") == "1", fair_again=request.query_params.get("fair") == "1")
     return HTMLResponse(page, status_code=200 if data else 404,
                         headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'",
                                  "Permissions-Policy": "geolocation=(self)",
@@ -274,6 +280,50 @@ class FareIn(BaseModel):
     text: str = Field(min_length=1, max_length=300)
     km: Optional[float] = Field(default=None, ge=0, le=2000)
     te: bool = True
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)  # the pickup point, when the app knows it
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+
+def _heat_here(request: Request, text: str, body: "FareIn") -> str:
+    """The rush near this pickup right now (same counts as a real request); no point = calm."""
+    if body.latitude is None or body.longitude is None:
+        return "calm"
+    from app.services import fare_estimate as fares_named
+
+    if fares_named.places(text)[0]:
+        return "calm"  # another pickup was named: the phone's place says nothing about the rush there
+    try:
+        from app.api.routes import delivery as delivery_routes
+        from app.api.routes.dispatch import _busy, safety
+        from app.services import fare_estimate as fares
+
+        container = request.app.state.container
+        vehicles = fares.vehicles_named(text)
+        kind = fares.VEHICLE_KIND.get(vehicles[0] if vehicles else "auto", "ride_auto")
+        pickup = {"latitude": body.latitude, "longitude": body.longitude}
+        ready = [p for p in delivery_routes._partners(container)
+                 if not delivery_routes.docs_missing(p) and not _busy(container, p["id"])]
+        guard = safety(container)
+        return fares.heat_level(guard.demand_near(kind, pickup, ""), guard.free_near(ready, pickup))
+    except Exception:
+        return "calm"
+
+
+def _near_them(request: Request, start: str, body: "FareIn") -> str:
+    """"Bus stand" is the one of THEIR town: when the map finds the start far from where they are, both are looked for near them."""
+    maps = getattr(request.app.state.container, "google_maps_service", None)
+    if body.latitude is None or body.longitude is None or not getattr(maps, "enabled", False):
+        return ""
+    from app.services.delivery_jobs import _km
+
+    try:
+        hit = maps.geocode(start)
+        if hit and hit.get("latitude") is not None and _km(body.latitude, body.longitude, float(hit["latitude"]), float(hit["longitude"])) <= 60:
+            return ""
+        here = maps.reverse_geocode(body.latitude, body.longitude) or {}
+        return str(here.get("city") or here.get("label") or "")
+    except Exception:
+        return ""
 
 
 @router.post("/api/mobility/estimate")
@@ -287,6 +337,6 @@ def fare_estimate(body: FareIn, request: Request) -> dict:
     km = body.km if body.km is not None else fares.km_said(text)
     minutes = None
     if km is None and a and b:
-        got = _jobs(request).route(a, b)
+        got = _jobs(request).route(a, b, near=_near_them(request, a, body))
         km, minutes = got.get("km"), got.get("minutes")
-    return fares.estimate(text, km, minutes, te=body.te, a=a, b=b)
+    return fares.estimate(text, km, minutes, te=body.te, a=a, b=b, heat=_heat_here(request, text, body))

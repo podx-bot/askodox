@@ -21,6 +21,7 @@ const _directLaunchers = {
   'lib/features/memberships/memberships_screens.dart',
   'lib/features/mobility/presentation/mobility_screen.dart',
   'lib/features/money_study/money_study_screen.dart',
+  'lib/features/notices/notice_screens.dart', // a call to the shop, directions
   'lib/features/paymail/paymail_screen.dart',
   'lib/features/plans/data/plans_repository.dart',
   'lib/features/print/print_order_card.dart',
@@ -53,11 +54,14 @@ const _directLaunchers = {
   'lib/features/steps/presentation/shop_link_steps_screen.dart',
   'lib/features/steps/presentation/work_steps_screens.dart',
   'lib/features/table_watch/table_watch_screen.dart',
+  'lib/features/trips/presentation/ride_safety.dart', // SOS: opens the dialer with 112
   'lib/features/trips/presentation/trip_card.dart',
   'lib/features/trips/presentation/trip_strip.dart',
   'lib/shared/widgets/header_menu.dart',
   'lib/shared/widgets/picture_viewer.dart',
   'lib/shared/widgets/video_viewer.dart',
+  'lib/features/shopkeeper_talk/care_talk_screen.dart', // the driver's own UPI link
+  'lib/features/shopkeeper_talk/shopkeeper_talk_screen.dart', // the shop's own UPI link
 };
 
 void main() {

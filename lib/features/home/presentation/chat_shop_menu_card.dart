@@ -4,19 +4,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../fast_bill/fast_bill_logic.dart' show askodoxFastIsQuestion;
+import '../../growth/data/growth_repository.dart' show AskodoxPlace;
+import '../../location/application/location_controller.dart';
+import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
+import '../../pos/domain/marketplace_view.dart' show askodoxPayFirstAsk;
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_pricing.dart';
 import '../../pos/presentation/pos_reservation_sheets.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
+import '../../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../../core/net/outbound_clicks.dart';
+import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
+import '../../steps/presentation/step_kit.dart' show AskodoxStepCount;
 import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
+import 'chat_order_live_card.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart' show askodoxWithoutNumbers;
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
 /// person's own words), choose parcel / delivery / eat here, and send. Nothing is ordered until the person taps Send.
-/// Parcel and eat-here are placed right here; delivery opens the order screen (address + map pin) with the cart filled.
+/// Every way is finished right here; for a delivery the card asks where (said, typed, or a map pin; the last delivery's
+/// place is filled in and shown before the yes).
 class AskodoxChatShopMenuCard extends ConsumerStatefulWidget {
   const AskodoxChatShopMenuCard({super.key, required this.card, required this.te});
 
@@ -28,7 +39,7 @@ class AskodoxChatShopMenuCard extends ConsumerStatefulWidget {
   ConsumerState<AskodoxChatShopMenuCard> createState() => _AskodoxChatShopMenuCardState();
 }
 
-class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCard> {
+class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCard> with AutomaticKeepAliveClientMixin {
   final _qty = <String, int>{};
   final _cardKey = GlobalKey();
   late String _kind;
@@ -36,12 +47,25 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   /// Owner 2026-12-11: "అంతే" was heard -- "send it?" waits for yes / no / stop.
   bool _askSend = false;
   String? _orderId;
+  AskodoxJson _placed = const {}; // the server's first answer to the order (the live part shows it at once)
+
+  /// A sent order stays on this card: scrolled away and back it must not turn into an empty menu that could send again.
+  @override
+  bool get wantKeepAlive => _orderId != null;
   String _txn = askodoxNewTxnId();
   String _group = '';
   String _food = ''; // '' all, 'veg', 'nonveg'
   bool _all = false;
   AskodoxJson? _reservation; // a table reserved from this card: the order may go on it before arriving
   bool _focusOn = true; // asked for one thing -> only those items until "whole menu"
+  // Where a delivery goes (owner 2026-12-24: the order finishes in the chat, never on another page).
+  final _address = TextEditingController();
+  final _phone = TextEditingController();
+  String _landmark = '';
+  double? _lat, _lng;
+  bool _askWhere = false; // "where to?" waits: the next words that are not about the menu are the place
+  bool _askPhone = false; // the shop needs a number (the sign-in has none)
+  bool _lastPlaceLooked = false;
   StateController<AskodoxChatShopCart?>? _cartSlot;
   AskodoxJson? _shop; // follow state + the shop's own links (best effort)
   bool _followBusy = false;
@@ -124,6 +148,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
 
   @override
   void dispose() {
+    _address.dispose();
+    _phone.dispose();
     final slot = _cartSlot;
     if (slot != null && slot.state?.owner == this) {
       Future.microtask(() {
@@ -158,6 +184,105 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     );
   }
 
+  bool get _placeKnown => _address.text.trim().length >= 6 || _lat != null;
+
+  String _whereQuestion() => askodoxWords(widget.te, 'ఎక్కడికి తేవాలి? ఇంటి నంబర్, వీధి, ఊరు చెప్పండి.',
+      'Where should it come? Say the house number, street and town.');
+
+  void _choose(String kind) {
+    setState(() => _kind = kind);
+    _publish();
+    if (kind == 'delivery') _fillLastPlace();
+  }
+
+  /// The person's own last delivery place: shown in the box and said in "send it?", so a changed home is seen first.
+  Future<void> _fillLastPlace() async {
+    if (_lastPlaceLooked) return;
+    _lastPlaceLooked = true;
+    try {
+      final mine = await ref.read(askodoxPosRepositoryProvider).deskMine();
+      if (!mounted || _placeKnown) return;
+      for (final o in mine) {
+        final address = '${o['address'] ?? ''}'.trim();
+        if (o['kind'] != 'delivery' || address.length < 6) continue;
+        setState(() {
+          _address.text = address;
+          _landmark = '${o['landmark'] ?? ''}'.trim();
+          final lat = o['lat'], lng = o['lng'];
+          final pinned = lat is num && lng is num && (lat != 0 || lng != 0);
+          _lat = pinned ? lat.toDouble() : null;
+          _lng = pinned ? lng.toDouble() : null;
+        });
+        return;
+      }
+    } catch (_) {} // signed out / no net: the place is simply asked
+  }
+
+  /// Words for the place replace the old pin: a pin of another house would send the rider there.
+  void _placeWords(String words, {bool typed = false}) {
+    setState(() {
+      if (!typed) _address.text = words.trim();
+      _landmark = '';
+      _lat = _lng = null;
+      _askWhere = false;
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  Future<void> _pin() async {
+    final here = ref.read(locationControllerProvider);
+    final lat = _lat, lng = _lng;
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(widget.te, 'డెలివరీ చోటు', 'Delivery spot'),
+        initial: lat == null || lng == null ? null : AskodoxPlace(latitude: lat, longitude: lng, label: _address.text),
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: true);
+    if (place == null || !mounted) return;
+    setState(() {
+      _lat = place.latitude;
+      _lng = place.longitude;
+      _landmark = '';
+      _address.text = askodoxWithoutNumbers(place.label, widget.te);
+      _askWhere = false;
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  Widget _whereBox(bool te) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: const Key('askodoxChatShopMenuAddress'),
+            controller: _address,
+            minLines: 1,
+            maxLines: 3,
+            onChanged: (w) => _placeWords(w, typed: true),
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: askodoxWords(te, 'ఎక్కడికి తేవాలి?', 'Where to?'),
+              errorText: _askWhere ? _whereQuestion() : null,
+              errorMaxLines: 3,
+            ),
+          ),
+          TextButton(
+            key: const Key('askodoxChatShopMenuPin'),
+            onPressed: _busy ? null : _pin,
+            child: Text(_lat == null
+                ? askodoxWords(te, 'మ్యాప్‌లో చూపించు', 'Show on the map')
+                : askodoxWords(te, 'మ్యాప్‌లో చోటు ఉంది ✓ మార్చు', 'Spot set on the map ✓ change')),
+          ),
+          if (_askPhone)
+            TextField(
+              key: const Key('askodoxChatShopMenuPhone'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: askodoxWords(te, 'డెలివరీ వారు కాల్ చేయడానికి ఫోన్ నంబర్', 'Phone number for the delivery person'),
+              ),
+            ),
+        ]),
+      );
+
   /// A typed / spoken line from the chat box: the shop's receptionist reads it against THIS menu.
   Future<String?> _hear(String text) async {
     if (_orderId != null || widget.card['open'] != true) return null;
@@ -170,8 +295,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               {'product_id': e.key, 'qty': e.value, 'price_paise': _priceOf(e.key)},
           ],
           te: widget.te);
-      if (!askodoxHeardIsAboutMenu(heard)) return null;
       if (!mounted) return null;
+      if (!askodoxHeardIsAboutMenu(heard)) {
+        // Not about the menu while "where to?" waits: it is the place, unless the person asks something.
+        if (_kind != 'delivery' || !_askWhere || text.trim().length < 6 || askodoxFastIsQuestion(text)) return null;
+        _placeWords(text);
+        setState(() => _askSend = _qty.isNotEmpty);
+        _publish();
+        return _askSend ? _sendQuestion() : null;
+      }
       final confirm = heard['confirm'] == true;
       setState(() {
         final next = askodoxApplyHeard(_qty, heard);
@@ -180,9 +312,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ..addAll(next);
         _txn = askodoxNewTxnId();
         // Owner 2026-12-11: "అంతే" asks "send it?" (yes / no / stop) -- the order goes only on the yes.
-        _askSend = confirm && _qty.isNotEmpty;
+        _askWhere = confirm && _qty.isNotEmpty && _kind == 'delivery' && !_placeKnown;
+        _askSend = confirm && _qty.isNotEmpty && !_askWhere;
       });
       _publish();
+      if (_askWhere) return _whereQuestion();
       if (_askSend) return _sendQuestion();
       return '${heard['reply'] ?? ''}'.trim().isEmpty ? null : '${heard['reply']}';
     } catch (_) {
@@ -193,9 +327,10 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   /// The cart's "send it?" question, with the total and the shop.
   String _sendQuestion() {
     final shop = '${widget.card['name'] ?? ''}'.trim();
+    final to = _kind == 'delivery' ? _address.text.trim() : '';
     return widget.te
-        ? 'మొత్తం ${_rupees(_total)}${shop.isEmpty ? '' : ' -- $shop'}. పంపాలా?'
-        : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}. Send it?';
+        ? 'మొత్తం ${_rupees(_total)}${shop.isEmpty ? '' : ' -- $shop'}.${to.isEmpty ? '' : ' డెలివరీ: $to.'} పంపాలా?'
+        : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}.${to.isEmpty ? '' : ' Deliver to: $to.'} Send it?';
   }
 
   /// The person's yes / no / stop to "send it?" (a tap on the row or a bare word in the chat box).
@@ -205,11 +340,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     _publish();
     if (answer == AskodoxConfirmAnswer.no) return askodoxWords(te, 'సరే. ఇంకా ఏం కావాలి?', 'Okay. Anything else?');
     if (answer == AskodoxConfirmAnswer.stop) return askodoxWords(te, 'సరే, ఆపాను. మీ లిస్ట్ అలాగే ఉంది.', 'Okay, stopped. Your list is kept.');
-    if (_kind == 'delivery') {
-      await _send();
-      return askodoxWords(te, 'డెలివరీ చిరునామా కోసం ఆర్డర్ పేజీ తెరిచాను.', 'Opened the order page for the delivery address.');
-    }
     await _send();
+    if (_askWhere) return _whereQuestion();
+    if (_askPhone && _orderId == null) {
+      return askodoxWords(te, 'పైన ఫోన్ నంబర్ రాసి మళ్ళీ పంపండి.', 'Write the phone number above and send again.');
+    }
     return _orderId != null
         ? (askodoxWords(te, 'ఆర్డర్ పంపాను.', 'Order sent.'))
         : (askodoxWords(te, 'ఆర్డర్ పంపలేకపోయాను.', 'Could not send the order.'));
@@ -263,15 +398,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     _publish();
   }
 
-  Future<void> _send() async {
+  Future<void> _send({bool payFirstOk = false}) async {
     final te = widget.te;
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
     if (_qty.isEmpty) return;
-    if (_kind == 'delivery') {
-      // The address and the map pin live on the order screen; it opens with this cart.
-      final cart = [for (final e in _qty.entries) '${e.key}:${e.value}'].join(',');
-      router.push('/order-desk?code=${Uri.encodeQueryComponent(_code)}&kind=delivery&cart=${Uri.encodeQueryComponent(cart)}');
+    if (_kind == 'delivery' && !_placeKnown) {
+      setState(() => _askWhere = true);
       return;
     }
     setState(() => _busy = true);
@@ -281,12 +413,43 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         'items': [for (final e in _qty.entries) {'product_id': e.key, 'qty': e.value}],
         'kind': _kind,
         if (_kind == 'dine_in' && _reservation != null) 'reservation_id': _reservation!['id'],
+        if (_kind == 'delivery') ...{
+          'address': _address.text.trim(),
+          'landmark': _landmark,
+          'lat': _lat,
+          'lng': _lng,
+          if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
+        },
         'client_txn_id': _txn,
+        'pay_first_ask': true,
+        if (payFirstOk) 'pay_first_ok': true,
       });
-      if (mounted) setState(() => _orderId = '${order['id']}');
+      if (mounted) {
+        setState(() {
+          _orderId = '${order['id']}';
+          _placed = order;
+        });
+        updateKeepAlive();
+      }
       _publish();
       if (mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh(); // the shortcut appears above the chat
     } on AskodoxPosException catch (e) {
+      if (e.code == 'pay_first' && mounted) {
+        final answer = await askodoxAskYesNoStop(context, keyPrefix: 'askodoxChatMenuPayFirst', text: askodoxPayFirstAsk(e, te));
+        if (answer == 'yes' && mounted) {
+          await _send(payFirstOk: true);
+        } else if (answer != null) {
+          // సరిచెయ్యి = the items / way stay on this card to change; కాదు = nothing was sent.
+          messenger.showSnackBar(SnackBar(
+              content: Text(answer == 'edit'
+                  ? askodoxWords(te, 'ఇక్కడే మార్చి మళ్ళీ పంపండి.', 'Change it here and send again.')
+                  : askodoxWords(te, 'ఆర్డర్ పంపలేదు.', 'The order was not sent.'))));
+        }
+        return;
+      }
+      if (mounted && (e.code == 'address' || e.code == 'phone')) {
+        setState(() => e.code == 'address' ? _askWhere = true : _askPhone = true);
+      }
       messenger.showSnackBar(SnackBar(
           content: Text(e.kind == 'sign_in'
               ? (askodoxWords(te, 'ఆర్డర్ పెట్టడానికి సైన్ ఇన్ చేయండి.', 'Sign in to place an order.'))
@@ -297,7 +460,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   }
 
   /// Owner 2026-12-13 (marketplace gaps): put these items into the ONE cart from many shops (`/cart`) instead of
-  /// ordering this shop alone, so the buyer pays once for several shops (safe pay where the shop takes it).
+  /// ordering this shop alone, so one yes orders from several shops.
   Future<void> _toCart() async {
     final te = widget.te;
     final messenger = ScaffoldMessenger.of(context);
@@ -314,7 +477,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       _publish();
       messenger.showSnackBar(SnackBar(
         key: const Key('askodoxChatShopMenuInCart'),
-        content: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి కట్టొచ్చు.', 'Added to your cart. Add from other shops too and pay once.')),
+        content: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి ఆర్డర్ చేయొచ్చు.', 'Added to your cart. Add from other shops too and order once.')),
         action: SnackBarAction(label: askodoxWords(te, 'కార్ట్ చూడు', 'See cart'), onPressed: () => router.push('/cart')),
       ));
     } on AskodoxPosException catch (e) {
@@ -370,6 +533,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final te = widget.te;
     final open = widget.card['open'] == true;
     final last = askodoxPosList(widget.card['last_items']);
@@ -384,8 +548,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${widget.card['name'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                Row(children: [
+                Text('${widget.card['name'] ?? ''}',
+                    style: TextStyle(fontSize: AskodoxLook.fresh ? 18 : 15, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w800)),
+                if (AskodoxLook.fresh)
+                  Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(open ? askodoxWords(te, 'ఇప్పుడు తెరిచి ఉంది', 'Open now') : askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now'),
+                        style: TextStyle(fontSize: 15, color: open ? AskodoxLook.good : AskodoxLook.warnStrong)),
+                    askodoxRatingLine(widget.card['rating'], size: 14),
+                  ])
+                else Row(children: [
                   Text(open ? (askodoxWords(te, 'ఇప్పుడు తెరిచి ఉంది · ASKODOX లో', 'Open now · on ASKODOX')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
                       style: TextStyle(fontSize: 12, color: open ? AskodoxLook.adapt(const Color(0xFF2B824C)) : AskodoxLook.adapt(const Color(0xFFC15315)))),
                   const SizedBox(width: 6),
@@ -407,15 +578,21 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ]),
           _followRow(te),
           if (_orderId != null) ...[
-            const SizedBox(height: 10),
-            Text(askodoxWords(te, 'ఆర్డర్ పంపాం ✓ షాప్ అంగీకరించగానే బిల్లు, Pay ఇక్కడే వస్తాయి.', 'Order sent ✓ The bill and Pay arrive once the shop accepts.'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('askodoxChatShopMenuTrack'),
-              onPressed: () => context.push('/order-desk/track/$_orderId'),
-              icon: const Icon(Icons.receipt_long),
-              label: Text(askodoxWords(te, 'ఆర్డర్ ఎక్కడుంది / బిల్లు', 'Track the order / bill')),
+            // Owner 2026-12-24: where it is, the bill, paying and "I got it" stay here in the chat.
+            AskodoxChatOrderLive(
+              key: ValueKey('askodoxChatOrder-$_orderId'),
+              orderId: _orderId!,
+              te: te,
+              first: _placed,
+              onChange: () {
+                setState(() {
+                  _orderId = null;
+                  _placed = const {};
+                  _txn = askodoxNewTxnId();
+                });
+                updateKeepAlive();
+                _publish();
+              },
             ),
           ] else if (open) ...[
             const SizedBox(height: 8),
@@ -428,12 +605,10 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   selected: _kind == m,
                   onSelected: !_modes.contains(m)
                       ? null
-                      : (_) {
-                          setState(() => _kind = m);
-                          _publish();
-                        },
+                      : (_) => _choose(m),
                 ),
             ]),
+            if (_kind == 'delivery') _whereBox(te),
             if (_modes.contains('dine_in'))
               Align(
                 alignment: Alignment.centerLeft,
@@ -512,8 +687,20 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       Text(
                           '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${te && '${m['name_te'] ?? ''}'.isNotEmpty ? m['name_te'] : m['name']}',
                           style: TextStyle(
+                              fontSize: AskodoxLook.fresh ? 16 : null,
                               fontWeight: FontWeight.w700, color: m['available'] == true ? null : AskodoxLook.adapt(const Color(0xFF54402D)))),
-                      Row(children: [
+                      if (AskodoxLook.fresh)
+                        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Text(
+                              m['available'] == true
+                                  ? _rupees(askodoxPosInt(m['price_paise']))
+                                  : askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today'),
+                              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                          FittedBox(fit: BoxFit.scaleDown, child: askodoxRatingLine(m['rating'], size: 13)),
+                          if (askodoxOfferLabel(m, te).isNotEmpty)
+                            Text('🏷 ${askodoxOfferLabel(m, te)}', style: TextStyle(fontSize: 14.5, color: AskodoxLook.good)),
+                        ])
+                      else Row(children: [
                         Text(
                             m['available'] == true
                                 ? _rupees(askodoxPosInt(m['price_paise']))
@@ -532,7 +719,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       ]),
                     ]),
                   ),
-                  if (m['available'] == true)
+                  if (m['available'] == true && AskodoxLook.fresh)
+                    AskodoxStepCount(
+                      count: (_qty['${m['id']}'] ?? 0) == 0 ? '' : '${_qty['${m['id']}']}',
+                      lessKey: Key('askodoxChatShopMenuLess-${m['id']}'),
+                      moreKey: Key('askodoxChatShopMenu${(_qty['${m['id']}'] ?? 0) == 0 ? 'Add' : 'More'}-${m['id']}'),
+                      onLess: () => _change('${m['id']}', -1),
+                      onMore: () => _change('${m['id']}', 1),
+                    )
+                  else if (m['available'] == true)
                     Container(
                       decoration: BoxDecoration(
                           border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(18)),
@@ -585,6 +780,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 onPressed: () => context.push('/order-desk?code=${Uri.encodeQueryComponent(_code)}'),
                 child: Text(te ? 'మొత్తం మెనూ (+$more)' : 'Whole menu (+$more)'),
               ),
+            if (askodoxEarlyAccessFull && _code.isNotEmpty)
+              TextButton(
+                key: const Key('askodoxChatShopMenuSeller'),
+                onPressed: () => context.push('/shopkeeper-talk?code=${Uri.encodeQueryComponent(_code)}'),
+                child: Text(askodoxWords(te, 'షాపుతో మాట్లాడుతూ కొనండి', 'Talk to the shop and buy')),
+              ),
             const SizedBox(height: 4),
             if (_askSend && count > 0)
               AskodoxChatConfirmRow(
@@ -599,11 +800,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               ),
             FilledButton(
               key: const Key('askodoxChatShopMenuSend'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 28 : 16))),
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
                   ? (askodoxWords(te, 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి', 'Add items, or say them below'))
-                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)} — ${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}'),
+                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
+                  textAlign: AskodoxLook.fresh ? TextAlign.center : null),
             ),
             if (count > 0 && _kind != 'dine_in' && _orderId == null)
               TextButton(
@@ -614,7 +816,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ] else
             Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('${widget.card['message'] ?? ''}', style: const TextStyle(fontSize: 13))),
+                child: Text('${widget.card['message'] ?? ''}', style: TextStyle(fontSize: AskodoxLook.fresh ? 16 : 13))),
         ]),
       ),
     );

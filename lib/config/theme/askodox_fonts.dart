@@ -44,6 +44,9 @@ const askodoxDownloadedFontFamilies = <String>[
   'NotoSansArabic',
 ];
 
+/// The new look's own letters (owner 2026-12-27, docs/designs/new-look): fetched the same way, only when that look is on.
+const askodoxLookFontFamilies = <String>['AnekTelugu'];
+
 /// The downloaded family an app language's letters need, or null when the bundled fonts already cover it.
 String? askodoxFontFamilyForLanguage(String? code) => switch ((code ?? '').trim().toLowerCase()) {
       'bn' || 'as' => 'NotoSansBengali',

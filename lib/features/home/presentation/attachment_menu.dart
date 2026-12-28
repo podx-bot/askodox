@@ -122,6 +122,12 @@ class AskodoxAttachButton extends StatelessWidget {
         key: const Key('askodoxAttachButton'),
         tooltip: switch (lang) { 'te' => 'జత చేయండి', 'hi' => 'जोड़ें', _ => 'Attach' },
         onPressed: enabled ? () => _open(context) : null,
-        icon: Icon(Icons.add_circle_outline_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), size: 28),
+        // New look: + on the counter, in its own soft circle.
+        style: AskodoxLook.fresh
+            ? IconButton.styleFrom(backgroundColor: AskodoxLook.dockRaised, fixedSize: const Size(48, 48))
+            : null,
+        icon: AskodoxLook.fresh
+            ? const Icon(Icons.add_rounded, color: AskodoxLook.dockInk, size: 25)
+            : Icon(Icons.add_circle_outline_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), size: 28),
       );
 }

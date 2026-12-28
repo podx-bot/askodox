@@ -314,3 +314,15 @@ def test_partner_basket_pays_only_on_its_page_but_no_cancels(env):
         safe.pay_sandbox(BUYER, basket["id"], "yes")
     assert err.value.code == "provider"
     assert safe.pay_sandbox(BUYER, basket["id"], "stop")["status"] == "CANCELLED"
+
+
+def test_the_cart_sends_the_home_pin_to_the_order(env):
+    from app.api.routes.buyer_cart import CheckoutIn
+
+    e = env
+    e["cart"].set_item(BUYER, e["a"], e["oil"], 1)
+    place = CheckoutIn(kind="delivery", address="4-12, Temple Street", phone="9876500101", lat=16.36012, lng=80.84034).model_dump()
+    pre = e["cart"].checkout_preview(BUYER, place)
+    basket = e["cart"].checkout(BUYER, {**place, "client_txn_id": "bsk-pin-0001", "totals_hash": pre["totals_hash"]})
+    order = basket["orders"][0]["order"]
+    assert (order["lat"], order["lng"]) == (16.36012, 80.84034)

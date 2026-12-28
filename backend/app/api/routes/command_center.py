@@ -527,6 +527,9 @@ def escalation(escalation_id: int, request: Request) -> dict[str, Any]:
     item["handoff"] = _handoff(item)
     item["history"] = _escalations(request.app.state.container).history(escalation_id)
     item["thread"] = _escalations(request.app.state.container).thread(escalation_id, public_only=False)
+    from app.services import call_back
+
+    item["calls"] = call_back.calls(request.app.state.container.settings.database_path, "ticket", str(escalation_id))
     return item
 
 

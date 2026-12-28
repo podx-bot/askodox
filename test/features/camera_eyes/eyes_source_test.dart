@@ -98,7 +98,7 @@ void main() {
         look: (cam, w, h) async => cam == askodoxEyesPhoneCam && grids.isNotEmpty ? grids.removeAt(0) : null,
         readDisplay: (jpeg, box, d) async => null,
         crop: (jpeg, box) => null,
-        ask: (b) async => null,
+        ask: (b, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async => true,
         alert: (n) async {},
         alive: (f, t) async => null,

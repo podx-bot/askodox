@@ -436,6 +436,7 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "deviceHealth" -> result.success(deviceHealth())
+                    "googleMapReady" -> result.success(googleMapReady())
                     // Screen Guide (opt-in accessibility service; see AskodoxScreenGuideService).
                     "screenGuideStatus" -> result.success(
                         mapOf(
@@ -1267,6 +1268,14 @@ class MainActivity : FlutterActivity() {
 
     // Battery, temperature, thermal state and memory for the in-app
     // performance panel (read-only, nothing leaves the phone).
+    /** Google's map is shown only when this build carries the Android key (owner 2026-12-27); without it the SDK would crash. */
+    private fun googleMapReady(): Boolean = try {
+        packageManager.getApplicationInfo(packageName, android.content.pm.PackageManager.GET_META_DATA)
+            .metaData?.getString("com.google.android.geo.API_KEY").orEmpty().isNotBlank()
+    } catch (_: Exception) {
+        false
+    }
+
     private fun deviceHealth(): Map<String, Any?> {
         val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1

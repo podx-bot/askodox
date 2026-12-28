@@ -167,6 +167,38 @@ void main() {
     expect(calls, 1);
   });
 
+  testWidgets('slow net: "Use this location" waits a moment for the name of the place', (tester) async {
+    AskodoxPlace? picked;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [growthRepositoryProvider.overrideWithValue(_Growth())],
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => picked = await Navigator.of(context).push<AskodoxPlace>(MaterialPageRoute(
+              builder: (_) => AskodoxMapPinPicker(
+                title: 'Pickup point',
+                showTiles: false,
+                namer: (lat, lon) => Future.delayed(const Duration(seconds: 2), () => 'Temple Street, Vuyyuru'),
+                junctionLookup: (lat, lon) async => null,
+              ),
+            )),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMapSurface')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('askodoxUsePin')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(picked, isNull);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(picked!.label, 'Temple Street, Vuyyuru');
+  });
+
   testWidgets('"Pin here" moves the pin onto the junction; no junction = nothing shown', (tester) async {
     AskodoxPlace? picked;
     Future<void> open(AskodoxJunction? junction) async {
@@ -235,7 +267,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Tap the map to drop a pin'), findsOneWidget);
+    expect(find.text('Move the map until the red pin stands on the place'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxMapSurface')));
     await tester.pumpAndSettle();
     expect(find.text('Benz Circle, Vijayawada, Andhra Pradesh'), findsOneWidget);

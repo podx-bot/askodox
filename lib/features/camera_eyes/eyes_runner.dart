@@ -83,7 +83,7 @@ class AskodoxEyesRunnerIo {
 
   /// Small base64 JPEG of the display box, for the AI's one look.
   final String? Function(List<int> jpeg, AskodoxEyesBox box) crop;
-  final Future<double?> Function(String base64Jpeg) ask;
+  final Future<double?> Function(String base64Jpeg, int decimals) ask;
 
   /// [hint] = which fixed words the owner's tray shows (server list: arrival, practice, offline, day_report,
   /// counter_wait); [news] without a hint = the phase 1 hourly line.
@@ -806,7 +806,7 @@ class AskodoxEyesRunner {
         _unread = 0;
         final crop = io.crop(jpeg, sp.spot.digits!);
         if (crop != null) {
-          final kg = await io.ask(crop);
+          final kg = await io.ask(crop, sp.spot.decimals);
           if (kg != null) {
             // one AI read counts as the three steady reads it replaces
             scale.feed(kg, now, unloading: true);

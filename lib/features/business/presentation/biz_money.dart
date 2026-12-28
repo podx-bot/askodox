@@ -113,7 +113,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
           FilledButton(
             key: const Key('askodoxCashSave'),
             style: FilledButton.styleFrom(
-                backgroundColor: out ? const Color(0xFFCF2C17) : const Color(0xFF2B8251), foregroundColor: AskodoxLook.sheet,
+                backgroundColor: out ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : AskodoxLook.adapt(const Color(0xFF2B8251)), foregroundColor: AskodoxLook.sheet,
                 minimumSize: const Size.fromHeight(50)),
             onPressed: _busy ? null : _save,
             child: Text(askodoxWords(te, 'సేవ్', 'Save')),

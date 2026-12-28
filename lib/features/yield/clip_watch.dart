@@ -5,12 +5,13 @@ import '../camera_ai/ai_detect.dart' show AskodoxAiThing;
 import '../camera_ai/ai_jobs.dart' show AskodoxAiPathFinder;
 import '../camera_eyes/eyes_logic.dart';
 import '../../core/i18n/app_words.dart';
+import 'clip_story.dart' show AskodoxClipStory;
 
 // Owner 2026-12-20, on his own phone: "వీడియో గ్యాలరీలో సేవ్ అయింది, కానీ ఏం చేసింది, ఏం జరిగింది అనేది ఎక్కడ రికార్డ్
 // అవుతుంది?". While the own phone records (the unloading page), the phone itself watches the same frames: when things
 // moved, how many people the on-phone AI saw (when its file is here), and the trips across the path it finds by itself.
 // The result is a small TEXT record kept on the phone with the gallery clip's name; the video never leaves the phone.
-// Pure logic, no Flutter.
+// Pure logic. What the AI said about the video (owner 2026-12-25) is kept with it: clip_story.dart.
 
 /// One thing that happened in a clip, [sec] seconds after the recording started.
 class AskodoxClipEvent {
@@ -45,7 +46,11 @@ class AskodoxClipRecord {
     this.typedTrips = 0,
     this.ai = false,
     this.kind = '',
+    this.story,
   });
+
+  /// What the AI said happened; null = nobody looked (or it said nothing).
+  final AskodoxClipStory? story;
 
   /// What the clip is, as the person said (అవును on ASKODOX's guess, or their pick): one of [askodoxClipKinds]; '' =
   /// not said.
@@ -75,7 +80,23 @@ class AskodoxClipRecord {
       events: events,
       typedTrips: trips,
       ai: ai,
-      kind: kind);
+      kind: kind,
+      story: story);
+
+  AskodoxClipRecord withStory(AskodoxClipStory s) => AskodoxClipRecord(
+      clip: clip,
+      at: at,
+      seconds: seconds,
+      movingSeconds: movingSeconds,
+      peopleMost: peopleMost,
+      ins: ins,
+      outs: outs,
+      lineFound: lineFound,
+      events: events,
+      typedTrips: typedTrips,
+      ai: ai,
+      kind: kind,
+      story: s);
 
   AskodoxClipRecord withKind(String k) => AskodoxClipRecord(
       clip: clip,
@@ -89,7 +110,8 @@ class AskodoxClipRecord {
       events: events,
       typedTrips: typedTrips,
       ai: ai,
-      kind: k);
+      kind: k,
+      story: story);
 
   Map<String, Object?> toJson() => {
         'clip': clip,
@@ -103,6 +125,7 @@ class AskodoxClipRecord {
         'line': lineFound,
         'typed': typedTrips,
         if (kind.isNotEmpty) 'kind': kind,
+        if (story != null) 'story': story!.toJson(),
         'events': [for (final e in events) e.toJson()],
       };
 
@@ -123,6 +146,7 @@ class AskodoxClipRecord {
       lineFound: raw['line'] == true,
       typedTrips: n('typed'),
       kind: raw['kind'] is String ? raw['kind'] as String : '',
+      story: AskodoxClipStory.from(raw['story']),
       events: [for (final e in (raw['events'] is List ? raw['events'] as List : const [])) AskodoxClipEvent.from(e)]
           .whereType<AskodoxClipEvent>()
           .toList(),
@@ -133,7 +157,12 @@ class AskodoxClipRecord {
   static String clock(int sec) => '${sec ~/ 60}:${(sec % 60).toString().padLeft(2, '0')}';
 
   /// The record in a few short lines, Telugu or English.
-  List<String> lines(bool te) => [
+  List<String> lines(bool te) => story != null
+      ? [
+          for (final l in [story!.placeOf(te), story!.storyOf(te)])
+            if (l.isNotEmpty) l
+        ]
+      : [
         if (kind.isNotEmpty) '${askodoxWords(te, 'వీడియో', 'Video')}: ${askodoxClipKindName(kind, te)}',
         if (movingSeconds > 0)
           te ? 'కదలిక: $movingSeconds సెకన్లు (${clock(seconds)} లో)' : 'Movement: $movingSeconds s (of ${clock(seconds)})'
@@ -328,11 +357,13 @@ String askodoxClipKindName(String kind, bool te) => switch (kind) {
       _ => askodoxWords(te, 'ఇంకేదైనా', 'Something else'),
     };
 
-/// ASKODOX's own guess of what the clip is, from what it saw (the person says అవును / సరిచెయ్యి / కాదు).
+/// ASKODOX's own guess of what the clip is, from what it saw (the person says అవును / సరిచెయ్యి / కాదు). '' = it cannot tell
+/// from movement alone: then it says so and asks, never a general word (owner 2026-12-25: his chicken stall was called
+/// "work going on (kitchen, repair, farm…)").
 String askodoxClipGuess(AskodoxClipRecord r) {
   if (r.movingSeconds == 0) return 'still';
   if (r.lineFound && r.ins >= 2 && (!r.ai || r.peopleMost <= 3)) return 'unload';
   if (r.ai && r.peopleMost >= askodoxClipRushPeople) return 'crowd';
   if (r.ai && r.peopleMost >= 1) return 'counter';
-  return 'work';
+  return '';
 }

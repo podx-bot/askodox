@@ -216,7 +216,7 @@ class _TileCard extends StatelessWidget {
                         color: AskodoxLook.adapt(const Color(0xFFF1E9E0)),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(tile.badge!, style: TextStyle(fontSize: 10.5, color: AskodoxLook.adapt(const Color(0xFFCF4017)))),
+                      child: Text(tile.badge!, style: TextStyle(fontSize: 10.5, color: AskodoxLook.fresh ? AskodoxLook.warnStrong : AskodoxLook.adapt(const Color(0xFFCF4017)))),
                     ),
                 ]),
               ),

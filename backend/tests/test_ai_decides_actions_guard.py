@@ -283,3 +283,26 @@ def test_our_own_chip_is_the_persons_choice():
 def test_the_ai_choice_is_logged():
     line = ai_choice.log_line({"make": "pdf", "action": "answer"}, {"redo": "", "steps": False})
     assert line.startswith("ASKODOX AI CHOSE:") and "make=pdf" in line
+
+
+def test_the_shop_job_the_ai_named_opens_its_card_wherever_it_wrote_it():
+    from app.services import ai_choice
+
+    cards = ("order_rule", "skill")
+    entities: dict = {}
+    data = {"action": "shop_attendance", "chat_card": ""}
+    chose = ai_choice.read(data, cards)
+    ai_choice.settle_skill(chose, data, entities, cards)
+    assert chose["chat_card"] == "skill" and entities["skill"] == "shop_attendance"
+    for action, job in (("change_price", "shop_prices"), ("record_due_payment", "shop_dues"), ("mark_attendance", "shop_attendance"),
+                        ("create_bill", "shop_new_bill"), ("explain_price", ""), ("change_mode", "")):
+        entities, chose = {}, ai_choice.read({"action": action}, cards)
+        ai_choice.settle_skill(chose, {"action": action}, entities, cards)
+        assert entities.get("skill", "") == job, action
+    # An explanation, a card this caller may not get, and a card without a known job stay closed.
+    for data, allowed, want in (({"action": "explain_steps"}, cards, ""), ({"action": "shop_dues"}, ("fare",), ""),
+                                ({"action": "x", "chat_card": "skill"}, cards, ""),
+                                ({"action": "shop_dues", "chat_card": "order_rule"}, cards, "order_rule")):
+        entities, chose = {}, ai_choice.read(data, allowed)
+        ai_choice.settle_skill(chose, data, entities, allowed)
+        assert chose["chat_card"] == want and not entities

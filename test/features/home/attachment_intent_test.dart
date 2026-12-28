@@ -17,6 +17,9 @@ void main() {
     expect(g, contains('NOT confident'));
     expect(g, contains('a.jpg'));
     expect(askodoxAttachmentGuidance(), isNot(contains('NOT confident')));
+    // Owner 2026-12-22: "upload this bill in my shop" is done, never only explained back.
+    expect(askodoxAttachmentGuidance(said: true), contains("customer's own words"));
+    expect(askodoxAttachmentGuidance(), isNot(contains('FIRST read')));
   });
 
   test('an attachment is never assumed to be a shopping request', () {

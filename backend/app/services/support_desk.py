@@ -23,6 +23,8 @@ BLOCKS = (
      "SELECT COUNT(*) FROM guide_feature_requests WHERE status = 'new'"),
     ("recharge", "support:view", "rechargeshops", "రీఛార్జ్ / బిల్ సమస్యలు", "డబ్బు సమస్య: ముందు ఇవి చూడండి", "red",
      "SELECT COUNT(*) FROM svc_tickets WHERE status = 'open'"),
+    ("order_care", "support:view", "fairdesk", "ఆర్డర్ సమస్యలు", "షాపు జవాబు ఇవ్వలేదు, మనిషి చూడాలి", "red",
+     "SELECT COUNT(*) FROM care_cases WHERE closed_at = '' AND staff_at != ''"),
     ("phones", "analytics:view", "phonereports", "Phone reports", "గత 7 రోజుల్లో పంపినవి", "blue",
      "SELECT COUNT(*) FROM phone_health_reports WHERE at >= :week"),
 )

@@ -330,7 +330,7 @@ void main() {
           grey: (jpeg, w, h) async => grid,
           readDisplay: (jpeg, box, decimals) async => reads.isEmpty ? 0.0 : reads.removeAt(0),
           crop: (jpeg, box) => null,
-          ask: (b64) async => null,
+          ask: (b64, decimals) async => null,
           putBox: (box, {bool news = false, String? hint}) async {
             boxes.add((box, news, hint));
             return true;

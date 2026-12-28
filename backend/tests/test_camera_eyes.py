@@ -196,8 +196,10 @@ def test_guess_is_clamped_capped_and_needs_reports(shop, monkeypatch):
 def test_ask_reads_kg_only_from_the_camera_phone(shop):
     eyes, biz, _, _ = shop
     secret = eyes.register_device(biz, OWNER)["secret"]
-    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"kg": "52.4"})) == {"kg": 52.4}
-    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"kg": 9000})) == {"kg": None}
+    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"shown": "52.40"}), 2) == {"kg": 52.4}
+    # an older app does not say how many digits follow the point: no read, no AI call
+    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"shown": "52.40"})) == {"kg": None}
+    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"shown": "9000"}), 0) == {"kg": None}
     with pytest.raises(EyesError):
         eyes.ask(biz, OWNER, None, b"j", "", FakeImages({"kg": 1}))
 
@@ -273,3 +275,28 @@ def test_own_phone_rush_alert_is_an_app_alarm_capped_and_skips_the_recording_pho
         eyes.own_alert(biz, OWNER, "motion", 3, push)
     with pytest.raises(Exception):
         eyes.own_alert(biz, "stranger-9", "rush", 3, push)
+
+
+def test_a_scale_read_with_the_point_in_the_wrong_place_is_never_a_weight():
+    """Owner's own shop photo, 2026-12-23: the display said 3.605 and the AI answered 36.95."""
+    from app.services.camera_eyes import clean_kg
+    assert clean_kg({"shown": "36.95"}, 3) is None
+    assert clean_kg({"shown": "3605"}, 3) == 3.605
+    assert clean_kg({"shown": "3.605"}, 3) == 3.605
+    assert clean_kg({"shown": "2.50"}, 2) == 2.5
+    assert clean_kg({"shown": "2.5"}, 2) is None
+    assert clean_kg({"shown": "12"}, 0) == 12
+    for bad in (None, "", "3 605", "E1", 3.605, True):
+        assert clean_kg({"shown": bad}, 3) is None
+    assert clean_kg({"kg": 36.95}, 3) is None
+
+
+
+def test_a_scale_read_counts_only_when_two_reads_agree(tmp_path):
+    from types import SimpleNamespace
+    from app.services.camera_eyes import CameraEyes
+    said = iter([{"shown": "3695"}, {"shown": "3605"}, {"shown": "3605"}, {"shown": "3.605"}])
+    me = SimpleNamespace(_device=lambda *a: None, _picture=lambda *a: None, _use=lambda *a: None,
+                         _ask=lambda *a: next(said))
+    assert CameraEyes.ask(me, "b", "u", "s", b"j", "", object(), 3) == {"kg": None}
+    assert CameraEyes.ask(me, "b", "u", "s", b"j", "", object(), 3) == {"kg": 3.605}

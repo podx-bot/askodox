@@ -180,7 +180,8 @@ def create(store: Any, follows: Any, user: str, data: Dict[str, Any]) -> Dict[st
     from app.services.pos_store import TEMPLATES
 
     template = sub["kind"] if sub and sub.get("kind") in TEMPLATES else "general"
-    shop = store.create_business(user, {"name": name, "state_code": state, "registration_type": "unregistered",
+    shop = store.create_business(user, {"name": name, "state_code": state, "gstin": str(data.get("gstin") or ""),
+                                        "registration_type": str(data.get("registration_type") or "unregistered"),
                                         "template": template})
     profile = {
         "category": (sub or {}).get("parent", "") or str(data.get("category") or ""),
@@ -195,6 +196,8 @@ def create(store: Any, follows: Any, user: str, data: Dict[str, Any]) -> Dict[st
     }
     try:
         follows.save_profile(shop["id"], user, profile)
+        if data.get("not_here"):
+            follows.ask_first(shop["id"], user)
     except Exception as error:  # the shop exists; its details can be filled again from its page
         print(f"ASKODOX AUTO SETUP: profile save failed error={type(error).__name__}", flush=True)
     return {"id": shop["id"], "name": shop.get("name", name), "template": template, "profile": profile}

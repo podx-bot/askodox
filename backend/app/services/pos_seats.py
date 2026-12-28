@@ -353,16 +353,24 @@ class PosSeats:
             return {"id": ticket_id, "status": status}
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        """The customer's tickets; a booked one carries its gate QR text (old tickets get a token on first look)."""
+        """The customer's tickets; a booked one carries its gate QR text (old tickets get a token on first look).
+        Each says where to go: the venue's name, address and place on the map."""
+        from app.services.shop_follows import profile_place
+
         with self.store._tx() as conn:
-            rows = conn.execute("SELECT t.*, s.title, s.starts_at FROM pos_seat_tickets t JOIN pos_seat_shows s ON"
-                                " s.id = t.show_id WHERE t.customer_user = ? ORDER BY s.starts_at DESC LIMIT 50",
+            rows = conn.execute("SELECT t.*, s.title, s.starts_at, b.name AS venue, b.address AS venue_address FROM"
+                                " pos_seat_tickets t JOIN pos_seat_shows s ON s.id = t.show_id LEFT JOIN pos_businesses b"
+                                " ON b.id = t.business_id WHERE t.customer_user = ? ORDER BY s.starts_at DESC LIMIT 50",
                                 (user,)).fetchall()
+            places = {b: profile_place(conn, b) for b in {r["business_id"] for r in rows}}
             out = []
             for r in rows:
+                words, pin = places[r["business_id"]]
                 item = {"id": r["id"], "business_id": r["business_id"], "title": r["title"],
                         "seats": r["seats"].split(","), "amount_paise": r["amount_paise"], "status": r["status"],
-                        "when": _when(r["starts_at"])}
+                        "when": _when(r["starts_at"]), "venue": r["venue"] or "",
+                        "address": words or r["venue_address"] or "",
+                        "lat": pin[0] if pin else None, "lng": pin[1] if pin else None}
                 if r["status"] == "booked":
                     token = r["entry_token"]
                     if not token:

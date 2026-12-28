@@ -35,6 +35,9 @@ NAV: List[Dict[str, Any]] = [
      "what": "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.",
      "cats": [
          _cat("ఇక్కడ మొదలుపెట్టండి", [
+             _v("today", "finance:view", "ఆస్కోడాక్స్ ఈ రోజు",
+                "ఒకే పేజీలో కంపెనీ: వచ్చిన డబ్బు, ఖర్చు, ఒక ఆర్డర్ ఖర్చు, ట్రయల్స్, ఎక్కడ ఆగుతున్నారు, కేర్, ఏజెంట్ల రిపోర్ట్లు.",
+                "రోజూ ఉదయం ముందు ఇది చూడండి. ధరలు, హద్దులు కింద బాక్స్‌ల్లో మార్చి Save నొక్కండి."),
              _v("dashboard", "overview:view", "Dashboard",
                 "మొత్తం platform live లెక్కలు: కొనేవాళ్ళు, అమ్మేవాళ్ళు, requests, ఆదాయం, alerts.",
                 "ముందు Alerts card చూడండి; ప్రతి warning కి ఇచ్చిన పేజీ open చేయండి."),
@@ -241,6 +244,12 @@ NAV: List[Dict[str, Any]] = [
              _r("business_kit", "Business Kit (shop categories)",
                 "Shop owners pick ఏ వ్యాపారం: category -> సబ్ category, ఒక్కోదానికి పని తీరులు, item వివరాలు, customers అడిగేవి.",
                 "కొత్త వ్యాపారం వస్తే parent category కింద sub-category చేర్చండి; key ఒకసారి పెట్టాక మార్చకండి."),
+             _r("camera_task_library", "కెమెరా పనులు",
+                "కెమెరా చేయగల ప్రతి పని: ఎలా చూస్తుంది, ఏ చోట, ఏం చేస్తుంది.",
+                "కొత్త పని = కొత్త row; డబ్బు, బిల్లు, హాజరు పనులు ఎప్పుడూ యజమాని అవును తర్వాతే."),
+             _r("camera_kits", "ఏ బిజినెస్‌కి ఏ కెమెరా పనులు",
+                "ఒక్కో Business Kit కి కెమెరా పనులు, ఏ ప్లాన్‌లో ఉన్నాయి.",
+                "tasks లో కెమెరా పనుల keys వరుసగా పెట్టండి; key = Business Kit sub-category key."),
              _r("svc_types", "రీఛార్జ్ / బిల్ రకాలు",
                 "షాప్‌లు users కోసం చేసే పనులు: మొబైల్, DTH, కరెంట్, గ్యాస్, నీరు, FASTag... (ఒక్కో row ఒక రకం).",
                 "కొత్త బిల్ రకం = row చేర్చండి; key ఒకసారి పెట్టాక మార్చకండి."),
@@ -342,6 +351,9 @@ NAV: List[Dict[str, Any]] = [
              _v("supportdesk", "support:view", "సపోర్ట్ డెస్క్",
                 "సాయం కోసం ఆగినవన్నీ ఒకే చోట: tickets, తప్పు జవాబులు, సలహాలు, రీఛార్జ్ సమస్యలు.",
                 "పైన ఎరుపు వాటితో మొదలుపెట్టండి; కింద ఎక్కువసేపు ఆగిన ticket ముందు ఉంటుంది."),
+             _v("fairdesk", "support:view", "ఆర్డర్ సమస్యలు",
+                "ఆలస్యం, పగిలింది, బాగాలేదు అన్నవి; ఒకే సమస్య మళ్ళీ మళ్ళీ చెప్పేవాళ్ళు, వచ్చే షాపులు.",
+                "ఎవరినీ నిందించకండి; నిజంగా తప్పు లేదనిపిస్తే ఆ గుర్తు తీసేయండి."),
              _v("support", "support:view", "Support Tickets",
                 "Customers చెప్పిన సమస్యలు.",
                 "పాతవాటికి ముందు జవాబివ్వండి; పరిష్కారం అయ్యాకే close చేయండి."),
@@ -470,14 +482,14 @@ NAV: List[Dict[str, Any]] = [
 _UNPLACED = "ఇంకా చోటు పెట్టనివి"
 _HEADINGS = [
     ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
-        ("ముందు ఇవి", ["alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+        ("ముందు ఇవి", ["today", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
         ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
         ("ఎదగడానికి", ["insights", "automations", "demand", "r:demand_alert_rules", "outcomes", "featurerequests"]),
     ]),
     ("support", "🎧", "#B0362A", "కస్టమర్ సపోర్ట్", "సాయం కోసం ఆగినవాళ్ళు, ఫిర్యాదులు, అర్థం కానివి.", [
-        ("సాయం కోసం ఆగినవాళ్ళు", ["supportdesk", "support", "r:feedback_reports", "rechargeshops", "phonereports"]),
+        ("సాయం కోసం ఆగినవాళ్ళు", ["supportdesk", "fairdesk", "support", "r:feedback_reports", "rechargeshops", "phonereports"]),
         ("జనానికి అర్థం కానివి", ["pagefeedback", "guidefeedback", "r:answer_corrections", "r:interview_lessons",
                                "resultdiag"]),
         ("Testers", ["r:early_access", "eadash"]),
@@ -493,7 +505,7 @@ _HEADINGS = [
     ]),
     ("catalogue", "🛍️", "#8C5A07", "Items, AI & Videos", "ఐటమ్స్, sources, AI జవాబులు, వీడియోలు.", [
         ("Items", ["smartentry", "affhub", "affproducts", "r:entry_templates", "r:listing_reviews", "r:prohibited_terms"]),
-        ("Categories", ["r:business_kit", "r:taxonomy_nodes", "r:work_types", "r:catalog_templates"]),
+        ("Categories", ["r:business_kit", "r:camera_kits", "r:camera_task_library", "r:taxonomy_nodes", "r:work_types", "r:catalog_templates"]),
         ("రీఛార్జ్ & బిల్ settings", ["r:svc_types", "r:svc_plans", "r:svc_operator_prefixes", "r:svc_commissions"]),
         ("Results ఎక్కడ నుండి", ["affsources", "r:sources", "sourcehealth", "r:result_orchestration"]),
         ("AI జవాబులు", ["r:advisor_categories", "r:advisor_questions", "r:advisor_rules", "r:auto_response_rules",

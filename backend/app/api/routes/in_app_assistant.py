@@ -30,6 +30,20 @@ class AssistantTurn(BaseModel):
 MAX_CHAT_MESSAGE = 16000
 
 
+class GuidePageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
+    name: str = Field(min_length=1, max_length=120)
+
+
+class PageInFront(BaseModel):
+    """The page whose bottom bar these words came from (owner 2026-12-25: one brain for every page's bar)."""
+    title: str = Field(default="", max_length=120)
+    steps: list[str] = Field(default_factory=list, max_length=12)
+    business_id: str = Field(default="", max_length=60)
+    # The pages this person can open now (their shop's kit decides): more than the chat's own list of actions.
+    pages: list[GuidePageIn] = Field(default_factory=list, max_length=200)
+
+
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_CHAT_MESSAGE)
     locale: str = ""
@@ -47,6 +61,8 @@ class AssistantRequest(BaseModel):
     # What this app build can render (e.g. "meaning_tags"); older builds send
     # nothing and get replies without the new markers.
     capabilities: list[str] = Field(default_factory=list, max_length=20)
+    # Set when the words came from a page's bottom bar, not from the chat room.
+    page: PageInFront | None = None
 
 
 class AssistantDecision(BaseModel):
@@ -54,6 +70,10 @@ class AssistantDecision(BaseModel):
     domain: str
     transactional: bool
     action: str = ""
+    # A page's bar cannot draw this (results, a card, a file): the app takes the same words to the Home chat.
+    to_chat: bool = False
+    # The key of ``page.pages`` the person asked to open; the app opens it.
+    open_page: str = ""
     # The in-chat card the AI chose (owner 2026-12-11; only for apps that send capability chat_cards): "" = none.
     chat_card: str = ""
     confidence: float = 0.0
@@ -240,7 +260,65 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
+def _page_words(page: PageInFront, said: str = "") -> str:
+    """The page in front, after the person's own words (``_APP_CONTEXT_MARKERS`` keeps it out of every word check)."""
+    from app.services.romanized_language import script_language
+    from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
+
+    # Real check 2026-12-25: a Hindi question on a page was answered in Telugu. The note's last line names the language.
+    named = _LANGUAGE_NAMES.get(script_language(said) or "")
+    return (
+        "\n\nASKODOX page in front: " + (page.title.strip() or "a page of the app") + "\n"
+        + ("What this page does: " + " ".join(s.strip()[:300] for s in page.steps if s.strip()) + "\n" if page.steps else "")
+        + "They said this on the bar at the bottom of that page. 'This page', 'here' and 'this' mean that page. If they ask what "
+        "it is or how to use it, answer from what the page does, in plain words with one everyday example. Any other question "
+        "is answered as always; never describe a way through menus."
+        + ("\nPAGES (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages) + "\nOnly when they ask to OPEN, go to or "
+           "be SHOWN another page: action open_page with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
+           "with [[page:KEY]] (a key of this list, chosen by the page THEY name, in any language, not the page they are on; s. = their shop's pages, b. = their own as a customer). "
+           "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills. "
+           "Saying you open it without [[page:KEY]] opens nothing: never leave it out." if page.pages else "")
+        + (f"\nThe person wrote in {named}: `reply` is in {named}, in its own script." if named else "")
+    )
+
+
+_OPEN_PAGE = re.compile(r"\s*\[+\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*\]+", re.IGNORECASE)
+
+
+def _take_open_page(decision: dict, page: PageInFront) -> tuple[dict, str]:
+    """The page key off the words; only a page the app offered counts."""
+    reply = str(decision.get("reply") or "")
+    found = next((k for k in (m.lower() for m in _OPEN_PAGE.findall(reply)) if any(k == p.key for p in page.pages)), "")
+    return {**decision, "reply": _OPEN_PAGE.sub("", reply).strip()}, found
+
+
+def _ask_open_page(service: Any, user_words: str, page: PageInFront) -> str:
+    """The AI chose to open a page and did not say which (real check 2026-12-25: "opening it", and nothing opened): ONE tiny
+    question for the key."""
+    try:
+        said = service.write_text(
+            "Pages of an app (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages)
+            + f"\nThe person asked: {user_words[:300]}\nWhich page do they want opened? Answer with its key only, or none.", max_tokens=30)
+    except Exception:
+        logger.exception("page key failed")
+        return ""
+    words = re.findall(r"[a-z0-9_.\-]+", str(said or "").lower())
+    return next((p.key for p in page.pages if p.key in words), "")
+
+
+def _for_the_chat_room(decision: dict, user_words: str) -> bool:
+    """The AI chose something only the chat room can draw or make."""
+    from app.services import ai_choice
+
+    # "story" is how the AI marks any how-to answer: on a page's bar that stays a short spoken answer.
+    return bool(decision.get("transactional") or decision.get("shop_menu") or decision.get("chat_card")
+                or ai_choice.chosen_make(decision, user_words) not in ("", "story"))
+
+
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
+    page = payload.page
+    if page is not None:
+        payload = payload.model_copy(update={"message": payload.message + _page_words(page, payload.message)})
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
     history = [{"role": turn.role, "text": turn.text} for turn in payload.history[-12:]]
@@ -278,6 +356,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
+    shop_here = page.business_id if page is not None else ""
+    # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
+    # A photo sent now is not something the talk can see: the chat reads it.
+    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
+    talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
+    if talked:
+        return talked
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
@@ -286,7 +371,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
 
-        if answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        if page is None and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             lib_key = answer_library.key(user_words, locale, capabilities)
             kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
@@ -323,6 +408,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             reading = romanized_reading.read(api_key, user_words, payload.locale)
             if reading:
                 extra["reading"] = reading
+        from app.services import ai_choice
+
         # Chat cards (owner 2026-12-11): only the cards THIS caller may get, only for apps that draw them.
         cards = _chat_cards(request, payload, capabilities)
         if cards and _accepts(service.decide, "chat_cards"):
@@ -336,6 +423,50 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             location=payload.location,
             **extra,
         )
+
+        if decision and decision.get("chat_card") == "partner_join":  # no form where the talk is on (owner 2026-12-27)
+            talked = _work_talk(request, service, user_words, locale, history)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
+        if decision and decision.get("chat_card") == "fare":
+            needed = _needed_now(request, decision, user_words, locale, capabilities)
+            if needed:
+                _release_credits(request, metered) if metered else None
+                return needed
+        if decision and decision.get("chat_card") == "shop_talk":
+            _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            if talked:
+                return talked
+            # The helper could not: the ordinary cards answer, as for everybody else.
+            extra["chat_cards"] = tuple(c for c in cards if c != "shop_talk")
+            decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+        elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
+            # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
+        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
+            # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
+
+        if page is not None and decision:
+            decision, open_page = _take_open_page(decision, page)
+            if not open_page and page.pages and decision.get("action") == "open_page" and not decision.get("app_action"):
+                open_page = _ask_open_page(service, user_words, page)
+            if open_page:
+                _release_credits(request, metered) if metered else None
+                return AssistantDecision(reply=decision["reply"], domain="GENERAL", transactional=False, action="open_page",
+                                         confidence=1.0, source="universal_ai", open_page=open_page, reply_language=str(locale or ""))
+        if page is not None and decision and _for_the_chat_room(decision, user_words):
+            _release_credits(request, metered) if metered else None  # the chat room's own turn answers (and counts)
+            return AssistantDecision(reply="", domain="GENERAL", transactional=False, action=str(decision.get("action") or ""),
+                                     source="universal_ai", to_chat=True, reply_language=str(locale or ""))
 
         from app.services import assistant_health
         assistant_health.observe("conversation_intelligence", decision is not None,
@@ -419,8 +550,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
+    if not override:
+        decision = _with_stock_check(request, container, service, decision, user_words, locale, payload)
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
-    decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
+    if page is None:
+        decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
+    else:
+        decision = {**decision, "reply": re.sub(r"(?m)^\s*@@\s*", "", str(decision.get("reply") or ""))}
     decision = _with_photo_video(request, container, service, decision, user_words, locale, payload)
     card = None
     video_url = decision.pop("video_url", None)
@@ -482,6 +618,17 @@ def _signed_user(request: Request) -> str:
         return ""
 
 
+def _has_shop(request: Request, user: str) -> bool:
+    """Whether this person owns or works in a shop (never raises)."""
+    try:
+        from app.database.reader import read_conn
+
+        return read_conn(request.app.state.container.settings.database_path).execute(
+            "SELECT 1 FROM pos_members WHERE app_user_id = ? AND active = 1 LIMIT 1", (user,)).fetchone() is not None
+    except Exception:
+        return False
+
+
 def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tuple[str, ...]:
     """The in-chat cards this caller may get (design ai-decides-actions §2.3): none for older apps."""
     from app.services import ai_choice
@@ -498,7 +645,191 @@ def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tupl
         except Exception:
             assisted = False
     open_order = bool((getattr(payload, "searched_for", None) or {}).get("open_order"))
-    return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted)
+    return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted,
+                                   has_shop=bool(user) and _has_shop(request, user),
+                                   shop_talk=bool(user) and shop_talk_on(request, user))
+
+
+def shop_talk_on(request: Request, user: str) -> bool:
+    """The shop's books by talk instead of cards: staff and tester numbers first (owner sees it on his phone before
+    everybody gets it); ``ASKODOX_SHOP_TALK`` = all | off changes that. Never raises."""
+    mode = (os.getenv("ASKODOX_SHOP_TALK") or "testers").strip().lower()
+    if mode == "off" or not user or not _has_shop(request, user):
+        return False
+    try:
+        if not getattr(request.app.state.container.universal_ai_assistant_service, "anthropic_api_key", ""):
+            return False
+        from app.api.routes.test_runs import who_tests
+
+        return mode == "all" or any(who_tests(request, user))
+    except Exception:
+        return False
+
+
+def shop_talk_store(request: Request) -> Any:
+    from app.services.shop_talk import TalkStore
+
+    container = request.app.state.container
+    kept = getattr(container, "shop_talk_store", None)
+    if kept is None or kept.db_path != container.settings.database_path:
+        kept = container.shop_talk_store = TalkStore(container.settings.database_path)
+    return kept
+
+
+def _bought_bill_known(request: Request, decision: dict, payload: Any) -> bool:
+    """The AI chose the bought-bill card, but nothing has to be photographed: a read waits, or it was all told in words."""
+    if decision.get("chat_card") != "skill" or (decision.get("entities") or {}).get("skill") != "shop_purchase_bill" or "Attachment facts:" in payload.message:
+        return False
+    try:
+        if shop_talk_store(request).bill_reads(_signed_user(request)):
+            return True
+    except Exception:
+        return False
+    # A photo sent a moment ago and not read yet is still on the phone: the card reads it.
+    return not any("Attachment facts:" in str(t.text or "") for t in payload.history[-6:])
+
+
+def _upi_page(request: Request, business: str, user: str, paise: int) -> str:
+    """The page with the shop's own UPI QR for this amount; "" when the shop has no UPI ID (the bill goes on without it)."""
+    from app.api.routes import pos
+
+    try:
+        made = pos._payment_alerts(request).create_request(business, user, {"amount_paise": paise, "label": "Bill"})
+        return str(pos._with_share(request, made).get("share_url") or "")
+    except Exception:
+        return ""
+
+
+def _needed_now(request: Request, decision: dict, words: str, locale: str | None, capabilities: list[str]) -> AssistantDecision | None:
+    """The AI heard that they want a ride / parcel taken: staff and testers go to the talk that really gets it (demand_real), with their own words;
+    everybody else keeps the fare card. Nothing is asked of anybody before their yes there."""
+    from app.services import chat_actions
+
+    user = _signed_user(request)
+    if not user or not {chat_actions.CAPABILITY, chat_actions.AUTO_OPEN_CAPABILITY} <= set(capabilities):
+        return None
+    try:
+        from app.api.routes.test_runs import who_tests
+
+        if not any(who_tests(request, user)):
+            return None
+    except Exception:
+        return None
+    from urllib.parse import quote
+
+    # The app opens only a plain link (askodoxIsInternalRoute): no "+", no "~", no "..".
+    said = quote(words[:400], safe="").replace(".", "%2E").replace("~", "%7E")
+    lang = str(locale or "te")[:2].lower()
+    reply = {"te": "సరే, తెరుస్తున్నాను. వివరాలు చూసి అవును అన్నాకే ఎవరినైనా అడుగుతాను.",
+             "hi": "ठीक है, खोल रहा हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगा।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
+    return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="open_page", confidence=1.0, source="universal_ai", search_ready=False,
+                             app_action={"key": "needed_now", "route": f"/shopkeeper-talk?mode=demand&real=1&say={said}",
+                                         "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
+
+
+def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
+               started: bool = False, in_view: str = "") -> AssistantDecision | None:
+    """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
+    is going on and these words follow it."""
+    from app.services import shop_talk, shopkeeper_talk
+
+    user = _signed_user(request)
+    if not user:
+        return None
+    try:
+        kept = shop_talk_store(request)
+        state = kept.get(user)
+        if started and (not state or not shop_talk.goes_on(state, words, history)):
+            return None
+        if not shop_talk_on(request, user):
+            return None
+        from app.api.routes import pos_frontdesk as desk_routes
+        from types import SimpleNamespace
+
+        from app.api.routes.notices import Reach
+        from app.api.routes.shop_cameras import _service as camera_service
+        from app.services import camera_jobs
+        from app.api.routes.pos import _bill_photo, _online_sync
+
+        shop = in_view or (state.get("hint") or {}).get("shop") or state.get("shop") or ""
+        desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
+                              attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
+                              in_view=shop, after=lambda business, items: _online_sync(request, business, items),
+                              qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept, reach=Reach(request, user),
+                              eyes=SimpleNamespace(jobs=camera_jobs.service(request.app.state.container), cameras=camera_service(request)))
+        # Words from another part of the chat are no part of this talk.
+        if not shop_talk.goes_on({**state, "hint": None}, words, history):
+            state = {}
+        begun = time.monotonic()
+        done = shop_talk.turn(state, words, desk, ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(),
+                              before=history)
+        print(f"ASKODOX SHOP TALK: calls={done['calls'] if done else 0} ms={int((time.monotonic() - begun) * 1000)} "
+              f"waits={bool(done and done['state']['waiting'])} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
+        kept.save(user, {**done["state"], "shop": shop} if done else None)
+        if not done:
+            return None
+    except Exception:
+        logger.exception("shop_talk: turn failed")
+        return None
+    return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0,
+                             source="universal_ai",  # the app shows only the sources it knows as the AI's answer
+                             chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
+                             entities={"billed_shop": done["billed"]} if done.get("billed") else {},  # made now, on this phone
+                             reply_language=str(locale or ""))
+
+
+def _work_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False) -> AssistantDecision | None:
+    """One turn of joining to work (driver, delivery, work at homes), or None: the join card comes as before. Staff and testers first."""
+    from fastapi import HTTPException
+
+    from app.services import shop_talk, shopkeeper_talk, work_talk
+    from app.services.pos_store import PosError
+
+    user = _signed_user(request)
+    if not user:
+        return None
+    try:
+        kept = shop_talk_store(request)
+        key = f"{user}{shop_talk.WORK}"
+        state = kept.get(key)
+        if started and (not state or not shop_talk.goes_on(state, words, history)):
+            return None
+        mode = (os.getenv("ASKODOX_WORK_TALK") or "testers").strip().lower()
+        from app.api.routes.test_runs import who_tests
+
+        if mode == "off" or not getattr(service, "anthropic_api_key", "") or not (mode == "all" or any(who_tests(request, user))):
+            return None
+        from app.api.routes import delivery
+
+        def said(call: Any, *args: Any) -> Any:
+            try:
+                return call(*args)
+            except HTTPException as error:
+                detail = error.detail if isinstance(error.detail, dict) else {"message": str(error.detail)}
+                raise PosError(error.status_code, str(detail.get("code") or "work"), str(detail.get("message") or "")) from None
+
+        class Work:
+            def record(self) -> Any:
+                return delivery.my_partner(request)["partner"]
+
+            def send(self, data: dict) -> Any:
+                return said(delivery.update_partner if self.record() else delivery.apply_partner, delivery.PartnerBody(**data), request)
+
+            def switch(self, on: bool) -> Any:
+                return said(delivery.set_availability, delivery.AvailabilityBody(available=on), request)
+
+        if not shop_talk.goes_on(state, words, history):
+            state = {}
+        done = work_talk.turn(state, words, Work(), ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(), before=history)
+        print(f"ASKODOX WORK TALK: calls={done['calls'] if done else 0} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
+        kept.save(key, done["state"] if done else None)
+        if not done:
+            return None
+    except Exception:
+        logger.exception("work_talk: turn failed")
+        return None
+    return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="work_talk", confidence=1.0, source="universal_ai",
+                             chat_card="shop_talk", search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
 def _user_words(service: Any, message: str) -> str:
@@ -687,7 +1018,7 @@ def _real_story(container: Any, decision: dict, writer: Any, user: str, use_id: 
                 credits.reserve(user, "image", scene_ref)
             except CreditsError:
                 break
-        result, reason = service.generate(real_photo.prompt_for(
+        result, reason = getattr(service, "generate_fast", service.generate)(real_photo.prompt_for(
             writer, f"{scene['title']}: {scene['caption']}", context))
         if result is None:
             credits.release(user, scene_ref)
@@ -828,6 +1159,52 @@ def explain_video(token: str, request: Request):
                     headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
 
 
+def _with_stock_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                      locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-24: "should I keep this item?" -> prices and reviews from OUTSIDE ASKODOX, the sum worked out in
+    code, a careful verdict and the next step as chips (stock_check.py). Only when the AI chose it."""
+    from app.services import ai_choice, listing_quality, rate_limit, stock_check
+
+    if (ai_choice.chosen_make(decision, user_words) != "stock_check" or decision.get("unsafe")
+            or decision.get("action") == "refuse" or not getattr(service, "any_model", False)
+            or not hasattr(service, "write_text")):
+        return decision
+    typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+    language = "te" if typed_te or str(locale or "").startswith("te") else str(locale or "en")[:2]
+    quiet = {**decision, "mode": "advice", "transactional": False, "search_ready": False, "action": "stock_check",
+             "entities": {}, "next_question": None, "search_subject": None, "chat_card": "", "app_action": None}
+    try:
+        rate_limit.check(request, "stock_check", limit=6)
+        repo = None
+        try:
+            from app.api.routes.platform import platform
+
+            repo = platform(container).repo
+        except Exception:
+            repo = None
+        photo = str(service.attachment_facts_of(payload.message) or "") if hasattr(service, "attachment_facts_of") else ""
+        turns = list(payload.history or [])[-6:]
+        said = [str(getattr(t, "text", "") or "") for t in turns if str(getattr(t, "role", "") or "") == "user"]
+        chat_stages.say("web")
+        check = stock_check.run(
+            lambda prompt, size=900: service.write_text(prompt, max_tokens=size), user_words, language=language,
+            context="\n".join(f"{getattr(t, 'role', '')}: {str(getattr(t, 'text', '') or '')[:500]}" for t in turns),
+            said=[user_words, *said], photo=photo, location=str(payload.location or ""),
+            own_shop=", ".join(_own_kinds(request)[:3]).replace("_", " "),
+            chain=getattr(container, "web_search_chain", None), maps=getattr(container, "google_maps_service", None),
+            prohibited=listing_quality.prohibited_terms(repo) if repo is not None else listing_quality.DEFAULT_PROHIBITED,
+            stage=lambda: chat_stages.say("web"))
+    except Exception:
+        logger.exception("in_app_assistant: stock check failed")
+        check = None
+    print(f"ASKODOX STOCK CHECK: {check['verdict'] if check else 'none'}", flush=True)
+    if check is None:
+        return {**quiet, "reply": stock_check.words(language)["failed"], "suggestions": []}
+    seller = "seller_mode" in (payload.capabilities or [])
+    return {**quiet, "reply": stock_check.render(check, language),
+            "suggestions": stock_check.chips(check, language, seller=seller)}
+
+
 def _with_idea_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
                      locale: Any, payload: Any) -> dict:
     """Owner 2026-12-03 (Founder-skill video): "I want to start X in Y" -> the idea tested with REAL local data
@@ -904,12 +1281,52 @@ def _reminder_by_action(decision: dict, payload: Any, user_words: str, locale: A
     return {**decision, "app_action": target}
 
 
+# Owner 2026-12-22: his bill photo + "enter it in my chicken shop" came back as talk; the brain had named the job itself
+# ("record_stock_in") with no card and no page. The brain's OWN action name (never the person's words) opens the job.
+_PURCHASE_ACTION = re.compile(r"(?:record|enter|add|upload|save|create|log|import)_(?:new_|the_|shop_|goods_)?"
+                              r"(?:purchase|supplier|stock)(?:_(?:in|bill|invoice|entry|photo))*")
+_BILL_FACTS = re.compile(r"\bbill\b|invoice|receipt|DOCUMENT|బిల్లు|రసీదు|बिल", re.IGNORECASE)
+
+
+def _purchase_by_action(decision: dict, payload: Any, user_words: str, locale: Any) -> dict:
+    caps = [str(c)[:30] for c in (getattr(payload, "capabilities", None) or [])]
+    te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or "")) or str(locale or "").startswith("te")
+    if (decision.get("chat_card") == "skill" and "purchase_bill_card" not in caps
+            and str((decision.get("entities") or {}).get("skill") or "") == "shop_purchase_bill"):
+        # An app from before this card: its camera page reads the same photo.
+        from app.services import chat_actions
+
+        target = chat_actions.resolve("shop_purchase_bill", te, chat_actions.keys_for(caps) or False)
+        return {**decision, "chat_card": "", **({"app_action": target} if target else {})}
+    if decision.get("app_action") or decision.get("chat_card") or decision.get("transactional"):
+        return decision
+    name = str(decision.get("action") or "").strip().lower()
+    if not _PURCHASE_ACTION.fullmatch(name):
+        return decision
+    from app.services import chat_actions
+
+    if chat_actions.CAPABILITY not in caps:
+        return decision
+    told = [str(getattr(payload, "message", "") or "")]
+    told += [str(getattr(t, "text", "") or "") for t in list(getattr(payload, "history", None) or [])[-6:]]
+    # A photo that looks like a bill (this message or just before it); a selfie sent earlier is not one.
+    facts = [text.split("Attachment facts:", 1)[1] for text in told if "Attachment facts:" in text]
+    photo = any(_BILL_FACTS.search(fact) for fact in facts)
+    key = "shop_purchase_bill" if photo or "stock" not in name else "shop_stock_in"
+    target = chat_actions.resolve(key, te, chat_actions.keys_for(caps) or False)
+    if not target:
+        return decision
+    print(f"ASKODOX PURCHASE BY ACTION action={name[:40]} key={key}", flush=True)
+    return {**decision, "app_action": target}
+
+
 def _with_skill(request: Request, container: Any, service: Any, decision: dict, user_words: str,
                 locale: Any, payload: Any) -> dict:
     """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
     draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
     అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Nothing runs before that yes."""
     decision = _reminder_by_action(decision, payload, user_words, locale)
+    decision = _purchase_by_action(decision, payload, user_words, locale)
     action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
     if not action or action.get("key") not in ("skill_make", "kit_make"):
         return decision
@@ -1113,7 +1530,7 @@ def _real_photo(request: Request, container: Any, card: dict | None, decision: d
     if scenes:
         return _real_story(container, decision, writer, user, use_id, ref, credits, service, scenes, context, lines,
                            str(request.base_url), say)
-    result, reason = service.generate(real_photo.prompt_for(writer, user_words, context))
+    result, reason = getattr(service, "generate_fast", service.generate)(real_photo.prompt_for(writer, user_words, context))
     if result is None:
         credits.release(user, ref)
         _finish(container, use_id, "failed", reason=reason)
@@ -1157,8 +1574,9 @@ def open_picture(token: str, request: Request):
     data = diagram_file.read(request.app.state.container.settings.database_path, token)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="image/png",
-                    headers={"Content-Disposition": 'inline; filename="askodox-picture.png"'})
+    kind = "jpeg" if data[:3] == b"\xff\xd8\xff" else "png"
+    return Response(content=data, media_type=f"image/{kind}",
+                    headers={"Content-Disposition": f'inline; filename="askodox-picture.{"jpg" if kind == "jpeg" else "png"}"'})
 
 
 @router.get("/files/pdf/{token}")
@@ -1377,6 +1795,25 @@ def _lessons(container: Any, message: str) -> list[str]:
         from app.services import answer_corrections
 
         return answer_corrections.lessons_for(_corrections_platform(container), str(message or "").split("\n\n")[0])
+    except Exception:
+        return []
+
+
+def _own_kinds(request: Request) -> list[str]:
+    """The kinds (templates) of the signed-in person's own shops; [] for guests or on any trouble."""
+    try:
+        import sqlite3
+
+        container: Any = request.app.state.container
+        header = request.headers.get("authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        user_id = verify_token(token, container.settings.session_token_secret) if token else None
+        if not user_id:
+            return []
+        with sqlite3.connect(container.settings.database_path) as conn:
+            return [str(r[0]) for r in conn.execute(
+                "SELECT DISTINCT b.template FROM pos_members m JOIN pos_businesses b ON b.id = m.business_id WHERE"
+                " m.app_user_id = ? AND m.active = 1 AND b.template IS NOT NULL", (user_id,)).fetchall() if r[0]]
     except Exception:
         return []
 
@@ -1674,11 +2111,6 @@ def _user_memory(request: Request) -> list[str]:
         return []
 
 
-class GuidePageIn(BaseModel):
-    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
-    name: str = Field(min_length=1, max_length=120)
-
-
 class GuideAskIn(BaseModel):
     # The pages this person can open right now (owner 2026-12-16: "open the bill page" on the bar only got talk).
     pages: list[GuidePageIn] = Field(default_factory=list, max_length=160)
@@ -1755,7 +2187,10 @@ def _guide_pages_block(pages: list[GuidePageIn]) -> str:
         + (shop_first if shop and own else "")
         + "If they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
         "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
-        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
+        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. The same "
+        "when they ASK YOU TO DO a job that is done on another page of this list ('upload this purchase bill', 'enter "
+        "the stock', 'add a customer'): open that job's own page, never the shop details page, and do not explain it "
+        "first. If they "
         "only ask a question and one of these pages is where it is done, answer it and end with the last line "
         "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
         "of this list in Profile, a menu or the three lines: you open it for them. Say the page's name exactly "
@@ -1956,6 +2391,8 @@ class SpeakRequest(BaseModel):
     engine: str = Field(default="", pattern="^(|elevenlabs|sarvam)$")
     # "guide" = a fixed page-guide line: recorded once on the server and played to everyone after that.
     purpose: str = Field(default="", pattern="^(|guide)$")
+    # The new look's phones ask for it (owner 2026-12-27: his phone first): Telugu money, weights, times said as words.
+    words: bool = False
 
 
 # ElevenLabs eleven_v3 sometimes needs > 8 s for a long Telugu part; a part asked for with engine=elevenlabs is
@@ -1996,6 +2433,11 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 if payload.purpose != "guide" and voice_tags.speaks_tags(getattr(eleven, "model", "")):
                     said = voice_tags.for_speech(payload.text)
                 said = for_voice(said, payload.locale)  # "షాప్ / టేబుల్" is said "షాప్ లేదా టేబుల్", never "slash"
+                # Guide lines are recorded once: their words must not change. ASKODOX_NUMBERS_ALOUD=all = every phone.
+                everyone = (os.getenv("ASKODOX_NUMBERS_ALOUD") or "").strip().lower() == "all"
+                if payload.purpose != "guide" and (payload.words or everyone):
+                    from app.services.telugu_aloud import aloud
+                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,

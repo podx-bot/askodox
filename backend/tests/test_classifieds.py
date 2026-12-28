@@ -102,7 +102,7 @@ def test_browse_by_kind_distance_and_price(env):
     _live(cl, txn="v2", price=9000000)
     _live(cl, txn="v3", lat=HOME[0] + 1.0)  # ~110 km away
     found = cl.browse(BUYER, kind="vehicle", lat=HOME[0], lng=HOME[1], km=10)
-    assert found["total"] == 2 and found["posts"][0]["distance_km"] == 0.0
+    assert found["total"] == 2 and found["posts"][0]["distance_km"] == 1
     assert cl.browse(BUYER, kind="vehicle", lat=HOME[0], lng=HOME[1], km=10, max_paise=5000000)["total"] == 1
     assert cl.browse(BUYER, kind="rent")["total"] == 0
     assert cl.browse(BUYER, q="activa")["total"] == 3
@@ -204,3 +204,82 @@ def test_photos_of_a_draft_are_private(env):
     assert cl.photo(POSTER, d["photos"][0])[1] == "image/jpeg"
     with pytest.raises(PosError):
         cl.post(BUYER, d["id"])
+
+
+def _keys(value):
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from _keys(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _keys(v)
+
+
+def test_changing_where_it_is_moves_the_distance_and_no_view_holds_the_point(env):
+    store, cl, pushes, now, eyes = env
+    pid = _live(cl, txn="w1")["id"]
+    far = (HOME[0] + 0.09, HOME[1])  # about 10 km
+    before = cl.browse(BUYER, lat=HOME[0], lng=HOME[1], km=2)["posts"]
+    assert [p["id"] for p in before] == [pid] and before[0]["distance_km"] == 1
+    mine = cl.edit(POSTER, pid, {"lat": far[0], "lng": far[1], "area": "Kothapet"})
+    assert cl.browse(BUYER, lat=HOME[0], lng=HOME[1], km=2)["posts"] == []
+    seen = cl.browse(BUYER, lat=far[0], lng=far[1], km=2)["posts"]
+    assert seen[0]["area"] == "Kothapet" and seen[0]["distance_km"] == 1
+    for view in (mine, seen, cl.post(BUYER, pid, far[0], far[1]), cl.mine(POSTER)):
+        assert not {"lat", "lng"} & set(_keys(view))
+    with pytest.raises(PosError):  # only the poster moves it
+        cl.edit(BUYER, pid, {"lat": HOME[0], "lng": HOME[1]})
+
+
+@pytest.mark.parametrize("bad", [{"lat": 0, "lng": 0}, {"lat": 17.0}, {"lat": 91, "lng": 78}, {}])
+def test_a_change_without_a_real_place_keeps_the_place(env, bad):
+    store, cl, pushes, now, eyes = env
+    pid = _live(cl, txn="w2")["id"]
+    cl.edit(POSTER, pid, {"title": "2BHK near the bus stand", **bad})
+    assert [p["id"] for p in cl.browse(BUYER, lat=HOME[0], lng=HOME[1], km=2)["posts"]] == [pid]
+
+
+def test_bare_map_numbers_never_stand_in_the_public_area_line(env):
+    store, cl, pushes, now, eyes = env
+    pid = _draft(cl, txn="w3", area="17.38501, 78.48672")["id"]
+    assert cl.mine(POSTER)[0]["area"] == ""
+    # the app sends the marked place beside the words; without one, new words are refused (see test_a_new_area_...)
+    assert cl.edit(POSTER, pid, {"area": "Abids, 17.38501, 78.48672", "lat": HOME[0], "lng": HOME[1]})["area"] == "Abids"
+
+
+def test_a_new_area_never_goes_out_over_the_old_place(env):
+    """The words said Gudivada while the point stayed in Vuyyuru: near for the wrong town, missing for the right one."""
+    store, cl, pushes, now, eyes = env
+    pid = _draft(cl, txn="w4", area="Vuyyuru")["id"]
+    fill = {"title": "2BHK house", "price_paise": 1500000}
+    cl.edit(POSTER, pid, {**fill, "area": "vuyyuru, Main Road"})  # a street added: the same place
+    for bad in ({}, {"lat": 0, "lng": 0}, {"lat": 16.43}):
+        with pytest.raises(PosError) as e:
+            cl.edit(POSTER, pid, {**fill, "area": "Gudivada", **bad})
+        assert e.value.code == "pin"
+    assert cl.mine(POSTER)[0]["area"] == "vuyyuru, Main Road"
+    cl.edit(POSTER, pid, {**fill, "area": "Gudivada", "lat": 16.43, "lng": 80.99})
+    assert cl.answer(POSTER, pid, "yes")["status"] == "live"
+    assert [p["id"] for p in cl.browse(BUYER, lat=16.43, lng=80.99, km=5)["posts"]] == [pid]
+    assert cl.browse(BUYER, lat=HOME[0], lng=HOME[1], km=5)["posts"] == []
+    # the poster was asked and says the spot is the same: only the words change
+    assert cl.edit(POSTER, pid, {"area": "Eluru Road", "same_place": True})["area"] == "Eluru Road"
+    assert [p["id"] for p in cl.browse(BUYER, lat=16.43, lng=80.99, km=5)["posts"]] == [pid]
+
+
+def test_nobody_can_measure_out_the_posters_house(env):
+    """The post page promises that nobody sees the spot. With exact distances, narrowing the km from three places told it
+    to the metre; now every house of the same ~1 km square answers the same."""
+    store, cl, pushes, now, eyes = env
+    a = _live(cl, txn="m1")["id"]
+    b = cl.draft(POSTER, {"kind": "vehicle", "photos": [_photo()], "lat": 17.3949, "lng": 78.4949, "title": "Activa 2019",
+                          "price_paise": 4500000, "client_txn_id": "m2"})["id"]  # 1.4 km off, the same square
+    cl.answer(POSTER, b, "yes")
+    assert (round(HOME[0], 2), round(HOME[1], 2)) == (round(17.3949, 2), round(78.4949, 2))
+    for lat, lng in ((17.3850, 78.4867), (17.4213, 78.5102), (17.3109, 78.4001)):
+        for km in (0.3, 0.5, 1, 2.4, 2.6, 5, 5.5, 9.9, 13, 50):
+            got = {p["id"]: p["distance_km"] for p in cl.browse(BUYER, lat=lat, lng=lng, km=km)["posts"]}
+            assert got == {} or (set(got) == {a, b} and got[a] == got[b]), (lat, lng, km)
+            assert all(isinstance(d, int) and d >= 1 for d in got.values())
+        assert cl.post(BUYER, a, lat, lng)["distance_km"] == cl.post(BUYER, b, lat, lng)["distance_km"]

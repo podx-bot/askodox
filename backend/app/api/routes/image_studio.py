@@ -140,9 +140,9 @@ async def edit_or_create(payload: StudioRequest, request: Request) -> dict:
         raise
     prompt = payload.prompt.strip()
     if images:
-        result, reason = await run_in_threadpool(service.edit, images, prompt)
+        result, reason = await run_in_threadpool(getattr(service, "edit_fast", service.edit), images, prompt)
     else:
-        result, reason = await run_in_threadpool(service.generate, prompt)
+        result, reason = await run_in_threadpool(getattr(service, "generate_fast", service.generate), prompt)
     if result is None:
         credits.release(user, ref)
         _finish(container, use_id, "failed", reason=reason)
@@ -172,7 +172,9 @@ _ON_ME = (
     "only where the product is worn: clothes replace that piece of clothing (modest, fully covering as in image 2), "
     "footwear on the feet, glasses / frames on the eyes, jewellery or a watch where it is worn, a hairstyle only the "
     "hair, makeup only the face's makeup. Keep the product's colour, pattern, print and design exactly as in image 2. "
-    "Never make clothing more revealing, never change the body, add no text, logos or watermarks."
+    "Never make clothing more revealing, never change the body, add no text, logos or watermarks. A saree is draped the "
+    "usual way (Nivi), pleats in front, pallu over the left shoulder, with a full plain blouse; show border and pallu as "
+    "in image 2. Only adults: when the person looks under 18, leave image 1 exactly as it is."
 )
 _IN_HOME = (
     "Image 1 is a photo of a real place (a room, wall, floor, table, kitchen counter, shop or vehicle). Image 2 shows a "
@@ -231,10 +233,8 @@ def brand_strip(data: bytes, mime_type: str) -> bytes:
         draw.text(((width - (box[2] - box[0])) // 2, height + (strip - (box[3] - box[1])) // 2 - box[1]), text,
                   fill=(255, 255, 255), font=font)
         buffer = io.BytesIO()
-        if "png" in (mime_type or "").lower():
-            out.save(buffer, format="PNG")
-        else:
-            out.save(buffer, format="JPEG", quality=92)
+        # Always JPEG (owner 2026-12-25): the same picture as PNG was 2.3 MB = many seconds more on a phone's net.
+        out.save(buffer, format="JPEG", quality=88, optimize=True)
         return buffer.getvalue()
     except Exception:  # noqa: BLE001
         return data
@@ -281,7 +281,7 @@ async def try_on(payload: TryOnRequest, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    result, reason = await run_in_threadpool(service.edit, images,
+    result, reason = await run_in_threadpool(getattr(service, "edit_fast", service.edit), images,
                                              try_on_prompt(payload.mode, payload.item_name, payload.item_size))
     if result is None:
         credits.release(user, ref)
@@ -290,8 +290,10 @@ async def try_on(payload: TryOnRequest, request: Request) -> dict:
                      getattr(service, "model", ""), reason)
         return _no("provider_failed", "The picture could not be made this time. Please try again.", detail=reason)
     _finish(container, use_id, "ok", model=result.model)
-    return {"ok": True, "kind": "try_on", "mode": payload.mode, "mime_type": result.mime_type, "model": result.model,
-            "image_base64": base64.b64encode(brand_strip(result.data, result.mime_type)).decode("ascii"),
+    shown = await run_in_threadpool(brand_strip, result.data, result.mime_type)
+    return {"ok": True, "kind": "try_on", "mode": payload.mode, "model": result.model,
+            "mime_type": "image/jpeg" if shown[:3] == b"\xff\xd8\xff" else result.mime_type,
+            "image_base64": base64.b64encode(shown).decode("ascii"),
             "label": TRY_ON_LABEL[lang],
             "daily_limit": daily_cap, "used_today": used + 1,
             "charged_paise": int(charge.get("paise") or 0) if charge.get("charged") else 0}

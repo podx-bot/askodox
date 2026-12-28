@@ -12,7 +12,7 @@ import '../ui/ui_switches.dart';
 const askodoxEarlyAccessOpen = <String>[
   '/onboarding', '/auth', '/account-status', '/forbidden', '/soon',
   // the chat + the side pages (their tiles carry the 🚧 badge)
-  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/me/setup', '/me/account', '/me/join-partner', '/me/saved',
+  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/me/setup', '/me/account', '/me/join-partner', '/me/saved', '/me/history',
   '/notification-preferences',
   // what a tapped notification opens: its own words, and an offer sent to this person (never the sending page)
   '/message', '/notice',
@@ -20,7 +20,7 @@ const askodoxEarlyAccessOpen = <String>[
   '/me/payment-alerts', '/me/payment-methods', '/me/payments', '/my-shop/payment-alerts', '/payment-voice',
   '/phone-health', '/phone-os', '/launcher', '/write-for-app',
   // talking to us: introduction / interview, business story, advice, testing
-  '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/beta-feedback',
+  '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/shopkeeper-talk', '/me/advisor-desk', '/staff-calls', '/beta-feedback',
   '/privacy', '/me/ai-credits', '/my-shop/plans',
   // finished learning pages (owner 2026-12-11, tester advice 26: "డబ్బు చదువు" showed 🚧 though it works)
   '/learn/money', '/learn/agents',
@@ -71,6 +71,15 @@ const askodoxEarlyAccessUnlockedKey = 'askodox.earlyaccess.unlocked.v1';
 /// Pages a page opens that live outside its own path (the yield page's trend / weekly report).
 const _companions = <String, List<String>>{
   '/pos/<id>/yield': ['/trend', '/weekly'],
+  // the one camera page and the pages under it (owner 2026-12-25): whoever was given one of them has its door too
+  '/pos/<id>/camera': [
+    '/pos/<id>/cameras', '/pos/<id>/camera-eyes', '/pos/<id>/camera-trial', '/pos/<id>/camera-work', '/pos/<id>/camera-ai',
+    '/pos/<id>/camera-jobs',
+  ],
+  '/pos/<id>/cameras': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-eyes': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-work': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-ai': ['/pos/<id>/camera'],
 };
 
 /// `/pos/A1/dues?x=1` -> `/pos/<id>/dues`; `/my-shop/dues` -> `/pos/<id>/dues`; anything else -> its path. The same

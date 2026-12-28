@@ -2,10 +2,12 @@
 
 Members: GET /api/pos/businesses/{id}/shop-plan, POST .../shop-plan/used (a bill / dues entry already made by voice).
 Owner: PUT .../shop-plan/go-on, POST .../shop-plan/shops. Buying = POST /api/billing/checkout with business_id.
+The answer's ``online`` = the month plan of online orders and the free trial (online_plans.py).
 Staff: GET|PUT /admin/cc/shop-plans. ``plan_use`` is the ONE check other routes wrap around a paid AI job."""
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from contextlib import contextmanager
 from typing import Any, Dict, Iterator, List, Literal, Optional
 
@@ -13,7 +15,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _store, _user
+from app.services import online_plans
 from app.services import shop_plans as plans
+from app.services.online_plans import gst_of
 from app.services.pos_store import PosError
 
 router = APIRouter(prefix="/api/pos/businesses/{business_id}/shop-plan", tags=["shop-plans"])
@@ -82,6 +86,28 @@ def plan_use(request: Request, business_id: str, user: str, kind: str, *, ref: s
             service.give_back(business_id, kind, ref, credits=credits)
 
 
+def camera_minute(container: Any, business_id: str) -> None:
+    """The AI looks through this shop's cameras now: one minute of the plan's camera time, however many pictures and cameras that
+    minute has. Over = refused until tomorrow (the phone's own watching and recording go on), and the owner hears it once a day."""
+    service = shop_plans(container)
+    now = service.clock()
+    try:
+        service.allow(business_id, "camera", now.strftime("%Y%m%d%H%M"))
+    except plans.PlanError as error:
+        try:
+            from app.services.push_service import push_service
+
+            with service._connect() as conn:
+                owner = plans.shop_owner(conn, business_id)
+            day = (now + timedelta(hours=5, minutes=30)).date().isoformat()
+            push_service(container).notify_async(owner, title="ఈ రోజు కెమెరా AI నిమిషాలు అయిపోయాయి",
+                                                 body="ఫోన్ చూడడం, రికార్డ్ చేయడం ఆగవు. AI మళ్ళీ రేపు చూస్తుంది. ఇంకా కావాలంటే పెద్ద ప్లాన్ చూడండి.",
+                                                 route=f"/pos/{business_id}/plans", event_key=f"camera_minutes:{business_id}:{day}")
+        except Exception:
+            pass
+        raise _refuse(error) from None
+
+
 @router.get("")
 def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
     from app.api.routes.growth import growth
@@ -101,7 +127,7 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
     except Exception:
         pass
     # Until it is switched on, only ASKODOX's own people and billing testers see the page (design section 6).
-    out["show"] = out["on"] or service.settings()["state"] == "on" or tester or staff
+    out["show"] = out["on"] or out["online"]["on"] or service.settings()["state"] == "on" or tester or staff
     info = billing.options(container, user) if out["owner"] and out["show"] else {"items": [], "mode": None}
     pay = {i["plan_code"]: i for i in info["items"] if i["kind"] == "shop_plan"}
     prices = {p["code"]: int(round(float(p["price"]) * 100)) for p in growth(container).plans() if p["code"] in plans.BY_CODE}
@@ -112,10 +138,21 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
         if out["owner"] and out["show"]:
             try:
                 quote = service.price_for(business_id, user, code, item["full_price_paise"], mode=info["mode"] or "live")
-                item.update(quote)
+                item.update({k: v for k, v in quote.items() if k != "snap"})
+                item["gst_paise"] = gst_of(quote["price_paise"], quote["snap"]["gst_bp"])  # shown apart, paid together
+                item["total_paise"] = item["price_paise"] + item["gst_paise"]
                 item["can_buy"] = bool((pay.get(code) or {}).get("payable"))
             except plans.PlanError as error:
                 item["why_not"] = error.code
+    out["bills"] = []
+    if out["owner"]:  # the GST bills of this shop's plans; the link opens for an hour
+        base = str(getattr(container.settings, "public_base_url", "") or request.base_url).rstrip("/")
+        for pid in service.purchases(business_id):
+            purchase = billing.store(container).get(pid)
+            paper = billing.gst_paper(container, purchase) if purchase and purchase["user_id"] == user else None
+            if paper:
+                out["bills"].append({"number": paper["number"], "date": paper["date"], "total_paise": paper["total_paise"], "credit": paper["kind"] == "credit",
+                                     "url": f"{base}/billing/invoice/{pid}?t={billing.pay_token(container, pid, ttl=3600)}"})
     return out
 
 
@@ -169,13 +206,15 @@ class SettingsIn(BaseModel):
     state: Optional[Literal["off", "test", "on"]] = None
     play_ready: Optional[bool] = None
     soon: Optional[List[str]] = Field(default=None, max_length=20)
+    online: Optional[Dict[str, Any]] = None  # online_plans.BOXES + "state" + "gst.food_by_app"
 
 
 def _staff_view(container: Any) -> Dict[str, Any]:
     service = shop_plans(container)
     return {**service.settings(), **service.counts(), "charging": _credits(container).settings()["charging"],
             "codes": [{"code": c, "kind": p["kind"], "name": p.get("name") or plans.BY_CODE[p["plan"]]["name"] + " trial",
-                       "price": p["price"]} for c, p in plans.BY_CODE.items()]}
+                       "price": p["price"]} for c, p in plans.BY_CODE.items() if p["price"]],
+            "boxes": [{"key": k, "least": lo, "most": hi, "label": words, "unit": unit} for k, (_s, lo, hi, words, unit) in online_plans.BOXES.items()]}
 
 
 @admin_router.get("")

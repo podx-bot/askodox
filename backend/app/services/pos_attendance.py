@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import calendar
+import hashlib
 import json
 import math
 import re
@@ -217,8 +218,9 @@ class PosAttendance:
                     base[k] = bool(row[k])
         return base
 
-    def _shop_pin(self, conn, business_id: str) -> Optional[tuple]:
-        """The attendance pin the owner set (owner 2026-11-23), else the shop profile's map pin."""
+    @staticmethod
+    def _own_pin(conn, business_id: str) -> Optional[tuple]:
+        """The attendance pin the owner set (owner 2026-11-23)."""
         try:
             row = conn.execute("SELECT pin_lat, pin_lng FROM pos_att_settings WHERE business_id = ?",
                                (business_id,)).fetchone()
@@ -226,10 +228,21 @@ class PosAttendance:
                 return float(row["pin_lat"]), float(row["pin_lng"])
         except Exception:
             pass
+        return None
+
+    def _shop_pin(self, conn, business_id: str) -> Optional[tuple]:
+        """Its own pin, else the shop's place on the map -- never one the phone found that he has not looked at yet: his
+        staff would be "far from the shop" while standing in it (owner 2026-12-27)."""
+        own = self._own_pin(conn, business_id)
+        if own:
+            return own
         try:
             row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
             data = json.loads(row["data"]) if row else {}
-            return float(data["lat"]), float(data["lng"])
+            if data.get("lat") and data.get("place_by") != "work":
+                return float(data["lat"]), float(data["lng"])
+            lat, lng = str(data["staff_pin"]).split(",")  # off the public map: the team still checks in there
+            return float(lat), float(lng)
         except Exception:
             return None
 
@@ -254,12 +267,12 @@ class PosAttendance:
             self.store._require(conn, business_id, user, "members")
             cur = self.settings(conn, business_id)
             cur.update({k: v for k, v in data.items() if k in cur and v is not None})
-            pin = self._shop_pin(conn, business_id)
+            own = self._own_pin(conn, business_id)  # the shop's place is read, never copied here: it may move or go
             lat, lng = data.get("pin_lat"), data.get("pin_lng")
             if lat is not None and lng is not None:
                 if not (-90 <= float(lat) <= 90 and -180 <= float(lng) <= 180):
                     raise PosError(400, "pin", "The shop location is not valid.")
-                pin = (float(lat), float(lng))
+                own = (float(lat), float(lng))
             conn.execute(
                 "INSERT INTO pos_att_settings (business_id, start_time, end_time, grace_min, radius_m, own_phone, kiosk,"
                 " require_location, require_live_face, outside_needs_ok, pin_lat, pin_lng,"
@@ -273,7 +286,8 @@ class PosAttendance:
                  max(0, min(int(cur["grace_min"]), 180)), max(30, min(int(cur["radius_m"]), 5000)),
                  int(bool(cur["own_phone"])), int(bool(cur["kiosk"])), int(bool(cur["require_location"])),
                  int(bool(cur["require_live_face"])), int(bool(cur["outside_needs_ok"])),
-                 pin[0] if pin else None, pin[1] if pin else None, self.clock().isoformat()))
+                 own[0] if own else None, own[1] if own else None, self.clock().isoformat()))
+            pin = self._shop_pin(conn, business_id)
             out = self.settings(conn, business_id)
             out["shop_pin"] = pin is not None
             out["pin"] = {"lat": pin[0], "lng": pin[1]} if pin else None
@@ -643,7 +657,8 @@ class PosAttendance:
              "salary": p["salary"], "paid": p["paid"]} for p in people]}
 
     # ------------------------------------------------------------------------------------------------ money (recorded only)
-    def advance(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "") -> Dict[str, Any]:
+    def advance(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", txn: str = "") -> Dict[str, Any]:
+        """``txn`` = the same yes twice gives the advance once."""
         from app.services.pos_cashbook import PosCashbook
 
         if int(amount_paise or 0) <= 0:
@@ -652,7 +667,9 @@ class PosAttendance:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
             key = self._staff_key(conn, business_id, ref)
-            adv_id = "adv_" + uuid.uuid4().hex[:14]
+            adv_id = "adv_" + (hashlib.sha1(f"{business_id}|{key}|{txn}".encode()).hexdigest() if txn else uuid.uuid4().hex)[:14]
+            if txn and conn.execute("SELECT 1 FROM pos_staff_advances WHERE id = ?", (adv_id,)).fetchone():
+                return {"id": adv_id}
             conn.execute("INSERT INTO pos_staff_advances (id, business_id, phone_key, amount_paise, local_date, note, by_user,"
                          " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                          (adv_id, business_id, key, int(amount_paise), now.strftime("%Y-%m-%d"), str(note or "")[:120], user,
@@ -664,7 +681,8 @@ class PosAttendance:
                                                         "source": "salary", "ref": adv_id, "client_txn_id": adv_id})
         return {"id": adv_id}
 
-    def bonus(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", month: str = "") -> Dict[str, Any]:
+    def bonus(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", month: str = "",
+              txn: str = "") -> Dict[str, Any]:
         """Extra money for a month (festival bonus, good work): added to that month's salary."""
         if int(amount_paise or 0) <= 0:
             raise PosError(400, "amount", "Write the amount.")
@@ -673,7 +691,9 @@ class PosAttendance:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
             key = self._staff_key(conn, business_id, ref)
-            bonus_id = "bon_" + uuid.uuid4().hex[:14]
+            bonus_id = "bon_" + (hashlib.sha1(f"{business_id}|{key}|{txn}".encode()).hexdigest() if txn else uuid.uuid4().hex)[:14]
+            if txn and conn.execute("SELECT 1 FROM pos_staff_bonus WHERE id = ?", (bonus_id,)).fetchone():
+                return {"id": bonus_id, "month": month}
             conn.execute("INSERT INTO pos_staff_bonus (id, business_id, phone_key, month, amount_paise, note, by_user,"
                          " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                          (bonus_id, business_id, key, month, int(amount_paise), str(note or "")[:120], user, now.isoformat()))

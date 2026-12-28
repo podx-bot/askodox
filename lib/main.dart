@@ -30,7 +30,10 @@ import 'features/home/presentation/askodox_primary_home_screen.dart' show askodo
 import 'services/in_app_assistant_service.dart' show askodoxAutoOpenAppActions;
 import 'features/location/application/location_controller.dart' show LocationController;
 import 'features/pos/data/payment_history_keep.dart' show askodoxPayAlertsSessionOver;
-import 'features/pos/data/pos_payment_alerts.dart' show askodoxAutoJoinStaffVoices;
+import 'features/pos/data/pos_payment_alerts.dart'
+    show askodoxAutoJoinStaffVoices, askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import 'features/pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
+import 'core/navigation/top_route.dart' show askodoxTopRoute;
 import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
 import 'features/business_story/about_you_interview.dart';
@@ -45,6 +48,7 @@ import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
 import 'core/update/patch_status.dart';
 import 'config/theme/askodox_font_loader.dart';
+import 'config/theme/askodox_new_look.dart';
 import 'core/i18n/app_words.dart';
 
 void main() {
@@ -80,9 +84,10 @@ void main() {
   // app with fresh state (no data of the previous account survives in memory).
   // owner 2026-12-10: show when a Shorebird patch is downloading / ready / in (reads only, never blocks start).
   unawaited(AskodoxPatchWatcher.instance.start());
-  runApp(const AskodoxAppRestart(child: _AnalyticsBootstrap()));
+  runApp(const AskodoxAppRestart(child: AskodoxAppRoot()));
   // Owner 2026-12-19: light / dark / same as phone, read once (never blocks the first screen).
   unawaited(askodoxLoadThemeChoice());
+  unawaited(askodoxLoadNewLook()); // owner 2026-12-27: the new look, for the accounts the server named
   // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
   // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
   unawaited(_startFontLoader());
@@ -96,14 +101,16 @@ Future<void> _startFontLoader() async {
   await AskodoxFontLoader.instance.start(languageCode: language);
 }
 
-class _AnalyticsBootstrap extends ConsumerStatefulWidget {
-  const _AnalyticsBootstrap();
+/// The app with everything that happens once when it starts (session, first checks). Public so a test can start the WHOLE
+/// app the way a phone does.
+class AskodoxAppRoot extends ConsumerStatefulWidget {
+  const AskodoxAppRoot({super.key});
 
   @override
-  ConsumerState<_AnalyticsBootstrap> createState() => _AnalyticsBootstrapState();
+  ConsumerState<AskodoxAppRoot> createState() => _AskodoxAppRootState();
 }
 
-class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
+class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   Timer? _sessionTimer;
   // Once per app process (a sign-out restart does not ask again).
   static bool _updateChecked = false;
@@ -176,12 +183,25 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
   Future<void> _openLinkedShop() async {
     if (_linkedShopOpened || !_hasUsableSession()) return;
     try {
-      final id = await askodoxTakeShopLinkToOpen(await askodoxStartupPrefs());
+      final prefs = await askodoxStartupPrefs();
+      final id = await askodoxTakeShopLinkToOpen(prefs);
       if (id == null || !mounted) return;
       _linkedShopOpened = true;
       await Future<void>.delayed(const Duration(milliseconds: 1500)); // Home settles first
-      if (mounted) unawaited(ref.read(appRouterProvider).push('/shops/$id'));
+      if (!mounted) return;
+      if (askodoxTopRoute(ref.read(appRouterProvider)).$1 != '/') {
+        // Another page is already open (the payment voice setup speaks): never on top of it. Kept for the next start.
+        await prefs.setString(askodoxShopLinkOpenKey, id);
+        return;
+      }
+      unawaited(ref.read(appRouterProvider).push('/shops/$id'));
     } catch (_) {}
+  }
+
+  /// Home looks once per start whether this phone's payment voice works and whether the introduction was never begun.
+  void _askOnHome() {
+    AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
+    AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
   }
 
   Future<void> _restoreOnboardingIdentity() async {
@@ -189,8 +209,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       // Owner phone 2026-12-09 ("where is the introduction, where is the interview?"): people who signed in before the
       // introduction + interview existed never saw it. Home asks the server once per app start and opens it when this
       // account has not finished (or said 'skip' to) it.
-      AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
-      AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
+      _askOnHome();
       unawaited(_openLinkedShop());
       await _verifySession(ref.read(authSessionProvider).tokenPlaceholder);
       return;
@@ -217,12 +236,20 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       _sessionTimer?.cancel();
       return;
     }
+    // Owner 2026-12-27 ("no payment sound on the outside phone"): EVERY ordinary start comes through here (the stored
+    // session has no token), and it never asked Home to look -- a phone whose setup was missed was never asked again.
+    _askOnHome();
     await ref.read(authSessionProvider.notifier).completeOnboarding(
           mobile: mobile,
           displayName: name,
           token: (token == null || token.isEmpty) ? null : token,
         );
     _sessionTimer?.cancel();
+    // A shop's staff phone joins its shop NOW: Home was built from the saved person, before the token was back.
+    if (mounted) {
+      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token ?? ''));
+    }
     await _verifySession(token);
   }
 
@@ -270,6 +297,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     }
     await askodoxPayAlertsSessionOver(prefs, account);
     await askodoxStashAccountData(prefs, account);
+    askodoxResetNewLook();
     await ref.read(authSessionProvider.notifier).logout();
     if (mounted) AskodoxAppRestart.restart(context);
   }

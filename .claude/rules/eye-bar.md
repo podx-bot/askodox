@@ -1,5 +1,15 @@
-# Chat bar with the eye on every page (owner 2026-12-07)
+# Chat bar on every page, NO EYE (owner 2026-12-07; eye removed 2026-12-25)
 
+- NO EYE (owner 2026-12-25, "take it off every page, I see no use"): `askodoxEyeShown` = false in `askodoxApplyOwnerUi`.
+  No eye button in any bar, and ASKODOX says nothing by itself on a page. Every "the eye ..." line below describes the
+  code kept behind that switch; do not bring it back or build on it unless he asks. What stays: the bar answers, fills and
+  opens pages when ASKED; a place box shows its map and a time box its day buttons, written, never spoken; sign-up is spoken.
+- THE ONE PAGE THAT SPEAKS BY ITSELF (owner 2026-12-27, his own ask): the live camera `/pos/:id/unload-live?look=1` ("this is the scale, right?",
+  "come a little closer"). It obeys `askodoxGuideHelpProvider.voice`, has its own speaker button, is silent while recording and for 6 s after a payment. No other page may copy this.
+- ONE BRAIN (owner 2026-12-25, `docs/designs/one-brain-bar/`): the bar's words go to the Home chat's brain
+  (`page_brain.dart`, `/api/in-app/assistant` with `page`), never to a new helper with its own prompt. What a bar cannot draw
+  (results, a card, a file) comes back `to_chat`. Anything else that answers on the bar clears `_barTalk`, or a later అవును
+  would confirm the older question.
 - ONE switch: `askodoxEyeBarOn` in `lib/core/ui/ui_switches.dart` (on in `askodoxApplyOwnerUi`). Never add a bar, ask
   button or mic to a single page: the bar comes from `AskodoxAskLayer` in the app builder for every page.
 - A page's own bottom buttons stay ABOVE the bar (the page is laid out above it). Never paint the bar over a page.

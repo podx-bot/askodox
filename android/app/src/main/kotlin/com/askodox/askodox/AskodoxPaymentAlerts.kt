@@ -114,7 +114,7 @@ object AskodoxPaymentAlerts {
                     }
                     "clear" -> { prefs(app).edit().clear().apply(); result.success(true) }
                     "openListenerSettings" -> {
-                        activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                        openListenerPage(activity)
                         result.success(true)
                     }
                     "openBatterySettings" -> {
@@ -495,12 +495,51 @@ object AskodoxPaymentAlerts {
         return false
     }
 
+    /** Android 11+ has a page with ASKODOX's own switch only; a phone where it did not open is remembered. */
+    private fun listenerPageDirect(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !prefs(context).getBoolean("access_page_missing", false)
+
+    /**
+     * Owner 2026-12-26 ("people open Settings and do not know what to tap"): ASKODOX's own page with ONE switch, the list
+     * of every app only where the phone has no such page.
+     */
+    private fun openListenerPage(activity: Activity) {
+        prefs(activity).edit().putLong("access_opened_at", System.currentTimeMillis()).apply()
+        if (listenerPageDirect(activity)) {
+            try {
+                activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        ComponentName(activity, AskodoxPaymentAlertListener::class.java).flattenToString()))
+                return
+            } catch (_: Exception) {
+                prefs(activity).edit().putBoolean("access_page_missing", true).apply()
+            }
+        }
+        activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    /**
+     * The person just switched ASKODOX on in Settings: bring ASKODOX back by itself, so nobody has to find the way back.
+     * Only within 5 minutes of OUR button, once. A phone that refuses it: they press Back, as the steps say.
+     */
+    fun comeBackAfterAccess(context: Context) {
+        val opened = prefs(context).getLong("access_opened_at", 0L)
+        if (opened == 0L) return
+        prefs(context).edit().remove("access_opened_at").apply()
+        if (System.currentTimeMillis() - opened !in 0..5 * 60_000L) return
+        try {
+            context.startActivity(Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        } catch (_: Exception) {}
+    }
+
     private fun status(context: Context): Map<String, Any?> {
         Speaker.warm(context)
         val cfg = config(context)
         return mapOf(
             "listenerDeclared" to listenerDeclared(context),
             "listenerAllowed" to listenerAllowed(context),
+            "listenerPageDirect" to listenerPageDirect(context),
             "enabled" to cfg.optBoolean("enabled", false),
             "personalEnabled" to personalConfig(context).optBoolean("enabled", false),
             "soundOn" to soundOn(context),
@@ -3090,6 +3129,7 @@ object AskodoxPaymentAlerts {
 class AskodoxPaymentAlertListener : NotificationListenerService() {
     override fun onListenerConnected() {
         AskodoxPaymentAlerts.prefs(this).edit().putLong("listener_connected_at", System.currentTimeMillis()).apply()
+        try { AskodoxPaymentAlerts.comeBackAfterAccess(this) } catch (_: Exception) {}
         try { AskodoxPaymentAlerts.checkDues(this) } catch (_: Exception) {}
         try { AskodoxPaymentAlerts.scheduleNight(this) } catch (_: Exception) {}
     }

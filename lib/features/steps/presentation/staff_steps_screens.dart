@@ -56,6 +56,17 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
     }
   }
 
+  /// The page that adds a person, not a list whose own "Add staff" must be tapped again.
+  Future<void> _addStaff() async {
+    await context.push('/pos/${widget.businessId}/staff');
+    if (mounted) ref.invalidate(askodoxAttTodayProvider(widget.businessId));
+  }
+
+  Future<void> _openMonth(String ref0) async {
+    await context.push('/biz/${widget.businessId}/staff/person/$ref0');
+    if (mounted) ref.invalidate(askodoxAttTodayProvider(widget.businessId));
+  }
+
   Future<void> _tapPerson(AskodoxJson p) async {
     final te = _te;
     final ref0 = '${p['ref']}';
@@ -142,6 +153,18 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                   ),
                 ],
               ],
+              if (!overtime) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  key: Key('askodoxAttStepsMonth-$ref0'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    unawaited(_openMonth(ref0));
+                  },
+                  child: Text(askodoxWords(te, 'వారి నెల, జీతం లెక్క', 'Their month and salary lines')),
+                ),
+              ],
             ]),
           ),
         ),
@@ -193,7 +216,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
               ),
               const SizedBox(height: 10),
               if (people.isEmpty)
-                AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxAttendanceStepsNone'), why: askodoxWords(te, 'పని వాళ్లను నంబర్‌తో చేర్చితే హాజరు, జీతం ASKODOX లెక్కపెడుతుంది.', 'Add workers by number and ASKODOX keeps attendance and salary.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxAttendanceStepsNoneAdd'), onAction: () => context.push('/biz/${widget.businessId}/staff')),
+                AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxAttendanceStepsNone'), why: askodoxWords(te, 'పని వాళ్లను నంబర్‌తో చేర్చితే హాజరు, జీతం ASKODOX లెక్కపెడుతుంది.', 'Add workers by number and ASKODOX keeps attendance and salary.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxAttendanceStepsNoneAdd'), onAction: () => unawaited(_addStaff())),
               for (final p in people) _row(p, te),
             ]),
           );
@@ -313,6 +336,11 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     }
   }
 
+  Future<void> _addStaff() async {
+    await context.push('/pos/${widget.businessId}/staff');
+    if (mounted) await _load();
+  }
+
   int _net(AskodoxJson p) => askodoxPosInt(askodoxPosMap(p['salary'])['net_paise']);
   bool _set(AskodoxJson p) => askodoxPosMap(p['salary'])['set'] == true;
   bool _due(AskodoxJson p) => p['paid'] == null && _set(p);
@@ -420,7 +448,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
                     AskodoxStepBigNumber(askodoxPaise(toGive), label: askodoxWords(te, 'ఇవ్వాల్సిన జీతాలు', 'Salaries to give'), size: 40),
                     const SizedBox(height: 10),
                     if (people.isEmpty)
-                      AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxSalaryStepsNone'), why: askodoxWords(te, 'సిబ్బందిని చేర్చితే హాజరు బట్టి జీతం ఇక్కడ లెక్క వస్తుంది.', 'Add staff and their salary is worked out here from attendance.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxSalaryStepsNoneAdd'), onAction: () => context.push('/biz/${widget.businessId}/staff')),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxSalaryStepsNone'), why: askodoxWords(te, 'సిబ్బందిని చేర్చితే హాజరు బట్టి జీతం ఇక్కడ లెక్క వస్తుంది.', 'Add staff and their salary is worked out here from attendance.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxSalaryStepsNoneAdd'), onAction: () => unawaited(_addStaff())),
                     for (final p in people)
                       AskodoxStepPersonRow(
                         key: Key('askodoxSalaryStepsRow-${p['ref']}'),

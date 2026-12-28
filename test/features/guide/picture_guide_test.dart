@@ -14,7 +14,7 @@ Widget _app(Widget child) => ProviderScope(
 
 void main() {
   test('every phone family has its own taps, each with one thing ringed, ending in a check', () {
-    for (final family in ['stock', 'samsung', 'xiaomi', 'list']) {
+    for (final family in ['stock', 'samsung', 'xiaomi', 'list', 'direct']) {
       final steps = askodoxNotificationAccessSteps(family);
       expect(steps.length, greaterThanOrEqualTo(4), reason: family);
       expect(steps.last.action, AskodoxPicAction.checkAccess, reason: family);

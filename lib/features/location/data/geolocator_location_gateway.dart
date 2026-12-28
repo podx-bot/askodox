@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../domain/device_location_gateway.dart';
@@ -70,6 +71,31 @@ class GeolocatorLocationGateway extends DeviceLocationGateway {
       return point.isValid ? point : null;
     } catch (_) {
       return null;
+    }
+  }
+
+  @override
+  Future<GeoPoint?> getQuietPosition() async {
+    const accuracy = LocationAccuracy.high, wait = Duration(seconds: 20);
+    GeoPoint? sure(Position p) {
+      final point = GeoPoint(p.latitude, p.longitude, mocked: p.isMocked, accuracyM: p.accuracy);
+      return point.isValid ? point : null;
+    }
+
+    try {
+      return sure(await Geolocator.getCurrentPosition(
+          locationSettings: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+              // Google's own way may open its "Location Accuracy" window; the phone's never does.
+              ? AndroidSettings(accuracy: accuracy, forceLocationManager: true, timeLimit: wait)
+              : const LocationSettings(accuracy: accuracy, timeLimit: wait)));
+    } catch (_) {
+      try {
+        // The satellites alone find nothing inside a shop: what the phone knew just now, never a place he has left.
+        final last = await Geolocator.getLastKnownPosition();
+        return last == null || DateTime.now().difference(last.timestamp).abs() > const Duration(minutes: 2) ? null : sure(last);
+      } catch (_) {
+        return null;
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../../shops/presentation/my_business_screens.dart' show askodoxBoxMic;
 import '../data/pos_repository.dart';
@@ -28,7 +29,7 @@ IconData askodoxTableAskIcon(String key) => switch (key) {
 
 /// The veg / non-veg / egg mark printed on Indian menus: a square with a dot (green / red / brown).
 Widget askodoxFoodDot(String type) {
-  final color = type == 'veg' ? const Color(0xFF2B8251) : (type == 'egg' ? const Color(0xFFC15315) : const Color(0xFFCF2C17));
+  final color = type == 'veg' ? AskodoxLook.adapt(const Color(0xFF2B8251)) : (type == 'egg' ? AskodoxLook.adapt(const Color(0xFFC15315)) : AskodoxLook.adapt(const Color(0xFFCF2C17)));
   return Container(
     width: 14,
     height: 14,
@@ -167,7 +168,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(children: [
-                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: const Color(0xFF0F5E63)),
+                    Icon(askodoxTableAskIcon('${r['kind']}'), size: 18, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                     const SizedBox(width: 8),
                     Expanded(child: Text('${r['text']}'.isNotEmpty ? '${r['text']}' : '${r['label']}')),
                     Text(
@@ -179,7 +180,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: r['status'] == 'done' ? const Color(0xFF2B8251) : const Color(0xFFC15315))),
+                            color: r['status'] == 'done' ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFC15315)))),
                   ]),
                 ),
             ]),

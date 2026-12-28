@@ -42,9 +42,9 @@ class AskodoxFoodMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (type) {
-      'veg' => const Color(0xFF2B8251),
-      'egg' => const Color(0xFFC15315),
-      'nonveg' => const Color(0xFFCF2C17),
+      'veg' => AskodoxLook.adapt(const Color(0xFF2B8251)),
+      'egg' => AskodoxLook.adapt(const Color(0xFFC15315)),
+      'nonveg' => AskodoxLook.adapt(const Color(0xFFCF2C17)),
       _ => null,
     };
     if (color == null) return const SizedBox(width: 0);
@@ -100,9 +100,9 @@ class _AskodoxProductThumbState extends ConsumerState<AskodoxProductThumb> {
         child: Container(
           width: widget.size,
           height: widget.size,
-          color: const Color(0xFFF7EADA),
+          color: AskodoxLook.adapt(const Color(0xFFF7EADA)),
           child: _bytes == null
-              ? const Icon(Icons.image_outlined, color: Color(0xFFC15315))
+              ? Icon(Icons.image_outlined, color: AskodoxLook.adapt(const Color(0xFFC15315)))
               : Image.memory(_bytes!, fit: BoxFit.cover),
         ),
       );
@@ -231,11 +231,11 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
               ),
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [
-                (askodoxWords(te, 'ధర', 'Price'), askodoxPaise(askodoxPosInt(it['price_paise'])), const Color(0xFF2B1A0B)),
+                (askodoxWords(te, 'ధర', 'Price'), askodoxPaise(askodoxPosInt(it['price_paise'])), AskodoxLook.adapt(const Color(0xFF2B1A0B))),
                 (askodoxWords(te, 'ఈ రోజు', 'Today'), te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold',
-                    const Color(0xFF2B8251)),
+                    AskodoxLook.adapt(const Color(0xFF2B8251))),
                 (askodoxWords(te, 'స్థితి', 'Status'), it['available'] == true ? (askodoxWords(te, 'ఉంది', 'On')) : (askodoxWords(te, 'లేదు', 'Off')),
-                    it['available'] == true ? const Color(0xFF2B8251) : const Color(0xFFCF2C17)),
+                    it['available'] == true ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFCF2C17))),
               ]),
               AskodoxBizSection(askodoxWords(te, 'ఈ ఐటమ్ — బటన్లుగా', 'This item')),
               AbsorbPointer(
@@ -433,7 +433,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     child: FilledButton(
                       key: const Key('askodoxMenuSortSave'),
                       style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F5E63), foregroundColor: AskodoxLook.sheet, minimumSize: const Size.fromHeight(48)),
+                          backgroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)), foregroundColor: AskodoxLook.sheet, minimumSize: const Size.fromHeight(48)),
                       onPressed: _saving ? null : _save,
                       child: Text(te ? 'సేవ్ చేయి (${rows.length})' : 'Save (${rows.length})'),
                     ),
@@ -457,7 +457,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                     te
                         ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక notification వస్తుంది. ($_seconds సె.)'
                         : 'You can do other work — a notification comes when it is ready. (${_seconds}s)',
-                    key: const Key('askodoxMenuSortWaiting'), style: const TextStyle(color: Color(0xFF4F3D2B))),
+                    key: const Key('askodoxMenuSortWaiting'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 const SizedBox(height: 10),
                 LinearProgressIndicator(value: (_seconds / 90).clamp(0.05, 0.95), minHeight: 8, borderRadius: BorderRadius.circular(4)),
               ]),

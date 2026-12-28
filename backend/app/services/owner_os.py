@@ -497,7 +497,7 @@ STAGING_GREETINGS = (
     ("morning", "en", "Good morning{name_sep}! What can I find for you today?"),
     ("afternoon", "en", "Good afternoon{name_sep}! What do you need?"),
     ("evening", "en", "Good evening{name_sep}! How can I help?"),
-    ("night", "en", "Hello{name_sep}! Still up? Tell me what you need."),
+    ("night", "en", "Hello{name_sep}! So good to see you. How can I help?"),
     ("returning", "en", "Welcome back{name_sep}! Shall we continue?"),
     ("morning", "", "Hello{name_sep}!"),
     ("afternoon", "", "Hello{name_sep}!"),

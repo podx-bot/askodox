@@ -19,6 +19,17 @@ bool askodoxAskEverywhereOn = false;
 /// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
 bool askodoxEyeBarOn = false;
 
+/// THE EYE inside that bar (and in the Home chat box). Owner 2026-12-25: "take it off every page, I see no use": in his
+/// app there is no eye button and ASKODOX says nothing by itself on a page (no "shall I explain this page?", no box
+/// hints, no mistake card). The bar still answers and does whatever is asked; a place box keeps its map and a time box
+/// its day buttons, unspoken. Read it through `askodoxEyeOnProvider`. Tests keep the eye (default on).
+bool askodoxEyeShown = true;
+
+/// Owner 2026-12-25 ("one AI everywhere"): words on a page's bar go to the SAME brain as the Home chat
+/// (`features/guide/page_brain.dart`), not to a small helper of their own. On in his app; tests that check the older
+/// page help leave it off.
+bool askodoxPageBrainOn = false;
+
 /// The page search box + the one-touch chip row on top of the కొను / అమ్ము side pages. Owner 2026-12-10 crossed both
 /// out on his phone (the eye bar at the bottom already finds pages and does jobs). Tests may turn it on.
 bool askodoxSideTopRowsOn = false;
@@ -77,12 +88,25 @@ bool askodoxOneSetupOn = false;
 /// card passed the demo test; the AI path opens a card as soon as the card exists.
 bool askodoxSkillCardsOn = false;
 
+/// The offer card on the shop's Home (owner 2026-12-22, paid notifications). Off in tests; on for the app.
+bool askodoxOfferCardOn = false;
+
+/// The shop's place is found by itself where its bills are made (owner 2026-12-27, shop_place_taker.dart). Off in tests.
+bool askodoxTakeShopPlace = false;
+
+/// THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): the app asks the server whether this account may have it.
+/// The look itself is `AskodoxLook.fresh`. Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxNewLookAsked = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
+  askodoxSkillCardsOn = true;
   askodoxPageMicsOn = false;
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
+  askodoxEyeShown = false;
+  askodoxPageBrainOn = true;
   askodoxShopPlansOn = true;
   askodoxMoneySaidOn = true;
   askodoxClaudeTestButtonOn = true;
@@ -96,4 +120,7 @@ void askodoxApplyOwnerUi() {
   askodoxHomeTilesOn = false;
   askodoxCompanionInChatOn = false;
   askodoxOneSetupOn = true;
+  askodoxOfferCardOn = true;
+  askodoxTakeShopPlace = true;
+  askodoxNewLookAsked = true;
 }

@@ -49,10 +49,8 @@ FLOWS: Dict[str, Dict[str, Any]] = {
     "seller_join": {
         "group": "shop",
         "steps": [
-            {"id": "place", "key": "auto_shop_setup",
-             "check": lambda c, b, u: _one(c, "pos_businesses", "SELECT 1 FROM pos_businesses WHERE id=? AND"
-                                           " TRIM(address)<>''", (b,)),
-             "te": "మీ షాప్ ఎక్కడ ఉందో ఇంకా చెప్పలేదు. చెప్పేద్దామా?", "en": "Your shop's place is not set yet. Shall we add it?"},
+            # Where the shop stands is not asked here (owner 2026-12-27): the phone finds it where the bills are made
+            # (docs/designs/shop-place-auto/).
             {"id": "catalogue", "key": "shop_items",
              "check": lambda c, b, u: _one(c, "pos_products", "SELECT 1 FROM pos_products WHERE business_id=? AND"
                                            " active=1 AND price_paise>0", (b,)),
@@ -94,7 +92,6 @@ def route_of(key: str) -> str:
 
 
 STEP_NAMES = {
-    "place": {"te": "షాప్ ఎక్కడ ఉంది", "en": "Where the shop is"},
     "catalogue": {"te": "వస్తువులు (వీడియో / ఫోటో చూపిస్తే చాలు)", "en": "Items (just show a video / photo)"},
     "upi": {"te": "మీ UPI QR", "en": "Your UPI QR"},
     "payment_voice": {"te": "డబ్బు వచ్చినప్పుడు శబ్దం", "en": "Payment voice"},
@@ -157,6 +154,8 @@ class FlowWatch:
             out["purged"] = conn.execute("DELETE FROM flow_progress WHERE state IN ('done','declined','escalated') AND"
                                          " updated_at<?", (_iso(now - timedelta(days=KEEP_DAYS)),)).rowcount
             out["seeded"] = self._seed(conn, now)
+            # The step "place" went (2026-12-27): who was left to staff over it goes on with the next one.
+            conn.execute("UPDATE flow_progress SET state='open' WHERE flow='seller_join' AND step='place' AND state='escalated'")
             rows = conn.execute("SELECT * FROM flow_progress WHERE state IN ('open','asked') ORDER BY updated_at LIMIT"
                                 " ?", (SCAN_LIMIT,)).fetchall()
             asked_today = self._asked_today(conn, now)

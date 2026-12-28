@@ -155,7 +155,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
     acts = []
     if page.get("phone"):
         acts.append(f'<a class="act" href="tel:+91{esc(page["phone"])}" ping="/s/{slug}/c/call"><i>📞</i>కాల్</a>')
-    if s.get("show_map") and page.get("address"):
+    if s.get("show_map") and (page.get("pin") or page.get("address")):
         acts.append(f'<a class="act" href="/s/{slug}/go/map"><i>📍</i>దారి</a>')
     if page.get("whatsapp"):
         acts.append(f'<a class="act" href="/s/{slug}/go/wa"><i>💬</i>WhatsApp</a>')
@@ -198,6 +198,10 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
                 f'<input type="hidden" name="txn" value="{secrets.token_hex(8)}">'
                 '<p class="note">ధర సుమారు — ఆఫర్ / పన్ను షాప్ బిల్లులో. ఆర్డర్ షాప్ ASKODOX యాప్‌కి వెళ్తుంది; '
                 'షాప్ ఒప్పుకున్నాక ఇదే పేజీలో కనిపిస్తుంది.</p></div>')
+            first = [w for k, w in (("takeaway", "పార్సిల్"), ("delivery", "డెలివరీ")) if k in (page.get("pay_first") or [])]
+            if first:
+                parts.append('<div class="offer">ఈ షాప్ ' + ", ".join(first) + ' ఆర్డర్‌కి ముందే డబ్బు అడుగుతుంది. షాప్ ఒప్పుకున్నాకే '
+                             'మీరు నేరుగా షాప్‌కి కడతారు. ఈ డబ్బు ASKODOX దగ్గర ఉండదు. షాప్ పంపలేకపోతే షాప్ మీకు తిరిగి ఇవ్వాలి.</div>')
             wa = ('<button class="btn wa" name="via" value="wa" formnovalidate>WhatsApp లో</button>'
                   if page.get("whatsapp") else "")
             send = ('<button class="btn app" name="via" value="shop">ఆర్డర్ పంపు</button>' if page.get("app_orders")
@@ -303,14 +307,45 @@ def _pack_block(slug: str, token: str, pack: Optional[Dict[str, Any]]) -> str:
             + ask + '</div>')
 
 
-def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
+_CARE_YES = {"offer": ("సరే", "తక్కువ ఇది", "కాదు, తిరిగి ఇస్తా"), "gave": ("వచ్చింది", "", "రాలేదు"), "no": ("అవును, మనిషి చూడాలి", "", "కాదు, వదిలేయండి"),
+             "says": ("సరే", "", "కాదు"), "ok": ("సరిపోయింది", "", "కాదు")}
+_CARE_KIND = {"late": "ఆలస్యం", "leaned": "వంగింది / చెదిరింది", "broken": "పగిలింది", "bad": "బాగాలేదు", "missing": "ఒకటి రాలేదు", "wrong": "వేరేది వచ్చింది", "not_came": "ఆర్డర్ అందలేదు",
+              "paid": "డబ్బు కట్టాను, షాపు చూడలేదు", "cancel": "ఆర్డర్ వద్దు", "unsafe": "ఆరోగ్యం / భద్రత సమస్య", "other": "వేరే సమస్య"}
+
+
+def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool) -> str:
+    """Something went wrong (services/order_care.py): where it stands with the answers it waits for, and a form to tell a new one."""
+    tok, out = esc(token, quote=True), []
+    start = f'<form method="post" action="/s/{slug}/o/{tok}/care" style="display:flex;gap:8px;flex-wrap:wrap">'
+    for case in view.get("care") or []:
+        words, asks = _CARE_YES.get(case["state"], ("", "", "")), ""
+        if case.get("can"):
+            asks = (start + f'<input type="hidden" name="id" value="{esc(case["id"], quote=True)}"><button class="btn app" name="act" value="yes" style="flex:1">{words[0]}</button>'
+                    f'<button class="btn ghost" name="act" value="no" style="flex:1">{words[2]}</button></form>')
+            if words[1]:
+                asks += (start + f'<input type="hidden" name="id" value="{esc(case["id"], quote=True)}"><input name="rupees" inputmode="numeric" maxlength="6" placeholder="ఉదా: 60" '
+                         'style="flex:1"><button class="btn ghost" name="act" value="change" style="flex:1">ఇంత తగ్గించండి</button></form>')
+        out.append(f'<div class="card"><b>{esc(case["kind_te"])}</b><p>{esc(case["te"])}</p>{asks}</div>')
+    kinds = view.get("care_kinds") or []
+    if kinds and form:
+        options = "".join(f'<option value="{k}">{_CARE_KIND[k]}</option>' for k in kinds if k in _CARE_KIND)
+        out.append(f'<div class="card"><b>ఏమైంది?</b><form method="post" action="/s/{slug}/o/{tok}/care"><input type="hidden" name="act" value="report"><select name="kind" '
+                   f'style="width:100%;padding:12px;margin:8px 0">{options}</select><input name="words" maxlength="300" placeholder="ఉదా: కూర చల్లగా వచ్చింది" style="width:100%">'
+                   '<button class="btn app" style="width:100%;margin-top:8px">చెప్పండి</button></form><p class="note">షాపుని అడుగుతాం. జవాబు రాకపోతే ASKODOX మనిషి చూస్తారు. '
+                   'ఆరోగ్యం బాగోకపోతే వెంటనే <a href="tel:108">108</a>, ప్రమాదం ఉంటే <a href="tel:112">112</a>.</p></div>')
+    elif kinds:
+        out.append(f'<div style="padding:0 12px"><a class="btn ghost" href="/s/{slug}/o/{tok}?care=1">సమస్య ఉందా? చెప్పండి</a></div>')
+    return "".join(out)
+
+
+def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str, care: bool = False) -> str:
     """The customer's order page (opened by the random token): where it is now, the items, the bill + the shop's
     own UPI once billed, cancel while the shop has not accepted, call / WhatsApp the shop, and the app ask."""
     slug = esc(page["slug"])
     stage = str(view.get("stage") or "placed")
     closed = stage in ("done", "rejected", "cancelled", "delivered", "handed", "served")
     head = _head(page["name"] + " · ఆర్డర్", page["color"])
-    if not closed:  # no script: the page reloads itself while the order moves
+    if not closed and not care:  # no script: the page reloads itself while the order moves
         head = head.replace("<title>", '<meta http-equiv="refresh" content="20"><title>', 1)
     flow = [st for st in view.get("flow") or [] if st != "done"]
     steps = []
@@ -331,10 +366,18 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
             upi = next((m for m in view.get("pay") or [] if m.get("upi_link")), None)
             if upi:
                 money += (f'<a class="btn app" style="margin-top:10px" href="{esc(upi["upi_link"], quote=True)}" '
-                          f'ping="/s/{slug}/c/pay">{_rupees(int(invoice["balance_paise"]))} UPI తో కట్టండి</a>'
+                          f'ping="/s/{slug}/c/pay">{_rupees(int(upi.get("amount_paise") or invoice["balance_paise"]))} UPI తో కట్టండి</a>'
                           '<p class="note">డబ్బు నేరుగా షాప్ UPI కే — ASKODOX పట్టుకోదు.</p>')
     else:
         money = (f'<div class="row tot"><span>సుమారు</span><span>{_rupees(int(view.get("estimate_paise") or 0))}</span></div>')
+    pay_first = view.get("pay_first") or {}
+    if pay_first.get("te"):
+        money += f'<p class="note"><b>{esc(str(pay_first["te"]))}</b></p>'
+        if pay_first.get("state") == "pay":
+            money += (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/paid-first">'
+                      '<button class="btn ghost" style="width:100%;margin-top:8px">కట్టాను</button></form>')
+    if (view.get("refund") or {}).get("te"):
+        money += f'<p class="note"><b>{esc(str(view["refund"]["te"]))}</b></p>'
     cancel = (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/cancel" style="padding:0 12px">'
               '<button class="btn ghost">ఆర్డర్ రద్దు చేయి</button></form>' if view.get("can_cancel") else "")
     contact = []
@@ -352,6 +395,7 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
         f'{"".join(steps)}</div>',
         pack_html,
         f'<div class="card">{rows}{money}</div>',
+        _care_block(slug, token, view, care),
         cancel,
         f'<div style="display:flex;gap:8px;padding:10px 12px">{"".join(contact)}</div>' if contact else "",
         '<p class="note">ఈ పేజీ లింక్ దాచుకోండి — ఆర్డర్ ఎక్కడుందో ఇక్కడే కనిపిస్తుంది.</p>',

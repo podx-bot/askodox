@@ -174,6 +174,36 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 ),
               if (_who.allowed) ...[
                 const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenShopkeeperTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk'),
+                  child: Text(askodoxWords(te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenShopByTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=open'),
+                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenJoinTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=join'),
+                  child: Text(askodoxWords(te, 'రిజిస్ట్రేషన్ డెమో: మీ బిజినెస్ చేర్చండి', 'Registration demo: join with your business')),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenCareTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=care'),
+                  child: Text(askodoxWords(te, 'హాస్పిటల్ డెమో: పేషెంట్‌కి తగ్గేదాకా', 'Hospital demo: one patient until well')),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenDemandTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=demand'),
+                  child: Text(askodoxWords(te, 'రైడ్, డెలివరీ, రిపేర్ డెమో', 'Ride, delivery and repair demo')),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('askodoxTesterInterview'),
                   onPressed: () => context.push('/guide-session?tester=1'),

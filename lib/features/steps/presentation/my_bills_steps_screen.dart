@@ -8,6 +8,7 @@ import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees;
 import '../../pos/presentation/pos_common.dart';
+import '../../shopkeeper_talk/kept_paper.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -24,6 +25,7 @@ class AskodoxMyBillsStepsScreen extends ConsumerStatefulWidget {
 
 class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
   List<AskodoxJson>? _bills;
+  List<AskodoxJson> _papers = const []; // OP slips, tickets: to show, not to pay
   Object? _error;
   bool _paidView = false;
 
@@ -34,7 +36,19 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(_loadPapers());
   }
+
+  Future<void> _loadPapers() async {
+    try {
+      final rows = await _repo.myPapers();
+      if (mounted) setState(() => _papers = rows);
+    } catch (_) {
+      // The bills still show.
+    }
+  }
+
+  void _paper(AskodoxJson p) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AskodoxKeptPaperScreen(bill: p))));
 
   Future<void> _load() async {
     try {
@@ -222,7 +236,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
       sub: _paidView ? (askodoxWords(te, 'కట్టినవి', 'Paid')) : '',
       more: more,
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => Future.wait([_load(), _loadPapers()]),
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepBigNumber(askodoxBillRupees(total),
               label: due.isEmpty ? (askodoxWords(te, 'ఏ బిల్లూ కట్టాల్సినది లేదు ✓', 'Nothing to pay ✓')) : (te ? 'కట్టాల్సింది · ${due.length} బిల్లులు' : 'To pay · ${due.length} bills'),
@@ -244,6 +258,21 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
               amountColor: askodoxPosInt(b['due_paise']) > 0 ? askodoxStepWarn : askodoxStepDone,
               onTap: () => _bill(b),
             ),
+          if (_papers.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(askodoxWords(te, 'చూపించే కాగితాలు', 'Papers to show'),
+                key: const Key('askodoxMyPapers'), style: TextStyle(color: askodoxStepInk, fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            for (final p in _papers)
+              AskodoxStepPersonRow(
+                key: ValueKey('askodoxMyPaper-${p['no']}'),
+                name: '${askodoxPaperTitle(p, te)}${askodoxPosMap(p['buyer'])['name'] is String && '${askodoxPosMap(p['buyer'])['name']}'.isNotEmpty ? ' · ${askodoxPosMap(p['buyer'])['name']}' : ''}',
+                sub: '${p['shop'] ?? ''} · ${p['date'] ?? ''}',
+                amount: p['cancelled'] == true ? askodoxWords(te, 'రద్దు', 'Off') : askodoxWords(te, 'డెమో', 'Demo'),
+                amountColor: askodoxStepMuted,
+                onTap: () => _paper(p),
+              ),
+          ],
         ]),
       ),
       bottom: due.isEmpty || _paidView

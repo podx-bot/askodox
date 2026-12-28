@@ -268,10 +268,14 @@ def _clean_hints(fields: List[Dict[str, Any]], raw: Any) -> Dict[str, str]:
     if not isinstance(raw, dict):
         return {}
     keys = {f["key"] for f in fields if not str(f.get("value") or "").strip()}
+    # Owner phone 2026-12-24: "tell your shop's address" on a buyer's delivery box, because he also has a shop.
+    plain_address = {f["key"] for f in fields if topic_of(f["label"], f["kind"]) == "address"}
     out: Dict[str, str] = {}
     for key, line in raw.items():
         text = re.sub(r"\s+", " ", str(line or "")).strip()[:220]
         if key in keys and text and not re.search(r"https?:|www\.|\d{8,}", text):
+            if key in plain_address and re.search(r"shop|business|store|షాప్|షాపు|దుకాణ|బిజినెస్|వ్యాపార|दुकान|व्यापार", text, re.I):
+                continue
             out[key] = text
     return out
 
@@ -321,7 +325,8 @@ def fill(fields: List[Dict[str, Any]], text: str, *, locale: str = "te",
                   "to 3 short likely choices in \"guesses\" (a choice box: only its own options); never guess a name, "
                   "phone number, id, address or amount. For every EMPTY box also give \"hints\": ONE short spoken "
                   "line in the person's language saying what to write there and how much (a few words / one line / "
-                  "only digits), with one example that fits THIS person's business.\n"
+                  "only digits), with one example that fits what the box asks. Speak of a shop or business "
+                  "only when the box's own label does: a plain address box is where THIS person lives or wants it brought.\n"
                   "- question: they are ASKING something (what this page is, what a word means, how to do a thing); a "
                   "question is never a value and is never copied into a search or text box: values {}.\n"
                   + ("They tapped 'fill it for me'.\n" if want == "fill" else "")

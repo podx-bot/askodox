@@ -63,6 +63,29 @@ def test_one_line_becomes_a_job_card():
     assert parse_line("hello")["missing"] == ["to"]
 
 
+def test_line_of_the_demo_test_2026_12_23():
+    line = parse_line("గాంధీ రోడ్ కి టిఫిన్ పంపు, 150 తీసుకో")
+    assert (line["to"], line["item"], line["collect_paise"]) == ("గాంధీ రోడ్", "టిఫిన్", 15000)
+    glued = parse_line("ఉయ్యూరుకి కేక్ పంపు, 250 తీసుకో")
+    assert (glued["to"], glued["item"], glued["collect_paise"]) == ("ఉయ్యూరు", "కేక్", 25000)
+
+
+def test_ai_reads_only_what_the_rules_cannot_and_makes_nothing_up(env):
+    _, jobs, _, shop, _, _, _ = env
+    asked = []
+
+    def phrase(prompt):
+        asked.append(prompt)
+        return '{"values": {"to": "బస్టాండ్ వెనక పద్మ ఇల్లు", "item": "2 దోశలు", "collect": 120, "fee": 999, "from": "విజయవాడ"}}'
+
+    got = jobs.draft(shop, OWNER, "2 దోశలు బస్టాండ్ వెనక పద్మ ఇల్లు దగ్గర ఇచ్చి 120 తెచ్చుకో", lambda: phrase)
+    assert len(asked) == 1
+    assert (got["to"], got["item"], got["collect_paise"]) == ("బస్టాండ్ వెనక పద్మ ఇల్లు", "2 దోశలు", 12000)
+    assert got["fee_paise"] == 0 and got["from"] == ""  # never said
+    jobs.draft(shop, OWNER, "గాంధీ రోడ్ కి టిఫిన్ పంపు, 150 తీసుకో", lambda: phrase)
+    assert len(asked) == 1  # every part was read: no model
+
+
 def test_route_is_asked_once_per_pair(env):
     _, jobs, _, shop, _, _, maps = env
     first = jobs.draft(shop, OWNER, "ఉయ్యూరు నుంచి పారం కి కేక్ డెలివరీ")

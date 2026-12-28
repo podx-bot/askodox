@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillModeLabel, askodoxBillSettleWays;
@@ -205,7 +206,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}',
-                            key: const Key('askodoxGstStepsDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+                            key: const Key('askodoxGstStepsDisclaimer'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                       ),
                   ]),
                 ),
@@ -441,6 +442,8 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
       if (!issued) te ? 'రద్దు' : 'cancelled',
       if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : 'baaki'} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
       if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) askodoxWords(te, 'కట్టాను అన్నారు', 'says paid'),
+      if (issued && askodoxPosInt(b['returned_paise']) > 0)
+        askodoxWords(te, 'వెనక్కి వచ్చింది ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}', 'returned ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}'),
       if (issued && b['printed'] == false) askodoxWords(te, '🖨 ప్రింట్ కాలేదు', '🖨 not printed'),
       if (b['seen'] == true) te ? 'చూశారు' : 'seen',
     ].join(' · ');
@@ -505,7 +508,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
               const SizedBox(height: 8),
               AskodoxStepSearch(
                 controller: _search,
-                hint: askodoxWords(te, 'బిల్ నంబర్ / ఫోన్ నంబర్', 'Bill number / phone number'),
+                hint: askodoxWords(te, 'బిల్ నంబర్ / పేరు / ఫోన్ నంబర్', 'Bill number / name / phone number'),
                 fieldKey: const Key('askodoxBillHistoryStepsSearch'),
                 onChanged: (v) {
                   _q = v.trim();

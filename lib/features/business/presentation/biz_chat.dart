@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
+import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxPickShop;
 import '../../pos/data/pos_repository.dart';
 import 'biz_hub.dart';
 import '../../../core/i18n/app_words.dart';
@@ -14,11 +15,13 @@ import '../../../core/i18n/app_words.dart';
 /// chat, a page opens, or ONE change waits for ✓. Only for people who belong to a business; the model decides (page
 /// "chat" = unknown unless clearly about their own business) and anything else goes on to the normal assistant.
 
-/// The person's own business (the first one they belong to); null = none / signed out / offline.
+/// The person's own business: the shop in view (the same one the chat cards use), else the first; null = none / signed
+/// out / offline.
 final askodoxChatBusinessProvider = FutureProvider.autoDispose<String?>((ref) async {
   try {
     final list = await ref.watch(askodoxPosRepositoryProvider).businesses();
-    return list.isEmpty ? null : '${list.first['id']}';
+    final shop = askodoxPickShop(list, ref.watch(askodoxMoneyShopProvider));
+    return shop == null ? null : '${shop['id']}';
   } catch (_) {
     return null;
   }

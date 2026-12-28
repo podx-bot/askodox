@@ -80,13 +80,13 @@ function signin(note){$("#nav").style.display="none";$("#out").style.display="no
  $("#verify").onclick=async()=>{try{const v=await api("/onboarding/otp/verify","POST",{mobile:$("#mob").value,otp:$("#otp").value});
   setCred({bearer:v.token});const s=await api("/api/staff/session","POST");setCred({session:s.session});start()}catch(e){setCred(null);toast(e.message)}};
  $("#usetok").onclick=()=>{setCred({token:$("#tok").value.trim()});start()}}
-const TABS=[["add","Add"],["studio","🎥 Studio"],["finance","💼 Finance"],["review","Review"],["items","My items"],["reels","🎬 Videos"],["tasks","Tasks"],["camstudy","📷 Camera setup"],["support","Support"],["feedback","Feedback"],["demand","Demand"],["sources","Sources"],["analytics","Stats"]];
+const TABS=[["calls","📞 కాల్స్"],["add","Add"],["studio","🎥 Studio"],["finance","💼 Finance"],["review","Review"],["items","My items"],["reels","🎬 Videos"],["tasks","Tasks"],["camstudy","📷 Camera setup"],["support","Support"],["feedback","Feedback"],["demand","Demand"],["sources","Sources"],["analytics","Stats"]];
 async function start(){try{ME=await api("/admin/cc/workspace/me")}catch(e){if(e.message!=="signed out")signin(e.message);return}
  $("#who").textContent=ME.name+" · "+ME.role;$("#out").style.display="inline-block";
  const tabs=TABS.filter(([k])=>k==="finance"?(ME.item_types||[]).includes("financial_offer"):ME.sections[(k==="reels"||k==="studio")?"items":(k==="camstudy"?"tasks":k)]);if(!tabs.find(t=>t[0]===TAB))TAB=(tabs[0]||["add"])[0];
  $("#nav").innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${k===TAB?"on":""}">${l}${ME.counts[k]?` (${ME.counts[k]})`:""}</button>`).join("");
  $("#nav").style.display="flex";$("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{TAB=b.dataset.t;start()});
- try{await ({add,studio,finance,camstudy,review,items,reels,tasks,support,feedback,demand,sources,analytics})[TAB]()}catch(e){if(e.message!=="signed out")M.innerHTML=`<div class="card bad">${esc(e.message)}</div>`}}
+ try{await ({calls,add,studio,finance,camstudy,review,items,reels,tasks,support,feedback,demand,sources,analytics})[TAB]()}catch(e){if(e.message!=="signed out")M.innerHTML=`<div class="card bad">${esc(e.message)}</div>`}}
 $("#out").onclick=()=>{setCred(null);signin()};
 const FIELDS=[["title","Title"],["price","Current price (₹)"],["mrp","Original price / MRP (₹)"],["brand","Brand"],["seller","Seller / merchant"],["category","Category"],["image_url","Main image URL"],["description","Description","ta"],["location","Location / city"],["coverage","Coverage (cities / pincodes)"],["offer_text","Offer / coupon text"],["expires_at","Offer ends (YYYY-MM-DD)"],["affiliate_url","Commission link (affiliate / deep link)"],["verified_commission_rate","Commission % (partner agreed)"],["canonical_url","Canonical URL"],["product_id","Product id (ASIN / pid)"]];
 async function add(){const types=ME.item_types;M.innerHTML=`<div class="card"><div class="row"><button class="p" id="m_link">🔗 For your reference (Meesho / Amazon / Flipkart / Wishlink…)</button><button class="s" id="m_own">🏷️ Own / Brand product</button></div>
@@ -642,6 +642,23 @@ async function tasks(){const d=await api("/admin/cc/workspace/tasks");
   const assignees=[...M.querySelectorAll(".bstaff:checked")].map(c=>c.value);
   try{const r=await api("/admin/cc/workspace/tasks/batch-links","POST",{links:rows.map(r=>r[0]),affiliate_links:rows.map(r=>r[1]||""),assignees,per_task:+$("#bper").value||25});
    $("#bres").innerHTML=`<p class="ok">${r.links} links → ${r.tasks.length} tasks (batch ${esc(r.batch)})</p>`+r.tasks.map(t=>`<div class="mut">${esc(t.assignee)}: ${t.links} links</div>`).join("")}catch(e){toast(e.message)}}}
+// Our person calls back (owner 2026-12-27): AI could not settle it. The number shows only on the tap, and who saw it is kept.
+async function calls(){const d=await api("/admin/cc/call-back");const ago=m=>m<60?m+" నిమిషాలు":m<2880?Math.floor(m/60)+" గంటలు":Math.floor(m/1440)+" రోజులు";
+ M.innerHTML=`<div class="card"><h3 style="margin-top:0">📞 తిరిగి కాల్ చేయాల్సినవాళ్ళు (${d.waiting.length})</h3>${d.waiting.map((w,i)=>`<div class="item"><div class="grow"><b>${esc(w.title)}</b> <span class="mut">${ago(w.minutes)} నుంచి</span><div>${esc(w.words)}</div>
+ ${w.calls.map(c=>`<div class="mut">${c.result==="talked"?"✓ మాట్లాడాం":"ఎత్తలేదు"} · ${esc(new Date(c.at).toLocaleString("en-IN"))}</div>`).join("")}
+ <div class="row">${w.number?`<button class="p" data-n="${i}">📱 నంబర్ చూపించు</button><button class="s" data-t="${i}">మాట్లాడాను</button><button class="s" data-m="${i}">ఎత్తలేదు</button>`:'<span class="mut">నంబర్ లేదు, రాసి జవాబివ్వండి</span>'}<button class="s" data-o="${i}">వివరాలు</button></div><div id="cb_${i}"></div></div></div>`).join("")||'<p class="mut">ఎవరూ ఆగలేదు.</p>'}</div>`;
+ const on=(a,f)=>M.querySelectorAll(`button[data-${a}]`).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await f(d.waiting[b.dataset[a]],b)}catch(e){toast(e.message)}b.disabled=false});
+ const path=w=>`/admin/cc/call-back/${w.kind}/${w.id}`;
+ on("n",async(w,b)=>{const r=await api(path(w)+"/number","POST");b.outerHTML=`<a class="btn p" href="tel:+91${esc(r.phone)}"><b>📞 ${esc(r.phone)}</b></a>`});
+ on("t",async w=>{await api(path(w),"POST",{result:"talked"});toast("✓ ఏం తేలిందో వివరాల్లో రాయండి");start()});
+ on("m",async w=>{await api(path(w),"POST",{result:"no_answer"});toast("కస్టమర్‌కి చెప్పాం, మళ్ళీ చేయండి");start()});
+ on("o",async(w,b)=>{const box=$("#cb_"+b.dataset.o);if(w.kind==="ticket"){const t=await api("/admin/cc/escalations/"+w.id);
+   box.innerHTML=`<p>${esc((t.handoff||{}).summary||t.issue)}</p><textarea id="cw_${w.id}" rows="2" placeholder="ఏం తేలిందో (కస్టమర్‌కి యాప్‌లో కనిపిస్తుంది)"></textarea><button class="p" id="cd_${w.id}">తేలిపోయింది</button>`;
+   $("#cd_"+w.id).onclick=async()=>{const m=$("#cw_"+w.id).value.trim();if(!m)return toast("ఏం తేలిందో రాయండి");try{await api(`/admin/cc/escalations/${w.id}/reply`,"POST",{message:m,status:"RESOLVED"});toast("✓");start()}catch(e){toast(e.message)}};return}
+  const c=await api("/admin/cc/care/"+w.id),o=c.order||{};box.innerHTML=`<p>కస్టమర్: ${esc(c.words||"--")}<br>షాపు: ${esc(c.shop_words||"జవాబు లేదు")}<br>${esc((o.items||[]).join(", "))} · ₹${(o.total_paise||0)/100}</p>${c.shop.phone?`<a class="btn s" href="tel:${esc(c.shop.phone)}">📞 షాపు ${esc(c.shop.phone)}</a>`:""}
+   ${(c.photos||[]).map(p=>`<img src="${esc(p)}" style="width:120px;border-radius:10px;margin:4px">`).join("")}<input id="cr_${w.id}" inputmode="numeric" placeholder="షాపు తిరిగి ఇచ్చేది ₹ (డబ్బు ఇచ్చేది షాపే)"><textarea id="cw_${w.id}" rows="2" placeholder="కస్టమర్‌కి చెప్పే మాట"></textarea>
+   <div class="row"><button class="p" data-x="shop_gives">షాపు ఇంత ఇస్తుంది</button><button class="s" data-x="explained">చెప్పి ముగించు</button><button class="s" data-x="customer_wrong">షాపు చేసింది సరైనదే</button></div>`;
+  box.querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{try{await api("/admin/cc/care/"+w.id,"POST",{outcome:x.dataset.x,amount_paise:Math.round((+$("#cr_"+w.id).value||0)*100),words:$("#cw_"+w.id).value});toast("✓");start()}catch(e){toast(e.message)}})})}
 async function support(){const d=await api("/admin/cc/escalations?status=");const open=d.items.filter(i=>!["RESOLVED","CLOSED"].includes(i.status));
  M.innerHTML=`<div class="card"><h3 style="margin-top:0">Support queue (${open.length})</h3>${open.map(i=>`<div class="item"><div class="grow"><b>${esc(i.subject||i.category||"Request")}</b> <span class="badge">${esc(i.priority)}</span> <span class="badge">${esc(i.sla_state)}</span>
  <div class="mut">${esc(i.requester)} · ${esc(i.status)}</div><div>${esc((i.handoff||{}).summary||i.message||"")}</div>
@@ -664,7 +681,7 @@ async function analytics(){const d=await api("/admin/cc/workspace/analytics");
  M.innerHTML=`<div class="card"><h3 style="margin-top:0">Items</h3><p>${Object.entries(d.items.by_status).map(([k,v])=>`<span class="badge">${esc(k)} ${v}</span>`).join(" ")}</p><p>${Object.entries(d.items.by_type).map(([k,v])=>`<span class="badge">${esc(k)} ${v}</span>`).join(" ")}</p><p class="mut">Open tasks: ${d.open_tasks}</p></div>
  <div class="card"><h3 style="margin-top:0">Staff activity (30 days)</h3>${d.staff_activity_30d.map(a=>`<div class="mut">${esc(a.actor)} · ${esc(a.action)} · ${a.count}</div>`).join("")||'<p class="mut">No changes yet.</p>'}</div>
  <div class="card"><h3 style="margin-top:0">Source health</h3>${d.sources.map(s=>`<div class="mut"><b>${esc(s.name)}</b> ${esc(s.health.status)} ${s.health.last_error?'<span class="bad">'+esc(s.health.last_error)+"</span>":""}</div>`).join("")||'<p class="mut">No sources yet.</p>'}</div>`}
-(async()=>{const p=hashParams();if(p.get("url"))PREFILL={url:p.get("url"),type:p.get("type")||"product"};
+(async()=>{const p=hashParams();if(p.get("tab"))TAB=p.get("tab");if(p.get("url"))PREFILL={url:p.get("url"),type:p.get("type")||"product"};
  if(p.get("code")){try{const s=await api("/api/staff/handoff/redeem","POST",{code:p.get("code")});setCred({session:s.session})}catch(e){signin(e.message);return}}
  cred()?start():signin()})();
 </script></body></html>"""

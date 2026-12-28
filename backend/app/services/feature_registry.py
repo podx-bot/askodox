@@ -46,6 +46,26 @@ def _lib_text(root: Path) -> str:
     return "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in (root / "lib").rglob("*.dart"))
 
 
+class _LibIndex:
+    """The app's source read ONCE into word sets: searching all of lib/ again for each of the thousands of approved names took
+    many minutes per check. A name that is not one plain word is still searched for in the text."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.words = set(re.findall(r"\w+", text))
+        self.quoted = set(re.findall(r"'(\w+)(?=')", text)) | set(re.findall(r'"(\w+)(?=")', text))
+
+    def has_key(self, key: str) -> bool:
+        if re.fullmatch(r"\w+", key):
+            return key in self.quoted
+        return f"'{key}'" in self.text or f'"{key}"' in self.text
+
+    def has_symbol(self, symbol: str) -> bool:
+        if re.fullmatch(r"\w+", symbol):
+            return symbol in self.words
+        return re.search(rf"\b{re.escape(symbol)}\b", self.text) is not None
+
+
 def _app_flag_defaults(root: Path) -> dict[str, bool]:
     path = root / "lib" / "core" / "flags" / "askodox_remote_flags.dart"
     text = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -67,7 +87,7 @@ def validate(registry: dict[str, Any] | None = None, *, root: Path = ROOT, app: 
         from server import app as server_app
         app = server_app
     routes = _routes(app)
-    lib = _lib_text(root)
+    lib = _LibIndex(_lib_text(root))
     app_defaults = _app_flag_defaults(root)
     for feature in features:
         fid = feature.get("id") or "?"
@@ -90,10 +110,10 @@ def validate(registry: dict[str, Any] | None = None, *, root: Path = ROOT, app: 
                     problems.append(f"{fid}: {api['response_model']} lost {missing}")
         ui = feature.get("ui") or {}
         for key in ui.get("keys") or []:
-            if f"'{key}'" not in lib and f'"{key}"' not in lib:
+            if not lib.has_key(key):
                 problems.append(f"{fid}: widget key {key} no longer exists in lib/")
         for symbol in ui.get("symbols") or []:
-            if not re.search(rf"\b{re.escape(symbol)}\b", lib):
+            if not lib.has_symbol(symbol):
                 problems.append(f"{fid}: symbol {symbol} no longer exists in lib/")
         for key, default in (feature.get("flags") or {}).items():
             if key not in FEATURE_FLAGS:

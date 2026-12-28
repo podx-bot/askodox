@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from typing import Any, Dict
+from typing import Any, Dict, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -131,6 +131,27 @@ class ShopProfileIn(BaseModel):
 def save_shop_profile(business_id: str, body: ShopProfileIn, request: Request) -> Dict[str, Any]:
     user = _user(request, bucket="shop_profile", limit=60)
     return _call(_service(request).save_profile, business_id, user, body.model_dump())
+
+
+class ShopPinIn(BaseModel):
+    lat: float
+    lng: float
+    address: str = Field(default="", max_length=600)
+    by: Literal["", "work"] = ""  # "work" = the phone found it where the bills are made; the owner has not looked yet
+
+
+@router.put("/api/shops/{business_id}/pin")
+def save_shop_pin(business_id: str, body: ShopPinIn, request: Request) -> Dict[str, Any]:
+    """Owner: where the shop stands on the map, and nothing else of its details."""
+    user = _user(request, bucket="shop_profile", limit=60)
+    return _call(_service(request).save_pin, business_id, user, body.lat, body.lng, body.address, body.by)
+
+
+@router.delete("/api/shops/{business_id}/pin")
+def remove_shop_pin(business_id: str, request: Request) -> Dict[str, Any]:
+    """Owner: my shop leaves the map now, and is never put there by itself again."""
+    user = _user(request, bucket="shop_profile", limit=60)
+    return _call(_service(request).remove_pin, business_id, user)
 
 
 class ShopAnswersIn(BaseModel):

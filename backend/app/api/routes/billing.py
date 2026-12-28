@@ -110,7 +110,7 @@ def _verify(container: Any, purchase: dict, order_id: str, rzp_payment_id: str, 
 def _public(p: dict | None) -> dict | None:
     if not p:
         return None
-    return {k: p[k] for k in ("id", "plan_code", "kind", "amount", "mode", "status", "created_at", "updated_at")}
+    return {k: p[k] for k in ("id", "plan_code", "kind", "amount", "net_paise", "gst_paise", "mode", "status", "created_at", "updated_at")}
 
 
 @router.get("/purchases/mine")
@@ -199,6 +199,18 @@ _PAY_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://check
             "base-uri 'none'; form-action 'self'")
 
 
+@page_router.get("/billing/invoice/{purchase_id}", response_class=HTMLResponse)
+def invoice_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
+    """The GST invoice (or credit note) of one paid plan, to print or keep as a PDF."""
+    from app.services import plan_invoice
+
+    paper = billing.gst_paper(request.app.state.container, _linked(request, purchase_id, t))
+    if paper is None:
+        raise HTTPException(status_code=404, detail="No GST invoice for this payment")
+    return HTMLResponse(plan_invoice.page(paper), headers={
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+
+
 @page_router.get("/billing/pay/{purchase_id}", response_class=HTMLResponse)
 def pay_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
     """Razorpay Standard Checkout for ONE purchase. Amount, order and key come
@@ -232,6 +244,7 @@ def pay_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
              if test else "") +
             f'<h1>{h.escape(str(plan.get("name") or purchase["plan_code"]))}</h1>'
             f'<p class="amt">&#8377;{float(purchase["amount"]):,.2f}</p>'
+            + (f'<p>Plan &#8377;{purchase["net_paise"] / 100:,.2f} + GST &#8377;{purchase["gst_paise"] / 100:,.2f}</p>' if purchase.get("gst_paise") else "") +
             f'<p id="status">Status: <b>{h.escape(purchase["status"])}</b></p>'
             + ('<button id="pay">Pay now</button>' if config else '')
             + '<button id="check" class="sec">Check status</button>'

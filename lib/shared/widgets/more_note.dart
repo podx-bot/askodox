@@ -13,7 +13,9 @@ class AskodoxMoreNote extends StatelessWidget {
   final String? title;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => Material(
+      type: MaterialType.transparency, // also inside a coloured card of the chat
+      child: ExpansionTile(
         shape: const Border(), // no lines above and below when open
         tilePadding: const EdgeInsets.symmetric(horizontal: 4),
         childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
@@ -27,5 +29,5 @@ class AskodoxMoreNote extends StatelessWidget {
               child: Text(line, style: TextStyle(fontSize: 13, height: 1.45, color: AskodoxLook.muted)),
             ),
         ],
-      );
+      ));
 }

@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../../../services/media_picker.dart';
+import '../../shops/domain/shop_pin.dart';
 import '../data/pos_repository.dart';
 import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
@@ -20,7 +23,7 @@ import '../../../core/i18n/app_words.dart';
 /// - The shop page (like Google): photos, follow / menu / directions / call, rating summary, item ratings, reviews.
 /// - Reviews are for the SHOP only (words + up to 3 photos); the owner can reply; anyone can report.
 
-const _amber = Color(0xFF9C6811);
+Color get _amber => AskodoxLook.adapt(const Color(0xFF9C6811));
 
 /// Five stars; [onTap] makes them tappable (null = read-only).
 class AskodoxStars extends StatelessWidget {
@@ -119,11 +122,11 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
           Text(
               askodoxWords(te, 'మీ రేటింగ్ ఇతరులకు సరైనది ఎంచుకోవడానికి సహాయం చేస్తుంది. నక్షత్రాలు మాత్రమే — రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF3ECDE)), borderRadius: BorderRadius.circular(14)),
             child: Column(children: [
               Text('${widget.ask['shop'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
@@ -132,7 +135,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
           ),
           if (askodoxPosList(widget.ask['items']).isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(askodoxWords(te, 'మీరు తీసుకున్న ఐటమ్స్', 'What you had'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF54402D))),
+            Text(askodoxWords(te, 'మీరు తీసుకున్న ఐటమ్స్', 'What you had'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             for (final it in askodoxPosList(widget.ask['items']))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -245,6 +248,9 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     final b = askodoxPosMap(p['business']);
     final prof = askodoxPosMap(p['profile']);
     final rating = askodoxPosMap(p['rating']);
+    final pin = askodoxPinOf(prof['lat'], prof['lng']), address = '${b['address'] ?? ''}'.trim();
+    void way() =>
+        unawaited(askodoxOpenWay(context, lat: pin?.latitude, lng: pin?.longitude, words: '${b['name'] ?? ''}, $address'));
     final following = p['following'] == true;
     final photos = askodoxPosList(p['photos']);
     final dist = askodoxPosMap(rating['by_stars']);
@@ -298,7 +304,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                           width: 140,
                           height: 110,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 140, color: const Color(0xFFEBD9BF))),
+                          errorBuilder: (_, __, ___) => Container(width: 140, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                     ),
                   ),
               ]),
@@ -310,9 +316,15 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             if (_category(prof, te).isNotEmpty) Text('· ${_category(prof, te)}'),
             Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : 'followers'}'),
           ]),
-          if ('${b['address'] ?? ''}'.isNotEmpty) Text('${b['address']}', style: const TextStyle(color: Color(0xFF54402D))),
+          if (address.isNotEmpty) Text(address, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)))),
+          if (pin != null) ...[
+            const SizedBox(height: 6),
+            AskodoxStillMap(
+                key: const Key('askodoxShopMap'), at: pin, onTap: way, semantics: askodoxWords(te, 'షాప్‌కి దారి', 'The way to the shop')),
+            const SizedBox(height: 6),
+          ],
           if ('${prof['hours'] ?? ''}'.isNotEmpty)
-            Text('${askodoxWords(te, 'సమయం', 'Hours')}: ${prof['hours']}', style: const TextStyle(color: Color(0xFF2B8251), fontWeight: FontWeight.w700)),
+            Text('${askodoxWords(te, 'సమయం', 'Hours')}: ${prof['hours']}', style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8251)), fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Row(children: [
             if (p['is_owner'] == true)
@@ -327,12 +339,8 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             if (!_kitFlows(p).contains('3') || _kitFlows(p).contains('1') || _kitFlows(p).contains('2'))
               action('askodoxShopMenu', Icons.restaurant_menu, askodoxWords(te, 'మెనూ', 'Menu'),
                   () => context.push('/order-desk?code=${Uri.encodeQueryComponent('${p['code']}')}'), 1),
-            action('askodoxShopDirections', Icons.directions_outlined, askodoxWords(te, 'దారి', 'Directions'), () {
-              final lat = '${prof['lat'] ?? ''}', lng = '${prof['lng'] ?? ''}';
-              unawaited(_open(lat.isNotEmpty && lng.isNotEmpty
-                  ? 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'
-                  : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent('${b['name']} ${b['address']}')}'));
-            }, 2),
+            if (pin != null || address.isNotEmpty)
+              action('askodoxShopDirections', Icons.directions_outlined, askodoxWords(te, 'దారి', 'Directions'), way, 2),
             if ('${b['phone'] ?? ''}'.isNotEmpty)
               action('askodoxShopCall', Icons.call_outlined, askodoxWords(te, 'కాల్', 'Call'), () => unawaited(_open('tel:${b['phone']}')), 3),
           ]),
@@ -369,7 +377,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(askodoxWords(te, 'ఇది మీ షాప్ — కస్టమర్లకు ఇలాగే కనిపిస్తుంది.', 'This is your shop — customers see it like this.'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
             ),
           if ('${prof['description'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -378,7 +386,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           if (socials.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(askodoxWords(te, 'ఇతర చోట్ల (అక్కడ మీరే ఫాలో నొక్కాలి)', 'Elsewhere (tap Follow there yourself)'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             Wrap(spacing: 6, children: [
               for (final s in socials)
                 ActionChip(key: Key('askodoxShopSocial-${s.$1}'), label: Text('${s.$2} ↗'), onPressed: () => _open(s.$3)),
@@ -408,7 +416,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                               value: total == 0 ? 0 : askodoxPosInt(dist[n]) / total,
                               minHeight: 7,
                               color: _amber,
-                              backgroundColor: const Color(0xFFFFF6E8),
+                              backgroundColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -484,7 +492,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             CircleAvatar(radius: 14, child: Text('${r['name']}'.isEmpty ? '?' : '${r['name']}'.characters.first)),
             const SizedBox(width: 8),
             Expanded(child: Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-            Text(askodoxClockWords(r['at'], te), style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+            Text(askodoxClockWords(r['at'], te), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             if (r['mine'] != true)
               IconButton(
                 tooltip: askodoxWords(te, 'రిపోర్ట్', 'Report'),
@@ -505,7 +513,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(_photoUrl('review', '$id'), width: 64, height: 52, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(width: 64, height: 52, color: const Color(0xFFEBD9BF))),
+                        errorBuilder: (_, __, ___) => Container(width: 64, height: 52, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                   ),
               ]),
             ),
@@ -523,7 +531,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             Container(
               margin: const EdgeInsets.only(left: 36, top: 6),
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(8)),
               child: Text('${askodoxWords(te, 'షాప్ జవాబు', 'Shop reply')}: ${r['reply']}', style: const TextStyle(fontSize: 12.5)),
             ),
         ]),

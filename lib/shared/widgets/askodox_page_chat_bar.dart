@@ -111,6 +111,9 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
   /// Told when the mic starts / stops listening (a page can make room for the reading box).
   final ValueChanged<AskodoxBarMicPhase>? onPhase;
 
+  /// The bar's microphone is open now: a page that speaks by itself stays silent, else it hears its own words.
+  static final ValueNotifier<bool> listening = ValueNotifier(false);
+
   /// The page's own mic (e.g. the video page hands the voice back to Home's chat); null = the bar's own mic.
   final VoidCallback? onMic;
 
@@ -193,6 +196,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     }
     _timer?.cancel();
     if (_phase == AskodoxBarMicPhase.listening) {
+      AskodoxPageChatBar.listening.value = false;
       unawaited(_endLive());
       _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
     }
@@ -202,6 +206,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
   }
 
   void _setPhase(AskodoxBarMicPhase p) {
+    AskodoxPageChatBar.listening.value = p == AskodoxBarMicPhase.listening;
     if (!mounted) return;
     setState(() => _phase = p);
     widget.onPhase?.call(p);

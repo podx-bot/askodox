@@ -24,6 +24,7 @@ import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMas
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/more_note.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
@@ -527,7 +528,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   /// Hold to talk, beside the page's own button.
   Widget _voiceRow(bool te, Widget button) => Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+        // The new look: no white strip, the mic stands on the page itself.
+        decoration: AskodoxLook.fresh ? null : BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
         child: Row(children: [
           SizedBox(
             width: 84,
@@ -893,10 +895,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'ఇడ్లీ 30\nదోస 50\nఈ రోజు మాత్రమే: పూరీ 40', 'Idli 30\nDosa 50\nToday only: Puri 40'))),
           const SizedBox(height: 6),
           // Owner 2026-11-19: bulk upload -- rows copied from Excel / Google Sheets / a CSV file are read as a table.
-          Text(
-              askodoxWords(te, 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.', 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.'),
-              key: const Key('askodoxDeskMenuBulkHint'),
-              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
+          AskodoxMoreNote(key: const Key('askodoxDeskMenuBulkHint'), te: te, title: askodoxWords(te, 'ఎక్కువ ఐటమ్స్ ఉన్నాయా?', 'Many items?'), lines: [
+            askodoxWords(te, 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.', 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.'),
+          ]),
         ]),
         bottom: _voiceRow(
           te,

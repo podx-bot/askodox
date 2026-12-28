@@ -354,6 +354,12 @@ def platform(container: Any) -> Platform:
             seed_business_kit(existing.resources) or seed_missing(existing.resources)
         except Exception:
             pass
+        try:  # what a camera can do in every kit (owner 2026-12-22): missing rows only
+            from app.services.camera_tasks import seed_missing as seed_camera_tasks
+
+            seed_camera_tasks(existing.resources)
+        except Exception:
+            pass
         try:  # store compare (owner 2026-12-10): India's online stores as site_search sources, missing hosts only
             from app.services.store_compare import seed_missing as seed_stores
 
@@ -388,6 +394,10 @@ def platform(container: Any) -> Platform:
     from app.services import business_kit
 
     business_kit.set_source(lambda: repo.list("business_kit"), key=repo.db_path)
+    from app.services import camera_tasks
+
+    for name in ("camera_task_library", "camera_kits"):
+        camera_tasks.set_source(name, (lambda n: lambda: repo.list(n))(name), key=repo.db_path)
     from app.services import workforce
 
     workforce.set_source(lambda: repo.list("work_types"), key=repo.db_path)

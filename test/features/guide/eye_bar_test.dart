@@ -37,6 +37,8 @@ void main() {
     // Owner 2026-12-14: a person who already answered "ASKODOX మీకు కొత్తా?" (the new-account question has its own test).
     SharedPreferences.setMockInitialValues({askodoxGuideHelpPrefsKey: '{"asked":true}'});
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
+    askodoxEyeShown = true; // these tests cover the eye; the owner's app has none (no_eye_test.dart)
   });
   tearDown(() {
     askodoxPageMicsOn = true;
@@ -50,6 +52,7 @@ void main() {
     expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items'), isTrue);
     expect(askodoxEyeBarShownOn('/money-home', '/money-home'), isTrue, reason: 'side pages get it too now');
     expect(askodoxEyeBarShownOn('/profile', '/profile'), isTrue);
+    expect(askodoxEyeBarShownOn('/shopkeeper-talk', '/shopkeeper-talk'), isFalse, reason: 'a talk has its own box (owner 2026-12-27)');
     expect(askodoxEyeBarShownOn('/', '/'), isFalse, reason: 'Home is the chat itself');
     expect(askodoxEyeBarShownOn('/onboarding', '/onboarding'), isFalse);
     expect(askodoxEyeBarShownOn('/payment/x', '/payment/x'), isFalse);

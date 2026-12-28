@@ -124,6 +124,32 @@ def test_history_totals_per_way_of_paying(env):
         bills.history(biz, "app-phone-9999999999")
 
 
+def test_history_of_one_customer_and_an_old_bill_past_the_limit(env):
+    store, bills, biz, *_ = env
+    q = PosQuickBill(store)
+    old = q.make(biz, OWNER, {"lines": [{"item_no": 2, "count": 1}], "advance_paise": 7000, "method": "cash",
+                              "phone": "9400000299", "client_txn_id": "o-000001"})
+    for n in range(3):
+        q.make(biz, OWNER, {"lines": [{"item_no": 1, "count": 1}], "advance_paise": 1000, "method": "cash",
+                            "client_txn_id": f"o-1{n:05d}"})
+    newest = bills.history(biz, OWNER, limit=2)
+    assert len(newest["bills"]) == 2 and newest["more"] is True and newest["totals"]["cash"] == 2000
+    assert bills.history(biz, OWNER, limit=4)["more"] is False
+    for found in (bills.history(biz, OWNER, limit=1, query="0299"), bills.history(biz, OWNER, limit=1, only_due=True)):
+        assert [b["id"] for b in found["bills"]] == [old["id"]]
+    person = store.invoice(biz, OWNER, old["id"])["customer_id"]
+    mine = bills.history(biz, OWNER, customer_id=person)["bills"]
+    assert [(b["id"], b["customer_id"]) for b in mine] == [(old["id"], person)]
+    assert bills.history(biz, OWNER, customer_id="someone-else")["bills"] == []
+    # one list of bills (page audit 2026-12-26): also by the customer's name, and what came back stands on the bill
+    name = store.invoice(biz, OWNER, old["id"])["customer_snapshot"]["name"]
+    assert name and [b["id"] for b in bills.history(biz, OWNER, query=name.upper())["bills"]] == [old["id"]]
+    assert mine[0]["returned_paise"] == 0
+    store.create_credit_note(biz, OWNER, old["id"], {"client_txn_id": "back-000001", "reason": "cold", "lines": [{"line_no": 1, "qty_milli": 1000}], "refund": {"method": "cash", "full": True}})
+    back = bills.history(biz, OWNER, customer_id=person)["bills"]
+    assert len(back) == 1 and back[0]["returned_paise"] == back[0]["total_paise"]
+
+
 def test_bill_routes_and_public_page(monkeypatch):
     """HTTP: quick bill by number -> send -> the public page shows the bill; a wrong token is 404."""
     from fastapi.testclient import TestClient

@@ -46,7 +46,8 @@ String askodoxCartPromiseTe(AskodoxJson shop) {
 }
 
 /// A basket paid through safe pay that is still in TEST mode shows the TEST sheet.
-bool askodoxEscrowIsTest(AskodoxJson escrow) => escrow['test'] == true;
+/// Owner 2026-12-22: the server's own words when a shop asks for the money first (409 `pay_first`), before the order goes.
+String askodoxPayFirstAsk(AskodoxPosException e, bool te) => '${e.extra[te ? 'te' : 'en'] ?? e.extra['te'] ?? e.message(te)}';
 
 /// The fields of a read due card that are kept (and sent back to save).
 const askodoxDueFields = ['kind', 'title', 'last4', 'due_on', 'amount_paise', 'every', 'marks'];

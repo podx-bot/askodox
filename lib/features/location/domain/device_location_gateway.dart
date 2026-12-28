@@ -33,6 +33,10 @@ abstract class DeviceLocationGateway {
   /// the allotted time.
   Future<GeoPoint?> getCurrentPosition();
 
+  /// The same, without ever opening a question of the phone ("Location Accuracy") over the person's work: for a place
+  /// nobody asked for just now (owner 2026-12-27: where the bills are made). Null when it is not sure.
+  Future<GeoPoint?> getQuietPosition() => getCurrentPosition();
+
   /// Positions as the phone MOVES, emitted only after it travelled at least
   /// [distanceFilterMetres]. Only listened to while the location follows
   /// the device (never for a place the user picked by hand) and while the

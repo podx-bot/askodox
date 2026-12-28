@@ -1,0 +1,93 @@
+name: Look all pages (every page in the new look)
+
+# docs/designs/new-look (part 4 on): one small picture of EVERY page with demo data, and what does not fit on a small phone
+# with big letters. No device, no server. Runs when a commit on a new-look branch says [pages], or by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only pages starting with (e.g. /pos); empty = all"
+        required: false
+        default: ""
+  push:
+    branches: ["claude/new-look**"]
+
+permissions:
+  contents: write # the pictures (demo names only) go to the branches look-all-pages-0 .. 5
+
+concurrency:
+  group: look-all-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  pages:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pages]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r backend/requirements.txt
+      - name: Start the TEST server with a small demo town (never the live server; no keys, nothing is sent)
+        env:
+          DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
+          PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 127.0.0.1 --port 8765 > ../server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+          cd ..
+          python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/town.json --personas out/personas.json \
+            --staff-db "$PODX_DATABASE_PATH" --only restaurant,chicken | tail -5
+          cd backend
+          python - >> "$GITHUB_ENV" <<'PY'
+          import json, os
+          from app.services.session_tokens import issue_token
+          who = json.load(open("../out/personas.json"))
+          token = lambda phone: issue_token("app-phone-" + phone, os.environ["DEMO_SECRET"])
+          print("DEMO_BASE=http://127.0.0.1:8765")
+          print("DEMO_SHOP=" + str(who["shop_id"]))
+          print("DEMO_OWNER=" + token(who["owner"]))
+          print("DEMO_BUYER=" + token(who["buyer"]))
+          PY
+      - name: Open the pages
+        env:
+          TZ: Asia/Kolkata
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 6
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          timeout -k 10 1500 flutter test test/look/all_pages_test.dart --run-skipped --reporter compact > pages.log 2>&1
+          echo "exit=$?" >> pages.log
+          tail -c 1500 pages.log
+          # No pictures at all = the app did not even compile: say so, never show the old pictures as new ones.
+          test -d build/all_pages
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/all_pages || exit 0
+          tail -c 20000 pages.log > build/all_pages/log-${{ matrix.shard }}.txt || true
+          cd build/all_pages && git init -q -b "look-all-pages-${{ matrix.shard }}"
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pages of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:look-all-pages-${{ matrix.shard }}"

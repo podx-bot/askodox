@@ -9,19 +9,23 @@ import '../../core/providers/backend_providers.dart';
 import '../../core/ui/mode_names.dart';
 import '../../features/agents/agent_pages.dart' show askodoxAutoAgent;
 import '../../features/agents/agent_picker.dart' show askodoxAgentProvider, askodoxSideColor;
-import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
-import '../../features/home/application/conversation_archive.dart' show askodoxConversationArchiveProvider;
+import '../../features/business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider;
+import '../../features/home/application/conversation_archive.dart'
+    show AskodoxConversationSnapshot, askodoxConversationArchiveProvider;
 import '../../features/home/application/saved_options.dart' show askodoxSavedOptionsProvider;
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
 import '../../features/pos/data/pos_repository.dart' show askodoxPosInt, askodoxPosMap;
-import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
+import '../../features/pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'header_menu.dart' show askodoxNewChatMenuValue, askodoxRestoreChatPrefix;
 import 'page_use.dart' show askodoxChatStarsProvider;
 
 /// Settings = one page (`lib/features/settings/one_settings_screen.dart`).
 const askodoxOneSettingsRoute = '/me/setup';
+
+/// Everything older than the drawer's five chats (`lib/features/history/history_screen.dart`).
+const askodoxHistoryRoute = '/me/history';
 
 /// The ☰ menu of the ONE SETUP (owner 2026-12-22, docs/designs/one-setup/): who am I (side, shop) and what did I say
 /// before (old chats). No feature page is ever listed here: they live under the agent button in the chat box, set-once
@@ -56,7 +60,9 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
           button: true,
           selected: active,
           child: Material(
-            color: active ? askodoxSideColor(seller) : AskodoxLook.sheet.withValues(alpha: 0),
+            color: active
+                ? (AskodoxLook.fresh ? AskodoxLook.dock : askodoxSideColor(seller))
+                : AskodoxLook.sheet.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(24),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -74,7 +80,9 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700, color: active ? AskodoxLook.sheet : AskodoxLook.text)),
+                        fontSize: 16, fontWeight: FontWeight.w700, color: active
+                            ? (AskodoxLook.fresh ? AskodoxLook.dockInk : AskodoxLook.sheet)
+                            : AskodoxLook.text)),
               ),
             ),
           ),
@@ -85,7 +93,8 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
         Text(name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+            style: TextStyle(
+                fontSize: AskodoxLook.fresh ? 21 : 18, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
         if (line != null)
           Text(line,
               key: const Key('askodoxMenuShopToday'),
@@ -97,12 +106,20 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
     final shop = askodoxPickShop(shops, ref.watch(askodoxMoneyShopProvider));
     final id = shop == null ? null : '${shop['id']}';
-    final hub = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$2;
-    final today = hub == null
+    final pair = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull;
+    final hub = pair?.$2;
+    var today = hub == null
         ? null
         : '${askodoxWords(te, 'అమ్మకం', 'Sales')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))} · '
             '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · '
             '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
+    // New look: the day's sales stand big on Home; what still waits (dues, orders) stays in sight here. Money only for a
+    // person the owner lets see reports.
+    if (AskodoxLook.fresh && hub != null) {
+      final money = askodoxBizAllowed('reports', pair!.$1);
+      today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxShortPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
+          '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       InkWell(
         key: const ValueKey('askodoxMenu-shop'),
@@ -137,7 +154,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
           key: const ValueKey('askodoxMenu-mybusiness'),
           icon: Icons.add_rounded,
           text: askodoxWords(te, 'కొత్త షాప్', 'Add a shop'),
-          onTap: () => widget.pick('/me/business?new=1'),
+          onTap: () => widget.pick('/me/auto-setup'),
         ),
       ],
     ]);
@@ -175,10 +192,12 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       for (final c in ref.watch(askodoxConversationArchiveProvider))
         if (c.title.trim().isNotEmpty && (words.isEmpty || c.title.toLowerCase().contains(words))) c
     ]..sort((a, b) {
-        final s = (stars.contains(b.id) ? 1 : 0) - (stars.contains(a.id) ? 1 : 0);
+        // The new look's drawer is only the newest five: stars stand on the history page.
+        final s = AskodoxLook.fresh ? 0 : (stars.contains(b.id) ? 1 : 0) - (stars.contains(a.id) ? 1 : 0);
         return s != 0 ? s : b.updatedAt.compareTo(a.updatedAt);
       });
 
+    if (AskodoxLook.fresh) return _freshBox(te, seller: seller, signedIn: signedIn, name: name, chats: chats);
     final few = !_allChats && words.isEmpty;
     final shownChats = chats.take(few ? _fewChats : 60).toList();
 
@@ -350,5 +369,165 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       ),
     );
     return widget.docked ? box : Align(alignment: Alignment.topCenter, child: box);
+  }
+
+  /// The new look's drawer (owner 2026-12-27, docs/designs/new-look): the side, the shop, the newest five chats, everything
+  /// older behind "చరిత్ర అంతా" (`/me/history`: search, stars, saved, bills, payments, orders), the person + Settings at the bottom. The new-chat pen is in
+  /// the header, today's numbers are on Home: neither is repeated here.
+  static const _freshChats = 5;
+
+  Widget _freshBox(bool te,
+      {required bool seller,
+      required bool signedIn,
+      required String name,
+      required List<AskodoxConversationSnapshot> chats}) {
+    final docked = widget.docked;
+    final shown = chats.take(_freshChats).toList();
+    final first = name.trim().isEmpty ? '' : name.trim().characters.first;
+    final box = Material(
+      key: Key(docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
+      color: AskodoxLook.bg,
+      borderRadius: docked ? null : const BorderRadius.horizontal(right: Radius.circular(28)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(28)),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(children: [_side(false, !seller), _side(true, seller)]),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 12), children: [
+              if (seller) _shopPart(te, signedIn),
+              if (seller && signedIn) Divider(color: AskodoxLook.line, height: 17) else const SizedBox(height: 8),
+              Text(askodoxWords(te, 'ఇటీవలి చాట్లు', 'Recent chats'),
+                  key: const Key('askodoxMenuRecent'), style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+              if (chats.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(askodoxWords(te, 'ఇంకా చాట్స్ లేవు.', 'No chats yet.'),
+                      style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                ),
+              for (final (i, c) in shown.indexed)
+                InkWell(
+                  key: ValueKey('askodoxMenuRecent-$i'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => widget.pick('$askodoxRestoreChatPrefix${c.id}'),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 50),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(c.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
+                    ),
+                  ),
+                ),
+              if (signedIn || chats.isNotEmpty || ref.watch(askodoxSavedOptionsProvider).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: OutlinedButton(
+                    key: const Key('askodoxMenuAllChats'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        backgroundColor: AskodoxLook.sheet,
+                        foregroundColor: AskodoxLook.text,
+                        side: BorderSide(color: AskodoxLook.line, width: 1.5),
+                        shape: const StadiumBorder()),
+                    onPressed: () => widget.pick(askodoxHistoryRoute),
+                    child: Row(children: [
+                      Icon(Icons.history_rounded, size: 23, color: AskodoxLook.accentText),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(askodoxWords(te, 'చరిత్ర అంతా', 'All history'),
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+                      Icon(Icons.chevron_right_rounded, color: AskodoxLook.muted),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+          Divider(color: AskodoxLook.line, height: 1),
+          if (signedIn)
+            InkWell(
+              key: const ValueKey('askodoxMenu-settings'),
+              onTap: () => widget.pick(askodoxOneSettingsRoute),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                child: Row(children: [
+                  CircleAvatar(
+                    radius: 23,
+                    backgroundColor: AskodoxLook.accent,
+                    child: first.isEmpty
+                        ? const Icon(Icons.person_rounded, color: AskodoxLook.onAccent)
+                        : Text(first,
+                            style: const TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w700, color: AskodoxLook.onAccent)),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                      child: Text(name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AskodoxLook.text))),
+                  const SizedBox(width: 8),
+                  Icon(Icons.tune_rounded, size: 24, color: AskodoxLook.text),
+                  const SizedBox(width: 8),
+                  Text(askodoxWords(te, 'సెట్టింగ్స్', 'Settings'),
+                      style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+                ]),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Row(children: [
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('askodoxMenu-signin'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(48, 52), shape: const StadiumBorder()),
+                    onPressed: () => widget.pick('/onboarding?signin=1'),
+                    child: Text(askodoxWords(te, 'సైన్ ఇన్', 'Sign in')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  key: const ValueKey('askodoxMenu-settings'),
+                  tooltip: askodoxWords(te, 'సెట్టింగ్స్', 'Settings'),
+                  constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+                  onPressed: () => widget.pick(askodoxOneSettingsRoute),
+                  icon: Icon(Icons.tune_rounded, color: AskodoxLook.text),
+                ),
+              ]),
+            ),
+        ]),
+      ),
+    );
+    if (docked) return box;
+    // The page stays in sight on the right; ✕ stands on it, and a tap anywhere there closes the drawer too.
+    return LayoutBuilder(builder: (context, room) {
+      final wide = (room.maxWidth - 54).clamp(220.0, 360.0);
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: wide, height: room.maxHeight, child: box),
+        SafeArea(
+          child: Material(
+            type: MaterialType.transparency,
+            child: IconButton(
+              key: const Key('askodoxMenuClose'),
+              tooltip: askodoxWords(te, 'మూసేయండి', 'Close'),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close_rounded, color: AskodoxLook.dockInk, size: 28),
+            ),
+          ),
+        ),
+      ]);
+    });
   }
 }

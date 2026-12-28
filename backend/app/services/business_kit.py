@@ -2541,6 +2541,31 @@ DAY_BOOK_SUBS = ("hotel_lodge", "resort_homestay", "guest_house_service_apartmen
                  "self_drive_bike_rental", "tractor_harvester_rental", "tent_house")
 
 
+# Where the shop stands (owner 2026-12-27, docs/designs/shop-place-auto/): customers WALK INTO these, and they are hardly
+# ever run from a home, so the place their bills are made may be shown to customers by itself. Not listed = one yes first.
+WALK_IN_SUBS = (
+    "chicken", "mutton", "fish", "prawns", "frozen_ready_to_cook", "kirana", "supermarket", "rice_grains", "oil_ghee",
+    "dry_fruits", "pooja_items", "organic_store", "grocery_wholesale", "vegetables", "fruits", "coconut_shop",
+    "vegetable_fruit_wholesale", "sweets", "bakery", "fast_food", "juice", "dhaba_highway_hotel", "tea_stall",
+    "ice_cream_parlour", "kids_wear", "footwear", "innerwear_hosiery", "textiles_wholesale",
+    "mobile_shop", "mobile_accessories", "mobile_repair", "electronics", "computer", "printing_xerox", "furniture",
+    "mattresses", "kitchenware_steel_utensils", "plastic_household_items", "small_appliances", "hardware", "paints",
+    "electrical", "plumbing_items", "motors_pumps", "geysers_water_heaters", "water_tanks_ro_purifiers", "tiles_granite",
+    "cement_steel", "wood_plywood", "cosmetics", "medical_shop", "optical", "gym", "sports_shop",
+    "bike_car_showroom", "spare_parts", "tyres", "petrol_bunk_ev_charging", "vehicle_accessories", "fertilizers",
+    "pesticides", "farm_tools", "cattle_feed", "pet_shop_pet_food", "stationery", "gold_jewellery", "silver",
+    "fancy_store_bangles", "gift_shop_toys", "watches", "mee_seva_online_services", "recharge_bill_payment_shop")
+# These work at the CUSTOMER's place or on the road: where their bill is made is somebody else's home, never their shop.
+VISIT_SUBS = (
+    "electrician", "plumber", "carpenter", "painter", "cleaning", "pest_control", "ac_ro_service", "appliance_repair",
+    "cook_maid_helper", "security_guard_agency", "water_tanker", "home_nursing_elder_care", "photography",
+    "photo_videography", "event_planner", "decoration", "tent_house", "sound_light", "band_nadaswaram", "catering",
+    "priest_pooja_services", "bridal_makeup_mehendi", "cab", "auto", "goods", "travels", "packers_movers",
+    "building_contractor", "mason_labour_contractor", "architect_civil_engineer", "borewell_drilling",
+    "land_survey_registration_help", "cctv_security", "interior_modular_kitchen", "glass_aluminium",
+    "tractor_harvester_rental", "insurance_agent", "loan_agent", "real_estate_agent_broker")
+
+
 def shop_kit(category_key: str, subcategory_key: str, more: Any = "", template: str = "") -> Dict[str, Any]:
     """Everything a shop's picks decide. With no pick yet, the main pick follows the shop's kind (template)."""
     main = sub(subcategory_key)

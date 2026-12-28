@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../features/notices/offer_home_card.dart';
 import '../../features/location/presentation/place_moved_card.dart';
 import '../../features/business_story/about_you_interview.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
@@ -14,6 +15,7 @@ import '../../features/guide_session/guide_reminders.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
 import '../../features/pos/data/pos_repository.dart';
 import '../../features/pos/domain/shop_page_names.dart';
+import '../../features/unpaid/unpaid_card.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/yield/closing_alert.dart';
 import '../../core/i18n/app_words.dart';
@@ -341,7 +343,16 @@ class AskodoxChatPinStrip extends ConsumerWidget {
   final bool chatOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
+        listenable: AskodoxUnpaid.instance,
+        builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, children: [
+          AskodoxUnpaidCard(chatOpen: chatOpen),
+          // Money not in: the only yes / no question on the empty Home, so a said yes can mean nothing else.
+          if (AskodoxUnpaid.instance.ask == null || chatOpen) _strip(context, ref),
+        ]),
+      );
+
+  Widget _strip(BuildContext context, WidgetRef ref) {
     // Owner 2026-11-28 (chat-first): pins live only in the ☰ menu (top 3); above the chat only live orders + chips.
     const state = AskodoxChatPinsState();
     final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
@@ -352,6 +363,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AskodoxPlaceMovedCard(),
+            AskodoxOfferHomeCard(),
             AskodoxFlowAskCard(),
             AskodoxFlowChecklistCard(),
             AskodoxReadyForYouCard(),
@@ -382,6 +394,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (!quiet) ...const [
         AskodoxPlaceMovedCard(),
+        AskodoxOfferHomeCard(),
         AskodoxFlowAskCard(),
         AskodoxFlowChecklistCard(),
         AskodoxReadyForYouCard(),

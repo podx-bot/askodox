@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstKey;
+import '../../money_home/pay_voice_memory.dart' show askodoxPayAlertSnoozeKey;
 import 'pos_payment_alerts.dart';
 
 /// Payment history over a sign-out (owner 2026-12-16: "I signed out and the whole old history is gone -- it must not go").
@@ -16,6 +18,15 @@ import 'pos_payment_alerts.dart';
 
 /// Account whose rows the native side holds (a phone-level key, never account-scoped).
 const askodoxPayAlertOwnerKey = 'askodox.payalert.owner.v1';
+
+/// What was asked and answered about the payment voice on this phone belongs to the ACCOUNT (owner 2026-12-27 round): put
+/// away at sign-out, removed with a deleted account; the next person on this phone is asked anew.
+const askodoxPayVoiceAccountKeys = [
+  askodoxPayVoiceFirstKey,
+  askodoxPayAlertSnoozeKey,
+  askodoxPayAlertHearOnlyKey,
+  askodoxPayAlertJoinedKey,
+];
 
 /// True between sign-out and the next sign-in: nothing is read, spoken or shown.
 const askodoxPayAlertAwayKey = 'askodox.payalert.away.v1';
@@ -103,6 +114,7 @@ Future<void> askodoxPayAlertsForget(SharedPreferences prefs, {AskodoxPaymentAler
     askodoxMyPhoneAlertsKey,
     askodoxPayAlertOwnerKey,
     askodoxPayAlertAwayKey,
+    ...askodoxPayVoiceAccountKeys,
   ]) {
     await prefs.remove(key);
   }

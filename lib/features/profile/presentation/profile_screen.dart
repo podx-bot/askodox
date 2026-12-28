@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../../shared/widgets/header_menu.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -34,6 +35,7 @@ import '../../guide/screen_help_button.dart' show askodoxGuideButtonOn;
 import '../../home/presentation/question_mic.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 /// Which part of Profile is open: 'me' (default), 'settings' (opened from the
 /// header Menu in Phase 1 -- owner 2026-11-09: settings live in the Menu so
@@ -250,8 +252,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             row('profile-buddy', 'me', Icons.pets_outlined, 'My talking friend', 'నా బొమ్మ',
                 'Talks back in a funny voice, eats, laughs, makes a video.', 'సరదా గొంతుతో మాట్లాడుతుంది, తింటుంది, నవ్వుతుంది, వీడియో చేస్తుంది.',
                 () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', 'buddy', 'दोस्त']),
-            row('profile-guide-help', 'me', Icons.visibility_outlined, 'Help modes', 'సహాయ మోడ్స్',
-                'Show, mistakes, voice on / off, practice, app tour.', 'చూపించే మోడ్, తప్పు చెప్పే మోడ్, వాయిస్, ప్రాక్టీస్, యాప్ టూర్.',
+            row('profile-guide-help', 'me', askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded,
+                'Learn ASKODOX', 'నేర్చుకోండి', 'Practice, app tour, voice.', 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్.',
                 () => context.push('/me/guide-help'), route: '/me/guide-help', words: ['guide', 'tour', 'help', 'గైడ్', 'టూర్', 'సహాయం']),
             if (askodoxShowSmartTools && askodoxShownNow('profile-smart-tools'))
             row('profile-smart-tools', 'me', Icons.handyman_outlined, 'Smart Tools', 'స్మార్ట్ టూల్స్',
@@ -636,7 +638,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ))),
             row('profile-feedback', 'settings', Icons.bug_report_outlined, 'Report a problem / Send feedback',
-                'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్ పంపండి', '', '', () => context.push('/beta-feedback'), route: '/beta-feedback',
+                'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్ పంపండి', '', '', () => context.push(askodoxOneSetupOn ? '/me/ideas' : '/beta-feedback'), route: askodoxOneSetupOn ? '/me/ideas' : '/beta-feedback',
                 guide: 'screen_feedback',
                 words: ['problem', 'bug', 'feedback', 'సమస్య'],
                 subtitle: early.active
@@ -882,7 +884,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+      backgroundColor: AskodoxLook.page,
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

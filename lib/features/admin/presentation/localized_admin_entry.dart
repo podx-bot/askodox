@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/page_state.dart';
 import '../application/admin_controller.dart';
 import '../domain/admin_models.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -115,7 +116,7 @@ class LocalizedAdminShell extends ConsumerWidget {
     final user = ref.watch(adminControllerProvider).user;
     if (user == null) return const LocalizedAdminLoginScreen();
     final allowed = sectionsFor(user.role).toList();
-    final location = GoRouterState.of(context).uri.pathSegments.last;
+    final location = askodoxPageState(context)?.uri.pathSegments.lastOrNull;
     final current = allowed.indexWhere((e) => e.name == location);
 
     return LayoutBuilder(

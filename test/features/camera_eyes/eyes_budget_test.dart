@@ -134,7 +134,7 @@ void main() {
         grey: (jpeg, w, h) async => List<int>.filled(w * h, 50),
         readDisplay: (jpeg, box, decimals) async => null,
         crop: (jpeg, box) => 'abc',
-        ask: (b64) async => null,
+        ask: (b64, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async => true,
         alert: (name) async {},
         alive: (from, to) async => null,

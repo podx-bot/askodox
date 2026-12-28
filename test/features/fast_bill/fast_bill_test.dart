@@ -104,6 +104,17 @@ void _say(WidgetTester tester, String words, {bool complete = true}) =>
 void main() {
   setUp(AskodoxFastBillDesk.resetForTests);
 
+  test('"bill it" words and a misheard coffee are a clear bill; a copy shop keeps its copies', () {
+    for (final said in ['2 కాఫీ 3 టీ బిల్ వేయి', '2 కాపీ 3 టీ బిల్ వేయి', '2 coffee 3 tea bill veyi']) {
+      final b = askodoxHearBill(said, _menu);
+      expect(b.clear, isTrue, reason: said);
+      expect(b.pay, isNull);
+      expect(_q(b), {'cof': 2000, 'tea': 3000}, reason: said);
+    }
+    const copies = [AskodoxPosItemRef(id: 'cp', name: 'Copy', nameTe: 'కాపీ', unit: 'pcs')];
+    expect(_q(askodoxHearBill('2 కాపీ బిల్ వేయి', copies)), {'cp': 2000});
+  });
+
   test('the owner\'s sentence is a ready cash bill, in Telugu and in English', () {
     for (final said in [
       'ఒక కాఫీ రెండు టీ నాలుగు బిస్కెట్ క్యాష్',

@@ -25,6 +25,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.services import ai_usage_meter, camera_plan_look
+
 IST = timezone(timedelta(hours=5, minutes=30))
 BOX_DAYS = 7
 MAX_BOXES = 2100            # a box only when something happened; 7 days of a busy shop fits
@@ -43,6 +45,14 @@ GUESSES_AN_ACCOUNT_DAY = 48
 ASKS_A_SHOP_DAY = 60
 # event clips (owner 2026-12-22, design event-clips): at most this many clip pictures a shop a day go to the AI
 EVENTS_A_SHOP_DAY = 300
+# "this camera must do this" (owner 2026-12-25): one short text question to the AI, no picture
+SAYS_A_SHOP_DAY = 60
+# "what happened in this video" (owner 2026-12-25): one look at a recorded video's stills
+CLIPS_A_SHOP_DAY = 30
+# "what I see from here" while a phone is being stood (owner 2026-12-25): it looks again until the place is right
+VIEWS_A_SHOP_DAY = 80
+# the live look (owner 2026-12-27): one picture each time the held phone shows something else
+LIVES_A_SHOP_DAY = 80
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -91,7 +101,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "door": {"key": "door", "pieces": ["line"], "te": "లోపలికి వచ్చే దారి", "en": "Door",
              "what_te": "లోపలికి / బయటకి ఎంతమంది (సుమారు)", "what_en": "About how many came in / went out",
              "fills_te": "shop తెరిచిన సమయం, వచ్చినవాళ్లు vs bills", "fills_en": "Opening time, visitors vs bills"},
-    "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "billing counter", "en": "Billing counter",
+    "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "బిల్లింగ్ కౌంటర్", "en": "Billing counter",
                 "what_te": "counter దగ్గర ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait at the counter, how long",
                 "fills_te": "వేచి ఉంటే చెబుతుంది, రోజు report", "fills_en": "Tells when people wait; day report"},
     "counter_scale": {"key": "counter_scale", "pieces": ["display", "dwell"], "te": "అమ్మే కాటా", "en": "Selling scale",
@@ -106,7 +116,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "staff": {"key": "staff", "pieces": ["dwell"], "te": "పని చేసే చోటు", "en": "Staff spot", "opt_in": True,
               "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (shop లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
               "fills_te": "counter దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when the counter waits"},
-    "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "cash drawer", "en": "Cash drawer", "opt_in": True,
+    "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "గల్లా పెట్టె", "en": "Cash drawer", "opt_in": True,
                "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
     # counter camera (owner 2026-12-18): goods put down for a customer -> "bill it?" on the owner's phone. Never on by
@@ -123,10 +133,10 @@ PLACES: Dict[str, Dict[str, Any]] = {
               "what_te": "ఏ టేబుల్ నిండింది, ఎంతసేపు", "what_en": "Which table is taken, for how long",
               "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు table watch లో (మీ అవును తర్వాత)",
               "fills_en": "Sat / left in table watch (after your yes)"},
-    "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "chairs", "en": "Chairs", "many": True,
+    "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "కుర్చీలు", "en": "Chairs", "many": True,
               "what_te": "ఏ chair ఎంతసేపు busy", "what_en": "How long each chair is busy",
               "fills_te": "రోజు report: chair busy గంటలు", "fills_en": "Day report: chair busy hours"},
-    "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "పని చేసే bays", "en": "Work bays", "many": True,
+    "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "బండి పని చేసే చోట్లు", "en": "Work bays", "many": True,
             "what_te": "ఏ bay లో బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
             "fills_te": "రోజు report: bay busy గంటలు", "fills_en": "Day report: bay busy hours"},
     "floor": {"key": "floor", "pieces": ["zone", "dwell"], "te": "హాల్ / floor", "en": "Hall / floor",
@@ -204,8 +214,13 @@ blurred on purpose). The camera watches: %(place)s.
 Never describe, name or identify any person: no gender, age, clothes, skin, face or body. Only what happened.
 Say in at most 10 plain words what is happening (someone came to the counter, goods were moved, a shelf looks empty,
 a vehicle arrived, an animal came in, the light changed, nothing clear).
-Reply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
- "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"}"""
+%(job)sReply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
+ "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"%(job_field)s}"""
+
+# one camera page (owner 2026-12-25): the moments of the work he gave this camera are kept apart from every movement
+EVENT_JOB = """The owner gave this camera ONE work: "%s". Say in "job" whether this picture shows that work happening: true only
+when it can be seen, false when it is something else or not clear. Never guess it from the place.
+"""
 
 EVENT_KINDS = ("person", "goods", "vehicle", "animal", "light", "nothing")
 
@@ -222,8 +237,10 @@ def clean_event(payload: Any) -> Dict[str, str]:
     return {"te": line("te"), "en": line("en"), "kind": kind if kind in EVENT_KINDS else ""}
 
 
-ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
-Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
+ASK_PROMPT = """This is a small crop of a weighing scale's display. It may be tilted, dim or have glare on it.
+Copy the lit digits of the weight window one by one, left to right; keep zeros at the end. Do not count unlit (ghost)
+digits. Put a point only where one is clearly lit. Do not guess: if any digit is not clear, answer null.
+Reply ONLY with JSON: {"shown": "the digits as text"} or {"shown": null}"""
 
 
 class EyesError(Exception):
@@ -346,7 +363,11 @@ def plan_for(kind: str, flows: Iterable[str] = (), subs: Iterable[str] = (), has
     if not no_guess and not private:
         add("counter_bill")
     places = [_place(ref, plan) for ref in refs]
-    return {"kind": kind if kind in PLANS else "general", "places": places,
+    # Owner 2026-12-22 (design kit-camera-tasks): this kit's own camera tasks beside today's places, never instead.
+    from app.services import camera_tasks
+
+    tasks = camera_tasks.tasks_for(subs or (), [p["key"] for p in places], no_guess=no_guess, private_rooms=private)
+    return {"kind": kind if kind in PLANS else "general", "places": places, "tasks": tasks,
             "private_rooms": private, "no_guess": no_guess,
             "scale_max_kg": int(plan.get("scale_max_kg") or SCALE_MAX_KG),
             "pieces": [dict(p) for p in PIECES]}
@@ -384,12 +405,20 @@ def clean_guess(payload: Any, place_keys: Sequence[str]) -> Dict[str, Any]:
     return out
 
 
-def clean_kg(payload: Any) -> Optional[float]:
+def clean_kg(payload: Any, decimals: int) -> Optional[float]:
+    """The weight the AI copied from a display. A real shop photo of 3.605 kg came back as 36.95 (2026-12-23), so the
+    point is never the AI's word alone: [decimals] = how many digits this scale shows after its point (the owner said
+    it at setup). Another count is not trusted (None, never a weight ten times too big); a missing point is put back
+    from it, the same rule as the phone's own reader."""
     data = payload if isinstance(payload, dict) else {}
-    try:
-        kg = float(data.get("kg"))
-    except (TypeError, ValueError):
+    raw = data.get("shown")
+    text = raw.strip() if isinstance(raw, str) else ""
+    if not re.fullmatch(r"\d{1,6}(\.\d{1,4})?", text):
         return None
+    _, point, after = text.partition(".")
+    if point and len(after) != decimals:
+        return None
+    kg = float(text) if point else int(text) / (10 ** decimals)
     return round(kg, 3) if 0.05 <= kg <= 500 else None
 
 
@@ -445,6 +474,16 @@ class CameraEyes:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+            if "says" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+            if "clips" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
+            if "views" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+            if "lives" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN lives INTEGER NOT NULL DEFAULT 0")
+            for statement in camera_plan_look.SCHEMA:
+                conn.execute(statement)
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -518,6 +557,9 @@ class CameraEyes:
                                " WHERE business_id = ?", (business_id,)).fetchone()
         out["device"] = dict(dev) if dev else None
         out["listening"] = self._listens(business_id, user)
+        # the one plan card (owner 2026-12-22): what a camera here may be given, and whether a shop plan decides it
+        out["plan_options"] = camera_plan_look.options(out)
+        out["shop_plan"] = camera_plan_look.plan_name(self.db_path, business_id)
         with self.store._connect() as conn:
             out["tables"] = [{"id": r["id"], "name": r["name"]} for r in conn.execute(
                 "SELECT id, name FROM pos_tables WHERE business_id = ? AND active = 1 ORDER BY area, name LIMIT 200",
@@ -810,6 +852,9 @@ class CameraEyes:
             conn.execute("DELETE FROM camera_eye_quiet WHERE night_day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_usage WHERE day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_account_usage WHERE day < ?", (cut,))
+            conn.execute("DELETE FROM camera_plan_looks WHERE day < ?", (cut,))
+            conn.execute("DELETE FROM camera_ai_costs WHERE day < ?",
+                         ((now - timedelta(days=camera_plan_look.COST_DAYS)).date().isoformat(),))
         return {"boxes": boxes, "alerts": alerts}
 
     # ---------------------------------------------------------------------------------------------- phase 2: sales
@@ -976,7 +1021,8 @@ class CameraEyes:
     # ---------------------------------------------------------------------------------------------- pictures
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
-        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY}[what]
+        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY, "lives": LIVES_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1000,28 +1046,155 @@ class CameraEyes:
         if not picture or len(picture) > MAX_PICTURE_BYTES:
             raise EyesError(422, "picture", "Picture could not be read.")
 
+    def _ask(self, business_id: str, way: str, images: Any, pictures: Sequence[Tuple[bytes, str]], prompt: str,
+             think: bool = True) -> Any:
+        """One AI look for this shop, written into the camera cost book. {} when the AI gave nothing. ``think`` False = the
+        person is waiting in front of the live picture (only the live look; the others were measured as they are)."""
+        with ai_usage_meter.collect() as rows:
+            try:
+                payload, _ = images.analyze_with_prompt([(d, m or "image/jpeg") for d, m in pictures], prompt,
+                                                        max_models=1, allow_second_provider=False, fast=True,
+                                                        **({} if think else {"think": False}))
+            except Exception:
+                payload = {}
+        camera_plan_look.note_cost(self.db_path, business_id, way, _now().date().isoformat(), rows)
+        return _json(payload)
+
+    def plan_look(self, business_id: str, user: str, cams: Sequence[Dict[str, Any]], images: Any, *, setup: str,
+                  given: Sequence[str] = (), moved: bool = False) -> Dict[str, Any]:
+        """The one plan card: one blurred picture of each camera -> which of this shop's tasks it fits. Pictures dropped.
+        cams: [{no, picture, mime, picked}] (``picked`` = the owner himself chose this camera to be looked at)."""
+        self._role(business_id, user, "reports")
+        nos = [int(c["no"]) for c in cams]
+        setup = camera_plan_look.clean_setup(setup)
+        if not nos or len(nos) > camera_plan_look.CAMS_A_CALL or len(set(nos)) != len(nos) or not setup:
+            raise EyesError(422, "cams", "These cameras could not be read.")
+        plan = self._plan(business_id)
+        if plan["no_guess"]:
+            raise EyesError(403, "no_guess", "In this business the camera boxes are placed by hand.")
+        if plan.get("private_rooms") and not all(c.get("picked") is True for c in cams):
+            raise EyesError(403, "pick_cameras", "Choose the hall, counter or door cameras first.")
+        if any(not c["picture"] or len(c["picture"]) > camera_plan_look.MAX_LOOK_BYTES for c in cams):
+            raise EyesError(422, "picture", "Picture could not be read.")
+        opts = camera_plan_look.options(plan)
+        if images is None:
+            return {"cams": camera_plan_look.clean_look({}, nos, opts), "read": False}
+        with self._connect() as conn:
+            if not camera_plan_look.take(conn, business_id, _hash("camera-eyes:" + user), _now().date().isoformat(), setup,
+                                         nos, moved):
+                raise EyesError(429, "daily_cap", "Today's limit for this is reached. Tomorrow again.")
+        payload = self._ask(business_id, "plan_look", images, [(c["picture"], c.get("mime") or "") for c in cams],
+                            camera_plan_look.prompt_for(len(nos), opts, given))
+        read = isinstance(payload, dict) and isinstance(payload.get("cams"), list) and bool(payload["cams"])
+        return {"cams": camera_plan_look.clean_look(payload, nos, opts), "read": read}
+
+    def say(self, business_id: str, user: str, words: str, writer: Any) -> Dict[str, Any]:
+        """The owner says what a camera must do -> the ONE job of this shop that does it (owner 2026-12-25). Nothing is
+        switched on here and the words are not kept."""
+        self._reader(business_id, user)
+        words = " ".join(str(words or "").split())[:camera_plan_look.SAY_CHARS]
+        if not words:
+            raise EyesError(422, "words", "Say what the camera should do.")
+        opts = camera_plan_look.sayable(self._plan(business_id))
+        if writer is None:
+            return camera_plan_look.clean_say("", opts)
+        self._use(business_id, user, "says")
+        with ai_usage_meter.collect() as rows:
+            try:
+                raw = writer(camera_plan_look.say_prompt(words, opts))
+            except Exception:
+                raw = ""
+        camera_plan_look.note_cost(self.db_path, business_id, "say", _now().date().isoformat(), rows)
+        return camera_plan_look.clean_say(raw, opts)
+
+    def clip_look(self, business_id: str, user: str, pictures: Sequence[Tuple[bytes, str]], times: Sequence[int],
+                  seconds: int, images: Any) -> Dict[str, Any]:
+        """The stills of ONE recorded video (faces blurred on the phone) -> what happened in it (owner 2026-12-25). The
+        owner or a manager; never where children / patients / private rooms are. Pictures dropped."""
+        from app.services import camera_clip_look
+
+        self._reader(business_id, user)
+        if (not pictures or len(pictures) > camera_clip_look.PICTURES or len(times) != len(pictures)
+                or list(times) != sorted(times) or any(not d or len(d) > camera_clip_look.MAX_BYTES for d, _ in pictures)):
+            raise EyesError(422, "picture", "The video's pictures could not be read.")
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        opts = camera_plan_look.options(plan)
+        if images is None:
+            return camera_clip_look.clean({}, times, opts)
+        self._use(business_id, user, "clips")
+        out = camera_clip_look.clean(
+            self._ask(business_id, "clip", images, pictures, camera_clip_look.prompt_for(times, seconds, opts)), times, opts)
+        print(f"ASKODOX CLIP LOOK: pictures={len(pictures)} seconds={seconds} read={out['read']} "
+              f"moments={len(out['moments'])} jobs={len(out['jobs'])} kind={out['kind']}", flush=True)
+        return out
+
+    def view_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+        """The picture of a phone just stood somewhere (faces blurred on the phone) -> what it sees, can and cannot catch
+        from there, and whether the wanted work (a key of this shop's list) fits (owner 2026-12-25). Picture dropped."""
+        from app.services import camera_view
+
+        self._role(business_id, user, "reports")
+        self._picture(picture)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        job = next((o for o in camera_plan_look.options(plan) if o["key"] == want), None) if want else None
+        if want and job is None:
+            raise EyesError(422, "want", "This camera work is not on this shop's list.")
+        if images is None:
+            return camera_view.clean({}, job)
+        self._use(business_id, user, "views")
+        out = camera_view.clean(self._ask(business_id, "view", images, [(picture, mime)], camera_view.prompt_for(job)), job)
+        print(f"ASKODOX CAMERA VIEW: want={want or '-'} read={out['read']} fits={out['fits']} found={out['found']} "
+              f"moves={','.join(out['moves']) or '-'}", flush=True)
+        return out
+
+    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+        """The live look (owner 2026-12-27): ONE picture of what he shows right now (faces blurred on the phone) -> where the
+        things of this kind of shop are, what to ask and what to do. ASKODOX pays (capped). Picture dropped."""
+        from app.services import camera_live_look
+
+        self._role(business_id, user, "reports")
+        self._picture(picture)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        rows = camera_live_look.things_of(plan)
+        if images is None:
+            return camera_live_look.clean({}, rows)
+        self._use(business_id, user, "lives")
+        out = camera_live_look.clean(
+            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want), think=False), rows)
+        if not out["read"]:  # the AI was busy: that was no look, tomorrow's count must not suffer for it
+            with self._connect() as conn:
+                conn.execute("UPDATE camera_eye_usage SET lives = MAX(0, lives - 1) WHERE business_id = ? AND day = ?",
+                             (business_id, _now().date().isoformat()))
+        print("ASKODOX LIVE LOOK: read=%s dark=%s %s others=%d" % (
+            out["read"], out["dark"], " ".join(f"{p['key']}={p['state']}{'' if p['sure'] else '?'}" for p in out["places"]
+                                               if p["box"]) or "-", len(out["things"])), flush=True)
+        return out
+
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""
         self._role(business_id, user, "reports")
         self._picture(picture)
         plan = self._plan(business_id)
-        if plan["no_guess"]:
-            # children / patients / private rooms: boxes are drawn by hand, no picture goes to an AI (design 0)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            # children / patients / private rooms: boxes are drawn by hand, no picture goes to an AI (design 0). A shop
+            # with trial or treatment rooms too (owner 2026-12-22), until the owner can pick which cameras may be looked at.
             raise EyesError(403, "no_guess", "In this business the camera boxes are placed by hand.")
         keys = [p["key"] for p in plan["places"]]
         if images is None:
             return clean_guess({}, keys)
         self._use(business_id, user, "guesses")
         listing = "; ".join(f"{p['key']}: {p['what_en']}" for p in plan["places"])
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], GUESS_PROMPT % {"places": listing},
-                                                    max_models=1, allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return clean_guess(_json(payload), keys)
+        payload = self._ask(business_id, "guess", images, [(picture, mime)], GUESS_PROMPT % {"places": listing})
+        return clean_guess(payload, keys)
 
     def event_look(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-                   images: Any, place: str = "") -> Dict[str, str]:
+                   images: Any, place: str = "", task: str = "") -> Dict[str, str]:
         """ONE picture of an event clip (faces + writing blurred on the phone) -> a short line on what happened.
         Camera phone only; never where children / patients / private rooms are. Picture dropped."""
         self._device(business_id, user, secret)
@@ -1034,27 +1207,34 @@ class CameraEyes:
         self._use(business_id, user, "events")
         known = {p["key"]: p.get("what_en") or p["key"] for p in plan["places"]}
         where = known.get(place) or "the shop"
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], EVENT_PROMPT % {"place": where},
-                                                    max_models=1, allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return clean_event(_json(payload))
+        from app.services import camera_plan_look
+
+        # only a work of this shop's own list, in the list's words: nothing the phone sends reaches the prompt
+        work = next((o["en"] for o in camera_plan_look.options(plan) if o["key"] == task), "") if task else ""
+        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {
+            "place": where, "job": EVENT_JOB % work if work else "", "job_field": ', "job": true or false' if work else ""})
+        out = clean_event(payload)
+        said = payload.get("job") if isinstance(payload, dict) else None
+        if work and isinstance(said, bool):
+            out["job"] = "yes" if said else "no"
+        return out
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-            images: Any) -> Dict[str, Any]:
+            images: Any, decimals: Optional[int] = None) -> Dict[str, Any]:
         """ONE crop of a scale display the phone could not read -> the weight, or null. Picture dropped."""
         self._device(business_id, user, secret)
         self._picture(picture)
-        if images is None:
+        if images is None or decimals is None:  # an older app does not say it: no read rather than a wrong one
             return {"kg": None}
         self._use(business_id, user, "asks")
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], ASK_PROMPT, max_models=1,
-                                                    allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return {"kg": clean_kg(_json(payload))}
+        # read twice, trusted only when both agree: a speck of dirt on a real display turned 3.605 into 3.695 now and then
+        first: Optional[float] = None
+        for turn in range(2):
+            kg = clean_kg(self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT), decimals)
+            if kg is None or (turn and kg != first):
+                return {"kg": None}
+            first = kg
+        return {"kg": first}
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:

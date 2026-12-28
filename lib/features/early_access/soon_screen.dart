@@ -12,7 +12,7 @@ import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../guide/screen_help.dart';
 import '../page_feedback/page_feedback.dart';
 import 'ready_for_you.dart';
@@ -119,7 +119,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
       _talk.add((me: false, text: first));
       _waiting = false;
     });
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(first, _lang).catchError((Object _) {}));
+    unawaited(ref.read(askodoxAnswerSpeakerProvider)(first, _lang).catchError((Object _) {}));
   }
 
   @override
@@ -168,7 +168,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
       _waiting = false;
       _done = done;
     });
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(reply, _lang).catchError((Object _) {}));
+    unawaited(ref.read(askodoxAnswerSpeakerProvider)(reply, _lang).catchError((Object _) {}));
     if (done) unawaited(_save());
   }
 

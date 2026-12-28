@@ -83,6 +83,15 @@ void main() {
       expect(xiaomi.join('\n'), contains('"OK"'));
     });
 
+    test('Android 11+: ASKODOX\'s own page has one switch, so no maker is sent to a list', () {
+      for (final maker in ['samsung', 'Xiaomi', 'vivo', 'motorola']) {
+        final en = askodoxPayVoiceTaps('access', maker: maker, te: false, direct: true);
+        expect(en, hasLength(4), reason: maker);
+        expect(en.join('\n'), isNot(contains('in the list')), reason: maker);
+        expect(askodoxPayVoiceSpoken('access', maker: maker, te: false, direct: true), contains(en[1]));
+      }
+    });
+
     test('battery names each maker\'s own page words', () {
       expect(askodoxPayVoiceTaps('battery', maker: 'samsung', te: false).join(), contains('"Unrestricted"'));
       expect(askodoxPayVoiceTaps('battery', maker: 'redmi', te: false).join(), contains('"No restrictions"'));

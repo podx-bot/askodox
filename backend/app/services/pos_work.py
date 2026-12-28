@@ -81,7 +81,7 @@ JOB_MIGRATIONS = (("kind", "TEXT NOT NULL DEFAULT ''"), ("pickup", "INTEGER NOT 
                   ("pickup_addr", "TEXT NOT NULL DEFAULT ''"), ("pickup_when", "TEXT NOT NULL DEFAULT ''"),
                   ("quote_note", "TEXT NOT NULL DEFAULT ''"), ("warranty_days", "INTEGER NOT NULL DEFAULT 0"),
                   ("item_count", "INTEGER NOT NULL DEFAULT 0"), ("measurements", "TEXT NOT NULL DEFAULT ''"),
-                  ("delivered_at", "TEXT NOT NULL DEFAULT ''"))
+                  ("delivered_at", "TEXT NOT NULL DEFAULT ''"), ("pickup_lat", "REAL"), ("pickup_lng", "REAL"))
 MEMBER_STATUSES = ("active", "paused", "stopped")
 MAX_PAISE = 10_00_00_000_00
 

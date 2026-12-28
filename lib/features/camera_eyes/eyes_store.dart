@@ -122,6 +122,7 @@ class AskodoxEyesCam {
     this.spots = const [],
     this.ptz = '',
     this.recordHere = '',
+    this.task = '',
   });
 
   final int no;
@@ -129,6 +130,10 @@ class AskodoxEyesCam {
   /// Event clips (owner 2026-12-22): record this IP camera on this phone? '' = ASKODOX's guess (a single camera with
   /// no recorder behind it: yes; an NVR / DVR: no), 'yes' / 'no' = the owner's answer. Phone cameras always are.
   final String recordHere;
+
+  /// The job the owner gave this camera on the plan card (a camera task key), '' = none known. It says which moments
+  /// are the ones he asked for; what is counted comes from [place] and [spots], never from this.
+  final String task;
 
   /// Phase 3 E: a camera that turns (ONVIF PTZ): the token of its saved "ASKODOX" place ('' = none, or the owner
   /// said no). The camera phone turns it back there when someone turns it away.
@@ -213,6 +218,7 @@ class AskodoxEyesCam {
     List<AskodoxEyesSpot>? spots,
     String? ptz,
     String? recordHere,
+    String? task,
   }) =>
       AskodoxEyesCam(
         no: no,
@@ -227,6 +233,8 @@ class AskodoxEyesCam {
         spots: spots ?? this.spots,
         ptz: ptz ?? this.ptz,
         recordHere: recordHere ?? this.recordHere,
+        // another place = another job: the old one is not his order any more
+        task: task ?? (place == null || place == this.place ? this.task : ''),
       );
 
   Map<String, Object?> toJson() => {
@@ -242,6 +250,7 @@ class AskodoxEyesCam {
         if (spots.isNotEmpty) 'spots': [for (final s in spots) s.toJson()],
         if (ptz.isNotEmpty) 'ptz': ptz,
         if (recordHere.isNotEmpty) 'record_here': recordHere,
+        if (task.isNotEmpty) 'task': task,
       };
 
   static AskodoxEyesCam? fromJson(Object? raw) {
@@ -268,6 +277,7 @@ class AskodoxEyesCam {
       ].take(askodoxEyesSpotMax).toList(),
       ptz: askodoxEyesIsOnvif(no) ? '${raw['ptz'] ?? ''}' : '',
       recordHere: switch ('${raw['record_here'] ?? ''}') { 'yes' => 'yes', 'no' => 'no', _ => '' },
+      task: '${raw['task'] ?? ''}',
     );
   }
 }

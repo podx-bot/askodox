@@ -216,7 +216,16 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
   @override
   Widget build(BuildContext context) {
     final v = AskodoxPatchWatcher.instance.view.value;
-    if (v.stage == AskodoxPatchStage.none) return widget.child;
+    // The page always stands in the same place of the tree. When the strip came or went it used to move, everything under
+    // it was made again, and a page waiting for the one opened over it never heard back: buttons stayed grey
+    // (2026-12-27, "whenever a patch comes").
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (v.stage != AskodoxPatchStage.none) _strip(context, v),
+      Expanded(key: const ValueKey('askodoxPatchPage'), child: widget.child),
+    ]);
+  }
+
+  Widget _strip(BuildContext context, AskodoxPatchView v) {
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     final scheme = Theme.of(context).colorScheme;
     final icon = switch (v.stage) {
@@ -224,54 +233,58 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
       AskodoxPatchStage.ready => Icons.restart_alt,
       _ => Icons.check_circle,
     };
-    return Column(
-      children: [
-        Material(
-          key: const ValueKey('askodoxPatchBanner'),
-          color: scheme.secondaryContainer,
-          child: SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Row(
-                children: [
-                  if (v.stage == AskodoxPatchStage.downloading)
-                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  else
-                    Icon(icon, size: 20, color: scheme.onSecondaryContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      askodoxPatchLine(v, te: te),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
+    return Material(
+      key: const ValueKey('askodoxPatchBanner'),
+      color: scheme.secondaryContainer,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Row(
+            children: [
+              if (v.stage == AskodoxPatchStage.downloading)
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Icon(icon, size: 20, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  askodoxPatchLine(v, te: te),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
+                ),
+              ),
+              // Owner 2026-12-10: closing from Recents did not load patch 2 -- the payment-voice listener keeps
+              // ASKODOX's process alive, and a patch boots only in a NEW process. This ends the process once;
+              // Android starts the listener again by itself, the next open runs the new patch.
+              if (v.stage == AskodoxPatchStage.ready)
+                TextButton(
+                  key: const ValueKey('askodoxPatchRestartNow'),
+                  onPressed: askodoxPatchRestartNow,
+                  child: Text(askodoxWords(te, 'ఇప్పుడే మార్చు', 'Update now')),
+                ),
+              if (v.stage != AskodoxPatchStage.downloading)
+                // The strip stands above every page's overlay, where a press-and-hold tooltip has nowhere to be drawn.
+                MergeSemantics(
+                  child: Semantics(
+                    label: askodoxWords(te, 'మూసివేయి', 'Close'),
+                    child: TooltipVisibility(
+                      visible: false,
+                      child: IconButton(
+                        key: const ValueKey('askodoxPatchBannerClose'),
+                        tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: AskodoxPatchWatcher.instance.hide,
+                      ),
                     ),
                   ),
-                  // Owner 2026-12-10: closing from Recents did not load patch 2 -- the payment-voice listener keeps
-                  // ASKODOX's process alive, and a patch boots only in a NEW process. This ends the process once;
-                  // Android starts the listener again by itself, the next open runs the new patch.
-                  if (v.stage == AskodoxPatchStage.ready)
-                    TextButton(
-                      key: const ValueKey('askodoxPatchRestartNow'),
-                      onPressed: askodoxPatchRestartNow,
-                      child: Text(askodoxWords(te, 'ఇప్పుడే మార్చు', 'Update now')),
-                    ),
-                  if (v.stage != AskodoxPatchStage.downloading)
-                    IconButton(
-                      key: const ValueKey('askodoxPatchBannerClose'),
-                      tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: AskodoxPatchWatcher.instance.hide,
-                    ),
-                ],
-              ),
-            ),
+                ),
+            ],
           ),
         ),
-        Expanded(child: widget.child),
-      ],
+      ),
     );
   }
 }

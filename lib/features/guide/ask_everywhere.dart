@@ -1,12 +1,12 @@
 import '../../config/theme/askodox_look.dart';
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../core/navigation/top_route.dart';
 
 import '../../core/providers/backend_providers.dart' show apiClientProvider;
@@ -14,6 +14,10 @@ import '../../core/startup/startup_hint.dart';
 import '../../core/ui/ui_switches.dart';
 import '../companion/companion_hub.dart' show AskodoxHubAction;
 import '../home/application/conversation_archive.dart';
+import '../home/presentation/askodox_primary_home_screen.dart' show askodoxAppActionRoute;
+import '../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
+import '../../shared/widgets/rich_reply.dart' show askodoxPlainReply;
+import '../pos/presentation/pos_shop_tool_screen.dart' show askodoxShopToolRoute, askodoxShopTools;
 import '../test_guide/test_guide_logic.dart' show askodoxTestGuideProvider;
 import 'eye_bar.dart';
 import 'box_walk.dart';
@@ -26,12 +30,22 @@ import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../location/application/location_controller.dart' show deviceLocationGatewayProvider, locationControllerProvider;
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
+import '../../shared/maps/place_row.dart' show AskodoxPickedPlaces;
 import 'guide_watch.dart';
 import 'guide_pages.dart';
 import 'guide_sheet.dart';
+import 'page_brain.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
-import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
+import '../pos/data/pos_payment_alerts.dart'
+    show
+        AskodoxMyPhoneAlerts,
+        askodoxAutoJoinStaffVoices,
+        askodoxPayAlertHearsOnly,
+        askodoxPayAlertJoinedKey,
+        askodoxPaymentAlertsBridgeProvider,
+        askodoxStaffVoicesJoining;
 import '../money_home/pay_voice_first_logic.dart';
+import '../money_home/pay_voice_memory.dart';
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import '../../shared/widgets/askodox_guided_field.dart' show AskodoxGuidedField;
@@ -53,6 +67,7 @@ bool askodoxAskShownOn(String pattern, String path, {double keyboard = 0, bool g
     askodoxAskEverywhereOn &&
     pattern.isNotEmpty &&
     !askodoxAskShellRoots.contains(pattern) &&
+    !askodoxAskTalkPages.contains(pattern) &&
     !askodoxGuideIsPrivate(path) &&
     keyboard == 0 &&
     !guiding;
@@ -630,6 +645,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// are written in the app; any other language gets the English line put into it on the server (kept there).
   Future<void> _sayIn(String en, String te,
       {bool always = false,
+      bool speak = true,
       VoidCallback? action,
       List<String> chips = const [],
       ValueChanged<String>? onChip,
@@ -638,13 +654,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final lang = _lang();
     if (lang == 'te' || lang == 'en') {
       _say(lang == 'te' ? te : en,
-          always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+          always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
       return;
     }
     final said = await ref.read(askodoxGuideSayProvider)(en, lang);
     if (!mounted) return;
     _say(said.isEmpty ? en : said,
-        always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+        always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
   }
 
   /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.
@@ -817,6 +833,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   void _clearLine() {
+    _barAsks = false;
     final done = _lineDone;
     _lineTimer?.cancel();
     if (!mounted) return;
@@ -832,8 +849,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// [page] = the first-visit line of a page: it is said on Home too (owner 2026-12-07 "every place must speak"),
   /// where the bar itself is hidden because Home is the chat.
-  bool _watching({bool page = false}) {
-    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return false;
+  /// [tools] = the map / day buttons of a place / time box: they stay without the eye (owner 2026-12-25).
+  bool _watching({bool page = false, bool tools = false}) {
+    if (!askodoxEyeWatchOn || !mounted || (!tools && !ref.read(askodoxEyeOnProvider))) return false;
     final (pattern, path) = _where();
     if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return false;
     if (!page && askodoxEyeBarHiddenOn.contains(pattern)) return false;
@@ -866,7 +884,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// Guide OFF (owner 2026-12-14): the person was refused twice on one page -- one line "సహాయం కావాలా?" with the
   /// reason; అవును = this page once (what it is for + its boxes), కాదు = nothing more on this page.
   void _stuck(String whyEn, String whyTe) {
-    if (!askodoxEyeWatchOn || !mounted || _walk != null) return;
+    if (!askodoxEyeShown || !askodoxEyeWatchOn || !mounted || _walk != null) return;
     final (pattern, path) = _where();
     if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return;
     if (ref.read(askodoxGuideProvider) != null) return;
@@ -910,8 +928,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         '${(ctx.findAncestorWidgetOfExactType<TextField>()?.decoration?.hintText) ?? ''}',
         editable.keyboardType));
     _boxTimer = Timer(quick ? const Duration(milliseconds: 250) : askodoxEyeIdleBox, () async {
-      if (!_watching() || _open || _walk != null || _mistake != null || FocusManager.instance.primaryFocus != node) return;
-      if (!_guideAllows(AskodoxGuideKind.boxes)) return;
+      // No eye in the app: only the map / day buttons, written and never spoken, with no server call.
+      final tools = !askodoxEyeShown && quick;
+      if (!_watching(tools: tools) || _open || _walk != null || _mistake != null) return;
+      if (FocusManager.instance.primaryFocus != node) return;
+      if (!tools && !_guideAllows(AskodoxGuideKind.boxes)) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
       // Owner phone 2026-12-10: a shop-name box of a page NOT in front was spoken on the pages screen. Only a box the
@@ -937,8 +958,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       // Owner 2026-12-08 ("how many times did I tell you"): every box says what to write and how much, and shows
       // ready answers -- the person's own value when ASKODOX knows it, else likely choices. One tap fills the box.
       final cacheKey = '$pattern|$title|$lang';
-      final help = _hintCache[cacheKey] ??
-          await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, lang);
+      final help = tools
+          ? (hint: '', chips: const <String>[])
+          : _hintCache[cacheKey] ??
+              await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, lang);
       if (help.hint.isNotEmpty || help.chips.isNotEmpty) _hintCache[cacheKey] = help;
       if (!mounted || FocusManager.instance.primaryFocus != node || editable.controller.text.trim().isNotEmpty) return;
       void fillPage() => unawaited(_lineFill());
@@ -962,10 +985,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         chips = {...help.chips, ...saved}.take(4).toList();
         buttons = [
           AskodoxEyeButton('askodoxEyePlaceHere', te ? 'ఇప్పుడున్న చోటు' : 'Where I am now',
-              () => unawaited(_pickPlace(title, pick, here: true)),
+              () => unawaited(_pickPlace(title, pick, editable.controller, here: true)),
               icon: Icons.my_location_rounded),
           AskodoxEyeButton('askodoxEyePlaceMap', te ? 'మ్యాప్‌లో ఎంచుకో' : 'Pick on the map',
-              () => unawaited(_pickPlace(title, pick)),
+              () => unawaited(_pickPlace(title, pick, editable.controller)),
               icon: Icons.map_outlined),
         ];
       } else if (kind == AskodoxBoxKind.time) {
@@ -975,7 +998,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               icon: Icons.event_rounded),
         ];
       }
-      if (help.hint.isNotEmpty) {
+      if (tools) {
+        unawaited(_sayIn('Fill it from here, or type it.', 'ఇక్కడి నుంచి నింపండి, లేదా రాయండి.',
+            always: true, speak: false, chips: chips, onChip: pick, buttons: buttons));
+      } else if (help.hint.isNotEmpty) {
         _say(help.hint, action: fillPage, chips: chips, onChip: pick, buttons: buttons);
       } else {
         unawaited(_sayIn(line(false), line(true), action: fillPage, chips: chips, onChip: pick, buttons: buttons));
@@ -987,7 +1013,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// "Where I am now" reads the phone's position ONCE (the app's own location is never changed) and opens the map
   /// there; "Pick on the map" opens it as it is. The person confirms on the map with one tap.
-  Future<void> _pickPlace(String title, ValueChanged<String> pick, {bool here = false}) async {
+  Future<void> _pickPlace(String title, ValueChanged<String> pick, TextEditingController box, {bool here = false}) async {
     final nav = _navContext;
     if (nav == null) return;
     AskodoxPlace? start;
@@ -1001,9 +1027,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       } catch (_) {}
     }
     if (!mounted || !nav.mounted) return;
-    final place = await AskodoxMapPinPicker.open(nav, title: title.isEmpty ? 'Location' : title, initial: start);
+    final near = ref.read(locationControllerProvider);
+    final place = await AskodoxMapPinPicker.open(nav,
+        title: title.isEmpty ? 'Location' : title,
+        initial: start,
+        center: near.hasPlace ? (near.centre.latitude, near.centre.longitude) : null);
     final label = place?.label.trim() ?? '';
-    if (label.isNotEmpty) pick(label);
+    if (place == null || label.isEmpty) return;
+    AskodoxPickedPlaces.keep(box, place); // the page gets the point too, not only the words
+    pick(label);
   }
 
   /// "Another day": the phone's own date + time pickers, written back as plain words.
@@ -1179,24 +1211,32 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// Words on the bar (owner 2026-12-09): fill this page's boxes from them, else answer about the page -- in the
   /// small box above the bar, spoken. Nothing found = one button to take the words to the chat.
-  Future<void> _lineAsk(String words) async {
+  /// [answers] = a tapped answer to the bar's own question.
+  Future<void> _lineAsk(String words, {bool answers = false}) async {
     final question = words.trim();
     if (question.isEmpty) return;
+    // While the bar's own question is open, the words answer it: never a box of the page, never another reader.
+    final answering = askodoxPageBrainOn && (answers || _barAsks);
+    _barAsks = false;
+    final asked = Stopwatch()..start();
     final (pattern, path) = _where();
     final lang = _lang();
     final te = lang == 'te';
     _say(te ? 'ఆలోచిస్తున్నా…' : 'Thinking…', always: true, speak: false);
-    final got = await _fillBoxes(question);
+    final got = answering ? null : await _fillBoxes(question);
     if (!mounted) return;
     if (got != null && got.done.isNotEmpty) {
+      _barTalk.clear(); // a later yes is about these boxes, not about something asked before them
       _showFilled(got);
       return;
     }
-    final doer = AskodoxEyeBarWords.askerFor(pattern);
+    final shop = askodoxShopOfPath(path);
+    final doer = answering ? null : AskodoxEyeBarWords.askerFor(pattern);
     if (doer != null) {
       final did = await doer(question);
       if (!mounted) return;
       if (did != null) {
+        _barTalk.clear();
         if (did.isEmpty) {
           _clearLine();
         } else {
@@ -1206,10 +1246,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
     }
     final help = askodoxEyeHelpFor(pattern);
+    if (askodoxPageBrainOn && await _fromBrain(question, lang, help?.title(te) ?? '', help?.steps(te) ?? const [], shop)) return;
+    if (!mounted) return;
+    _barTalk.clear();
+    if (askodoxPageBrainOn && asked.elapsed > const Duration(seconds: 15)) {
+      _offerChat(question, te); // slow net: no second long wait
+      return;
+    }
     final pick = ref.read(askodoxGuidePagePickProvider);
     final pages = await ref.read(askodoxGuidePagesProvider)(path);
     if (!mounted) return;
-    pick.start(pages, shop: askodoxShopOfPath(path));
+    pick.start(pages, shop: shop);
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
         help?.title(te) ?? path,
@@ -1225,8 +1272,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         // The page comes first; the words come on it (a page change hushes the voice of the page before).
         await Future<void>.delayed(const Duration(milliseconds: 400));
         if (!mounted) return;
-        _say(answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".'),
-            always: true, asked: true, stays: const Duration(seconds: 60));
+        final line = answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".');
+        _say(line, always: true, asked: true, stays: _overPage(line));
         return;
       }
       _say(answer.isNotEmpty ? answer : name, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
@@ -1248,7 +1295,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       ]);
       return;
     }
-    _say(te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?',
+    _offerChat(question, te);
+  }
+
+  void _offerChat(String question, bool te, {String? line}) {
+    _say(line ?? (te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?'),
         always: true,
         stays: const Duration(seconds: 30),
         buttons: [
@@ -1260,7 +1311,103 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         ]);
   }
 
+  /// What was said on the bar and answered by the chat's brain, oldest first; forgotten after a quarter of an hour.
+  final List<(String, String)> _barTalk = [];
+  DateTime _barTalkAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static final _link = RegExp(r'\[([^\]]*)\]\((https?://[^)\s]+)\)');
+
+  /// The answer in front asks something back (its chips are shown, or it holds a question).
+  bool _barAsks = false;
+
+  /// `/my-shop/<tool>` opens the shop chosen on Home; said on a page of one shop, it means THAT shop.
+  String _ofShop(String route, String shop) {
+    final uri = Uri.parse(route);
+    if (shop.isEmpty || uri.pathSegments.length != 2 || uri.pathSegments.first != 'my-shop') return route;
+    final tool = uri.pathSegments.last;
+    return askodoxShopTools.containsKey(tool) ? askodoxShopToolRoute(tool, shop, uri.query) : route;
+  }
+
+  /// The Home chat's own brain answers here (owner 2026-12-25: one AI). False = it gave nothing.
+  Future<bool> _fromBrain(String question, String lang, String title, List<String> steps, String shop) async {
+    if (DateTime.now().difference(_barTalkAt) >= const Duration(minutes: 15)) _barTalk.clear();
+    final from = _where().$2;
+    final pages = await ref.read(askodoxGuidePagesProvider)(from);
+    if (!mounted) return true;
+    final said = await ref.read(askodoxPageBrainProvider)(AskodoxPageAsk(
+        words: question, lang: lang, title: title, steps: steps, shop: shop, history: List.of(_barTalk),
+        // The page they are on is not one to open.
+        pages: [for (final p in pages) if (!askodoxAlreadyOn(from, p.route)) (p.key, p.en)]));
+    if (!mounted) return true;
+    if (said == null) return false;
+    final stayed = _where().$2 == from;
+    if (said.toChat) {
+      _barTalk.clear();
+      AskodoxPageBoxes.snapshotScreen();
+      final typed = AskodoxPageBoxes.current().any((f) => f.kind != 'search' && (f.controller?.text.trim() ?? '').isNotEmpty);
+      AskodoxPageBoxes.clearSnapshot();
+      if (!stayed || typed) {
+        // Going to the chat leaves this page: never with a half-filled form, never after they moved on.
+        final te = lang == 'te';
+        _offerChat(question, te,
+            line: te ? 'ఇది చాట్‌లో చూపిస్తాను. వెళ్దామా?' : 'I will show this in the chat. Shall we go there?');
+        return true;
+      }
+      _clearLine();
+      ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(question);
+      widget.router?.go('/');
+      return true;
+    }
+    final action = said.action;
+    var route = '';
+    for (final p in pages) {
+      if (p.key == said.openPage) route = p.route;
+    }
+    if (route.isEmpty && action != null && askodoxRouteShownNow(action.route)) {
+      route = _ofShop(askodoxAppActionRoute(action.route, question), shop);
+    }
+    if (said.reply.isEmpty && route.isEmpty) return false;
+    _barTalk.add(('user', question));
+    if (said.reply.isNotEmpty) _barTalk.add(('assistant', said.reply));
+    if (_barTalk.length > 10) _barTalk.removeRange(0, _barTalk.length - 10);
+    _barTalkAt = DateTime.now();
+    final opens = route.isNotEmpty && stayed && !askodoxAlreadyOn(from, route);
+    if (opens) {
+      _openPage(route);
+      // The page comes first; the words come on it (a page change hushes the voice of the page before).
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted) return true;
+    }
+    if (said.reply.isEmpty) {
+      _clearLine();
+      return true;
+    }
+    // A link (the UPI QR page, a WhatsApp reminder) is a button; the line and the voice carry only words.
+    final links = [
+      for (final m in _link.allMatches(said.reply))
+        if (Uri.tryParse(m.group(2)!) case final Uri uri) (m.group(1)!.trim(), uri)
+    ];
+    final line = askodoxPlainReply(said.reply.replaceAllMapped(_link, (m) => m.group(1)!));
+    _say(line,
+        always: true,
+        asked: true,
+        stays: opens && said.chips.isEmpty && links.isEmpty && !line.contains('?') ? _overPage(line) : const Duration(seconds: 60),
+        chips: said.chips.take(4).toList(),
+        onChip: (v) => unawaited(_lineAsk(v, answers: true)),
+        buttons: [
+          for (final (i, (label, uri)) in links.take(2).indexed)
+            AskodoxEyeButton('askodoxEyeLink-$i', label.isEmpty ? (lang == 'te' ? 'తెరువు' : 'Open') : label,
+                () => unawaited(askodoxOpenOutside(null, uri, source: 'page_bar')),
+                icon: Icons.open_in_new_rounded, main: i == 0),
+        ]);
+    _barAsks = said.chips.isNotEmpty || said.reply.contains('?');
+    return true;
+  }
+
   /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
+  /// How long the words stay on a page the bar just opened: they lie over that page's own buttons (owner's phone
+  /// 2026-12-25), so "opening it" goes by itself; a real answer stays long enough to read.
+  static Duration _overPage(String line) => Duration(seconds: line.length <= 60 ? 4 : 15);
+
   void _openPage(String route) {
     final router = widget.router;
     if (router == null) return;
@@ -1367,7 +1514,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                   _clearLine();
                   _barFocus.requestFocus();
                   _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
-                      speak: false);
+                      always: true, speak: false);
                 }, icon: Icons.edit_rounded),
                 AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : 'No', () {
                   undo();
@@ -1398,9 +1545,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _prefilled = const [];
     if (!askodoxEyeWatchOn || askodoxEyeQuietOn.contains(pattern)) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
-      // Owner 2026-12-13: the payment voice setup comes FIRST, then the introduction (it returns to '/' after).
-      if (pattern == '/' && AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return;
-      if (pattern == '/' && AskodoxStartupHint.checkInterview && await _interviewFirst()) return;
+      if (pattern == '/' && await _homeChecks()) return;
       if (!_watching(page: true) || _where().$1 != pattern) return;
       final path = _where().$2;
       await _prefill(pattern, path);
@@ -1442,6 +1587,32 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     });
   }
 
+  bool _homeChecking = false;
+
+  /// Home is in front and nobody is using it: no keyboard, nothing written, picked or asked, no mic, nothing lying over it
+  /// (a sheet, a video, the camera), the app itself on the screen.
+  bool get _homeFree {
+    if (!mounted || _where().$1 != '/' || View.of(context).viewInsets.bottom > 0) return false;
+    if (AskodoxStartupHint.homeBusy?.call() == true) return false;
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return false;
+    return !askodoxCovered(widget.router?.routerDelegate.navigatorKey.currentState);
+  }
+
+  /// Once after a start or a sign-in: the payment voice setup FIRST (owner 2026-12-13), then the introduction. True = a page
+  /// was opened. One runner, never two at once. A check that could decide nothing (the phone / the server did not answer,
+  /// another page came in front, somebody began to write) keeps its flag for the next time Home opens.
+  Future<bool> _homeChecks() async {
+    if (_homeChecking || !(AskodoxStartupHint.checkPayVoice || AskodoxStartupHint.checkInterview) || !_homeFree) return false;
+    _homeChecking = true;
+    try {
+      if (AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return true;
+      return AskodoxStartupHint.checkInterview && _homeFree && await _interviewFirst();
+    } finally {
+      _homeChecking = false;
+    }
+  }
+
   /// At start / after sign-in: when this PHONE's payment voice is not set up (or its voice stopped), open the guided
   /// setup -- at most once a day, never in the 12 hours after the person said no, weekly after three no's in a row.
   Future<bool> _payVoiceFirst() async {
@@ -1449,36 +1620,54 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (!askodoxPayVoiceFirstOn) return false;
     try {
       final status = await ref.read(askodoxPaymentAlertsBridgeProvider).status().timeout(const Duration(seconds: 4));
+      // A staff phone is joining its shop's voice at this very moment: known before it is asked anything.
+      await askodoxStaffVoicesJoining?.timeout(const Duration(seconds: 4), onTimeout: () => 0);
       final prefs = await SharedPreferences.getInstance();
-      AskodoxPayVoiceMemory memory;
-      try {
-        memory = AskodoxPayVoiceMemory.fromJson(jsonDecode(prefs.getString(askodoxPayVoiceFirstKey) ?? '{}'));
-      } catch (_) {
-        memory = AskodoxPayVoiceMemory();
+      final ordinary = !AskodoxStartupHint.signedInNow;
+      if (ordinary && askodoxAutoJoinStaffVoices && prefs.getBool(askodoxPayAlertJoinedKey) == null) {
+        // Nobody has said yet whether this is a shop's staff phone (no net, a slow answer): it is not asked on a guess.
+        AskodoxStartupHint.checkPayVoice = true;
+        return false;
       }
-      final confirmed = (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet();
+      final memory = askodoxPayVoiceRemembered(prefs);
       final now = DateTime.now();
-      final reason = askodoxPayVoiceShouldOpen(status, memory, now, confirmed: confirmed);
-      if (reason == null || !mounted || _where().$1 != '/') return false;
+      final reason = askodoxPayVoiceShouldOpen(status, memory, now,
+          confirmed: (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet(),
+          ordinaryStart: ordinary,
+          hearsShopOnly: askodoxPayAlertHearsOnly(prefs),
+          offByHand: askodoxPayVoiceOffByHand(await AskodoxMyPhoneAlerts.load(), memory, status));
+      if (reason == null) return false;
+      if (!_homeFree) {
+        AskodoxStartupHint.checkPayVoice = true;
+        return false;
+      }
       memory.askedDay = askodoxPayVoiceDay(now);
-      await prefs.setString(askodoxPayVoiceFirstKey, jsonEncode(memory.toJson()));
+      await askodoxPayVoiceKeep(prefs, memory);
       widget.router?.go('${askodoxPayVoiceFirstLocation('/')}&reason=$reason');
       return true;
     } catch (_) {
+      AskodoxStartupHint.checkPayVoice = true;
       return false;
     }
   }
 
-  /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once.
+  /// After sign-up (new or returning number): when this account's sign-up interview is not done, open it once. At an
+  /// ordinary start only when it was never begun (its page was lost at sign-up): one begun and left is never forced open.
   Future<bool> _interviewFirst() async {
     AskodoxStartupHint.checkInterview = false;
     try {
       final state = await ref.read(askodoxPosRepositoryProvider).interviewState().timeout(const Duration(seconds: 6));
       final status = '${state['status'] ?? ''}';
-      if (status == 'done' || status == 'skipped' || !mounted || _where().$1 != '/') return false;
+      if (status == 'done' || status == 'skipped') return false;
+      if (!AskodoxStartupHint.signedInNow && status != 'none') return false;
+      if (!_homeFree) {
+        AskodoxStartupHint.checkInterview = true;
+        return false;
+      }
       widget.router?.go('/me/interview');
       return true;
     } catch (_) {
+      AskodoxStartupHint.checkInterview = true;
       return false;
     }
   }
@@ -1747,8 +1936,10 @@ class _EyeOverlayContent extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: scope.lift,
-          child: Padding(
+          child: Container(
             padding: EdgeInsets.only(bottom: scope.bottomSafe),
+            // New look: the teal counter reaches the edge of the screen (its own round top corners stay the page's colour).
+            color: AskodoxLook.fresh ? AskodoxLook.dock : null,
             child: AskodoxEyeBar(
                 focusNode: scope.focusNode,
                 onSend: scope.onSend,

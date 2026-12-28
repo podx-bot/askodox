@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -112,7 +113,7 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
     final (pattern, path) = askodoxTopRoute(widget.router);
     if (!mounted || !navContext.mounted) return;
     final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
-    await showModalBottomSheet<void>(
+    final next = await showModalBottomSheet<String>(
       context: navContext,
       showDragHandle: true,
       isScrollControlled: true,
@@ -125,6 +126,7 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
       ),
     );
     if (mounted) setState(() => _busy = false);
+    if (next != null) unawaited(widget.router.push(next));
   }
 
   @override
@@ -275,6 +277,36 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(askodoxWords(_te, 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.', 'Say what is wrong and how it should be.')),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestShop'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk'),
+          child: Text(askodoxWords(_te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestOpen'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=open'),
+          child: Text(askodoxWords(_te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestJoin'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=join'),
+          child: Text(askodoxWords(_te, 'రిజిస్ట్రేషన్ డెమో: మీ బిజినెస్ చేర్చండి', 'Registration demo: join with your business')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestCare'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=care'),
+          child: Text(askodoxWords(_te, 'హాస్పిటల్ డెమో: పేషెంట్‌కి తగ్గేదాకా', 'Hospital demo: one patient until well')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestDemand'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=demand'),
+          child: Text(askodoxWords(_te, 'రైడ్, డెలివరీ, రిపేర్ డెమో', 'Ride, delivery and repair demo')),
+        ),
         const SizedBox(height: 8),
         Container(
           key: const ValueKey('askodoxClaudeTestMicState'),

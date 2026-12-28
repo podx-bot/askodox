@@ -6,8 +6,11 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/config/environment.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/growth/data/growth_repository.dart' show AskodoxPlace;
+import 'package:podx/features/location/presentation/map_pin_picker.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/order_desk_steps_screen.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 
 /// Owner 2026-11-25: Menu & order in 3 steps (made-up data only).
 class _Api implements ApiClient {
@@ -54,6 +57,15 @@ Future<void> _pump(WidgetTester tester, _Api api, Widget home) async {
   ));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// The person marks a place on the big map.
+Future<void> _mark(WidgetTester tester, String mapKey, double lat, double lng, String label) async {
+  await tester.ensureVisible(find.byKey(Key(mapKey)));
+  await tester.tap(find.byKey(Key(mapKey)));
+  await tester.pumpAndSettle();
+  Navigator.of(tester.element(find.byType(AskodoxMapPinPicker))).pop(AskodoxPlace(latitude: lat, longitude: lng, label: label));
+  await tester.pumpAndSettle();
 }
 
 Map<String, Object?> _shop({List<String> modes = const ['dine_in', 'takeaway']}) => {
@@ -218,5 +230,127 @@ void main() {
     // The header menu holds no old page any more.
     expect(find.byKey(const Key('askodoxOrderDeskStepsShop')), findsOneWidget);
     expect(find.text('Old page'), findsNothing);
+  });
+
+  group('the delivery place (owner 2026-12-27)', () {
+    Future<_Api> open(WidgetTester tester, {List<Map<String, Object?>> mine = const [], String kind = 'delivery'}) async {
+      final api = _Api((m, path, b) {
+        if (m == 'POST' && path.endsWith('/order-desk/orders')) return {'id': 'o7'};
+        if (path.endsWith('/resolve')) return _shop(modes: const ['takeaway', 'delivery']);
+        if (path.endsWith('/order-desk/mine')) return {'orders': mine};
+        return <String, Object?>{};
+      });
+      await _pump(tester, api, AskodoxOrderDeskStepsScreen(code: 'ASKODOX-ORDER:b1', kind: kind, cart: 'idli:2'));
+      await tester.pumpAndSettle();
+      return api;
+    }
+
+    Future<Map<Object?, Object?>> send(WidgetTester tester, _Api api) async {
+      await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsNext')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsSend')));
+      await tester.pumpAndSettle();
+      return api.calls['POST /api/pos/order-desk/orders'] as Map;
+    }
+
+    const last = [
+      {'id': 'o1', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'landmark': 'Temple', 'lat': 16.3, 'lng': 80.8},
+    ];
+
+    testWidgets('the last delivery place is filled in with its pin, seen again before the send, and sent', (tester) async {
+      final api = await open(tester, mine: last);
+      expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget);
+      expect(find.byType(AskodoxMap), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsNext')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askodoxOrderDeskStepsTo')), findsOneWidget);
+      expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget, reason: 'never sent unseen');
+      await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsSend')));
+      await tester.pumpAndSettle();
+      final sent = api.calls['POST /api/pos/order-desk/orders'] as Map;
+      expect((sent['address'], sent['landmark'], sent['lat'], sent['lng']), ('1-2 Old Street, Vuyyuru', 'Temple', 16.3, 80.8));
+    });
+
+    testWidgets('another address drops the old pin and the old landmark', (tester) async {
+      final api = await open(tester, mine: last);
+      await tester.enterText(find.byKey(const Key('askodoxOrderDeskStepsAddress')), '9-9 New Street, Gudivada');
+      await tester.pumpAndSettle();
+      expect(find.byType(AskodoxMap), findsNothing);
+      final sent = await send(tester, api);
+      expect((sent['address'], sent['landmark'], sent['lat'], sent['lng']), ('9-9 New Street, Gudivada', '', null, null));
+    });
+
+    testWidgets('a place far away on the map takes the old address with it; a small move keeps it', (tester) async {
+      var api = await open(tester, mine: last);
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.3005, 80.8005, 'Temple corner');
+      expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget);
+      expect((await send(tester, api))['lat'], 16.3005);
+
+      api = await open(tester, mine: last);
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.43, 80.99, 'Bus stand, Gudivada');
+      expect(find.text('1-2 Old Street, Vuyyuru'), findsNothing);
+      // The box holds the new place's words now (it used to be left empty): a house number goes in front of them.
+      await tester.enterText(find.byKey(const Key('askodoxOrderDeskStepsAddress')), '5-5, Bus stand, Gudivada');
+      await tester.pumpAndSettle();
+      final sent = await send(tester, api);
+      expect((sent['address'], sent['landmark'], sent['lat'], sent['lng']), ('5-5, Bus stand, Gudivada', '', 16.43, 80.99));
+    });
+
+    testWidgets('the old home never goes out under another pin: without an old pin, or with something added, the person is asked', (tester) async {
+      const noPin = [
+        {'id': 'o1', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'landmark': 'Temple', 'lat': null, 'lng': null},
+      ];
+      Future<void> tap(String key) async {
+        await tester.tap(find.byKey(Key('askodoxFilledAddress$key')));
+        await tester.pumpAndSettle();
+      }
+
+      (Object?, Object?, Object?, Object?) place(Map<Object?, Object?> sent) => (sent['address'], sent['landmark'], sent['lat'], sent['lng']);
+
+      var api = await open(tester, mine: noPin);
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.43, 80.99, 'Bus stand, Gudivada');
+      await tap('No');
+      expect(place(await send(tester, api)), ('The place shown on the map', '', 16.43, 80.99));
+
+      api = await open(tester, mine: noPin);
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.3, 80.8, 'Old Street');
+      await tap('Yes');
+      expect(find.byType(AskodoxMap), findsOneWidget);
+      expect(place(await send(tester, api)), ('1-2 Old Street, Vuyyuru', 'Temple', 16.3, 80.8));
+
+      // The old order had a pin, something was added to its words, and the place moved far away.
+      api = await open(tester, mine: last);
+      await tester.enterText(find.byKey(const Key('askodoxOrderDeskStepsAddress')), 'Flat 3, 1-2 Old Street, Vuyyuru');
+      await tester.pumpAndSettle();
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.43, 80.99, 'Bus stand, Gudivada');
+      // Change = show it again on the map; that place has a name.
+      await tap('Edit');
+      Navigator.of(tester.element(find.byType(AskodoxMapPinPicker))).pop(const AskodoxPlace(latitude: 16.44, longitude: 80.98, label: 'Market, Gudivada'));
+      await tester.pumpAndSettle();
+      await tap('No');
+      expect(place(await send(tester, api)), ('Market, Gudivada', '', 16.44, 80.98));
+
+      // Nothing added: the map's own words take the place of the old ones, nothing is asked.
+      api = await open(tester, mine: last);
+      await _mark(tester, 'askodoxOrderDeskStepsPin', 16.43, 80.99, 'Bus stand, Gudivada');
+      expect(find.byKey(const Key('askodoxFilledAddressYes')), findsNothing);
+      expect(place(await send(tester, api)), ('Bus stand, Gudivada', '', 16.43, 80.99));
+    });
+
+    testWidgets('0,0 of an older order is no pin; a takeaway sends no home', (tester) async {
+      final api = await open(tester, mine: const [
+        {'id': 'o1', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'lat': 0, 'lng': 0},
+      ]);
+      expect(find.byType(AskodoxMap), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxOrderDeskStepsKind-takeaway')));
+      await tester.pumpAndSettle();
+      final sent = await send(tester, api);
+      expect((sent['kind'], sent['address'], sent['lat'], sent['lng']), ('takeaway', '', null, null));
+    });
+
+    testWidgets('a person who only takes away is never asked about their last home', (tester) async {
+      final api = await open(tester, mine: last, kind: 'takeaway');
+      expect(api.calls.containsKey('GET /api/pos/order-desk/mine'), isFalse);
+    });
   });
 }

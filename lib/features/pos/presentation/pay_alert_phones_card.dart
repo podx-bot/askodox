@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_payment_alerts.dart' show askodoxRupees;
 import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
@@ -13,16 +14,16 @@ import '../../../core/i18n/app_words.dart';
 (String, Color) askodoxPhoneSoundState(AskodoxJson p, bool te) {
   final reason = '${p['reason'] ?? ''}';
   return switch ('${p['state']}') {
-    'working' => (askodoxWords(te, '✅ పనిచేస్తోంది', '✅ Working'), const Color(0xFF29843E)),
-    'permission_off' => ('⚠ ${askodoxWords(te, 'అనుమతి ఆఫ్', 'Permission off')}: ${askodoxPhoneSoundReason(reason, te)}', const Color(0xFFCF2C17)),
+    'working' => (askodoxWords(te, '✅ పనిచేస్తోంది', '✅ Working'), AskodoxLook.adapt(const Color(0xFF29843E))),
+    'permission_off' => ('⚠ ${askodoxWords(te, 'అనుమతి ఆఫ్', 'Permission off')}: ${askodoxPhoneSoundReason(reason, te)}', AskodoxLook.adapt(const Color(0xFFCF2C17))),
     'not_answering' => (
         '⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound missed')}'
             '${p['missed_amount_paise'] is num ? ' (${askodoxRupees(p['missed_amount_paise'])})' : ''}: '
             '${askodoxPhoneSoundReason(reason, te)}',
-        const Color(0xFFCF2C17)
+        AskodoxLook.adapt(const Color(0xFFCF2C17))
       ),
-    'off' => (askodoxWords(te, '🔕 ఆ ఫోన్‌లో సౌండ్ ఆఫ్ చేశారు', '🔕 Sound switched off on that phone'), const Color(0xFF5A4530)),
-    _ => (askodoxWords(te, '⏳ ఇంకా తెలియదు — ఒక టెస్ట్ సౌండ్ పంపండి', '⏳ Not known yet — send a test sound'), const Color(0xFF5A4530)),
+    'off' => (askodoxWords(te, '🔕 ఆ ఫోన్‌లో సౌండ్ ఆఫ్ చేశారు', '🔕 Sound switched off on that phone'), AskodoxLook.adapt(const Color(0xFF5A4530))),
+    _ => (askodoxWords(te, '⏳ ఇంకా తెలియదు — ఒక టెస్ట్ సౌండ్ పంపండి', '⏳ Not known yet — send a test sound'), AskodoxLook.adapt(const Color(0xFF5A4530))),
   };
 }
 
@@ -81,9 +82,9 @@ class _AskodoxPayAlertPhonesCardState extends ConsumerState<AskodoxPayAlertPhone
       if (bad.isEmpty) return const SizedBox.shrink();
       return Card(
         key: const Key('askodoxPayAlertPhonesWarning'),
-        color: const Color(0xFFEADEDE),
+        color: AskodoxLook.adapt(const Color(0xFFEADEDE)),
         child: ListTile(
-          leading: const Icon(Icons.volume_off_rounded, color: Color(0xFFCF2C17)),
+          leading: Icon(Icons.volume_off_rounded, color: AskodoxLook.adapt(const Color(0xFFCF2C17))),
           title: Text(te ? '${bad.length} ఫోన్‌లో పేమెంట్ సౌండ్ రావట్లేదు' : 'Payment sound not working on ${bad.length} phone(s)',
               style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text([for (final p in bad) '${askodoxPhoneName(p, te)}: ${askodoxPhoneSoundState(p, te).$1}'].join('\n')),
@@ -121,7 +122,7 @@ class _AskodoxPayAlertPhonesCardState extends ConsumerState<AskodoxPayAlertPhone
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                   askodoxWords(te, 'అనుమతులు దూరం నుంచి మార్చలేం. ఆ ఫోన్‌లో ASKODOX తెరిస్తే చేయాల్సిన ఒక్క స్టెప్ మాత్రమే చూపిస్తుంది.', 'Settings cannot be changed from another phone. Opening ASKODOX on that phone shows the one step it needs.'),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                  style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             ),
         ]),
       ),

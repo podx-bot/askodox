@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+import os
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -25,7 +27,15 @@ router = APIRouter(tags=["test-runs"])
 
 
 def store(request: Request) -> tr.TestRunsStore:
-    container: Any = request.app.state.container
+    return _store(request.app.state.container)
+
+
+def is_test_person(container: Any, app_user: str) -> bool:
+    """A staff or tester number, where there is no request (a job looks for people to ask)."""
+    return bool(app_user) and bool(command_center(container).staff_by_app_user(app_user) or _store(container).is_tester(app_user))
+
+
+def _store(container: Any) -> tr.TestRunsStore:
     existing = getattr(container, "test_runs_store", None)
     if existing is None or existing.db_path != container.settings.database_path:
         existing = tr.TestRunsStore(container.settings.database_path)
@@ -43,6 +53,21 @@ def who_tests(request: Request, app_user: str) -> tuple[dict | None, bool]:
     """(staff row or None, is a tester number). Either one may use Test Mode and the test guide."""
     staff = command_center(request.app.state.container).staff_by_app_user(app_user)
     return staff, (not staff) and store(request).is_tester(app_user)
+
+
+def new_look_for(app_user: str) -> bool:
+    """The new look (owner 2026-12-27, docs/designs/new-look): the owner's own number first, then the numbers in
+    ASKODOX_NEW_LOOK_PHONES (10 digits, comma), or `all`. Widening it needs no app patch."""
+    from app.services.owner_otp import owner_phone
+
+    extra = (os.getenv("ASKODOX_NEW_LOOK_PHONES") or "").strip()
+    if extra.lower() == "all":
+        return bool(app_user)
+    if not str(app_user or "").startswith("app-phone-"):
+        return False
+    mine = re.sub(r"\D", "", app_user[len("app-phone-"):])[-10:]
+    allowed = {re.sub(r"\D", "", p)[-10:] for p in extra.split(",")} | {owner_phone()}
+    return len(mine) == 10 and mine in allowed
 
 
 def _staff_only(request: Request) -> tuple[str, dict]:
@@ -80,7 +105,7 @@ def test_scripts(request: Request) -> dict:
 def me_tester(request: Request) -> dict:
     user = _app_user(request)
     staff, tester = who_tests(request, user)
-    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester}
+    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester, "new_look": new_look_for(user)}
 
 
 @router.get("/api/me/testers")

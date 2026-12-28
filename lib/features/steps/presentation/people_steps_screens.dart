@@ -988,6 +988,7 @@ String _teamOrderStatus(String status, bool te) => switch (status) {
       'taken' => askodoxWords(te, 'పని వాళ్ళు తీసుకున్నారు', 'A worker took it'),
       'assigned' => askodoxWords(te, 'మీరు ఇచ్చారు', 'Given by you'),
       'done' => askodoxWords(te, 'అయింది', 'Done'),
+      'cancelled' => askodoxWords(te, 'రద్దు అయింది', 'Cancelled'),
       _ => status,
     };
 

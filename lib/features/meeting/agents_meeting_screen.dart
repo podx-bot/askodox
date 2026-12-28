@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../home/presentation/question_mic.dart';
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
@@ -74,7 +74,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
   Future<void> _say(String text) async {
     if (text.trim().isEmpty) return;
     try {
-      await ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en');
+      await ref.read(askodoxAnswerSpeakerProvider)(text, _te ? 'te' : 'en');
     } catch (_) {}
   }
 
@@ -89,6 +89,12 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     final said = text.trim();
     if (said.isEmpty) return;
     ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(said);
+    context.go('/');
+  }
+
+  /// సరిచెయ్యి: the agent's words go into the Home chat's box, ready to be changed; nothing is sent until the person sends.
+  void _edit(AskodoxMeetingAgent a) {
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.edit(a.ask);
     context.go('/');
   }
 
@@ -226,20 +232,32 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
-                flex: 2,
                 child: FilledButton(
                   key: Key('askodoxMeetingYes-${a.id}'),
-                  style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, foregroundColor: AskodoxLook.sheet),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AskodoxLook.accentText,
+                      foregroundColor: AskodoxLook.sheet,
+                      padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: () => context.push(a.yesRoute),
-                  child: Text(askodoxWords(te, 'అవును', 'Yes'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: _word(askodoxWords(te, 'అవును', 'Yes'), bold: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: Key('askodoxMeetingEdit-${a.id}'),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  onPressed: () => _edit(a),
+                  child: _word(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
                   key: Key('askodoxMeetingNo-${a.id}'),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: () => unawaited(_sayNo(a)),
-                  child: Text(askodoxWords(te, 'వద్దు', 'No')),
+                  child: _word(askodoxWords(te, 'కాదు', 'No')),
                 ),
               ),
             ]),
@@ -255,8 +273,13 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
         ]),
       );
 
+  /// One line on a small phone, whatever the language.
+  Widget _word(String text, {bool bold = false}) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, style: bold ? const TextStyle(fontWeight: FontWeight.w800) : null));
+
   IconData _icon(String id) => switch (id) {
-        'accounts' => Icons.account_balance_wallet_rounded,
+        'accounts' || 'cfo' => Icons.account_balance_wallet_rounded,
         'stock' => Icons.inventory_2_rounded,
         'marketing' => Icons.campaign_rounded,
         'orders' || 'my_orders' || 'habit' => Icons.receipt_long_rounded,

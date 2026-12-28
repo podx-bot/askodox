@@ -55,6 +55,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Google's map picture (owner 2026-12-27): only the Play build has the key, tied to our package + the Play signing certificate.
+        manifestPlaceholders["ANDROID_MAPS_API_KEY"] = System.getenv("ANDROID_MAPS_API_KEY")?.trim().orEmpty()
     }
 
     signingConfigs {

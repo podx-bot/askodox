@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
 from app.services.owner_os import _km, match_delivery
 
 RIDE_KINDS = ("ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only")
@@ -47,7 +48,7 @@ CANCELLABLE = {REQUESTED, NEEDS_CONFIGURATION, NEEDS_PARTNER, PARTNER_SEARCH, PA
 ACCEPTED_STATES = set(TRIP_PATH) | {CONFIRMED}
 # Contact / sensitive trip details are released to the assigned partner only
 # after acceptance (Round-8 consent rule), and never to other partners.
-PRIVATE_DETAIL_KEYS = ("contact_phone", "recipient_name", "recipient_phone", "notes_private")
+PRIVATE_DETAIL_KEYS = ("contact_phone", "recipient_name", "recipient_phone", "notes_private", "talk")
 
 
 def allowed_step(current: str, to: str) -> bool:
@@ -101,6 +102,15 @@ def fare_quote(rule: Optional[Dict[str, Any]], distance_km: float, *, weight_kg:
             "note": "Estimate from the configured rate; the partner confirms the final fare."}
 
 
+# What somebody who works at homes can do (owner's AC repair 2026-12-26: a plumber is not asked for it). Told when joining; nothing told = asked for all.
+TRADES = ("ac_fridge", "electrician", "plumber", "carpenter", "painter", "cleaning", "appliances", "phone_computer", "mason", "beauty", "care", "cook", "other")
+
+
+def can_do(partner: Dict[str, Any], trade: str) -> bool:
+    told = (partner.get("data") or {}).get("trades") or []
+    return not trade or not told or trade in told
+
+
 class DeliveryError(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -124,9 +134,11 @@ class DeliveryJobs:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(delivery_jobs)").fetchall()}
             for col, ddl in (("details_json", "TEXT NOT NULL DEFAULT '{}'"), ("declined_json", "TEXT NOT NULL DEFAULT '[]'"),
                              ("schedule_at", "TEXT"), ("quote_json", "TEXT"), ("accepted_at", "TEXT"),
-                             ("bids_json", "TEXT NOT NULL DEFAULT '[]'"), ("agreed_fare", "REAL")):
+                             ("bids_json", "TEXT NOT NULL DEFAULT '[]'"), ("agreed_fare", "REAL"),
+                             # Owner 2026-12-26: a tester's own job (demand_real.py): only testers are asked, it is in no figure.
+                             ("is_test", "INTEGER NOT NULL DEFAULT 0"), ("retry_until", "TEXT")):
                 if col not in cols:
-                    conn.execute(f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
+                    add_column(conn, f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS carpool_rides (
                     id TEXT PRIMARY KEY, host TEXT NOT NULL, origin_json TEXT NOT NULL, dest_json TEXT NOT NULL,
@@ -178,7 +190,8 @@ class DeliveryJobs:
                partners: Iterable[Dict[str, Any]], matching_enabled: bool,
                integration_ready: Callable[[str], bool], order_id: str = "", details: Dict[str, Any] | None = None,
                schedule_at: str = "", fare_rule: Dict[str, Any] | None = None,
-               stops: List[Dict[str, Any]] | None = None) -> Dict[str, Any]:
+               stops: List[Dict[str, Any]] | None = None, is_test: bool = False,
+               road_km: Optional[float] = None) -> Dict[str, Any]:
         if kind not in KINDS:
             raise DeliveryError("bad_kind", "Unknown delivery type")
         stops = list(stops or [])
@@ -192,6 +205,7 @@ class DeliveryJobs:
         # Routes API answers -- never invented).
         distance = round(sum(_km(float(a["latitude"]), float(a["longitude"]), float(b["latitude"]),
                                  float(b["longitude"])) for a, b in zip(route, route[1:])), 2)
+        distance = round(float(road_km), 2) if road_km else distance  # the road the customer's amount was worked out from
         details = {**(details or {}), **({"stops": stops} if stops else {})}
         job_id = "dj_" + uuid.uuid4().hex[:16]
         now = _now()
@@ -204,9 +218,9 @@ class DeliveryJobs:
                  now, now))
             quote = fare_quote(fare_rule, distance, weight_kg=(details or {}).get("weight_kg"),
                                hours=(details or {}).get("hours"), stops=len(stops))
-            conn.execute("UPDATE delivery_jobs SET details_json=?, schedule_at=?, quote_json=? WHERE id=?",
+            conn.execute("UPDATE delivery_jobs SET details_json=?, schedule_at=?, quote_json=?, is_test=? WHERE id=?",
                          (json.dumps(details or {}), schedule_at or None, json.dumps(quote) if quote else None,
-                          job_id))
+                          int(is_test), job_id))
         job = self.get(job_id) or {}
         if not matching_enabled:
             return self._save(job, NEEDS_CONFIGURATION, "system", "Delivery matching is switched off.")
@@ -278,6 +292,45 @@ class DeliveryJobs:
             fields["agreed_fare"] = round(float(amount), 2)
         return self._save(job, PARTNER_ACCEPTED, partner_user or "system", note, **fields)
 
+    def offer_more(self, job_id: str, offered: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Nobody took it, the customer waits, and somebody new is free: the search goes on."""
+        job = self._require(job_id)
+        if job["status"] != NEEDS_PARTNER or not offered:
+            return job
+        before = {o["partner_id"] for o in job.get("offered") or []}
+        return self._save(job, PARTNER_SEARCH, "system", f"Asked {len(offered)} more.",
+                          offered_json=json.dumps([*(job.get("offered") or []), *(o for o in offered if o["partner_id"] not in before)]))
+
+    def set_retry(self, job_id: str, until: Optional[str]) -> None:
+        with self._connect() as conn:
+            conn.execute("UPDATE delivery_jobs SET retry_until=?, updated_at=? WHERE id=?", (until, _now(), job_id))
+
+    def retrying(self) -> List[str]:
+        with self._connect() as conn:
+            return [r[0] for r in conn.execute("SELECT id FROM delivery_jobs WHERE retry_until IS NOT NULL AND status=?", (NEEDS_PARTNER,))]
+
+    def talk(self, job_id: str, change: Callable[[Dict[str, Any]], None]) -> Dict[str, Any]:
+        """What the two people of a job told each other (details ``talk``): both write, so read and write in one step."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT details_json FROM delivery_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise DeliveryError("not_found", "Delivery not found")
+            details = json.loads(row["details_json"] or "{}")
+            kept = dict(details.get("talk") or {})
+            change(kept)
+            conn.execute("UPDATE delivery_jobs SET details_json=?, updated_at=? WHERE id=?", (json.dumps({**details, "talk": kept}), _now(), job_id))
+        return self.get(job_id) or {}
+
+    def looked_only(self, job_id: str, *, partner_user: str) -> Dict[str, Any]:
+        """A visit at home where no work is done: only the coming is paid."""
+        job = self._require(job_id)
+        if job.get("partner_user") != partner_user:
+            raise DeliveryError("not_assigned", "Only the assigned partner can update this delivery")
+        if job["kind"] != "home_service" or job["status"] != ARRIVED_PICKUP:
+            raise DeliveryError("bad_step", "The work has begun already")
+        return self._save(job, ARRIVED_DROP, partner_user, "Only looked: no work done")
+
     def nobody(self, job_id: str) -> Dict[str, Any]:
         """The dispatcher asked everyone it could: honestly "no driver found" (the request stays saved)."""
         job = self._require(job_id)
@@ -289,7 +342,8 @@ class DeliveryJobs:
         ids = set(partner_ids)
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM delivery_jobs WHERE status=?", (PARTNER_SEARCH,)).fetchall()
-        return [j for j in map(self._row, rows) if ids & {o["partner_id"] for o in j["offered"] or []}]
+        # a tester's job is answered on its own card (demand_real.py), where the amount is agreed
+        return [j for j in map(self._row, rows) if not j.get("is_test") and ids & {o["partner_id"] for o in j["offered"] or []}]
 
     def accept(self, job_id: str, *, partner_id: str, partner_user: str) -> Dict[str, Any]:
         job = self._require(job_id)
@@ -299,6 +353,8 @@ class DeliveryJobs:
             raise DeliveryError("not_offered", "This delivery was not offered to you")
         if partner_id in set(job.get("declined") or []):
             raise DeliveryError("declined", "You declined this request")
+        if job.get("is_test"):
+            raise DeliveryError("not_open", "Answer this one on its own card")
         return self._save(job, PARTNER_ACCEPTED, partner_user, partner_id=partner_id, partner_user=partner_user,
                           accepted_at=_now())
 
@@ -326,6 +382,8 @@ class DeliveryJobs:
             raise DeliveryError("not_assigned", "Only the assigned partner can update this delivery")
         if not allowed_step(job["status"], to):
             raise DeliveryError("bad_step", f"Cannot go from {job['status']} to {to}")
+        if job.get("is_test") and job["kind"] == "home_service" and to == PICKED_UP and not ((job.get("details") or {}).get("talk") or {}).get("work_ok"):
+            raise DeliveryError("needs_yes", "The customer has not said yes to what the work costs")
         return self._save(job, to, partner_user)
 
     def release(self, job_id: str, *, partner_user: str, reason: str = "") -> Dict[str, Any]:
@@ -355,8 +413,9 @@ class DeliveryJobs:
         return [self._row(r) for r in rows]
 
     def all_jobs(self, limit: int = 500) -> List[Dict[str, Any]]:
+        """Without the testers' own jobs: they are in no figure and no list."""
         with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM delivery_jobs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+            rows = conn.execute("SELECT * FROM delivery_jobs WHERE is_test=0 ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
         return [self._row(r) for r in rows]
 
     # ------------------------------------------------------------ carpool --
@@ -542,6 +601,33 @@ class DeliveryJobs:
         if job["status"] not in CANCELLABLE:
             raise DeliveryError("bad_step", "Cannot cancel after pickup")
         return self._save(job, CANCELLED, requester, reason[:200])
+
+    def set_details(self, job_id: str, **values: Any) -> Dict[str, Any]:
+        """Merge a few keys into the job's details (heat, first ETA ...) without a status change."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT details_json FROM delivery_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise DeliveryError("not_found", "Delivery not found")
+            details = {**json.loads(row["details_json"] or "{}"), **values}
+            conn.execute("UPDATE delivery_jobs SET details_json=? WHERE id=?", (json.dumps(details), job_id))
+        return self.get(job_id) or {}
+
+    def cancel_as(self, job_id: str, *, actor: str, note: str, allowed: Iterable[str]) -> Dict[str, Any]:
+        """Cancel in ONE write only if the job is still in one of ``allowed`` states (never races a booking)."""
+        states = tuple(allowed)
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM delivery_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise DeliveryError("not_found", "Delivery not found")
+            job = self._row(row)
+            if job["status"] not in states:
+                raise DeliveryError("bad_step", "This trip already moved on")
+            history = list(job.get("history") or []) + [{"status": CANCELLED, "by": actor, "at": _now(), "note": note[:200]}]
+            conn.execute("UPDATE delivery_jobs SET status=?, history_json=?, updated_at=? WHERE id=?",
+                         (CANCELLED, json.dumps(history), _now(), job_id))
+        return self.get(job_id) or {}
 
     def _require(self, job_id: str) -> Dict[str, Any]:
         job = self.get(job_id)

@@ -9,15 +9,23 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/home/application/chat_shop_cart.dart';
 import 'package:podx/features/home/presentation/chat_confirm_row.dart';
 import 'package:podx/features/home/presentation/chat_shop_menu_card.dart';
+import 'package:podx/features/growth/data/growth_repository.dart' show AskodoxPlace;
+import 'package:podx/features/location/presentation/map_pin_picker.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Api implements ApiClient {
+  _Api({this.assist, this.mine = const []});
+  final Map<String, Object?> Function()? assist;
+  final List<Map<String, Object?>> mine;
   final calls = <String>[];
+  Object? placed;
 
   Future<ApiResult<T>> _go<T>(String method, String path) async {
     calls.add('$method $path');
     final Object reply = switch (path) {
+      '/api/pos/order-desk/mine' => {'orders': mine},
+      '/api/pos/order-desk/assist' when assist != null => assist!(),
       '/api/pos/order-desk/assist' => {
           'confirm': true,
           'add': [
@@ -34,8 +42,10 @@ class _Api implements ApiClient {
   @override
   Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _go('GET', path);
   @override
-  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
-      _go('POST', path);
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) {
+    if (path.endsWith('/order-desk/orders')) placed = body;
+    return _go('POST', path);
+  }
   @override
   Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
       _go('PUT', path);
@@ -149,5 +159,92 @@ void main() {
     await tester.tap(find.text('కార్ట్ చూడు'));
     await tester.pumpAndSettle();
     expect(find.text('CART PAGE'), findsOneWidget);
+  });
+
+  Future<ProviderContainer> pumpDelivery(WidgetTester tester, _Api api) async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(overrides: [
+      askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+          GoRoute(
+              path: '/',
+              builder: (_, __) => Scaffold(
+                  body: SingleChildScrollView(
+                      child: AskodoxChatShopMenuCard(card: {
+                ..._card,
+                'modes': const ['takeaway', 'delivery'],
+              }, te: false)))),
+          GoRoute(path: '/order-desk', builder: (_, __) => const Scaffold(body: Text('ORDER PAGE'))),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxChatShopMenuKind-delivery')));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('a delivery finishes in the chat: the place is asked, said, shown, and the order goes on the yes', (tester) async {
+    var line = 0;
+    final api = _Api(assist: () => line++ == 0
+        ? {'confirm': true, 'add': [{'product_id': 'p1', 'qty': 2}], 'reply': 'ok'}
+        : <String, Object?>{'reply': 'not on the menu'});
+    final container = await pumpDelivery(tester, api);
+    AskodoxChatShopCart cart() => container.read(askodoxChatShopCartProvider)!;
+    expect(await cart().hear('two idli, that is all'), contains('Where should it come?'));
+    await tester.pumpAndSettle();
+    expect(cart().confirmOpen, isFalse, reason: 'nothing to say yes to without a place');
+    expect(await cart().hear('how much is delivery?'), isNull, reason: 'a question is never an address');
+    final ask = await cart().hear('4-12 Gandhi Road, Vuyyuru');
+    await tester.pumpAndSettle();
+    expect(ask, allOf(contains('4-12 Gandhi Road, Vuyyuru'), contains('Send it?')));
+    expect(api.placed, isNull);
+    expect(await cart().answer!(AskodoxConfirmAnswer.yes), 'Order sent.');
+    await tester.pumpAndSettle();
+    expect((api.placed! as Map)['kind'], 'delivery');
+    expect((api.placed! as Map)['address'], '4-12 Gandhi Road, Vuyyuru');
+    expect(find.text('ORDER PAGE'), findsNothing);
+  });
+
+  testWidgets('the last delivery place is filled in; new words drop its old map pin', (tester) async {
+    final api = _Api(mine: const [
+      {'id': 'o8', 'kind': 'takeaway', 'address': ''},
+      {'id': 'o7', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'landmark': 'Temple', 'lat': 16.3, 'lng': 80.8},
+    ]);
+    final container = await pumpDelivery(tester, api);
+    expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget);
+    expect(await container.read(askodoxChatShopCartProvider)!.hear('two idli, that is all'), contains('1-2 Old Street'));
+    await tester.enterText(find.byKey(const Key('askodoxChatShopMenuAddress')), '9-9 New Street, Vuyyuru');
+    await tester.pumpAndSettle();
+    await container.read(askodoxChatShopCartProvider)!.answer!(AskodoxConfirmAnswer.yes);
+    await tester.pumpAndSettle();
+    expect((api.placed! as Map)['address'], '9-9 New Street, Vuyyuru');
+    expect((api.placed! as Map)['lat'], isNull);
+    expect((api.placed! as Map)['landmark'], '');
+  });
+
+  testWidgets('the map opens on the marked place; 0,0 of an older order is no place', (tester) async {
+    await pumpDelivery(tester, _Api(mine: const [
+      {'id': 'o7', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'lat': 16.3, 'lng': 80.8},
+    ]));
+    await tester.tap(find.byKey(const Key('askodoxChatShopMenuPin')));
+    await tester.pumpAndSettle();
+    final picker = tester.widget<AskodoxMapPinPicker>(find.byType(AskodoxMapPinPicker));
+    expect((picker.initial?.latitude, picker.initial?.longitude), (16.3, 80.8));
+    Navigator.of(tester.element(find.byType(AskodoxMapPinPicker)))
+        .pop(const AskodoxPlace(latitude: 16.36123, longitude: 80.84123, label: '16.36123, 80.84123'));
+    await tester.pumpAndSettle();
+    expect(find.text('The place shown on the map'), findsOneWidget, reason: 'the exact numbers are not an address');
+
+    await pumpDelivery(tester, _Api(mine: const [
+      {'id': 'o7', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'lat': 0, 'lng': 0},
+    ]));
+    expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget);
+    expect(find.text('Show on the map'), findsOneWidget);
   });
 }

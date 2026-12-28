@@ -265,3 +265,81 @@ SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without 
    Staff: role AND owner ticks (`pos_staff_tools` mirror), else one line "ఓనర్ అనుమతి కావాలి".
 9. No new icons (Shorebird patch): reuse icons the release draws; const_finder check before the patch.
 10. కాదు says "సరే, ఏమీ మార్చలేదు" only when nothing was saved; after a saved bill it says "బిల్లు రద్దు చేశాను".
+
+### 13.6 Purchase bill card (2026-12-22, owner's own chat)
+Key `shop_purchase_bill`. The photo already in the chat is read by the Purchases page's reader; card = shop, supplier,
+rows, total, అవును / సరిచెయ్యి (every value in the card) / కాదు; missing values are asked in their boxes; "పెద్దగా చూడు" =
+the full review page filled. Unlike the other cards it also opens on the Me side (through the app action), because a
+person who asks to enter a shop bill has said which side he means. Nothing is saved before అవును; ASKODOX pays no one.
+
+### 13.7 Money and Orders groups (built 2026-12-22)
+- Money: `shop_dues` (permission collect), `shop_day` (day_close). Orders: `shop_orders` (any of tables / kitchen / sell /
+  deliver), `shop_send` (sell; new chat key, page `/pos/<id>/deliveries`).
+- Orders card = ONE order, ONE question (`askodoxOrderStep`); a new order is refused only after a reason is picked; print
+  orders and "nobody said yes to the delivery" go to the page. The card does not poll: "Look again" reads it anew.
+- A name said in one script finds a name saved in another (`askodoxNameHits`); two equal fits = the list, never a guess.
+
+### 13.8 Staff group (built 2026-12-23)
+- `shop_attendance` (owner / manager; a worker gets one button to the check-in page: live face + place, rule attendance.md)
+  and `shop_salary` (members; new chat key, page `/biz/<id>/staff/salary`).
+- Attendance: a person nobody named stays unmarked, never guessed; a check-in already there is rewritten only when the
+  owner said otherwise, and the row shows both. Overtime hours and other days = the page.
+- Salary: till the 10th it opens on last month; paying in the middle of a month says that it closes the month. An
+  advance has no idempotency key on the server, so a broken network tells the owner to look before writing it again.
+
+### 13.9 Demo test of every card (2026-12-23)
+- `tool/skill_cards_demo/run.py`: the web build in Chrome + a TEST server; 18 checks on the owner's phone and a cashier's
+  phone; after each yes the server's books are read back. The brain's answer is written by the test (no AI key), so it
+  proves the cards, never the AI's choice. Never the live server.
+- Found and fixed: the first message of an app opened on the seller side said buyer (no cards); the shop list held no
+  permissions (every staff member refused); "గాంధీ రోడ్ కి .. 150 తీసుకో" lost గాంధీ and 150; Change took three lines.
+- `askodoxSkillCardsOn` is ON: an agent button with a card opens it in the chat.
+
+### 13.10 Three ways into a card (2026-12-23, owner's phone)
+- "బాకీలు చూపించు" opened the OLD dues page: words about the shop are answered by the shop talk (`POST .../ask`) BEFORE the
+  brain, and it knew only pages. The demo missed it because a test server has no AI key, so the shop talk was silent.
+- A card opens from (1) the brain's `chat_card`, (2) a page the shop talk names (`askodoxSkillOfHubPage`), (3) a page the
+  brain names as `app_action`. No card for that work = the page as before. A new card needs its row in that map too.
+- The shop talk now speaks of the shop in view (it took the first shop of the list).
+
+### 13.12 The three answers are said too (2026-12-24, owner)
+- `AskodoxYesNoStop` tells the chat card around it (`AskodoxSaidScope`, one per card in Home) what each answer does:
+  a said or typed yes / change / no on the last message does what the tap does, on EVERY card, with no code in the card.
+- The reply is the card's own result line (`onDone`). A card that asks for something first or refuses = "look at the card
+  above", never "done". While it saves, a second yes only hears "still working".
+- No AI call and no AI Credits for these words. The words are still turned into text by the usual speech reader.
+- The bill card's own words ("వచ్చింది", "cancel") come first; the purchase bill card keeps its slot (13.6).
+
+### 13.11 Marketing group (built 2026-12-24)
+- `skill_cards_marketing.dart`: offer (`send_offer`, owner only, the server's own draft, one txn id a card so a second yes
+  after a broken network never sends twice), shop link (`shop_link`, made with one yes, the public number shown first,
+  then WhatsApp), today's post (`shop_post`, owner only, words said or the best offer), customers (`shop_customers`, a said
+  name + number, a known number is never added twice, else people who already ordered, one at a time).
+- Sent to the AI only for apps with capability `marketing_cards` (gate `skill_marketing`); older apps keep their pages.
+  `shop_link` / `shop_post` are cards only: no `chat_actions` button, so no old app gets a route it lacks.
+- Still pages: enquiries, auto reels, shop page.
+
+### 13.13 A sent order stays in the chat (2026-12-24, owner "no half features")
+- `chat_order_live_card.dart` replaces the "track the order" button on the shop menu card: stage, items, bill, cash / the
+  shop's own UPI, pay-first ("I have paid" only tells the shop), "I got it", rating, map, cancel. Same server calls as the
+  order page; the full page stays one small button (returns, print, safe pay stay there).
+- Said words: `AskodoxOpenOrder.hear`, after the open bill, before the AI. Whole message only and only for what the card
+  asks now. Online opens the UPI app; the person pays there. ASKODOX never says "paid" before the shop's record does.
+- Change on cancel = the order is cancelled and the same items open again on the card.
+
+### 13.14 Old bills and GST in the chat (2026-12-24, owner "no half features")
+- `skill_cards_history.dart`, keys `shop_bills` (a day, a month, one bill number, one customer) and `shop_gst` (one month's
+  sales GST, send to the accountant on the person's own WhatsApp). Read only, so no yes / change / no.
+- The AI picks the card; the card reads the days / number / name out of the same words (`askodoxSaidPeriod`). Two people with
+  the said name = two buttons, never a guess. The customer card has "What did they buy?" under a found person.
+- Gate `skill_history` = app capability `history_cards`. Print, returns and HSN rows stay on their pages.
+
+### 13.15 Camera group (built 2026-12-24)
+- `skill_cards_camera.dart`, capability `camera_cards` (gate `skill_camera`): `shop_find` (how much is left / which camera
+  rack; changes nothing; staff without `stock` never see a number), `shop_count` (photos -> a dot on each thing, a tap
+  fixes one -> "set the stock to N?"; billed-not-handed goods come off; sold by weight = only counted), `camera_today`
+  (the cameras' work ONE at a time, a red alarm first, then the one open question, then the day's count; no camera yet =
+  one button to set one up), `camera_people` (jobs by role, given with one yes).
+- "No" on a piece of work leaves it on the list; "the camera was wrong" is inside Change.
+- Setting a camera up, live counting and recordings stay full pages: they need the live picture on the whole screen.
+- The link card's line no longer says "here is your link" before the link is made (owner's phone 2026-12-24).

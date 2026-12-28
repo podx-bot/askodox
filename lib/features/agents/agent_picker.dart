@@ -47,6 +47,17 @@ void askodoxOpenAgentPage(BuildContext context, AskodoxLaunchPage page, String? 
   if (route != null) askodoxOpenRoute(context, route);
 }
 
+/// A shop was just made: My Business opens with THIS shop in view and the button back on Auto, wherever the person goes
+/// next (owner audit 2026-12-26: a new seller landed on the Me side, where there is no shop).
+Future<void> askodoxShowNewShop(WidgetRef ref, String shopId) async {
+  if (shopId.isEmpty) return;
+  final shop = ref.read(askodoxMoneyShopProvider.notifier);
+  ref.invalidate(askodoxMyShopsProvider);
+  ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
+  await askodoxSetSellerMode(ref, true);
+  await shop.choose(shopId);
+}
+
 /// Every page this person has on the side in view, with the shop it belongs to. Loading / error stay visible.
 class AskodoxSidePages {
   const AskodoxSidePages(this.pages, {this.shop, this.noShop = false, this.signedOut = false});
@@ -69,7 +80,7 @@ final askodoxSidePagesProvider = Provider.autoDispose<AsyncValue<AskodoxSidePage
     final business = ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$1 ?? shop;
     return AskodoxSidePages([
       ...askodoxSellerPages(id, business),
-      ...askodoxAgentExtraPages(shop: id, rechargeWork: ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false),
+      ...askodoxAgentExtraPages(shop: id, owner: '${shop['role']}' == 'owner', rechargeWork: ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false),
     ], shop: id);
   });
 });
@@ -91,7 +102,7 @@ class AskodoxAgentPill extends ConsumerWidget {
       label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: ${agent.name(te)}',
       excludeSemantics: true,
       child: Material(
-        color: AskodoxLook.raised,
+        color: AskodoxLook.fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -105,16 +116,19 @@ class AskodoxAgentPill extends ConsumerWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 // A small phone: the name matters more than its picture.
                 if (room.maxWidth >= 120) ...[
-                  Icon(agent.icon, size: 20, color: askodoxSideColor(seller)),
+                  Icon(agent.icon, size: 20, color: AskodoxLook.fresh ? AskodoxLook.accent : askodoxSideColor(seller)),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
                   child: Text(agent.name(te),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                      style: TextStyle(
+                          fontSize: AskodoxLook.fresh ? 16 : 14,
+                          fontWeight: FontWeight.w700,
+                          color: AskodoxLook.fresh ? AskodoxLook.dockInk : AskodoxLook.text)),
                 ),
-                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.muted),
+                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.muted),
               ]),
             )),
           ),
@@ -152,6 +166,17 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
   late String? _open = widget.open == askodoxAutoAgent ? null : widget.open;
 
   void _pick(String id) {
+    final side = ref.read(askodoxSidePagesProvider).valueOrNull;
+    if (side != null && !side.signedOut && !side.noShop) {
+      final pages = [
+        for (final (_, p) in askodoxAgentView(id, side.pages, seller: ref.read(askodoxSellerModeProvider))) ...p
+      ];
+      if (pages.length == 1 && askodoxOnePageAgents.contains(pages.single.id)) {
+        Navigator.of(context).pop();
+        if (widget.page.mounted) askodoxOpenAgentPage(widget.page, pages.single, side.shop);
+        return;
+      }
+    }
     ref.read(askodoxAgentProvider.notifier).state = id;
     if (id == askodoxAutoAgent || !widget.chatOpen) {
       Navigator.of(context).pop();
@@ -182,7 +207,14 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
           key: const Key('askodoxAgentsSheet'),
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            if (open == null) ...[
+            if (open == null && AskodoxLook.fresh)
+              _FreshAgents(
+                te: te,
+                now: askodoxAgentById(now, seller: seller).id,
+                agents: [for (final a in askodoxAgentsFor(seller: seller)) if (shown(a.id)) a],
+                onPick: _pick,
+              )
+            else if (open == null) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
                 child: Text(askodoxWords(te, 'ఏ పని కావాలి?', 'What work do you need?'),
@@ -241,6 +273,101 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// The new look (docs/designs/new-look part 2): Auto wide on top, the other work two in a row as white cards.
+class _FreshAgents extends StatelessWidget {
+  const _FreshAgents({required this.te, required this.now, required this.agents, required this.onPick});
+  final bool te;
+  final String now;
+  final List<AskodoxAgent> agents;
+  final ValueChanged<String> onPick;
+
+  Widget _card(AskodoxAgent a, {bool wide = false}) {
+    final on = a.id == now;
+    final ink = on ? AskodoxLook.onAccent : AskodoxLook.text;
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      Text(a.name(te), style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
+      Text(a.line(te), style: TextStyle(fontSize: 14.5, height: 1.35, color: on ? AskodoxLook.onAccent : AskodoxLook.muted)),
+    ]);
+    final icon = Icon(a.icon, size: 28, color: on ? AskodoxLook.onAccent : AskodoxLook.accentText);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? AskodoxLook.accent : AskodoxLook.sheet,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: on ? AskodoxLook.accent : AskodoxLook.line, width: 1.2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('askodoxAgent-${a.id}'),
+          onTap: () => onPick(a.id),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: wide
+                ? Row(children: [
+                    icon,
+                    const SizedBox(width: 14),
+                    Expanded(child: words),
+                    if (on) const Icon(Icons.check_rounded, color: AskodoxLook.onAccent),
+                  ])
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      icon,
+                      const Spacer(),
+                      if (on) const Icon(Icons.check_rounded, color: AskodoxLook.onAccent),
+                    ]),
+                    const SizedBox(height: 10),
+                    words,
+                  ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = [for (final a in agents) if (a.id == askodoxAutoAgent) a];
+    final rest = [for (final a in agents) if (a.id != askodoxAutoAgent) a];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Text(askodoxWords(te, 'ఏ పని కావాలి?', 'What work do you need?'),
+                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+            ),
+          ),
+          IconButton(
+            key: const Key('askodoxAgentsClose'),
+            tooltip: askodoxWords(te, 'మూసేయండి', 'Close'),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => Navigator.of(context).pop(),
+            icon: Icon(Icons.close_rounded, size: 26, color: AskodoxLook.text),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        for (final a in auto) _card(a, wide: true),
+        for (var i = 0; i < rest.length; i += 2) ...[
+          const SizedBox(height: 12),
+          if (i + 1 == rest.length)
+            _card(rest[i], wide: true)
+          else
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: _card(rest[i])),
+                const SizedBox(width: 12),
+                Expanded(child: _card(rest[i + 1])),
+              ]),
+            ),
+        ],
+      ]),
     );
   }
 }

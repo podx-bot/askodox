@@ -166,6 +166,8 @@ class BuyerCart:
             if promise.get("how") == "no_delivery" and kind == "delivery":
                 problems.append({"code": "no_delivery", "text": "ఈ షాప్ డెలివరీ చేయదు; తీసుకెళ్లండి (no delivery here)."})
             shops.append({"business_id": biz, "name": business["name"], "open": is_open, "lines": out_lines,
+                          # owner 2026-12-22: said before the one yes, frozen on the order by the desk
+                          "pay_when": "first" if self.desk.pays_first(conn, biz, kind) else "arrival",
                           "problems": problems, "total_paise": total, "promise": promise, "promise_text": promise_text})
         return shops
 
@@ -208,7 +210,8 @@ class BuyerCart:
         escrow_paise = sum(s["total_paise"] for s in ready if s["pay_way"] == "escrow")
         lines = []
         for s in ready:
-            how = "సేఫ్ పే" if s["pay_way"] == "escrow" else "షాప్‌కే నేరుగా"
+            how = ("సేఫ్ పే" if s["pay_way"] == "escrow" else "షాప్ ఒప్పుకున్నాక ముందే కట్టాలి" if s.get("pay_when") == "first"
+                   else "అందినప్పుడు షాప్‌కే నేరుగా")
             when = (s.get("promise_text") or {}).get("te") or ""
             lines.append(f"{s['name']}: {_rupees(s['total_paise'])} · {how}" + (f" · {when}" if when else ""))
         for s in stopped:
@@ -216,13 +219,15 @@ class BuyerCart:
         skipped = [line for s in ready for line in s["lines"] if not line["ok"]]
         if skipped:
             lines.append(f"{len(skipped)} ఐటమ్స్ వెళ్లవు (అయిపోయాయి / ధర అడగాలి / తక్కువ ఉంది).")
+        if any(s.get("pay_when") == "first" and s["pay_way"] != "escrow" for s in ready):
+            lines.append("ముందే కట్టే డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX దగ్గర ఉండదు. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.")
         if want == "escrow" and escrow_paise < total:
             lines.append("సేఫ్ పే లేని షాప్‌లకు నేరుగా షాప్‌కే కట్టాలి.")
         reply = ("\n".join(lines) + f"\nమొత్తం {_rupees(total)}. {len(ready)} షాప్‌లకు ఆర్డర్ పెట్టనా? అవును / సరిచెయ్యి / కాదు"
                  if ready else "\n".join(lines) + "\nఏ షాప్‌కీ ఆర్డర్ వెళ్లదు. కార్ట్ మార్చనా? అవును / సరిచెయ్యి / కాదు")
         key = json.dumps([[s["business_id"], s["pay_way"], [[line["product_id"], line["qty"], line.get("price_paise"),
                                                            line["ok"]] for line in s["lines"]]] for s in ready]
-                         + [kind], sort_keys=True)
+                         + [kind] + [f"first:{s['business_id']}" for s in ready if s.get("pay_when") == "first"], sort_keys=True)
         return {"shops": shops, "kind": kind, "pay_way": want, "total_paise": total, "escrow_paise": escrow_paise,
                 "direct_paise": total - escrow_paise, "orders": len(ready), "reply": reply,
                 "totals_hash": hashlib.sha256(key.encode()).hexdigest()[:24]}

@@ -33,7 +33,8 @@ import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/meeting/meeting_logic.dart' show askodoxMeetingAgents, askodoxMeetingNoKey, AskodoxMeetingAgent;
 import '../../core/i18n/app_words.dart';
-import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../core/ui/ui_switches.dart' show askodoxEyeShown, askodoxOneSetupOn;
+import 'look_marks.dart';
 import 'one_menu.dart';
 
 /// Header Menu: ONE list of the places that already exist (no new screens,
@@ -161,28 +162,35 @@ class AskodoxHeaderMenuButton extends ConsumerWidget {
   final bool te;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AskodoxHeaderSquareButton(
-        key: const Key('askodoxHeaderMenu'),
-        tooltip: askodoxWords(te, 'మెనూ', 'Menu'),
-        icon: Icons.menu_rounded,
-        onPressed: () async {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = askodoxWords(te, 'మెనూ', 'Menu');
+    void open() => unawaited(_open(context, ref));
+    return AskodoxLook.fresh
+        ? AskodoxMarkButton(
+            key: const Key('askodoxHeaderMenu'), mark: AskodoxMark.menu, label: name, onPressed: open)
+        : AskodoxHeaderSquareButton(
+            key: const Key('askodoxHeaderMenu'), tooltip: name, icon: Icons.menu_rounded, onPressed: open);
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+          // New look: a drawer from the left, not a box from the top.
+          final from = AskodoxLook.fresh ? const Offset(-1, 0) : const Offset(0, -1);
           final route = await showGeneralDialog<String>(
             context: context,
             barrierDismissible: true,
             barrierLabel: askodoxWords(te, 'మెనూ మూసేయండి', 'Close menu'),
-            barrierColor: const Color(0x66000000),
+            barrierColor: AskodoxLook.fresh ? AskodoxLook.drawerScrim : const Color(0x66000000),
             transitionDuration: const Duration(milliseconds: 220),
             pageBuilder: (dialog, _, __) => AskodoxMenuBox(te: te),
             transitionBuilder: (dialog, animation, _, child) => SlideTransition(
-              position: Tween(begin: const Offset(0, -1), end: Offset.zero)
+              position: Tween(begin: from, end: Offset.zero)
                   .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
               child: child,
             ),
           );
           if (route == null || !context.mounted) return;
           await askodoxRunMenuChoice(context, ref, route, te: te);
-        },
-      );
+  }
 }
 
 /// What a menu choice does (shared by the box and its tests).
@@ -884,14 +892,16 @@ class _HelpRow extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
           child: Row(children: [
-            Icon(Icons.visibility_outlined, color: color, size: 24),
+            Icon(askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded, color: color, size: 24),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes'),
+                Text(askodoxEyeShown ? askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes') : askodoxWords(te, 'నేర్చుకోండి', 'Learn ASKODOX'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 Text(
-                    on
+                    !askodoxEyeShown
+                        ? askodoxWords(te, 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్', 'Practice, app tour, voice')
+                        : on
                         ? (askodoxWords(te, 'ఆన్ · మోడ్స్, టూర్ కోసం నొక్కండి', 'On · tap for the modes and the tour'))
                         : (askodoxWords(te, 'ఆఫ్ · మోడ్స్, టూర్ కోసం నొక్కండి', 'Off · tap for the modes and the tour')),
                     maxLines: 1,
@@ -899,6 +909,7 @@ class _HelpRow extends ConsumerWidget {
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
               ]),
             ),
+            if (askodoxEyeShown)
             Switch(
               key: const ValueKey('askodoxMenuHelpSwitch'),
               value: on,
@@ -922,10 +933,60 @@ class AskodoxThemeRow extends StatelessWidget {
   final bool te;
   final Color color;
 
+  /// The new look (docs/designs/new-look part 2): the choice is a small picture of the page, not a word on a chip.
+  Widget _pictures(AskodoxThemeChoice now) => Padding(
+        key: const ValueKey('askodoxMenu-theme'),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.brightness_6_rounded, color: color, size: 26),
+            const SizedBox(width: 16),
+            Text(askodoxWords(te, 'థీమ్', 'Theme'), style: TextStyle(fontSize: 17.5, color: AskodoxLook.text)),
+          ]),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (i, c) in AskodoxThemeChoice.values.indexed) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: c == now,
+                  child: InkWell(
+                    key: ValueKey('askodoxMenuTheme-${c.name}'),
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => unawaited(askodoxSetThemeChoice(c)),
+                    child: Column(children: [
+                      Container(
+                        height: 78,
+                        padding: EdgeInsets.all(c == now ? 0 : 1.5),
+                        clipBehavior: Clip.antiAlias,
+                        foregroundDecoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                                color: c == now ? AskodoxLook.accent : AskodoxLook.line, width: c == now ? 3 : 1.5)),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+                        child: _ThemePicture(choice: c),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(askodoxThemeChoiceName(c, te: te),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: c == now ? FontWeight.w700 : FontWeight.w400,
+                              color: c == now ? AskodoxLook.text : AskodoxLook.muted)),
+                    ]),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AskodoxThemeChoice>(
         valueListenable: askodoxThemeChoice,
-        builder: (context, now, _) => Material(
+        builder: (context, now, _) => AskodoxLook.fresh ? _pictures(now) : Material(
           key: const ValueKey('askodoxMenu-theme'),
           color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
@@ -965,6 +1026,53 @@ class AskodoxThemeRow extends StatelessWidget {
             ]),
           ),
         ),
+      );
+}
+
+/// One small phone page: a line or two and the counter. [right] = the other half (same as the phone).
+class _ThemePicture extends StatelessWidget {
+  const _ThemePicture({required this.choice});
+  final AskodoxThemeChoice choice;
+
+  Widget _half(bool dark) => ColoredBox(
+        color: dark ? AskodoxLook.previewDark : AskodoxLook.previewLight,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final gap in const [26.0, 14.0])
+            Padding(
+              padding: EdgeInsets.fromLTRB(9, 9, gap, 0),
+              child: SizedBox(
+                  height: 5,
+                  child: ColoredBox(color: dark ? AskodoxLook.previewDarkLine : AskodoxLook.previewLightLine)),
+            ),
+          const Spacer(),
+          const SizedBox(
+            height: 16,
+            child: ColoredBox(
+              color: AskodoxLook.previewCounter,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: SizedBox.square(
+                      dimension: 9,
+                      child: DecoratedBox(decoration: BoxDecoration(color: AskodoxLook.logoArrow, shape: BoxShape.circle))),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: switch (choice) {
+          AskodoxThemeChoice.light => _half(false),
+          AskodoxThemeChoice.dark => _half(true),
+          AskodoxThemeChoice.phone => Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: _half(false)),
+              Expanded(child: _half(true)),
+            ]),
+        },
       );
 }
 

@@ -9,7 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee, askodoxWorkColours;
 import '../../pos/presentation/pos_common.dart';
+import '../../change_money/change_money.dart';
+import '../../fair_deal/fair_deal.dart';
+import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
+import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 22): a delivery person's own work `/me/deliveries`. Top = my colour (free / on a
@@ -127,6 +131,12 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     final id = '${job['id']}';
     final collect = askodoxPosInt(job['collect_paise']);
     final given = '${job['status']}' == 'given';
+    // The server gives the place to go NOW: where it is picked up, then where it goes. The map and the way are that one.
+    final point = askodoxPosMap(job['point']);
+    final pin = askodoxPinOf(point['lat'], point['lng']);
+    final now = '${(given ? job['from'] : job['to']) ?? ''}';
+    // '' = an older server: its link is always the customer's, so nothing is said about it.
+    final wayTo = '${job['way_to'] ?? ''}';
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -139,12 +149,44 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             Text('${job['from']} → ${job['to']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (collect > 0) Text('${askodoxWords(te, 'కట్టించుకోవాలి', 'Collect')} ${askodoxRupee(collect)}', style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-                key: ValueKey('askodoxMyDeliveriesStepsMaps-$id'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: () => Navigator.pop(ctx, 'maps'),
-                icon: const Icon(Icons.directions_rounded),
-                label: Text(askodoxWords(te, 'దారి చూపించు', 'Directions'))),
+            if (job['change'] is Map) AskodoxRiderChange(jobId: id, change: askodoxPosMap(job['change']), te: te),
+            if (pin != null || wayTo.isNotEmpty) ...[
+              Text(
+                  '${given ? askodoxWords(te, 'ఇప్పుడు ఇక్కడ తీసుకోవాలి', 'Pick it up here now') : askodoxWords(te, 'ఇప్పుడు ఇక్కడికి తీసుకెళ్ళాలి', 'Take it here now')}: $now'
+                  '${point['exact'] == false ? ' (${askodoxWords(te, 'సుమారుగా', 'about here')})' : ''}',
+                  key: ValueKey('askodoxMyDeliveriesStepsNow-$id'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+            ],
+            if (pin != null) ...[
+              AskodoxStillMap(
+                  key: ValueKey('askodoxMyDeliveriesStepsPlace-$id'),
+                  at: pin,
+                  onTap: () => Navigator.pop(ctx, 'maps'),
+                  semantics: askodoxWords(te, 'మ్యాప్‌లో చోటు', 'The place on the map')),
+              const SizedBox(height: 8),
+            ],
+            if ('${job['maps_url'] ?? ''}'.isNotEmpty)
+              OutlinedButton.icon(
+                  key: ValueKey('askodoxMyDeliveriesStepsMaps-$id'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  onPressed: () => Navigator.pop(ctx, 'maps'),
+                  icon: const Icon(Icons.directions_rounded),
+                  label: Text(switch (wayTo) {
+                    'shop' => askodoxWords(te, 'షాప్‌కి దారి', 'Way to the shop'),
+                    'customer' => askodoxWords(te, 'కస్టమర్ దగ్గరికి దారి', 'Way to the customer'),
+                    _ => askodoxWords(te, 'దారి చూపించు', 'Directions'),
+                  })),
+            if (given && wayTo.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    '${job['desk_order_id'] ?? ''}'.isNotEmpty
+                        ? askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు కస్టమర్ దగ్గరికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to the customer comes')
+                        : askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు ఇవ్వాల్సిన చోటికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to where it goes comes'),
+                    key: ValueKey('askodoxMyDeliveriesStepsNext-$id'),
+                    style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
+              ),
             if ('${job['customer_phone'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -170,10 +212,11 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                   onPressed: () => Navigator.pop(ctx, 'qr'),
                   child: const Text('UPI / QR')),
             ],
+            if (!given && '${job['desk_order_id'] ?? ''}'.isNotEmpty) AskodoxRiderRefused(jobId: id, te: te),
             const SizedBox(height: 12),
             Text(askodoxWords(te, 'డబ్బు ఎలా?', 'How was it paid?'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            for (final m in (collect > 0 ? const ['cash', 'upi', 'prepaid'] : const ['prepaid'])) ...[
+            for (final m in (collect > 0 ? const ['cash', 'upi'] : const ['prepaid'])) ...[
               FilledButton(
                 key: ValueKey('askodoxMyDeliveriesStepsDone-$id-$m'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(52)),
@@ -193,7 +236,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     if (action == null || !mounted) return;
     if (action == 'maps') {
       try {
-        await launchUrl(Uri.parse('${job['maps_url']}'), mode: LaunchMode.externalApplication);
+        await launchUrl(Uri.parse('${job['way_url'] ?? job['maps_url']}'), mode: LaunchMode.externalApplication);
       } catch (_) {}
     } else if (action == 'call') {
       try {
@@ -205,6 +248,10 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
       await _showQr(id);
     } else if (action.startsWith('done-')) {
       final money = action.substring(5);
+      if (money == 'cash' && job['change'] is Map) {
+        final go = await askodoxCashAtDoor(context, jobId: id, change: askodoxPosMap(job['change']), te: te);
+        if (!go || !mounted) return;
+      }
       if (job['code_needed'] != true) {
         await _do(() => _repo.stepDeliveryJob(id, 'done', money: money));
         return;
@@ -306,8 +353,8 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 key: ValueKey('askodoxMyDeliveriesStepsAnswer-$id-$a'),
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    backgroundColor: mine == a ? askodoxStepGreen : const Color(0xFFFFF6E8),
-                    foregroundColor: mine == a ? AskodoxLook.sheet : const Color(0xFF463626)),
+                    backgroundColor: mine == a ? askodoxStepGreen : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+                    foregroundColor: mine == a ? AskodoxLook.sheet : AskodoxLook.adapt(const Color(0xFF463626))),
                 onPressed: () => Navigator.pop(ctx, a),
                 child: Text(_answerWords(a), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
@@ -364,6 +411,18 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
           const SizedBox(height: 10),
           if (first == null)
             Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(askodoxWords(te, 'ఇప్పుడు ఏ పనీ లేదు', 'No work right now')))),
+          for (final j in askodoxPosList(data['change_open']))
+            AskodoxStepPersonRow(
+              key: ValueKey('askodoxMyDeliveriesStepsChange-${j['id']}'),
+              name: '${j['label']} · ${askodoxWords(te, 'చిల్లర లెక్క చూడండి', 'Check the change')}',
+              sub: askodoxWords(te, 'కస్టమర్‌కి ఇంకా చేతికి రాలేదు', 'Not in the customer\'s hand yet'),
+              amount: askodoxRupee(askodoxPosMap(j['change'])['back_paise']),
+              amountColor: askodoxStepWarn,
+              onTap: () async {
+                await askodoxCashAtDoor(context, jobId: '${j['id']}', change: askodoxPosMap(j['change']), te: te);
+                await _load();
+              },
+            ),
           for (final j in running)
             AskodoxStepPersonRow(
               key: ValueKey('askodoxMyDeliveriesStepsJob-${j['id']}'),

@@ -6,13 +6,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
+import '../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../early_access/ready_for_you.dart';
-import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxAnswerSpeakerProvider, askodoxHushGuide;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../location/application/location_controller.dart';
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
+import '../location/presentation/map_pin_picker.dart';
 import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
+import '../shops/domain/shop_pin.dart';
 import 'interview_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
@@ -110,7 +113,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
 
   void _speak(String line) {
     _lastSaid = line;
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang).catchError((_) {}));
+    unawaited(ref.read(askodoxAnswerSpeakerProvider)(line, _lang).catchError((_) {}));
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -152,10 +155,25 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     }
   }
 
+  /// The shop's place for somebody who sits at home now: chosen on the map, never the phone's own place.
+  Future<void> _pinOnMap() async {
+    final here = ref.read(locationControllerProvider);
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(_te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+    if (place == null || !mounted) return;
+    var words = askodoxShopAddress(place.label);
+    if (words.length > 160) words = words.substring(0, 160); // the server takes 160
+    await _run(() => _repo.interviewPin(place.latitude, place.longitude, label: words, ref: _it.askingRef, fromMap: true));
+  }
+
   /// The one yes; then the pages the interview opened for this person are read before any of them is opened, so
   /// "Open" / "Show" never lands on 🚧 (Early Access, owner 2026-12-09).
   Future<AskodoxJson> _confirm() async {
     final json = await _repo.interviewConfirm();
+    // A shop was made: Home opens on My Business with that shop (nothing made = the side stays as it is).
+    if (mounted) await askodoxShowNewShop(ref, AskodoxInterview.fromJson(json).newShopId);
+    if (!mounted) return json;
     await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
     return json;
   }
@@ -303,6 +321,8 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
 
   Widget _composer(bool te) {
     final chips = _it.chips;
+    // Somebody who types says the place in words: with the keyboard up a small phone has no room for the two buttons.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Container(
       color: AskodoxLook.sheet,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -319,7 +339,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 ),
             ]),
           ),
-        if (_it.wantsPin)
+        if (_it.wantsPin && !typing) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: SizedBox(
@@ -337,6 +357,18 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton.icon(
+              key: const Key('askodoxInterviewPinMap'),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: _busy ? null : () => unawaited(_pinOnMap()),
+              icon: const Icon(Icons.map_outlined),
+              label: Text(askodoxWords(te, 'మ్యాప్‌లో చూపిస్తాను', 'I will show it on the map')),
+            ),
+          ),
+        ],
         if (_it.talking && _it.turns.length > 3)
           Align(
             alignment: Alignment.centerRight,

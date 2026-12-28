@@ -64,9 +64,11 @@ MIGRATIONS = [
 
 
 def _safe_pay(conn: sqlite3.Connection, invoice_id: str) -> bool:
-    """Owner 2026-12-11: a bill of an order paid through the safe-pay partner is never chased as a due."""
+    """Owner 2026-12-11: a bill of an order paid through the safe-pay partner is never chased as a due.
+    Owner 2026-12-22: nor a pay-first order's bill (it is asked on the order itself), nor one of a closed order."""
     try:
-        return conn.execute("SELECT 1 FROM pos_desk_orders WHERE invoice_id = ? AND pay_choice = 'escrow'",
+        return conn.execute("SELECT 1 FROM pos_desk_orders WHERE invoice_id = ? AND (pay_choice = 'escrow'"
+                            " OR pay_when = 'first' OR stage IN ('rejected', 'cancelled'))",
                             (invoice_id,)).fetchone() is not None
     except sqlite3.OperationalError:
         return False

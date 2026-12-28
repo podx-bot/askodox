@@ -11,10 +11,99 @@ def test_skill_cards_match_the_app_and_only_reach_sellers_whose_app_draws_them()
     assert keys == set(ai_choice.SKILL_CARD_KEYS)
     from app.services import chat_actions
 
-    assert keys <= set(chat_actions._BY_KEY)
+    # The shop link and today's post are cards only: no page button for them in the chat.
+    assert keys - {"shop_link", "shop_post", *ai_choice.CAMERA_KEYS} <= set(chat_actions._BY_KEY)
     seller = ["chat_cards", "seller_mode", "skill_cards"]
     assert "skill" in ai_choice.allowed_cards(seller, signed_in=True)
     assert "skill" not in ai_choice.allowed_cards(["chat_cards", "seller_mode"], signed_in=True)  # older app
-    assert "skill" not in ai_choice.allowed_cards(["chat_cards", "buyer_mode", "skill_cards"], signed_in=True)
+    me = ["chat_cards", "buyer_mode", "skill_cards"]
+    assert "skill" not in ai_choice.allowed_cards(me, signed_in=True)
+    assert "skill" in ai_choice.allowed_cards(me, signed_in=True, has_shop=True)  # a shop keeper on the Me side
+    assert ai_choice._job_of("share_shop_link") == "shop_link" and ai_choice._job_of("show_link_help") == ""
     assert "skill" not in ai_choice.allowed_cards(seller, signed_in=False)
     assert "entities.skill" in ai_choice.cards_block(("skill",))
+
+
+def test_marketing_cards_only_for_apps_that_draw_them():
+    from app.services import ai_choice
+
+    old, new = ["chat_cards", "skill_cards", "seller_mode"], ["chat_cards", "skill_cards", "marketing_cards", "seller_mode"]
+    before, now = (ai_choice.allowed_cards(c, signed_in=True) for c in (old, new))
+    assert "send_offer to" not in ai_choice.cards_block(before) and "send_offer to" in ai_choice.cards_block(now)
+    assert "skill_marketing" not in ai_choice.cards_block(now)
+    for cards, want in ((before, ""), (now, "send_offer")):
+        data = {"chat_card": "skill", "entities": {"skill": "send_offer"}}
+        chose, entities = ai_choice.read(data, cards), {"skill": "send_offer"}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert chose["chat_card"] == ("skill" if want else "")
+    assert "skill_marketing" not in ai_choice.allowed_cards(new, signed_in=False)
+
+
+def test_camera_cards_only_for_apps_that_draw_them():
+    from app.services import ai_choice
+
+    base = ["chat_cards", "skill_cards", "marketing_cards", "seller_mode"]
+    before, now = (ai_choice.allowed_cards(c, signed_in=True) for c in (base, [*base, "camera_cards"]))
+    assert "camera_today" not in ai_choice.cards_block(before) and "camera_today" in ai_choice.cards_block(now)
+    for cards, want in ((before, ""), (now, "skill")):
+        data = {"chat_card": "skill", "entities": {"skill": "shop_count"}}
+        chose, entities = ai_choice.read(data, cards), {"skill": "shop_count"}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert chose["chat_card"] == want
+    assert ai_choice._job_of("camera_assign") == "camera_people" and ai_choice._job_of("explain_camera") == ""
+    data = {"action": "photo_count", "app_action": {"key": "photo_count"}}
+    for cards, want in ((before, {}), (now, {"skill": "shop_count"})):
+        chose, entities = ai_choice.read(data, cards), {}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert entities == want
+
+def test_old_bills_and_gst_cards_only_for_apps_that_draw_them():
+    from app.services import ai_choice
+
+    old = ["chat_cards", "skill_cards", "marketing_cards", "seller_mode"]
+    before, now = (ai_choice.allowed_cards(c, signed_in=True) for c in (old, [*old, "history_cards"]))
+    assert "shop_bills to" not in ai_choice.cards_block(before) and "shop_bills to" in ai_choice.cards_block(now)
+    assert "skill_history" not in ai_choice.cards_block(now)
+    for key in ai_choice.HISTORY_KEYS:
+        for cards, want in ((before, ""), (now, "skill")):
+            data = {"chat_card": "skill", "entities": {"skill": key}}
+            chose = ai_choice.read(data, cards)
+            ai_choice.settle_skill(chose, data, {"skill": key}, cards)
+            assert chose["chat_card"] == want
+
+
+def test_has_shop_is_an_active_member_only(tmp_path):
+    import sqlite3
+    from types import SimpleNamespace as N
+
+    from app.api.routes.in_app_assistant import _has_shop
+
+    path = str(tmp_path / "s.db")
+    request = N(app=N(state=N(container=N(settings=N(database_path=path)))))
+    assert _has_shop(request, "a") is False  # no table yet
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE pos_members (app_user_id TEXT, active INTEGER)")
+    conn.executemany("INSERT INTO pos_members VALUES (?, ?)", [("a", 1), ("b", 0)])
+    conn.commit()
+    assert (_has_shop(request, "a"), _has_shop(request, "b"), _has_shop(request, "c")) == (True, False, False)
+
+
+def test_a_key_the_ai_wrote_in_another_place_still_opens_its_card():
+    from app.services import ai_choice
+
+    cards = ai_choice.allowed_cards(["chat_cards", "skill_cards", "seller_mode"], signed_in=True)
+    for data in ({"chat_card": "shop_items"}, {"skill": "shop_items", "action": "skill"},
+                 {"app_action": {"key": "shop_items"}, "action": "skill_card"}):
+        chose, entities = ai_choice.read(data, cards), {}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_items"}), data
+
+
+def test_opening_the_page_of_a_job_with_a_card_opens_the_card():
+    from app.services import ai_choice
+
+    entities: dict = {}
+    data = {"action": "open_app_screen", "app_action": {"key": "shop_new_bill", "route": "/my-shop/sale"}}
+    chose = {"chat_card": ""}
+    ai_choice.settle_skill(chose, data, entities, ("skill",))
+    assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_new_bill"})

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/estimate_note.dart';
 import '../../shop_plans/shop_plan_limit.dart';
@@ -328,7 +329,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
         isDense: true,
         border: const OutlineInputBorder(),
         filled: warn,
-        fillColor: warn ? const Color(0xFFF7ECDA) : null,
+        fillColor: warn ? AskodoxLook.adapt(const Color(0xFFF7ECDA)) : null,
       );
 
   @override
@@ -372,7 +373,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(_error!, key: const Key('askodoxPosBillPhotoError'), style: const TextStyle(color: Color(0xFFCF3117))),
+            child: Text(_error!, key: const Key('askodoxPosBillPhotoError'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117)))),
           ),
         // Owner 2026-11-24: when a photo cannot be read the bill is still entered here -- by hand, any supplier.
         if (!_read && !_reading)
@@ -546,7 +547,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                 '${_totalQtyMilli == _qtySum ? ' ✓' : (askodoxWords(te, ' — సరిపోలేదు', ' — does not match'))}',
                 key: const Key('askodoxPosBillPhotoWrittenQty'),
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: _totalQtyMilli == _qtySum ? null : const Color(0xFFCA4A16))),
+                    fontWeight: FontWeight.w700, color: _totalQtyMilli == _qtySum ? null : AskodoxLook.adapt(const Color(0xFFCA4A16)))),
           if (_gstBill && _gstSum > 0) ...[
             Text('${te ? 'GST' : 'GST'}: ₹${_BillLine._rupees(_gstSum)}', key: const Key('askodoxPosBillPhotoGst')),
             Text('${askodoxWords(te, 'మొత్తం (GST తో)', 'Total with GST')}: ₹${_BillLine._rupees(_amountSum + _gstSum)}',

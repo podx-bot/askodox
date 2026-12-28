@@ -21,6 +21,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
+
 IST = timezone(timedelta(hours=5, minutes=30))
 ROLES = ("door", "rack", "counter", "gate", "kitchen", "store_room", "other")
 RACK_STATES = ("full", "half", "empty", "unknown")
@@ -263,7 +265,7 @@ class ShopCameras:
                 conn.execute(statement)
             for table, column, kind in ADDED_COLUMNS:
                 if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -273,6 +275,28 @@ class ShopCameras:
     def _allow(self, business_id: str, user: str, permission: str) -> None:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, permission)
+
+    def _look(self, business_id: str, image_service: Any, images: List[Tuple[bytes, str]], prompt: str) -> Any:
+        """One look, written into the camera cost book (what the cameras really cost a shop a day)."""
+        from app.services import ai_usage_meter, camera_plan_look
+
+        with ai_usage_meter.collect() as rows:
+            payload = _ask(image_service, images, prompt)
+        if rows:
+            camera_plan_look.note_cost(self.db_path, business_id, "rack", _now().date().isoformat(), rows)
+        return payload
+
+    def _picture_may_go(self, business_id: str) -> None:
+        """No fixed camera's picture goes to an AI where children or patients are (owner 2026-12-22). When the shop's
+        kind cannot be read, nothing goes either."""
+        from app.services.camera_eyes import CameraEyes
+
+        try:
+            closed = CameraEyes(self.db_path, self.store)._plan(business_id)["no_guess"]
+        except Exception:
+            closed = True
+        if closed:
+            raise CameraError(403, "no_guess", "In this business no camera picture goes to an AI.")
 
     # ---- setup (owner / manager) ----
     def setup(self, business_id: str, user: str) -> Dict[str, Any]:
@@ -337,6 +361,7 @@ class ShopCameras:
                                 " id DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
         if cam is None:
             raise CameraError(404, "no_camera", "Set this camera up first.")
+        self._picture_may_go(business_id)
         every = int(settings["every_min"]) if settings else DEFAULT_EVERY_MIN
         now = _now()
         trigger = trigger if trigger in TRIGGERS else "timer"
@@ -361,7 +386,7 @@ class ShopCameras:
                            "names": ", ".join(racks) or "none",
                            "closeups": (CLOSEUP_LINE % order) if closeups else ""}
         images = [(picture, mime or "image/jpeg")] + [(jpeg, "image/jpeg") for _name, jpeg in closeups]
-        payload = _ask(image_service, images, prompt)
+        payload = self._look(business_id, image_service, images, prompt)
         reading = clean_reading(payload, racks)
         staffed = reading["counter_staffed"]
         checks = {k: reading[k] for k in ("smoke", "floor", "queue") if reading.get(k) is not None}
@@ -381,10 +406,11 @@ class ShopCameras:
         self._allow(business_id, user, "settings")
         if not picture or len(picture) > MAX_PICTURE_BYTES:
             raise CameraError(413, "picture_size", "Send one small picture.")
+        self._picture_may_go(business_id)
         names = clean_racks(list(names or []))
         ask = ("Find these racks by what they hold: " + ", ".join(f'"{n}"' for n in names) + ". Use exactly these names."
                if names else "Name each rack by what it holds, in 1-3 English words (e.g. \"Rice bags\", \"Biscuits\").")
-        payload = _ask(image_service, [(picture, mime or "image/jpeg")], FIND_PROMPT % {"ask": ask})
+        payload = self._look(business_id, image_service, [(picture, mime or "image/jpeg")], FIND_PROMPT % {"ask": ask})
         found = clean_found(payload, names)
         return {"racks": found, "missing": [n for n in names if n.lower() not in [f["name"].lower() for f in found]],
                 "read": bool(found)}

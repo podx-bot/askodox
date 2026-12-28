@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +14,7 @@ import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/voice_language.dart';
 import 'pay_voice_first_logic.dart';
+import 'pay_voice_memory.dart';
 import '../../core/i18n/app_words.dart';
 
 /// PAYMENT VOICE FIRST (owner 2026-12-13): the guided payment voice setup that opens right after sign-in, before the
@@ -58,6 +58,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
   }
 
   String get _maker => '${_status['maker'] ?? ''}';
+  bool get _direct => _status['listenerPageDirect'] == true;
 
   List<AskodoxPayVoiceStep> get _steps => askodoxPayVoiceSteps(_status, confirmed: _confirmed);
 
@@ -92,7 +93,17 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       _confirmed = (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet();
       _loading = false;
     });
-    await _afterChange();
+    final mem = askodoxPayVoiceRemembered(prefs);
+    final today = askodoxPayVoiceDay(DateTime.now());
+    if (mem.askedDay != today) await askodoxPayVoiceKeep(prefs, mem..askedDay = today); // opened straight from sign-up too
+    if (mounted) await _afterChange();
+  }
+
+  /// An Android page is about to open for [step]. A small phone may close ASKODOX behind it: the next start goes on here.
+  Future<void> _leavesFor(String step) async {
+    _openedFor = step;
+    final mem = await _memory();
+    await _saveMemory(mem..awayAt = DateTime.now().millisecondsSinceEpoch);
   }
 
   /// Back from an Android page (or after a step): read the phone again and say the next thing.
@@ -104,6 +115,9 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     setState(() => _status = status);
     if (before != null) {
       _openedFor = null;
+      final mem = await _memory();
+      if (mem.awayAt > 0) await _saveMemory(mem..awayAt = 0);
+      if (!mounted) return;
       final step = _steps.where((s) => s.id == before).firstOrNull;
       if (step != null && step.done) {
         _donePrefix = askodoxWords(_te, 'అయింది ✓. ', 'Done ✓. ');
@@ -134,7 +148,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     } else if (_grey && next.id == 'access') {
       _speak('$prefix${askodoxPayVoiceSpoken('grey', maker: _maker, te: _te)}');
     } else if (!_askHeard) {
-      _speak('$prefix${askodoxPayVoiceSpoken(next.id, maker: _maker, te: _te, reason: widget.reason)}');
+      _speak('$prefix${askodoxPayVoiceSpoken(next.id, maker: _maker, te: _te, reason: widget.reason, direct: _direct)}');
     }
   }
 
@@ -144,19 +158,9 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang).catchError((_) {}));
   }
 
-  Future<AskodoxPayVoiceMemory> _memory() async {
-    final prefs = await SharedPreferences.getInstance();
-    try {
-      return AskodoxPayVoiceMemory.fromJson(jsonDecode(prefs.getString(askodoxPayVoiceFirstKey) ?? '{}'));
-    } catch (_) {
-      return AskodoxPayVoiceMemory();
-    }
-  }
+  Future<AskodoxPayVoiceMemory> _memory() async => askodoxPayVoiceRemembered(await SharedPreferences.getInstance());
 
-  Future<void> _saveMemory(AskodoxPayVoiceMemory m) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(askodoxPayVoiceFirstKey, jsonEncode(m.toJson()));
-  }
+  Future<void> _saveMemory(AskodoxPayVoiceMemory m) async => askodoxPayVoiceKeep(await SharedPreferences.getInstance(), m);
 
   Future<void> _confirm(String id) async {
     _confirmed = {..._confirmed, id};
@@ -196,20 +200,15 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           _openedFor = 'on';
           await _recheck();
         case 'access':
-          if (_grey) {
-            _openedFor = 'access';
-            await _bridge.openAppDetails();
-          } else {
-            _openedFor = 'access';
-            await _bridge.openListenerSettings();
-          }
+          await _leavesFor('access');
+          await (_grey ? _bridge.openAppDetails() : _bridge.openListenerSettings());
         case 'battery':
-          _openedFor = 'battery';
+          await _leavesFor('battery');
           await _bridge.openBatterySettings();
         case 'autostart':
           // The phone cannot check this page: opening it counts as done (owner 2026-12-09: no "done" button to press).
           await _confirm('autostart');
-          _openedFor = 'autostart';
+          await _leavesFor('autostart');
           await _bridge.openAutostartSettings();
         default:
           await _bridge.speakTest(100, personal: true);
@@ -251,7 +250,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         setState(() => _grey = !_grey);
         await _afterChange();
       case 'battery':
-        _openedFor = 'battery';
+        await _leavesFor('battery');
         await _bridge.openAppDetails();
       case 'sound':
         // Raise the volume first: the volume panel + what to check, then అవును plays the test again.
@@ -286,12 +285,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
   /// కాదు: stop now, nothing lost. Home asks again tomorrow (once a week after three కాదు in a row).
   Future<void> _stop() async {
     askodoxHushGuide();
-    final mem = await _memory();
-    mem
-      ..stoppedAt = DateTime.now().millisecondsSinceEpoch
-      ..stops = mem.stops + 1
-      ..askedDay = askodoxPayVoiceDay(DateTime.now());
-    await _saveMemory(mem);
+    await askodoxPayVoiceSaidNo(await SharedPreferences.getInstance(), DateTime.now()); // the strip on Home keeps quiet too
     _leave();
   }
 
@@ -311,9 +305,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     if (left == 0) {
       return askodoxWords(_te, 'అయిపోయింది ✓ ఇక ప్రతి పేమెంట్ ఈ ఫోన్ గట్టిగా చెబుతుంది. ఏ బ్యాంక్, ఏ UPI యాప్ అయినా సరే.', 'All set ✓ This phone now says every payment aloud. Any bank, any UPI app.');
     }
-    return _te
-        ? 'ఇప్పటికి సరిపోతుంది. ఇంకా $left మిగిలాయి — రేపు మళ్లీ అడుగుతాను.'
-        : 'Good for now. $left left — I will ask again tomorrow.';
+    return askodoxWords(_te, 'ఇప్పటికి సరిపోతుంది ✓ మిగతాది సెట్టింగ్స్‌లో "పేమెంట్ వాయిస్" పేజీలో ఎప్పుడైనా చేసుకోవచ్చు.', 'Good for now ✓ The rest can be done any time in Settings, on the "Payment voice" page.');
   }
 
   @override
@@ -374,7 +366,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         ? <String>[]
         : (_notHeard && next.id == 'sound')
             ? askodoxPayVoiceNotHeardTaps(te: te)
-            : askodoxPayVoiceTaps(shown, maker: _maker, te: te);
+            : askodoxPayVoiceTaps(shown, maker: _maker, te: te, direct: _direct);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       header,
       const SizedBox(height: 18),
@@ -407,7 +399,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
               key: const Key('askodoxPayVoiceFirstSayAgain'),
               onPressed: () => _speak(
                   _askHeard ? (askodoxWords(te, 'వినిపించిందా?', 'Did you hear it?'))
-                      : askodoxPayVoiceSpoken(shown, maker: _maker, te: te, reason: widget.reason),
+                      : askodoxPayVoiceSpoken(shown, maker: _maker, te: te, reason: widget.reason, direct: _direct),
                   force: true),
               child: Text(askodoxWords(te, '🔊 మళ్లీ చెప్పు', '🔊 Say it again')),
             ),

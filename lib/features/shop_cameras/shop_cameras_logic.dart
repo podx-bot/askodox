@@ -248,3 +248,15 @@ String? askodoxMotionSendReason({
   if (minutesSinceSent >= everyMin * 2) return 'timer';
   return null;
 }
+
+/// A shop camera's picture just before it goes to the AI (owner 2026-12-22): faces are blurred on THIS phone by [blur]
+/// first. Null = the blur failed, so nothing may be sent.
+Future<List<int>?> askodoxCamSafePicture(List<int> picture, Future<List<int>?> Function(List<int>) blur) async {
+  if (picture.isEmpty) return null;
+  try {
+    final safe = await blur(picture);
+    return safe == null || safe.isEmpty ? null : safe;
+  } catch (_) {
+    return null;
+  }
+}

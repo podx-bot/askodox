@@ -31,6 +31,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "my team / నా టీమ్ / ai agents / my ai agents: the shop's own AI helpers (sales, stock, accounts agents) and what waits for the owner's OK -- open them, never explain what AI agents are"),
     ("shop_items", "/my-shop/items", "Stock & barcodes", "స్టాక్ & బార్‌కోడ్",
      "my items / stock / menu / products / prices of my shop: add, edit, stock count"),
+    # Agents instead of pages (design agents-chat-first section 13.5): these two open as chat cards on new apps.
+    ("shop_prices", "/my-shop/prices", "Change prices at once", "ధరలు ఒకేసారి మార్చు",
+     "change the selling price of my own items (some items to a new rate, or all / a group up or down by a percent or rupees)"),
+    ("shop_stock_in", "/my-shop/stock-in", "Stock & barcodes", "స్టాక్ & బార్‌కోడ్",
+     "stock that came into my shop now (enter received quantities), or what is running low and needs ordering"),
     # Owner 2026-12-04: one shop video in the chat -> every product in it with photo + price, ready to confirm.
     ("shop_catalog_video", "/catalog-video", "Items from your video", "వీడియో నుండి ఐటమ్స్",
      "the person sent a VIDEO of their shop / products and wants them listed or sold: 'ఇవన్నీ అమ్మాలి', 'మొత్తం "
@@ -56,8 +61,13 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("my_skills", "/skills", "My auto jobs", "నా ఆటో పనులు",
      "my skills: the skills / tools / reminders ASKODOX made for me, 'show my reminders', 'naa reminders chupinchu', "
      "'which reminders did I set', ready skills, pause / stop / remove one"),
+    # Owner 2026-12-22: "I bought goods, upload this bill in my chicken shop" was only talked about. The newer app answers
+    # this key with a card in the chat; an older one opens the camera page, which reads the same photo.
+    ("shop_purchase_bill", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
+     "enter / upload / save a bill of goods the person BOUGHT for their shop (supplier's bill or slip photo, sent now or "
+     "earlier in this chat) into the shop's purchases and stock; not a bill they give a customer, not a bill for home"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
-     "suppliers, purchase bills, stock bought, supplier ledger"),
+     "see suppliers, old purchase bills, stock bought, supplier ledger"),
     ("shop_expiry", "/my-shop/expiry", "Expiry & stock value", "ఎక్స్‌పైరీ & స్టాక్ విలువ",
      "items expiring soon, stock value"),
     ("shop_customers", "/my-shop/customers", "Customer list", "కస్టమర్ల లిస్ట్",
@@ -72,6 +82,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
     ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
+    ("shop_salary", "/my-shop/salary", "Salary & advance", "జీతాలు & అడ్వాన్స్",
+     "salary / advance given to my shop's worker, how much salary to give this month"),
     # Owner phone test 2026-12-18 (tailoring shop, milk booth): the answer named Job cards / Monthly members but the
     # button opened Bills -- there was no button for the kit's ways 3-5.
     ("shop_jobs", "/my-shop/jobs", "Job cards", "జాబ్ కార్డ్స్",
@@ -92,20 +104,23 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "shop computer, see and print the files customers sent"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders customers placed at my shop (table, parcel, delivery): accept, kitchen, ready"),
+    ("shop_send", "/my-shop/send", "Send delivery", "డెలివరీ పంపు",
+     "send a parcel / item from my shop to a place with my own delivery person, ask who is free to go"),
     ("shop_tables", "/my-shop/tables", "Tables", "టేబుల్స్", "restaurant tables, KOT, table bills"),
     ("shop_kitchen", "/my-shop/kitchen", "Kitchen (KOT)", "వంటగది KOT", "kitchen display of running orders"),
     ("shop_collect", "/my-shop/collect", "Collect by UPI", "UPI తో కట్టించుకోండి", "show my QR / ask a customer to pay by UPI"),
     ("shop_advance", "/my-shop/advance", "Shop advance", "షాప్ అడ్వాన్స్", "customer advances kept with my shop"),
     ("shop_selfshop", "/my-shop/selfshop", "Self-shopping", "సెల్ఫ్ షాపింగ్", "customers scan and shop by themselves in my shop"),
     # Owner 2026-12-04: a phone / tablet on the entrance desk takes orders, shows the owner's UPI QR, gives a token.
-    ("shop_camera_eyes", "/my-shop/camera-eyes", "Camera eyes", "కెమెరా కళ్ళు",
-     "my shop CCTV / DVR counts goods unloaded, birds, people at the door, reads the scale, night guard alert; "
+    ("shop_camera_eyes", "/my-shop/camera-eyes", "Camera", "కెమెరా",
+     "set up a camera for my shop: put a camera, look what happens and give a report, or tell what work a camera must do "
+     "with this phone, an old phone or CCTV / DVR, and see the moments; my shop CCTV / DVR counts goods unloaded, birds, people at the door, reads the scale, night guard alert; "
      "camera phone: pick back / front / both camera, keeps recording with the screen off or phone locked, "
      "hide the picture to save battery, flash light turns on by itself at night"),
     # Owner 2026-12-11: show it to the camera -> the page's work is done (items, supplier / our / customer bill, return,
     # a shop video's best scenes as a voice video). Design: docs/designs/camera-work/design_draft.md.
     ("shop_camera_work", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
-     "show a product, shelf, menu board, supplier bill, our own sale bill / hand slip, a bill a customer brought back "
+     "show a product, shelf, menu board, our own sale bill / hand slip, a bill a customer brought back "
      "for a return, or a shop video to the camera and it is entered; best scenes made into a video with voice"),
     # Owner 2026-12-11: camera + on-phone AI jobs for the shop (line / gate count, ripe / raw, night guard holds back
     # cats and dogs). Design: docs/designs/camera-ai-modes/design_draft.md.
@@ -300,11 +315,15 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "pay the shop, collect it"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",
      "order at a table or counter by entering a shop's order code or scanning its QR"),
+    ("send_offer", "/notices/new", "Send an offer", "ఆఫర్ పంపు",
+     "tell MANY people at once about my shop's offer: 'ఆఫర్ అందరికీ పంపు', 'daggarlo vallaki offer cheppu', 'notify my "
+     "customers', 'send a notification to people nearby', 'advertise today's price' -- ASKODOX writes it with a picture, "
+     "counts the people and the price, and sends it only after their yes"),
     ("following_shops", "/me/following", "Shops I follow", "నేను Follow చేసే Shops",
      "shops the user follows, their posts and offers"),
     ("buyer_agent", "/me/agent", "My shopping assistant", "నా Shopping assistant",
      "ask about the user's own orders, bills and spending in one place"),
-    ("report_problem", "/beta-feedback", "Report a problem / feedback", "Problem report / Feedback",
+    ("report_problem", "/me/ideas", "Report a problem / feedback", "Problem report / Feedback",
      "report a bug, send feedback or an idea to the ASKODOX team"),
     ("talk_rooms", "/talk", "Talk", "Talk",
      "anonymous topic rooms to chat with other people (18+)"),
@@ -339,10 +358,15 @@ _BY_KEY = {row[0]: row for row in CATALOG}
 
 # Which of the 7 groups (+ the manager) looks after each chat key (owner 2026-12-22, design
 # docs/designs/agents-chat-first/ section 11). GROUPS, not agents: permissions still come only from
-# pos_agents.AGENTS and the POS roles. A new CATALOG key needs a group here (test_chat_actions fails otherwise).
+# pos_agents.AGENTS and the POS roles. A page with a button in the app has the SAME group as its button there
+# (lib/features/agents/agent_pages.dart; test_chat_actions compares the two, owner 2026-12-26).
+# A new CATALOG key needs a group here (test_chat_actions fails otherwise).
 AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 'marketing', 'me', 'manager')
 AGENT_OF: dict[str, str] = {
     # shop
+    'shop_prices': 'shop',
+    'shop_stock_in': 'shop',
+    'shop_purchase_bill': 'shop',
     'shop_new_bill': 'shop',
     'shop_items': 'shop',
     'shop_catalog_video': 'shop',
@@ -351,8 +375,6 @@ AGENT_OF: dict[str, str] = {
     'shop_suppliers': 'shop',
     'shop_expiry': 'shop',
     'shop_bills': 'shop',
-    'shop_day': 'shop',
-    'shop_gst': 'shop',
     'shop_printer': 'shop',
     'shop_print': 'shop',
     'shop_selfshop': 'shop',
@@ -360,10 +382,15 @@ AGENT_OF: dict[str, str] = {
     'pos_bill': 'shop',
     'business_hub': 'shop',
     'auto_shop_setup': 'shop',
-    'shop_today_board': 'shop',
-    'shop_returns': 'shop',
     'my_listings': 'shop',
+    'shop_jobs': 'shop',
+    'shop_tables': 'shop',
+    'shop_kitchen': 'shop',
+    'shop_bookings': 'shop',
+    'shop_monthly': 'shop',
     # money
+    'shop_day': 'money',
+    'shop_gst': 'money',
     'shop_dues': 'money',
     'shop_collect': 'money',
     'shop_advance': 'money',
@@ -375,24 +402,20 @@ AGENT_OF: dict[str, str] = {
     'my_money': 'money',
     'my_bills': 'money',
     'my_payments': 'money',
-    'money_study': 'money',
     'bills_vault': 'money',
     # people
     'shop_agents': 'people',
     'shop_staff': 'people',
     'shop_attendance': 'people',
-    'shop_jobs': 'people',
+    'shop_salary': 'people',
     'opportunities': 'people',
     'roles': 'people',
     'verification': 'people',
-    'agent_study': 'people',
+    'shop_order_split': 'people',
     # orders
-    'shop_order_split': 'orders',
+    'shop_send': 'orders',
+    'shop_returns': 'orders',
     'shop_orders': 'orders',
-    'shop_tables': 'orders',
-    'shop_kitchen': 'orders',
-    'shop_bookings': 'orders',
-    'shop_monthly': 'orders',
     'orders_mine': 'orders',
     'orders_incoming': 'orders',
     'rides_parcels': 'orders',
@@ -401,6 +424,9 @@ AGENT_OF: dict[str, str] = {
     'shop_bargains': 'orders',
     'print_files': 'orders',
     'order_with_code': 'orders',
+    'following_shops': 'orders',
+    'follow_ups': 'orders',
+    'updates': 'orders',
     # camera
     'shop_camera_eyes': 'camera',
     'shop_camera_work': 'camera',
@@ -423,25 +449,20 @@ AGENT_OF: dict[str, str] = {
     'business_creations': 'marketing',
     'business_promotions': 'marketing',
     'reel_machine': 'marketing',
-    'following_shops': 'marketing',
+    'send_offer': 'marketing',
     'talk_rooms': 'marketing',
     # me
-    'skill_make': 'me',
-    'my_skills': 'me',
+    'money_study': 'me',
     'phone_os_setup': 'me',
     'profile_memory': 'me',
     'notification_settings': 'me',
     'rights_help': 'me',
-    'follow_ups': 'me',
     'face_talk': 'me',
     'ask_links': 'me',
     'privacy': 'me',
     'watchlist': 'me',
-    'updates': 'me',
     'buddy': 'me',
     'about_me_interview': 'me',
-    'mentor': 'me',
-    'agents_meeting': 'me',
     'family_list': 'me',
     'kitchen_stock': 'me',
     'my_home': 'me',
@@ -452,6 +473,13 @@ AGENT_OF: dict[str, str] = {
     'theme_light': 'me',
     'theme_phone': 'me',
     'theme': 'me',
+    # manager
+    'shop_today_board': 'manager',
+    'agent_study': 'manager',
+    'skill_make': 'manager',
+    'my_skills': 'manager',
+    'mentor': 'manager',
+    'agents_meeting': 'manager',
 }
 
 _KEY = re.compile(r"^[a-z_]{2,40}$")
@@ -469,7 +497,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
+    "money_study", "agent_study", "reel_machine", "send_offer", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
     "theme", "theme_dark", "theme_light", "theme_phone",  # owner 2026-12-19
 }) & frozenset(_BY_KEY)  # a key hidden from CATALOG (bank mails, owner 2026-12-20) is never offered
 

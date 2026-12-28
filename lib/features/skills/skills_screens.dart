@@ -374,7 +374,8 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      // The new look: no white strip, the mic stands on the page itself.
+        decoration: AskodoxLook.fresh ? null : BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_busy) const LinearProgressIndicator(minHeight: 2),
         const SizedBox(height: 6),

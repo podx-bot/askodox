@@ -209,7 +209,11 @@ def shop_order_status(slug: str, token: str, request: Request):
 
         view = with_pay(request, page, token, view)
         return HTMLResponse(order_html(page, view, token, lang_of(request)), headers=HEADERS)
-    return HTMLResponse(pages.status_html(page, view, token), headers=HEADERS)
+    from app.api.routes.order_care import engine as care_engine
+
+    care = care_engine(request)
+    view["care_kinds"] = care.kinds(view) if care.allow(view.pop("care_user", "")) else []
+    return HTMLResponse(pages.status_html(page, view, token, care=request.query_params.get("care") == "1"), headers=HEADERS)
 
 
 @page_router.post("/s/{slug}/o/{token}/cancel")
@@ -222,6 +226,20 @@ def shop_order_cancel(slug: str, token: str, request: Request):
         links(request).cancel_order(page, token)
     except PosError:
         pass  # already accepted: the status page says so
+    return RedirectResponse(f"/s/{page['slug']}/o/{token}", status_code=303, headers={"Cache-Control": "no-store"})
+
+
+@page_router.post("/s/{slug}/o/{token}/paid-first")
+def shop_order_said_paid(slug: str, token: str, request: Request):
+    """"కట్టాను" on a pay-first order (customer without the app): the shop is asked to check."""
+    rate_limit.check(request, "shoplink-send", limit=6)
+    page, other = _page_or_redirect(request, slug)
+    if other is not None:
+        return other
+    try:
+        links(request).said_paid(page, token)
+    except PosError:
+        pass  # nothing to pay any more: the status page says so
     return RedirectResponse(f"/s/{page['slug']}/o/{token}", status_code=303, headers={"Cache-Control": "no-store"})
 
 
@@ -291,6 +309,8 @@ def shop_go(slug: str, kind: str, request: Request):
         from app.services.outside_apps import JOIN_PLAY
 
         target = JOIN_PLAY
+    elif kind == "map" and page.get("pin"):  # a small town's address in words is often not found by a search
+        target = "https://www.google.com/maps/dir/?api=1&destination={},{}".format(*page["pin"])
     elif kind == "map" and page.get("address"):
         target = "https://www.google.com/maps/search/?api=1&query=" + quote(f"{page['name']}, {page['address']}", safe="")
     elif kind == "chat" or kind == "wa":

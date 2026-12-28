@@ -143,9 +143,9 @@ class AskodoxFastBillCard extends ConsumerWidget {
             ? (te ? '$what · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
             : '$what · $way')
         : switch (bill.stage) {
-      AskodoxFastStage.waiting => askodoxWords(te, 'క్యాష్ · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది', 'Cash · waiting for the net, it goes by itself'),
-      AskodoxFastStage.kept => askodoxWords(te, 'బిల్లు అయింది · క్యాష్ · net వచ్చాక వెళ్తుంది', 'Bill made · cash · sent when the net is back'),
-      _ => askodoxWords(te, 'బిల్లు అయింది · క్యాష్', 'Bill made · cash'),
+      AskodoxFastStage.waiting => te ? '$way · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$way · waiting for the net, it goes by itself',
+      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · $way · net వచ్చాక వెళ్తుంది' : 'Bill made · $way · sent when the net is back',
+      _ => te ? 'బిల్లు అయింది · $way' : 'Bill made · $way',
     };
     final white = TextStyle(color: AskodoxLook.sheet);
     return Container(

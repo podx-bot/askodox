@@ -66,7 +66,7 @@ def test_two_sides_cart_and_safe_pay_sandbox(monkeypatch):
     off = client.post("/api/me/cart/checkout/preview", headers=hbuy, json={"kind": "takeaway", "pay_way": "escrow"}).json()
     assert off["escrow_paise"] == 0
 
-    # tester + flag + sandbox -> TEST safe pay
+    # Safe Pay is retired (owner 2026-12-22): even a tester with the flag and the sandbox on is never offered it
     monkeypatch.setenv("ASKODOX_ESCROW_PROVIDER", "sandbox")
     monkeypatch.setattr(test_runs, "who_tests", lambda request, user: (None, True))
     flags = cc.command_center(container)
@@ -74,18 +74,7 @@ def test_two_sides_cart_and_safe_pay_sandbox(monkeypatch):
     try:
         pre = client.post("/api/me/cart/checkout/preview", headers=hbuy,
                           json={"kind": "takeaway", "pay_way": "escrow"}).json()
-        assert pre["escrow_paise"] == 15000
-        out = client.post("/api/me/cart/checkout", headers=hbuy, json={
-            "kind": "takeaway", "pay_way": "escrow", "client_txn_id": "demo-txn-0002",
-            "totals_hash": pre["totals_hash"]}).json()
-        assert out["escrow"]["test"] is True and out["escrow"]["reply"].startswith("TEST")
-        before = len(client.get(f"/api/pos/businesses/{a}/desk/orders", headers=ha).json()["orders"])
-        paid = client.post(f"/api/me/escrow/{out['id']}/pay", headers=hbuy, json={"answer": "yes"}).json()
-        assert paid["status"] == "HELD"
-        after = client.get(f"/api/pos/businesses/{a}/desk/orders", headers=ha).json()["orders"]
-        assert len(after) == before + 1  # the shop sees it only after the money is held
-        lines = client.get(f"/api/me/escrow-shop/{a}", headers=ha).json()["holds"]
-        assert lines and lines[0]["text"].startswith("TEST")
-        assert client.get(f"/api/me/escrow-shop/{a}", headers=hbuy).status_code in (403, 404)
+        assert pre["escrow_paise"] == 0 and pre["shops"][0]["pay_way"] == "direct"
+        assert client.get("/api/me/cart", headers=hbuy).json()["escrow_possible"] is False
     finally:
         flags.set_flag("payments.escrow", False, "test:demo")

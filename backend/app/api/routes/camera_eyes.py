@@ -107,6 +107,25 @@ class PictureIn(BaseModel):
     mime: str = Field(default="image/jpeg", max_length=40)
 
 
+class AskIn(PictureIn):
+    decimals: Optional[int] = Field(default=None, ge=0, le=3)  # digits after the scale's point, said at setup
+
+
+class LookCamIn(BaseModel):
+    no: int = Field(ge=0, le=100_000)
+    data: str = Field(max_length=280_000)
+    mime: Literal["image/jpeg", "image/png", "image/webp"] = "image/jpeg"
+    # a shop with trial / treatment rooms: the owner himself chose this camera (hall, counter, door)
+    picked: bool = False
+
+
+class PlanLookIn(BaseModel):
+    setup: str = Field(min_length=8, max_length=40)
+    cams: List[LookCamIn] = Field(min_length=1, max_length=8)
+    given: List[str] = Field(default_factory=list, max_length=300)
+    moved: bool = False
+
+
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/plan")
 def plan(business_id: str, request: Request) -> dict:
     return _run(_service(request).plan, business_id, _user(request))
@@ -210,19 +229,91 @@ def guess(business_id: str, body: PictureIn, request: Request) -> dict:
     return _run(_service(request).guess, business_id, _user(request), _picture(body.data), body.mime, images)
 
 
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/plan-look")
+def plan_look(business_id: str, body: PlanLookIn, request: Request) -> dict:
+    """The one plan card: a blurred picture of each camera (at most 8) -> the task each fits. ASKODOX pays (capped)."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    cams = [{"no": c.no, "picture": _picture(c.data), "mime": c.mime, "picked": c.picked} for c in body.cams]
+    return _run(_service(request).plan_look, business_id, _user(request), cams, images, setup=body.setup,
+                given=[str(g)[:60] for g in body.given], moved=body.moved)
+
+
+class SayIn(BaseModel):
+    words: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/say")
+def say(business_id: str, body: SayIn, request: Request) -> dict:
+    """One camera page (owner 2026-12-25): his own words -> this shop's camera job, or an honest none + near ones."""
+    service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
+    writer = (lambda prompt: service.write_text(prompt, max_tokens=200)) if hasattr(service, "write_text") else None
+    return _run(_service(request).say, business_id, _user(request), body.words, writer)
+
+
+class ClipStillIn(BaseModel):
+    data: str = Field(min_length=4, max_length=400_000)
+    at: int = Field(ge=0, le=7200)  # seconds into the video
+
+
+class ClipLookIn(BaseModel):
+    stills: List[ClipStillIn] = Field(min_length=1, max_length=24)
+    seconds: int = Field(ge=1, le=7200)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/clip-look")
+def clip_look(business_id: str, body: ClipLookIn, request: Request) -> dict:
+    """What happened in the video he just recorded (owner 2026-12-25): its stills, faces blurred on the phone -> the
+    place, the moments with their times, and the works this spot could watch. ASKODOX pays (capped); stills dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).clip_look, business_id, _user(request),
+                [(_picture(s.data), "image/jpeg") for s in body.stills], [s.at for s in body.stills], body.seconds, images)
+
+
+class ViewLookIn(PictureIn):
+    want: str = Field(default="", max_length=60)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/view-look")
+def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+    """A phone just stood somewhere (owner 2026-12-25): one picture, faces blurred on the phone -> what it sees, can and
+    cannot catch from there, and which way to move it for the wanted work. ASKODOX pays (capped); picture dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/live-look")
+def live_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+    """The live look (owner 2026-12-27): one picture of what he shows now, faces blurred on the phone -> the scale, the cash
+    box ... of this kind of shop with their boxes, the question to ask and what to do. ASKODOX pays (capped); picture dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+
+
+@router.get("/admin/cc/camera-costs")
+def camera_costs(request: Request, days: int = 30) -> dict:
+    """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""
+    from app.api.routes.command_center import _require
+    from app.services import camera_plan_look
+
+    _require(request, "analytics:view")
+    return camera_plan_look.costs(_service(request).db_path, camera_eyes._now(), days)
+
+
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/ask")
-def ask(business_id: str, body: PictureIn, request: Request) -> dict:
+def ask(business_id: str, body: AskIn, request: Request) -> dict:
     """ONE crop of a scale display the phone could not read: one AI Credits image use, given back when unread."""
     user = _user(request)
     data = _picture(body.data)
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import camera_minute
     from app.services.ai_credits import CreditsError
 
     service = _service(request)
     _run(service._device, business_id, user, _secret(request))  # never charge a call that is not the camera phone
     credits = ai_credits(container)
+    camera_minute(container, business_id)
     ref = f"eyes:{uuid.uuid4().hex}"
     try:
         credits.reserve(user, "photo_read", ref, business_id=business_id)
@@ -231,7 +322,8 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(service.ask, business_id, user, _secret(request), data, body.mime, images)
+        out = _run(service.ask, business_id, user, _secret(request), data, body.mime, images,
+                   body.decimals)
     except Exception:
         credits.release(user, ref)
         raise
@@ -242,6 +334,7 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
 
 class EventLookIn(PictureIn):
     place: str = Field(default="", max_length=40)
+    task: str = Field(default="", max_length=60)  # the work the owner gave this camera (older apps: none)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/event-look")
@@ -253,6 +346,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import camera_minute
     from app.services.ai_credits import CreditsError
 
     service = _service(request)
@@ -261,6 +355,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
     if plan["no_guess"] or plan.get("private_rooms"):
         raise HTTPException(status_code=403, detail={"code": "no_guess", "message": "No camera picture goes to an AI here."})
     credits = ai_credits(container)
+    camera_minute(container, business_id)
     ref = f"eyes-event:{uuid.uuid4().hex}"
     try:
         credits.reserve(user, "photo_read", ref, business_id=business_id)
@@ -269,7 +364,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place)
+        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place, body.task)
     except Exception:
         credits.release(user, ref)
         raise

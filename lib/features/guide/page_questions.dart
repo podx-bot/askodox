@@ -24,27 +24,20 @@ typedef _Q = AskodoxPageQuestion;
 
 const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
   '/me/guide-help': [
-    _Q('What are these modes?', 'ఈ మోడ్స్ ఏంటి?',
-        'They decide how much ASKODOX helps you by itself. Turn one off when you are used to it.',
-        'ASKODOX తనంతట తాను ఎంత సహాయం చేయాలో ఇవి నిర్ణయిస్తాయి. అలవాటయ్యాక ఆఫ్ చేయండి.', [
-      'Show mode: lights up each box and says what to write.',
-      'Mistake mode: tells you at once, for example when a phone number is one digit short.',
-      'Voice: off = I show, but do not speak.',
+    _Q('What is on this page?', 'ఈ పేజీలో ఏముంది?',
+        'Ways to learn ASKODOX: a practice bill, the app tour, and the voice on or off.',
+        'ASKODOX నేర్చుకోవడానికి: ప్రాక్టీస్ బిల్లు, యాప్ టూర్, వాయిస్ ఆన్ / ఆఫ్.', [
+      'Practice: make a pretend bill. Nothing is saved.',
+      'App tour: I show the main places one by one.',
+      'Voice: off = I write the answer, but do not speak.',
     ], [
-      'చూపించే మోడ్: ఒక్కో బాక్స్ వెలిగించి ఏం రాయాలో చెప్తుంది.',
-      'తప్పు చెప్పే మోడ్: ఫోన్ నంబర్‌లో ఒక అంకె తక్కువైతే వెంటనే చెప్తుంది.',
-      'వాయిస్: ఆఫ్ చేస్తే చూపిస్తా, మాట్లాడను.',
+      'ప్రాక్టీస్: ఉత్తుత్తి బిల్లు వేసి చూడండి. ఏదీ సేవ్ కాదు.',
+      'యాప్ టూర్: ముఖ్యమైన చోట్లు ఒక్కొక్కటి చూపిస్తా.',
+      'వాయిస్: ఆఫ్ చేస్తే రాసి చూపిస్తా, మాట్లాడను.',
     ]),
     _Q('How do I ask about any page?', 'ఏ పేజీ గురించైనా ఎలా అడగాలి?',
-        'On that page, press and hold the eye on the bottom bar.', 'ఆ పేజీలో కింద బార్‌లో ఉన్న కన్నును నొక్కి పట్టుకోండి.', [
-      'Tap "Ask about this page".',
-      'Tap a question: the answer comes at once.',
-      'Your own question? Type or say it on the bottom bar.',
-    ], [
-      '"ఈ పేజీ గురించి అడగండి" నొక్కండి.',
-      'ఒక ప్రశ్న నొక్కండి: జవాబు వెంటనే వస్తుంది.',
-      'మీ సొంత ప్రశ్నా? కింద బార్‌లో రాయండి లేదా చెప్పండి.',
-    ]),
+        'On that page, type or say it on the bottom bar. The answer comes right there.',
+        'ఆ పేజీలో కింద బార్‌లో రాయండి లేదా చెప్పండి. జవాబు అక్కడే వస్తుంది.'),
   ],
   '/me/business/:id/bill': [
     _Q('How do I make a bill?', 'బిల్లు ఎలా చేయాలి?', 'Hold the mic and say it: "two tea, cash". Or tap the items, then Cash.',

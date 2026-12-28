@@ -17,7 +17,13 @@ import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShop
 import '../../pack_check/pack_check.dart';
 import '../../print/print_order_card.dart';
 import '../domain/step_logic.dart';
+import 'marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../change_money/change_money.dart';
+import '../../fair_deal/fair_deal.dart';
+import '../../order_care/order_care.dart';
+import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
+import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/net/shop_changes_watch.dart';
@@ -242,6 +248,52 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   }
 
   /// Reject with the reason the customer sees.
+  void _payAnswer(BuildContext sheet, AskodoxJson o, String answer) {
+    Navigator.pop(sheet);
+    unawaited(_run(() => _repo.deskPayAnswer(widget.businessId, '${o['id']}', answer)));
+  }
+
+  /// Owner 2026-12-22: this order is paid first. The shop looks in its bank and says yes / no; సరిచెయ్యి = this customer is
+  /// trusted, send it and take the money later. Nothing leaves the shop before one of these.
+  Widget _payFirst(BuildContext sheet, AskodoxJson o, String stage, bool te) {
+    final first = askodoxPosMap(o['pay_first']);
+    final state = '${first['state'] ?? ''}';
+    final amount = askodoxStepPaise(askodoxPosInt(first['amount_paise']));
+    if (state == 'wait_shop') {
+      return Text(askodoxWords(te, 'ముందే డబ్బు: మీరు ఒప్పుకున్నాక కస్టమర్ కడతారు', 'Paid first: the customer pays after you accept'),
+          style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo));
+    }
+    if (state == 'paid') {
+      return Text(askodoxWords(te, 'ముందే డబ్బు అందింది', 'Paid first: received'),
+          style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone));
+    }
+    if (!const ['pay', 'said', 'seen'].contains(state)) return const SizedBox.shrink();
+    final line = switch (state) {
+      'said' => te ? 'కస్టమర్ $amount కట్టానన్నారు' : 'The customer says $amount is paid',
+      'seen' => te ? '$amount వచ్చినట్టు మెసేజ్ వచ్చింది' : 'A message says $amount came',
+      _ => te ? 'కస్టమర్ ఇంకా $amount కట్టాలి' : 'The customer still has to pay $amount',
+    };
+    return Container(
+      key: Key('askodoxOrdersStepsPayFirst-${o['id']}'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: askodoxStepInfo)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(line, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        Text(te ? 'మీ బ్యాంక్‌లో చూసి చెప్పండి: $amount వచ్చిందా?' : 'Look in your bank: did $amount come?'),
+        Text(askodoxWords(te, 'సరిచెయ్యి = డబ్బు తర్వాత, ముందు పంపు', 'Change = send it, money later'),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
+        const SizedBox(height: 8),
+        AskodoxYesNoStop(
+          keyPrefix: 'askodoxOrdersStepsPayFirst',
+          onYes: () => _payAnswer(sheet, o, 'yes'),
+          onEdit: () => _payAnswer(sheet, o, 'later'),
+          onNo: () => _payAnswer(sheet, o, 'no'),
+        ),
+      ]),
+    );
+  }
+
   Future<void> _reject(AskodoxJson o) async {
     final te = _te;
     // The typed words live in a plain variable: no controller to dispose while the dialog is still closing.
@@ -281,7 +333,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             Text(askodoxWords(te, 'ఎంత కట్టారు?', 'How much was paid?'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text(
                 due > 0
-                    ? (te ? 'బాకీ ${askodoxPaise(due)}' : 'Balance ${askodoxPaise(due)}')
+                    ? (te ? 'బాకీ ${askodoxStepPaise(due)}' : 'Balance ${askodoxStepPaise(due)}')
                     : (o['gst'] == true ? (askodoxWords(te, 'GST బిల్లులో కలుస్తుంది.', 'GST is added on the bill.')) : (askodoxWords(te, 'GST లేని బిల్లు.', 'Bill without GST.'))),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
@@ -447,19 +499,28 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   style: TextStyle(fontSize: 16, decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
             if ('${o['notes'] ?? ''}'.isNotEmpty) Text('📝 ${o['notes']}'),
             const SizedBox(height: 6),
-            Text(askodoxPaise(estimate), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(askodoxStepPaise(estimate), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             // Owner 2026-11-18: the customer's own choice -- cash at the counter / table, or online to the shop's UPI.
             if (o['pay_choice'] == 'cash' || o['pay_choice'] == 'online')
               Text(o['pay_choice'] == 'cash' ? (askodoxWords(te, '💵 క్యాష్ కడతారు', '💵 Will pay cash')) : (askodoxWords(te, '📱 ఆన్‌లైన్ (UPI) కడతారు', '📱 Will pay online (UPI)')),
                   key: ValueKey('askodoxDeskPayChoice-${o['id']}'), style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepDone)),
+            if (o['change'] is Map)
+              AskodoxShopChangeLine(businessId: '${o['business_id']}', orderId: '${o['id']}', change: askodoxPosMap(o['change']), te: te),
             if (billed)
               Text(
                   '${askodoxWords(te, 'బిల్లు', 'Bill')} ${(o['invoice'] as Map)['number']} · ${askodoxWords(te, 'బాకీ', 'Balance')} '
-                  '${askodoxPaise(askodoxPosInt((o['invoice'] as Map)['balance_paise']))}',
+                  '${askodoxStepPaise(askodoxPosInt((o['invoice'] as Map)['balance_paise']))}',
                   key: Key('askodoxOrdersStepsBalance-${o['id']}'),
                   style: const TextStyle(fontWeight: FontWeight.w800)),
             if (o['kind'] == 'delivery' && '${o['address'] ?? ''}'.isNotEmpty)
               Text('${o['address']}${'${o['landmark'] ?? ''}'.isEmpty ? '' : ' · ${o['landmark']}'}'),
+            if (o['kind'] == 'delivery')
+              if (askodoxPinOf(o['lat'], o['lng']) case final pin?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: AskodoxStillMap(
+                      key: Key('askodoxDeskPlace-${o['id']}'), at: pin, semantics: askodoxWords(te, 'కస్టమర్ చోటు మ్యాప్‌లో', "The customer's place on the map")),
+                ),
             if (o['kind'] == 'delivery' && ('${o['maps_url'] ?? ''}'.isNotEmpty || '${o['customer_phone'] ?? ''}'.isNotEmpty))
               Wrap(spacing: 8, children: [
                 if ('${o['maps_url'] ?? ''}'.isNotEmpty)
@@ -477,6 +538,22 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     label: Text('${o['customer_phone']}'),
                   ),
               ]),
+            if (askodoxPosMap(o['pay_first']).isNotEmpty && stage != 'cancelled') _payFirst(ctx, o, stage, te),
+            if (askodoxPosMap(o['refund'])['state'] == 'owed') ...[
+              const SizedBox(height: 10),
+              Text(
+                  te
+                      ? 'కస్టమర్‌కి ${askodoxStepPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} తిరిగి ఇవ్వాలి'
+                      : 'Return ${askodoxStepPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} to the customer',
+                  style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepBad)),
+              const SizedBox(height: 6),
+              FilledButton(
+                key: Key('askodoxOrdersStepsReturned-${o['id']}'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () => _payAnswer(ctx, o, 'returned'),
+                child: Text(askodoxWords(te, 'తిరిగి ఇచ్చాను', 'I returned it')),
+              ),
+            ],
             const SizedBox(height: 14),
             Wrap(spacing: 10, runSpacing: 10, children: [
               if (stage == 'placed') ...[
@@ -714,6 +791,53 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
         assignee: '${p['label'] ?? ''}', assigneeUser: '${p['id'] ?? ''}', courier: courier, awb: awb));
   }
 
+  /// The new look: one order = one card. Whose it is and the money, what to make, then its one big answer.
+  Widget _calmOrder(AskodoxJson o, bool te) {
+    final placed = o['stage'] == 'placed';
+    final late = o['escalated'] == true && placed;
+    final items = askodoxPosList(o['items']);
+    final more = items.length - 4;
+    final who = '${o['customer_name'] ?? ''}';
+    return AskodoxStepCard(
+      padding: EdgeInsets.zero,
+      strong: placed,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        InkWell(
+          key: Key('askodoxOrdersStepsRow-${o['id']}'),
+          onTap: () => unawaited(_tapOrder(o)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Text('${_kindName(o, te)}${_tokenOf(o)}${who.isEmpty ? '' : ' · $who'}',
+                      style: TextStyle(fontSize: 18, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                ),
+                const SizedBox(width: 8),
+                Text(askodoxStepPaise(askodoxPosInt(o['estimate_paise'])),
+                    style: TextStyle(
+                        fontSize: 18, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
+              ]),
+              Text(
+                  [
+                    if (late) askodoxWords(te, '1 నిమిషం దాటింది', 'over a minute'),
+                    [_stage('${o['stage']}', te), _left(o)].where((s) => s.isNotEmpty).join(' '),
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 15, height: 1.4, color: late ? AskodoxLook.bad : AskodoxLook.accentText)),
+              const SizedBox(height: 4),
+              for (final i in items.take(4))
+                Text('${(i['qty'] as num?)?.round() ?? 1} × ${i['name']}${'${i['note'] ?? ''}'.isEmpty ? '' : ' (${i['note']})'}',
+                    style: TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.text)),
+              if (more > 0)
+                Text(te ? 'ఇంకా $more' : '$more more', style: TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.muted)),
+            ]),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: _rowButtons(o)),
+      ]),
+    );
+  }
+
   Widget _rowButtons(AskodoxJson o) {
     final te = _te;
     final id = '${o['id']}';
@@ -727,12 +851,14 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   key: Key('askodoxOrdersQuick$key-$id'),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: _busy ? null : onTap,
-                  child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))))
+                  child: FittedBox(
+                      child: Text(label, style: TextStyle(fontSize: 17, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900))))
               : OutlinedButton(
                   key: Key('askodoxOrdersQuick$key-$id'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50), padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: _busy ? null : onTap,
-                  child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
+                  child: FittedBox(
+                      child: Text(label, style: TextStyle(fontSize: 16, fontWeight: AskodoxLook.fresh ? FontWeight.w400 : FontWeight.w800)))),
         );
     // The money of something that is leaving / gone: cash is the big one.
     List<Widget> money(String word, String? to) => due > 0
@@ -777,8 +903,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       child: stage == 'placed'
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(askodoxWords(te, 'ఎన్ని నిమిషాల్లో ఇస్తారు? (నొక్కితే ఒప్పుకున్నట్టే)', 'Ready in how many minutes? (a tap accepts it)'),
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
-              const SizedBox(height: 4),
+                  style: AskodoxLook.fresh
+                      ? TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)
+                      : TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+              SizedBox(height: AskodoxLook.fresh ? 8 : 4),
               AskodoxReadyChips(prefix: 'askodoxOrdersQuickIn-$id', onTap: _busy ? null : (m) => unawaited(_takeIn(o, m))),
             ])
           : Row(children: [
@@ -805,8 +933,6 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   List<AskodoxStepMore> _more() => [
         AskodoxStepMore('askodoxOrdersStepsMenu', askodoxWords(_te, 'మెనూ', 'Menu'), Icons.restaurant_menu_rounded,
             () => context.push('/desk/${widget.businessId}/menu')),
-        AskodoxStepMore('askodoxOrdersStepsSales', askodoxWords(_te, 'అమ్మకాలు', 'Sales'), Icons.insights_outlined,
-            () => context.push('/desk/${widget.businessId}/sales')),
         AskodoxStepMore('askodoxOrdersStepsSettings', askodoxWords(_te, 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది', 'Order alerts & staff'), Icons.tune_rounded,
             () => context.push('/desk/${widget.businessId}/settings')),
         AskodoxStepMore('askodoxOrdersStepsQr', 'QR', Icons.qr_code_2_rounded, () => context.push('/desk/${widget.businessId}/qr')),
@@ -823,6 +949,16 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxOrdersSteps'),
       title: askodoxWords(te, 'వచ్చిన ఆర్డర్లు', 'Live orders'),
+      question: !AskodoxLook.fresh || _data == null || all.isEmpty
+          ? null
+          : waiting == 0
+              ? askodoxWords(te, 'కొత్త ఆర్డర్లు లేవు', 'No new orders')
+              : waiting == 1
+                  ? askodoxWords(te, 'ఒక కొత్త ఆర్డర్ వచ్చింది', 'One new order')
+                  : (te ? '$waiting కొత్త ఆర్డర్లు వచ్చాయి' : '$waiting new orders'),
+      hint: !AskodoxLook.fresh || _data == null || all.length == waiting
+          ? null
+          : (te ? '${all.length - waiting} పనిలో ఉన్నాయి' : '${all.length - waiting} in progress'),
       more: _more(),
       body: _error != null && _data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -831,8 +967,13 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    AskodoxStepBigNumber('$waiting', label: askodoxWords(te, 'కొత్త ఆర్డర్లు మీ కోసం', 'New orders waiting'), size: 44),
-                    const SizedBox(height: 10),
+                    if (!AskodoxLook.fresh) ...[
+                      AskodoxStepBigNumber('$waiting', label: askodoxWords(te, 'కొత్త ఆర్డర్లు మీ కోసం', 'New orders waiting'), size: 44),
+                      const SizedBox(height: 10),
+                    ],
+                    // Owner 2026-12-25: a customer with a late / broken / bad order waits for the shop's word.
+                    AskodoxShopFairStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
+                    AskodoxShopCareStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),
@@ -853,6 +994,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                           onChanged: _load,
                           onOpen: () => unawaited(_tapOrder(o)),
                         )
+                      else if (AskodoxLook.fresh)
+                        _calmOrder(o, te)
                       else ...[
                       AskodoxStepPersonRow(
                         key: Key('askodoxOrdersStepsRow-${o['id']}'),
@@ -862,7 +1005,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                           [_stage('${o['stage']}', te), _left(o)].where((s) => s.isNotEmpty).join(' '),
                           askodoxPosList(o['items']).take(3).map((i) => '${(i['qty'] as num?)?.round() ?? 1} ${i['name']}').join(', '),
                         ].where((s) => s.isNotEmpty).join(' · '),
-                        amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),
+                        amount: askodoxStepPaise(askodoxPosInt(o['estimate_paise'])),
                         amountColor: o['escalated'] == true && o['stage'] == 'placed'
                             ? askodoxStepBad
                             : (o['stage'] == 'placed' ? askodoxStepWarn : askodoxStepInk),
@@ -1206,7 +1349,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                             onTap: () => unawaited(_tapTable(t)),
                             child: Ink(
                               decoration: BoxDecoration(
-                                color: t['order'] is Map ? const Color(0xFFF8ECDA) : askodoxStepGreenSoft,
+                                color: t['order'] is Map ? AskodoxLook.adapt(const Color(0xFFF8ECDA)) : askodoxStepGreenSoft,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(color: t['order'] is Map ? askodoxStepWarn : askodoxStepGreen),
                               ),

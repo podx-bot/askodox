@@ -5,16 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../config/router/old_shop_pages.dart' show askodoxShopSideRoute;
+import '../../../shared/maps/place_row.dart';
 
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
+import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard, askodoxShopPlaceFoundProvider;
+import '../application/shop_place_taker.dart' show askodoxShopPlaceStateProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
+import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
 import '../domain/name_change_rule.dart';
+import '../domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -313,9 +319,9 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       final id = '${current['id']}';
       final status = '${current['status'] ?? 'open'}';
       final statusColor = switch (status) {
-        'paused' => const Color(0xFFC15315),
-        'closed' => const Color(0xFFCF2C17),
-        _ => const Color(0xFF2B8251),
+        'paused' => AskodoxLook.adapt(const Color(0xFFC15315)),
+        'closed' => AskodoxLook.adapt(const Color(0xFFCF2C17)),
+        _ => AskodoxLook.adapt(const Color(0xFF2B8251)),
       };
       // Owner 2026-11-18: ONE hub -- the shop card (tap: switch shop / open-pause-close / details), today's
       // numbers, three every-day buttons and the 6 groups. Every other business page opens from here.
@@ -390,8 +396,8 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: const Color(0xFFF7EADA), borderRadius: BorderRadius.circular(12)),
-                          child: const Icon(Icons.storefront_outlined, color: Color(0xFFC15315)),
+                          decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF7EADA)), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(Icons.storefront_outlined, color: AskodoxLook.adapt(const Color(0xFFC15315))),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -401,7 +407,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                               TextSpan(text: '● ${_statusLabel(status, te)}',
                                   style: TextStyle(color: statusColor, fontWeight: FontWeight.w800)),
                               TextSpan(text: te ? ' · ${_statusText(te)} · మార్చు' : ' · ${_statusText(te)} · change'),
-                            ]), style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
+                            ]), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                           ]),
                         ),
                         const Icon(Icons.expand_more),
@@ -427,7 +433,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
 }
 
 /// How a box is filled (owner 2026-11-14: a mic only where people write sentences; links are pasted;
-/// numbers use the number pad; hours come from a clock; the address from a map pin).
+/// numbers use the number pad; hours come from a clock; the address is shown on the map).
 enum _Fill { words, plain, link, phone, hours, place }
 
 class _ProfileField {
@@ -476,8 +482,13 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
   AskodoxNameChange? _nameRule;
   final _catOther = TextEditingController();
   final _subOther = TextEditingController();
-  String _lat = '';
-  String _lng = '';
+  LatLng? _point;
+
+  /// What the address said when the place was marked (nothing where the map had no name for it).
+  String _pinWords = '';
+
+  /// The place the server has. Another one marked on this page is his answer already: the found card goes.
+  LatLng? _pointWas;
   List<AskodoxJson> _cats = const [];
   String? _cat;
   String? _sub;
@@ -530,6 +541,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         _nameRule = AskodoxNameChange.fromJson((await repo.business(widget.businessId))['name_change']);
       } catch (_) {}
       final shop = await repo.shopState(widget.businessId);
+      if (mounted) ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId)); // the card speaks about the same place
       _savedName = '${shop['name'] ?? ''}';
       _name.text = _savedName;
       final fields = askodoxPosMap(askodoxPosMap(shop['profile'])['fields']);
@@ -537,8 +549,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         entry.value.text = '${fields[entry.key] ?? ''}';
       }
       if (_boxes['address']!.text.isEmpty) _boxes['address']!.text = '${shop['address'] ?? ''}';
-      _lat = '${fields['lat'] ?? ''}';
-      _lng = '${fields['lng'] ?? ''}';
+      _pointWas = _point = askodoxPinOf(fields['lat'], fields['lng']);
+      _pinWords = askodoxShopAddress(_boxes['address']!.text);
       final (cat, catWords) = _choice('${fields['category'] ?? ''}', [for (final c in _cats) '${c['key']}']);
       _cat = cat;
       _catOther.text = catWords;
@@ -696,7 +708,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   Future<void> _save() async {
     final te = _bizTe(context);
-    if (_busy) return;
+    if (_busy || !await _placeRight(te) || !mounted) return;
     setState(() {
       _busy = true;
       _message = null;
@@ -716,13 +728,14 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         _savedName = newName;
       }
       final saved = await repo.saveShopProfile(widget.businessId, {
-            for (final e in _boxes.entries) e.key: e.value.text.trim(),
-            'lat': _lat,
-            'lng': _lng,
+            for (final e in _boxes.entries) e.key: e.key == 'address' ? askodoxShopAddress(e.value.text) : e.value.text.trim(),
+            'lat': _point?.latitude.toStringAsFixed(6) ?? '',
+            'lng': _point?.longitude.toStringAsFixed(6) ?? '',
             'category': _stored(_cat, _catOther),
             'subcategory': _cat == null ? '' : _stored(_cat == 'other' ? 'other' : _sub, _subOther),
             'more': _more.join(','),
           });
+      if (mounted) ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId)); // its cards read the shop again
       final missing = askodoxPosMap(saved['profile'])['missing'];
       final left = missing is List ? missing.length : 0;
       if (mounted) {
@@ -761,21 +774,94 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     setState(() => box.text = '${fmt.formatTimeOfDay(open)} – ${fmt.formatTimeOfDay(close)}');
   }
 
-  Future<void> _pickPlace(TextEditingController box, bool te) async {
-    final lat = double.tryParse(_lat);
-    final lng = double.tryParse(_lng);
+  /// Customers and delivery people are sent to the pin, not to the words: when the words now say another place, the
+  /// owner is asked once, at Save. False = no answer, nothing is saved.
+  Future<bool> _placeRight(bool te) async {
+    final words = _boxes['address']!.text, at = _point;
+    if (at == null || askodoxWordsKeepPin(_pinWords, words)) return true;
+    final answer = await askodoxAskYesNoStop(context,
+        keyPrefix: 'askodoxBusinessPlace',
+        title: askodoxWords(te, 'అడ్రస్ మారింది', 'The address changed'),
+        text: askodoxWords(te, 'మ్యాప్‌లో పెట్టిన చోటు ఇంకా సరైనదేనా?', 'Is the place on the map still right?'));
+    if (!mounted) return false;
+    switch (answer) {
+      case 'yes':
+        _pinWords = words;
+        return true;
+      case 'no':
+        // Off the map for good, whoever put it there: a plain save of no place is no answer about one.
+        return _offTheMap(te);
+      case 'edit':
+        final place = await AskodoxMapPinPicker.open(context,
+            title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
+            initial: AskodoxPlace(latitude: at.latitude, longitude: at.longitude, label: words));
+        if (place == null || !mounted) return false;
+        setState(() {
+          _point = LatLng(place.latitude, place.longitude);
+          _pinWords = words;
+        });
+        return true;
+    }
+    return false;
+  }
+
+  /// The found card stands on this page now.
+  bool _found(WidgetRef ref) =>
+      _point == _pointWas && ref.watch(askodoxShopPlaceFoundProvider(widget.businessId)).valueOrNull != null;
+
+  /// Off the map now, not at Save: as easy as putting it there. The words of the address are his own and stay.
+  Future<bool> _offTheMap(bool te) async {
+    setState(() => _busy = true); // Save waits: it would send the place as it was before
+    try {
+      final was = _point;
+      await ref.read(askodoxPosRepositoryProvider).removeShopPin(widget.businessId);
+      if (!mounted) return false;
+      setState(() {
+        _pointWas = null;
+        if (_point != was) return; // another place marked meanwhile is his own answer
+        _point = null;
+        _pinWords = '';
+      });
+      ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId));
+      return true;
+    } on AskodoxPosException catch (e) {
+      // Said where he is looking: the page's own line stands far below.
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message(te))));
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _takeOff(bool te) async {
+    final answer = await askodoxAskYesNoStop(context,
+        keyPrefix: 'askodoxBusinessPlaceOff',
+        title: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయనా?', 'Take your shop off the map?'),
+        text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. స్టాఫ్ ఉంటే వాళ్ల హాజరు అక్కడే నడుస్తుంది. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
+            'Customers no longer see your place on the map. If you have staff, their attendance goes on there. The address written above stays; to hide it too, clear it and save.'));
+    if (!mounted || answer == null || answer == 'no') return;
+    if (answer == 'edit') return _elsewhere(te);
+    if (await _offTheMap(te) && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(askodoxWords(te, 'తీసేశాను. కస్టమర్లకు ఇక మ్యాప్‌లో కనిపించదు.', 'Done. Customers no longer see it on the map.'))));
+    }
+  }
+
+  /// "Change" there: the map; the place is saved with the page, as every other change on it.
+  Future<void> _elsewhere(bool te) async {
+    final at = _point, words = _boxes['address']!.text;
+    if (at == null) return;
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
-        initial: lat != null && lng != null ? AskodoxPlace(latitude: lat, longitude: lng, label: box.text) : null);
+        initial: AskodoxPlace(latitude: at.latitude, longitude: at.longitude, label: words));
     if (place == null || !mounted) return;
     setState(() {
-      box.text = place.label;
-      _lat = place.latitude.toStringAsFixed(6);
-      _lng = place.longitude.toStringAsFixed(6);
+      _point = LatLng(place.latitude, place.longitude);
+      _pinWords = words;
     });
   }
 
-  /// The right helper inside each box: mic for sentences, paste for links, clock for hours, map for the address.
+  /// The right helper inside each box: mic for sentences, paste for links, clock for hours.
   Widget? _suffix(_ProfileField f, bool te) {
     final box = _boxes[f.id]!;
     return switch (f.fill) {
@@ -790,14 +876,50 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           tooltip: askodoxWords(te, 'సమయం ఎంచుకోండి', 'Pick the hours'),
           icon: const Icon(Icons.schedule_rounded),
           onPressed: () => _pickHours(box, te)),
-      _Fill.place => IconButton(
-          key: const Key('askodoxBusinessMapPick'),
-          tooltip: askodoxWords(te, 'మ్యాప్‌లో ఎంచుకోండి', 'Pick on the map'),
-          icon: Icon(Icons.location_on_rounded, color: _lat.isEmpty ? null : const Color(0xFF2B823E)),
-          onPressed: () => _pickPlace(box, te)),
       _ => null,
     };
   }
+
+  Widget _placeRow(_ProfileField f, bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AskodoxPlaceRow(
+          controller: _boxes[f.id]!,
+          boxKey: Key('askodoxBusinessField-${f.id}'),
+          mapKey: const Key('askodoxBusinessMapPick'),
+          title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
+          te: te,
+          label: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
+          point: _point,
+          showMap: !_found(ref), // one map on a page: the found card shows it, where it asks
+          // Other words do not drop the shop's place by themselves: Save asks (see [_placeRight]).
+          onPoint: (p) {
+            if (p == null) return;
+            setState(() {
+              _point = p;
+              _pinWords = askodoxShopAddress(_boxes[f.id]!.text);
+            });
+          },
+        ),
+        if (_point != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('askodoxBusinessPlaceOff'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _busy ? null : () => unawaited(_takeOff(te)),
+              child: Text(askodoxWords(te, 'మ్యాప్ నుంచి తీసేయి', 'Take it off the map')),
+            ),
+          ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _boxes[f.id]!,
+          builder: (_, words, __) => _point == null || askodoxShopAddress(words.text).isNotEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(askodoxWords(te, 'కస్టమర్లు చదవడానికి వీధి, ఊరు పేరు కూడా రాయండి.', 'Write the street and the town too, for customers to read.'),
+                      key: const Key('askodoxBusinessAddressHint'), style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+                ),
+        ),
+      ]);
 
   TextInputType _keyboard(_Fill fill, int lines) => switch (fill) {
         _Fill.link => TextInputType.url,
@@ -876,6 +998,27 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                if (_point == _pointWas)
+                  AskodoxShopPlaceFoundCard(
+                    shopId: widget.businessId,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    onBusy: (busy) {
+                      if (mounted) setState(() => _busy = busy);
+                    },
+                    onAnswer: (point, words) {
+                      if (!mounted) return;
+                      setState(() {
+                        // Save sends what this page holds: it holds the answer from now on, or another place marked meanwhile.
+                        final same = _point == _pointWas;
+                        _pointWas = point;
+                        if (!same) return;
+                        _point = point;
+                        final box = _boxes['address']!;
+                        if (point != null && box.text.trim().isEmpty) box.text = words;
+                        _pinWords = askodoxShopAddress(box.text);
+                      });
+                    },
+                  ),
                 Text(askodoxWords(te, '★ ఉన్నవి తప్పనిసరి. మిగతావి మీ ఇష్టం. ఇవే కస్టమర్లకు ముందు కనిపిస్తాయి.', '★ are required. The rest is up to you. Customers see these first.')),
                 const SizedBox(height: 12),
                 TextField(
@@ -907,16 +1050,13 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                 for (final f in _profileFields)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: TextField(
+                    child: f.fill == _Fill.place ? _placeRow(f, te) : TextField(
                       key: Key('askodoxBusinessField-${f.id}'),
                       controller: _boxes[f.id],
                       maxLines: f.lines,
                       keyboardType: _keyboard(f.fill, f.lines),
                       decoration: InputDecoration(
                           labelText: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
-                          helperText: f.fill == _Fill.place && _lat.isNotEmpty
-                              ? (askodoxWords(te, 'మ్యాప్‌లో పిన్ పెట్టారు ✓', 'Pinned on the map ✓'))
-                              : null,
                           border: const OutlineInputBorder(),
                           suffixIcon: _suffix(f, te)),
                     ),

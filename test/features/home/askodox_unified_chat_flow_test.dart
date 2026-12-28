@@ -1191,6 +1191,16 @@ void main() {
     expect(h.matches.deals, isEmpty);
   });
 
+  testWidgets('words sent to be changed wait in the box and are never sent by themselves', (tester) async {
+    final h = _Harness(matches: _FakeMatchRepository(const []));
+    await h.pump(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)));
+    container.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.edit('Pay them today?');
+    await _Harness.settle(tester);
+    expect(tester.widget(find.text('Pay them today?')), isA<EditableText>(), reason: 'only in the box, not as a message');
+    expect(container.read(askodoxConversationArchiveProvider), isEmpty, reason: 'nothing was said yet');
+  });
+
   testWidgets('"How do I ...?" offers the on-screen guide and Customer Care, no search', (tester) async {
     // Uploading own videos is a Phase 2 screen, so a Phase 1 build is asked about changing location instead.
     final (question, flow) = askodoxPhase2
@@ -5838,6 +5848,26 @@ void main() {
       expect(h.replySpeech.calls.length, sarvamCalls, reason: 'resume never switches to another voice engine');
       speaking.last.complete(true);
       await _Harness.settle(tester);
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsNothing);
+    });
+
+    testWidgets('a video opened from the chat: the answer being read stops (2026-12-27)', (tester) async {
+      final playing = Completer<Object?>();
+      mockRecorder(extra: (call) async {
+        if (call.method == 'playReplyAudio' && !playing.isCompleted) return playing.future;
+        if (call.method == 'stopSpeaking' && !playing.isCompleted) playing.complete(false);
+        return null;
+      });
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), assistant: _Assistant((_) => const {}));
+      h.replySpeech.audio = Uint8List.fromList([1, 2, 3]);
+      await h.pump(tester);
+      final home = find.byType(AskodoxPrimaryHomeScreen);
+      unawaited((tester.state(home) as dynamic).speakReplyForTest('Speaking now.') as Future<void>);
+      await tester.pump();
+      calls.clear();
+      ProviderScope.containerOf(tester.element(home)).read(askodoxDetailPagesOpenProvider.notifier).state++;
+      await _Harness.settle(tester);
+      expect(methods(), contains('stopSpeaking'));
       expect(find.byKey(const Key('askodoxStopSpeaking')), findsNothing);
     });
 

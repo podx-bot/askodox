@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../services/chat_attachment_service.dart';
 import '../../../services/media_picker.dart';
 import '../data/vision_inspection_repository.dart';
@@ -312,7 +313,7 @@ class AskodoxInspectionReportView extends StatelessWidget {
           if (r.visibleText != null)
             _section(context, askodoxWords(te, 'చదివిన టెక్స్ట్', 'Text read'), [r.visibleText!], icon: Icons.text_snippet_outlined),
           _section(context, askodoxWords(te, 'ఫోటో నుండి నిర్ధారించలేనివి', 'Cannot be confirmed from a photo'), r.notVerifiable,
-              icon: Icons.help_outline_rounded, color: const Color(0xFFFB9E6A)),
+              icon: Icons.help_outline_rounded, color: AskodoxLook.adapt(const Color(0xFFFB9E6A))),
           _section(context, askodoxWords(te, 'చేయాల్సిన పరీక్షలు', 'What to check'), r.recommendedChecks,
               icon: Icons.fact_check_outlined),
           _section(context, askodoxWords(te, 'భద్రతా హెచ్చరికలు', 'Safety warnings'), r.safetyWarnings,

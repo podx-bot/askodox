@@ -80,6 +80,10 @@ class BillingStore:
                 CREATE INDEX IF NOT EXISTS ix_billing_events ON billing_events(purchase_id);
                 """
             )
+            have = {r["name"] for r in conn.execute("PRAGMA table_info(billing_purchases)")}
+            for column in ("net_paise", "gst_paise"):  # a shop plan: the price and the GST on top of it, apart (``amount`` = both)
+                if column not in have:
+                    conn.execute(f"ALTER TABLE billing_purchases ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
 
     def _connect(self):
         conn = sqlite3.connect(self.db_path)
@@ -211,18 +215,26 @@ def checkout(container: Any, user_id: str, plan_code: str, business_id: str = ""
     kind = KINDS.get(plan["audience"], "base")
     if kind == "radio" and not feature_enabled(container, RADIO_FLAG):
         raise BillingError("RADIO_BILLING_OFF")
-    amount, quote = float(plan["price"]), None
+    amount, quote, tax = float(plan["price"]), None, {}
     if kind == "shop_plan":  # for ONE shop of the buyer's; the trial's money / the old plan's unused part comes off
         from app.api.routes.shop_plans import shop_plans
+        from app.services.online_plans import gst_of
         from app.services.shop_plans import PlanError
 
         try:
             quote = shop_plans(container).price_for(business_id, user_id, plan["code"], int(round(amount * 100)), mode=mode)
         except PlanError as error:
             raise BillingError(error.code, error.status) from None
-        amount = quote["price_paise"] / 100
+        # GST after every deduction: only on what is really paid for the plan.
+        tax = {"net_paise": quote["price_paise"], "gst_paise": gst_of(quote["price_paise"], quote["snap"]["gst_bp"])}
+        amount = sum(tax.values()) / 100
+        if mode == "live" and tax["gst_paise"]:
+            from app.services import plan_invoice
+
+            if plan_invoice.lacks(container.settings.database_path):  # GST is taken only with an invoice: our name, address, GSTIN, code first
+                raise BillingError("GST_DETAILS_MISSING")
     purchase = store(container).create(user_id=user_id, plan_code=plan["code"], kind=kind,
-                                       amount=amount, provider=provider, mode=mode, status="PENDING")
+                                       amount=amount, provider=provider, mode=mode, status="PENDING", **tax)
     if quote is not None:
         shop_plans(container).note_cart(purchase["id"], business_id, quote)
     payment = pf.payments.create(idempotency_key=f"billing:{purchase['id']}", method="upi", amount=amount,
@@ -240,7 +252,7 @@ def checkout(container: Any, user_id: str, plan_code: str, business_id: str = ""
     store(container).log(purchase["id"], "checkout_started", f"user:{user_id}",
                          {"plan_code": plan["code"], "amount": amount, "provider": provider,
                           "mode": mode, "order_id": params.get("order_id")})
-    return {"purchase_id": purchase["id"], "plan_code": plan["code"], "kind": kind, "amount": amount,
+    return {"purchase_id": purchase["id"], "plan_code": plan["code"], "kind": kind, "amount": amount, **tax,
             "mode": mode, "checkout": params}
 
 
@@ -389,6 +401,7 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
             target = growth(container).activate_paid(purchase["user_id"], plan, payment_id=payment["id"])
         purchase = store(container).update(purchase["id"], status="ACTIVE", target_id=str(target["id"]))
         store(container).log(purchase["id"], "activated", "gateway", {"payment_id": payment["id"]})
+        gst_paper(container, purchase)
         _notify(container, purchase, "activated")
     elif status == "FAILED" and purchase["status"] == "PENDING":
         purchase = store(container).update(purchase["id"], status="FAILED")
@@ -409,8 +422,28 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
                 growth(container).cancel_subscription(int(purchase["target_id"]))
         purchase = store(container).update(purchase["id"], status="REFUNDED")
         store(container).log(purchase["id"], "refunded", "gateway", {"payment_id": payment["id"]})
+        gst_paper(container, purchase)
         _notify(container, purchase, "refunded")
     return purchase
+
+
+def gst_paper(container: Any, purchase: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The newest GST paper of a paid plan; a failure never holds the plan up, the next look makes it."""
+    from app.services import plan_invoice
+    from app.services.shop_plans import BY_CODE
+
+    name = str((BY_CODE.get(purchase["plan_code"]) or {}).get("name") or purchase["plan_code"])
+    try:
+        db = container.settings.database_path
+        if purchase["status"] == "TEST_PAID" and purchase.get("gst_paise"):
+            return plan_invoice.sample(db, purchase, name)
+        if purchase["status"] not in ("ACTIVE", "REFUNDED"):
+            return None
+        paper = plan_invoice.ensure(db, purchase, name)
+        return plan_invoice.ensure(db, purchase, name, "credit") or paper if purchase["status"] == "REFUNDED" else paper
+    except Exception:
+        logging.getLogger(__name__).exception("billing: no GST paper for %s yet", purchase["id"])
+        return None
 
 
 def _start_shop_plan(container: Any, purchase: Dict[str, Any], plan: Dict[str, Any], mode: str) -> Dict[str, Any]:

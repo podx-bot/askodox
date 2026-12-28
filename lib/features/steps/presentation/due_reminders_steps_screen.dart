@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
+import '../../history/calm_words.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_money.dart';
@@ -25,6 +28,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
   List<AskodoxJson>? _list;
   Object? _error;
   bool _busy = false;
+  bool get _te => askodoxPosTe(context);
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -61,7 +65,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         return;
       }
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxDueCard', title: 'గుర్తు పెట్టనా? (Remind you?)', text: '${read['reply'] ?? ''}');
+          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Remind you?'), text: '${read['reply'] ?? ''}');
       if (!mounted) return;
       var keep = askodoxDueToSave(read);
       if (answer == 'edit') {
@@ -73,10 +77,10 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         return;
       }
       await _repo.dueSave(keep);
-      if (mounted) askodoxPosSnack(context, 'సేవ్ అయింది (Saved)');
+      if (mounted) askodoxPosSnack(context, askodoxBoth(_te, 'సేవ్ అయింది', 'Saved'));
       await _load();
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
+      if (mounted) askodoxPosSnack(context, e.message(_te));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,13 +102,13 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
           TextField(
               key: const Key('askodoxDueFixTitle'),
               controller: title,
-              decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'పేరు (Name)')),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxBoth(_te, 'పేరు', 'Name'))),
           const SizedBox(height: 8),
           TextField(
             key: const Key('askodoxDueFixDate'),
             controller: due,
             readOnly: true,
-            decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'తేదీ (Due date)'),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxBoth(_te, 'తేదీ', 'Due date')),
             onTap: () async {
               final now = DateTime.now();
               final picked = await showDatePicker(
@@ -122,12 +126,12 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
               key: const Key('askodoxDueFixAmount'),
               controller: money,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'మొత్తం ₹ (Amount)')),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxBoth(_te, 'మొత్తం ₹', 'Amount'))),
           const SizedBox(height: 10),
           FilledButton(
               key: const Key('askodoxDueFixSave'),
               onPressed: () => Navigator.of(sheet).pop(true),
-              child: const Text('ఇలా సేవ్ చేయి (Save like this)')),
+              child: Text(askodoxBoth(_te, 'ఇలా సేవ్ చేయి', 'Save like this'))),
         ]),
       ),
     );
@@ -144,11 +148,12 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
   /// కట్టాను / ఇక గుర్తు చేయొద్దు -> అవును / సరిచెయ్యి / కాదు. సరిచెయ్యి = photograph the new paper (new date / amount).
   Future<void> _act(AskodoxJson r, String what) async {
     final id = '${r['id']}';
+    final name = '${r['title'] ?? r['kind_te'] ?? ''}';
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxDueAct',
         text: what == 'paid'
-            ? '${r['title'] ?? r['kind_te'] ?? ''}: కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను. (Paid? I move it to the next date.)'
-            : '${r['title'] ?? r['kind_te'] ?? ''}: ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను. (No more reminders?)');
+            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I move it to the next date.')}'
+            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?')}');
     if (sure == 'edit' && mounted) {
       await _photo();
       return;
@@ -162,7 +167,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       }
       await _load();
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
+      if (mounted) askodoxPosSnack(context, e.message(_te));
     }
   }
 
@@ -180,17 +185,24 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
-          Text('తేదీ (Due) ${r['due_on'] ?? ''}${amount > 0 ? ' · ${askodoxPaise(amount)}' : ''}${stopped ? ' · గుర్తు చేయడం లేదు (stopped)' : ''}',
+          Text(
+              AskodoxLook.fresh
+                  ? [
+                      askodoxCalmWords('${r['due_on'] ?? ''}', _te),
+                      if (amount > 0) askodoxPaise(amount),
+                      if (stopped) askodoxWords(_te, 'గుర్తు చేయడం లేదు', 'not reminding'),
+                    ].join(' · ')
+                  : 'తేదీ (Due) ${r['due_on'] ?? ''}${amount > 0 ? ' · ${askodoxPaise(amount)}' : ''}${stopped ? ' · గుర్తు చేయడం లేదు (stopped)' : ''}',
               style: TextStyle(color: askodoxStepMuted)),
           if (!stopped)
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(
-                  key: Key('askodoxDuePaid_${r['id']}'), onPressed: () => _act(r, 'paid'), child: const Text('కట్టాను (Paid)')),
+                  key: Key('askodoxDuePaid_${r['id']}'), onPressed: () => _act(r, 'paid'), child: Text(askodoxBoth(_te, 'కట్టాను', 'Paid'))),
               TextButton(
                   key: Key('askodoxDueStop_${r['id']}'),
                   style: TextButton.styleFrom(foregroundColor: askodoxStepBad),
                   onPressed: () => _act(r, 'stop'),
-                  child: const Text('ఇక గుర్తు చేయొద్దు (Stop reminding)')),
+                  child: Text(askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దు', 'Stop reminding'))),
             ]),
         ]),
       ),
@@ -202,13 +214,13 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
     final list = _list;
     return AskodoxStepScaffold(
       key: const Key('askodoxDueReminders'),
-      title: 'గడువు గుర్తులు (Due reminders)',
+      title: askodoxBoth(_te, 'గడువు గుర్తులు', 'Due reminders'),
       step: 1,
       total: 1,
-      question: 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి (Photo of the paper)',
-      hint: 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను (Only last 4, date, amount kept)',
+      question: askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper'),
+      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only last 4, date, amount kept'),
       more: [
-        AskodoxStepMore('askodoxDueGallery', 'గ్యాలరీ నుంచి (From gallery)', Icons.photo_library_outlined,
+        AskodoxStepMore('askodoxDueGallery', askodoxBoth(_te, 'గ్యాలరీ నుంచి', 'From gallery'), Icons.photo_library_outlined,
             () => unawaited(_photo(camera: false))),
       ],
       body: _error != null && list == null
@@ -216,11 +228,11 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
           : list == null
               ? const Center(child: CircularProgressIndicator())
               : list.isEmpty
-                  ? const Center(child: Text('ఇంకా ఏమీ లేవు (Nothing yet)', key: Key('askodoxDueEmpty')))
+                  ? Center(child: Text(askodoxBoth(_te, 'ఇంకా ఏమీ లేవు', 'Nothing yet'), key: Key('askodoxDueEmpty')))
                   : ListView(padding: const EdgeInsets.all(12), children: [for (final r in list) _row(r)]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxDuePhoto'),
-        label: 'ఫోటో తీయి (Take a photo)',
+        label: askodoxBoth(_te, 'ఫోటో తీయి', 'Take a photo'),
         icon: Icons.photo_camera_outlined,
         busy: _busy,
         onPressed: () => _photo(),
