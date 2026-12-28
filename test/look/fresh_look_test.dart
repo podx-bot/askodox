@@ -114,13 +114,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('"AI ecommerce" stands under a big enough name, only in the new look', (tester) async {
+  testWidgets('the tagline stands centred under a big enough name, only in the new look', (tester) async {
     await _pump(tester, const Column(children: [AskodoxBrand(size: 32), AskodoxBrand(size: 16, suffix: 'DESK'), AskodoxBrand(size: 22)]));
-    expect(find.text('AI ecommerce'), findsOneWidget);
+    expect(find.text(AskodoxBrand.tagline), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // Under the middle of the name.
+    final name = tester.getRect(find.byKey(const Key('askodoxBrandWord')).first);
+    final line = tester.getRect(find.byKey(const Key('askodoxBrandTagline')));
+    expect(line.center.dx, closeTo(name.center.dx, 0.6));
+    expect(line.width, lessThanOrEqualTo(name.width));
     AskodoxLook.setFresh(false);
     await _pump(tester, const Column(children: [AskodoxBrand(size: 33)]));
-    expect(find.text('AI ecommerce'), findsNothing);
+    expect(find.text(AskodoxBrand.tagline), findsNothing);
   });
 
   group('Home', () {
