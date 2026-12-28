@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../application/askodox_notifications.dart';
@@ -361,7 +362,7 @@ class _AskodoxNotificationsOffBannerState extends ConsumerState<AskodoxNotificat
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Card(
       key: const Key('askodoxNotificationsOff'),
-      color: const Color(0xFFF7ECDA),
+      color: AskodoxLook.adapt(const Color(0xFFF7ECDA)),
       child: ListTile(
         leading: const Icon(Icons.notifications_off_outlined),
         title: Text(askodoxWords(te, 'నోటిఫికేషన్స్ ఆఫ్‌లో ఉన్నాయి', 'Notifications are off')),

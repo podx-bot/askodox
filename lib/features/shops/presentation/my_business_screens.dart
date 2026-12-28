@@ -319,9 +319,9 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       final id = '${current['id']}';
       final status = '${current['status'] ?? 'open'}';
       final statusColor = switch (status) {
-        'paused' => const Color(0xFFC15315),
-        'closed' => const Color(0xFFCF2C17),
-        _ => const Color(0xFF2B8251),
+        'paused' => AskodoxLook.adapt(const Color(0xFFC15315)),
+        'closed' => AskodoxLook.adapt(const Color(0xFFCF2C17)),
+        _ => AskodoxLook.adapt(const Color(0xFF2B8251)),
       };
       // Owner 2026-11-18: ONE hub -- the shop card (tap: switch shop / open-pause-close / details), today's
       // numbers, three every-day buttons and the 6 groups. Every other business page opens from here.
@@ -396,8 +396,8 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                         Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: const Color(0xFFF7EADA), borderRadius: BorderRadius.circular(12)),
-                          child: const Icon(Icons.storefront_outlined, color: Color(0xFFC15315)),
+                          decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF7EADA)), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(Icons.storefront_outlined, color: AskodoxLook.adapt(const Color(0xFFC15315))),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -407,7 +407,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                               TextSpan(text: '● ${_statusLabel(status, te)}',
                                   style: TextStyle(color: statusColor, fontWeight: FontWeight.w800)),
                               TextSpan(text: te ? ' · ${_statusText(te)} · మార్చు' : ' · ${_statusText(te)} · change'),
-                            ]), style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
+                            ]), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                           ]),
                         ),
                         const Icon(Icons.expand_more),

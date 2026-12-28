@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -88,9 +89,9 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
           ]),
         Text(askodoxDeliveryStatusLabel(v.deliveryStatus, widget.te),
             key: ValueKey('askodoxDeliveryStatus-${widget.orderId}'),
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
-        if (v.jobStage.isNotEmpty) Text(v.jobStage, style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
-        if (_error != null) Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFCF2F17))),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
+        if (v.jobStage.isNotEmpty) Text(v.jobStage, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
+        if (_error != null) Text(_error!, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFCF2F17)))),
       ]),
     );
   }

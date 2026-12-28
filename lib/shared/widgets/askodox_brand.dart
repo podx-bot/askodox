@@ -15,6 +15,7 @@ class AskodoxBrand extends StatelessWidget {
     this.onDark = false,
     this.suffix,
     this.showMark = true,
+    this.onPaper = false,
   });
 
   /// Height of the logo tile; the wordmark follows it.
@@ -27,6 +28,9 @@ class AskodoxBrand extends StatelessWidget {
   final String? suffix;
 
   final bool showMark;
+
+  /// True on paper (a printed QR poster), which stays white in the dark look too.
+  final bool onPaper;
 
   /// The brand's own letter style -- the ONE place it is defined.
   static TextStyle wordStyle(double fontSize, {bool onDark = false}) => TextStyle(
@@ -46,7 +50,7 @@ class AskodoxBrand extends StatelessWidget {
   Widget build(BuildContext context) {
     // In the dark look the violet name cannot be read on the dark page: it takes its light shades (paper, which is
     // always light, keeps the violet).
-    final onDark = this.onDark || Theme.of(context).brightness == Brightness.dark;
+    final onDark = !onPaper && (this.onDark || Theme.of(context).brightness == Brightness.dark);
     final fontSize = size * (AskodoxLook.fresh ? 0.6 : 0.68);
     final word = Text.rich(
       TextSpan(children: [

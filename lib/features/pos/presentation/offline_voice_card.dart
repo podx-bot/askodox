@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart' show AskodoxJson;
 import 'pos_common.dart';
@@ -68,11 +69,11 @@ class _AskodoxOfflineVoiceCardState extends ConsumerState<AskodoxOfflineVoiceCar
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: ok ? const Color(0xFFE2EFE8) : const Color(0xFFF7ECDA),
+        color: ok ? AskodoxLook.adapt(const Color(0xFFE2EFE8)) : AskodoxLook.adapt(const Color(0xFFF7ECDA)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(children: [
-        Icon(ok ? Icons.offline_bolt : Icons.wifi_off, color: ok ? const Color(0xFF2B8251) : const Color(0xFFC15315)),
+        Icon(ok ? Icons.offline_bolt : Icons.wifi_off, color: ok ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFC15315))),
         const SizedBox(width: 10),
         Expanded(child: Text(te ? label.$2 : label.$1, style: const TextStyle(fontSize: 13))),
         if (!ok && s['supported'] != false)

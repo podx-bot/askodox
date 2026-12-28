@@ -218,7 +218,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'రద్దు'))),
             FilledButton(
               key: const Key('askodoxConfirmDelete'),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF2F17), foregroundColor: AskodoxLook.sheet),
+              style: FilledButton.styleFrom(backgroundColor: AskodoxLook.adapt(const Color(0xFFCF2F17)), foregroundColor: AskodoxLook.sheet),
               onPressed: typed.text.trim().toUpperCase() == 'DELETE' ? () => Navigator.pop(context, true) : null,
               child: Text(_t('Delete account', 'ఖాతా తొలగించండి')),
             ),
@@ -261,7 +261,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     final signedIn = ref.watch(authSessionProvider).user != null;
     Widget promise(String text) => ListTile(
           dense: true,
-          leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF2B8239)),
+          leading: Icon(Icons.check_circle_rounded, color: AskodoxLook.adapt(const Color(0xFF2B8239))),
           title: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
         );
     return Scaffold(
@@ -312,8 +312,8 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             ),
             ListTile(
               key: const Key('askodoxDeleteAccount'),
-              leading: const Icon(Icons.delete_forever_outlined, color: Color(0xFFCF2F17)),
-              title: Text(_t('Delete my account', 'నా ఖాతా తొలగించండి'), style: const TextStyle(color: Color(0xFFCF2F17))),
+              leading: Icon(Icons.delete_forever_outlined, color: AskodoxLook.adapt(const Color(0xFFCF2F17))),
+              title: Text(_t('Delete my account', 'నా ఖాతా తొలగించండి'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF2F17)))),
               onTap: _busy ? null : _deleteAccount,
             ),
           ],

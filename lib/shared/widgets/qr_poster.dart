@@ -117,7 +117,7 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
             // Shrinks on a small poster (a counter pay sheet) instead of overflowing.
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: const AskodoxBrand(key: Key('askodoxQrPosterBrand'), size: 30),
+              child: const AskodoxBrand(key: Key('askodoxQrPosterBrand'), size: 30, onPaper: true),
             ),
             if (widget.title.isNotEmpty) ...[
               const SizedBox(height: 8),

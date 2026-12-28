@@ -467,7 +467,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                  color: AskodoxLook.fresh ? AskodoxLook.saidTint : const Color(0xFFF3ECDE), borderRadius: BorderRadius.circular(14)),
+                  color: AskodoxLook.fresh ? AskodoxLook.saidTint : AskodoxLook.adapt(const Color(0xFFF3ECDE)), borderRadius: BorderRadius.circular(14)),
               child: Text('🙏 ${o['thanks']}',
                   style: AskodoxLook.fresh
                       ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)
@@ -579,7 +579,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                     color: switch (st.state) {
                       AskodoxStepState.done => askodoxStepDone,
                       AskodoxStepState.now => askodoxStepWarn,
-                      AskodoxStepState.next => const Color(0xFF795D41),
+                      AskodoxStepState.next => AskodoxLook.adapt(const Color(0xFF795D41)),
                     }),
                 const SizedBox(width: 12),
                 Expanded(

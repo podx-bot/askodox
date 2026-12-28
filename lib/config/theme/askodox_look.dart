@@ -206,6 +206,10 @@ abstract final class AskodoxLook {
     if (!_dark) return c;
     final hsl = HSLColor.fromColor(c);
     final l = (.12 + (1 - hsl.lightness) * .80).clamp(0.0, 1.0);
+    // The new look: a cream surface or line becomes the page's own teal-grey, not brown (warning yellows keep their hue).
+    if (_fresh && hsl.lightness > .8 && hsl.hue >= 20 && hsl.hue <= 42) {
+      return HSLColor.fromAHSL(c.a, 185, .2, l.clamp(0.0, .30)).toColor();
+    }
     // Very light tints (cream, pale mint) become calm dark surfaces, not loud dark colours.
     final s = hsl.lightness > .85 ? hsl.saturation * .35 : hsl.saturation;
     return hsl.withLightness(l).withSaturation(s.clamp(0.0, 1.0)).toColor().withValues(alpha: c.a);
@@ -271,10 +275,19 @@ abstract final class AskodoxBoardArt {
 ThemeData askodoxLookTheme() {
   final text = AskodoxLook.text;
   final brightness = AskodoxLook.isDark ? Brightness.dark : Brightness.light;
+  // The new look: a soft fill (tonal buttons, picked segments, round picture backs) is the calm teal, never a brown.
+  final soft = AskodoxLook.fresh ? AskodoxLook.saidTint : null;
+  final onSoft = AskodoxLook.fresh ? text : null;
   final scheme = ColorScheme.fromSeed(
     seedColor: AskodoxLook.accent,
     brightness: brightness,
   ).copyWith(
+    primaryContainer: soft,
+    onPrimaryContainer: onSoft,
+    secondaryContainer: soft,
+    onSecondaryContainer: onSoft,
+    tertiaryContainer: soft,
+    onTertiaryContainer: onSoft,
     primary: AskodoxLook.accent,
     onPrimary: AskodoxLook.onAccent,
     secondary: AskodoxLook.accentText,
@@ -485,7 +498,7 @@ ThemeData askodoxLookTheme() {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : AskodoxLook.adapt(const Color(0xFFCBB896)),
+        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : (AskodoxLook.fresh ? AskodoxLook.line : AskodoxLook.adapt(const Color(0xFFCBB896))),
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),

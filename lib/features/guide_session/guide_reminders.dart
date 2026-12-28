@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'guide_session_logic.dart';
 import '../../core/i18n/app_words.dart';
@@ -69,8 +70,8 @@ class AskodoxGuideReminderChips extends ConsumerWidget {
                 onLongPress: () => control.dismiss(r, forever: true),
                 child: InputChip(
                   key: ValueKey('askodoxGuideReminder-${r.ref}'),
-                  backgroundColor: const Color(0xFFF9F2DB),
-                  avatar: const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFFA2681A)),
+                  backgroundColor: AskodoxLook.adapt(const Color(0xFFF9F2DB)),
+                  avatar: Icon(Icons.lightbulb_outline_rounded, size: 16, color: AskodoxLook.adapt(const Color(0xFFA2681A))),
                   label: Text(
                       r.kind == 'setup'
                           ? (te ? 'సెటప్ మిగిలింది: ${r.text}' : 'Setup left: ${r.text}')

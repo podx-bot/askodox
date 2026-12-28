@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/plans_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -51,7 +52,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                       t('Not available yet', 'ఇంకా అందుబాటులో లేదు'),
                   ].join(' · ')),
                   trailing: s.currentPlan == p.code && s.currentStatus != 'PENDING_PAYMENT'
-                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2B823E))
+                      ? Icon(Icons.check_circle_rounded, color: AskodoxLook.adapt(const Color(0xFF2B823E)))
                       : s.payable.contains(p.code)
                           ? FilledButton(
                               key: ValueKey('askodoxPlanPay-${p.code}'),
@@ -81,7 +82,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Text(note,
                   key: const Key('askodoxPlansPayNote'),
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF4E3C2A))),
+                  style: TextStyle(fontSize: 13, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
             ),
           if (s.paymentMode == 'test' && s.payable.isNotEmpty)
             Padding(
@@ -90,7 +91,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                   t('TEST MODE: no real money. Use Razorpay test card / test UPI only.',
                       'టెస్ట్ మోడ్: నిజమైన డబ్బు కాదు. Razorpay టెస్ట్ కార్డ్ / టెస్ట్ UPI మాత్రమే వాడండి.'),
                   key: const Key('askodoxPlansTestMode'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFC15315))),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
             ),
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -98,7 +99,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                 t('Card / UPI details are entered only on Razorpay\'s page. Paid plans open once billing is approved.',
                     'కార్డ్ / UPI వివరాలు Razorpay పేజీలో మాత్రమే. బిల్లింగ్ ఆమోదం తర్వాతే పెయిడ్ ప్లాన్లు.'),
                 key: const Key('askodoxPlansBillingNote'),
-                style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
           ),
         ]),
       ),

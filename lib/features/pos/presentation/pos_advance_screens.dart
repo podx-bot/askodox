@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
@@ -54,12 +55,12 @@ class _TermsBox extends StatelessWidget {
         key: const Key('askodoxAdvanceTerms'),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1E9E0),
-          border: Border.all(color: const Color(0xFF9C6811)),
+          color: AskodoxLook.adapt(const Color(0xFFF1E9E0)),
+          border: Border.all(color: AskodoxLook.adapt(const Color(0xFF9C6811))),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.warning_amber_rounded, color: Color(0xFFC15315)),
+          Icon(Icons.warning_amber_rounded, color: AskodoxLook.adapt(const Color(0xFFC15315))),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
         ]),
@@ -153,7 +154,7 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
                   if (d['enabled'] == true) ...[
                     ListTile(
                       key: const Key('askodoxAdvanceOn'),
-                      leading: const Icon(Icons.check_circle, color: Color(0xFF2B823E)),
+                      leading: Icon(Icons.check_circle, color: AskodoxLook.adapt(const Color(0xFF2B823E))),
                       title: Text(askodoxWords(te, 'ఆన్‌లో ఉంది', 'Turned on')),
                     ),
                     Row(children: [
@@ -320,7 +321,7 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
             ListTile(
               key: ValueKey('askodoxPosAdvancePending-${e['id']}'),
               dense: true,
-              leading: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFC15315)),
+              leading: Icon(Icons.hourglass_top_rounded, color: AskodoxLook.adapt(const Color(0xFFC15315))),
               title: Text('${askodoxAdvanceKindText('${e['kind']}', te)} · ${askodoxPaise(askodoxPosInt(e['amount_paise']))}'),
               subtitle: Text(askodoxAdvanceStatusText('pending', te)),
               trailing: TextButton(onPressed: () => _withdraw('${e['id']}'), child: Text(askodoxWords(te, 'వెనక్కి', 'Withdraw'))),
@@ -484,7 +485,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                                 margin: const EdgeInsets.only(top: 8),
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                    color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(8)),
+                                    color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(8)),
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(_ask(e, '${shop['shop']}', te), style: const TextStyle(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 6),

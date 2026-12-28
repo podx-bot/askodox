@@ -2300,7 +2300,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
         if (_method == 'due') ...[
           const SizedBox(height: 8),
           Text(te ? '${askodoxPaise(_left)} బాకీగా ఉంటుంది' : '${askodoxPaise(_left)} stays as a due',
-              key: const Key('askodoxPosDueLeft'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFCF4417))),
+              key: const Key('askodoxPosDueLeft'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFFCF4417)))),
           if (!widget.allowCredit) ...[
             AskodoxPosField(
                 key: const Key('askodoxPosDueName'),
@@ -2364,7 +2364,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
         if (_method == 'upi' || _method == 'card')
           Text(
             askodoxWords(te, 'QR చూపించడం = డబ్బు అందినట్టు కాదు. మీ ఫోన్ / బ్యాంక్‌లో వచ్చిందని చూసి మాత్రమే జోడించండి.', 'Showing a QR is not payment. Add this only after you see the money arrive in your bank / UPI app.'),
-            style: const TextStyle(fontSize: 11.5, color: Color(0xFFC15315)),
+            style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFFC15315))),
           ),
         Row(children: [
           OutlinedButton(
@@ -2393,7 +2393,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
               style: const TextStyle(fontSize: 12)),
         if (_method == 'due' && !_dueOk)
           Text(askodoxWords(te, 'బాకీకి పేరు లేదా ఫోన్ నంబర్ రాయండి.', 'Give a name or phone number for the due.'),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,

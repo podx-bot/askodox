@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/kyc_repository.dart';
@@ -46,7 +47,7 @@ class AskodoxKycScreen extends ConsumerWidget {
                     dense: true,
                     title: Text(te ? a.value.$2 : a.value.$1),
                     trailing: Icon(s.requirements[a.key]! ? Icons.check_circle : Icons.radio_button_unchecked,
-                        color: s.requirements[a.key]! ? const Color(0xFF2B823E) : const Color(0xFF795D41)),
+                        color: s.requirements[a.key]! ? AskodoxLook.adapt(const Color(0xFF2B823E)) : AskodoxLook.adapt(const Color(0xFF795D41))),
                   ),
             ],
           ),
@@ -83,7 +84,7 @@ class AskodoxKycScreen extends ConsumerWidget {
                       'Do not upload Aadhaar: use DigiLocker when it is enabled.',
                       'PAN కార్డ్, GST సర్టిఫికెట్, బ్యాంక్ ప్రూఫ్, వ్యాపార నమోదు లేదా ప్రొఫెషనల్ లైసెన్స్. '
                           'ఆధార్ అప్‌లోడ్ చేయవద్దు.'),
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+                  style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
             ),
           ],
           for (final c in s.checks)

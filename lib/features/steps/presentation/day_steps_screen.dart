@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../camera_eyes/eyes_sync.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -13,7 +14,7 @@ import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
-const _night = Color(0xFF2B1A0B);
+Color get _night => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 
 /// `/pos/:id/day` (owner 2026-11-22, "3 steps"): ① is today's online money right? (the bills' UPI / card total, yes /
 /// there is a difference -> the bill history) ② how much cash is in the drawer? (dialer keypad, "should be ₹X",

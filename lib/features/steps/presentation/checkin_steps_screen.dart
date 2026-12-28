@@ -406,7 +406,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: AskodoxLook.adapt(const Color(0xFF000000)), spreadRadius: 16), BoxShadow(color: AskodoxLook.adapt(const Color(0xFF000000)), spreadRadius: 32)],
+              boxShadow: [BoxShadow(color: const Color(0xFF000000), spreadRadius: 16), BoxShadow(color: const Color(0xFF000000), spreadRadius: 32)],
             ),
             child: Material(
               color: action == 'out' ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : _purple,
@@ -426,7 +426,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.sheet)),
                     if (inAt != null)
                       Text(te ? '${_clockOf(inAt, te)} కి వచ్చారు' : 'In at ${_clockOf(inAt, te)}',
-                          style: const TextStyle(fontSize: 13, color: AskodoxLook.sheet70)),
+                          style: TextStyle(fontSize: 13, color: AskodoxLook.sheet.withValues(alpha: .8))),
                   ]),
                 ),
               ),

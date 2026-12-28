@@ -980,7 +980,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               child: GestureDetector(
                 key: const Key('askodoxMoneyFolderClose'),
                 onTap: () => setState(() => _folderOpen = null),
-                child: const ColoredBox(color: Color(0x66000000)),
+                child: ColoredBox(color: const Color(0x66000000)),
               ),
             ),
             Center(
