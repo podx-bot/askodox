@@ -15,9 +15,9 @@ import '../application/location_controller.dart';
           back: '$old నే ఉంచు',
         ),
       'hi' => (
-          line: here.isEmpty ? 'लोकेशन आपकी अभी की जगह पर कर दी।' : 'आपकी लोकेशन $here कर दी।',
+          line: here.isEmpty ? 'लोकेशन वहाँ कर दी, जहाँ आप अभी हैं।' : 'आपकी लोकेशन $here कर दी।',
           ok: 'ठीक है',
-          back: '$old ही रखो',
+          back: '$old ही रखें',
         ),
       _ => (
           line: here.isEmpty ? 'Location changed to where you are now.' : 'Your location is now $here.',

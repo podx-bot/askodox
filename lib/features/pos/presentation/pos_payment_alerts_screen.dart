@@ -67,7 +67,7 @@ String askodoxPayAlertTimeline(AskodoxJson e, bool te) {
     if (askodoxPayAlertClock(e['detected_at']).isNotEmpty)
       '${provider ? (askodoxWords(te, 'చెల్లింపు', 'Paid')) : (askodoxWords(te, 'గుర్తించింది', 'Detected'))} ${askodoxPayAlertClock(e['detected_at'])}',
     if (askodoxPayAlertClock(e['received_at']).isNotEmpty) '${askodoxWords(te, 'సర్వర్', 'Server')} ${askodoxPayAlertClock(e['received_at'])}',
-    if (askodoxPayAlertClock(got).isNotEmpty) '${askodoxWords(te, 'ఫోన్‌కి', 'Phone got')} ${askodoxPayAlertClock(got)}',
+    if (askodoxPayAlertClock(got).isNotEmpty) '${askodoxWords(te, 'ఫోన్‌కి', 'Reached the phone')} ${askodoxPayAlertClock(got)}',
     if (askodoxPayAlertClock(spoke).isNotEmpty)
       '${askodoxWords(te, 'వాయిస్', 'Voice')} ${askodoxPayAlertClock(spoke)}'
     else if (mine.isNotEmpty && got == null && askodoxPayAlertClock(mine.first['at']).isNotEmpty)
@@ -709,7 +709,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         context,
         out['unavailable'] == true
             ? (askodoxWords(te, 'ఫోన్‌లో మాత్రమే పనిచేస్తుంది.', 'Works on the phone only.'))
-            : (te ? 'గుర్తింపు టెస్ట్: ${out['result']}' : 'Detection test: ${out['result']}'));
+            : (te ? 'గుర్తింపు టెస్ట్: ${out['result']}' : askodoxFill('Detection test: {0}', [out['result']])));
     await _refresh();
   }
 
@@ -861,8 +861,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           badge: on ? (askodoxWords(te, 'ఆన్', 'On')) : (askodoxWords(te, 'ఆఫ్', 'Off'))),
       box('who', Icons.hearing_outlined, owner && !_phoneOnly ? (askodoxWords(te, 'ఎవరు వింటారు / సిబ్బంది', 'Who hears it / staff')) : (askodoxWords(te, 'ఎవరు వింటారు', 'Who hears it')),
           owner && !_phoneOnly
-              ? (te ? '$people మంది · నంబర్‌తో చేర్చు' : '$people people · add by number')
-              : (te ? '$people మంది · పరికరాలు' : '$people people · devices')),
+              ? (te ? '$people మంది · నంబర్‌తో చేర్చు' : askodoxFill('{0} people · add by number', [people]))
+              : (te ? '$people మంది · పరికరాలు' : askodoxFill('{0} people · devices', [people]))),
       if (owner)
         box('voice', Icons.record_voice_over_outlined, askodoxWords(te, 'వాయిస్ & నిశ్శబ్ద సమయం', 'Voice & quiet time'),
             '$lang · ${quietStart.isEmpty ? (askodoxWords(te, 'ఎప్పుడూ చెప్తుంది', 'always speaks')) : '$quietStart – ${_settings['quiet_end']}'}'),
@@ -890,7 +890,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           subtitle: Text(te
               ? 'గత 24 గం: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (నోటిఫికేషన్‌లో అందినవి)'
-              : 'Last 24 h: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (received in notifications)'),
+              : askodoxFill('Last 24 h: {0} · {1} (received in notifications)', [_summary['count'] ?? 0, askodoxRupees(_summary['notified_total_paise'] ?? 0)])),
           trailing: Text(askodoxWords(te, 'తెరువు ›', 'Open ›'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
           onTap: () => context.push('/money'),
         ),
@@ -912,7 +912,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     final audio = askodoxPosMap(_status['audio']);
     final output = '${audio['output'] ?? ''}';
     final outputText = switch (output) {
-      'bluetooth' => te ? 'బ్లూటూత్ స్పీకర్: ${audio['bluetoothName']}' : 'Bluetooth speaker: ${audio['bluetoothName']}',
+      'bluetooth' => te ? 'బ్లూటూత్ స్పీకర్: ${audio['bluetoothName']}' : askodoxFill('Bluetooth speaker: {0}', [audio['bluetoothName']]),
       'wired' => askodoxWords(te, 'వైర్డ్ హెడ్‌సెట్', 'Wired headset'),
       'phone' => askodoxWords(te, 'ఫోన్ స్పీకర్', 'Phone speaker'),
       _ => askodoxWords(te, 'తెలియదు', 'Unknown'),
@@ -997,12 +997,12 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           Text(
             te
                 ? 'గత 24 గం: ${_summary['count'] ?? 0} నోటిఫికేషన్లు · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (అందినవి)'
-                : 'Last 24 h: ${_summary['count'] ?? 0} notifications · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (received)',
+                : askodoxFill('Last 24 h: {0} notifications · {1} (received)', [_summary['count'] ?? 0, askodoxRupees(_summary['notified_total_paise'] ?? 0)]),
             key: const Key('askodoxPayAlertSummary'),
             style: const TextStyle(fontSize: 12.5),
           ),
           if (pendingLocal > 0)
-            Text(te ? '$pendingLocal ఈ ఫోన్ నుండి ఇంకా పంపాలి (ఇంటర్నెట్ వచ్చాక)' : '$pendingLocal from this phone waiting to send (when online)',
+            Text(te ? '$pendingLocal ఈ ఫోన్ నుండి ఇంకా పంపాలి (ఇంటర్నెట్ వచ్చాక)' : askodoxFill('{0} from this phone waiting to send (when online)', [pendingLocal]),
                 key: const Key('askodoxPayAlertPendingLocal'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
           const SizedBox(height: 6),
           TextField(
@@ -1052,8 +1052,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     final note = '${l['upload_note'] ?? ''}';
     final (spEn, spTe) = askodoxSpokenLabel('${l['spoken'] ?? ''}');
     final why = err.isNotEmpty
-        ? (te ? 'సర్వర్ తీసుకోలేదు ($err)' : 'The server did not take it ($err)')
-        : (te ? 'ఇంకా సర్వర్‌కి పంపలేదు — మళ్ళీ ప్రయత్నిస్తోంది${note.isEmpty ? '' : ' ($note)'}' : 'Not sent to the server yet — retrying${note.isEmpty ? '' : ' ($note)'}');
+        ? (te ? 'సర్వర్ తీసుకోలేదు ($err)' : askodoxFill('The server did not take it ({0})', [err]))
+        : (te ? 'ఇంకా సర్వర్‌కి పంపలేదు — మళ్ళీ ప్రయత్నిస్తోంది${note.isEmpty ? '' : ' ($note)'}' : askodoxFill('Not sent to the server yet — retrying{0}', [note.isEmpty ? '' : ' ($note)']));
     return ListTile(
       key: ValueKey('askodoxPayAlertLocal-${l['local_id']}'),
       contentPadding: EdgeInsets.zero,
@@ -1104,7 +1104,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           if ('${e['receiving_device'] ?? ''}'.isNotEmpty) '${e['receiving_device']}',
           '${askodoxWords(te, 'వాయిస్', 'Voice')}: ${te ? spTe : spEn}',
           if (askodoxPosInt(e['duplicates']) > 0)
-            te ? 'అదే మొత్తం మళ్ళీ ×${e['duplicates']} (2 నిమిషాల్లో — ఒక్కటిగా లెక్క)' : 'same amount again ×${e['duplicates']} (within 2 min — counted once)',
+            te ? 'అదే మొత్తం మళ్ళీ ×${e['duplicates']} (2 నిమిషాల్లో — ఒక్కటిగా లెక్క)' : askodoxFill('same amount again ×{0} (within 2 min — counted once)', [e['duplicates']]),
         ].join(' · '), style: const TextStyle(fontSize: 12)),
         if (askodoxPayAlertTimeline(e, te).isNotEmpty)
           Text(askodoxPayAlertTimeline(e, te),
@@ -1113,7 +1113,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         if (acks.isNotEmpty || pending > 0)
           Text([
             for (final a in acks) '${a['device']}: ${te ? askodoxSpokenLabel('${a['state']}').$2 : askodoxSpokenLabel('${a['state']}').$1}',
-            if (pending > 0) te ? '$pending పరికరాలకు ఇంకా అందలేదు' : 'delivery pending on $pending device(s)',
+            if (pending > 0) te ? '$pending పరికరాలకు ఇంకా అందలేదు' : askodoxFill('still to reach {0} device(s)', [pending]),
           ].join(' · '), style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF5A4530)))),
       ]),
     );
@@ -1201,7 +1201,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
             tilePadding: EdgeInsets.zero,
             childrenPadding: const EdgeInsets.only(bottom: 8),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            title: Text(te ? 'చదివే పేమెంట్ యాప్‌లు (${apps.length})' : 'Payment apps it reads (${apps.length})',
+            title: Text(te ? 'చదివే పేమెంట్ యాప్‌లు (${apps.length})' : askodoxFill('Payment apps it reads ({0})', [apps.length]),
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
             children: [
               for (final e in apps.entries) Text('• ${e.value}', style: const TextStyle(fontSize: 12.5)),

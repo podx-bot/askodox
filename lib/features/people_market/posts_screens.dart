@@ -525,7 +525,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                 key: const Key('askodoxPostNewPhoto'),
                 onPressed: _photos.length >= 6 ? null : () => unawaited(_photo(true)),
                 icon: const Icon(Icons.photo_camera),
-                label: Text(te ? 'ఫోటో (${_photos.length}/6)' : 'Photo (${_photos.length}/6)'),
+                label: Text(te ? 'ఫోటో (${_photos.length}/6)' : askodoxFill('Photo ({0}/6)', [_photos.length])),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxPostNewGallery'),
@@ -694,7 +694,7 @@ class _MyPostsState extends ConsumerState<AskodoxMyPostsScreen> {
                           subtitle: Text([
                             _statusName('${p['status']}', '${p['kind']}', te),
                             '${p['price'] ?? ''}',
-                            if (askodoxPosInt(p['threads']) > 0) te ? '${p['threads']} మంది అడిగారు' : '${p['threads']} asked',
+                            if (askodoxPosInt(p['threads']) > 0) te ? '${p['threads']} మంది అడిగారు' : askodoxFill('{0} asked', [p['threads']]),
                           ].where((x) => x.isNotEmpty).join(' · ')),
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () async {
@@ -986,7 +986,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                     onPressed: _busy
                         ? null
                         : () => unawaited(_run(() => _repo.answerVisit(widget.postId, '${askodoxPosMap(t['visit'])['id']}', 'no'))),
-                    child: Text(askodoxWords(te, 'కుదరదు', 'Not then')),
+                    child: Text(askodoxWords(te, 'కుదరదు', 'Not possible then')),
                   ),
                 ]),
               ],
@@ -1028,7 +1028,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
       ),
       if (property) ...[
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'చూడటానికి సమయం అడగండి', 'Ask a time to see it'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'చూడటానికి సమయం అడగండి', 'Ask for a time to see it'), style: const TextStyle(fontWeight: FontWeight.w800)),
         if (visit != null)
           Text('${visit['day']} · ${switch ('${visit['status']}') {
                 'asked' => te ? 'జవాబు కోసం' : 'waiting',

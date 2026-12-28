@@ -255,7 +255,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxYieldFormYield')), '90');
     await tester.enterText(find.byKey(const Key('askodoxYieldFormRate')), '200');
     await tester.pump();
-    expect(_text(tester, 'askodoxYieldFormPreview'), 'Real cost of a kg of this form: ₹166.67');
+    expect(_text(tester, 'askodoxYieldFormPreview'), 'Real cost of a kg of this cut / form: ₹166.67');
     await tester.tap(find.byKey(const Key('askodoxYieldFormSave')));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxYieldFormCost-Skinless'))).data, 'cost ₹166.67 · sell ₹200');

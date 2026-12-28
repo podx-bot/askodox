@@ -311,7 +311,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
     final last = _lesson == askodoxPracticeLessons.length - 1;
     return AskodoxStepScaffold(
       title: askodoxWords(_te, 'ప్రాక్టీస్: బిల్లు చేయి', 'Practice: make a bill'),
-      sub: _te ? 'పాఠం ${_lesson + 1} / ${askodoxPracticeLessons.length}' : 'Lesson ${_lesson + 1} of ${askodoxPracticeLessons.length}',
+      sub: _te ? 'పాఠం ${_lesson + 1} / ${askodoxPracticeLessons.length}' : askodoxFill('Lesson {0} of {1}', [_lesson + 1, askodoxPracticeLessons.length]),
       step: _step,
       question: switch (_step) {
         1 => askodoxWords(_te, 'ఏం ఇచ్చారు?', 'What did they take?'),

@@ -64,7 +64,7 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
     final answer = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : '$rupees came by $way for bill $number — record it?'),
+        title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : askodoxFill('{0} came by {1} for bill {2} — record it?', [rupees, way, number])),
         actions: [
           TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(askodoxWords(te, 'కాదు', 'No'))),
           TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),

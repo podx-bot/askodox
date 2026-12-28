@@ -133,10 +133,10 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
                   fontSize: 19, fontWeight: FontWeight.w900, color: '${r['verdict']}' == 'doubt' ? AskodoxLook.warnStrong : AskodoxLook.accentText)),
           if ('${r['brand'] ?? ''}${r['product'] ?? ''}'.isNotEmpty) Text('${r['brand'] ?? ''} ${r['product'] ?? ''}'.trim()),
           if (exp['state'] == 'expired')
-            Text(te ? '⛔ గడువు తీరింది (${exp['until']}) — వాడకండి' : '⛔ Expired (${exp['until']}) -- do not use',
+            Text(te ? '⛔ గడువు తీరింది (${exp['until']}) — వాడకండి' : askodoxFill('⛔ Expired ({0}) -- do not use', [exp['until']]),
                 style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w800))
           else if (exp['state'] == 'ok')
-            Text(te ? 'గడువు: ${exp['until']}' : 'Use by: ${exp['until']}'),
+            Text(te ? 'గడువు: ${exp['until']}' : askodoxFill('Use by: {0}', [exp['until']])),
           const SizedBox(height: 8),
           for (final c in (r['checks'] as List? ?? const []).whereType<Map>())
             Text('${c['state'] == 'pass' ? '✓' : c['state'] == 'fail' ? '✗' : '?'}  ${askodoxProductCheckName('${c['id']}', te)}'),

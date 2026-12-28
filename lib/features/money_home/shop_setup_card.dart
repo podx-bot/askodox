@@ -117,7 +117,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           Icon(kind.$4, color: AskodoxLook.accentText, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(te ? '${kind.$3} కిట్' : '${kind.$2} kit',
+            child: Text(te ? '${kind.$3} కిట్' : askodoxFill('{0} kit', [kind.$2]),
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
           ),
         ]),
@@ -275,7 +275,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
       ]),
       const SizedBox(height: 10),
       Text(
-          askodoxWords(te, 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.', 'Next: add your QR / UPI and turn on the payment sound -- both are among the shop pages. ASKODOX never holds your money.'),
+          askodoxWords(te, 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.', 'Next: add your QR / UPI and turn on the payment sound -- both are in the shop pages. ASKODOX never holds your money.'),
           style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ]);
   }

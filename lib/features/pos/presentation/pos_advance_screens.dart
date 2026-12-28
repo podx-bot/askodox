@@ -388,7 +388,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(te ? '$shop — షాప్ అడ్వాన్స్' : '$shop — shop advance'),
+          title: Text(te ? '$shop — షాప్ అడ్వాన్స్' : askodoxFill('{0} — shop advance', [shop])),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _TermsBox(text: _terms(_data ?? const {}, te)),
@@ -440,9 +440,9 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
   String _ask(AskodoxJson e, String shop, bool te) {
     final amount = askodoxPaise(askodoxPosInt(e['amount_paise']));
     return switch ('${e['kind']}') {
-      'deposit' => te ? 'మీరు $shop కి $amount అడ్వాన్స్ ఇచ్చారా?' : 'Did you give $shop $amount as an advance?',
-      'redeem' => te ? 'మీ బాకీ కోసం మీ అడ్వాన్స్ నుంచి $amount తీసుకోవచ్చా?' : 'May $shop take $amount from your advance for your dues?',
-      _ => te ? '$shop మీకు $amount తిరిగి ఇచ్చిందా?' : 'Did $shop give you $amount back?',
+      'deposit' => te ? 'మీరు $shop కి $amount అడ్వాన్స్ ఇచ్చారా?' : askodoxFill('Did you give {0} {1} as an advance?', [shop, amount]),
+      'redeem' => te ? 'మీ బాకీ కోసం మీ అడ్వాన్స్ నుంచి $amount తీసుకోవచ్చా?' : askodoxFill('May {0} take {1} from your advance for your dues?', [shop, amount]),
+      _ => te ? '$shop మీకు $amount తిరిగి ఇచ్చిందా?' : askodoxFill('Did {0} give you {1} back?', [shop, amount]),
     };
   }
 

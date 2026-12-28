@@ -10,6 +10,7 @@ import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProv
 import 'buddy_logic.dart';
 import 'buddy_store.dart';
 import 'buddy_widgets.dart';
+import '../../core/i18n/app_words.dart';
 
 const askodoxBuddyCornerSize = 40.0;
 
@@ -113,15 +114,15 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           TextButton(
               key: const Key('askodoxBuddyHelloEdit'),
               onPressed: () => Navigator.pop(context, 'edit'),
-              child: Text(_t('Change', 'సరిచెయ్యి', 'बदलें'))),
+              child: Text(_t(askodoxWordsFor('Change'), 'సరిచెయ్యి', 'बदलें'))),
           OutlinedButton(
               key: const Key('askodoxBuddyHelloNo'),
               onPressed: () => Navigator.pop(context, 'no'),
-              child: Text(_t('No', 'కాదు', 'नहीं'))),
+              child: Text(_t(askodoxWordsFor('No'), 'కాదు', 'नहीं'))),
           FilledButton(
               key: const Key('askodoxBuddyHelloYes'),
               onPressed: () => Navigator.pop(context, 'yes'),
-              child: Text(_t('Yes', 'అవును', 'हाँ'))),
+              child: Text(_t(askodoxWordsFor('Yes'), 'అవును', 'हाँ'))),
         ],
       ),
     );
@@ -171,7 +172,7 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           ),
         ),
         child: Tooltip(
-          message: me.picked ? me.nameIn(widget.lang) : _t('Pick your friend', 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो'),
+          message: me.picked ? me.nameIn(widget.lang) : _t(askodoxWordsFor('Pick your friend'), 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो'),
           child: InkWell(
             key: const Key('askodoxBuddyCorner'),
             customBorder: const CircleBorder(),

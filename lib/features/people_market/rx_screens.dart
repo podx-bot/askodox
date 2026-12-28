@@ -177,7 +177,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
               key: const Key('askodoxRxPhoto'),
               onPressed: _photos.length >= 3 ? null : () => unawaited(_photo(true)),
               icon: const Icon(Icons.photo_camera),
-              label: Text(te ? 'ఫోటో (${_photos.length}/3)' : 'Photo (${_photos.length}/3)'),
+              label: Text(te ? 'ఫోటో (${_photos.length}/3)' : askodoxFill('Photo ({0}/3)', [_photos.length])),
             ),
             OutlinedButton.icon(
               key: const Key('askodoxRxGallery'),
@@ -391,7 +391,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
 
   String _status(String s, bool te) => switch (s) {
         'asked' => askodoxWords(te, 'షాప్ చూస్తోంది', 'Shop is checking'),
-        'replied' => askodoxWords(te, 'ధర వచ్చింది', 'Price in'),
+        'replied' => askodoxWords(te, 'ధర వచ్చింది', 'Price received'),
         'not_available' => askodoxWords(te, 'అక్కడ లేవు', 'Not available'),
         'picked' => askodoxWords(te, 'ఆర్డర్ చేశారు', 'Ordered'),
         'declined' => askodoxWords(te, 'వద్దన్నారు', 'Said no'),
@@ -639,7 +639,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
         if (name.isEmpty) continue;
         final price = askodoxParsePaise(l.price.text);
         if (price == null || price <= 0) {
-          askodoxPosSnack(context, te ? '$name కి ధర రాయండి.' : 'Write the price of $name.');
+          askodoxPosSnack(context, te ? '$name కి ధర రాయండి.' : askodoxFill('Write the price of {0}.', [name]));
           return;
         }
         items.add({'name': name, 'price_paise': price, 'qty': int.tryParse(l.qty.text.trim()) ?? 1});

@@ -580,15 +580,15 @@ String askodoxEyesArrivalLine({
   final ai = aiRead ? (askodoxWords(te, ' (కాటా అంకె AI చదివింది)', ' (scale read by AI)')) : '';
   final head = te
       ? 'కాటా $kgText kg$ai, సుమారు $birds ${item.te} (కెమెరా అంచనా, $trips ట్రిప్పులు).'
-      : 'Scale $kgText kg$ai, about $birds ${item.en} (camera estimate, $trips trips).';
-  if (!sane) return te ? '$head లెక్క సరిచూడండి. యీల్డ్ పేజీ తెరవనా?' : '$head Please check the count. Open the yield page?';
+      : askodoxFill('Scale {0} kg{1}, about {2} {3} (camera estimate, {4} trips).', [kgText, ai, birds, item.en, trips]);
+  if (!sane) return te ? '$head లెక్క సరిచూడండి. యీల్డ్ పేజీ తెరవనా?' : askodoxFill('{0} Please check the count. Open the yield page?', [head]);
   if (ratePaise == null || ratePaise <= 0) {
-    return te ? '$head యీల్డ్ పేజీలో లాట్ రాయనా?' : '$head Write it as a lot on the yield page?';
+    return te ? '$head యీల్డ్ పేజీలో లాట్ రాయనా?' : askodoxFill('{0} Write it as a lot on the yield page?', [head]);
   }
   final rate = (ratePaise / 100).toStringAsFixed(ratePaise % 100 == 0 ? 0 : 2);
   return te
       ? '$head లాట్‌లో రాయనా? రేటు ₹$rate/kg (మీ చివరి లాట్ నుండి)'
-      : '$head Save it as a lot? Rate ₹$rate/kg (from your last lot)';
+      : askodoxFill('{0} Save it as a lot? Rate ₹{1}/kg (from your last lot)', [head, rate]);
 }
 
 /// QR the camera phone shows for pairing: `askodox-eyes:1:<business>:<kid>:<key b64url>`.
@@ -635,7 +635,7 @@ String askodoxEyesPurchaseAsk(
   final what = parts.join(', ');
   return switch (lang) {
     'te' => 'సరుకు ${what.isEmpty ? '' : '$what '}వచ్చింది ($span). కొనుగోలు బిల్లు రాయనా?',
-    'hi' => 'सामान ${what.isEmpty ? '' : '$what '}आया ($span). खरीद बिल लिखूँ?',
+    'hi' => 'सामान ${what.isEmpty ? '' : '$what '}आया ($span). खरीद का बिल लिखूँ?',
     _ => 'Stock came in${what.isEmpty ? '' : ', $what'} ($span). Write the purchase bill?',
   };
 }
@@ -690,7 +690,7 @@ int? askodoxEyesBillPieces(List<({int? qtyMilli, String unit, String? pack})> li
   final text = same
       ? switch (lang) {
           'te' => 'కెమెరా లెక్క ($camText), బిల్లు లెక్క ($billPieces) సరిపోయాయి.',
-          'hi' => 'कैमरा गिनती ($camText) और बिल ($billPieces) मिल गए।',
+          'hi' => 'कैमरे की गिनती ($camText) और बिल की गिनती ($billPieces) बराबर है।',
           _ => 'Camera count ($camText) and bill count ($billPieces) match.',
         }
       : switch (lang) {

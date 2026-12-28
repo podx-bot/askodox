@@ -133,7 +133,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
             ? '${askodoxWords(te, 'మొత్తం', 'Total')} ${askodoxNoticeRupees(n('cost_paise'))}'
             : askodoxWords(te, 'ఇప్పుడు ఉచితం', 'Free for now');
         inside = [
-          Text(te ? 'మీ ఆఫర్ ${n('people')} మందికి చెప్పనా?' : 'Tell ${n('people')} people about your offer?', style: big),
+          Text(te ? 'మీ ఆఫర్ ${n('people')} మందికి చెప్పనా?' : askodoxFill('Tell {0} people about your offer?', [n('people')]), style: big),
           const SizedBox(height: 2),
           Text('${d['title']} · $cost', style: small),
           const SizedBox(height: 10),

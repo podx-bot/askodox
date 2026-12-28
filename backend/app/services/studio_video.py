@@ -165,7 +165,7 @@ def product_line(row: Dict[str, Any], language: str) -> str:
     p, pack = money(paise), row.get("pack")
     words = {
         "te": {"pair": f"జత కలిపి {p} మాత్రమే.", "combo": f"కాంబో మొత్తం కలిపి {p}.", "single": f"ధర {p} మాత్రమే."},
-        "hi": {"pair": f"जोड़ी सिर्फ़ {p} में.", "combo": f"पूरा combo {p} में.", "single": f"कीमत सिर्फ़ {p}."},
+        "hi": {"pair": f"जोड़ी सिर्फ़ {p} में.", "combo": f"पूरा कॉम्बो {p} में.", "single": f"कीमत सिर्फ़ {p}."},
         "en": {"pair": f"Just {p} for the pair.", "combo": f"The whole combo for {p}.", "single": f"Just {p}."},
     }[language if language in FIXED else "te"]
     if pack == "single" and int(row.get("pack_count") or 1) > 1:

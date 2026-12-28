@@ -328,7 +328,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
           FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxSelfShopCheckStepsRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(askodoxWords(te, 'తీసేయి', 'Take off'))),
+              child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
         ],
       ),
     );
@@ -432,7 +432,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
                       label: status == 'OPEN'
                           ? (askodoxWords(te, 'కస్టమర్ ఇంకా "చెకౌట్" నొక్కలేదు', 'The customer has not tapped Checkout yet'))
                           : status == 'CHECKOUT'
-                              ? (te ? 'మొత్తం (అంచనా) · ${items.length} రకాలు' : 'Total (preview) · ${items.length} kinds')
+                              ? (te ? 'మొత్తం (అంచనా) · ${items.length} రకాలు' : askodoxFill('Total (preview) · {0} kinds', [items.length]))
                               : (askodoxWords(te, 'ఈ లిస్ట్ ముగిసింది', 'This list has ended'))),
                   const SizedBox(height: 8),
                   if (check != null)
@@ -682,7 +682,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
                 Navigator.pop(ctx);
                 ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(te
                     ? '$name గురించి చెప్పండి${facts.isEmpty ? '' : ' (షాప్ వివరాలు: ${facts.join('; ')})'}. ఇది నాకు సరిపోతుందా?'
-                    : 'Tell me about $name${facts.isEmpty ? '' : ' (shop details: ${facts.join('; ')})'}. Is it right for me?');
+                    : askodoxFill('Tell me about {0}{1}. Is it right for me?', [name, facts.isEmpty ? '' : ' (shop details: ${facts.join('; ')})']));
                 context.go('/');
               },
               icon: const Icon(Icons.chat_bubble_outline),
@@ -813,7 +813,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
             child: Text(
                 te
                     ? 'సిబ్బంది మీ సరుకుల ఒక ఫోటో తీసి సరిచూస్తారు. మొత్తం (అంచనా) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.'
-                    : 'Staff take one photo of your items to check them. Total (preview) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.',
+                    : askodoxFill('Staff take one photo of your items to check them. Total (preview) {0}.', [askodoxPaise(askodoxPosInt(s['total_paise']))]),
                 style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
           ),
         if (items.isEmpty && status == 'OPEN')

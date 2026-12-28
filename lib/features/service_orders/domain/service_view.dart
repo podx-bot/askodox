@@ -24,8 +24,8 @@ String askodoxServiceKindName(String key, bool te) {
 /// Where the job is, in the customer's words.
 String askodoxServiceStatus(String status, bool te) => switch (status) {
       'asked' => askodoxWords(te, 'షాపు ధర చెప్పాలి', 'Waiting for the shop\'s price'),
-      'quoted' => askodoxWords(te, 'ధర వచ్చింది — మీరు చెప్పాలి', 'Price came -- your answer'),
-      'pickup' => askodoxWords(te, 'అవును అన్నారు — తీసుకోవాలి', 'Yes -- to be collected'),
+      'quoted' => askodoxWords(te, 'ధర వచ్చింది — మీరు చెప్పాలి', 'Price received -- your answer'),
+      'pickup' => askodoxWords(te, 'అవును అన్నారు — తీసుకోవాలి', 'You said yes -- to be collected'),
       'received' => askodoxWords(te, 'షాపుకి చేరింది', 'At the shop'),
       'working' => askodoxWords(te, 'పని జరుగుతోంది', 'Being worked on'),
       'ready' => askodoxWords(te, 'రెడీ', 'Ready'),
@@ -101,15 +101,15 @@ String askodoxRupeesText(int paise) {
 
 /// The rough exchange range the app shows from the shop's own table; empty when the model is not in it.
 String askodoxExchangeRange(int low, int high, bool te) {
-  if (high <= 0) return askodoxWords(te, 'షాపు ధర చెబుతుంది.', 'The shop will tell the price.');
+  if (high <= 0) return askodoxWords(te, 'షాపు ధర చెబుతుంది.', 'The shop will tell you the price.');
   return te
       ? 'షాపు పట్టిక ప్రకారం సుమారు ${askodoxRupeesText(low)} – ${askodoxRupeesText(high)}'
-      : 'About ${askodoxRupeesText(low)} – ${askodoxRupeesText(high)} by the shop\'s own table';
+      : askodoxFill("About {0} – {1} by the shop's own price table", [askodoxRupeesText(low), askodoxRupeesText(high)]);
 }
 
 String askodoxExchangeStatus(String status, bool te) => switch (status) {
       'asked' => askodoxWords(te, 'షాపు ధర చెప్పాలి', 'Waiting for the shop'),
-      'offered' => askodoxWords(te, 'ధర వచ్చింది', 'Price came'),
+      'offered' => askodoxWords(te, 'ధర వచ్చింది', 'Price received'),
       'accepted' => askodoxWords(te, 'అవును అన్నారు — షాపుకి తీసుకెళ్ళండి', 'Yes -- take it to the shop'),
       'declined' => askodoxWords(te, 'వద్దన్నారు', 'You said no'),
       'cancelled' => askodoxWords(te, 'రద్దు అయింది', 'Stopped'),

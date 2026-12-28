@@ -54,6 +54,7 @@ import '../../shared/widgets/chat_pins.dart' show askodoxShellTabRoutes;
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../page_feedback/page_feedback.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-26: no Guide chip, no guide button, no mics inside pages -- ONE "Ask" button on every page. The five
 /// bottom-bar pages already carry the centre Ask; every other page gets this small button on its right edge. A tap
@@ -221,7 +222,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final all = askodoxQuestionsFor(pattern);
     if (all.isEmpty) return;
     final few = all.take(3).toList();
-    _say(te ? 'ఏం కావాలి? ఒకటి నొక్కండి, లేదా రాయండి.' : 'What do you need? Tap one, or type.',
+    _say(te ? 'ఏం కావాలి? ఒకటి నొక్కండి, లేదా రాయండి.' : askodoxWordsFor('What do you need? Tap one, or type.'),
         speak: false,
         chips: [for (final q in few) q.ask(te)],
         onChip: (word) {
@@ -490,38 +491,38 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             ListTile(
               key: const Key('askodoxGuideQuickOnce'),
               leading: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
-              title: Text(te ? 'ఈ పేజీ ఒక్కసారి చూపించు' : 'Show this page once'),
-              subtitle: Text(te ? 'పేజీ ఏంటో చెప్పి, ఒక్కో బాక్స్ చూపిస్తా' : 'What it is for, then each box'),
+              title: Text(te ? 'ఈ పేజీ ఒక్కసారి చూపించు' : askodoxWordsFor('Show this page once')),
+              subtitle: Text(te ? 'పేజీ ఏంటో చెప్పి, ఒక్కో బాక్స్ చూపిస్తా' : askodoxWordsFor('What it is for, then each box')),
               onTap: () => Navigator.of(sheet).pop('once'),
             ),
             if (askodoxQuestionsFor(pattern).isNotEmpty)
               ListTile(
                 key: const Key('askodoxGuideQuickAsk'),
                 leading: Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
-                title: Text(te ? 'ఈ పేజీ గురించి అడగండి' : 'Ask about this page'),
-                subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : 'Ready questions, answered at once'),
+                title: Text(te ? 'ఈ పేజీ గురించి అడగండి' : askodoxWordsFor('Ask about this page')),
+                subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : askodoxWordsFor('Ready questions, answered at once')),
                 onTap: () => Navigator.of(sheet).pop('ask'),
               ),
             SwitchListTile(
               key: const Key('askodoxGuideQuickAll'),
               value: on,
-              title: Text(te ? 'అన్ని పేజీల్లో సహాయం' : 'Help on every page'),
+              title: Text(te ? 'అన్ని పేజీల్లో సహాయం' : askodoxWordsFor('Help on every page')),
               subtitle: Text(on
-                  ? (te ? 'ఆన్ · ప్రతి పేజీలో చెప్తా, చూపిస్తా' : 'On · I tell and show on every page')
-                  : (te ? 'ఆఫ్ · మీరు అడిగితేనే చెప్తా' : 'Off · only when you ask')),
+                  ? (te ? 'ఆన్ · ప్రతి పేజీలో చెప్తా, చూపిస్తా' : askodoxWordsFor('On · I tell and show on every page'))
+                  : (te ? 'ఆఫ్ · మీరు అడిగితేనే చెప్తా' : askodoxWordsFor('Off · only when you ask'))),
               onChanged: (v) => Navigator.of(sheet).pop(v ? 'all_on' : 'all_off'),
             ),
             if (pattern.isNotEmpty)
               SwitchListTile(
                 key: const Key('askodoxGuideQuickPage'),
                 value: on && !help.offPages.contains(pattern),
-                title: Text(te ? 'ఈ పేజీలో మాత్రమే సహాయం' : 'Help on this page'),
+                title: Text(te ? 'ఈ పేజీలో మాత్రమే సహాయం' : askodoxWordsFor('Help on this page')),
                 onChanged: (v) => Navigator.of(sheet).pop(v ? 'page_on' : 'page_off'),
               ),
             ListTile(
               key: const Key('askodoxGuideQuickSettings'),
               leading: const Icon(Icons.tune_rounded),
-              title: Text(te ? 'సహాయ మోడ్స్' : 'Help modes'),
+              title: Text(te ? 'సహాయ మోడ్స్' : askodoxWordsFor('Help modes')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(sheet).pop('settings'),
             ),
@@ -566,13 +567,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
 
     _say('${askodoxGuideNewQuestion(te)} ${askodoxGuideNewWhy(te)}', stays: const Duration(seconds: 40), buttons: [
-      AskodoxEyeButton('askodoxGuideNewYes', te ? 'అవును' : 'Yes', () => answer(true), main: true),
-      AskodoxEyeButton('askodoxGuideNewEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+      AskodoxEyeButton('askodoxGuideNewYes', te ? 'అవును' : askodoxWordsFor('Yes'), () => answer(true), main: true),
+      AskodoxEyeButton('askodoxGuideNewEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
         unawaited(notifier.askLater(DateTime.now()));
         _clearLine();
         widget.router?.push('/me/guide-help');
       }, icon: Icons.edit_rounded),
-      AskodoxEyeButton('askodoxGuideNewNo', te ? 'కాదు' : 'No', () => answer(false), icon: Icons.close_rounded),
+      AskodoxEyeButton('askodoxGuideNewNo', te ? 'కాదు' : askodoxWordsFor('No'), () => answer(false), icon: Icons.close_rounded),
     ]);
   }
 
@@ -691,16 +692,16 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     unawaited(_sayIn(askodoxGuideOfferStopLine(false), askodoxGuideOfferStopLine(true),
         stays: const Duration(seconds: 25),
         buttons: [
-          AskodoxEyeButton('askodoxGuideStopPageYes', te ? 'అవును' : 'Yes', () {
+          AskodoxEyeButton('askodoxGuideStopPageYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
             unawaited(notifier.setPageOff(pattern, true));
             _clearLine();
             unawaited(_sayIn(askodoxGuideStoppedHereLine(false), askodoxGuideStoppedHereLine(true), always: true));
           }, main: true),
-          AskodoxEyeButton('askodoxGuideStopPageEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+          AskodoxEyeButton('askodoxGuideStopPageEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
             _clearLine();
             widget.router?.push(Uri(path: '/me/guide-help', queryParameters: {'from': pattern}).toString());
           }, icon: Icons.edit_rounded),
-          AskodoxEyeButton('askodoxGuideStopPageNo', te ? 'కాదు' : 'No', _clearLine, icon: Icons.close_rounded),
+          AskodoxEyeButton('askodoxGuideStopPageNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
         ]));
   }
 
@@ -903,11 +904,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           always: true,
           stays: const Duration(seconds: 30),
           buttons: [
-            AskodoxEyeButton('askodoxGuideStuckYes', te ? 'అవును' : 'Yes', () {
+            AskodoxEyeButton('askodoxGuideStuckYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
               _clearLine();
               unawaited(_showPageOnce());
             }, main: true),
-            AskodoxEyeButton('askodoxGuideStuckNo', te ? 'కాదు' : 'No', _clearLine, icon: Icons.close_rounded),
+            AskodoxEyeButton('askodoxGuideStuckNo', te ? 'కాదు' : askodoxWordsFor('No'), _clearLine, icon: Icons.close_rounded),
           ]));
     });
     WidgetsBinding.instance.ensureVisualUpdate();
@@ -986,17 +987,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         ];
         chips = {...help.chips, ...saved}.take(4).toList();
         buttons = [
-          AskodoxEyeButton('askodoxEyePlaceHere', te ? 'ఇప్పుడున్న చోటు' : 'Where I am now',
+          AskodoxEyeButton('askodoxEyePlaceHere', te ? 'ఇప్పుడున్న చోటు' : askodoxWordsFor('Where I am now'),
               () => unawaited(_pickPlace(title, pick, editable.controller, here: true)),
               icon: Icons.my_location_rounded),
-          AskodoxEyeButton('askodoxEyePlaceMap', te ? 'మ్యాప్‌లో ఎంచుకో' : 'Pick on the map',
+          AskodoxEyeButton('askodoxEyePlaceMap', te ? 'మ్యాప్‌లో ఎంచుకో' : askodoxWordsFor('Pick on the map'),
               () => unawaited(_pickPlace(title, pick, editable.controller)),
               icon: Icons.map_outlined),
         ];
       } else if (kind == AskodoxBoxKind.time) {
         chips = askodoxTimeChoices(DateTime.now(), te);
         buttons = [
-          AskodoxEyeButton('askodoxEyeOtherDay', te ? 'వేరే రోజు' : 'Another day', () => unawaited(_pickTime(pick, te)),
+          AskodoxEyeButton('askodoxEyeOtherDay', te ? 'వేరే రోజు' : askodoxWordsFor('Another day'), () => unawaited(_pickTime(pick, te)),
               icon: Icons.event_rounded),
         ];
       }
@@ -1110,23 +1111,23 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
     final te = _lang() == 'te';
     final names = done.map((d) => d.$1.label).take(4).join(', ');
-    final line = te ? 'మీ పరిచయం నుంచి నింపాను: $names. సరేనా?' : 'I filled these from what you told me: $names. Is that right?';
+    final line = te ? 'మీ పరిచయం నుంచి నింపాను: $names. సరేనా?' : askodoxFill('I filled these from what you told me: {0}. Is that right?', [names]);
     _say(line, stays: const Duration(seconds: 30), buttons: [
-      AskodoxEyeButton('askodoxPrefillYes', te ? 'అవును' : 'Yes', () {
+      AskodoxEyeButton('askodoxPrefillYes', te ? 'అవును' : askodoxWordsFor('Yes'), () {
         _prefilled = const [];
         _clearLine();
       }, main: true),
       // సరిచెయ్యి (registry key 'askodoxPrefillNo' kept: its old job, the old values back, is part of this one): the
       // boxes go back and the bar opens for the right words ("పేరు Sri Chicken" fills that box).
-      AskodoxEyeButton('askodoxPrefillNo', te ? 'సరిచెయ్యి' : 'Change', () {
+      AskodoxEyeButton('askodoxPrefillNo', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
         _undoPrefill();
         _clearLine();
         _barFocus.requestFocus();
-        _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
+        _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : askodoxWordsFor('Say or type the right one, I will put it in the box.'),
             speak: false);
       }, icon: Icons.edit_rounded),
       // కాదు (registry key 'askodoxPrefillStop' moved here): the old values back, no more filling while the app runs.
-      AskodoxEyeButton('askodoxPrefillStop', te ? 'కాదు' : 'No', () {
+      AskodoxEyeButton('askodoxPrefillStop', te ? 'కాదు' : askodoxWordsFor('No'), () {
         _undoPrefill();
         _prefillOff = true; // not again while the app runs
         _clearLine();
@@ -1157,8 +1158,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           : (boxes && lang == 'en'
               ? 'Shall I explain this page? I will show each box and what to write.'
               : 'Shall I explain this page?');
-      var yes = te ? 'అవును' : 'Yes';
-      var no = te ? 'వద్దు' : 'No';
+      var yes = te ? 'అవును' : askodoxWordsFor('Yes');
+      var no = te ? 'వద్దు' : askodoxWordsFor('No');
       if (!te && lang != 'en') {
         final got = await ref.read(askodoxGuideSayProvider)('$q | $yes | $no', lang);
         final parts = got.split('|').map((x) => x.trim()).toList();
@@ -1201,11 +1202,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// yes / change / no; boxes nothing could fill are named, with likely answers as chips.
   Future<void> _lineFill([String words = '']) async {
     final te = _lang() == 'te';
-    _say(te ? 'నింపుతున్నా…' : 'Filling…', always: true, speak: false);
+    _say(te ? 'నింపుతున్నా…' : askodoxWordsFor('Filling…'), always: true, speak: false);
     final got = await _fillBoxes(words, forMe: true);
     if (!mounted) return;
     if (got == null) {
-      _say(te ? 'ఈ పేజీలో నింపే బాక్సులు లేవు.' : 'There are no boxes to fill on this page.', always: true);
+      _say(te ? 'ఈ పేజీలో నింపే బాక్సులు లేవు.' : askodoxWordsFor('There are no boxes to fill on this page.'), always: true);
       return;
     }
     _showFilled(got);
@@ -1224,7 +1225,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final (pattern, path) = _where();
     final lang = _lang();
     final te = lang == 'te';
-    _say(te ? 'ఆలోచిస్తున్నా…' : 'Thinking…', always: true, speak: false);
+    _say(te ? 'ఆలోచిస్తున్నా…' : askodoxWordsFor('Thinking…'), always: true, speak: false);
     final got = answering ? null : await _fillBoxes(question);
     if (!mounted) return;
     if (got != null && got.done.isNotEmpty) {
@@ -1274,12 +1275,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         // The page comes first; the words come on it (a page change hushes the voice of the page before).
         await Future<void>.delayed(const Duration(milliseconds: 400));
         if (!mounted) return;
-        final line = answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".');
+        final line = answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : askodoxFill('I opened "{0}".', [name]));
         _say(line, always: true, asked: true, stays: _overPage(line));
         return;
       }
       _say(answer.isNotEmpty ? answer : name, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
-        AskodoxEyeButton('askodoxEyeOpenPage', te ? '$name తెరువు' : 'Open $name', () {
+        AskodoxEyeButton('askodoxEyeOpenPage', te ? '$name తెరువు' : askodoxFill('Open {0}', [name]), () {
           _clearLine();
           _openPage(page.route);
         }, icon: Icons.arrow_forward_rounded, main: true),
@@ -1290,7 +1291,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (answer.isNotEmpty) {
       _say(answer, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
         if (flow != null && askodoxGuideAvailable(flow))
-          AskodoxEyeButton('askodoxEyeShowMe', te ? 'చూపించు' : 'Show me', () {
+          AskodoxEyeButton('askodoxEyeShowMe', te ? 'చూపించు' : askodoxWordsFor('Show me'), () {
             _clearLine();
             ref.read(askodoxGuideProvider.notifier).start(flow);
           }, icon: Icons.touch_app_rounded, main: true),
@@ -1301,11 +1302,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   void _offerChat(String question, bool te, {String? line}) {
-    _say(line ?? (te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?'),
+    _say(line ?? (te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : askodoxWordsFor('No answer for this here. Ask it in the chat?')),
         always: true,
         stays: const Duration(seconds: 30),
         buttons: [
-          AskodoxEyeButton('askodoxEyeToChat', te ? 'చాట్‌లో అడుగు' : 'Ask in the chat', () {
+          AskodoxEyeButton('askodoxEyeToChat', te ? 'చాట్‌లో అడుగు' : askodoxWordsFor('Ask in the chat'), () {
             _clearLine();
             ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(question);
             widget.router?.go('/');
@@ -1351,7 +1352,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         // Going to the chat leaves this page: never with a half-filled form, never after they moved on.
         final te = lang == 'te';
         _offerChat(question, te,
-            line: te ? 'ఇది చాట్‌లో చూపిస్తాను. వెళ్దామా?' : 'I will show this in the chat. Shall we go there?');
+            line: te ? 'ఇది చాట్‌లో చూపిస్తాను. వెళ్దామా?' : askodoxWordsFor('I will show this in the chat. Shall we go there?'));
         return true;
       }
       _clearLine();
@@ -1472,18 +1473,18 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final guess = got.guesses.isEmpty ? null : got.guesses.first;
     final parts = <String>[
       if (done.isNotEmpty)
-        (te ? 'నింపాను: ' : 'Filled: ') + done.map((d) => '${d.$1.label} ${d.$3}').take(5).join(', '),
-      if (guess != null) te ? '${guess.$1.label}: కింద ఒకటి నొక్కండి' : '${guess.$1.label}: tap one below',
+        (te ? 'నింపాను: ' : askodoxWordsFor('Filled: ')) + done.map((d) => '${d.$1.label} ${d.$3}').take(5).join(', '),
+      if (guess != null) te ? '${guess.$1.label}: కింద ఒకటి నొక్కండి' : askodoxFill('{0}: tap one below', [guess.$1.label]),
       if (got.unknown.isNotEmpty) askodoxAskUnknownLine(got.unknown, te),
     ];
     if (parts.isEmpty) {
       _say(te ? 'నింపడానికి నా దగ్గర వివరాలు లేవు. కింద బార్‌లో చెప్పండి, నేను నింపుతా.'
-              : 'I have nothing to fill these with. Say it on the bar below and I will fill it.',
+              : askodoxWordsFor('I have nothing to fill these with. Say it on the bar below and I will fill it.'),
           always: true);
       return;
     }
     var line = parts.join('. ');
-    if (done.isNotEmpty) line = te ? '$line. సరేనా?' : '$line. Is that right?';
+    if (done.isNotEmpty) line = te ? '$line. సరేనా?' : askodoxFill('{0}. Is that right?', [line]);
     void undo() {
       for (final (f, before, _) in done) {
         try {
@@ -1509,16 +1510,16 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         buttons: done.isEmpty
             ? const []
             : [
-                AskodoxEyeButton('askodoxEyeFillYes', te ? 'అవును' : 'Yes', _clearLine, main: true),
+                AskodoxEyeButton('askodoxEyeFillYes', te ? 'అవును' : askodoxWordsFor('Yes'), _clearLine, main: true),
                 // సరిచెయ్యి: the old values back and the bar opens for the right words (they fill the boxes again).
-                AskodoxEyeButton('askodoxEyeFillEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+                AskodoxEyeButton('askodoxEyeFillEdit', te ? 'సరిచెయ్యి' : askodoxWordsFor('Change'), () {
                   undo();
                   _clearLine();
                   _barFocus.requestFocus();
-                  _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
+                  _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : askodoxWordsFor('Say or type the right one, I will put it in the box.'),
                       always: true, speak: false);
                 }, icon: Icons.edit_rounded),
-                AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : 'No', () {
+                AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : askodoxWordsFor('No'), () {
                   undo();
                   _clearLine();
                 }, icon: Icons.close_rounded),
@@ -1813,7 +1814,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           child: SafeArea(
             child: Semantics(
               button: true,
-              label: te ? 'అడగండి' : 'Ask',
+              label: te ? 'అడగండి' : askodoxWordsFor('Ask'),
               child: Material(
                 color: AskodoxLook.adapt(const Color(0xFF2B8257)),
                 elevation: 3,
@@ -1828,7 +1829,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
-                      Text(te ? 'అడుగు' : 'Ask',
+                      Text(te ? 'అడుగు' : askodoxWordsFor('Ask'),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
                     ]),
                   ),
@@ -2135,12 +2136,12 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       if (_guesses.isNotEmpty)
         te
             ? '${_guesses.map((g) => g.$1.label).join(', ')} కి కింద ఒకటి నొక్కండి'
-            : 'For ${_guesses.map((g) => g.$1.label).join(', ')}, tap one below',
+            : askodoxFill('For {0}, tap one below', [_guesses.map((g) => g.$1.label).join(', ')]),
       if (_unknown.isNotEmpty) askodoxAskUnknownLine(_unknown, te),
     ];
     if (parts.isEmpty) return;
     final line = parts.join('. ');
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(_filled.isEmpty ? line : (te ? '$line. సరేనా?' : '$line. Is that right?'),
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(_filled.isEmpty ? line : (te ? '$line. సరేనా?' : askodoxFill('{0}. Is that right?', [line])),
             te ? 'te' : 'en')
         .catchError((_) {}));
   }
@@ -2229,7 +2230,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       if (!mounted) return;
       setState(() => _asking = false);
       if (_filled.isNotEmpty) {
-        _addTurn(false, (_te ? 'నింపాను: ' : 'Filled: ') + _filled.map((f) => '${f.$1} ${f.$2}').join(', '));
+        _addTurn(false, (_te ? 'నింపాను: ' : askodoxWordsFor('Filled: ')) + _filled.map((f) => '${f.$1} ${f.$2}').join(', '));
       }
       _sayFillResult();
       return;
@@ -2278,18 +2279,18 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
             Icon(Icons.visibility_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(te ? 'ఈ పేజీ గురించి మాట్లాడదాం' : 'Let us talk about this page',
+              child: Text(te ? 'ఈ పేజీ గురించి మాట్లాడదాం' : askodoxWordsFor('Let us talk about this page'),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
             if (talk.isNotEmpty)
               TextButton(
                 key: const Key('askodoxAskClear'),
                 onPressed: _asking ? null : _clearTalk,
-                child: Text(te ? 'క్లియర్' : 'Clear'),
+                child: Text(te ? 'క్లియర్' : askodoxWordsFor('Clear')),
               ),
             IconButton(
               key: const Key('askodoxAskClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
+              tooltip: te ? 'మూసేయి' : askodoxWordsFor('Close'),
               onPressed: () => Navigator.pop(context),
               icon: const Icon(Icons.close_rounded),
             ),
@@ -2316,7 +2317,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                   key: const Key('askodoxAskFillForMe'),
                   onPressed: _asking ? null : _fillForMe,
                   icon: const Icon(Icons.auto_fix_high_rounded),
-                  label: Text(te ? 'ఏం రాయాలో తెలియదా? నేనే నింపుతా' : 'Not sure what to write? I will fill it'),
+                  label: Text(te ? 'ఏం రాయాలో తెలియదా? నేనే నింపుతా' : askodoxWordsFor('Not sure what to write? I will fill it')),
                 ),
               ],
               if (_guesses.isNotEmpty) ...[
@@ -2347,7 +2348,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(12)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(te ? 'ఇవి నింపాను:' : 'I filled these:', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(te ? 'ఇవి నింపాను:' : askodoxWordsFor('I filled these:'), style: const TextStyle(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
                     for (final (label, value) in _filled) Text('$label: $value', style: const TextStyle(fontSize: 15)),
                   ]),
@@ -2358,7 +2359,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                     child: FilledButton(
                       key: const Key('askodoxAskFilledYes'),
                       onPressed: () => Navigator.pop(context),
-                      child: Text(te ? 'అవును' : 'Yes'),
+                      child: Text(te ? 'అవును' : askodoxWordsFor('Yes')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -2368,7 +2369,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                     child: OutlinedButton(
                       key: const Key('askodoxAskFilledNo'),
                       onPressed: () => _undoFill(edit: true),
-                      child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                      child: Text(te ? 'సరిచెయ్యి' : askodoxWordsFor('Change')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -2377,14 +2378,14 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                     child: OutlinedButton(
                       key: const Key('askodoxAskFilledStop'),
                       onPressed: () => _undoFill(close: true),
-                      child: Text(te ? 'కాదు' : 'No'),
+                      child: Text(te ? 'కాదు' : askodoxWordsFor('No')),
                     ),
                   ),
                 ]),
               ],
               if (_none) ...[
                 const SizedBox(height: 12),
-                Text(te ? 'దీనికి జవాబు ఈ పేజీలో దొరకలేదు.' : 'I could not answer that from this page.',
+                Text(te ? 'దీనికి జవాబు ఈ పేజీలో దొరకలేదు.' : askodoxWordsFor('I could not answer that from this page.'),
                     key: const Key('askodoxAskNone')),
               ],
               if (_answer != null || _none)
@@ -2394,12 +2395,12 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                       key: const Key('askodoxAskShow'),
                       onPressed: () => Navigator.pop(context, _flow),
                       icon: const Icon(Icons.touch_app_outlined),
-                      label: Text(te ? 'స్క్రీన్ మీద చూపించు' : 'Show me on the screen'),
+                      label: Text(te ? 'స్క్రీన్ మీద చూపించు' : askodoxWordsFor('Show me on the screen')),
                     ),
                   TextButton(
                     key: const Key('askodoxAskToChat'),
                     onPressed: _toChat,
-                    child: Text(te ? 'చాట్‌లో అడుగు' : 'Ask in the chat'),
+                    child: Text(te ? 'చాట్‌లో అడుగు' : askodoxWordsFor('Ask in the chat')),
                   ),
                 ]),
             ]),
@@ -2412,7 +2413,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
             controller: _box,
             lang: _lang,
             enabled: !_asking,
-            hint: te ? 'ఇక్కడ రాయండి, లేదా మైక్ నొక్కి చెప్పండి' : 'Type here, or tap the mic and speak',
+            hint: te ? 'ఇక్కడ రాయండి, లేదా మైక్ నొక్కి చెప్పండి' : askodoxWordsFor('Type here, or tap the mic and speak'),
             onSend: (text) => _go(text),
           ),
         ]),
@@ -2478,7 +2479,7 @@ String askodoxAskUnknownLine(List<String> labels, bool te) {
   final names = labels.take(3).join(', ');
   return te
       ? '$names నాకు ఇంకా తెలియదు. పైన మైక్ నొక్కి చెప్పండి, ఉదా: "$names ..." -- నేనే బాక్స్‌లో పెడతా.'
-      : 'I do not know $names yet. Tap the mic above and just say it -- I will put it in the box.';
+      : askodoxFill('I do not know {0} yet. Tap the mic above and just say it -- I will put it in the box.', [names]);
 }
 
 /// True only for a box the person can see now: its tab is in front (not an offstage shell tab), its page is the

@@ -4,6 +4,7 @@ import '../../matching/data/universal_match_repository.dart';
 import '../../matching/domain/result_contract.dart';
 import 'conversation_language.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What a result card embedded in the ASKODOX chat lets the user do.
 ///
@@ -296,7 +297,7 @@ String askodoxSegmentTitle(
   if (segment == AskodoxResultSegment.sponsored) {
     return switch (lang) {
       'te' => 'స్పాన్సర్డ్',
-      'hi' => 'प्रायोजित',
+      'hi' => 'स्पॉन्सर्ड',
       _ => telugu ? 'స్పాన్సర్డ్' : 'Sponsored',
     };
   }
@@ -931,7 +932,7 @@ String askodoxCompareLabel(AskodoxCompareKind kind, String lang) => switch (lang
           AskodoxCompareKind.local => 'लोकल',
           AskodoxCompareKind.jobs => 'नौकरियाँ',
           AskodoxCompareKind.deals => 'डील्स',
-          AskodoxCompareKind.sponsored => 'प्रायोजित',
+          AskodoxCompareKind.sponsored => 'स्पॉन्सर्ड',
           AskodoxCompareKind.online => 'ऑनलाइन',
           AskodoxCompareKind.affiliate => 'Affiliate',
           AskodoxCompareKind.news => 'ख़बरें',
@@ -1005,9 +1006,9 @@ String? askodoxPriceLabel(UniversalMatch match, {required bool te}) {
     if (offer != null)
       te
           ? '₹${offer.toStringAsFixed(0)} అర్హత ఉన్న ఆఫర్‌తో${match.offerCondition == null ? '' : ' (${match.offerCondition})'}'
-          : '₹${offer.toStringAsFixed(0)} with eligible offer${match.offerCondition == null ? '' : ' (${match.offerCondition})'}',
-    if (match.budgetFit == 'over') te ? 'మీ బడ్జెట్ కంటే ఎక్కువ' : 'Over your budget',
-    if (match.budgetFit == 'within_with_offer') te ? 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో' : 'In budget only with the offer',
+          : askodoxSaid('₹{0} if you can use the offer{1}', [offer.toStringAsFixed(0), match.offerCondition == null ? '' : ' (${match.offerCondition})']),
+    if (match.budgetFit == 'over') te ? 'మీ బడ్జెట్ కంటే ఎక్కువ' : askodoxSaid('Over your budget'),
+    if (match.budgetFit == 'within_with_offer') te ? 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో' : askodoxSaid('In budget only with the offer'),
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
@@ -1016,7 +1017,7 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
   final price = match.price;
   if (price == null) return null;
   final amount = '₹${price.toStringAsFixed(0)}';
-  if (match.priceKind == 'starting_from') return te ? '$amount నుంచి (చౌకైన వేరియంట్)' : 'From $amount (cheapest variant)';
+  if (match.priceKind == 'starting_from') return te ? '$amount నుంచి (చౌకైన వేరియంట్)' : askodoxSaid('From {0} (cheapest kind)', [amount]);
   if (match.priceVerified) return amount;
   if (match.priceSource == 'catalog') {
     final mrp = match.originalPrice;
@@ -1024,11 +1025,11 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
       final off = match.discountPercent ?? ((mrp - price) / mrp * 100).round();
       return te
           ? '$amount (MRP ₹${mrp.toStringAsFixed(0)}, $off% తగ్గింపు)'
-          : '$amount (MRP ₹${mrp.toStringAsFixed(0)}, $off% off)';
+          : askodoxSaid('{0} (MRP ₹{1}, {2}% off)', [amount, mrp.toStringAsFixed(0), off]);
     }
     return amount;
   }
-  return te ? 'పేజీలో $amount' : 'Page mentions $amount';
+  return te ? 'పేజీలో $amount' : askodoxSaid('Page mentions {0}', [amount]);
 }
 
 /// "In stock" only when the source actually tracks stock; UNKNOWN is never
@@ -1036,9 +1037,9 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
 String? askodoxStockLabel(UniversalMatch match, {required bool te}) {
   switch ((match.stockStatus ?? '').toUpperCase()) {
     case 'IN_STOCK':
-      return te ? 'స్టాక్‌లో ఉంది' : 'In stock';
+      return te ? 'స్టాక్‌లో ఉంది' : askodoxSaid('In stock');
     case 'OUT_OF_STOCK':
-      return te ? 'స్టాక్ లేదు' : 'Out of stock';
+      return te ? 'స్టాక్ లేదు' : askodoxSaid('Out of stock');
   }
   return null;
 }
@@ -1050,7 +1051,7 @@ String? askodoxCheckedLabel(UniversalMatch match, {required bool te}) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   final local = at.toLocal();
   final day = '${local.day} ${months[local.month - 1]}';
-  return te ? '$day న చూశాను' : 'Checked $day';
+  return te ? '$day న చూశాను' : askodoxSaid('Checked {0}', [day]);
 }
 
 

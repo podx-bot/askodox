@@ -441,8 +441,8 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     return [
       '${b['number']} · ${b['local_date']}${_clock(b['issued_at'])}',
       if (!issued) te ? 'రద్దు' : 'cancelled',
-      if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : 'baaki'} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
-      if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) askodoxWords(te, 'కట్టాను అన్నారు', 'says paid'),
+      if (issued && askodoxPosInt(b['due_paise']) > 0) '${te ? 'బాకీ' : askodoxWordsFor('due')} ${askodoxStepRupees(askodoxPosInt(b['due_paise']))}',
+      if (issued && b['customer_says_paid'] == true && askodoxPosInt(b['due_paise']) > 0) askodoxWords(te, 'కట్టాను అన్నారు', 'customer says paid'),
       if (issued && askodoxPosInt(b['returned_paise']) > 0)
         askodoxWords(te, 'వెనక్కి వచ్చింది ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}', 'returned ${askodoxStepRupees(askodoxPosInt(b['returned_paise']))}'),
       if (issued && b['printed'] == false) askodoxWords(te, '🖨 ప్రింట్ కాలేదు', '🖨 not printed'),
@@ -491,7 +491,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
-                      ? (te ? '${bills.length} బిల్లుల బాకీ' : 'baaki on ${bills.length} bills')
+                      ? (te ? '${bills.length} బిల్లుల బాకీ' : askodoxFill('due on {0} bills', [bills.length]))
                       : (te ? askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు') : '${bills.length} bills'),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
@@ -755,7 +755,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       if (recent.length > 5)
                         AskodoxStepPersonRow(
                           key: const Key('askodoxSalesStepsAllBills'),
-                          name: te ? 'అన్ని బిల్లులు (${recent.length})' : 'All bills (${recent.length})',
+                          name: te ? 'అన్ని బిల్లులు (${recent.length})' : askodoxFill('All bills ({0})', [recent.length]),
                           sub: '',
                           amount: '',
                           onTap: () => _showBills(recent),

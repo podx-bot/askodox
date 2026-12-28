@@ -280,7 +280,7 @@ class PosAgents:
                 continue
             if skill == "today_sales":
                 pay = ", ".join(f"{m} {self._rs(v['net_paise'])}" for m, v in (data.get("payments") or {}).items()) or "-"
-                lines.append(t(f"Today: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; received {pay}.",
+                lines.append(t(f"Today: bills {data['invoices']}, sales {self._rs(data['sales_paise'])}; received {pay}.",
                                f"ఈరోజు: {how_many(data['invoices'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
             elif skill == "followups_due":
                 f = data["followups"]
@@ -293,7 +293,7 @@ class PosAgents:
                 lines += [f"• {x['name']} · {x['stage']} · {self._rs(x['value_paise'])}" for x in data["leads"][:5]]
             elif skill == "pipeline":
                 open_n = sum(s["count"] for s in data["stages"] if s["stage"] not in ("won", "lost"))
-                lines.append(t(f"Pipeline: {open_n} open leads worth {self._rs(data['open_value_paise'])} (your estimates).",
+                lines.append(t(f"Pipeline: open leads {open_n}, worth {self._rs(data['open_value_paise'])} (your estimates).",
                                f"Pipeline: {open_n} open leads, విలువ {self._rs(data['open_value_paise'])} (మీ అంచనాలు)."))
             elif skill == "quotations":
                 q = data["quotations"]
@@ -309,11 +309,11 @@ class PosAgents:
             elif skill == "dues":
                 d = data["dues"]
                 total = sum(int(x["due_paise"]) for x in d)
-                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {how_many(len(d), 'కస్టమర్', 'కస్టమర్లు')}, {self._rs(total)}."))
+                lines.append(t(f"Top dues: customers {len(d)}, total {self._rs(total)}.", f"ఎక్కువ బాకీలు: {how_many(len(d), 'కస్టమర్', 'కస్టమర్లు')}, {self._rs(total)}."))
                 lines += [f"• {x['name']} {self._rs(x['due_paise'])}" for x in d[:5]]
             elif skill == "low_stock":
                 s = data["low_stock"]
-                lines.append(t(f"Low stock: {len(s)} items.", f"తక్కువ stock: {len(s)} items."))
+                lines.append(t(f"Low stock items: {len(s)}.", f"తక్కువ stock: {len(s)} items."))
                 lines += [f"• {x['name']} ({(x['stock_milli'] or 0) / 1000:g} {x['unit']})" for x in s[:5]]
             elif skill == "expiry":
                 e = data["expiring"]

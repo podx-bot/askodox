@@ -230,7 +230,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   String _payWords(String kind, int paise, int otPaise, bool te) {
     if (paise <= 0) return askodoxWords(te, 'జీతం లేదు', 'No salary');
     final per = kind == 'day' ? (askodoxWords(te, '/ రోజు', '/ day')) : (askodoxWords(te, '/ నెల', '/ month'));
-    final ot = otPaise > 0 ? (te ? ' · OT ${askodoxStepRupees(otPaise)} / గం.' : ' · OT ${askodoxStepRupees(otPaise)} / hour') : '';
+    final ot = otPaise > 0 ? (te ? ' · OT ${askodoxStepRupees(otPaise)} / గం.' : askodoxFill(' · OT {0} / hour', [askodoxStepRupees(otPaise)])) : '';
     return '${askodoxStepRupees(paise)} $per$ot';
   }
 
@@ -288,7 +288,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                    askodoxWords(te, 'నెల జీతం: నెలలో రోజులతో భాగించి, వచ్చిన రోజులకు + షాప్ సెలవులకు. రోజు జీతం: వచ్చిన రోజులకు మాత్రమే.', 'A month salary is split by the days of the month and paid for days present + shop holidays. A day salary pays days present only.'),
+                    askodoxWords(te, 'నెల జీతం: నెలలో రోజులతో భాగించి, వచ్చిన రోజులకు + షాప్ సెలవులకు. రోజు జీతం: వచ్చిన రోజులకు మాత్రమే.', 'A monthly salary is split by the days of the month and paid for days present + shop holidays. A daily salary is paid for days present only.'),
                     style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -310,7 +310,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           askodoxWords(te, 'జీతం మార్చాలా?', 'Change the salary?'),
           te
               ? 'ఇప్పుడు: ${_payWords(oldKind, oldPaise, oldOt, te)}\nకొత్తది: ${_payWords(kind, paise, otPaise, te)}'
-              : 'Now: ${_payWords(oldKind, oldPaise, oldOt, te)}\nNew: ${_payWords(kind, paise, otPaise, te)}');
+              : askodoxFill('Now: {0}\nNew: {1}', [_payWords(oldKind, oldPaise, oldOt, te), _payWords(kind, paise, otPaise, te)]));
       if (!mounted) return;
       if (answer == 'edit') continue;
       if (answer != 'yes') return;
@@ -400,7 +400,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
       decoration: BoxDecoration(
           color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.line, width: 1.5)),
       child: Column(children: [
-        line(te ? 'జీతం (${askodoxHowMany(salary['days'], 'రోజు', 'రోజులు')} × $perDay)' : 'Salary (${salary['days']} days × $perDay)',
+        line(te ? 'జీతం (${askodoxHowMany(salary['days'], 'రోజు', 'రోజులు')} × $perDay)' : askodoxFill('Salary ({0} days × {1})', [salary['days'], perDay]),
             askodoxStepRupees(askodoxPosInt(salary['base_paise']))),
         line('OT ${salary['ot_hours'] ?? 0} ${te ? 'గం.' : 'h'}', '+ ${askodoxStepRupees(askodoxPosInt(salary['ot_paise']))}'),
         if (askodoxPosInt(salary['holiday_days']) > 0)
@@ -466,13 +466,13 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           const SizedBox(height: 26),
           AskodoxStepBigNumber(
               _kind == 'bonus'
-                  ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} బోనస్' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} bonus')
-                  : (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} అడ్వాన్స్' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} advance'),
+                  ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} బోనస్' : askodoxFill('{0} bonus', [askodoxStepRupees(askodoxKeypadPaise(_typed))]))
+                  : (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} అడ్వాన్స్' : askodoxFill('{0} advance', [askodoxStepRupees(askodoxKeypadPaise(_typed))])),
               label: name,
               size: 32),
           if (salary['set'] == true) ...[
             const SizedBox(height: 10),
-            Center(child: AskodoxStepPill(te ? 'ఇవ్వాల్సింది ${askodoxStepRupees(askodoxPosInt(salary['net_paise']))}' : 'To give ${askodoxStepRupees(askodoxPosInt(salary['net_paise']))}')),
+            Center(child: AskodoxStepPill(te ? 'ఇవ్వాల్సింది ${askodoxStepRupees(askodoxPosInt(salary['net_paise']))}' : askodoxFill('To give {0}', [askodoxStepRupees(askodoxPosInt(salary['net_paise']))]))),
           ],
         ]),
         bottom: AskodoxStepBottom(
@@ -510,7 +510,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                       child: Text(
                           te
                               ? 'వచ్చారు ${askodoxPosInt(counts['present'])} · రాలేదు ${askodoxPosInt(counts['absent'])} · OT ${_otHours(counts)} గం. · అడ్వాన్స్ ${askodoxStepRupees(askodoxPosInt(d['advance_paise']))}'
-                              : 'Present ${askodoxPosInt(counts['present'])} · Absent ${askodoxPosInt(counts['absent'])} · OT ${_otHours(counts)} h · Advance ${askodoxStepRupees(askodoxPosInt(d['advance_paise']))}',
+                              : askodoxFill('Present {0} · Absent {1} · OT {2} h · Advance {3}', [askodoxPosInt(counts['present']), askodoxPosInt(counts['absent']), _otHours(counts), askodoxStepRupees(askodoxPosInt(d['advance_paise']))]),
                           key: const Key('askodoxPersonStepsSplit'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -538,7 +538,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                               salary['set'] == true
                                   ? (te
                                       ? 'జీతం సెట్టింగ్: ${_payWords('${askodoxPosMap(d['pay'])['salary_kind']}', askodoxPosInt(askodoxPosMap(d['pay'])['salary_paise']), askodoxPosInt(askodoxPosMap(d['pay'])['ot_rate_paise']), te)}'
-                                      : 'Salary settings: ${_payWords('${askodoxPosMap(d['pay'])['salary_kind']}', askodoxPosInt(askodoxPosMap(d['pay'])['salary_paise']), askodoxPosInt(askodoxPosMap(d['pay'])['ot_rate_paise']), te)}')
+                                      : askodoxFill('Salary settings: {0}', [_payWords('${askodoxPosMap(d['pay'])['salary_kind']}', askodoxPosInt(askodoxPosMap(d['pay'])['salary_paise']), askodoxPosInt(askodoxPosMap(d['pay'])['ot_rate_paise']), te)]))
                                   : (askodoxWords(te, 'జీతం పెట్టు', 'Set the salary')),
                               textAlign: TextAlign.center),
                         ),
@@ -584,8 +584,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
     final holiday = '${day['holiday'] ?? ''}';
     return [
       (te ? weekdays : weekdaysEn)[askodoxPosInt(day['weekday']).clamp(0, 6)],
-      if (advance > 0) te ? 'అడ్వాన్స్ ${askodoxStepRupees(advance)}' : 'advance ${askodoxStepRupees(advance)}',
-      if (holiday.isNotEmpty && holiday != 'null') te ? 'షాప్ సెలవు: $holiday' : 'shop holiday: $holiday',
+      if (advance > 0) te ? 'అడ్వాన్స్ ${askodoxStepRupees(advance)}' : askodoxFill('advance {0}', [askodoxStepRupees(advance)]),
+      if (holiday.isNotEmpty && holiday != 'null') te ? 'షాప్ సెలవు: $holiday' : askodoxFill('shop holiday: {0}', [holiday]),
     ].join(' · ');
   }
 
@@ -689,7 +689,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           step: 2,
           total: 2,
           question: askodoxWords(te, 'ఎప్పుడు పంపాలి?', 'When should it come?'),
-          hint: te ? 'ప్రస్తుతం $time' : 'Now $time',
+          hint: te ? 'ప్రస్తుతం $time' : askodoxFill('Now {0}', [time]),
           onBack: () => setState(() => _step = 1),
           more: more,
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

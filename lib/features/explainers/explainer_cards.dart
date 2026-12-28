@@ -287,7 +287,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-              askodoxWords(te, 'మీరు చెప్పింది నోట్ చేసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We note your request, will get back to you soon and update the app for it.'),
+              askodoxWords(te, 'మీరు చెప్పింది నోట్ చేసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We have noted your request. We will get back to you soon and update the app for it.'),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Text(askodoxWords(te, 'మీతో ఎలా మాట్లాడాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),

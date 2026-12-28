@@ -177,7 +177,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
           Text(
               te
                   ? 'ఎవరు OK చెప్పొచ్చు: ${settings['approvers'] == 'owner' ? 'యజమాని మాత్రమే' : 'యజమాని, మేనేజర్'}. OK చెప్పినవారి పేరు మీదే పని జరుగుతుంది.'
-                  : 'Who may say yes: ${settings['approvers'] == 'owner' ? 'the owner only' : 'the owner and managers'}. It runs under the name of whoever said yes.',
+                  : askodoxFill('Who may say yes: {0}. It runs under the name of whoever said yes.', [settings['approvers'] == 'owner' ? 'the owner only' : 'the owner and managers']),
               key: const Key('askodoxAgentInboxRule'),
               style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ]),
@@ -369,7 +369,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
             }),
         const SizedBox(height: 14),
         Text(
-            askodoxWords(te, 'OK కావాల్సినప్పుడు మాత్రమే నోటిఫికేషన్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.', 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.'),
+            askodoxWords(te, 'OK కావాల్సినప్పుడు మాత్రమే నోటిఫికేషన్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.', 'You get a notification only when an OK is needed. Agent messages may use AI Credits; shop accounts and bills stay free.'),
             style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ]),
     );

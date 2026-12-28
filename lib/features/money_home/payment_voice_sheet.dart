@@ -275,7 +275,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                           ? (askodoxWords(te, 'చదువుతోంది…', 'Loading…'))
                           : te
                               ? '${_kinds.length} లో $count ఆన్ · ${_personal ? 'నా ఫోన్' : 'షాప్ కౌంటర్'}'
-                              : '$count of ${_kinds.length} on · ${_personal ? 'my phone' : 'shop counter'}',
+                              : askodoxFill('{0} of {1} on · {2}', [count, _kinds.length, _personal ? 'my phone' : 'shop counter']),
                       style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 ]),
               ),
@@ -307,7 +307,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     icon: Icon(_showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                     label: Text(_showMore
                         ? (askodoxWords(te, 'తక్కువ చూపు', 'Show less'))
-                        : (te ? 'ఇంకా (${_moreKinds.length + askodoxBrandVoiceKinds.length})' : 'More (${_moreKinds.length + askodoxBrandVoiceKinds.length})')),
+                        : (te ? 'ఇంకా (${_moreKinds.length + askodoxBrandVoiceKinds.length})' : askodoxFill('More ({0})', [_moreKinds.length + askodoxBrandVoiceKinds.length]))),
                   ),
                 ),
               if (_showMore) ...[
@@ -317,7 +317,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     key: const Key('askodoxPaymentVoiceBrand'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(
-                    askodoxWords(te, 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆఫ్ చేయండి.', 'All on. On a day with no payment nothing is said. Tap one to switch it off.'),
+                    askodoxWords(te, 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆఫ్ చేయండి.', 'All are on. If a day has no payment, nothing is said. Tap one to switch it off.'),
                     style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 const SizedBox(height: 8),
                 for (final k in askodoxBrandVoiceKinds) _row(k, on[k.id] ?? true, te, language),

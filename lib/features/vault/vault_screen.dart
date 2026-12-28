@@ -351,7 +351,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           for (final m in const [6, 12, 24, 36])
             ActionChip(
               key: ValueKey('askodoxVaultMonths-$m'),
-              label: Text(m < 12 ? (te ? '$m నెలలు' : '$m months') : (te ? '${m ~/ 12} సం.' : '${m ~/ 12} yr')),
+              label: Text(m < 12 ? (te ? '$m నెలలు' : askodoxFill('{0} months', [m])) : (te ? '${m ~/ 12} సం.' : askodoxFill('{0} yr', [m ~/ 12]))),
               onPressed: () => _addMonths(m),
             ),
         ]),

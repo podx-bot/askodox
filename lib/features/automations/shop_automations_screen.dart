@@ -36,9 +36,9 @@ String askodoxStockLineText(AskodoxJson l, bool te) {
   } else if (days < 1.5) {
     when = askodoxWords(te, ' · రేపటికి అయిపోతుంది', ' · runs out by tomorrow');
   } else {
-    when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : ' · runs out in ${days.toInt()} days';
+    when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : askodoxFill(' · runs out in {0} days', [days.toInt()]);
   }
-  return te ? '${l['name']}: ఉన్నది $have$when · ఆర్డర్ $order' : '${l['name']}: have $have$when · order $order';
+  return te ? '${l['name']}: ఉన్నది $have$when · ఆర్డర్ $order' : askodoxFill('{0}: have {1}{2} · order {3}', [l['name'], have, when, order]);
 }
 
 /// A fast mover: how much goes a day and how long the shelf lasts.
@@ -47,9 +47,9 @@ String askodoxFastText(AskodoxJson f, bool te) {
   final day = '${askodoxQtyText(f['per_day_milli'])} $unit'.trim();
   final days = f['days_left'];
   final last = days is num
-      ? (te ? ' · ${days.toInt()} రోజులకు సరిపోతుంది' : ' · lasts ${days.toInt()} days')
+      ? (te ? ' · ${days.toInt()} రోజులకు సరిపోతుంది' : askodoxFill(' · lasts {0} days', [days.toInt()]))
       : '';
-  return te ? '${f['name']}: రోజుకు $day$last' : '${f['name']}: $day a day$last';
+  return te ? '${f['name']}: రోజుకు $day$last' : askodoxFill('{0}: {1} a day{2}', [f['name'], day, last]);
 }
 
 /// An item that did not sell at all in the window: what sits on the shelf and its worth; an offer is only suggested.
@@ -59,7 +59,7 @@ String askodoxSlowText(AskodoxJson s, int days, bool te) {
   final rupees = askodoxPosInt(s['value_paise']) ~/ 100;
   return te
       ? '${s['name']}: $days రోజులుగా ఒక్కటీ అమ్ముడుపోలేదు. $have ఉన్నాయి (₹$rupees). ధర తగ్గించి ఆఫర్ పెట్టొచ్చు.'
-      : '${s['name']}: not one sold in $days days. $have on the shelf (₹$rupees). A lower price could move it.';
+      : askodoxFill('{0}: not one sold in {1} days. {2} on the shelf (₹{3}). A lower price could help sell it.', [s['name'], days, have, rupees]);
 }
 
 /// The 10-digit number as a WhatsApp link with the draft text; null when the number cannot be dialled.
@@ -171,8 +171,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   child: Text(te
                       ? 'ఇవి తక్కువ ఉన్నాయి, కానీ ఎవరి దగ్గర కొన్నారో తెలియదు: '
                           '${loose.map((l) => '${l['name']}').join(', ')}. ఒకసారి కొనుగోలు బిల్లు ఎక్కిస్తే తర్వాత డ్రాఫ్ట్ వస్తుంది.'
-                      : 'Low, but no supplier is known yet: ${loose.map((l) => '${l['name']}').join(', ')}. '
-                          'Record one purchase bill and the next draft comes by itself.'),
+                      : askodoxFill('Stock is low, but the supplier is not known yet: {0}. Record one purchase bill and the next order draft will come by itself.', [loose.map((l) => '${l['name']}').join(', ')])),
                 ),
               ),
             if (fast.isNotEmpty) ...[
@@ -201,7 +200,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               Text(
                   te
                       ? '${back['days']} రోజులుగా రాని రెగ్యులర్ కస్టమర్లు'
-                      : 'Regular customers not seen for ${back['days']} days',
+                      : askodoxFill('Regular customers not seen for {0} days', [back['days']]),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               TextField(
@@ -272,7 +271,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           Text('${person['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te
               ? '${person['days']} రోజులుగా రాలేదు · ముందు ${askodoxHowMany(person['bills'], 'బిల్లు', 'బిల్లులు')}'
-              : 'Not seen for ${person['days']} days · ${person['bills']} bills before'),
+              : askodoxFill('Not seen for {0} days · {1} bills before', [person['days'], person['bills']])),
           const SizedBox(height: 6),
           FilledButton.tonalIcon(
               key: ValueKey('askodoxAutoWhatsApp-${person['customer_id']}'),

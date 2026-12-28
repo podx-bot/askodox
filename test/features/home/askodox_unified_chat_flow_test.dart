@@ -2136,8 +2136,8 @@ void main() {
         expect(find.byKey(ValueKey('askodoxResultsMode-$m')), findsNothing, reason: 'expand / collapse icon $m');
       }
       expect(find.byKey(const Key('askodoxLocalOnlineCompare')), findsNothing, reason: 'Nearby price / Online strip');
-      expect(find.textContaining('Online from'), findsNothing);
-      expect(find.textContaining('Nearby from'), findsNothing);
+      expect(find.textContaining('Online price from'), findsNothing);
+      expect(find.textContaining('Nearby price from'), findsNothing);
       for (final chip in ['all', 'local', 'deals', 'online', 'videos']) {
         expect(find.byKey(ValueKey('askodoxCompareTab-$chip')), findsNothing, reason: 'filter chip $chip');
       }
@@ -5902,7 +5902,7 @@ void main() {
       await h.send(tester, 'any advice?');
       await tester.longPress(find.byKey(const ValueKey('askodoxBubble-1')));
       await tester.pumpAndSettle();
-      expect(find.text('Unmute voice replies'), findsOneWidget);
+      expect(find.text('Turn voice replies on'), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxMessageReplay')));
       await _Harness.settle(tester);
       final replay = calls.lastWhere((c) => c.method == 'playReplyAudio');

@@ -68,7 +68,7 @@ class _AskodoxFillBarState extends ConsumerState<AskodoxFillBar> {
       if (!mounted) return;
       setState(() => _status = filled == 0
           ? (askodoxWords(_te, 'ఏమి నింపాలో అర్థం కాలేదు. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.', 'I could not tell what to fill. Say it again or type.'))
-          : (_te ? '$filled ఖాళీలు నింపాను — సరిచూసుకోండి.' : 'Filled $filled boxes — please check them.'));
+          : (_te ? '$filled ఖాళీలు నింపాను — సరిచూసుకోండి.' : askodoxFill('Filled {0} boxes — please check them.', [filled])));
       if (filled > 0) widget.onFilled?.call();
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _status = e.message(_te));

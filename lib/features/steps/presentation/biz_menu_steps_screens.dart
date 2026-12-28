@@ -70,7 +70,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${askodoxHowMany(sections.length, 'విభాగం', 'విభాగాలు')}' : 'items · ${sections.length} sections'),
+          child: AskodoxStepBigNumber('${items.length}', label: te ? 'ఐటమ్స్ · ${askodoxHowMany(sections.length, 'విభాగం', 'విభాగాలు')}' : askodoxFill('items · {0} sections', [sections.length])),
         ),
         if (items.length > 6)
           Padding(
@@ -103,7 +103,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
                         name: _sectionLabel(s, te),
                         sub: () {
                           final n = items.where((it) => askodoxSectionOf(it) == s && it['available'] != true).length;
-                          return n > 0 ? (te ? '$n ఈ రోజు లేవు' : '$n out today') : '';
+                          return n > 0 ? (te ? '$n ఈ రోజు లేవు' : askodoxFill('{0} out today', [n])) : '';
                         }(),
                         amount: '${items.where((it) => askodoxSectionOf(it) == s).length}',
                         onTap: () => context.push('/biz/$id/menu/section/${Uri.encodeComponent(s.isEmpty ? '-' : s)}'),
@@ -199,7 +199,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: AskodoxStepBigNumber('${all.length}', label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : 'items · $out out today') : (te ? 'ఐటమ్స్' : 'items')),
+          child: AskodoxStepBigNumber('${all.length}', label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : askodoxFill('items · {0} out today', [out])) : (te ? 'ఐటమ్స్' : 'items')),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -242,8 +242,8 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
                       _ => '',
                     },
                   if (askodoxPosInt(it['sold_today']) > 0)
-                    te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold today',
-                  if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Out today'),
+                    te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : askodoxFill('{0} sold today', [askodoxPosInt(it['sold_today'])]),
+                  if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Not available today'),
                 ].where((x) => x.isNotEmpty).join(' · '),
                 amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
                 amountColor: _isOn(it) ? askodoxStepInk : askodoxStepMuted,

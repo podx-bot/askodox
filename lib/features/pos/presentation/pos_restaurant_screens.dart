@@ -37,7 +37,7 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          if (snap.data!.isEmpty) return Center(child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing held.')));
+          if (snap.data!.isEmpty) return Center(child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing on hold.')));
           return ListView(key: const Key('askodoxPosDrafts'), children: [
             for (final d in snap.data!)
               ListTile(

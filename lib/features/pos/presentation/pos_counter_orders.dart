@@ -424,10 +424,10 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
         : _rider != null
             ? _riderLabel
             : free > 0
-                ? (te ? 'ఖాళీగా ఉన్న $free మందిని ASKODOX అడుగుతుంది' : 'ASKODOX asks the $free free people')
+                ? (te ? 'ఖాళీగా ఉన్న $free మందిని ASKODOX అడుగుతుంది' : askodoxFill('ASKODOX asks the {0} free people', [free]))
                 : own.isNotEmpty
-                    ? (te ? 'ASKODOX అడుగుతుంది: ${own.take(3).join(', ')}' : 'ASKODOX asks: ${own.take(3).join(', ')}')
-                    : (askodoxWords(te, 'మీ వాళ్ళు లేరు. పంపాక Porter / Rapido వస్తాయి', 'Nobody of your own. Porter / Rapido show after sending'));
+                    ? (te ? 'ASKODOX అడుగుతుంది: ${own.take(3).join(', ')}' : askodoxFill('ASKODOX asks: {0}', [own.take(3).join(', ')]))
+                    : (askodoxWords(te, 'మీ వాళ్ళు లేరు. పంపాక Porter / Rapido వస్తాయి', 'None of your own people now. Porter / Rapido show after sending'));
     final money = askodoxPaise(widget.totalPaise).replaceFirst(RegExp(r'\.00$'), '');
     final address = _address.text.trim();
     final placeLine = address.isNotEmpty
@@ -592,7 +592,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
             Text(askodoxWords(te, 'డబ్బు ఎలా? నొక్కగానే ఆర్డర్ వెళ్తుంది', 'How is it paid? One tap sends the order'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            pay('askodoxCounterSend', te ? 'అక్కడ తీసుకోవాలి $money' : 'Collect there $money', AskodoxLook.accent, ''),
+            pay('askodoxCounterSend', te ? 'అక్కడ తీసుకోవాలి $money' : askodoxFill('Collect there {0}', [money]), AskodoxLook.accent, ''),
             const SizedBox(height: 6),
             Row(children: [
               Expanded(child: pay('askodoxCounterPaid-cash', askodoxWords(te, 'ముందే క్యాష్', 'Paid cash'), AskodoxLook.good, 'cash')),
@@ -704,10 +704,10 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
     final asked = [for (final a in askodoxPosList(_job['asks'])) '${a['label'] ?? ''}'].where((l) => l.isNotEmpty).take(3).join(', ');
     final nobody = riders == 'none';
     final line = going.isNotEmpty
-        ? (te ? '$going కి చెప్పాను.' : 'Told $going.')
+        ? (te ? '$going కి చెప్పాను.' : askodoxFill('Told {0}.', [going]))
         : nobody
-            ? (askodoxWords(te, 'మీ డెలివరీ వాళ్ళు ఇప్పుడు లేరు. బయట యాప్‌కి ఇవ్వనా?', 'None of your delivery people now. Give it to an outside app?'))
-            : (te ? 'మీ డెలివరీ వాళ్ళని అడిగాను${asked.isEmpty ? '' : ': $asked'}.' : 'Asked your delivery people${asked.isEmpty ? '' : ': $asked'}.');
+            ? (askodoxWords(te, 'మీ డెలివరీ వాళ్ళు ఇప్పుడు లేరు. బయట యాప్‌కి ఇవ్వనా?', 'None of your delivery people are here now. Give it to an outside app?'))
+            : (te ? 'మీ డెలివరీ వాళ్ళని అడిగాను${asked.isEmpty ? '' : ': $asked'}.' : askodoxFill('Asked your delivery people{0}.', [asked.isEmpty ? '' : ': $asked']));
     final km = _job['km'];
     final apps = ref.watch(askodoxDeliveryAppsProvider);
     final unbilled = askodoxPosList(widget.result['problems']).any((p) => p['step'] == 'bill' || p['step'] == 'accept');
@@ -739,7 +739,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
           ]),
           const SizedBox(height: 6),
           Text(line, key: const Key('askodoxCounterDeliveryLine'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          if (km is num) Text(te ? 'దూరం $km km · ${_job['minutes'] ?? '-'} నిమిషాలు' : '$km km · ${_job['minutes'] ?? '-'} min'),
+          if (km is num) Text(te ? 'దూరం $km km · ${_job['minutes'] ?? '-'} నిమిషాలు' : askodoxFill('{0} km · {1} min', [km, _job['minutes'] ?? '-'])),
           if (unbilled)
             Text(askodoxWords(te, 'బిల్లు అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ / UPI నొక్కండి.', 'Not billed. Tap Cash / UPI in Live orders.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w800)),
@@ -756,8 +756,8 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
                     !hasPhone
                         ? (askodoxWords(te, 'కస్టమర్‌కి లింక్ పంపు', 'Send the customer the link'))
                         : place
-                        ? (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: ఎక్కడ ఉందో లింక్', 'WhatsApp the customer the tracking link'))
-                        : (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: మీ చోటు పెట్టండి', 'WhatsApp the customer: mark your place')),
+                        ? (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: ఎక్కడ ఉందో లింక్', 'Send the customer the tracking link on WhatsApp'))
+                        : (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: మీ చోటు పెట్టండి', 'Ask the customer on WhatsApp to mark their place')),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
               ),
             ),
@@ -765,7 +765,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
           const SizedBox(height: 14),
           Text(
               _ready > 0
-                  ? (te ? '$_ready నిమిషాల్లో రెడీ అని పెట్టాను ✓' : 'Set: ready in $_ready minutes ✓')
+                  ? (te ? '$_ready నిమిషాల్లో రెడీ అని పెట్టాను ✓' : askodoxFill('Set: ready in {0} minutes ✓', [_ready]))
                   : (askodoxWords(te, 'ఎన్ని నిమిషాల్లో రెడీ?', 'Ready in how many minutes?')),
               key: const Key('askodoxCounterReadyLine'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
@@ -833,7 +833,7 @@ class AskodoxReadyChips extends StatelessWidget {
                 side: BorderSide(color: chosen == m ? AskodoxLook.accent : AskodoxLook.line, width: chosen == m ? 2.5 : 1.5)),
             onPressed: onTap == null ? null : () => onTap!(m),
             child: FittedBox(
-                child: Text(te ? '$m ని.' : '$m min',
+                child: Text(te ? '$m ని.' : askodoxFill('{0} min', [m]),
                     style: TextStyle(fontSize: 17, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900))),
           ),
         ),

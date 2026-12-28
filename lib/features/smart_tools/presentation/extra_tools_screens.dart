@@ -111,15 +111,15 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
       if (angle != null) error = askodoxAngleError(_points[1], _points[0], _points[2], tapErrorPx: 6 * image.width / shown);
     }
     final prompt = switch (_points.length) {
-      0 => askodoxWords(te, '1. కోణం మూల (శీర్షం) నొక్కండి', '1. Tap the corner (vertex)'),
-      1 => askodoxWords(te, '2. మొదటి భుజం మీద ఒక చోట నొక్కండి', '2. Tap a point on the first arm'),
-      2 => askodoxWords(te, '3. రెండో భుజం మీద ఒక చోట నొక్కండి', '3. Tap a point on the second arm'),
+      0 => askodoxWords(te, '1. కోణం మూల (శీర్షం) నొక్కండి', '1. Tap the corner where the two sides meet'),
+      1 => askodoxWords(te, '2. మొదటి భుజం మీద ఒక చోట నొక్కండి', '2. Tap a point on the first side'),
+      2 => askodoxWords(te, '3. రెండో భుజం మీద ఒక చోట నొక్కండి', '3. Tap a point on the second side'),
       _ => askodoxWords(te, 'ఫలితం క్రింద ఉంది', 'Result below'),
     };
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ప్రొట్రాక్టర్', 'Protractor'))),
       body: ListView(key: const Key('askodoxProtractor'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Shoot the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.')),
+        _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Take the photo of the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.')),
         _photoButtons(context, 'askodoxProtractor', _pick),
         if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (photo != null && image != null) ...[
@@ -159,7 +159,7 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
                 Text('${angle.toStringAsFixed(1)}°', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 Text('${askodoxWords(te, 'ఇతర వైపు', 'Other side')}: ${(360 - angle).toStringAsFixed(1)}° · '
                     '${askodoxWords(te, 'సంపూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
-                Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(from tap accuracy)')}', style: const TextStyle(fontSize: 12)),
+                Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(depends on how exactly you tapped)')}', style: const TextStyle(fontSize: 12)),
               ]),
             ),
           ),
@@ -690,7 +690,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
               : const Icon(Icons.fact_check_outlined),
           label: Text(ready
               ? (askodoxWords(te, 'పరిశీలించు (Expert)', 'Inspect (Expert)'))
-              : (te ? '${_photos.length}/4 ఫోటోలు' : '${_photos.length}/4 photos')),
+              : (te ? '${_photos.length}/4 ఫోటోలు' : askodoxFill('{0}/4 photos', [_photos.length]))),
         ),
         if (_error != null)
           Padding(

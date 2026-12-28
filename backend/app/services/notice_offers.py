@@ -232,7 +232,7 @@ class NoticeOffers:
             body = f"{store}: {now_}{per}"
         elif was:
             kind, less = "drop", rupees(was - p["price"])
-            title = {"te": f"{name}: {less} తగ్గింది", "hi": f"{name}: {less} कम हुआ", "en": f"{name}: {less} less now"}[lang]
+            title = {"te": f"{name}: {less} తగ్గింది", "hi": f"{name}: दाम {less} कम हुआ", "en": f"{name}: {less} less now"}[lang]
             body = f"{store}: {rupees(was)} → {now_}{per}"
         elif new:
             kind = "new"
@@ -488,7 +488,7 @@ class NoticeOffers:
                 conn.commit()
                 te = _lang(row["lang"] or "te") == "te"
                 body = (f"{r['reached']} మందికి చేరింది, {r['opened']} మంది చూశారు, {how_many(r['orders'], 'ఆర్డర్', 'ఆర్డర్లు')}." if te else
-                        f"Reached {r['reached']}, opened by {r['opened']}, {r['orders']} orders.")
+                        f"Reached {r['reached']}, opened by {r['opened']}, orders: {r['orders']}.")
                 try:
                     notify(row["sender"], title="మీ ఆఫర్ ఫలితం" if te else "How your offer did", body=body,
                            route=f"/notice/{row['id']}", event_key=f"notice_result:{row['id']}")

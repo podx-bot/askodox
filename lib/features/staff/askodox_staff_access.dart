@@ -576,7 +576,7 @@ class _AskodoxStaffCallsScreenState extends ConsumerState<AskodoxStaffCallsScree
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(
                       askodoxWords(te, 'తెరవలేకపోయాం. నెట్ చూసి మళ్ళీ నొక్కండి. ఇది ASKODOX స్టాఫ్ నంబర్లకే తెరుచుకుంటుంది.',
-                          'Could not open. Check the net and tap again. It opens only for ASKODOX staff numbers.'),
+                          'Could not open. Check the internet and tap again. It opens only for ASKODOX staff numbers.'),
                       textAlign: TextAlign.center),
                   const SizedBox(height: 16),
                   FilledButton(

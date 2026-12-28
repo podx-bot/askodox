@@ -66,7 +66,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           child: Text(
             !askodoxEyeShown
                 ? askodoxWords(te, 'ఏ పేజీలోనైనా కింద రాయండి లేదా చెప్పండి, వెంటనే జవాబు వస్తుంది.', 'On any page, type or say it at the bottom: the answer comes at once.')
-                : askodoxWords(te, 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.', 'On while you need it, off when you know it. Change it any time.'),
+                : askodoxWords(te, 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.', 'Keep it on while you need it, turn it off when you know it. Change it any time.'),
             style: TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
           ),
         ),
@@ -154,7 +154,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               leading: Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
               title: Text(
                   asks == from
-                      ? (te ? '"${pageName(from)}" గురించి అడగండి' : 'Ask about "${pageName(from)}"')
+                      ? (te ? '"${pageName(from)}" గురించి అడగండి' : askodoxFill('Ask about "{0}"', [pageName(from)]))
                       : (askodoxWords(te, 'ప్రశ్నలు అడగండి', 'Ask a question')),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: Text(askodoxWords(te, 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు', 'Ready questions, answered at once')),
@@ -209,7 +209,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               key: const Key('askodoxGuideHelpGmailPictures'),
               leading: const Icon(Icons.mail_outline_rounded),
               title: Text(askodoxWords(te, 'Gmail నోటిఫికేషన్ బొమ్మలతో', 'Gmail notifications in pictures')),
-              subtitle: Text(askodoxWords(te, 'బ్యాంక్ మెయిల్ రాగానే వినిపించడానికి', 'So a bank mail is said as it comes')),
+              subtitle: Text(askodoxWords(te, 'బ్యాంక్ మెయిల్ రాగానే వినిపించడానికి', 'So a bank email is spoken as soon as it comes')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/me/guide/gmail-app'),
             ),

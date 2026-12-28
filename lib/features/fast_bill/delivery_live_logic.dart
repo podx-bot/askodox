@@ -9,9 +9,9 @@ String askodoxDeliveryMoney(AskodoxJson r, bool te) {
   if (!there) return te ? 'డబ్బు వచ్చింది' : 'paid';
   if (r['state'] != 'done') return askodoxWords(te, 'అక్కడ తీసుకోవాలి', 'collect there');
   return switch ('${r['money_mode']}') {
-    'cash' => te ? '${r['rider']} దగ్గర క్యాష్ ఉంది' : 'cash with ${r['rider']}',
+    'cash' => te ? '${r['rider']} దగ్గర క్యాష్ ఉంది' : askodoxFill('cash with {0}', [r['rider']]),
     'upi' => askodoxWords(te, 'UPI: మీ ఫోన్‌లో చూడండి', 'UPI: check your phone'),
-    _ => askodoxWords(te, 'ముందే కట్టారు', 'paid before'),
+    _ => askodoxWords(te, 'ముందే కట్టారు', 'already paid'),
   };
 }
 
@@ -19,15 +19,15 @@ String askodoxDeliveryMoney(AskodoxJson r, bool te) {
 String askodoxDeliveryLine(AskodoxJson r, bool te) {
   final rider = '${r['rider'] ?? ''}';
   final minutes = askodoxPosInt(r['minutes']);
-  final soon = minutes > 0 ? (te ? ' · సుమారు $minutes ని.' : ' · about $minutes min') : '';
+  final soon = minutes > 0 ? (te ? ' · సుమారు $minutes ని.' : askodoxFill(' · about {0} min', [minutes])) : '';
   switch ('${r['state']}') {
     case 'asking':
       final asked = r['asking'] is List ? (r['asking'] as List).map((a) => '$a').take(3).join(', ') : '';
-      return te ? '$askedని అడుగుతున్నాను' : 'Asking $asked';
+      return te ? '$askedని అడుగుతున్నాను' : askodoxFill('Asking {0}', [asked]);
     case 'given':
-      return te ? '$rider తీసుకెళ్తున్నారు$soon' : '$rider is taking it$soon';
+      return te ? '$rider తీసుకెళ్తున్నారు$soon' : askodoxFill('{0} is taking it{1}', [rider, soon]);
     case 'picked':
-      return te ? '$rider దారిలో ఉన్నారు$soon' : '$rider is on the way$soon';
+      return te ? '$rider దారిలో ఉన్నారు$soon' : askodoxFill('{0} is on the way{1}', [rider, soon]);
     case 'done':
       final from = DateTime.tryParse('${r['created_at'] ?? ''}'), to = DateTime.tryParse('${r['done_at'] ?? ''}');
       final took = from == null || to == null ? 0 : (to.difference(from).inSeconds / 60).ceil();
@@ -111,7 +111,7 @@ const _cashWith = {
 const _nobody = {
   'en': 'None of your people is free.',
   'te': 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు.',
-  'hi': 'आपका कोई भी खाली नहीं है।',
+  'hi': 'आपके लोगों में से कोई खाली नहीं है।',
   'ta': 'உங்கள் ஆட்கள் யாரும் காலியாக இல்லை.',
   'kn': 'ನಿಮ್ಮವರು ಯಾರೂ ಖಾಲಿ ಇಲ್ಲ.',
   'ml': 'നിങ്ങളുടെ ആരും ഒഴിവില്ല.',

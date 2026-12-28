@@ -184,7 +184,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
             final most = left == null || left > 50 ? 50.0 : left;
             final name = te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}';
             final reason = switch (why) {
-              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : 'Only ${askodoxQtyText(left ?? 0)} left',
+              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : askodoxFill('Only {0} left', [askodoxQtyText(left ?? 0)]),
               'ask_price' => askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price'),
               'not_on_menu' => askodoxWords(te, 'ఈ రోజు మెనూలో లేదు', 'Not on the menu today'),
               _ => askodoxWords(te, 'ఈ రోజు అయిపోయింది', 'Finished for today'),

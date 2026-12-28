@@ -113,7 +113,7 @@ String askodoxEyesViewMove(AskodoxEyesView v, bool te) {
   if (ways.isEmpty) {
     return askodoxWords(te, 'కనిపిస్తోంది కానీ స్పష్టంగా లేదు. అడ్డు లేకుండా, వెలుతురు ఉండేలా పెట్టండి.', 'I see it, but not clearly. Keep it uncovered and in good light.');
   }
-  return te ? '$ways జరపండి.' : 'Move the phone $ways.';
+  return te ? '$ways జరపండి.' : askodoxFill('Move the phone {0}.', [ways]);
 }
 
 /// What is said aloud after a look.
@@ -122,10 +122,10 @@ String askodoxEyesViewSay(AskodoxEyesView v, bool te, {String job = ''}) {
     final sees = v.words(v.sees, te);
     return te
         ? 'ఇక్కడి నుంచి నాకు కనిపించేవి: $sees. దీని నుంచి మీరు ఏం తెలుసుకోవాలి?'
-        : 'From here I see: $sees. What do you want to know from this?';
+        : askodoxFill('From here I see: {0}. What do you want to know from this?', [sees]);
   }
   if (v.fits == true) return askodoxEyesViewMove(v, te);
-  return te ? 'ఈ చోటు నుంచి "$job" సరిగ్గా కుదరదు. ${askodoxEyesViewMove(v, te)}' : '"$job" cannot be done well from here. ${askodoxEyesViewMove(v, te)}';
+  return te ? 'ఈ చోటు నుంచి "$job" సరిగ్గా కుదరదు. ${askodoxEyesViewMove(v, te)}' : askodoxFill('"{0}" cannot be done well from here. {1}', [job, askodoxEyesViewMove(v, te)]);
 }
 
 /// The question card of the view talk. [preview] = what the camera shows now.
@@ -207,7 +207,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
           ...state,
           if (preview != null) preview!,
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCan'), title: askodoxWords(te, 'ఇవి చూడగలను', 'I can catch'), lines: v.can, te: te, good: true)),
+            Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCan'), title: askodoxWords(te, 'ఇవి చూడగలను', 'What I can spot'), lines: v.can, te: te, good: true)),
             const SizedBox(width: 8),
             Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCannot'), title: askodoxWords(te, 'ఇవి చూడలేను', 'I cannot see'), lines: v.cannot, te: te, good: false)),
           ]),
@@ -245,7 +245,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16), border: Border.all(color: fits ? AskodoxLook.good : AskodoxLook.bad, width: 4)),
               child: preview),
         if (showing && !fits)
-          Text(askodoxWords(te, 'ఫోన్ జరపండి. ఆగగానే నేనే మళ్ళీ చూస్తాను.', 'Move the phone. When it stands still I look again by myself.'),
+          Text(askodoxWords(te, 'ఫోన్ జరపండి. ఆగగానే నేనే మళ్ళీ చూస్తాను.', 'Move the phone. When it is still, I will look again by myself.'),
               style: TextStyle(color: AskodoxLook.muted)),
       ]),
     );

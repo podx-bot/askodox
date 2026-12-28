@@ -215,7 +215,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         service ? 'Orders & bookings' : 'Orders', service ? 'ఆర్డర్లు & బుకింగ్స్' : 'ఆర్డర్లు',
         sub: (h, te) => te
             ? 'కొత్తవి ${askodoxPosInt(askodoxPosMap(h['orders'])['new'])} · పిలుపులు ${askodoxPosInt(h['calls'])}'
-            : 'New ${askodoxPosInt(askodoxPosMap(h['orders'])['new'])} · calls ${askodoxPosInt(h['calls'])}',
+            : askodoxFill('New {0} · calls {1}', [askodoxPosInt(askodoxPosMap(h['orders'])['new']), askodoxPosInt(h['calls'])]),
         strip: (h) {
           final o = askodoxPosMap(h['orders']);
           return [
@@ -260,7 +260,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
     AskodoxBizGroupSpec('money', Icons.account_balance_wallet_outlined, 'Bills & money', 'బిల్లులు & డబ్బు',
         sub: (h, te) => te
             ? 'బిల్లు, బాకీ, పేమెంట్ సౌండ్ · ఈ రోజు ${_rs(askodoxPosMap(h['sales'])['paise'])}'
-            : 'Bill, dues, payment sound · today ${_rs(askodoxPosMap(h['sales'])['paise'])}',
+            : askodoxFill('Bill, dues, payment sound · today {0}', [_rs(askodoxPosMap(h['sales'])['paise'])]),
         strip: (h) {
           final s = askodoxPosMap(h['split']);
           return [
@@ -314,7 +314,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
           final m = askodoxPosMap(h['menu']);
           return te
               ? '${askodoxHowMany(askodoxPosInt(m['items']), 'ఐటమ్', 'ఐటమ్స్')} · ${askodoxHowMany(askodoxPosInt(m['sections']), 'విభాగం', 'విభాగాలు')}'
-              : '${askodoxPosInt(m['items'])} items · ${askodoxPosInt(m['sections'])} sections';
+              : askodoxFill('{0} items · {1} sections', [askodoxPosInt(m['items']), askodoxPosInt(m['sections'])]);
         },
         strip: (h) {
           final m = askodoxPosMap(h['menu']);
@@ -340,7 +340,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
               'Quantity, batches, GST', 'పరిమాణం, బ్యాచ్‌లు, GST', tone: 'gray', setup: true, perm: 'stock'),
         ]),
     AskodoxBizGroupSpec('staff', Icons.groups_outlined, 'Staff & attendance', 'సిబ్బంది & హాజరు',
-        sub: (h, te) => te ? '${askodoxPosInt(h['staff'])} మంది' : '${askodoxPosInt(h['staff'])} people',
+        sub: (h, te) => te ? '${askodoxPosInt(h['staff'])} మంది' : askodoxFill('{0} people', [askodoxPosInt(h['staff'])]),
         strip: (h) => [
               ('Staff', 'సిబ్బంది', '${askodoxPosInt(h['staff'])}', AskodoxLook.adapt(const Color(0xFF0F5E63))),
               ('Calls answered', 'పిలుపులు ఉన్నవి', '${askodoxPosInt(h['calls'])}', AskodoxLook.adapt(const Color(0xFFC15315))),
@@ -358,7 +358,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         sub: (h, te) {
           final r = askodoxPosMap(h['reviews']);
           final avg = r['average'] is num ? '★ ${(r['average'] as num).toStringAsFixed(1)} · ' : '';
-          return te ? '$avg${askodoxPosInt(r['count'])} రివ్యూలు' : '$avg${askodoxPosInt(r['count'])} reviews';
+          return te ? '$avg${askodoxPosInt(r['count'])} రివ్యూలు' : askodoxFill('{0}{1} reviews', [avg, askodoxPosInt(r['count'])]);
         },
         strip: (h) {
           final r = askodoxPosMap(h['reviews']);

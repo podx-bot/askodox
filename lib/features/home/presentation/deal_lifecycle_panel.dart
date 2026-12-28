@@ -203,7 +203,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
   }
 
   Future<void> _counter() async {
-    final text = await _ask(askodoxWords(_te, 'కౌంటర్ ఆఫర్', 'Counter-offer'), '₹', number: true);
+    final text = await _ask(askodoxWords(_te, 'కౌంటర్ ఆఫర్', 'Offer another price'), '₹', number: true);
     final amount = double.tryParse((text ?? '').replaceAll(',', ''));
     if (amount == null || amount <= 0) return;
     await _run(() => _repo.message(widget.orderId, 'COUNTER_OFFER', amount: amount));
@@ -348,7 +348,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
     final buttons = <Widget>[
       if (d != null) ...[
         if (d.can('ask_seller'))
-          OutlinedButton(key: const Key('askodoxDealAsk'), onPressed: _busy ? null : _askSeller, child: Text(askodoxWords(te, 'సెల్లర్‌ని అడగండి', 'Ask seller'))),
+          OutlinedButton(key: const Key('askodoxDealAsk'), onPressed: _busy ? null : _askSeller, child: Text(askodoxWords(te, 'సెల్లర్‌ని అడగండి', 'Ask the seller'))),
         if (d.can('offer_price'))
           OutlinedButton(key: const Key('askodoxDealOffer'), onPressed: _busy ? null : _offer, child: Text(askodoxWords(te, 'ధర చెప్పండి', 'Propose price'))),
         if (d.can('accept_offer'))
@@ -378,7 +378,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         if (d.can('answer'))
           OutlinedButton(key: const Key('askodoxDealAnswer'), onPressed: _busy ? null : _answer, child: Text(askodoxWords(te, 'సమాధానం', 'Answer'))),
         if (d.can('counter_offer'))
-          OutlinedButton(key: const Key('askodoxDealCounter'), onPressed: _busy ? null : _counter, child: Text(askodoxWords(te, 'కౌంటర్ ఆఫర్', 'Counter-offer'))),
+          OutlinedButton(key: const Key('askodoxDealCounter'), onPressed: _busy ? null : _counter, child: Text(askodoxWords(te, 'కౌంటర్ ఆఫర్', 'Offer another price'))),
         for (final action in d.actions.where((a) => a.startsWith('status:')))
           if (widget.showAcceptDecline || !const {'status:ACCEPTED', 'status:REJECTED'}.contains(action))
             OutlinedButton(

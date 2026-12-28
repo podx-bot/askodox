@@ -304,7 +304,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                 key: ValueKey('askodoxPayMethodsStepsDefault-$id'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, 'default'),
-                child: Text(askodoxWords(te, 'ముఖ్యమైనదిగా చేయి (ఈ QR చూపించు)', 'Make default (show this QR)')),
+                child: Text(askodoxWords(te, 'ముఖ్యమైనదిగా చేయి (ఈ QR చూపించు)', 'Make this the main QR (show this one)')),
               ),
               const SizedBox(height: 8),
             ],
@@ -326,7 +326,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     final sure = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? '${_title(m)} తీసివేయాలా?' : 'Remove ${_title(m)}?'),
+        title: Text(te ? '${_title(m)} తీసివేయాలా?' : askodoxFill('Remove {0}?', [_title(m)])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
           FilledButton(style: askodoxDangerStyle(),

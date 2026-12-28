@@ -150,7 +150,7 @@ class AskodoxClosingChipStrip extends ConsumerWidget {
         child: ActionChip(
           key: const Key('askodoxClosingChip'),
           avatar: Icon(Icons.alarm_outlined, size: 16, color: AskodoxLook.accentText),
-          label: Text(te ? 'క్లోజింగ్ స్టాక్ చూడండి · ${askodoxYieldItemName(due.first, te)}' : 'Close the stock · ${askodoxYieldItemName(due.first, te)}',
+          label: Text(te ? 'క్లోజింగ్ స్టాక్ చూడండి · ${askodoxYieldItemName(due.first, te)}' : askodoxFill('Close the stock · {0}', [askodoxYieldItemName(due.first, te)]),
               overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () => context.push('/pos/$shop/yield'),
         ),

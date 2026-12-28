@@ -165,7 +165,7 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
               Flexible(child: SelectableText('${pay['upi_id']}', style: TextStyle(color: askodoxStepInk))),
               IconButton(
                 key: const Key('askodoxPrintCopyUpi'),
-                tooltip: askodoxWords(te, 'UPI ID కాపీ', 'Copy the UPI id'),
+                tooltip: askodoxWords(te, 'UPI ID కాపీ', 'Copy the UPI ID'),
                 icon: const Icon(Icons.copy),
                 onPressed: () {
                   unawaited(Clipboard.setData(ClipboardData(text: '${pay['upi_id']}')));

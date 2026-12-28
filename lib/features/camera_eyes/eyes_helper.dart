@@ -300,8 +300,7 @@ List<String> askodoxEyesLoadLines({
     out.add(te
         ? 'ఫోన్‌లో స్థలం సరిపోవట్లేదు: $days రోజుల రికార్డింగ్ మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
             'రోజులు తగ్గించండి లేదా ఈ ఫోన్‌లో స్థలం ఖాళీ చేయండి.'
-        : 'Not enough space on this phone: $days days of recording do not fit, the oldest hours go early. '
-            'Choose fewer days or free some space on this phone.');
+        : askodoxFill('Not enough space on this phone: {0} days of recording do not fit, so the oldest hours are deleted early. Choose fewer days or free some space on this phone.', [days]));
   }
   if (wifiBusy) {
     out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల బొమ్మ ఆలస్యంగా వస్తోంది. రౌటర్‌ని ఫోన్లకు దగ్గరగా పెట్టండి, '
@@ -313,8 +312,7 @@ List<String> askodoxEyesLoadLines({
     out.add(te
         ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్‌ని $secs సెకన్లకు ఒకసారి). '
             'తలుపు దగ్గర లెక్క తప్పుతుంటే ఫోన్లు తగ్గించండి.'
-        : '$helpers old phones: $batch looked at at once, the rest take turns (each about every $secs s). '
-            'If the door count misses people, use fewer phones.');
+        : askodoxFill('{0} old phones: {1} are watched at the same time, the rest take turns (each about every {2} s). If the door count misses people, use fewer phones.', [helpers, batch, secs]));
   }
   return out;
 }

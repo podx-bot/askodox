@@ -96,13 +96,12 @@ class _FareCardState extends State<AskodoxFareCard> {
           Text(
               te
                   ? 'కనీసం ₹${row['minimum']}${row['max'] != null ? ' · గరిష్ఠం ₹${row['max']}' : ''}'
-                  : 'Minimum ₹${row['minimum']}${row['max'] != null ? ' · up to ₹${row['max']}' : ''}',
+                  : askodoxFill('Minimum ₹{0}{1}', [row['minimum'], row['max'] != null ? ' · up to ₹${row['max']}' : '']),
               key: const Key('askodoxFareMinimum'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఇవి అంచనాలు మాత్రమే', 'These are estimates only'), lines: [
             askodoxWords(te, 'ఇవి Rapido / Ola / Uber / Porter లాంటి యాప్‌లు వాడే పద్ధతిలో (కనీస ధర + కిలోమీటర్‌కి రేటు) వేసిన అంచనాలు. '
-                'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.', 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
-                'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.'),
+                'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.', 'Estimates made the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.'),
           ]),
           if (widget.onFind != null) ...[
             const SizedBox(height: 10),
@@ -115,7 +114,7 @@ class _FareCardState extends State<AskodoxFareCard> {
                     foregroundColor: AskodoxLook.text,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: () => widget.onFind!('${row['vehicle']}'),
-                child: Text(te ? 'ASKODOX లో ఇప్పుడే వెతుకు · ${row['label']}' : 'Find one now on ASKODOX · ${row['label']}',
+                child: Text(te ? 'ASKODOX లో ఇప్పుడే వెతుకు · ${row['label']}' : askodoxFill('Find one now on ASKODOX · {0}', [row['label']]),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),

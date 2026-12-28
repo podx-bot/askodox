@@ -76,7 +76,7 @@ void main() {
     await tester.pumpWidget(_app(router, _OffersApi()));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxRolesPersonal')), findsOneWidget, reason: 'identity once, not per role');
-    expect(find.text('Service taker (services / jobs)'), findsOneWidget);
+    expect(find.text('Looking for a service or job'), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxRoleTile-seller-business')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const ValueKey('askodoxRoleAdd-service_provider')), 100,
         scrollable: find.byType(Scrollable).first);

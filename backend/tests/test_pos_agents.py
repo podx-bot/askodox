@@ -57,7 +57,7 @@ def test_answers_are_grounded_and_the_model_only_rewords(env):
     text = out["answer"]
     assert out["answer_source"] == "rules"
     assert "1 bills" in text and "₹1,400" in text and "cash ₹400" in text
-    assert "Low stock: 1 items." in text and "Lakshmi ₹1,000" in text
+    assert "Low stock items: 1." in text and "Lakshmi ₹1,000" in text
     seen = {}
 
     def fake_model(prompt):

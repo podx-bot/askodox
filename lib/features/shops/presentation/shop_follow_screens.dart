@@ -115,7 +115,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                   const SizedBox(height: 12),
                   Text(te
                       ? '${shop['followers']} మంది ఫాలో చేస్తున్నారు'
-                      : '${shop['followers']} followers'),
+                      : askodoxFill('{0} followers', [shop['followers']])),
                   const SizedBox(height: 16),
                   if (shop['is_owner'] == true) ...[
                     Text(askodoxWords(te, 'ఇది మీ షాప్.', 'This is your shop.')),

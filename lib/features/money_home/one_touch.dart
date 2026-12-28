@@ -59,9 +59,9 @@ String askodoxTodaySpoken(AskodoxJson hub, bool te) {
   String rupees(int paise) => '${(paise / 100).round()}'; // whole rupees: the voice never says ".00"
   final sales = n('sales', 'paise'), dues = n('dues', 'paise'), fresh = n('orders', 'new');
   final out = <String>[
-    te ? 'ఈ రోజు అమ్మకం ${rupees(sales)} రూపాయలు.' : "Today's sales ${rupees(sales)} rupees.",
-    if (dues > 0) te ? 'బాకీ ${rupees(dues)} రూపాయలు.' : 'Dues ${rupees(dues)} rupees.',
-    if (fresh > 0) te ? 'కొత్త ఆర్డర్లు $fresh.' : '$fresh new orders.',
+    te ? 'ఈ రోజు అమ్మకం ${rupees(sales)} రూపాయలు.' : askodoxFill("Today's sales {0} rupees.", [rupees(sales)]),
+    if (dues > 0) te ? 'బాకీ ${rupees(dues)} రూపాయలు.' : askodoxFill('Dues {0} rupees.', [rupees(dues)]),
+    if (fresh > 0) te ? 'కొత్త ఆర్డర్లు $fresh.' : askodoxFill('{0} new orders.', [fresh]),
   ];
   return out.join(' ');
 }
@@ -156,11 +156,11 @@ Future<void> _habitSheet(BuildContext context, WidgetRef ref, ({String route, St
       builder: (sheet) => SafeArea(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               ListTile(
-                title: Text(te ? '${habit.shop}: ఈ రోజు మళ్ళీ అదే?' : '${habit.shop}: the same again today?',
+                title: Text(te ? '${habit.shop}: ఈ రోజు మళ్ళీ అదే?' : askodoxFill('{0}: the same again today?', [habit.shop]),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(te
                     ? 'ఈ వారం రోజున ${habit.times} సార్లు ఇక్కడే తీసుకున్నారు. కార్ట్ తెరుస్తాను, మొత్తం చూసి మీరే పంపాలి.'
-                    : 'You ordered here ${habit.times} times on this weekday. The cart opens; you check the total and send.'),
+                    : askodoxFill('You ordered here {0} times on this weekday. The cart opens; you check the total and send.', [habit.times])),
               ),
               ListTile(
                   key: const Key('askodoxHabitYes'),
@@ -210,10 +210,10 @@ class AskodoxBuyerOneTouch extends ConsumerWidget {
     final habit = signedIn ? ref.watch(askodoxHabitProvider).valueOrNull : null;
     return _strip([
       if (habit != null)
-        _Touch('askodoxOneTouch-habit', te ? 'ఈ రోజు మళ్ళీ ${habit.shop}?' : '${habit.shop} again today?',
+        _Touch('askodoxOneTouch-habit', te ? 'ఈ రోజు మళ్ళీ ${habit.shop}?' : askodoxFill('{0} again today?', [habit.shop]),
             Icons.event_repeat_rounded, AskodoxLook.adapt(const Color(0xFF2B8262)), () => unawaited(_habitSheet(context, ref, habit, te))),
       if (again != null)
-        _Touch('askodoxOneTouch-again', te ? 'మళ్ళీ అదే · ${again.shop}' : 'Same again · ${again.shop}', Icons.replay_rounded,
+        _Touch('askodoxOneTouch-again', te ? 'మళ్ళీ అదే · ${again.shop}' : askodoxFill('Same again · {0}', [again.shop]), Icons.replay_rounded,
             AskodoxLook.adapt(const Color(0xFF2B8262)), () => context.push(again.route)),
       if (signedIn)
         _Touch('askodoxOneTouch-family', askodoxWords(te, 'ఇంటి లిస్ట్', 'Family list'), Icons.checklist_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),

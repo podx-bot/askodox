@@ -106,7 +106,7 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxAgentsStepsReview'),
-        label: pending == 0 ? (askodoxWords(te, 'OK ఇన్‌బాక్స్', 'OK inbox')) : (te ? 'OK ఇన్‌బాక్స్ ($pending)' : 'OK inbox ($pending)'),
+        label: pending == 0 ? (askodoxWords(te, 'OK ఇన్‌బాక్స్', 'OK inbox')) : (te ? 'OK ఇన్‌బాక్స్ ($pending)' : askodoxFill('OK inbox ({0})', [pending])),
         icon: Icons.check_circle_outline,
         onPressed: () => _open('inbox'),
       ),

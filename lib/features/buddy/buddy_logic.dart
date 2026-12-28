@@ -78,7 +78,7 @@ const askodoxBuddyLines = <String, Map<String, String>>{
   'full': {
     'te': 'కడుపు నిండిపోయింది! కాసేపు ఆగి తింటాను.',
     'en': 'My tummy is full! I will eat a little later.',
-    'hi': 'पेट भर गया! थोड़ी देर बाद खाऊँगा।',
+    'hi': 'पेट भर गया! थोड़ी देर बाद खाऊँगी।',
   },
   'giggle1': {'te': 'హీ హీ! గిలిగింతగా ఉంది!', 'en': 'Hee hee! That tickles!', 'hi': 'ही ही! गुदगुदी हो रही है!'},
   'giggle2': {'te': 'హహహ! అయ్యో, ఆగు ఆగు!', 'en': 'Ha ha ha! Oh, wait wait!', 'hi': 'हा हा हा! अरे, रुको रुको!'},
@@ -90,7 +90,7 @@ const askodoxBuddyLines = <String, Map<String, String>>{
   'enough': {
     'te': 'చాలు చాలు! కొంచెం ఊపిరి తీసుకోనివ్వు.',
     'en': 'Enough, enough! Let me catch my breath.',
-    'hi': 'बस बस! थोड़ा साँस लेने दो।',
+    'hi': 'बस बस! थोड़ी साँस लेने दो।',
   },
   'pat': {
     'te': 'హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.',

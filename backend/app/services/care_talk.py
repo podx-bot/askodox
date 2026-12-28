@@ -21,12 +21,12 @@ from app.services.hospital_kit import RED_FLAGS
 MAX_ROUNDS = 6
 MAX_MESSAGES = 24  # of one side; what matters stands in THE CASE
 SIDES: dict[str, dict[str, str]] = {
-    "patient": {"te": "పేషెంట్", "hi": "मरीज", "en": "Patient"},
+    "patient": {"te": "పేషెంట్", "hi": "मरीज़", "en": "Patient"},
     "desk": {"te": "ఓపీ డెస్క్", "hi": "ओपीडी डेस्क", "en": "OP desk"},
     "doctor": {"te": "డాక్టర్", "hi": "डॉक्टर", "en": "Doctor"},
     "helper": {"te": "అసిస్టెంట్", "hi": "असिस्टेंट", "en": "Doctor's assistant"},
     "lab": {"te": "ల్యాబ్", "hi": "लैब", "en": "Lab"},
-    "shop": {"te": "మందుల షాపు", "hi": "दवा दुकान", "en": "Medical shop"},
+    "shop": {"te": "మందుల షాపు", "hi": "दवा की दुकान", "en": "Medical shop"},
     "manager": {"te": "మేనేజ్‌మెంట్", "hi": "मैनेजमेंट", "en": "Management"},
 }
 
@@ -426,20 +426,20 @@ def papers(case: dict[str, Any], file: dict[str, Any], side: str, language: str)
             mine("op", file["paper_called"] or ("ఓపీ చీటీ" if te else "OP slip"), v["op_state"], [
                 ("డాక్టర్" if te else "Doctor", " · ".join(x for x in (op["doctor"], op["what"]) if x)), (op["turn"]["called"], str(op["turn"]["number"])), ("అంచనా సమయం" if te else "Estimated time", op["turn"]["at"]),
                 ("దేనికి" if te else "For", case["trouble"]), ("రూమ్" if te else "Room", op["room"]),
-                ("ఫీజు" if te else "Fee", (f"₹{op['fee']}" if op["fee"] else ("అక్కడ చెప్తారు" if te else "told there")) + ((" (ఇచ్చారు)" if te else " (paid)") if v["paid"] else ""))],
-                 "సమయం అంచనా మాత్రమే. ముందున్నవాళ్ళని బట్టి మారుతుంది." if te else "The time is an estimate; it moves with those before you.")
+                ("ఫీజు" if te else "Fee", (f"₹{op['fee']}" if op["fee"] else ("అక్కడ చెప్తారు" if te else "they will tell you there")) + ((" (ఇచ్చారు)" if te else " (paid)") if v["paid"] else ""))],
+                 "సమయం అంచనా మాత్రమే. ముందున్నవాళ్ళని బట్టి మారుతుంది." if te else "The time is an estimate; it can change with the patients before you.")
         if side in ("patient", "doctor", "lab"):
             done = [t for t in v["tests"] if t["state"] == "done"]
             if done and (side != "patient" or v["rx"] == "done"):
-                mine("report", "రిపోర్ట్" if te else "Report", "done", [(t["name"], t["result"]) for t in done], "దీని అర్థం డాక్టర్ చెప్తారు." if te else "The doctor tells what it means.")
+                mine("report", "రిపోర్ట్" if te else "Report", "done", [(t["name"], t["result"]) for t in done], "దీని అర్థం డాక్టర్ చెప్తారు." if te else "The doctor will tell you what it means.")
         if v["rx"] == "done" and side in ("patient", "doctor", "shop") or v["rx"] == "open" and side == "doctor":
             mine("prescription", "మందుల చీటీ" if te else "Prescription", v["rx"], [
                 ("డాక్టర్" if te else "Doctor", op["doctor"] if op else ""),
                 *((m["name"], " · ".join(x for x in (m["when"] or ("అవసరమైతేనే" if te else "only when needed"), m["food"], (f"{m['days']} రోజులు" if te else f"{m['days']} days") if m["days"] else "", m["note"],
                                                      ("డాక్టర్ ఆపమన్నారు" if te else "stopped by the doctor") if m.get("stopped") else "") if x)) for m in v["medicines"]),
                 *([] if side == "shop" else [*((("సలహా" if te else "Advice"), a) for a in v["advice"]), *((("వెంటనే రావాల్సింది" if te else "Come at once if"), a) for a in v["danger"]),
-                                             ("మళ్ళీ రావడం" if te else "Come back", (f"{v['back']} రోజుల తర్వాత" if te else f"after {v['back']} days") if v["back"] else "")])],
-                 "డాక్టర్ చెప్పినట్టే. మోతాదు మార్చాలంటే డాక్టర్‌నే అడగండి." if te else "As the doctor said. Only the doctor changes it.")
+                                             ("మళ్ళీ రావడం" if te else "Come back", (f"{v['back']} రోజుల తర్వాత" if te else f"after {v['back']} day(s)") if v["back"] else "")])],
+                 "డాక్టర్ చెప్పినట్టే. మోతాదు మార్చాలంటే డాక్టర్‌నే అడగండి." if te else "As the doctor said. Only the doctor can change it.")
         if v["given"] and side in ("patient", "shop"):
             mine("bill", "మందుల బిల్లు" if te else "Medicine bill", "done", [
                 *((", ".join(x for x in (g["name"], g["count"]) if x), f"₹{g['rupees']}" if g["rupees"] else ("ఇచ్చారు" if te else "given")) for g in v["given"]["lines"]), ("మొత్తం" if te else "Total", f"₹{v['given']['total']} {v['given']['paid_by']}".strip() if v["given"]["total"] else v["given"]["paid_by"])])
@@ -601,7 +601,7 @@ _DECIDES = re.compile(r"ఆప|మానే|మానం|మానొ|మాన�
 _AS_WRITTEN = re.compile(r"^(?:డాక్ట|గారు|రాసి|రాశా|చెప్ప|అలాగ|ప్రకా|అన్న|భోజ|తిన్|తిన|తర్వ|ముందు|తరువ|రోజు|రోజూ|ఉదయ|మధ్యా|సాయం|రాత్|వేసుక|వాడం|వాడు|మాత్ర|మందు|టాబ్|సిరప|అండి|మీరు|ఆ$|ఈ$|ఒక$|వచ్చి|చూపి|రండి|తగ్గక|తగ్గలే|ఒకసా|మాత్ర|only|take|after|before|food|the|doctor|wrote|as|come|show|it|medicine|tablet|खाने|बाद|पहले|डॉक्टर|लिख|दवा|गोली|जैसा|लें)", re.IGNORECASE)
 _STOPS_IT = re.compile(r"ఆపే|ఆపమ|ఆపండి|మానే|మానమ|మానండి|\bstop\b|बंद\s*कर", re.IGNORECASE)
 _NOT_STOP = re.compile(r"ఆపొద్ద|ఆపవద్ద|ఆపకం|ఆపకు|ఆపక్క|మానొద్ద|మానవద్ద|మానకం|మానకు|\b(?:do not|don't|never) stop\b|बंद\s*(?:न|मत)", re.IGNORECASE)
-COME = {"te": "వచ్చి ఒకసారి చూపించుకోండి.", "hi": "एक बार आकर दिखा दीजिए।", "en": "Please come and show it once."}
+COME = {"te": "వచ్చి ఒకసారి చూపించుకోండి.", "hi": "एक बार आकर दिखा दीजिए।", "en": "Please come once and get it checked."}
 
 
 def _names(case: dict[str, Any]) -> list[str]:
@@ -686,7 +686,7 @@ def pass_on(case: dict[str, Any], side: str, ask: dict[str, Any], standing: str 
     return _stand({**case, "asks": [{**ask, "to": to, **(_dropped(ask) if to == "helper" else {"back": True})} if a is ask else a for a in case["asks"]]}, standing if side == "doctor" else "", "")
 
 
-GONE = {"te": "ఆ ప్రశ్నకి జవాబు వెళ్ళింది, లేదా ప్రశ్న మారింది. కింద ఉన్నది చూడండి.", "en": "That question was answered, or it has changed. Look at what stands below."}
+GONE = {"te": "ఆ ప్రశ్నకి జవాబు వెళ్ళింది, లేదా ప్రశ్న మారింది. కింద ఉన్నది చూడండి.", "en": "That question was answered, or it has changed. Please look at what is below."}
 
 
 def picked(case: dict[str, Any], side: str, ask_id: str, pick: str, te: bool) -> tuple[dict[str, Any], str]:
@@ -696,9 +696,9 @@ def picked(case: dict[str, Any], side: str, ask_id: str, pick: str, te: bool) ->
         return case, GONE["te" if te else "en"]
     who = SIDES[ask["from"]]["te" if te else "en"]
     if pick == "pass" and side == "doctor" and may_pass(ask):
-        return pass_on(case, side, ask), "సరే, ఇది అసిస్టెంట్ చూస్తారు." if te else "All right, the assistant answers this one."
+        return pass_on(case, side, ask), "సరే, ఇది అసిస్టెంట్ చూస్తారు." if te else "All right, the assistant will answer this one."
     if pick == "yes" and ask.get("draft"):
-        return answer(case, ask, ask["draft"], side, te=te), f"సరే, {who}కి అదే చెప్తాను." if te else f"All right, I tell the {who.lower()} exactly that."
+        return answer(case, ask, ask["draft"], side, te=te), f"సరే, {who}కి అదే చెప్తాను." if te else f"All right, I will tell the {who.lower()} exactly that."
     empty = {**case, "asks": [{**a, **_dropped(a)} if a is ask else a for a in case["asks"]]}
     return empty, (f"సరే, అది చెప్పను. {who}కి ఏం చెప్పమంటారు?" if te else f"All right, not that. What shall I tell the {who.lower()}?")
 
@@ -1126,7 +1126,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told + to_whom, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
     if danger and _OWN_LIFE.search(text) and "14416" not in reply:  # never left to the model
-        reply += (" ఇప్పుడే మీతో మాట్లాడే మనిషి ఉన్నారు: టెలి మానస్ 14416, ఎప్పుడైనా ఫోన్ చేయొచ్చు. ఇప్పుడే ప్రమాదం అనిపిస్తే 108." if te else " Somebody can talk with you right now: Tele-MANAS 14416, at any hour. In danger right now: 108.")
+        reply += (" ఇప్పుడే మీతో మాట్లాడే మనిషి ఉన్నారు: టెలి మానస్ 14416, ఎప్పుడైనా ఫోన్ చేయొచ్చు. ఇప్పుడే ప్రమాదం అనిపిస్తే 108." if te else " Somebody can talk with you right now: Tele-MANAS 14416, at any hour. If you are in danger right now, call 108.")
     if danger and not _HELP_NOW.search(reply):
         reply = ("వెంటనే ఎమర్జెన్సీకి వెళ్ళండి, లేదా 108 కి ఫోన్ చేయండి. ఆలస్యం చేయొద్దు. " if te else "Go to Emergency right now, or call 108. Do not wait. ") + reply
     if not reply.strip():

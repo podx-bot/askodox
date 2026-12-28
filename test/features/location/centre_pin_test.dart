@@ -193,7 +193,7 @@ void main() {
     expect(line(tester), contains('red pin'));
   });
 
-  testWidgets('"Pin here" on the landmark while the map still glides: the pin is there, the button works', (tester) async {
+  testWidgets('"Put the pin here" on the landmark while the map still glides: the pin is there, the button works', (tester) async {
     await open(tester,
         phone: FakeDeviceLocationGateway(position: const GeoPoint(16.3712, 80.8456, accuracyM: 12)),
         landmark: const AskodoxJunction(name: 'Clock Tower', latitude: 16.372, longitude: 80.846, distanceM: 90));

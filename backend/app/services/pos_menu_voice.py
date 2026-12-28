@@ -303,7 +303,7 @@ def _line(item: Dict[str, Any], qty: int) -> Dict[str, Any]:
 def _price_of(item: Dict[str, Any], te: bool) -> str:
     """The item's price in words; an item with no fixed price (owner 2026-12-04: shop video "CALL NOW") says so."""
     if item.get("ask_price"):
-        return _t(te, "(price on asking)", "(ధర షాప్‌ని అడగండి)")
+        return _t(te, "(ask the shop for the price)", "(ధర షాప్‌ని అడగండి)")
     return rupees(int(item.get("price_paise") or 0))
 
 

@@ -85,7 +85,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
     final messenger = ScaffoldMessenger.of(context);
     final digits = _phone.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (_pay == 'due' && digits.length < 10) {
-      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'బాకీకి కస్టమర్ నంబర్ రాయండి.', 'For pending, type the customer number.'))));
+      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'బాకీకి కస్టమర్ నంబర్ రాయండి.', 'For a pending bill, type the customer number.'))));
       return;
     }
     setState(() => _busy = true);
@@ -169,7 +169,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
         if (unknown.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(te ? '${unknown.join(', ')} మెనూలో లేదు' : '${unknown.join(', ')} not on the menu',
+            child: Text(te ? '${unknown.join(', ')} మెనూలో లేదు' : askodoxFill('{0} not on the menu', [unknown.join(', ')]),
                 key: const Key('askodoxChatBillUnknown'),
                 style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
           ),
@@ -198,7 +198,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
             decoration: InputDecoration(
                 isDense: true,
                 labelText: _pay == 'due'
-                    ? (askodoxWords(te, 'కస్టమర్ నంబర్ (బాకీకి తప్పనిసరి)', 'Customer number (needed for pending)'))
+                    ? (askodoxWords(te, 'కస్టమర్ నంబర్ (బాకీకి తప్పనిసరి)', 'Customer number (needed for a pending bill)'))
                     : (askodoxWords(te, 'కస్టమర్ నంబర్ (కావాలంటే)', 'Customer number (optional)')),
                 border: const OutlineInputBorder()),
           ),

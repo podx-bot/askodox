@@ -218,7 +218,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                   Text('${askodoxWords(te, 'ఉదయం వచ్చింది', 'Came this morning')}: ${askodoxYieldKg(v.morning)} kg   ·   ${askodoxWords(te, 'అమ్మింది', 'Sold')}: ${askodoxYieldKg(v.sold)} kg',
                       key: const Key('askodoxLiveSummary'), style: TextStyle(color: AskodoxLook.muted)),
                   const SizedBox(height: 6),
-                  Text(askodoxWords(te, 'ఇప్పుడు షాప్‌లో ఉండాల్సింది', 'Should be in the shop now')),
+                  Text(askodoxWords(te, 'ఇప్పుడు షాప్‌లో ఉండాల్సింది', 'Stock that should be in the shop now')),
                   Text('${askodoxYieldKg(v.left)} kg',
                       key: const Key('askodoxLiveLeft'),
                       style: TextStyle(
@@ -232,7 +232,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                   if (v.low)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(te ? 'మీరు పెట్టిన ${askodoxYieldKg(v.minGrams)} kg కంటే తక్కువ అయింది, ఆర్డర్ చేయండి.' : 'Under the ${askodoxYieldKg(v.minGrams)} kg you set: time to order.',
+                      child: Text(te ? 'మీరు పెట్టిన ${askodoxYieldKg(v.minGrams)} kg కంటే తక్కువ అయింది, ఆర్డర్ చేయండి.' : askodoxFill('Under the {0} kg you set: time to order.', [askodoxYieldKg(v.minGrams)]),
                           key: const Key('askodoxLiveLow'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                     ),
                 ]),
@@ -282,7 +282,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                 child: TextButton(
                     key: const Key('askodoxLiveUndo'),
                     onPressed: () => ctl.undoSale(widget.businessId, item, today),
-                    child: Text(te ? 'చివరిది తీసేయి (${askodoxYieldKg(v.sales.last)} kg)' : 'Undo last (${askodoxYieldKg(v.sales.last)} kg)')),
+                    child: Text(te ? 'చివరిది తీసేయి (${askodoxYieldKg(v.sales.last)} kg)' : askodoxFill('Undo last ({0} kg)', [askodoxYieldKg(v.sales.last)]))),
               ),
             for (var i = v.sales.length - 1; i >= 0 && i >= v.sales.length - 5; i--)
               ListTile(dense: true, title: Text('−${askodoxYieldKg(v.sales[i])} kg', key: ValueKey('askodoxLiveRow-$i'))),
@@ -291,7 +291,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
               key: const Key('askodoxLiveMin'),
               controller: _min,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంతకంటే తక్కువైతే చెప్పు', 'Tell me when it falls under'), suffixText: 'kg'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంతకంటే తక్కువైతే చెప్పు', 'Tell me when it goes below'), suffixText: 'kg'),
               onChanged: (t) => ctl.setMin(widget.businessId, item, today, askodoxYieldParseGrams(t)),
             ),
           ],

@@ -8,6 +8,7 @@ import '../../../shared/widgets/rich_reply.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../domain/answer_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// ONE phone-screen answer (owner 2026-11-24, design WfPV8AhvZsPFqmwzYpfvap "OneScreen" + "Best - v2"):
 /// top = big answer line + voice; middle = up to 4 big icon tabs whose content changes INSIDE the card (sideways
@@ -1092,8 +1093,8 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
   final hi = language == 'hi';
   final bank = kind == 'bank_help';
   final title = bank
-      ? (te ? 'మీ బ్యాంక్‌కి వెంటనే' : hi ? 'तुरंत अपने बैंक को' : 'Call your bank now')
-      : (te ? 'ఈ నంబర్‌ని బ్లాక్ చేయండి' : hi ? 'इस नंबर को ब्लॉक करें' : 'Block this sender');
+      ? (te ? 'మీ బ్యాంక్‌కి వెంటనే' : hi ? 'तुरंत अपने बैंक को कॉल करें' : askodoxSaid('Call your bank now'))
+      : (te ? 'ఈ నంబర్‌ని బ్లాక్ చేయండి' : hi ? 'इस नंबर को ब्लॉक करें' : askodoxSaid('Block this sender'));
   final steps = bank
       ? (te
           ? [
@@ -1159,7 +1160,7 @@ Future<void> askodoxShowCardHelp(BuildContext context, String kind, {required St
                     bank ? Uri(scheme: 'tel', path: '') : Uri.parse('https://sancharsaathi.gov.in/sfc/'),
                     mode: LaunchMode.externalApplication),
                 icon: Icon(bank ? Icons.dialpad_rounded : Icons.report_rounded),
-                label: Text(bank ? (te ? 'డయలర్ తెరవండి' : 'Open dialer') : 'Chakshu report'),
+                label: Text(bank ? (te ? 'డయలర్ తెరవండి' : askodoxSaid('Open dialer')) : 'Chakshu report'),
               ),
             ),
             const SizedBox(width: 8),

@@ -16,7 +16,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 
 String askodoxFairWord(String kind, bool te) => switch (kind) {
       'late' => askodoxWords(te, 'ఆలస్యం', 'It is late'),
-      'leaned' => askodoxWords(te, 'వంగింది / చెదిరింది', 'It leaned / moved'),
+      'leaned' => askodoxWords(te, 'వంగింది / చెదిరింది', 'It tilted / moved'),
       'broken' => askodoxWords(te, 'పగిలింది', 'It is broken'),
       'bad' => askodoxWords(te, 'బాగాలేదు', 'It is not good'),
       'missing' => askodoxWords(te, 'ఒకటి రాలేదు', 'Something is missing'),
@@ -152,7 +152,7 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
       const SizedBox(height: 4),
       ...switch (status) {
         'offered' => [
-            Text(te ? '${_rupees(offer)} తగ్గిస్తాం. సరుకు మీ దగ్గరే ఉంటుంది. సరేనా?' : '${_rupees(offer)} less, and you keep the goods. Is that ok?', style: _bold),
+            Text(te ? '${_rupees(offer)} తగ్గిస్తాం. సరుకు మీ దగ్గరే ఉంటుంది. సరేనా?' : askodoxFill('{0} less, and you keep the goods. Is that ok?', [_rupees(offer)]), style: _bold),
             const SizedBox(height: 10),
             AskodoxYesNoStop(
                 keyPrefix: 'askodoxFair',
@@ -169,19 +169,19 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
                       label: askodoxWords(te, 'అడుగు', 'Ask'),
                       busy: _busy,
                       onSend: (v) => _answer(c, 'change', amount: v))
-                  : Text(askodoxWords(te, 'వేరే మొత్తం ఒకసారి అడిగారు. ఇది షాప్ చివరి మాట.', 'You asked for another amount once. This is the shop\'s last word.')),
+                  : Text(askodoxWords(te, 'వేరే మొత్తం ఒకసారి అడిగారు. ఇది షాప్ చివరి మాట.', "You already asked for another amount once. This is the shop's final amount.")),
             const SizedBox(height: 6),
-            Text(askodoxWords(te, 'కాదు అంటే సరుకు తిరిగి ఇస్తారని షాప్‌కి చెబుతాం.', 'No = we tell the shop that you give the goods back.'),
+            Text(askodoxWords(te, 'కాదు అంటే సరుకు తిరిగి ఇస్తారని షాప్‌కి చెబుతాం.', 'No = we tell the shop that you are giving the goods back.'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],
         'asked' => [
             Text(askodoxWords(te, 'షాప్‌కి చెప్పాం. జవాబు ఇక్కడే వస్తుంది.', 'The shop was told. The answer comes here.'), style: _bold),
           ],
         'agreed' when back > 0 => [
-            Text(te ? 'షాప్ మీకు ${_rupees(back)} ఇవ్వాలి. షాప్‌కి తెలుసు.' : 'The shop owes you ${_rupees(back)}. The shop knows.', style: _bold),
+            Text(te ? 'షాప్ మీకు ${_rupees(back)} ఇవ్వాలి. షాప్‌కి తెలుసు.' : askodoxFill('The shop owes you {0}. The shop knows.', [_rupees(back)]), style: _bold),
           ],
         'paid' => [
-            Text(te ? '${_rupees(paid)} ఇచ్చామని షాప్ చెప్పింది. మీకు వచ్చాయా?' : 'The shop says it gave ${_rupees(paid)}. Did it come?', style: _bold),
+            Text(te ? '${_rupees(paid)} ఇచ్చామని షాప్ చెప్పింది. మీకు వచ్చాయా?' : askodoxFill('The shop says it gave {0}. Did it come?', [_rupees(paid)]), style: _bold),
             const SizedBox(height: 10),
             AskodoxYesNoStop(
                 keyPrefix: 'askodoxFairGot',
@@ -205,7 +205,7 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
             Text('${askodoxWords(te, 'షాప్ కాదంది', 'The shop said no')}: ${c['reason'] ?? ''}', style: _bold),
           ],
         _ => [
-            Text(te ? '${_rupees(offer)} తగ్గించారు ✓' : '${_rupees(offer)} less ✓', style: _bold.copyWith(color: AskodoxLook.good)),
+            Text(te ? '${_rupees(offer)} తగ్గించారు ✓' : askodoxFill('{0} less ✓', [_rupees(offer)]), style: _bold.copyWith(color: AskodoxLook.good)),
           ],
       },
       if (c['helpline'] == true)
@@ -380,7 +380,7 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
     if (c['status'] == 'agreed') {
       return _box(key: Key('askodoxShopFair-$id'), children: [
         ...head,
-        Text(te ? 'కస్టమర్‌కి ${_rupees(back)} ఇవ్వాలి. ఎలా ఇచ్చారు?' : '${_rupees(back)} to give the customer. How did you give it?', style: _bold),
+        Text(te ? 'కస్టమర్‌కి ${_rupees(back)} ఇవ్వాలి. ఎలా ఇచ్చారు?' : askodoxFill('{0} to give the customer. How did you give it?', [_rupees(back)]), style: _bold),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
@@ -414,9 +414,9 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
           wantBack
               ? askodoxWords(te, 'సరుకు తిరిగి ఇస్తామంటున్నారు. తీసుకుంటారా?', 'They want to give it back. Will you take it?')
               : claim > 0
-                  ? (te ? 'కస్టమర్ ${_rupees(claim)} తగ్గించమంటున్నారు. సరేనా?' : 'The customer asks for ${_rupees(claim)} less. Is that ok?')
+                  ? (te ? 'కస్టమర్ ${_rupees(claim)} తగ్గించమంటున్నారు. సరేనా?' : askodoxFill('The customer asks for {0} less. Is that ok?', [_rupees(claim)]))
                   : shown > 0
-                      ? (te ? '${_rupees(shown)} తగ్గిద్దామా?' : 'Take ${_rupees(shown)} off?')
+                      ? (te ? '${_rupees(shown)} తగ్గిద్దామా?' : askodoxFill('Take {0} off?', [_rupees(shown)]))
                       : askodoxWords(te, 'ఎంత తగ్గిద్దాం?', 'How much less?'),
           style: _bold),
       const SizedBox(height: 10),
@@ -440,7 +440,7 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
         const SizedBox(height: 10),
         Text(
             askodoxWords(te, 'పాడైన, తప్పు, ఆలస్యమైన సరుకుకి డబ్బు తిరిగి ఇవ్వనని చెప్పడానికి చట్టం సాధారణంగా ఒప్పుకోదు. కారణం రాయండి.',
-                'The law usually does not let a shop refuse the money for bad, wrong or late goods. Write your reason.'),
+                'The law usually does not let a shop refuse to give the money back for bad, wrong or late goods. Write your reason.'),
             style: TextStyle(color: AskodoxLook.warnText)),
         TextField(key: const Key('askodoxShopFairReason'), controller: _reason, maxLength: 160, decoration: InputDecoration(labelText: askodoxWords(te, 'కారణం', 'Reason'))),
         OutlinedButton(
@@ -543,14 +543,14 @@ class _FairRuleCardState extends ConsumerState<AskodoxFairRuleCard> {
       const SizedBox(height: 4),
       Text(
           off
-              ? askodoxWords(te, 'ఇప్పుడు ఏదీ దానంతట అదే తగ్గదు. ప్రతిసారీ మిమ్మల్ని అడుగుతాం.', 'Nothing is taken off by itself now. You are asked every time.')
+              ? askodoxWords(te, 'ఇప్పుడు ఏదీ దానంతట అదే తగ్గదు. ప్రతిసారీ మిమ్మల్ని అడుగుతాం.', 'No money is taken off by itself now. You are asked every time.')
               : _saved
                   ? askodoxWords(te, 'ఫోటోలో సమస్య కనిపిస్తే ఇంత దానంతట అదే తగ్గుతుంది.', 'This much is taken off by itself when the photo shows the trouble.')
                   : askodoxWords(te, 'అవును అంటే ఇకపై మిమ్మల్ని ప్రతిసారీ అడగం. ఇవి మొదటి అంకెలు మాత్రమే.', 'Yes = you are not asked every time. These are only starting figures.'),
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       _row('late_pct', askodoxWords(te, 'ఆలస్యం', 'Late')),
-      _row('small_pct', askodoxWords(te, 'వంగింది / చెదిరింది', 'Leaned / moved')),
+      _row('small_pct', askodoxWords(te, 'వంగింది / చెదిరింది', 'Tilted / moved')),
       _row('big_pct', askodoxWords(te, 'పగిలింది, బాగాలేదు, తప్పు', 'Broken, not good, wrong')),
       _row('max_paise', askodoxWords(te, 'ఒక ఆర్డర్‌కి ఇంత వరకే', 'At most for one order')),
       const SizedBox(height: 8),

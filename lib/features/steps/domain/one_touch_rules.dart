@@ -2,6 +2,8 @@
 /// change. Kept equal to the server (`family_lists.py`, `pos_bulk_price.new_price`) -- change both together.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 /// Ways to change many prices at once (server `pos_bulk_price.MODES`).
 const askodoxBulkPriceModes = ['up_percent', 'down_percent', 'up_rupees', 'down_rupees', 'set'];
 
@@ -49,4 +51,4 @@ List<String> askodoxFamilyItemsFrom(String text) {
 /// The chat question for "find these nearby" (only the items still needed).
 String askodoxFamilyNearbyAsk(List<String> open, bool te) => te
     ? 'ఈ వస్తువులు దగ్గర్లో ఎక్కడ దొరుకుతాయి, ధరలతో చూపించు: ${open.join(', ')}'
-    : 'Where nearby can I buy these, with prices: ${open.join(', ')}';
+    : askodoxFill('Where nearby can I buy these, with prices: {0}', [open.join(', ')]);

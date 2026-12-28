@@ -26,7 +26,7 @@ FALLBACK = [
      "en": "Where does it go wrong every day -- where do money or time get lost?",
      "hi": "इसमें रोज़ कहाँ दिक्कत आती है, कहाँ पैसा या समय जाता है?"},
     {"te": "ఈ పేజీ మీకు ఏం చేసి పెడితే బాగుంటుంది? ఒక ఉదాహరణ చెప్పండి.",
-     "en": "What should this page do for you? Tell me one example.",
+     "en": "What should this page do for you? Give me one example.",
      "hi": "यह पेज आपके लिए क्या करे तो अच्छा हो? एक उदाहरण बताइए।"},
     {"te": "మీ నోట్ బుక్ / బిల్ / షాప్ ఫొటో లేదా చిన్న వీడియో ఉంటే కింద 📷 నొక్కి పెట్టండి. ఇంకేమైనా చెప్పాలా?",
      "en": "If you have a photo or short video (notebook, bill, shop), add it with 📷 below. Anything else?",

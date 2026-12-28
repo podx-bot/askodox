@@ -40,12 +40,11 @@ class AskodoxFaceLine {
 /// The text the chat gets when the talk ends: every line in order, then what to pull out of it (owner 2026-12-01:
 /// order / money / due / time / next work, ask only what is missing, then "save?"). Any topic, any business.
 String askodoxFaceTalkSummaryAsk(List<AskodoxFaceLine> lines, {required bool te}) {
-  final talk = lines.map((l) => '${l.mine ? (askodoxWords(te, 'నేను', 'Me')) : (askodoxWords(te, 'ఎదుటివారు', 'Them'))}: ${l.said}').join('\n');
+  final talk = lines.map((l) => '${l.mine ? (askodoxWords(te, 'నేను', 'Me')) : (askodoxWords(te, 'ఎదుటివారు', 'The other person'))}: ${l.said}').join('\n');
   return te
       ? 'ఇప్పుడే ఫేస్ టు ఫేస్ మాట్లాడుకున్నాం. ఈ మాటల్లో తేలినవి (order, డబ్బు, అప్పు, టైం, తర్వాత చేయాల్సిన పని) '
           'చిన్న summary గా చెప్పు; లేని వివరం ఒక్కటే అడుగు; తర్వాత save చేయనా అని అడుగు.\n$talk'
-      : 'We just talked face to face. Give a short summary of what was settled (order, money, dues, time, next '
-          'work); ask only for a missing detail; then ask whether to save it.\n$talk';
+      : askodoxFill('We just talked face to face. Give a short summary of what was settled (order, money, dues, time, next work); ask only for a missing detail; then ask whether to save it.\n{0}', [talk]);
 }
 
 /// Face-to-face talk (owner 2026-12-01): the phone lies between two people. The top half faces the other person

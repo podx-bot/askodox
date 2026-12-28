@@ -223,7 +223,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         setState(() {
           _changed = te
               ? 'షాప్ ధర మారింది: ఇప్పుడు ${askodoxRupees(askodoxPosMap(fresh['quote'])['total_paise'])}. ఈ ధరకు అవును అంటారా?'
-              : 'The shop changed the price: now ${askodoxRupees(askodoxPosMap(fresh['quote'])['total_paise'])}. Yes at this price?';
+              : askodoxFill('The shop changed the price: now {0}. Yes at this price?', [askodoxRupees(askodoxPosMap(fresh['quote'])['total_paise'])]);
           _order = fresh;
           _txn = '';
         });
@@ -269,7 +269,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(shop, style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16)),
           Text(
-              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · టెస్ట్ మాత్రమే' : ''}' : 'Shop on the government ONDC network${test ? ' · test only' : ''}',
+              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · టెస్ట్ మాత్రమే' : ''}' : askodoxFill('Shop on the government ONDC network{0}', [test ? ' · test only' : '']),
               style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         ]),
       ),
@@ -387,13 +387,13 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
     final hours = int.tryParse(m?.group(2) ?? '') ?? 0;
     final minutes = int.tryParse(m?.group(3) ?? '') ?? 0;
     final total = days * 1440 + hours * 60 + minutes;
-    if (total <= 0) return askodoxWords(te, 'డెలివరీ సమయం షాప్ చెబుతుంది', 'The shop tells the delivery time');
+    if (total <= 0) return askodoxWords(te, 'డెలివరీ సమయం షాప్ చెబుతుంది', 'The shop will tell you the delivery time');
     final text = total < 120
-        ? (te ? '$total నిమిషాలు' : '$total minutes')
+        ? (te ? '$total నిమిషాలు' : askodoxFill('{0} minutes', [total]))
         : total < 2880
-            ? (te ? '${(total / 60).round()} గంటలు' : '${(total / 60).round()} hours')
+            ? (te ? '${(total / 60).round()} గంటలు' : askodoxFill('{0} hours', [(total / 60).round()]))
             : (te ? askodoxHowMany((total / 1440).round(), 'రోజు', 'రోజులు') : '${(total / 1440).round()} days');
-    return te ? 'సుమారు $text లో వస్తుంది' : 'Arrives in about $text';
+    return te ? 'సుమారు $text లో వస్తుంది' : askodoxFill('Arrives in about {0}', [text]);
   }
 
   String _terms() {
@@ -463,7 +463,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
       Text(
           te
               ? '${askodoxRupees(askodoxPosMap(_placed['quote'])['total_paise'])} సరుకు వచ్చినప్పుడు షాప్‌కి కట్టండి.'
-              : 'Pay ${askodoxRupees(askodoxPosMap(_placed['quote'])['total_paise'])} to the shop when it comes.',
+              : askodoxFill('Pay {0} to the shop when it comes.', [askodoxRupees(askodoxPosMap(_placed['quote'])['total_paise'])]),
           style: TextStyle(color: AskodoxLook.text)),
       const SizedBox(height: 12),
       FilledButton.icon(

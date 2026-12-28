@@ -189,10 +189,10 @@ def facts(file: dict[str, Any], te: bool) -> list[dict[str, str]]:
 
     add("రాష్ట్రం", "State", file.get("region"))
     add("GST", "GST", {"none": "లేదు" if te else "None", "composition": f"{file.get('gstin')} (Composition)", "regular": file.get("gstin")}.get(file.get("gst") or ""))
-    ways = [("వచ్చి తీసుకోవచ్చు" if te else "People come for it") if reach.get("comes") else "",
-            (("ఇంటికి పంపుతారు" if te else "Sent home") + (f", {reach['km']} km" if reach.get("km") else "")) if reach.get("home") else ""]
+    ways = [("వచ్చి తీసుకోవచ్చు" if te else "Customers pick it up") if reach.get("comes") else "",
+            (("ఇంటికి పంపుతారు" if te else "Home delivery") + (f", {reach['km']} km" if reach.get("km") else "")) if reach.get("home") else ""]
     add("ఎలా అందుతుంది", "How people get it", ", ".join(w for w in ways if w))
-    add("డబ్బు వచ్చే UPI", "UPI the money comes to", " · ".join(x for x in (file.get("upi"), file.get("upi_name")) if x) or (("క్యాష్ మాత్రమే" if te else "Cash only") if file.get("cash_only") else ""))
+    add("డబ్బు వచ్చే UPI", "UPI that receives the money", " · ".join(x for x in (file.get("upi"), file.get("upi_name")) if x) or (("క్యాష్ మాత్రమే" if te else "Cash only") if file.get("cash_only") else ""))
     return out
 
 

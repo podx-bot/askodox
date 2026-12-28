@@ -83,7 +83,7 @@ class _SosCountState extends State<_SosCount> {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? '$_left సెకన్లలో 112 కి కాల్' : 'Calling 112 in $_left s',
+          Text(te ? '$_left సెకన్లలో 112 కి కాల్' : askodoxFill('Calling 112 in {0} s', [_left]),
               key: const Key('askodoxRideSosCount'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.bad)),

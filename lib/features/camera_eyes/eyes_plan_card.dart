@@ -25,7 +25,7 @@ String askodoxEyesPlanRowText(AskodoxEyesPlanRow r, Object? shopPlan, bool te) {
   final name = te ? t.te : t.en;
   if (askodoxEyesPlanLocked(t, shopPlan)) {
     final plan = askodoxEyesPlanName(t.plan, te);
-    return te ? '$name\nఈ పని $planలో ఉంది' : '$name\nThis is in $plan';
+    return te ? '$name\nఈ పని $planలో ఉంది' : askodoxFill('{0}\nThis is in {1}', [name, plan]);
   }
   if (r.ready) {
     return t.runs == 'eyes' ? name : '$name\n${askodoxWords(te, 'దాని పేజీలో పెట్టాలి', 'Set on its own page')}';
@@ -83,7 +83,7 @@ class AskodoxEyesPlanCard extends StatelessWidget {
 
   static String title(int n, bool te) => n == 1
       ? askodoxWords(te, 'కెమెరా చూశాను, ఇదీ ప్లాన్', 'I looked at the camera. This is the plan')
-      : (te ? '$n కెమెరాలు చూశాను, ఇదీ ప్లాన్' : 'I looked at $n cameras. This is the plan');
+      : (te ? '$n కెమెరాలు చూశాను, ఇదీ ప్లాన్' : askodoxFill('I looked at {0} cameras. This is the plan', [n]));
 
   static String line(List<AskodoxEyesPlanRow> rows, bool te) {
     final ready = rows.where((r) => r.ready).length, unsure = rows.where((r) => r.unsure).length;
@@ -94,7 +94,7 @@ class AskodoxEyesPlanCard extends StatelessWidget {
     if (unsure == 0) return askodoxWords(te, 'ఇలాగే పెట్టనా?', 'Shall I set it like this?');
     return te
         ? '$ready కెమెరాలకు పని పెట్టాను. "?" ఉన్న $unsure మీరు చెప్పాకే చూస్తాను. ఇలాగే పెట్టనా?'
-        : 'Work given to $ready. The $unsure marked "?" wait until you choose. Shall I set it like this?';
+        : askodoxFill('Work given to {0}. The {1} marked "?" wait until you choose. Shall I set it like this?', [ready, unsure]);
   }
 
   @override
@@ -206,7 +206,7 @@ class AskodoxEyesPlanEdit extends StatelessWidget {
       };
       return '$name: $what';
     }
-    return te ? 'ఇది "$name" అనుకుంటున్నాను. సరేనా?' : 'I think this is "$name". OK?';
+    return te ? 'ఇది "$name" అనుకుంటున్నాను. సరేనా?' : askodoxFill('I think this is "{0}". OK?', [name]);
   }
 
   @override
@@ -232,7 +232,7 @@ class AskodoxEyesPlanEdit extends StatelessWidget {
         if (row.task?.mark == 'line' && row.line != null)
           ActionChip(
               key: const ValueKey('askodoxEyesPlanInside'),
-              label: Text(askodoxWords(te, 'లోపల వైపు మార్చు', 'Swap inside')),
+              label: Text(askodoxWords(te, 'లోపల వైపు మార్చు', 'Swap inside / outside')),
               onPressed: () {
                 final l = row.line!;
                 onRow(row.copyWith(line: AskodoxEyesLine(l.x1, l.y1, l.x2, l.y2, inside: l.inside == 'a' ? 'b' : 'a')));

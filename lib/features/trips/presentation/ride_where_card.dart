@@ -64,7 +64,7 @@ class _RideWhereState extends State<AskodoxRideWhereCard> {
                 pickup
                     ? (widget.pickup == null || place != widget.pickup
                         ? askodoxWords(te, 'పికప్', 'Pickup')
-                        : askodoxWords(te, 'పికప్ · మీరు చెప్పిన / ఉన్న చోటు', 'Pickup · the place said / where you are'))
+                        : askodoxWords(te, 'పికప్ · మీరు చెప్పిన / ఉన్న చోటు', 'Pickup · the place you said / where you are'))
                     : askodoxWords(te, 'డ్రాప్', 'Drop'),
                 style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             Text(place?.label ?? askodoxWords(te, 'మ్యాప్‌లో చూపండి', 'Show it on the map'),

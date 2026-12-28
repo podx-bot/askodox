@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import '../../core/i18n/app_words.dart';
 
 /// n / d to the nearest whole, halves away from zero. d > 0.
 int askodoxYieldRoundDiv(int n, int d) {
@@ -126,7 +127,7 @@ String askodoxYieldBoardText(String shop, String item, int sellPaise, List<Askod
   final name = askodoxYieldItemName(item, te);
   final lines = <String>[
     if (shop.trim().isNotEmpty) shop.trim(),
-    te ? '$name · ఈ రోజు రేట్లు' : '$name · today\'s rates',
+    te ? '$name · ఈ రోజు రేట్లు' : askodoxFill("{0} · today's rates", [name]),
     if (sellPaise > 0) '$name: ${askodoxYieldRupees(sellPaise)} / kg',
     for (final f in forms)
       if (f.sellPaise > 0) '${f.name}: ${askodoxYieldRupees(f.sellPaise)} / kg',

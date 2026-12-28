@@ -116,7 +116,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
         padding: EdgeInsets.fromLTRB(18, 0, 18, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-              name.isEmpty ? (askodoxWords(te, 'ఎలా ఉంది?', 'How was it?')) : (te ? 'ఎలా ఉంది, $name గారు?' : 'How was it, $name?'),
+              name.isEmpty ? (askodoxWords(te, 'ఎలా ఉంది?', 'How was it?')) : (te ? 'ఎలా ఉంది, $name గారు?' : askodoxFill('How was it, {0}?', [name])),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           Text(
@@ -314,7 +314,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
             askodoxRatingLine(rating, size: 13.5),
             if (_category(prof, te).isNotEmpty) Text('· ${_category(prof, te)}'),
-            Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : 'followers'}'),
+            Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : askodoxWordsFor('followers')}'),
           ]),
           if (address.isNotEmpty) Text(address, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           if (pin != null) ...[
@@ -403,7 +403,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                     Text(rating['average'] is num ? (rating['average'] as num).toStringAsFixed(1) : '—',
                         style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                     AskodoxStars(value: rating['average'] is num ? rating['average'] as num : 0, size: 14),
-                    Text('$total ${te ? 'రేటింగ్స్' : 'ratings'}', style: const TextStyle(fontSize: 11.5)),
+                    Text('$total ${te ? 'రేటింగ్స్' : askodoxWordsFor('ratings')}', style: const TextStyle(fontSize: 11.5)),
                   ]),
                   const SizedBox(width: 14),
                   Expanded(

@@ -168,14 +168,14 @@ class AskodoxEyesCam {
                   // the main phone is phone 1, the old phones are 2, 3, ...
                   ? (te
                       ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}'
-                      : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
+                      : askodoxFill('Phone camera {0}', [no - askodoxEyesHelperFirst + 2]))
                   : askodoxEyesIsOnvif(no)
                       // IP camera 3, or 2.3 when there is more than one ONVIF device
-                      ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
+                      ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : askodoxFill('IP camera {0}', [_onvifNo(no)]))
                       : askodoxEyesIsRtsp(no)
                           // RTSP 2 · ch 3 (the second RTSP device's channel 3)
                           ? 'RTSP ${(no - askodoxEyesRtspBase - 1) ~/ 64 + 1} · ch ${(no - askodoxEyesRtspBase - 1) % 64 + 1}'
-                          : (te ? 'కెమెరా $no' : 'Camera $no'));
+                          : (te ? 'కెమెరా $no' : askodoxFill('Camera {0}', [no])));
 
   static String _onvifNo(int no) {
     final source = (no - 1000) ~/ 100, ch = no % 100;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Live camera (owner 2026-11-30): OFF until the person turns it on; one recording of up to 1 minute.
 const askodoxLiveCameraPrefsKey = 'askodox.livecamera.on.v1';
@@ -30,7 +31,7 @@ class AskodoxAttachButton extends StatelessWidget {
         ('te', 'video') => 'వీడియోలు',
         ('te', 'files') => 'ఫైల్స్',
         ('te', 'picture') => 'చిత్రం',
-        ('hi', 'picture') => 'चित्र',
+        ('hi', 'picture') => 'तस्वीर',
         (_, 'picture') => 'Make picture',
         ('hi', 'camera') => 'कैमरा',
         ('hi', 'photos') => 'फ़ोटो',
@@ -53,8 +54,8 @@ class AskodoxAttachButton extends StatelessWidget {
 
   static String liveCostLine(String lang) => switch (lang) {
         'te' => 'ఒక్కసారికి 1 నిమిషం వరకు. ఒక వీడియో = AI Credits నుంచి ఒక వీడియో వాడకం (ఇప్పుడు టెస్టింగ్‌లో ఉచితం).',
-        'hi' => 'एक बार में 1 मिनट तक. एक वीडियो = AI Credits से एक वीडियो उपयोग (अभी टेस्टिंग में मुफ़्त).',
-        _ => 'Up to 1 minute each time. One video = one video use of AI Credits (free while testing).',
+        'hi' => 'एक बार में 1 मिनट तक. एक वीडियो = AI Credits से एक वीडियो का इस्तेमाल (अभी टेस्टिंग में मुफ़्त).',
+        _ => askodoxSaid('Up to 1 minute each time. One video = one video use of AI Credits (free while testing).'),
       };
 
   /// The switch, read once in the background (the sheet never waits for storage).
@@ -120,7 +121,7 @@ class AskodoxAttachButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
         key: const Key('askodoxAttachButton'),
-        tooltip: switch (lang) { 'te' => 'జత చేయండి', 'hi' => 'जोड़ें', _ => 'Attach' },
+        tooltip: switch (lang) { 'te' => 'జత చేయండి', 'hi' => 'जोड़ें', _ => askodoxSaid('Attach') },
         onPressed: enabled ? () => _open(context) : null,
         // New look: + on the counter, in its own soft circle.
         style: AskodoxLook.fresh

@@ -159,7 +159,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
             TextField(
               controller: wallet,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: askodoxWords(te, 'పై యాప్ వాలెట్ బ్యాలెన్స్ ₹', 'Wallet of the app above ₹')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'పై యాప్ వాలెట్ బ్యాలెన్స్ ₹', 'Wallet balance of the app above ₹')),
             ),
             for (final key in {...apps.values}.where((k) => k.isNotEmpty && k != app && appWallets.containsKey(k)))
               TextField(
@@ -317,8 +317,8 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
                   ? (askodoxWords(te, 'ఇంకా ASKODOX లో సైన్ ఇన్ కాలేదు', 'Not signed in to ASKODOX yet'))
                   : [
                       w['on_duty'] == true ? (askodoxWords(te, 'పనిలో ఉన్నారు', 'On duty')) : (askodoxWords(te, 'పనిలో లేరు', 'Off duty')),
-                      if (w['busy'] == true) askodoxWords(te, 'ఇప్పుడు ఒకటి చేస్తున్నారు', 'busy with one'),
-                      '${te ? 'ఈ రోజు' : 'today'} ${w['done_today']}',
+                      if (w['busy'] == true) askodoxWords(te, 'ఇప్పుడు ఒకటి చేస్తున్నారు', 'busy with one job'),
+                      '${te ? 'ఈ రోజు' : askodoxWordsFor('today')} ${w['done_today']}',
                     ].join(' · ')),
               trailing: IconButton(
                 tooltip: askodoxWords(te, 'తీసేయి', 'Remove'),
@@ -385,7 +385,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
             IconButton(tooltip: askodoxIconTip(Icons.settings), icon: const Icon(Icons.settings), onPressed: () => unawaited(_settings(shop))),
           ]),
           if (shop['effect'] != 'active')
-            Text(askodoxWords(te, 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది. ASKODOX తో మాట్లాడండి', 'Paused by strikes -- contact ASKODOX'),
+            Text(askodoxWords(te, 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది. ASKODOX తో మాట్లాడండి', 'Paused after warnings -- contact ASKODOX'),
                 style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           if ('${shop['upi_vpa'] ?? ''}'.isEmpty)
             Text(askodoxWords(te, 'UPI ID పెట్టేవరకు రిక్వెస్ట్‌లు రావు', 'No requests until your UPI ID is set'),

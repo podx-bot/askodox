@@ -414,7 +414,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       final all = _cart.where((x) => x.product['id'] == l.product['id'] && x.pack == null).fold<int>(0, (sum, x) => sum + x.qtyMilli);
       if (all >= least) continue;
       final amount = askodoxQty(least, '${l.product['unit']}');
-      askodoxPosSnack(context, te ? '${l.product['name']}: కనీసం $amount అమ్ముతారు.' : '${l.product['name']}: the least you sell is $amount.');
+      askodoxPosSnack(context, te ? '${l.product['name']}: కనీసం $amount అమ్ముతారు.' : askodoxFill('{0}: the least you sell is {1}.', [l.product['name'], amount]));
       return true;
     }
     return false;
@@ -475,7 +475,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(te ? '${n > 0 ? '$n ' : ''}"${a['name'] ?? ''}" ఏది?' : 'Which one is ${n > 0 ? '$n ' : ''}"${a['name'] ?? ''}"?',
+              Text(te ? '${n > 0 ? '$n ' : ''}"${a['name'] ?? ''}" ఏది?' : askodoxFill('Which one is {0}"{1}"?', [n > 0 ? '$n ' : '', a['name'] ?? '']),
                   style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -508,10 +508,10 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     if (out['read'] != true && others.isEmpty) {
       askodoxPosSnack(context, askodoxWords(te, 'ఐటమ్స్ కనిపించలేదు. దగ్గరగా, వెలుతురులో ఇంకోసారి చూపించండి.', 'No items seen. Show them closer, in good light.'));
     } else if (others.isNotEmpty) {
-      askodoxPosSnack(context, te ? 'మెనూలో లేవు: $others' : 'Not on your menu: $others');
+      askodoxPosSnack(context, te ? 'మెనూలో లేవు: $others' : askodoxFill('Not on your menu: {0}', [others]));
     } else if (ask != null) {
       final name = _nameOf(_product(ask)!);
-      askodoxPosSnack(context, te ? '$name ఎంత? కింద నంబర్లు నొక్కండి.' : 'How much $name? Tap the numbers below.');
+      askodoxPosSnack(context, te ? '$name ఎంత? కింద నంబర్లు నొక్కండి.' : askodoxFill('How much {0}? Tap the numbers below.', [name]));
     }
   }
 
@@ -582,7 +582,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       if (!mounted) return;
       setState(_newCart);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(te ? '✓ బిల్లు అయింది · ${askodoxPaise(paise)}' : '✓ Bill made · ${askodoxPaise(paise)}'),
+        content: Text(te ? '✓ బిల్లు అయింది · ${askodoxPaise(paise)}' : askodoxFill('✓ Bill made · {0}', [askodoxPaise(paise)])),
         action: SnackBarAction(
             label: askodoxWords(te, 'చూడు', 'Open'), onPressed: () => context.push('/pos/${widget.businessId}/invoice/${out['id']}')),
       ));
@@ -736,7 +736,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             context,
             te
                 ? '${product['name']}: కనీసం ${askodoxQty(minimum, '${product['unit']}')} అమ్ముతారు.'
-                : '${product['name']}: the least you sell is ${askodoxQty(minimum, '${product['unit']}')}.');
+                : askodoxFill('{0}: the least you sell is {1}.', [product['name'], askodoxQty(minimum, '${product['unit']}')]));
         return;
       }
     }
@@ -867,7 +867,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             FilledButton(
               key: const Key('askodoxPosSerialsOk'),
               onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, chosen.toList()),
-              child: Text(te ? '${chosen.length} జోడించు' : 'Add ${chosen.length}'),
+              child: Text(te ? '${chosen.length} జోడించు' : askodoxFill('Add {0}', [chosen.length])),
             ),
           ],
         ),
@@ -897,7 +897,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                 controller: qty,
                 number: true,
                 onChanged: (_) => setLocal(() => fromScale = false),
-                label: weighed ? (te ? 'బరువు ($unit)' : 'Weight ($unit)') : (askodoxWords(te, 'సంఖ్య', 'Quantity'))),
+                label: weighed ? (te ? 'బరువు ($unit)' : askodoxFill('Weight ({0})', [unit])) : (askodoxWords(te, 'సంఖ్య', 'Quantity'))),
             if (weighed)
               AskodoxPosField(controller: tare, number: true, label: askodoxWords(te, 'ట్రే / డబ్బా బరువు (తీసేస్తాం)', 'Tare — container weight (subtracted)')),
             if (scaleable)
@@ -978,7 +978,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
     try {
       final milli = await ref.read(askodoxScaleReaderProvider).readItemMilli(scale.localId!, itemUnit);
-      return (milli, te ? '${scale.name} నుండి — తూకం యంత్రంతో సరిచూడండి.' : 'From ${scale.name} — check it against the scale.');
+      return (milli, te ? '${scale.name} నుండి — తూకం యంత్రంతో సరిచూడండి.' : askodoxFill('From {0} — check it against the scale.', [scale.name]));
     } on AskodoxScaleException catch (e) {
       return (null, e.message(te));
     } catch (e) {
@@ -1008,7 +1008,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       for (final pack in askodoxPosList(p['packs'])) {
         if (askodoxCleanBarcode('${pack['barcode'] ?? ''}') == clean && clean.isNotEmpty) {
           _addLine(p, 1000, pack: pack);
-          askodoxPosSnack(context, te ? '${p['name']} (${pack['name']}) జోడించాం.' : 'Added ${p['name']} (${pack['name']}).');
+          askodoxPosSnack(context, te ? '${p['name']} (${pack['name']}) జోడించాం.' : askodoxFill('Added {0} ({1}).', [p['name'], pack['name']]));
           return;
         }
       }
@@ -1020,7 +1020,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         await _choose(p);
       } else {
         _addLine(p, 1000);
-        askodoxPosSnack(context, te ? '${p['name']} జోడించాం.' : 'Added ${p['name']}.');
+        askodoxPosSnack(context, te ? '${p['name']} జోడించాం.' : askodoxFill('Added {0}.', [p['name']]));
       }
       return;
     }
@@ -1029,8 +1029,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     askodoxPosSnack(
         context,
         found.isEmpty
-            ? (te ? 'బార్‌కోడ్ $code ఉన్న సరుకు లేదు. సరుకుల పేజీలో జోడించండి.' : 'No item has barcode $code. Add it in Items.')
-            : (te ? 'ఒకే బార్‌కోడ్‌తో ${askodoxHowMany(found.length, 'సరుకు', 'సరుకులు')} — ఒకటి ఎంచుకోండి.' : '${found.length} items share this barcode — pick one.'));
+            ? (te ? 'బార్‌కోడ్ $code ఉన్న సరుకు లేదు. సరుకుల పేజీలో జోడించండి.' : askodoxFill('No item has barcode {0}. Add it in Items.', [code]))
+            : (te ? 'ఒకే బార్‌కోడ్‌తో ${askodoxHowMany(found.length, 'సరుకు', 'సరుకులు')} — ఒకటి ఎంచుకోండి.' : askodoxFill('{0} items share this barcode — pick one.', [found.length])));
   }
 
   static const _barPattern = '/pos/:id/sale';
@@ -1204,8 +1204,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       final names = cmd.candidates.map((c) => c.name).join(', ');
       askodoxPosSnack(context, cmd.needsChoice
           ? (cmd.candidates.length == 1
-              ? (te ? '"${cmd.query}" దొరకలేదు. $names అనాలా?' : '"${cmd.query}" not found. Did you mean $names?')
-              : (te ? 'ఒకటి కంటే ఎక్కువ సరుకులు సరిపోయాయి: $names' : 'More than one item matches: $names'))
+              ? (te ? '"${cmd.query}" దొరకలేదు. $names అనాలా?' : askodoxFill('"{0}" not found. Did you mean {1}?', [cmd.query, names]))
+              : (te ? 'ఒకటి కంటే ఎక్కువ సరుకులు సరిపోయాయి: $names' : askodoxFill('More than one item matches: {0}', [names])))
           : (askodoxWords(te, 'అర్థం కాలేదు. ఉదా: "2 kg chicken" / "అర కిలో చికెన్"', 'Not understood. Try "2 kg chicken" or "remove chicken".')));
       return;
     }
@@ -1322,7 +1322,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         for (final c in list)
           ListTile(
             title: Text('${c['name']}'),
-            subtitle: Text('${c['gstin'] ?? ''} ${te ? 'బాకీ' : 'due'} ${askodoxPaise(askodoxPosInt(c['balance_paise']))}'),
+            subtitle: Text('${c['gstin'] ?? ''} ${te ? 'బాకీ' : askodoxWordsFor('due')} ${askodoxPaise(askodoxPosInt(c['balance_paise']))}'),
             onTap: () => Navigator.pop(ctx, c),
           ),
       ]),
@@ -1620,7 +1620,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           key: const Key('askodoxPosOfflineIssued'),
-          title: Text(te ? 'ఆఫ్‌లైన్ బిల్లు $number' : 'Offline bill $number'),
+          title: Text(te ? 'ఆఫ్‌లైన్ బిల్లు $number' : askodoxFill('Offline bill {0}', [number])),
           content: Text(askodoxWords(te, 'ఈ ఫోన్‌లో దాచాం; ఇంటర్నెట్ వచ్చాక సర్వర్‌కి పంపుతాం. UPI/కార్డ్ మొత్తాలు మీరు నమోదు చేసినవి — ఖాతాలో పడిందో బ్యాంక్ యాప్‌లో చూసుకోండి.', 'Kept on this phone and sent when the internet is back. UPI / card amounts are what you entered — check your bank app for the money.')),
           actions: [
             TextButton(onPressed: () => askodoxPrintInvoice(ctx, ref, local), child: Text(askodoxWords(te, 'ప్రింట్', 'Print'))),
@@ -1672,7 +1672,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final id = '${p['id']}';
     final on = _sel == id;
     final no = askodoxPosInt(p['item_no']);
-    final price = askodoxAsksPrice(p) ? (askodoxWords(te, 'ధర అడగండి', 'Ask price')) : '${askodoxStepRupees(_priceFor(p))}/${p['unit']}';
+    final price = askodoxAsksPrice(p) ? (askodoxWords(te, 'ధర అడగండి', 'Ask the price')) : '${askodoxStepRupees(_priceFor(p))}/${p['unit']}';
     return Material(
       color: AskodoxLook.sheet,
       borderRadius: BorderRadius.circular(14),
@@ -1731,9 +1731,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     final line = _seeing
         ? (askodoxWords(te, 'చూస్తున్నాను...', 'Looking...'))
         : p != null
-            ? (qty > 0 ? '${_nameOf(p)} · ${askodoxQty(qty, unit)}' : (te ? '${_nameOf(p)} — ఎంత?' : '${_nameOf(p)} — how much?'))
+            ? (qty > 0 ? '${_nameOf(p)} · ${askodoxQty(qty, unit)}' : (te ? '${_nameOf(p)} — ఎంత?' : askodoxFill('{0} — how much?', [_nameOf(p)])))
             : _typed.isNotEmpty
-                ? (te ? '$_typed · ఐటమ్ నొక్కండి' : '$_typed · tap an item')
+                ? (te ? '$_typed · ఐటమ్ నొక్కండి' : askodoxFill('{0} · tap an item', [_typed]))
                 : _cart.isNotEmpty
                     ? (te ? askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్') : '${_cart.length} items')
                     : (askodoxWords(te, 'ఏం ఇచ్చారు?', 'What did they take?'));
@@ -1893,7 +1893,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             ? Text(askodoxWords(te, 'కౌంటర్ బిల్లు', 'Counter bill'))
             : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(askodoxWords(te, 'కౌంటర్ బిల్లు', 'Counter bill'), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(te ? 'దారిలో ${live.out}' : '${live.out} on the way',
+                Text(te ? 'దారిలో ${live.out}' : askodoxFill('{0} on the way', [live.out]),
                     key: const Key('askodoxPosOnTheWay'),
                     maxLines: 1,
                     style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w900)),
@@ -1995,7 +1995,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                 const Icon(Icons.shopping_basket_outlined, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text(te ? '${askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్')} బిల్లులో' : '${_cart.length} in the bill',
+                    child: Text(te ? '${askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్')} బిల్లులో' : askodoxFill('{0} in the bill', [_cart.length]),
                         style: const TextStyle(fontWeight: FontWeight.w800))),
                 Icon(_cartOpen ? Icons.expand_more : Icons.expand_less),
               ]),
@@ -2013,7 +2013,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                     subtitle: Text([
                       '${askodoxQty(_cart[i].qtyMilli, _cart[i].unit)} × ${askodoxPaise(_cart[i].pricePaise)}',
                       if (_cart[i].grossMilli != null)
-                        '(${askodoxQty(_cart[i].grossMilli!, '')} − ${askodoxQty(_cart[i].tareMilli ?? 0, '')} ${te ? 'ట్రే' : 'tare'})',
+                        '(${askodoxQty(_cart[i].grossMilli!, '')} − ${askodoxQty(_cart[i].tareMilli ?? 0, '')} ${te ? 'ట్రే' : askodoxWordsFor('tare')})',
                       if (_cart[i].discountPaise > 0) '− ${askodoxPaise(_cart[i].discountPaise)}',
                       if (_cart[i].override) (askodoxWords(te, 'ధర మార్పు (మేనేజర్)', 'price changed (manager)')),
                       if (_cart[i].fromScale) (askodoxWords(te, '· తూకం యంత్రం', '· from scale')),
@@ -2290,7 +2290,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
         child: Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${askodoxWords(te, 'మొత్తం', 'Total')} ${askodoxPaise(widget.total)} · ${te ? 'మిగిలింది' : 'left'} ${askodoxPaise(_left)}',
+        Text('${askodoxWords(te, 'మొత్తం', 'Total')} ${askodoxPaise(widget.total)} · ${te ? 'మిగిలింది' : askodoxWordsFor('left')} ${askodoxPaise(_left)}',
             key: const Key('askodoxPosLeft'), style: const TextStyle(fontWeight: FontWeight.w800)),
         Wrap(spacing: 6, children: [
           for (final e in labels.entries)
@@ -2302,7 +2302,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
         ]),
         if (_method == 'due') ...[
           const SizedBox(height: 8),
-          Text(te ? '${askodoxPaise(_left)} బాకీగా ఉంటుంది' : '${askodoxPaise(_left)} stays as a due',
+          Text(te ? '${askodoxPaise(_left)} బాకీగా ఉంటుంది' : askodoxFill('{0} stays as a due', [askodoxPaise(_left)]),
               key: const Key('askodoxPosDueLeft'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFFCF4417)))),
           if (!widget.allowCredit) ...[
             AskodoxPosField(
@@ -2404,12 +2404,12 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
             key: const Key('askodoxPosIssue'),
             onPressed: _issuePayments == null ? null : () => Navigator.pop(context, _result),
             child: Text(_method == 'due' && _left > 0
-                ? (te ? 'బిల్లు ఇవ్వు — ${askodoxPaise(_left)} బాకీ' : 'Issue bill — ${askodoxPaise(_left)} due')
+                ? (te ? 'బిల్లు ఇవ్వు — ${askodoxPaise(_left)} బాకీ' : askodoxFill('Make the bill — {0} due', [askodoxPaise(_left)]))
                 : _payments.isEmpty && _typed != null
                 ? (te
                     ? '${labels[_method]} ${askodoxPaise(askodoxPosInt(_typed!['amount_paise']))} — బిల్లు ఇవ్వు'
-                    : 'Issue bill — ${labels[_method]} ${askodoxPaise(askodoxPosInt(_typed!['amount_paise']))}')
-                : (askodoxWords(te, 'బిల్లు ఇవ్వు', 'Issue bill'))),
+                    : askodoxFill('Make the bill — {0} {1}', [labels[_method], askodoxPaise(askodoxPosInt(_typed!['amount_paise']))]))
+                : (askodoxWords(te, 'బిల్లు ఇవ్వు', 'Make the bill'))),
           ),
         ),
         if (_payments.isEmpty && widget.allowCredit)
@@ -2417,7 +2417,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
             child: TextButton(
               key: const Key('askodoxPosAllDue'),
               onPressed: () => Navigator.pop(context, const AskodoxPosPayResult([])),
-              child: Text(askodoxWords(te, 'మొత్తం బాకీగా ఇవ్వు', 'Issue all as due')),
+              child: Text(askodoxWords(te, 'మొత్తం బాకీగా ఇవ్వు', 'Make all bills as due')),
             ),
           ),
       ]),

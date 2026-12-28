@@ -398,7 +398,7 @@ class _SuggestionNote extends StatelessWidget {
           if (suggested['brand'] != null) Text('${askodoxWords(te, 'బ్రాండ్', 'Brand')}: ${suggested['brand']}'),
           for (final f in features) Text('• $f (${askodoxWords(te, 'వీడియోలో కనిపించింది', 'seen in video')})'),
           if (missing.isNotEmpty)
-            Text('${askodoxWords(te, 'వీడియోలో స్పష్టంగా లేదు', 'Not established in the video')}: ${missing.join(', ')}',
+            Text('${askodoxWords(te, 'వీడియోలో స్పష్టంగా లేదు', 'Not clear in the video')}: ${missing.join(', ')}',
                 style: const TextStyle(color: Color(0xFFA2681A))),
         ]),
       ),

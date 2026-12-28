@@ -167,7 +167,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
             Text(
                 current.id == 'launcher'
                     ? (askodoxWords(te, 'హోమ్ స్క్రీన్‌నే ASKODOX చేయాలా? (మీ ఇష్టం)', 'Make ASKODOX your home screen? (your choice)'))
-                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : 'Set up ${current.en} now?'),
+                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : askodoxFill('Set up {0} now?', [current.en])),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             Row(children: [

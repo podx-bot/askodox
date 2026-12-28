@@ -34,7 +34,7 @@ String askodoxFinanceSourceLabel(Map<String, Object?> answer, bool te) {
   if (answer['source'] == 'executive') return askodoxWords(te, '📞 మా ఎగ్జిక్యూటివ్ చెప్పిన జవాబు', '📞 Answer from our executive');
   final page = answer['page'];
   final name = '${answer['document'] ?? ''}'.trim();
-  final where = te ? 'పేజీ $page' : 'page $page';
+  final where = te ? 'పేజీ $page' : askodoxFill('page {0}', [page]);
   return name.isEmpty ? '📄 $where' : '📄 $name · $where';
 }
 

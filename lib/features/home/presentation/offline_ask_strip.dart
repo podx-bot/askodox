@@ -3,6 +3,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 
 import '../../../core/net/net_quality.dart';
 import '../domain/offline_questions.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-23 (ASKODOX Lite step 3): with no net, the questions the phone can answer by itself sit ready above
 /// the composer (one tap = asked), next to how many other questions wait for the net. Nothing on a working net with
@@ -30,9 +31,9 @@ class AskodoxOfflineAskStrip extends StatelessWidget {
                     ? (te
                         ? '$waiting ప్రశ్న${waiting > 1 ? 'లు' : ''} నెట్ రాగానే అడుగుతాను'
                         : hi
-                            ? '$waiting सवाल net के लिए रुके हैं'
-                            : '$waiting question${waiting > 1 ? 's' : ''} waiting for the net')
-                    : (te ? 'నెట్ వచ్చింది · జవాబులు వస్తున్నాయి…' : hi ? 'Net आ गया · जवाब आ रहे हैं…' : 'Net is back · answers coming…');
+                            ? '$waiting सवाल net के इंतज़ार में'
+                            : askodoxSaid('{0} question{1} waiting for the internet', [waiting, waiting > 1 ? 's' : '']))
+                    : (te ? 'నెట్ వచ్చింది · జవాబులు వస్తున్నాయి…' : hi ? 'Net आ गया · जवाब आ रहे हैं…' : askodoxSaid('Net is back · answers coming…'));
             return SizedBox(
               key: const Key('askodoxOfflineAskStrip'),
               height: 44,

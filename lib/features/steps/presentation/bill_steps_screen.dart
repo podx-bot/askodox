@@ -397,9 +397,9 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     if (out['read'] != true && others.isEmpty) {
       askodoxPosSnack(context, askodoxWords(te, 'ఐటమ్స్ కనిపించలేదు. దగ్గరగా, వెలుతురులో ఇంకోసారి చూపించండి.', 'No items seen. Show them closer, in good light.'));
     } else if (others.isNotEmpty) {
-      askodoxPosSnack(context, te ? 'మెనూలో లేవు: $others. "వేరేది" తో చేర్చండి.' : 'Not on your menu: $others. Add with "Other".');
+      askodoxPosSnack(context, te ? 'మెనూలో లేవు: $others. "వేరేది" తో చేర్చండి.' : askodoxFill('Not on your menu: {0}. Add with "Other".', [others]));
     } else if (ask != null) {
-      askodoxPosSnack(context, te ? '$name ఎంత? కింద నంబర్లు నొక్కండి.' : 'How much $name? Tap the numbers below.');
+      askodoxPosSnack(context, te ? '$name ఎంత? కింద నంబర్లు నొక్కండి.' : askodoxFill('How much {0}? Tap the numbers below.', [name]));
     }
   }
 
@@ -427,7 +427,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       builder: (sheet) => StatefulBuilder(builder: (sheet, setInner) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? '${_name(m)} — ఎంత?' : '${_name(m)} — how much?',
+          Text(te ? '${_name(m)} — ఎంత?' : askodoxFill('{0} — how much?', [_name(m)]),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -746,7 +746,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         return;
       }
       setState(() {});
-      askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words" — మళ్ళీ చెప్పండి లేదా బొమ్మలు నొక్కండి.' : 'Not understood: "$words" — say it again or tap the tiles.');
+      askodoxPosSnack(context, te ? 'అర్థం కాలేదు: "$words" — మళ్ళీ చెప్పండి లేదా బొమ్మలు నొక్కండి.' : askodoxFill('Not understood: "{0}" — say it again or tap the tiles.', [words]));
       return;
     }
     final fresh = _totalPaise == 0;
@@ -771,7 +771,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           context,
           te
               ? '"${heard.unknown.join(' ')}" అర్థం కాలేదు — ఎన్నో ఒకసారి చూసుకోండి.'
-              : '"${heard.unknown.join(' ')}" was not understood — please check how many.');
+              : askodoxFill('"{0}" was not understood — please check how many.', [heard.unknown.join(' ')]));
     }
     if (_asked == null && _doubts.isEmpty) _settled();
     _pickAll = false;
@@ -998,7 +998,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             Text(
               te
                   ? 'పాత బిల్లు $number: ${askodoxStepRupees(oldTotal)} — రద్దు అవుతుంది.\nకొత్త బిల్లు: ${askodoxStepRupees(newTotal)}'
-                  : 'Old bill $number: ${askodoxStepRupees(oldTotal)} — it is cancelled.\nNew bill: ${askodoxStepRupees(newTotal)}',
+                  : askodoxFill('Old bill {0}: {1} — it is cancelled.\nNew bill: {2}', [number, askodoxStepRupees(oldTotal), askodoxStepRupees(newTotal)]),
               key: const Key('askodoxBillReviseTotals'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
@@ -1090,7 +1090,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               controller: paid,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                  border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఇప్పుడు కొంత ఇచ్చారా? (₹, లేకపోతే ఖాళీ)', 'Paid anything now? (₹, else empty)')),
+                  border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఇప్పుడు కొంత ఇచ్చారా? (₹, లేకపోతే ఖాళీ)', 'Paid anything now? (₹, leave empty if not)')),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -1102,7 +1102,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                   if (name.text.trim().isEmpty && askodoxTenDigits(phone.text).isEmpty) return;
                   Navigator.of(sheet).pop(true);
                 },
-                child: Text(askodoxWords(te, 'బాకీగా బిల్లు వేయి', 'Bill as due'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(askodoxWords(te, 'బాకీగా బిల్లు వేయి', 'Save the bill as due'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
             ),
           ]),
@@ -1416,7 +1416,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                     child: AskodoxStepPill(
                         te
                             ? 'బిల్లు ${_reviseFrom!['number'] ?? ''} మారుస్తున్నారు — సరిచేసి "తర్వాత" నొక్కండి'
-                            : 'Changing bill ${_reviseFrom!['number'] ?? ''} — fix it and tap "Next"',
+                            : askodoxFill('Changing bill {0} — fix it and tap "Next"', [_reviseFrom!['number'] ?? '']),
                         key: const Key('askodoxBillStepsRevising'),
                         kind: 'warn'),
                   ),
@@ -1470,15 +1470,15 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         ? (askodoxWords(te, 'ఇందులో ఏది?', 'Which one is it?'))
         : doubt!.seen >= 0
             ? (doubt.seen > 0
-                ? (te ? '${doubt.seen} కనిపించాయి — ఇవి ఏవి?' : 'I see ${doubt.seen} — which item?')
-                : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?'))
+                ? (te ? '${doubt.seen} కనిపించాయి — ఇవి ఏవి?' : askodoxFill('I see {0} — which item?', [doubt.seen]))
+                : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : askodoxFill('"{0}" — which item?', [doubt.phrase])))
             : oneYes
                 ? (te ? '"${doubt.phrase}" — ${itemName(offered.single)} నా?' : '"${doubt.phrase}" — ${itemName(offered.single)}?')
                 : waiting
-                    ? (te ? '"${doubt.phrase}" — ఏ ఐటమో చూస్తున్నాను…' : '"${doubt.phrase}" — finding the item…')
+                    ? (te ? '"${doubt.phrase}" — ఏ ఐటమో చూస్తున్నాను…' : askodoxFill('"{0}" — finding the item…', [doubt.phrase]))
                     : (doubt.ask || _pickAll || offered.isEmpty)
-                        ? (te ? '"${doubt.phrase}" — ఇందులో ఏది?' : '"${doubt.phrase}" — which of these?')
-                        : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?');
+                        ? (te ? '"${doubt.phrase}" — ఇందులో ఏది?' : askodoxFill('"{0}" — which of these?', [doubt.phrase]))
+                        : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : askodoxFill('"{0}" — which item?', [doubt.phrase]));
     Widget choice(String key, String label, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(top: 8),
           child: FilledButton(
@@ -1691,10 +1691,10 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                   ])
                 : Text(
                     _listening
-                        ? (askodoxWords(te, 'వేలు తీస్తే బిల్లు అవుతుంది', 'Let go and the bill is made'))
+                        ? (askodoxWords(te, 'వేలు తీస్తే బిల్లు అవుతుంది', 'Lift your finger and the bill is made'))
                         : _items.isEmpty
                             ? (askodoxWords(te, 'పట్టుకుని చెప్పండి: "55 క్యాష్"', 'Hold and say: "55 cash"'))
-                            : (te ? 'పట్టుకుని చెప్పండి:\n"${_sayLike()}, క్యాష్"' : 'Hold and say:\n"${_sayLike()}, cash"'),
+                            : (te ? 'పట్టుకుని చెప్పండి:\n"${_sayLike()}, క్యాష్"' : askodoxFill('Hold and say:\n"{0}, cash"', [_sayLike()])),
                     style: TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w800, color: askodoxStepInk)),
           ),
         ]),
@@ -1710,11 +1710,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final line = _seeing
         ? (askodoxWords(te, 'చూస్తున్నాను...', 'Looking...'))
         : m != null
-            ? (qty > 0 ? '${_name(m)} · ${_amountOf(m, qty)}' : (te ? '${_name(m)} — ఎంత?' : '${_name(m)} — how much?'))
+            ? (qty > 0 ? '${_name(m)} · ${_amountOf(m, qty)}' : (te ? '${_name(m)} — ఎంత?' : askodoxFill('{0} — how much?', [_name(m)])))
             : _typed.isNotEmpty
-                ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · లేదా ఐటమ్ నొక్కండి' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · or tap an item')
+                ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · లేదా ఐటమ్ నొక్కండి' : askodoxFill('{0} · or tap an item', [askodoxStepRupees(askodoxKeypadPaise(_typed))]))
                 : _totalPaise > 0
-                    ? (te ? '${askodoxStepRupees(_totalPaise)} · ${askodoxHowMany(_lineCount, 'ఐటమ్', 'ఐటమ్స్')}' : '${askodoxStepRupees(_totalPaise)} · $_lineCount items')
+                    ? (te ? '${askodoxStepRupees(_totalPaise)} · ${askodoxHowMany(_lineCount, 'ఐటమ్', 'ఐటమ్స్')}' : askodoxFill('{0} · {1} items', [askodoxStepRupees(_totalPaise), _lineCount]))
                     : (askodoxWords(te, 'ఏం ఇచ్చారు?', 'What did they take?'));
     final size = MediaQuery.sizeOf(context);
     // The keyboard (item search) or a very short screen: the tiles keep the room.
@@ -1800,7 +1800,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             label: Text((_menu ?? const []).isNotEmpty
                 ? (te
                     ? '${askodoxHowMany(_menu!.length, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ అయిపోయాయి / ఆఫ్‌లో ఉన్నాయి — ఇక్కడ సరిచేయి'
-                    : '${_menu!.length} items are out of stock / switched off — fix here')
+                    : askodoxFill('{0} items are out of stock / switched off — fix here', [_menu!.length]))
                 : (askodoxWords(te, 'ఐటమ్స్ చేర్చితే ఇక్కడ బొమ్మలుగా వస్తాయి', 'Add items and they show here as tiles'))),
           ),
         if (_extras.isNotEmpty)
@@ -1867,7 +1867,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final no = askodoxPosInt(m['item_no']);
     final bg = _tileColors[(no > 0 ? no : id.hashCode.abs()) % _tileColors.length];
     final price = askodoxAsksPrice(m) && _priceOf(m) <= 0
-        ? (askodoxWords(te, 'ధర అడగండి', 'Ask price'))
+        ? (askodoxWords(te, 'ధర అడగండి', 'Ask the price'))
         : '${askodoxStepRupees(_priceOf(m))}/${_unitTe(unit)}';
     return Material(
       color: AskodoxLook.sheet,
@@ -1995,7 +1995,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         icon: Icons.qr_code_2_rounded,
         color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
         title: askodoxWords(te, 'ఆన్‌లైన్ / UPI', 'Online / UPI'),
-        sub: askodoxWords(te, 'QR చూపిస్తాం · వచ్చినప్పుడు ఫోన్ చెప్తుంది', 'We show the QR · the phone speaks when it lands'),
+        sub: askodoxWords(te, 'QR చూపిస్తాం · వచ్చినప్పుడు ఫోన్ చెప్తుంది', 'We show the QR · the phone speaks when the money comes'),
         selected: _said == 'online',
         badge: _said == 'online' ? said : null,
         onTap: _busy ? null : () => _make('online'),
@@ -2035,7 +2035,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         Text(
             te
                 ? '🔔 ${where.isEmpty ? '' : '$where లో '}$amount వచ్చినట్టు సౌండ్ వచ్చింది — ఈ బిల్లుదేనా?'
-                : '🔔 A $amount payment sound came${where.isEmpty ? '' : ' on $where'} — is it this bill?',
+                : askodoxFill('🔔 A {0} payment sound came{1} — is it this bill?', [amount, where.isEmpty ? '' : ' on $where']),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 6),
         Row(children: [
@@ -2153,24 +2153,24 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         const Center(child: AskodoxStepDoneMark()),
         const SizedBox(height: 26),
         AskodoxStepBigNumber(askodoxStepRupees(shown),
-            label: [if (number.isNotEmpty) (te ? 'బిల్లు నం. $number' : 'Bill $number'), how].join(' · '), size: 40),
+            label: [if (number.isNotEmpty) (te ? 'బిల్లు నం. $number' : askodoxFill('Bill {0}', [number])), how].join(' · '), size: 40),
       ],
       SizedBox(height: calm ? 14 : 8),
       if ('${saved['revised_from'] ?? ''}'.isNotEmpty)
         Center(
-          child: AskodoxStepPill(te ? '${saved['revised_from']} బదులు — పాతది రద్దు' : 'Replaces ${saved['revised_from']} — old one cancelled',
+          child: AskodoxStepPill(te ? '${saved['revised_from']} బదులు — పాతది రద్దు' : askodoxFill('Replaces {0} — old one cancelled', [saved['revised_from']]),
               key: const Key('askodoxBillStepsRevised')),
         ),
       if (!scan && (_paidHow == 'online' || _paidHow == 'split'))
         Center(
-          child: AskodoxStepPill(askodoxWords(te, 'డబ్బు వచ్చినప్పుడు ఫోన్ చెప్తుంది', 'The phone speaks when the money lands')),
+          child: AskodoxStepPill(askodoxWords(te, 'డబ్బు వచ్చినప్పుడు ఫోన్ చెప్తుంది', 'The phone speaks when the money comes')),
         ),
       if (pending > 0)
         Center(
           child: AskodoxStepPill(
               te
                   ? 'బాకీ ${askodoxStepRupees(pending)}${_dueOn.isEmpty ? '' : ' · ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)} కి గుర్తు'}'
-                  : 'Due ${askodoxStepRupees(pending)}${_dueOn.isEmpty ? '' : ' · reminder for ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)}'}',
+                  : askodoxFill('Due {0}{1}', [askodoxStepRupees(pending), _dueOn.isEmpty ? '' : ' · reminder for ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)}']),
               kind: 'warn'),
         ),
       if (!scan && (_paidHow == 'online' || _paidHow == 'split') && _upi.isNotEmpty) ...[

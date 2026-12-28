@@ -52,7 +52,7 @@ class _AskodoxPosQueueCardState extends ConsumerState<AskodoxPosQueueCard> {
       _pending = result.pending;
       _rejected = result.rejected;
     });
-    askodoxPosSnack(context, te ? '${askodoxHowMany(result.sent, 'బిల్లు', 'బిల్లులు')} పంపాం.' : '${result.sent} bills sent.');
+    askodoxPosSnack(context, te ? '${askodoxHowMany(result.sent, 'బిల్లు', 'బిల్లులు')} పంపాం.' : askodoxFill('{0} bills sent.', [result.sent]));
   }
 
   @override
@@ -66,9 +66,9 @@ class _AskodoxPosQueueCardState extends ConsumerState<AskodoxPosQueueCard> {
         color: AskodoxLook.raised,
         child: ListTile(
           leading: const Icon(Icons.cloud_off_outlined),
-          title: Text(te ? '${askodoxHowMany(_pending, 'బిల్లు', 'బిల్లులు')} పంపాలి' : '$_pending bills waiting to send'),
+          title: Text(te ? '${askodoxHowMany(_pending, 'బిల్లు', 'బిల్లులు')} పంపాలి' : askodoxFill('{0} bills waiting to send', [_pending])),
           subtitle: _rejected > 0
-              ? Text(te ? '$_rejected సర్వర్ తీసుకోలేదు, చూడండి' : '$_rejected rejected by the server — please check')
+              ? Text(te ? '$_rejected సర్వర్ తీసుకోలేదు, చూడండి' : askodoxFill('{0} rejected by the server — please check', [_rejected]))
               : null,
           trailing: TextButton(
               key: const Key('askodoxPosQueueSend'),

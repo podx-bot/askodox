@@ -74,8 +74,8 @@ class AskodoxGuideReminderChips extends ConsumerWidget {
                   avatar: Icon(Icons.lightbulb_outline_rounded, size: 16, color: AskodoxLook.adapt(const Color(0xFFA2681A))),
                   label: Text(
                       r.kind == 'setup'
-                          ? (te ? 'సెటప్ మిగిలింది: ${r.text}' : 'Setup left: ${r.text}')
-                          : (te ? 'ఇది మీకు తెలుసా? ${r.text}' : 'Did you know? ${r.text}'),
+                          ? (te ? 'సెటప్ మిగిలింది: ${r.text}' : askodoxFill('Setup left: {0}', [r.text]))
+                          : (te ? 'ఇది మీకు తెలుసా? ${r.text}' : askodoxFill('Did you know? {0}', [r.text])),
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   onPressed: () => context.push(r.route),
                   onDeleted: () => control.dismiss(r),

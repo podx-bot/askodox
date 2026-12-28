@@ -2,6 +2,8 @@
 /// what the person says; only the topic names, the time choices and the "why we ask" words are fixed here.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 /// The minutes a person can pick. Any other number is fine too: "a little time" is never refused.
 const askodoxGuideTimeChoices = <int>[5, 10, 30, 60];
 
@@ -45,9 +47,9 @@ bool askodoxGuideTimeUp(DateTime started, int minutes, DateTime now) => now.diff
 String askodoxGuideMinutesLabel(int minutes, {required bool te}) {
   if (minutes >= 60 && minutes % 60 == 0) {
     final h = minutes ~/ 60;
-    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : '$h hour${h > 1 ? 's' : ''}';
+    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : askodoxFill('{0} hour{1}', [h, h > 1 ? 's' : '']);
   }
-  return te ? '$minutes నిమిషాలు' : '$minutes minutes';
+  return te ? '$minutes నిమిషాలు' : askodoxFill('{0} minutes', [minutes]);
 }
 
 /// Why the questions are asked, said before the person agrees. The same points the server enforces: kept only with

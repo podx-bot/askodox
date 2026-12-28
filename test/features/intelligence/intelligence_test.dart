@@ -169,7 +169,7 @@ void main() {
     });
     await _pump(tester, const AskodoxFraudDetailScreen(schemeId: 'employment_scam'), client);
     expect(client.paths.single, '/api/intel/fraud/employment_scam');
-    expect(find.text('What is normal / legitimate'), findsOneWidget);
+    expect(find.text('What is normal / legal'), findsOneWidget);
     expect(find.text('Cyber fraud helpline 1930'), findsOneWidget);
     expect(find.text('Reporting channels checked on 2026-10-23'), findsOneWidget);
   });

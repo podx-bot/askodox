@@ -131,7 +131,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
           Text(
               te
                   ? '${askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])} · సరుకు వచ్చినప్పుడు కట్టాలి'
-                  : '${askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])} · pay when it comes',
+                  : askodoxFill('{0} · pay when it comes', [askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])]),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           AskodoxStepPill(askodoxOndcStateWords(state, '${o['seller_state'] ?? ''}', te),

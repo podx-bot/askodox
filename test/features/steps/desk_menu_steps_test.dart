@@ -209,7 +209,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.textContaining('Red, Green, Blue'), findsOneWidget);
-    expect(find.text('Ask price'), findsOneWidget);
+    expect(find.text('Ask the price'), findsOneWidget);
     expect(find.byKey(const Key('askodoxDeskMenuStepsClip-0')), findsOneWidget, reason: 'the item\'s own reel');
     expect(find.byKey(const Key('askodoxDeskMenuStepsClip-1')), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsSave')));

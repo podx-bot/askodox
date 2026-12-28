@@ -122,7 +122,7 @@ DOMAIN_PROFILES: Dict[str, Dict[str, Any]] = {
         "warnings": ["Photo inspection does not certify roadworthiness or mechanical condition."],
         "guidance": [
             ("Take front, rear, left and right in daylight.", "ముందు, వెనుక, ఎడమ, కుడి వైపులు పగటి వెలుతురులో తీయండి."),
-            ("Add close-ups of damage and the dashboard with engine on.", "దెబ్బలు, ఇంజిన్ ఆన్‌లో డ్యాష్‌బోర్డ్ దగ్గరగా తీయండి."),
+            ("Add close-ups of damage and the dashboard with the engine on.", "దెబ్బలు, ఇంజిన్ ఆన్‌లో డ్యాష్‌బోర్డ్ దగ్గరగా తీయండి."),
         ],
     },
     "tyre": {

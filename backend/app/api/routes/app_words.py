@@ -29,9 +29,9 @@ def service(container: Any) -> AppWords:
 
 
 @router.get("/{lang}")
-def words(request: Request, lang: str, have: int = 0) -> Dict[str, Any]:
+def words(request: Request, lang: str, have: int = 0, mark: str = "") -> Dict[str, Any]:
     rate_limit.check(request, "app-words", limit=30)
     try:
-        return service(request.app.state.container).words(lang.lower(), have=max(0, have))
+        return service(request.app.state.container).words(lang.lower(), have=max(0, have), mark=mark[:20])
     except KeyError:
         raise HTTPException(status_code=404, detail="language") from None

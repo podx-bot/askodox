@@ -65,7 +65,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         return;
       }
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Remind you?'), text: '${read['reply'] ?? ''}');
+          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Shall I remind you?'), text: '${read['reply'] ?? ''}');
       if (!mounted) return;
       var keep = askodoxDueToSave(read);
       if (answer == 'edit') {
@@ -152,7 +152,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxDueAct',
         text: what == 'paid'
-            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I move it to the next date.')}'
+            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I will move it to the next date.')}'
             : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?')}');
     if (sure == 'edit' && mounted) {
       await _photo();
@@ -218,7 +218,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       step: 1,
       total: 1,
       question: askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper'),
-      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only last 4, date, amount kept'),
+      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only the last 4 digits, date and amount are kept'),
       more: [
         AskodoxStepMore('askodoxDueGallery', askodoxBoth(_te, 'గ్యాలరీ నుంచి', 'From gallery'), Icons.photo_library_outlined,
             () => unawaited(_photo(camera: false))),

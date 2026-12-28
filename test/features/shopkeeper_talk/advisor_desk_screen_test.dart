@@ -120,7 +120,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxLeadWipeYes')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxLead-l1')), findsNothing);
-    expect(find.textContaining('Closed (in 90 days): 1'), findsOneWidget);
+    expect(find.textContaining('Closed (in the last 90 days): 1'), findsOneWidget);
   });
 
   testWidgets('in the talk the card asks once, and only the newest card can be answered', (tester) async {

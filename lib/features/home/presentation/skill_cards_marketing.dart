@@ -779,7 +779,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
         // Cut off: the first yes may already be saved, and a second one would add the person twice.
         _line = e.retryable
             ? askodoxWords(te, 'నెట్ మధ్యలో ఆగింది. మళ్ళీ పెట్టే ముందు కింద "పెద్దగా చూడు" లో ఉందో లేదో చూడండి.',
-                'The network broke off. Before adding again, check in "See it big" whether it was saved.')
+                'The internet was cut off. Before adding again, check in "See it big" whether it was saved.')
             : e.message(te);
       });
     }

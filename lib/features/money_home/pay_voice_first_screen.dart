@@ -345,7 +345,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           minHeight: 6,
           borderRadius: BorderRadius.circular(6)),
       const SizedBox(height: 4),
-      Text(te ? '$done / ${steps.length} అయ్యాయి' : '$done of ${steps.length} done',
+      Text(te ? '$done / ${steps.length} అయ్యాయి' : askodoxFill('{0} of {1} done', [done, steps.length]),
           style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
     ]);
     if (next == null) {

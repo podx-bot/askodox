@@ -166,7 +166,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         value: _above5cr,
         onChanged: (v) => setState(() => _above5cr = v),
         title: Text(askodoxWords(te, 'గత సంవత్సరం టర్నోవర్ ₹5 కోట్లు దాటిందా?', 'Last year\'s turnover above ₹5 crore?')),
-        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing apply (e-invoicing not built yet).')),
+        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing are needed (e-invoicing is not built yet).')),
       ),
       if (_error != null) Text(_error!, key: const Key('askodoxPosSetupError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       const SizedBox(height: 8),

@@ -154,12 +154,12 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
   (String, bool)? get _quietLine => switch (live.quiet) {
         AskodoxLiveQuiet.none => null,
         AskodoxLiveQuiet.dark => (te ? live.darkLine.$1 : live.darkLine.$2, true),
-        AskodoxLiveQuiet.dayCap => (askodoxWords(te, 'ఈ రోజుకి AI చూడగలిగినన్ని చూసింది. కాటా అంకెలు మాత్రం ఈ ఫోన్ చదువుతుంది. రేపు మళ్ళీ చూస్తాను.', 'The AI has looked as often as it may today. This phone still reads the scale. Tomorrow again.'), true),
-        AskodoxLiveQuiet.namesCap => (askodoxWords(te, 'ఈ రోజుకి కొత్త వస్తువుల పేర్లు ఇక చెప్పలేను. మీరు చెప్పిన పని మాత్రం చూస్తాను. రేపు మళ్ళీ చెప్తాను.', 'I can name no more new things today. The work you give me I still do. Tomorrow again.'), true),
-        AskodoxLiveQuiet.notHere => (askodoxWords(te, 'ఇలాంటి షాపులో (ప్రైవేట్ గదులు, పిల్లలు, రోగులు) లేదా స్టాఫ్ ఫోన్ నుంచి ఏ ఫోటో AI కి వెళ్ళదు. ఈ ఫోన్ మనుషుల చుట్టూ బాక్సులు వేస్తుంది, వీడియో తీస్తుంది.', 'From a shop like this (private rooms, children, patients) or from a staff phone no picture goes to the AI. This phone boxes people and takes videos.'), false),
-        AskodoxLiveQuiet.noNet => (askodoxWords(te, 'నెట్ అందలేదు. నెట్ రాగానే నేనే మళ్ళీ చూస్తాను.', 'No net. I look again by myself as soon as it is back.'), true),
-        AskodoxLiveQuiet.noBlur => (askodoxWords(te, 'ముఖాలు మసక చేయలేకపోయాను, అందుకే ఏ ఫోటో పంపలేదు. మళ్ళీ ప్రయత్నిస్తున్నాను.', 'The faces could not be blurred, so no picture was sent. I try again.'), true),
-        AskodoxLiveQuiet.noAnswer => (askodoxWords(te, 'AI ఇప్పుడు జవాబు ఇవ్వలేదు. మళ్ళీ చూస్తున్నాను.', 'The AI did not answer just now. I look again.'), true),
+        AskodoxLiveQuiet.dayCap => (askodoxWords(te, 'ఈ రోజుకి AI చూడగలిగినన్ని చూసింది. కాటా అంకెలు మాత్రం ఈ ఫోన్ చదువుతుంది. రేపు మళ్ళీ చూస్తాను.', 'The AI has looked as many times as it can today. This phone still reads the scale. I will look again tomorrow.'), true),
+        AskodoxLiveQuiet.namesCap => (askodoxWords(te, 'ఈ రోజుకి కొత్త వస్తువుల పేర్లు ఇక చెప్పలేను. మీరు చెప్పిన పని మాత్రం చూస్తాను. రేపు మళ్ళీ చెప్తాను.', 'I cannot name any more new things today. I still do the work you gave me. I can name more tomorrow.'), true),
+        AskodoxLiveQuiet.notHere => (askodoxWords(te, 'ఇలాంటి షాపులో (ప్రైవేట్ గదులు, పిల్లలు, రోగులు) లేదా స్టాఫ్ ఫోన్ నుంచి ఏ ఫోటో AI కి వెళ్ళదు. ఈ ఫోన్ మనుషుల చుట్టూ బాక్సులు వేస్తుంది, వీడియో తీస్తుంది.', 'From a shop like this (private rooms, children, patients) or from a staff phone, no picture goes to the AI. This phone draws boxes around people and takes videos.'), false),
+        AskodoxLiveQuiet.noNet => (askodoxWords(te, 'నెట్ అందలేదు. నెట్ రాగానే నేనే మళ్ళీ చూస్తాను.', 'No internet. I will look again by myself as soon as it is back.'), true),
+        AskodoxLiveQuiet.noBlur => (askodoxWords(te, 'ముఖాలు మసక చేయలేకపోయాను, అందుకే ఏ ఫోటో పంపలేదు. మళ్ళీ ప్రయత్నిస్తున్నాను.', 'The faces could not be blurred, so no picture was sent. I will try again.'), true),
+        AskodoxLiveQuiet.noAnswer => (askodoxWords(te, 'AI ఇప్పుడు జవాబు ఇవ్వలేదు. మళ్ళీ చూస్తున్నాను.', 'The AI did not answer just now. I will look again.'), true),
         AskodoxLiveQuiet.nothing => (askodoxWords(te, 'ఏమీ గుర్తుపట్టలేకపోయాను. ఫోన్ కొంచెం తిప్పండి, లేదా ఏం చూడాలో చెప్పండి.', 'I could not tell what is here. Turn the phone a little, or say what to look at.'), true),
       };
 
@@ -190,7 +190,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       if (!live.fixing && live.recall == null && live.asksWhat) ..._what(),
       if (live.watching && live.ordered) ..._watching(),
       if (widget.noAi && off)
-        Text(askodoxWords(te, 'ఈ ఫోన్‌లో మనుషుల చుట్టూ బాక్సులు రావు; కదలిక చూపిస్తాను.', 'This phone cannot box people; I show movement.'), key: const Key('askodoxLiveNoFinder'), style: _muted),
+        Text(askodoxWords(te, 'ఈ ఫోన్‌లో మనుషుల చుట్టూ బాక్సులు రావు; కదలిక చూపిస్తాను.', 'This phone cannot draw boxes around people; I will show movement instead.'), key: const Key('askodoxLiveNoFinder'), style: _muted),
       if (!live.fixing && live.stage != AskodoxLiveStage.names) ..._moments(),
       ...widget.story,
       if (!off && !live.fixing && !live.listening && live.stage != AskodoxLiveStage.names)
@@ -244,7 +244,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       ];
     }
     return [
-      Text(te ? '$n నంబర్ ఏంటి? నొక్కండి, లేదా పేరు చెప్పండి.' : 'What is number $n? Tap it, or say its name.', key: const Key('askodoxLiveFixName'), style: _big),
+      Text(te ? '$n నంబర్ ఏంటి? నొక్కండి, లేదా పేరు చెప్పండి.' : askodoxFill('What is number {0}? Tap it, or say its name.', [n]), key: const Key('askodoxLiveFixName'), style: _big),
       _gap(6),
       Wrap(spacing: 8, runSpacing: 2, children: [
         for (final p in live.choices)
@@ -257,8 +257,8 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
 
   /// What was heard, and the answer to it.
   List<Widget> _heard() => [
-        if (live.heard.isNotEmpty) Text(te ? 'మీరు చెప్పింది: ${live.heard}' : 'You said: ${live.heard}', key: const Key('askodoxLiveHeard'), style: _muted),
-        if (live.thinking) Text(askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Working out what you mean…'), key: const Key('askodoxLiveThinking'), style: _line),
+        if (live.heard.isNotEmpty) Text(te ? 'మీరు చెప్పింది: ${live.heard}' : askodoxFill('You said: {0}', [live.heard]), key: const Key('askodoxLiveHeard'), style: _muted),
+        if (live.thinking) Text(askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding what you mean…'), key: const Key('askodoxLiveThinking'), style: _line),
         if (live.answer.$1.isNotEmpty) Text(te ? live.answer.$1 : live.answer.$2, key: const Key('askodoxLiveAnswer'), style: _line.copyWith(color: AskodoxLook.accentText)),
         if (live.notCamera)
           Align(
@@ -270,7 +270,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(
               live.cutOff
                   ? askodoxWords(te, 'మాట మధ్యలో ఆగింది. ఇదే పంపనా?', 'Your words were cut off. Shall I send this?')
-                  : askodoxWords(te, 'నెట్ అందలేదు. నెట్ రాగానే నేనే పంపుతాను.', 'No net. I send it by myself when it is back.'),
+                  : askodoxWords(te, 'నెట్ అందలేదు. నెట్ రాగానే నేనే పంపుతాను.', 'No internet. I will send it by myself when it is back.'),
               key: const Key('askodoxLiveUnsent'), style: _warn),
           Wrap(spacing: 8, children: [
             TextButton(key: const Key('askodoxLiveSendAgain'), onPressed: () => live.hear(live.unsent), child: Text(askodoxWords(te, 'ఇప్పుడే పంపు', 'Send it now'))),
@@ -319,11 +319,11 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('👁 ${o.line(te)}', style: _line.copyWith(fontSize: 17)),
         if (away != null)
-          Text(te ? 'ఫోన్‌ని ${away.te} వైపు తిప్పండి.' : 'Turn the phone to the ${away.en}.', key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
+          Text(te ? 'ఫోన్‌ని ${away.te} వైపు తిప్పండి.' : askodoxFill('Turn the phone to the {0}.', [away.en]), key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
         else if (live.noDisplay(o))
           Text(askodoxWords(te, 'అంకెలు కనిపించేలా ఫోన్ పెట్టండి.', 'Put the phone so that I can see the digits.'), key: ValueKey('askodoxLiveAway-${o.id}'), style: _warn)
         else if (value.isEmpty && live.noReads(o))
-          Text(askodoxWords(te, 'ఈ అంకెలు ఈ రోజుకి ఇక చదవలేను. రేపు మళ్ళీ చదువుతాను.', 'I have read these digits as often as I may today. Tomorrow again.'), key: ValueKey('askodoxLiveNoReads-${o.id}'), style: _warn)
+          Text(askodoxWords(te, 'ఈ అంకెలు ఈ రోజుకి ఇక చదవలేను. రేపు మళ్ళీ చదువుతాను.', "I have reached today's limit for reading these digits. I can read them again tomorrow."), key: ValueKey('askodoxLiveNoReads-${o.id}'), style: _warn)
         else if (o.number && value.isEmpty && (o.digits.unread || o.digits.told))
           Text(AskodoxLiveLook.unreadLine(te), key: ValueKey('askodoxLiveUnread-${o.id}'), style: _warn)
         else if (m != null && m.say.$1.isNotEmpty)
@@ -333,7 +333,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
             child: value.isNotEmpty
                 ? Text(value, key: ValueKey('askodoxLiveValue-${o.id}'), style: TextStyle(fontSize: 34, height: 1.15, fontWeight: FontWeight.w900, color: AskodoxLook.text))
                 : !o.number && o.count > 0
-                    ? Text(te ? 'చూసినవి: ${o.count}' : 'Seen: ${o.count}',
+                    ? Text(te ? 'చూసినవి: ${o.count}' : askodoxFill('Seen: {0}', [o.count]),
                         key: ValueKey('askodoxLiveCount-${o.id}'), style: TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900, color: AskodoxLook.text))
                     : const SizedBox.shrink(),
           ),
@@ -348,7 +348,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           Text(
               te
                   ? '${o.weighs.rows.length} ${o.weighs.rows.length == 1 ? 'బరువు' : 'బరువులు'} · మొత్తం ${askodoxLiveKg(o.weighs.total)} కిలో'
-                  : '${o.weighs.rows.length} weighing${o.weighs.rows.length == 1 ? '' : 's'} · ${askodoxLiveKg(o.weighs.total)} kg in all',
+                  : askodoxFill('{0} weighing{1} · {2} kg in all', [o.weighs.rows.length, o.weighs.rows.length == 1 ? '' : 's', askodoxLiveKg(o.weighs.total)]),
               key: ValueKey('askodoxLiveSum-${o.id}'),
               style: _line),
           Text(last.map((r) => '${clock(r.at)}  ${askodoxLiveKg(r.grams)}').join('   '), style: _muted),
@@ -371,7 +371,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         KeyedSubtree(key: const Key('askodoxLiveOrders'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final o in live.orders) _order(o)])),
         if (live.queued.isNotEmpty) Text(live.fullLine(te), key: const Key('askodoxLiveQueued'), style: _warn),
         if (live.missedLine.isNotEmpty) Text(live.missedLine, key: const Key('askodoxLiveMissed'), style: _warn),
-        if (live.now.$1.isNotEmpty) Text(te ? 'ఇప్పుడు: ${live.now.$1}' : 'Now: ${live.now.$2}', key: const Key('askodoxLiveNow'), style: _line),
+        if (live.now.$1.isNotEmpty) Text(te ? 'ఇప్పుడు: ${live.now.$1}' : askodoxFill('Now: {0}', [live.now.$2]), key: const Key('askodoxLiveNow'), style: _line),
         _gap(6),
       ];
 
@@ -577,7 +577,7 @@ class _AskodoxLiveMomentRowState extends State<AskodoxLiveMomentRow> {
   @override
   Widget build(BuildContext context) {
     final m = widget.moment, te = widget.te;
-    final line = m.sure ? m.line(te) : (te ? 'అయి ఉండొచ్చు: ${m.te}' : 'Maybe: ${m.en}');
+    final line = m.sure ? m.line(te) : (te ? 'అయి ఉండొచ్చు: ${m.te}' : askodoxFill('Maybe: {0}', [m.en]));
     return FutureBuilder<File?>(
       future: _file,
       builder: (context, s) => InkWell(

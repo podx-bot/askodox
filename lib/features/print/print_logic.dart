@@ -125,7 +125,7 @@ String askodoxPrintFileLine(Map<String, Object?> f, bool te) {
   final range = '${f['range'] ?? 'all'}';
   final pages = '${f['pages'] ?? 0}';
   final copies = int.tryParse('${f['copies'] ?? 1}') ?? 1;
-  final rangeText = range == 'all' || range.isEmpty ? (te ? '$pages పేజీలు' : '$pages pages') : (te ? 'పేజీలు $range' : 'pages $range');
+  final rangeText = range == 'all' || range.isEmpty ? (te ? '$pages పేజీలు' : askodoxFill('{0} pages', [pages])) : (te ? 'పేజీలు $range' : askodoxFill('pages {0}', [range]));
   return '$rangeText · $colour ${f['size'] ?? 'A4'}$sides${copies > 1 ? ' · ×$copies' : ''}';
 }
 
@@ -133,7 +133,7 @@ String askodoxPrintFileLine(Map<String, Object?> f, bool te) {
 String askodoxPrintMoneyLine(Map<String, Object?> p, bool te) {
   if (p['billed'] == true) return askodoxWords(te, 'డబ్బు అందింది ✓ (బిల్ అయింది)', 'Money in ✓ (billed)');
   if (p['paid_notice'] == true) {
-    return askodoxWords(te, 'UPI వచ్చినట్టు ఉంది · ఖాతాలో చూసి "డబ్బు వచ్చింది" నొక్కండి', 'A UPI payment looks matched · check, then tap "Money in"');
+    return askodoxWords(te, 'UPI వచ్చినట్టు ఉంది · ఖాతాలో చూసి "డబ్బు వచ్చింది" నొక్కండి', 'A UPI payment seems to match · check, then tap "Money in"');
   }
   if (p['customer_said_paid'] == true) {
     return askodoxWords(te, 'కస్టమర్ "కట్టాను" అన్నారు · ఖాతాలో చూడండి', 'The customer says paid · check your account');

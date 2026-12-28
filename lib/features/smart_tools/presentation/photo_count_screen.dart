@@ -199,7 +199,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
               for (var i = 0; i < _photos.length; i++)
                 ChoiceChip(
                   key: ValueKey('askodoxPhotoCountPhoto-$i'),
-                  label: Text(te ? 'ఫోటో ${i + 1}: ${_photos[i].dots.length}' : 'Photo ${i + 1}: ${_photos[i].dots.length}'),
+                  label: Text(te ? 'ఫోటో ${i + 1}: ${_photos[i].dots.length}' : askodoxFill('Photo {0}: {1}', [i + 1, _photos[i].dots.length])),
                   selected: _shown == i,
                   onSelected: (_) => setState(() => _shown = i),
                 ),

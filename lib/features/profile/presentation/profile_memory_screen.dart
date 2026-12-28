@@ -21,7 +21,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
         'buyer' => askodoxWords(te, 'బయ్యర్', 'Buyer'),
         'seller' => askodoxWords(te, 'సెల్లర్', 'Seller'),
         'service_provider' => askodoxWords(te, 'సేవ అందించేవారు', 'Service provider'),
-        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Service taker (services / jobs)'),
+        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Looking for a service or job'),
         _ => role,
       };
 

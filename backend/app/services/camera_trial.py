@@ -89,8 +89,8 @@ MOMENT_MAX_W, MOMENT_MAX_H = 360, 480
 MOMENT_FP_DIST = 14
 MOMENT_WORDS = {
     "peak": ("ఈ కెమెరాలో ఈ రోజు ఎక్కువ మంది కనిపించిన సమయం", "the most people this camera saw today"),
-    "rack_empty": ("ర్యాక్ ఖాళీ అయిన సమయం", "a rack turned empty"),
-    "counter_alone": ("జనం ఉన్నప్పుడు కౌంటర్ దగ్గర ఎవరూ కనిపించలేదు", "people were in but nobody was seen at the counter"),
+    "rack_empty": ("ర్యాక్ ఖాళీ అయిన సమయం", "a rack became empty"),
+    "counter_alone": ("జనం ఉన్నప్పుడు కౌంటర్ దగ్గర ఎవరూ కనిపించలేదు", "people were inside but nobody was seen at the counter"),
 }
 
 
@@ -246,7 +246,7 @@ def findings(kind: str, days: Sequence[Dict[str, Any]], every_min: int) -> List[
             people, bills, hour, day = best
             out.append({"rule": "busy_no_bills", "day": day, "hour": hour, "people": people, "bills": bills,
                         "te": f"{hour}-{hour + 1} గంటల మధ్య ఒకేసారి {people} మంది కనిపించారు, ఆ గంటలో {bills} బిల్లులు. ఆ సమయంలో బిల్లుకు ఇంకొకరి సాయం ఉంటే మంచిది.",
-                        "en": f"Between {hour}:00 and {hour + 1}:00 up to {people} people were seen at once and {bills} bills were made. One more billing hand at that hour."})
+                        "en": f"Between {hour}:00 and {hour + 1}:00 up to {people} people were seen at once. Bills made: {bills}. One more person for billing at that hour will help."})
     racks: Dict[str, int] = defaultdict(int)
     alone = 0
     for d in days:
@@ -261,7 +261,7 @@ def findings(kind: str, days: Sequence[Dict[str, Any]], every_min: int) -> List[
     if alone >= 3:
         out.append({"rule": "counter_alone", "times": alone,
                     "te": f"కస్టమర్లు ఉన్నప్పుడు కౌంటర్‌లో ఎవరూ లేరు: {alone} సార్లు కనిపించింది.",
-                    "en": f"Nobody at the counter while customers were in: seen {alone} times."})
+                    "en": f"Nobody at the counter while customers were inside: seen {alone} times."})
     return out
 
 

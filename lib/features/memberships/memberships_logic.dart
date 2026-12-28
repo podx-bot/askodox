@@ -42,7 +42,7 @@ String askodoxTermStateText(String state, int daysLeft, bool te) {
   switch (state) {
     case 'ending':
       if (daysLeft == 0) return askodoxWords(te, 'ఈ రోజు ముగుస్తుంది', 'Ends today');
-      return te ? '$daysLeft రోజుల్లో ముగుస్తుంది' : 'Ends in $daysLeft days';
+      return te ? '$daysLeft రోజుల్లో ముగుస్తుంది' : askodoxFill('Ends in {0} days', [daysLeft]);
     case 'ended':
       return askodoxWords(te, 'ముగిసింది · ఫీజు రావాలి', 'Ended · fee to come');
     case 'left':
@@ -57,5 +57,5 @@ String askodoxTermStateText(String state, int daysLeft, bool te) {
 String askodoxTermMonthsText(int months, bool te) {
   if (months == 12) return askodoxWords(te, '1 సంవత్సరం', '1 year');
   if (months == 1) return askodoxWords(te, '1 నెల', '1 month');
-  return te ? '$months నెలలు' : '$months months';
+  return te ? '$months నెలలు' : askodoxFill('{0} months', [months]);
 }

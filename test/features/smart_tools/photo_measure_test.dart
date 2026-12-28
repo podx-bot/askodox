@@ -89,7 +89,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pumpAndSettle();
-    expect(find.text('1. Tap one end of the reference object'), findsOneWidget);
+    expect(find.text('1. Tap one end of the known-size object'), findsOneWidget);
     final image = find.byKey(const Key('askodoxMeasureImage'));
     final box = tester.getRect(image);
     for (final dx in [0.1, 0.12, 0.1, 0.9]) {

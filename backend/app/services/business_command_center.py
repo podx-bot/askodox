@@ -75,7 +75,7 @@ def insights(listings: List[Dict[str, Any]], gaps: List[Dict[str, Any]], opportu
         hits = sum(int(r["hits"]) for r in rows)
         name = titles[listing_id] or rows[0].get("subject") or "your listing"
         out.append(_insight(FACT, "orange",
-                            _say(lang, f"{hits} searches asked for {fields}; '{name}' does not say",
+                            _say(lang, f"{hits} search(es) asked for {fields}; '{name}' does not say it",
                                  f"{hits} సార్లు {fields} వెతికారు; '{name}' లో అది లేదు"),
                             _say(lang, "These customers saw your listing marked 'not stated by the seller'.",
                                  "ఈ కస్టమర్లకు మీ లిస్టింగ్‌లో 'అమ్మేవారు చెప్పలేదు' అని కనిపించింది."),

@@ -192,19 +192,19 @@ List<String> askodoxCamTodayLines(Map<String, Object?> today, bool te) {
   if (busy != null) {
     out.add(te
         ? 'ఎక్కువ రద్దీ: ${askodoxCamHour(busy, te)} గంటకు${peak != null ? ' (ఒకేసారి $peak మంది)' : ''}'
-        : 'Busiest: ${askodoxCamHour(busy, te)}${peak != null ? ' ($peak people at once)' : ''}');
+        : askodoxFill('Busiest: {0}{1}', [askodoxCamHour(busy, te), peak != null ? ' ($peak people at once)' : '']));
   }
   final bills = int.tryParse('${today['bills'] ?? ''}');
-  if (bills != null) out.add(te ? 'బిల్లులు: $bills' : 'Bills: $bills');
+  if (bills != null) out.add(te ? 'బిల్లులు: $bills' : askodoxFill('Bills: {0}', [bills]));
   final empty = today['rack_empty_times'];
   if (empty is Map) {
     for (final e in empty.entries) {
-      out.add(te ? '${e.key}: ${e.value} సార్లు ఖాళీగా కనిపించింది' : '${e.key}: looked empty ${e.value} time(s)');
+      out.add(te ? '${e.key}: ${e.value} సార్లు ఖాళీగా కనిపించింది' : askodoxFill('{0}: looked empty {1} time(s)', [e.key, e.value]));
     }
   }
   final alone = int.tryParse('${today['counter_unstaffed_times'] ?? ''}');
   if (alone != null && alone > 0) {
-    out.add(te ? 'కౌంటర్ దగ్గర ఎవరూ లేరు: $alone సార్లు' : 'Counter with nobody at it: $alone time(s)');
+    out.add(te ? 'కౌంటర్ దగ్గర ఎవరూ లేరు: $alone సార్లు' : askodoxFill('Nobody at the counter: {0} time(s)', [alone]));
   }
   return out;
 }

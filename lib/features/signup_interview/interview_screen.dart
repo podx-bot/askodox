@@ -593,7 +593,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         ],
         if (_it.skippedShops.isNotEmpty)
           Text(
-            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : '${_it.skippedShops.join(', ')} — say "add my shop" later.',
+            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : askodoxFill('{0} — say "add my shop" later.', [_it.skippedShops.join(', ')]),
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted),
           ),
       ]),

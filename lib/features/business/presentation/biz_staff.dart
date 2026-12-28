@@ -119,7 +119,7 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
                     askodoxWords(te, 'ఫోన్ లేనివారికి — ఫోటోతో', 'For people without a phone — with a photo'), 'teal',
                     '/biz/$businessId/staff/kiosk'),
                 tile('askodoxStaffSalary', Icons.payments_outlined, askodoxWords(te, 'జీతాలు & అడ్వాన్స్', 'Salary & advance'),
-                    askodoxWords(te, 'ఆటో లెక్క', 'Worked out for you'), 'green', '/biz/$businessId/staff/salary'),
+                    askodoxWords(te, 'ఆటో లెక్క', 'Calculated for you'), 'green', '/biz/$businessId/staff/salary'),
               ],
             ]),
             if (boss) ...[
@@ -152,7 +152,7 @@ class _PersonTile extends StatelessWidget {
     final status = '${today['status'] ?? ''}';
     var (label, color) = askodoxAttLabel(today.isEmpty ? '' : status, te);
     if (today.isNotEmpty && askodoxPosInt(today['late_min']) > 0 && status == 'P') {
-      label = te ? 'ఆలస్యం ${askodoxPosInt(today['late_min'])} ని.' : 'Late ${askodoxPosInt(today['late_min'])} min';
+      label = te ? 'ఆలస్యం ${askodoxPosInt(today['late_min'])} ని.' : askodoxFill('Late {0} min', [askodoxPosInt(today['late_min'])]);
       color = _orange;
     }
     final name = '${person['name']}'.isEmpty ? '••${person['ref']}' : '${person['name']}';
@@ -179,7 +179,7 @@ class _PersonTile extends StatelessWidget {
             Text(
                 [
                   '${person['role']}',
-                  if (today['in_at'] != null) '${te ? 'వచ్చారు' : 'in'} ${_clock(today['in_at'])}',
+                  if (today['in_at'] != null) '${te ? 'వచ్చారు' : askodoxWordsFor('in')} ${_clock(today['in_at'])}',
                   if (today['far'] == true) askodoxWords(te, 'షాప్‌కి దూరం', 'far from shop'),
                 ].join(' · '),
                 style: TextStyle(fontSize: 11.5, color: _muted)),
@@ -225,8 +225,8 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
       if (!mounted) return;
       setState(() {
         _last = action == 'in'
-            ? (te ? '${_clock(out['in_at'])} కి వచ్చారు ✓' : 'In at ${_clock(out['in_at'])} ✓')
-            : (askodoxWords(te, 'వెళ్ళినట్టు రాశాం ✓', 'Out ✓'));
+            ? (te ? '${_clock(out['in_at'])} కి వచ్చారు ✓' : askodoxFill('In at {0} ✓', [_clock(out['in_at'])]))
+            : (askodoxWords(te, 'వెళ్ళినట్టు రాశాం ✓', 'Marked as left ✓'));
         _who = null;
       });
       ref.invalidate(askodoxAttTodayProvider(widget.businessId));
@@ -347,7 +347,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           ListTile(
               key: const Key('askodoxTaskChipHide'),
               leading: const Icon(Icons.close_rounded),
-              title: Text(askodoxWords(te, 'ఈ చిప్ వద్దు', 'Remove this chip')),
+              title: Text(askodoxWords(te, 'ఈ చిప్ వద్దు', 'Remove this button')),
               onTap: () => Navigator.pop(ctx, 'hide')),
         ]),
       ),

@@ -142,10 +142,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   static String _relativeTime(DateTime time, bool te) {
     final diff = DateTime.now().difference(time);
     if (diff.inMinutes < 1) return askodoxWords(te, 'ఇప్పుడే', 'Just now');
-    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : '${diff.inMinutes} min ago';
-    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : '${diff.inHours} h ago';
+    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : askodoxFill('{0} min ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : askodoxFill('{0} h ago', [diff.inHours]);
     if (diff.inDays == 1) return askodoxWords(te, 'నిన్న', 'Yesterday');
-    return te ? '${diff.inDays} రోజుల క్రితం' : '${diff.inDays} days ago';
+    return te ? '${diff.inDays} రోజుల క్రితం' : askodoxFill('{0} days ago', [diff.inDays]);
   }
 }
 

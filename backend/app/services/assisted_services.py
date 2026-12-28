@@ -439,7 +439,7 @@ def rank_plans(plans: List[Dict[str, Any]], *, current_price_paise: int = 0, nee
     cheap = min(plans, key=per_day)
     take(best, "best_fit",
          (f"రోజుకి {best.get('data_gb_day') or 0:g} GB, {best.get('days')} రోజులు — మీ వాడకానికి సరిపోతుంది" if te else
-          f"{best.get('data_gb_day') or 0:g} GB a day for {best.get('days')} days fits your use"))
+          f"{best.get('data_gb_day') or 0:g} GB a day for {best.get('days')} day(s) fits your use"))
     take(cheap, "cheapest_per_day",
          (f"రోజుకి {money(int(per_day(cheap)))} మాత్రమే" if te else f"Only {money(int(per_day(cheap)))} a day"))
     take(same, "same_as_now", "ఇప్పుడు వాడుతున్నదే" if te else "Same as you have now")
@@ -485,7 +485,7 @@ def verify(service: Dict[str, Any], number: str, operator: str, circle: str, pla
         check("confirmed", confirmed, "నంబర్, ఆపరేటర్‌కి మీరు సరే అన్నారు" if te else "You confirmed number + operator",
               "నంబర్ / ఆపరేటర్‌కి ఒకసారి సరే అనండి" if te else "Please confirm the number and operator")
         check("circle", bool(circle), f"సర్కిల్ {circle}" if te else f"Circle {circle}",
-              "సర్కిల్ (రాష్ట్రం) చెప్పండి" if te else "Tell the circle (state)")
+              "సర్కిల్ (రాష్ట్రం) చెప్పండి" if te else "Tell us the circle (state)")
     if service.get("plans"):
         today_ids = {p["id"]: p for p in plans_today}
         live = plan is not None and plan.get("id") in today_ids and \

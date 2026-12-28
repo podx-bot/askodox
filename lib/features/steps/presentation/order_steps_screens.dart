@@ -53,7 +53,7 @@ String _stage(String s, bool te) => switch (s) {
 
 String _kindName(AskodoxJson o, bool te) {
   final table = '${o['table_name'] ?? ''}';
-  if (table.isNotEmpty && table != 'null') return te ? 'టేబుల్ $table' : 'Table $table';
+  if (table.isNotEmpty && table != 'null') return te ? 'టేబుల్ $table' : askodoxFill('Table {0}', [table]);
   return switch ('${o['kind']}') {
     'dine_in' => askodoxWords(te, 'టేబుల్', 'Dine in'),
     'takeaway' => askodoxWords(te, 'పార్సిల్', 'Takeaway'),
@@ -225,7 +225,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       final answer = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          content: Text(te ? '${dropped.join(', ')} లేకుండా ఒప్పుకోవాలా? కస్టమర్‌కి చెబుతాం.' : 'Accept without ${dropped.join(', ')}? The customer is told.',
+          content: Text(te ? '${dropped.join(', ')} లేకుండా ఒప్పుకోవాలా? కస్టమర్‌కి చెబుతాం.' : askodoxFill('Accept without {0}? The customer is told.', [dropped.join(', ')]),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           actions: [
             KeyedSubtree(
@@ -261,18 +261,18 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     final state = '${first['state'] ?? ''}';
     final amount = askodoxStepPaise(askodoxPosInt(first['amount_paise']));
     if (state == 'wait_shop') {
-      return Text(askodoxWords(te, 'ముందే డబ్బు: మీరు ఒప్పుకున్నాక కస్టమర్ కడతారు', 'Paid first: the customer pays after you accept'),
+      return Text(askodoxWords(te, 'ముందే డబ్బు: మీరు ఒప్పుకున్నాక కస్టమర్ కడతారు', 'Pay first: the customer pays after you accept'),
           style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo));
     }
     if (state == 'paid') {
-      return Text(askodoxWords(te, 'ముందే డబ్బు అందింది', 'Paid first: received'),
+      return Text(askodoxWords(te, 'ముందే డబ్బు అందింది', 'Pay first: money received'),
           style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone));
     }
     if (!const ['pay', 'said', 'seen'].contains(state)) return const SizedBox.shrink();
     final line = switch (state) {
-      'said' => te ? 'కస్టమర్ $amount కట్టానన్నారు' : 'The customer says $amount is paid',
-      'seen' => te ? '$amount వచ్చినట్టు మెసేజ్ వచ్చింది' : 'A message says $amount came',
-      _ => te ? 'కస్టమర్ ఇంకా $amount కట్టాలి' : 'The customer still has to pay $amount',
+      'said' => te ? 'కస్టమర్ $amount కట్టానన్నారు' : askodoxFill('The customer says {0} is paid', [amount]),
+      'seen' => te ? '$amount వచ్చినట్టు మెసేజ్ వచ్చింది' : askodoxFill('A message says {0} came', [amount]),
+      _ => te ? 'కస్టమర్ ఇంకా $amount కట్టాలి' : askodoxFill('The customer still has to pay {0}', [amount]),
     };
     return Container(
       key: Key('askodoxOrdersStepsPayFirst-${o['id']}'),
@@ -281,7 +281,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: askodoxStepInfo)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(line, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        Text(te ? 'మీ బ్యాంక్‌లో చూసి చెప్పండి: $amount వచ్చిందా?' : 'Look in your bank: did $amount come?'),
+        Text(te ? 'మీ బ్యాంక్‌లో చూసి చెప్పండి: $amount వచ్చిందా?' : askodoxFill('Look in your bank: did {0} come?', [amount])),
         Text(askodoxWords(te, 'సరిచెయ్యి = డబ్బు తర్వాత, ముందు పంపు', 'Change = send it, money later'),
             style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         const SizedBox(height: 8),
@@ -334,7 +334,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             Text(askodoxWords(te, 'ఎంత కట్టారు?', 'How much was paid?'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text(
                 due > 0
-                    ? (te ? 'బాకీ ${askodoxStepPaise(due)}' : 'Balance ${askodoxStepPaise(due)}')
+                    ? (te ? 'బాకీ ${askodoxStepPaise(due)}' : askodoxFill('Balance {0}', [askodoxStepPaise(due)]))
                     : (o['gst'] == true ? (askodoxWords(te, 'GST బిల్లులో కలుస్తుంది.', 'GST is added on the bill.')) : (askodoxWords(te, 'GST లేని బిల్లు.', 'Bill without GST.'))),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
@@ -545,7 +545,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               Text(
                   te
                       ? 'కస్టమర్‌కి ${askodoxStepPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} తిరిగి ఇవ్వాలి'
-                      : 'Return ${askodoxStepPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} to the customer',
+                      : askodoxFill('Return {0} to the customer', [askodoxStepPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))]),
                   style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepBad)),
               const SizedBox(height: 6),
               FilledButton(
@@ -578,7 +578,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       Navigator.pop(ctx);
                       unawaited(_acceptSome(o));
                     },
-                    child: Text(askodoxWords(te, 'కొన్ని లేవు', 'Some are not there')),
+                    child: Text(askodoxWords(te, 'కొన్ని లేవు', 'Some items are not available')),
                   ),
                 OutlinedButton(
                   key: Key('askodoxOrdersStepsReject-${o['id']}'),
@@ -709,7 +709,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       Navigator.pop(ctx);
                       unawaited(_billPart(o, due: due));
                     },
-                    child: Text(askodoxWords(te, 'కొంత / కార్డ్', 'Part / card')),
+                    child: Text(askodoxWords(te, 'కొంత / కార్డ్', 'Part payment / card')),
                   ),
                 ],
                 if (!const ['done', 'rejected', 'cancelled'].contains(stage))
@@ -720,7 +720,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       Navigator.pop(ctx);
                       unawaited(_assign(o));
                     },
-                    child: Text('${o['assignee'] ?? ''}'.isEmpty ? (askodoxWords(te, 'ఎవరికి?', 'Assign')) : (te ? 'మార్చు: ${o['assignee']}' : 'Change: ${o['assignee']}')),
+                    child: Text('${o['assignee'] ?? ''}'.isEmpty ? (askodoxWords(te, 'ఎవరికి?', 'Assign')) : (te ? 'మార్చు: ${o['assignee']}' : askodoxFill('Change: {0}', [o['assignee']]))),
                   ),
               ],
             ]),
@@ -830,7 +830,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                 Text('${(i['qty'] as num?)?.round() ?? 1} × ${i['name']}${'${i['note'] ?? ''}'.isEmpty ? '' : ' (${i['note']})'}',
                     style: TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.text)),
               if (more > 0)
-                Text(te ? 'ఇంకా $more' : '$more more', style: TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.muted)),
+                Text(te ? 'ఇంకా $more' : askodoxFill('{0} more', [more]), style: TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.muted)),
             ]),
           ),
         ),
@@ -864,7 +864,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     // The money of something that is leaving / gone: cash is the big one.
     List<Widget> money(String word, String? to) => due > 0
         ? [
-            b('Cash', '$word${te ? 'క్యాష్' : 'cash'} $rupees', () => unawaited(_gone(o, stage: to, method: 'cash')), flex: 3),
+            b('Cash', '$word${te ? 'క్యాష్' : askodoxWordsFor('cash')} $rupees', () => unawaited(_gone(o, stage: to, method: 'cash')), flex: 3),
             b('Upi', 'UPI', () => unawaited(_gone(o, stage: to, method: 'upi')), main: false, flex: 1),
           ]
         : const [];
@@ -887,7 +887,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               b('Ride', askodoxWords(te, 'ఎవరు తీసుకెళ్తారు?', 'Who takes it?'), () => unawaited(_ride(o)), main: !cooking),
               if (!cooking) b('SendOut', askodoxWords(te, 'ఇచ్చి పంపాను', 'Given'), () => unawaited(_sendOut(o)), main: false),
             ] else if (!cooking)
-              b('Out', te ? '$rider కి ఇచ్చాను ✓' : 'Given to $rider ✓', () => unawaited(_gone(o, stage: 'out_for_delivery'))),
+              b('Out', te ? '$rider కి ఇచ్చాను ✓' : askodoxFill('Given to {0} ✓', [rider]), () => unawaited(_gone(o, stage: 'out_for_delivery'))),
           ],
         ('delivery', 'out_for_delivery') => due > 0
             ? money(askodoxWords(te, 'అందింది · ', 'Delivered · '), null)
@@ -903,7 +903,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       padding: const EdgeInsets.only(bottom: 14),
       child: stage == 'placed'
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(askodoxWords(te, 'ఎన్ని నిమిషాల్లో ఇస్తారు? (నొక్కితే ఒప్పుకున్నట్టే)', 'Ready in how many minutes? (a tap accepts it)'),
+              Text(askodoxWords(te, 'ఎన్ని నిమిషాల్లో ఇస్తారు? (నొక్కితే ఒప్పుకున్నట్టే)', 'Ready in how many minutes? (one tap accepts the order)'),
                   style: AskodoxLook.fresh
                       ? TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)
                       : TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
@@ -923,12 +923,12 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
     final left = at.difference(DateTime.now()).inSeconds;
     if (left <= 0) return '';
     final m = (left / 60).ceil();
-    return _te ? '$m ని. లో' : 'in $m min';
+    return _te ? '$m ని. లో' : askodoxFill('in {0} min', [m]);
   }
 
   String _tokenOf(AskodoxJson o) {
     final t = RegExp(r'^Token (\d+)\.').firstMatch('${o['notes'] ?? ''}')?.group(1);
-    return t == null ? '' : (_te ? ' · టోకెన్ $t' : ' · Token $t');
+    return t == null ? '' : (_te ? ' · టోకెన్ $t' : askodoxFill(' · Token {0}', [t]));
   }
 
   List<AskodoxStepMore> _more() => [
@@ -956,10 +956,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
               ? askodoxWords(te, 'కొత్త ఆర్డర్లు లేవు', 'No new orders')
               : waiting == 1
                   ? askodoxWords(te, 'ఒక కొత్త ఆర్డర్ వచ్చింది', 'One new order')
-                  : (te ? '$waiting కొత్త ఆర్డర్లు వచ్చాయి' : '$waiting new orders'),
+                  : (te ? '$waiting కొత్త ఆర్డర్లు వచ్చాయి' : askodoxFill('{0} new orders', [waiting])),
       hint: !AskodoxLook.fresh || _data == null || all.length == waiting
           ? null
-          : (te ? '${all.length - waiting} పనిలో ఉన్నాయి' : '${all.length - waiting} in progress'),
+          : (te ? '${all.length - waiting} పనిలో ఉన్నాయి' : askodoxFill('{0} in progress', [all.length - waiting])),
       more: _more(),
       body: _error != null && _data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -978,7 +978,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),
-                        name: te ? '🔔 ${_asks.length} టేబుల్ రిక్వెస్ట్‌లు' : '🔔 ${_asks.length} table requests waiting',
+                        name: te ? '🔔 ${_asks.length} టేబుల్ రిక్వెస్ట్‌లు' : askodoxFill('🔔 {0} table requests waiting', [_asks.length]),
                         sub: _asks.take(3).map((r) => '${r['table_name'] ?? ''} ${'${r['text'] ?? ''}'.isNotEmpty ? r['text'] : r['label']}'.trim()).join(' · '),
                         amount: '›',
                         amountColor: askodoxStepWarn,

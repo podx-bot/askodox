@@ -333,7 +333,7 @@ def plan(intent: Dict[str, Any], items: List[Dict[str, Any]], numbers: Dict[str,
         who = find_item(people or [], intent.get("person") or "")
         if who is None:
             return {"reply": (f"\"{intent.get('person') or ''}\" అనే సిబ్బంది కనబడలేదు. సిబ్బంది పేజీ తెరుస్తున్నాను." if te
-                              else f"I could not find \"{intent.get('person') or ''}\" in your staff. Opening staff."),
+                              else f"I could not find \"{intent.get('person') or ''}\" among your staff. Opening the staff page."),
                     "open": "staff"}
         if action == "att_mark":
             status = {"p": "P", "a": "A", "ot": "OT", "leave": "leave", "half": "half"}.get((intent.get("status") or "").lower())

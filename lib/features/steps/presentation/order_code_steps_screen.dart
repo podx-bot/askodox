@@ -209,7 +209,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
                       ? (_mineFailed! as AskodoxPosException).message(te)
                       : _mineFailed != null
                       ? askodoxWords(te, 'నా పాత ఆర్డర్లు ఇప్పుడు రాలేదు. షాప్ వెతకడం, QR ఇప్పుడే పని చేస్తాయి.',
-                          'My old orders did not come just now. Searching a shop and the QR still work.')
+                          'Your old orders could not be loaded now. Shop search and the QR still work.')
                       : askodoxWords(te, 'మీ ఆర్డర్లు ఇక్కడ కనిపిస్తాయి.', 'Your orders will show here.'),
                   key: const Key('askodoxOrderCodeStepsNoneYet'),
                   style: TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.muted)),

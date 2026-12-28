@@ -90,10 +90,10 @@ String askodoxVaultStateText(AskodoxVaultPaper paper, DateTime today, bool te) {
     'over' => askodoxWords(te, 'వారంటీ ముగిసింది', 'Warranty is over'),
     'ending' => left == 0
         ? (askodoxWords(te, 'వారంటీ ఈ రోజే ముగుస్తోంది', 'Warranty ends today'))
-        : (te ? 'ముగుస్తోంది · ${askodoxHowMany(left, 'రోజు', 'రోజులు')}' : 'Ending · $left days'),
+        : (te ? 'ముగుస్తోంది · ${askodoxHowMany(left, 'రోజు', 'రోజులు')}' : askodoxFill('Ending · {0} days', [left])),
     'on' => left! >= 60
-        ? (te ? 'వారంటీ ఉంది · ${left ~/ 30} నెలలు' : 'In warranty · ${left ~/ 30} months')
-        : (te ? 'వారంటీ ఉంది · ${askodoxHowMany(left, 'రోజు', 'రోజులు')}' : 'In warranty · $left days'),
+        ? (te ? 'వారంటీ ఉంది · ${left ~/ 30} నెలలు' : askodoxFill('In warranty · {0} months', [left ~/ 30]))
+        : (te ? 'వారంటీ ఉంది · ${askodoxHowMany(left, 'రోజు', 'రోజులు')}' : askodoxFill('In warranty · {0} days', [left])),
     _ => askodoxWords(te, 'బిల్ మాత్రమే', 'Bill only'),
   };
 }

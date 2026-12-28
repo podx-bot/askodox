@@ -2007,7 +2007,7 @@ class UniversalAIAssistantService:
                    "hi": "क्या असली वीडियो और रिव्यू ढूंढकर दिखाऊं?",
                    "en": "Shall I find real videos and reviews for this?"},
         "shops": {"te": "షాపుల పేర్లు నిజంగా వెతికిన తర్వాతే చెప్తాను. దగ్గర్లో ఉన్న షాపులు, ఆప్షన్లు చూపించాలా?",
-                  "hi": "दुकानों के नाम असली खोज के बाद ही बताऊंगा। क्या पास की दुकानें और विकल्प दिखाऊं?",
+                  "hi": "दुकानों के नाम सच में ढूंढने के बाद ही बताऊंगी। क्या पास की दुकानें और विकल्प दिखाऊं?",
                   "en": "I name shops only from a real search. Shall I show shops and options near you?"},
     }
 
@@ -2066,7 +2066,7 @@ class UniversalAIAssistantService:
         if str(locale or "").lower().startswith("te"):
             return "సరే, మీ దగ్గర నిజంగా ఉన్న షాపులు, అమ్మేవాళ్ళు, ఆన్‌లైన్ ఆప్షన్లు వెతుకుతున్నాను."
         if str(locale or "").lower().startswith("hi"):
-            return "ठीक है, आपके पास असली दुकानें, विक्रेता और ऑनलाइन विकल्प देखता हूं।"
+            return "ठीक है, आपके आसपास की असली दुकानें, बेचने वाले और ऑनलाइन विकल्प ढूंढ रही हूं।"
         return "Let me check real sellers, shops and online options near you."
 
     @staticmethod
@@ -2074,7 +2074,7 @@ class UniversalAIAssistantService:
         if str(locale or "").lower().startswith("te"):
             return "సరే, నిజమైన వీడియోలు, రివ్యూలు వెతుకుతున్నాను."
         if str(locale or "").lower().startswith("hi"):
-            return "ठीक है, असली वीडियो और रिव्यू ढूंढ रहा हूं -- नतीजे नीचे दिखेंगे।"
+            return "ठीक है, असली वीडियो और रिव्यू ढूंढ रही हूं -- नतीजे नीचे दिखेंगे।"
         return "Sure -- looking for real videos and reviews."
 
     @classmethod

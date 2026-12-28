@@ -815,11 +815,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Text(
               [
-                if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : 'Visit $visits this month',
+                if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : askodoxFill('Visit {0} this month', [visits]),
                 if (usual.isNotEmpty)
                   te
                       ? 'మీ ఇష్టం: $usualName${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
-                      : 'Your usual: $usualName${usualItem == null ? '' : ' (tap to add)'}',
+                      : askodoxFill('Your usual: {0}{1}', [usualName, usualItem == null ? '' : ' (tap to add)']),
               ].join(' · '),
               style: AskodoxLook.fresh
                   ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)
@@ -876,7 +876,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       if (table != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : 'Table ${table['name']}'),
+          child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : askodoxFill('Table {0}', [table['name']])),
         ),
       if (askodoxEarlyAccessFull && _search.text.trim().isEmpty)
         Align(

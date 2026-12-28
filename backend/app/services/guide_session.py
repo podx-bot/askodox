@@ -65,11 +65,11 @@ TESTER_FALLBACK = {
                 "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్‌కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
     "yield": {"en": "From what you buy, how much can you sell, and how much is wasted? How do you measure it now?",
               "te": "మీరు కొన్నదాంట్లో ఎంత అమ్మగలుగుతారు, ఎంత వృథా అవుతుంది? ఇప్పుడు ఎలా లెక్కపెడతారు?"},
-    "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please no names or numbers.",
+    "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please do not give names or numbers.",
               "te": "ఈ పనిలో మీరు చూసిన మోసాలు, పొరపాట్లు ఏమిటి (నకిలీ పేమెంట్ స్క్రీన్‌షాట్, తక్కువ తూకం, తీర్చని బాకీ)? పేర్లు, నంబర్లు వద్దు."},
     "app_pages": {"en": "Which ASKODOX page fits your work? What was unclear, and how would it be better?",
                   "te": "మీ పనికి ASKODOX లో ఏ పేజీ సరిపోతుంది? ఏం అర్థం కాలేదు, ఎలా ఉంటే బాగుంటుంది?"},
-    "references": {"en": "Any app, shop or video you like that does this well? Tell its name; you can also send a photo or short video.",
+    "references": {"en": "Any app, shop or video you like that does this well? Tell me its name; you can also send a photo or short video.",
                    "te": "ఈ పని బాగా చేసే యాప్ / షాప్ / వీడియో మీకు తెలుసా? దాని పేరు చెప్పండి; ఫోటో, చిన్న వీడియో కూడా పంపొచ్చు."},
 }
 ALL_TOPICS = TOPICS + TESTER_TOPICS

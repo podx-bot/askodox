@@ -69,7 +69,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _checkUpdate() async {
     if (_checking || _installing) return;
     if (!AskodoxUpdateService.enabled) {
-      setState(() => _message = askodoxWords(_te, 'సైన్ చేసిన లైవ్ బిల్డ్‌లోనే అప్‌డేట్ పనిచేస్తుంది.', 'Updates work in signed live builds.'));
+      setState(() => _message = askodoxWords(_te, 'సైన్ చేసిన లైవ్ బిల్డ్‌లోనే అప్‌డేట్ పనిచేస్తుంది.', 'Updates work only in the released app.'));
       return;
     }
     setState(() {
@@ -106,7 +106,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (mounted) setState(() => _progress = value);
       });
       if (mounted) {
-        setState(() => _message = askodoxWords(_te, 'Android అడిగినప్పుడు ఇన్‌స్టాల్ నొక్కండి.', 'Confirm the Android install prompt.'));
+        setState(() => _message = askodoxWords(_te, 'Android అడిగినప్పుడు ఇన్‌స్టాల్ నొక్కండి.', 'Say yes when Android asks to install.'));
       }
     } catch (e) {
       if (mounted) setState(() => _message = 'Update failed: $e');
@@ -252,7 +252,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 guide: 'screen_mobility', words: ['ride', 'parcel', 'auto', 'taxi', 'రైడ్', 'పార్సెల్']),
             row('profile-buddy', 'me', Icons.pets_outlined, 'My talking friend', 'నా బొమ్మ',
                 'Talks back in a funny voice, eats, laughs, makes a video.', 'సరదా గొంతుతో మాట్లాడుతుంది, తింటుంది, నవ్వుతుంది, వీడియో చేస్తుంది.',
-                () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', 'buddy', 'दोस्त']),
+                () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', askodoxWordsFor('buddy'), 'दोस्त']),
             row('profile-guide-help', 'me', askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded,
                 'Learn ASKODOX', 'నేర్చుకోండి', 'Practice, app tour, voice.', 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్.',
                 () => context.push('/me/guide-help'), route: '/me/guide-help', words: ['guide', 'tour', 'help', 'గైడ్', 'టూర్', 'సహాయం']),
@@ -846,7 +846,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             key: const Key('askodoxVoiceModeSwitch'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             secondary: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
-            title: Text(askodoxWords(te, 'ప్రతి జవాబు వాయిస్‌లో', 'Always speak replies')),
+            title: Text(askodoxWords(te, 'ప్రతి జవాబు వాయిస్‌లో', 'Always say replies aloud')),
             value: ref.watch(askodoxVoiceModeProvider),
             onChanged: (on) => ref.read(askodoxVoiceModeProvider.notifier).set(on),
           ),

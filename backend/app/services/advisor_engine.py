@@ -142,8 +142,8 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
                   "and a light, durable build help over long shifts.",
      "advice_te": "రోజంతా నిలబడే పనికి లుక్ కంటే సౌకర్యం, కుషనింగ్ ముఖ్యం; జారని సోల్, తేలికగా, ఎక్కువ కాలం మన్నే "
                   "షూ మంచిది.",
-     "advice_hi": "पूरे दिन खड़े रहने के लिए दिखावट से ज़्यादा आराम और कुशनिंग मायने रखती है; फिसलन-रोधी सोल और "
-                  "हल्की, टिकाऊ बनावट मदद करती है।",
+     "advice_hi": "पूरे दिन खड़े रहने के लिए दिखावट से ज़्यादा आराम और कुशनिंग मायने रखते हैं; न फिसलने वाला सोल और "
+                  "हल्का, टिकाऊ जूता अच्छा रहता है।",
      "high_stakes": False, "priority": 500},
     {"title": "Running", "category": "any", "keywords": ["running", "jogging", "రన్నింగ్", "दौड़"],
      "factors": ["cushioning", "weight", "fit", "breathability"],
@@ -159,8 +159,8 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
                   "consult a qualified doctor; in an emergency call 108.",
      "advice_te": "ASKODOX ప్రొవైడర్లను వెతకడంలో సాయం చేస్తుంది, కానీ జబ్బు ఏమిటో చెప్పదు. లక్షణాలు ఉంటే అర్హత "
                   "ఉన్న డాక్టర్‌కి చూపించండి; అత్యవసరమైతే 108కి కాల్ చేయండి.",
-     "advice_hi": "ASKODOX प्रदाता खोजने में मदद कर सकता है, पर निदान नहीं कर सकता। लक्षणों के लिए योग्य डॉक्टर से "
-                  "मिलें; आपात स्थिति में 108 पर कॉल करें।",
+     "advice_hi": "ASKODOX डॉक्टर या अस्पताल ढूँढने में मदद कर सकता है, पर बीमारी क्या है यह नहीं बता सकता। कोई लक्षण हो तो योग्य डॉक्टर से "
+                  "मिलें; इमरजेंसी में 108 पर कॉल करें।",
      "high_stakes": True, "priority": 900},
     {"title": "Money decisions", "category": "any",
      "keywords": ["loan", "insurance", "invest", "mutual fund", "credit card", "లోన్", "బీమా", "लोन", "बीमा"],
@@ -169,15 +169,15 @@ DEFAULT_RULES: List[Dict[str, Any]] = [
                   "or return is guaranteed -- the provider decides after their checks.",
      "advice_te": "మొత్తం ఖర్చు, షరతులు పోల్చండి; అది అనుమతి ఉన్న సంస్థేనా చూడండి. ఆమోదం, అర్హత లేదా రాబడికి హామీ "
                   "లేదు -- తనిఖీ చేశాక ప్రొవైడర్ నిర్ణయిస్తారు.",
-     "advice_hi": "कुल लागत और शर्तें तुलना करें और देखें कि प्रदाता विनियमित है। कोई मंज़ूरी, पात्रता या रिटर्न "
-                  "गारंटीड नहीं है।",
+     "advice_hi": "कुल खर्च और शर्तों की तुलना करें और देखें कि कंपनी सरकारी मंज़ूरी वाली है। मंज़ूरी, पात्रता या रिटर्न की "
+                  "कोई गारंटी नहीं है।",
      "high_stakes": True, "priority": 900},
     {"title": "Used vehicles", "category": "any", "keywords": ["used car", "used bike", "second hand car", "old car"],
      "factors": ["papers / RC", "service history", "kilometres", "inspection"],
      "advice_en": "For a used vehicle, check the RC and insurance, service history and kilometres, and get it "
                   "inspected before paying.",
      "advice_te": "వాడిన వాహనానికి RC, ఇన్సూరెన్స్, సర్వీస్ హిస్టరీ, కిలోమీటర్లు చూసి, డబ్బు ఇచ్చే ముందు తనిఖీ చేయించండి.",
-     "advice_hi": "पुरानी गाड़ी के लिए RC, बीमा, सर्विस हिस्ट्री और किलोमीटर देखें और भुगतान से पहले जाँच कराएँ।",
+     "advice_hi": "पुरानी गाड़ी के लिए RC, बीमा, सर्विस हिस्ट्री और किलोमीटर देखें और पैसे देने से पहले जाँच कराएँ।",
      "high_stakes": False, "priority": 600},
 ]
 

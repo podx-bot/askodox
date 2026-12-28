@@ -220,7 +220,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
         const SizedBox(height: 12),
         _bubble(te
             ? 'సరే${name.isEmpty ? '' : ' $name'}. మీరు ఏమేం చేస్తారు? అన్నీ చెప్పండి.'
-            : 'OK${name.isEmpty ? '' : ' $name'}. What all do you do? Tell me everything.'),
+            : askodoxFill('OK{0}. What work do you do? Tell me everything.', [name.isEmpty ? '' : ' $name'])),
         const SizedBox(height: 10),
         TextField(
           key: const Key('askodoxAboutYouWork'),
@@ -251,7 +251,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
             Text(
                 picked.isEmpty
                     ? (askodoxWords(te, 'ఇంకా ఏ రకమూ లేదు', 'No kind yet'))
-                    : (te ? '${picked.length} రకాల పని' : '${picked.length} kind${picked.length == 1 ? '' : 's'} of work'),
+                    : (te ? '${picked.length} రకాల పని' : askodoxFill('{0} kind{1} of work', [picked.length, picked.length == 1 ? '' : 's'])),
                 key: const Key('askodoxAboutYouCount'),
                 style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             if (_note != null) ...[

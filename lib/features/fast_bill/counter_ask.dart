@@ -74,7 +74,7 @@ int? askodoxCounterPieces(AskodoxJson ask, Map<int, String> picks, Map<int, int>
 String askodoxCounterNewText(AskodoxJson item, {required bool te}) {
   final name = '${item['name'] ?? ''}';
   final guess = item['guess_paise'] == null ? 0 : askodoxPosInt(item['guess_paise']);
-  if (guess <= 0) return te ? 'కొత్త సరుకు: $name. ధర ఎంత?' : 'New item: $name. What is the price?';
+  if (guess <= 0) return te ? 'కొత్త సరుకు: $name. ధర ఎంత?' : askodoxFill('New item: {0}. What is the price?', [name]);
   final unit = '${item['unit'] ?? ''}';
   final rs = guess % 100 == 0 ? '₹${guess ~/ 100}' : askodoxPaise(guess);
   final per = unit == 'kg'
@@ -82,7 +82,7 @@ String askodoxCounterNewText(AskodoxJson item, {required bool te}) {
       : (unit == 'l' ? (askodoxWords(te, 'లీటరు', 'a litre')) : (te ? 'ఒక్కటి' : 'each'));
   return te
       ? 'ఇది $name లాగా ఉంది. $per $rs అని గుర్తుంచుకోనా?'
-      : 'This looks like $name. Remember it at $rs $per?';
+      : askodoxFill('This looks like {0}. Remember it at {1} {2}?', [name, rs, per]);
 }
 
 /// Quick amounts for a count question: pieces 1..5, weighed goods in kg.
@@ -258,7 +258,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(te
                   ? '✓ బిల్లు అయింది · ${askodoxPaise(askodoxPosInt(invoice['grand_total_paise']))}'
-                  : '✓ Bill made · ${askodoxPaise(askodoxPosInt(invoice['grand_total_paise']))}')));
+                  : askodoxFill('✓ Bill made · {0}', [askodoxPaise(askodoxPosInt(invoice['grand_total_paise']))]))));
         }
       } else {
         await repo.counterAnswer(widget.businessId, _askId, {'said': said == 'skip' ? 'no' : said});
@@ -296,7 +296,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
           _total = askodoxPosInt(e.extra['total_paise']);
           _note = te
               ? 'మొత్తం మారింది: ${askodoxPaise(_total!)}. సరేనంటే మళ్ళీ అవును.'
-              : 'The total changed: ${askodoxPaise(_total!)}. Say yes again if it is right.';
+              : askodoxFill('The total changed: {0}. Say yes again if it is right.', [askodoxPaise(_total!)]);
         } else if (e.code == 'already_answered') {
           _asks = _asks.where((a) => a['id'] != ask['id']).toList();
           _fresh(_ask);
@@ -362,7 +362,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
     final qty = askodoxPosInt(l['qty_milli']), unit = '${l['unit'] ?? ''}';
     final pieces = unit.isEmpty || unit == 'pcs' || unit == 'nos';
     final text = pieces ? '${askodoxQty(qty, '')} × ${_name(l)}' : '${askodoxQty(qty, unit)} ${_name(l)}';
-    return l['by_code'] == true ? '$text  ✓ ${_te ? 'బార్‌కోడ్' : 'barcode'}' : text;
+    return l['by_code'] == true ? '$text  ✓ ${_te ? 'బార్‌కోడ్' : askodoxWordsFor('barcode')}' : text;
   }
 
   Widget _chip(String key, String label, bool on, VoidCallback tap) => ChoiceChip(
@@ -397,7 +397,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
               onlyNew
                   ? (askodoxWords(te, 'కెమెరా: కొత్త సరుకు', 'Camera: a new item'))
                   : more > 0
-                      ? (te ? 'కెమెరా: బిల్లు వేయనా? (ఇంకా $more)' : 'Camera: shall I bill? ($more more)')
+                      ? (te ? 'కెమెరా: బిల్లు వేయనా? (ఇంకా $more)' : askodoxFill('Camera: shall I bill? ({0} more)', [more]))
                       : (askodoxWords(te, 'కెమెరా: బిల్లు వేయనా?', 'Camera: shall I bill?')),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           if (moving > 0)
@@ -405,7 +405,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                 pieces != null && pieces > 0 && pieces != moving
                     ? (te
                         ? '${askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి')}, బిల్లులో $pieces. ఒకసారి చూడండి.'
-                        : '$moving things crossed the line, the bill has $pieces. Please look once.')
+                        : askodoxFill('{0} things crossed the line, the bill has {1}. Please look once.', [moving, pieces]))
                     : (te ? askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి') : '$moving things crossed the line'),
                 key: const Key('askodoxCounterMoving'),
                 style: TextStyle(
@@ -418,7 +418,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
             const SizedBox(height: 6),
             if (q['kind'] == 'which') ...[
               Text(askodoxPosInt(q['count']) > 1
-                  ? (te ? '${q['count']} ఏవి?' : 'Which ${q['count']}?')
+                  ? (te ? '${q['count']} ఏవి?' : askodoxFill('Which {0}?', [q['count']]))
                   : (askodoxWords(te, 'ఏది?', 'Which one?'))),
               Wrap(spacing: 6, children: [
                 for (final o in askodoxPosList(q['options']))
@@ -436,7 +436,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                     }),
                 ]),
             ] else ...[
-              Text(te ? '${_name(q)}: ఎంత?' : '${_name(q)}: how much?'),
+              Text(te ? '${_name(q)}: ఎంత?' : askodoxFill('{0}: how much?', [_name(q)])),
               Wrap(spacing: 6, children: [
                 for (final n in askodoxCounterQuickQty(q['weigh'] == true))
                   _chip('askodoxCounterQty-$i-$n', askodoxQty(n, '${q['unit']}'), _counts[i] == n, () {
@@ -449,7 +449,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
           for (final (i, n) in news.indexed) ...[
             const SizedBox(height: 8),
             if (!teach)
-              Text(te ? 'కొత్త సరుకు: ${n['name']}. యజమాని ధర చెప్పాలి.' : 'New item: ${n['name']}. The owner sets its price.',
+              Text(te ? 'కొత్త సరుకు: ${n['name']}. యజమాని ధర చెప్పాలి.' : askodoxFill('New item: {0}. The owner sets its price.', [n['name']]),
                   key: Key('askodoxCounterNew-$i'), style: TextStyle(color: AskodoxLook.muted))
             else ...[
               Text(askodoxCounterNewText(n, te: te),
@@ -495,7 +495,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
               Text(
                   te
                       ? 'నోటిఫికేషన్‌లో ${askodoxPaise(askodoxPosInt(_upi!['amount_paise']))} వచ్చింది${'${_upi!['app'] ?? ''}'.isEmpty ? '' : ' (${_upi!['app']})'}.'
-                      : 'A notification says ${askodoxPaise(askodoxPosInt(_upi!['amount_paise']))} came in${'${_upi!['app'] ?? ''}'.isEmpty ? '' : ' (${_upi!['app']})'}.',
+                      : askodoxFill('A notification says {0} came in{1}.', [askodoxPaise(askodoxPosInt(_upi!['amount_paise'])), '${_upi!['app'] ?? ''}'.isEmpty ? '' : ' (${_upi!['app']})']),
                   key: const Key('askodoxCounterUpi'),
                   style: TextStyle(color: AskodoxLook.muted)),
             Wrap(spacing: 6, children: [

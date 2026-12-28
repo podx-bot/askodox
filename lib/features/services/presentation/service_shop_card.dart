@@ -82,7 +82,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
       context: context,
       builder: (context) => AlertDialog(
         content: Text(te ? 'కస్టమర్ పే చేశారు. ${r['amount']} అదే UPI కి వెనక్కి పంపారా?'
-            : 'The customer paid. Did you send ${r['amount']} back to the same UPI?'),
+            : askodoxFill('The customer paid. Did you send {0} back to the same UPI?', [r['amount']])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(askodoxWords(te, 'ఇంకా లేదు', 'Not yet'))),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'పంపాను', 'Yes, sent back'))),
@@ -176,7 +176,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                   color: moneySeen ? AskodoxLook.tealTint : AskodoxLook.raised, borderRadius: BorderRadius.circular(10)),
               child: Text(
                 moneySeen
-                    ? (te ? '${r['amount']} మీ UPI కి వచ్చింది ✓' : '${r['amount']} reached your UPI ✓')
+                    ? (te ? '${r['amount']} మీ UPI కి వచ్చింది ✓' : askodoxFill('{0} reached your UPI ✓', [r['amount']]))
                     : state == 'paid'
                         ? (askodoxWords(te, 'కస్టమర్ పంపాను అన్నారు — మీ UPI లో చూడండి', 'The customer says paid -- check your UPI'))
                         : (askodoxWords(te, 'కస్టమర్ ఇంకా పే చేయలేదు', 'Not paid yet')),
@@ -197,7 +197,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               padding: const EdgeInsets.all(10),
               margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(10)),
-              child: Text(askodoxWords(te, '⚠️ రీఛార్జ్ రాలేదు అంటున్నారు. చెక్ చేయండి; చేయలేకపోతే 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి.', '⚠️ The customer says it did not come. Check; else send the money back to the same UPI within 24 h.'),
+              child: Text(askodoxWords(te, '⚠️ రీఛార్జ్ రాలేదు అంటున్నారు. చెక్ చేయండి; చేయలేకపోతే 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి.', '⚠️ The customer says the recharge did not come. Check it; if you cannot, send the money back to the same UPI within 24 h.'),
                   style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
             ),
           const SizedBox(height: 10),
@@ -215,7 +215,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                 key: const Key('askodoxServiceOpenApp'),
                 style: button,
                 onPressed: widget.onOpenApp == null ? null : () => widget.onOpenApp!(app),
-                child: Text(te ? '${app['label']} తెరువు' : 'Open ${app['label']}'),
+                child: Text(te ? '${app['label']} తెరువు' : askodoxFill('Open {0}', [app['label']])),
               ),
             if (!moneySeen && (state == 'accepted' || state == 'paid'))
               TextButton(

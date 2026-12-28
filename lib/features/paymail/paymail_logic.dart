@@ -138,7 +138,7 @@ const Map<String, Map<String, String>> _words = {
   'banksAuto': {
     'te': 'మీ ఫోన్ పేమెంట్ల నుండి ఈ బ్యాంకులు గుర్తించాను, వీటి మెయిల్స్ మాత్రమే ASKODOX కి వస్తాయి:',
     'en': 'From your phone payments ASKODOX found these banks; only their mails come to ASKODOX:',
-    'hi': 'आपके phone payments से ASKODOX ने ये bank पहचाने; सिर्फ इनके mail ASKODOX को आएंगे:'
+    'hi': 'आपके phone payments से ASKODOX ने ये bank पहचाने; सिर्फ़ इनके mail ASKODOX को आएँगे:'
   },
   'banksTitle': {'te': 'మీ బ్యాంకులను నేనే గుర్తించాను', 'en': 'ASKODOX found your banks', 'hi': 'ASKODOX ने आपके bank पहचाने'},
   'banksNote': {
@@ -162,7 +162,7 @@ const Map<String, Map<String, String>> _words = {
   'otherMail': {
     'te': 'Outlook / Yahoo / Rediff వాడితే: ఆ మెయిల్ సెట్టింగ్స్‌లో "Rules / Forwarding" లో ఇదే అడ్రస్ ఇవ్వండి, బ్యాంక్ పంపేవాటికి మాత్రమే.',
     'en': 'Outlook / Yahoo / Rediff: in that mail\'s settings use "Rules / Forwarding" with this address, for bank senders only.',
-    'hi': 'Outlook / Yahoo / Rediff: उस mail की settings में "Rules / Forwarding" में यही address दें, सिर्फ bank senders के लिए।',
+    'hi': 'Outlook / Yahoo / Rediff: उस mail की settings में "Rules / Forwarding" में यही address दें, सिर्फ़ bank senders के लिए।',
   },
   'askForward': {'te': 'Gmail ఫార్వర్డ్ సెట్ చేద్దామా?', 'en': 'Set up the Gmail forward?', 'hi': 'Gmail forward set करें?'},
   'guideTitle': {'te': 'Gmail ఫార్వర్డ్: ASKODOX చూపిస్తుంది', 'en': 'Gmail forward: ASKODOX shows you', 'hi': 'Gmail forward: ASKODOX दिखाएगा'},
@@ -184,12 +184,12 @@ const Map<String, Map<String, String>> _words = {
   'step4': {
     'te': 'బ్యాంక్ మెయిల్స్ మాత్రమే ఫార్వర్డ్: "Filters" ట్యాబ్‌లో "Create a new filter" → From బాక్స్‌లో నేను కాపీ చేసిన మాటలు Paste → "Create filter" → "Forward it to" లో మీ ASKODOX అడ్రస్ ఎంచుకోండి → Create filter.',
     'en': 'Only bank mails: "Filters" tab -> "Create a new filter" -> paste the words ASKODOX copied into From -> "Create filter" -> tick "Forward it to" your ASKODOX address -> Create filter.',
-    'hi': 'सिर्फ bank mails: "Filters" tab -> "Create a new filter" -> From में copy किए शब्द Paste -> "Create filter" -> "Forward it to" में ASKODOX address -> Create filter।',
+    'hi': 'सिर्फ़ bank mails: "Filters" tab -> "Create a new filter" -> From में copy किए शब्द Paste -> "Create filter" -> "Forward it to" में ASKODOX address -> Create filter।',
   },
   'onlyBanks': {
     'te': 'మీ సొంత మెయిల్స్ ASKODOX కి రావు. మీ బ్యాంకుల నుంచి వచ్చే మెయిల్స్ మాత్రమే.',
     'en': 'Your personal mails never come to ASKODOX: only your banks\' mails.',
-    'hi': 'आपके personal mails ASKODOX को नहीं आते: सिर्फ आपके bank के mails।',
+    'hi': 'आपके personal mails ASKODOX को नहीं आते: सिर्फ़ आपके bank के mails।',
   },
   'openGmail': {'te': 'Gmail సెట్టింగ్స్ తెరువు', 'en': 'Open Gmail settings', 'hi': 'Gmail settings खोलें'},
   'openFilters': {'te': 'Filters తెరువు', 'en': 'Open Filters', 'hi': 'Filters खोलें'},
@@ -210,7 +210,7 @@ const Map<String, Map<String, String>> _words = {
   'fwdConfirmed': {
     'te': 'Gmail ఫార్వర్డ్ కన్ఫర్మ్ అయింది ✓ ఇప్పుడు ఫిల్టర్ (స్టెప్ 4) మాత్రమే.',
     'en': 'Gmail forward confirmed ✓ Only the filter (step 4) is left.',
-    'hi': 'Gmail forward confirm हो गया ✓ अब सिर्फ filter (step 4)।',
+    'hi': 'Gmail forward confirm हो गया ✓ अब सिर्फ़ filter (step 4)।',
   },
   'fwdCode': {
     'te': 'ASKODOX నొక్కినా Google ఒప్పుకోలేదు. ఈ కోడ్‌ని Gmail forwarding లో "Verify" బాక్స్‌లో పెట్టి Verify నొక్కండి:',
@@ -245,7 +245,7 @@ const Map<String, Map<String, String>> _words = {
   'uncheckedWhy': {
     'te': 'ఈ మెయిల్‌ని డబ్బుగా లెక్కించలేదు. నిజమో కాదో మీ బ్యాంక్ యాప్‌లో చూడండి.',
     'en': 'This mail was not counted as money. Check it in your bank app.',
-    'hi': 'यह mail पैसे में नहीं गिना। अपने bank app में जाँचें।',
+    'hi': 'इस mail को पैसे में नहीं गिना। अपने bank app में जाँचें।',
   },
   'stopTitle': {
     'te': 'ASKODOX పేమెంట్ మెయిల్ పూర్తిగా ముగించాను. Gmail లో ఫిల్టర్, ఫార్వర్డింగ్ అడ్రస్ కూడా తీసేయండి (Settings → Filters / Forwarding → delete).',

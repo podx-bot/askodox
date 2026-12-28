@@ -257,7 +257,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
           key: const Key('askodoxSeatCancelHoursField'),
           controller: ctrl,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(helperText: askodoxWords(te, '0 నుంచి 72 (0 = యాప్‌లో రద్దు లేదు)', '0 to 72 (0 = no cancel in the app)')),
+          decoration: InputDecoration(helperText: askodoxWords(te, '0 నుంచి 72 (0 = యాప్‌లో రద్దు లేదు)', '0 to 72 (0 = cannot cancel in the app)')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
@@ -292,12 +292,12 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                 Text(askodoxWords(te, 'స్క్రీన్లు / బస్సులు / హాళ్లు', 'Screens / buses / halls'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final u in _units)
-                  ListTile(title: Text('${u['name']}'), subtitle: Text('${u['seats']} ${te ? 'సీట్లు' : 'seats'}')),
+                  ListTile(title: Text('${u['name']}'), subtitle: Text('${u['seats']} ${te ? 'సీట్లు' : askodoxWordsFor('seats')}')),
                 OutlinedButton.icon(
                     key: const Key('askodoxSeatUnitAdd'),
                     onPressed: _addUnit,
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(askodoxWords(te, 'స్క్రీన్ / బస్ కలుపు', 'Add a screen / bus'))),
+                    label: Text(askodoxWords(te, 'స్క్రీన్ / బస్ కలుపు', 'Add a cinema screen / bus'))),
                 const SizedBox(height: 18),
                 Text(askodoxWords(te, 'షోలు / ట్రిప్పులు', 'Shows / trips'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final s in _shows)
@@ -305,7 +305,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                     child: ListTile(
                       key: ValueKey('askodoxSeatShow-${s['id']}'),
                       title: Text('${s['title']} · ${s['unit']}'),
-                      subtitle: Text('${s['when']} · ${s['free']}/${s['seats']} ${te ? 'ఖాళీ' : 'free'}'),
+                      subtitle: Text('${s['when']} · ${s['free']}/${s['seats']} ${te ? 'ఖాళీ' : askodoxWordsFor('free')}'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () async {
                         await context.push('/biz/${widget.businessId}/seats/${s['id']}');
@@ -345,7 +345,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                     icon: const Icon(Icons.timer_outlined),
                     label: Text(te
                         ? 'కస్టమర్ రద్దు: షోకి ${askodoxHowMany(_cancelHoursValue, 'గంట ముందు', 'గంటల ముందు')} వరకు'
-                        : 'Customer cancel: up to $_cancelHoursValue hour(s) before the show')),
+                        : askodoxFill('Customers can cancel up to {0} hour(s) before the show', [_cancelHoursValue]))),
               ]),
       ),
     );
@@ -490,7 +490,7 @@ class AskodoxPublicShowsScreen extends ConsumerWidget {
               Card(
                 child: ListTile(
                   title: Text('${s['title']}'),
-                  subtitle: Text('${s['unit']} · ${s['when']} · ${s['free']} ${te ? 'ఖాళీ' : 'free'}'),
+                  subtitle: Text('${s['unit']} · ${s['when']} · ${s['free']} ${te ? 'ఖాళీ' : askodoxWordsFor('free')}'),
                   trailing: const Icon(Icons.event_seat_rounded),
                   onTap: () => context.push('/shops/$businessId/shows/${s['id']}'),
                 ),

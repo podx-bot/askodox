@@ -17,29 +17,69 @@ bool askodoxAppWordsOn = false;
 /// The screen language ('' = the phone's / not chosen). Set where the app locale is applied.
 String askodoxWordsLanguage = '';
 
-Map<String, String> _dict = const {};
-String _dictLang = '';
+/// The language the chat is answering in ('' = the screen's): a person may speak Hindi on a phone set to English.
+String _chatLang = '';
+
+final _dicts = <String, Map<String, String>>{};
+final _marks = <String, String>{};
+final _asked = <String>{};
+AskodoxWordsFetch? _fetcher;
 
 /// `te ? '<Telugu>' : '<English>'`, with the English side in the screen language when it is neither.
 String askodoxWords(bool te, String teText, String en) => te ? askodoxTalk(teText) : askodoxWordsFor(en);
 
 /// The English line in the screen language when a translation is here, else the English line.
-String askodoxWordsFor(String en) {
-  final lang = askodoxWordsLanguage;
-  if (lang.isEmpty || lang == 'en' || lang == 'te' || lang != _dictLang) return en;
-  final out = _dict[en];
+String askodoxWordsFor(String en) => _in(askodoxWordsLanguage, en);
+
+String _in(String lang, String en) {
+  if (lang.isEmpty || lang == 'en' || lang == 'te') return en;
+  final out = _dicts[lang]?[en];
   return (out == null || out.isEmpty) ? en : out;
 }
+
+final _hole = RegExp(r'\{(\d+)\}');
+
+/// Each `{0}` takes its value. A language may put the holes in its own order.
+String _filled(String line, List<Object?> values) => values.isEmpty
+    ? line
+    : line.replaceAllMapped(_hole, (m) {
+        final i = int.parse(m[1]!);
+        return i < values.length ? '${values[i]}' : m[0]!;
+      });
+
+/// An English line with holes ("Bill {0} is ready") in the screen language, each hole filled.
+String askodoxFill(String en, List<Object?> values) => _filled(askodoxWordsFor(en), values);
+
+/// The same for a line of the CHAT, in the language the chat is answering in.
+String askodoxSaid(String en, [List<Object?> values = const []]) =>
+    _filled(_in(_chatLang.isEmpty ? askodoxWordsLanguage : _chatLang, en), values);
+
+/// A chat label whose holes have names ("Found {n} options") in [lang].
+String askodoxLabelIn(String lang, String en) => _in(_code(lang), en);
+
+/// Tells the chat's language; its words are brought once when they are not on the phone yet.
+void askodoxChatWordsIn(String lang) {
+  _chatLang = _code(lang);
+  final fetch = _fetcher;
+  if (fetch != null && askodoxAppWordsOn && !_dicts.containsKey(_chatLang)) unawaited(_bring(_chatLang, fetch));
+}
+
+String _code(String lang) => lang.toLowerCase().split(RegExp('[-_]')).first;
 
 @visibleForTesting
 void askodoxSetWordsForTest(String lang, Map<String, String> words) {
   _tries = 0;
+  _chatLang = '';
+  _asked.clear();
+  _marks.clear();
   askodoxWordsLanguage = lang;
-  _dictLang = lang;
-  _dict = Map.unmodifiable(words);
+  _dicts
+    ..clear()
+    ..[lang] = Map.unmodifiable(words);
 }
 
 const _prefsKey = 'askodox.appwords.v1.';
+const _markKey = 'askodox.appwords.mark.';
 int _tries = 0;
 Timer? _again;
 
@@ -49,28 +89,45 @@ Timer? _again;
 typedef AskodoxWordsFetch = Future<Map<String, Object?>?> Function(String path);
 
 Future<void> askodoxLoadAppWords(String lang, AskodoxWordsFetch fetch) async {
-  final code = lang.toLowerCase().split(RegExp('[-_]')).first;
+  final code = _code(lang);
   askodoxWordsLanguage = code;
+  _fetcher = fetch;
   if (!askodoxAppWordsOn) return;
   _again?.cancel();
-  if (code.isEmpty || code == 'en' || code == 'te') return;
+  _asked.remove(code);
+  await _bring(code, fetch);
+}
+
+Future<void> _bring(String code, AskodoxWordsFetch fetch) async {
+  if (code.isEmpty || code == 'en' || code == 'te' || !_asked.add(code)) return;
   try {
-    final kept = (await SharedPreferences.getInstance()).getString('$_prefsKey$code');
-    if (kept != null && _dictLang != code) _use(code, (jsonDecode(kept) as Map).cast<String, String>());
+    final prefs = await SharedPreferences.getInstance();
+    final kept = prefs.getString('$_prefsKey$code');
+    if (kept != null && !_dicts.containsKey(code)) {
+      _marks[code] = prefs.getString('$_markKey$code') ?? '';
+      _use(code, (jsonDecode(kept) as Map).cast<String, String>());
+    }
   } catch (_) {}
   await _fetch(code, fetch);
 }
 
 Future<void> _fetch(String code, AskodoxWordsFetch fetch) async {
   try {
-    final body = await fetch('/api/app-words/$code?have=${_dictLang == code ? _dict.length : 0}').timeout(const Duration(seconds: 20));
+    final have = _dicts[code]?.length ?? 0;
+    // The mark tells the server which words are here: a line put right later has the same count, not the same mark.
+    final mark = _marks[code] ?? '';
+    final body = await fetch('/api/app-words/$code?have=$have&mark=${mark.isEmpty ? '-' : mark}').timeout(const Duration(seconds: 20));
     if (body == null) return;
     final words = ((body['words'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v'));
-    if (askodoxWordsLanguage != code) return;
-    if (body['same'] != true && (words.length > _dict.length || _dictLang != code)) {
+    if (askodoxWordsLanguage != code && _chatLang != code) return;
+    final now = '${body['mark'] ?? ''}';
+    if (body['same'] != true && words.isNotEmpty && (words.length > have || (now.isNotEmpty && now != mark))) {
+      _marks[code] = now;
       _use(code, words);
       try {
-        await (await SharedPreferences.getInstance()).setString('$_prefsKey$code', jsonEncode(words));
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('$_prefsKey$code', jsonEncode(words));
+        await prefs.setString('$_markKey$code', now);
       } catch (_) {}
     }
     final done = (body['done'] as num?)?.toInt() ?? 0;
@@ -83,8 +140,7 @@ Future<void> _fetch(String code, AskodoxWordsFetch fetch) async {
 }
 
 void _use(String code, Map<String, String> words) {
-  _dictLang = code;
-  _dict = Map.unmodifiable(words);
+  _dicts[code] = Map.unmodifiable(words);
   final root = WidgetsBinding.instance.rootElement;
   if (root == null) return;
   void mark(Element element) {

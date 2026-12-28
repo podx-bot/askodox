@@ -358,7 +358,7 @@ void main() {
     };
     final repo = await _pump(tester, _Repo(boss));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Expired 1 · expire within 7 days 2'), findsOneWidget);
+    expect(find.textContaining('Expired 1 · expiring within 7 days 2'), findsOneWidget);
     expect(find.textContaining('not sold once in 14 days: 3'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'sunflower oil');
     await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));

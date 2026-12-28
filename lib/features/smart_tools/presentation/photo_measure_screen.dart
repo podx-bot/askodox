@@ -70,8 +70,8 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
   }
 
   String _prompt(bool te) => switch (_points.length) {
-        0 => askodoxWords(te, '1. రిఫరెన్స్ వస్తువు ఒక చివర నొక్కండి', '1. Tap one end of the reference object'),
-        1 => askodoxWords(te, '2. రిఫరెన్స్ రెండో చివర నొక్కండి', '2. Tap the other end of the reference'),
+        0 => askodoxWords(te, '1. రిఫరెన్స్ వస్తువు ఒక చివర నొక్కండి', '1. Tap one end of the known-size object'),
+        1 => askodoxWords(te, '2. రిఫరెన్స్ రెండో చివర నొక్కండి', '2. Tap the other end of the known-size object'),
         2 => askodoxWords(te, '3. కొలవాల్సిన దాని ఒక చివర నొక్కండి', '3. Tap one end of what you want to measure'),
         3 => askodoxWords(te, '4. దాని రెండో చివర నొక్కండి', '4. Tap its other end'),
         _ => askodoxWords(te, 'ఫలితం క్రింద ఉంది', 'Result below'),
@@ -87,7 +87,7 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
     if (_points.length == 4 && image != null) {
       final refMm = _referenceMm;
       if (refMm == null) {
-        calcError = askodoxWords(te, 'రిఫరెన్స్ పొడవు నమోదు చేయండి.', 'Enter the reference length.');
+        calcError = askodoxWords(te, 'రిఫరెన్స్ పొడవు నమోదు చేయండి.', 'Enter the length of the known-size object.');
       } else {
         try {
           // Tap error scales with how much the photo is shrunk on screen.
@@ -106,7 +106,7 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            askodoxWords(te, 'తెలిసిన సైజు వస్తువు (A4 పేపర్ / బ్యాంక్ కార్డు) కొలవాల్సిన దాని పక్కనే, అదే సమతలంపై ఉంచి నేరుగా ఫోటో తీయండి. అంచనా మాత్రమే.', 'Put a known-size object (A4 sheet / bank card) flat beside what you measure, on the same surface, and shoot straight on. Approximate only.'),
+            askodoxWords(te, 'తెలిసిన సైజు వస్తువు (A4 పేపర్ / బ్యాంక్ కార్డు) కొలవాల్సిన దాని పక్కనే, అదే సమతలంపై ఉంచి నేరుగా ఫోటో తీయండి. అంచనా మాత్రమే.', 'Put a known-size object (A4 sheet / bank card) flat beside what you measure, on the same surface, and take the photo straight on. Approximate only.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 8),
@@ -187,7 +187,7 @@ class _AskodoxPhotoMeasureScreenState extends ConsumerState<AskodoxPhotoMeasureS
                   Text(result.formatted(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                   Text('${askodoxWords(te, 'నాణ్యత', 'Quality')}: ${result.quality.name}'),
                   for (final w in result.warnings) Text('• $w', style: const TextStyle(fontSize: 12)),
-                  Text(askodoxWords(te, 'సర్వే / ఇంజనీరింగ్ కొలత కాదు.', 'Not a survey-grade or engineering measurement.'),
+                  Text(askodoxWords(te, 'సర్వే / ఇంజనీరింగ్ కొలత కాదు.', 'Not exact enough for land survey or engineering work.'),
                       style: const TextStyle(fontSize: 12)),
                 ]),
               ),

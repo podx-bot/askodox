@@ -145,7 +145,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     if (picked == null || !mounted) return;
     final (channel, digits) = picked;
     final amount = askodoxStepRupees(askodoxPosInt(cur['amount_paise']));
-    final text = te ? '$amount కట్టడానికి ఈ లింక్ నొక్కండి: $url' : 'Tap to pay $amount by UPI: $url';
+    final text = te ? '$amount కట్టడానికి ఈ లింక్ నొక్కండి: $url' : askodoxFill('Tap to pay {0} by UPI: {1}', [amount, url]);
     final number = digits.isEmpty ? '' : (digits.length == 10 ? '91$digits' : digits);
     final uri = channel == 'sms'
         ? Uri.parse('sms:${number.isEmpty ? '' : '+$number'}?body=${Uri.encodeComponent(text)}')

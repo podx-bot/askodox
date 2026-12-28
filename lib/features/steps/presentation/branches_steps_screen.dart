@@ -136,13 +136,13 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(askodoxRupee(sales),
-            label: rows.isEmpty ? (askodoxWords(te, 'ఇంకా శాఖలు లింక్ చేయలేదు', 'No branches linked yet')) : (te ? 'ఈ రోజు మొత్తం · ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}' : 'Today, all branches · $bills bills'),
+            label: rows.isEmpty ? (askodoxWords(te, 'ఇంకా శాఖలు లింక్ చేయలేదు', 'No branches linked yet')) : (te ? 'ఈ రోజు మొత్తం · ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}' : askodoxFill('Today, all branches · {0} bills', [bills])),
             size: 44),
         const SizedBox(height: 10),
         if (rows.isEmpty)
           Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(askodoxWords(te, 'మీ సొంత షాపులను లింక్ చేస్తే డెలివరీ వాళ్ళు అన్నిటికీ కలిసి పనిచేస్తారు.', 'Link your own shops and their delivery people work as one pool.'),
+              child: Text(askodoxWords(te, 'మీ సొంత షాపులను లింక్ చేస్తే డెలివరీ వాళ్ళు అన్నిటికీ కలిసి పనిచేస్తారు.', 'Link your own shops, and their delivery people work as one team.'),
                   textAlign: TextAlign.center)),
         for (final b in rows)
           AskodoxStepPersonRow(

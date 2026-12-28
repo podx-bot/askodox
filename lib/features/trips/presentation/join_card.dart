@@ -174,7 +174,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
             ]),
             if (_services.contains('home_service')) ...[
               const SizedBox(height: 12),
-              Text(askodoxWords(te, 'ఇంటి పనుల్లో మీకు ఏవి వచ్చు? వాటికే పిలుస్తాం.', 'Which works at home can you do? You are asked only for those.'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(askodoxWords(te, 'ఇంటి పనుల్లో మీకు ఏవి వచ్చు? వాటికే పిలుస్తాం.', 'Which home jobs can you do? You will be asked only for those.'), style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final t in _tradeWords.entries)

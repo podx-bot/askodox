@@ -35,7 +35,7 @@ class AskodoxScanException implements Exception {
   final String code;
 
   String message(bool te) => code == 'not_found'
-      ? (askodoxWords(te, 'ఫోటోలో బార్‌కోడ్ కనబడలేదు. దగ్గరగా, వెలుతురులో, నేరుగా తీయండి — లేదా నంబర్ టైప్ చేయండి.', 'No barcode found in the photo. Shoot closer, in good light, straight on — or type the number.'))
+      ? (askodoxWords(te, 'ఫోటోలో బార్‌కోడ్ కనబడలేదు. దగ్గరగా, వెలుతురులో, నేరుగా తీయండి — లేదా నంబర్ టైప్ చేయండి.', 'No barcode found in the photo. Take it closer, in good light, straight on — or type the number.'))
       : (askodoxWords(te, 'కెమెరా తెరవలేకపోయాను.', 'Could not open the camera.'));
 }
 
@@ -260,7 +260,7 @@ class AskodoxScaleException implements Exception {
   String message(bool te) => switch (code) {
         'connect_failed' => askodoxWords(te, 'తూకం యంత్రానికి కనెక్ట్ కాలేదు.', 'Could not connect to the scale.'),
         'not_weighable' => askodoxWords(te, 'ఈ ఐటమ్ బరువుతో అమ్మేది కాదు.', 'This item is not sold by weight.'),
-        _ => askodoxWords(te, 'స్థిరమైన బరువు రాలేదు. సరుకు పెట్టి కాసేపు ఆగండి, లేదా టైప్ చేయండి.', 'No settled weight came. Place the item and wait, or type the weight.'),
+        _ => askodoxWords(te, 'స్థిరమైన బరువు రాలేదు. సరుకు పెట్టి కాసేపు ఆగండి, లేదా టైప్ చేయండి.', 'No steady weight yet. Place the item and wait, or type the weight.'),
       };
 }
 

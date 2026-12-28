@@ -72,7 +72,7 @@ class AskodoxTodayBoardScreen extends ConsumerWidget {
     final now = ref.watch(askodoxTodayBoardClockProvider)();
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు బోర్డు', 'Today board'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు బోర్డు', "Today's board"))),
       body: SafeArea(
         child: data.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -351,7 +351,7 @@ class _NumbersCard extends StatelessWidget {
               Text(
                   te
                       ? 'ఈ రోజు ${askodoxHowMany(n(h['sales'], 'bills'), 'బిల్లు', 'బిల్లులు')}. బిల్లులు, పేమెంట్ల నుండి తానే నిండుతుంది.'
-                      : '${n(h['sales'], 'bills')} bills today. Fills itself from bills and payments.',
+                      : askodoxFill('{0} bills today. Fills itself from bills and payments.', [n(h['sales'], 'bills')]),
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
     );
@@ -403,7 +403,7 @@ class _TargetCard extends ConsumerWidget {
                 ? (askodoxWords(te, 'టార్గెట్ చేరారు! 🎉', 'Target reached! 🎉'))
                 : (te
                     ? 'ఇంకా ${askodoxBoardRupees(left)}. రోజుకి ${askodoxBoardRupees((left / days).ceil())} అమ్మితే చేరుతారు.'
-                    : '${askodoxBoardRupees(left)} to go: ${askodoxBoardRupees((left / days).ceil())} a day gets you there.'),
+                    : askodoxFill('{0} more to sell: sell {1} a day to reach it.', [askodoxBoardRupees(left), askodoxBoardRupees((left / days).ceil())])),
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
       ]);
     } else if (offer > 0 && store.targetNo != ym) {
@@ -411,7 +411,7 @@ class _TargetCard extends ConsumerWidget {
         Text(
             te
                 ? 'పోయిన నెల ${askodoxBoardRupees(last)} అమ్మారు. ఈ నెల టార్గెట్ ${askodoxBoardRupees(offer)} పెట్టనా?'
-                : 'Last month you sold ${askodoxBoardRupees(last)}. Set this month\'s target at ${askodoxBoardRupees(offer)}?',
+                : askodoxFill("Last month you sold {0}. Set this month's target at {1}?", [askodoxBoardRupees(last), askodoxBoardRupees(offer)]),
             key: const Key('askodoxBoardTargetOffer'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         _yesEditNo('askodoxBoardTarget', te,
@@ -423,7 +423,7 @@ class _TargetCard extends ConsumerWidget {
       body = Row(children: [
         Expanded(
           child: Text(
-              te ? 'ఈ నెల ఇప్పటివరకు ${askodoxBoardRupees(sold)}. టార్గెట్ పెడితే కొండ కనిపిస్తుంది.' : '${askodoxBoardRupees(sold)} so far this month. Set a target to see the mountain.',
+              te ? 'ఈ నెల ఇప్పటివరకు ${askodoxBoardRupees(sold)}. టార్గెట్ పెడితే కొండ కనిపిస్తుంది.' : askodoxFill('{0} so far this month. Set a target to see the mountain.', [askodoxBoardRupees(sold)]),
               style: TextStyle(fontSize: 14, color: AskodoxLook.text)),
         ),
         TextButton(key: const Key('askodoxBoardTargetSet'), onPressed: typeOwn, child: Text(askodoxWords(te, 'పెట్టు', 'Set'))),
@@ -432,7 +432,7 @@ class _TargetCard extends ConsumerWidget {
     return _card(
       key: const Key('askodoxBoardTarget'),
       icon: Icons.flag_outlined,
-      title: askodoxWords(te, 'నెల టార్గెట్ కొండ', 'Month target mountain'),
+      title: askodoxWords(te, 'నెల టార్గెట్ కొండ', 'Monthly target mountain'),
       action: target > 0
           ? IconButton(
               key: const Key('askodoxBoardTargetEdit'),
@@ -529,7 +529,7 @@ class _JarCard extends ConsumerWidget {
     Future<void> save(AskodoxBoardJar j) => notifier.put(shop, store.copy(jar: j));
 
     Future<void> start(String goal) async {
-      final v = await _askRupees(context, te ? '${goalName(goal, true)} కోసం ఎంత కావాలి?' : 'How much for ${goalName(goal, false)}?',
+      final v = await _askRupees(context, te ? '${goalName(goal, true)} కోసం ఎంత కావాలి?' : askodoxFill('How much for {0}?', [goalName(goal, false)]),
           te: te);
       if (v != null) await save(AskodoxBoardJar(goal: goal, goalPaise: v));
     }
@@ -558,7 +558,7 @@ class _JarCard extends ConsumerWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(te ? '${goalName(jar.goal, true)} కోసం' : 'For ${goalName(jar.goal, false)}',
+              Text(te ? '${goalName(jar.goal, true)} కోసం' : askodoxFill('For {0}', [goalName(jar.goal, false)]),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
               const SizedBox(height: 2),
               Text('${askodoxBoardRupees(jar.savedPaise)} / ${askodoxBoardRupees(jar.goalPaise)}',
@@ -571,7 +571,7 @@ class _JarCard extends ConsumerWidget {
                 Text(
                     te
                         ? 'ఈ రోజు ${askodoxBoardRupees(daily)} పక్కన పెట్టారా?'
-                        : 'Did you put ${askodoxBoardRupees(daily)} aside today?',
+                        : askodoxFill('Did you put {0} aside today?', [askodoxBoardRupees(daily)]),
                     key: const Key('askodoxBoardJarAsk'),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AskodoxLook.text))
               else
@@ -726,7 +726,7 @@ class _GardenCard extends StatelessWidget {
             ].where((b) => b == AskodoxBloom.flower).length;
             return Padding(
               padding: const EdgeInsets.only(left: 76, top: 2),
-              child: Text(te ? 'ఈ వారం ${askodoxHowMany(count, 'రోజు', 'రోజులు')} టైమ్‌కి' : '$count days on time this week',
+              child: Text(te ? 'ఈ వారం ${askodoxHowMany(count, 'రోజు', 'రోజులు')} టైమ్‌కి' : askodoxFill('{0} days on time this week', [count]),
                   style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             );
           }(),

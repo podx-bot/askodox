@@ -167,7 +167,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
     if (mounted) setState(() => _playing = false);
   }
 
-  String _name(int cam) => widget.names[cam] ?? (_te ? 'కెమెరా $cam' : 'Camera $cam');
+  String _name(int cam) => widget.names[cam] ?? (_te ? 'కెమెరా $cam' : askodoxFill('Camera {0}', [cam]));
 
   String _clock(DateTime t, {bool seconds = true}) {
     String two(int n) => n.toString().padLeft(2, '0');
@@ -235,7 +235,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
           child: TextButton(
             key: const ValueKey('askodoxEyesClipAround'),
             onPressed: _hours.any((h) => h.cam == c.cam) ? () => _around(c) : null,
-            child: Text(askodoxWords(te, 'ముందు వెనుక చూడు (గంట రికార్డింగ్)', 'See before and after (hour recording)')),
+            child: Text(askodoxWords(te, 'ముందు వెనుక చూడు (గంట రికార్డింగ్)', 'See before and after (hourly recording)')),
           ),
         ),
         const Divider(),
@@ -317,7 +317,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   Wrap(spacing: 6, children: [
                     ChoiceChip(
                       key: const ValueKey('askodoxEyesRecTabEvents'),
-                      label: Text(te ? 'ఈవెంట్లు (${_clips.length})' : 'Events (${_clips.length})'),
+                      label: Text(te ? 'ఈవెంట్లు (${_clips.length})' : askodoxFill('Events ({0})', [_clips.length])),
                       selected: _events,
                       onSelected: (_) {
                         if (_clips.isNotEmpty) unawaited(_openClip(_clip ?? _clips.first));
@@ -341,7 +341,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   if (_events)
                     ..._eventsView(te)
                   else if (_hours.isEmpty)
-                    Text(askodoxWords(te, 'ఇంకా గంట రికార్డింగ్ లేదు.', 'No hour recording yet.'))
+                    Text(askodoxWords(te, 'ఇంకా గంట రికార్డింగ్ లేదు.', 'No hourly recording yet.'))
                   else
                     ..._hoursView(te),
                 ]),

@@ -136,7 +136,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
       setState(() {
         _billLines = lines;
         _billNote = lines.isEmpty
-            ? (askodoxWords(te, 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.', 'No kg lines could be read from this photo. Type it, or take it again, clear.'))
+            ? (askodoxWords(te, 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.', 'No kg lines could be read from this photo. Type them, or take a clear photo again.'))
             : (askodoxWords(te, 'బిల్లులో వచ్చిన బరువు ఇది. ఇప్పుడు షాప్‌లో ఉన్నది మీరే చెక్ చేసి సరిచేయండి.', 'This is the weight that came on the bill. Check what is in the shop now and correct it.'));
       });
     } catch (_) {
@@ -169,7 +169,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్టాక్ సెటప్', 'Stock setup'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: TextStyle(color: AskodoxLook.muted)),
+          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : askodoxFill('3 steps · step {0}', [_step + 1]), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 4),
           Text(titles[_step], key: const Key('askodoxStockSetupTitle'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
@@ -294,7 +294,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ]),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
+                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we have noted your request. We will contact you soon and update the app for it.'),
                 key: const Key('askodoxSetupAlertNote'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],

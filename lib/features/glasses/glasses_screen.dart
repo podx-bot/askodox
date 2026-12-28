@@ -113,7 +113,7 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             Expanded(
               child: Text(
                 state.testPresses > 0
-                    ? (te ? 'బటన్ అందింది ✓ (${state.testPresses})' : 'Button received ✓ (${state.testPresses})')
+                    ? (te ? 'బటన్ అందింది ✓ (${state.testPresses})' : askodoxFill('Button received ✓ ({0})', [state.testPresses]))
                     : (askodoxWords(te, 'టెస్ట్: ఇప్పుడు గ్లాసెస్ బటన్ నొక్కండి', 'Test: press the glasses button now')),
                 style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w600),
               ),

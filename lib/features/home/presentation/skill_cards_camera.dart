@@ -400,7 +400,7 @@ class _CountCardState extends ConsumerState<AskodoxCountSkillCard> with Automati
             key: const Key('askodoxSkillCountTotal'),
             style: const TextStyle(fontSize: 15, height: 1.4)),
         if (now != null && _total * 2 < (num.tryParse('$now') ?? 0))
-          Text(askodoxWords(te, 'పుస్తకం కంటే చాలా తక్కువ. ఇంకో చోట ఉన్నవి ఉంటే ఇంకో ఫోటో తీయండి.', 'Far below the book. If some are kept elsewhere, take one more photo.'),
+          Text(askodoxWords(te, 'పుస్తకం కంటే చాలా తక్కువ. ఇంకో చోట ఉన్నవి ఉంటే ఇంకో ఫోటో తీయండి.', 'Far less than your stock book shows. If some are kept elsewhere, take one more photo.'),
               key: const Key('askodoxSkillCountLow'), style: TextStyle(fontSize: 14, height: 1.4, color: AskodoxLook.bad)),
         if (waiting > 0)
           Text(askodoxWords(te, 'బిల్లు అయి ఇంకా ఇవ్వనివి ${_num(waiting)}, అవి తీసేశాను.', '${_num(waiting)} are billed but not handed over, so I took them off.'),
@@ -544,7 +544,7 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
               key: const Key('askodoxSkillCameraWrong'),
               onPressed: _busy
                   ? null
-                  : () => unawaited(_act(() => _repo.cameraJobsRed(widget.businessId, id, 'no'), done: askodoxWords(te, 'సరే, ఈ కెమెరా చెక్ ఒక గంట ఆపాను.', 'Okay, this camera check rests for an hour.'))),
+                  : () => unawaited(_act(() => _repo.cameraJobsRed(widget.businessId, id, 'no'), done: askodoxWords(te, 'సరే, ఈ కెమెరా చెక్ ఒక గంట ఆపాను.', 'Okay, this camera check is paused for an hour.'))),
               child: Text(askodoxWords(te, 'కెమెరా తప్పు చూసింది', 'The camera was wrong')),
             ),
         ]),
@@ -706,7 +706,7 @@ class _CameraPeopleState extends ConsumerState<AskodoxCameraPeopleSkillCard> wit
           if (p['can_change'] == true) '${p['id']}': [...?_picks['${p['id']}']],
       });
       if (!mounted) return;
-      final said = askodoxWords(te, 'కెమెరా పనులు ఇచ్చాను. పని కనిపించగానే వాళ్ళ ఫోన్‌కి వెళ్తుంది.', 'The camera jobs are given. New work goes to their phones.');
+      final said = askodoxWords(te, 'కెమెరా పనులు ఇచ్చాను. పని కనిపించగానే వాళ్ళ ఫోన్‌కి వెళ్తుంది.', 'The camera jobs are given to your people. New work goes to their phones.');
       setState(() {
         _busy = false;
         _closed = true;
@@ -736,7 +736,7 @@ class _CameraPeopleState extends ConsumerState<AskodoxCameraPeopleSkillCard> wit
       ]);
     }
     return _marketingBox('askodoxSkillCameraPeople', [
-      Text(askodoxWords(te, 'కెమెరా పనులు ఇలా ఇవ్వనా?', 'Give the camera jobs like this?'), style: _askStyle),
+      Text(askodoxWords(te, 'కెమెరా పనులు ఇలా ఇవ్వనా?', 'Give out the camera jobs like this?'), style: _askStyle),
       for (final p in people)
         Padding(
           key: Key('askodoxSkillCameraPerson-${p['id']}'),

@@ -203,7 +203,7 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
             TextButton(
               key: const Key('askodoxMistakeMute'),
               onPressed: widget.onMute,
-              child: Text(askodoxWords(te, 'ఈ బాక్స్‌లో చెప్పకు', 'Not on this box')),
+              child: Text(askodoxWords(te, 'ఈ బాక్స్‌లో చెప్పకు', 'Do not tell me on this box')),
             ),
           ]),
         ]),

@@ -239,7 +239,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
     }
     if (!mounted) return;
     if (bills.isEmpty) {
-      setState(() => _note = askodoxWords(te, 'షాపులు మీకు పంపిన బిల్లు ఏదీ లేదు. షాపు ASKODOX బిల్లు మీ నంబర్‌కి పంపితే, ఇక్కడ రిటర్న్ అడగొచ్చు.', 'No bill from a shop yet. When a shop sends an ASKODOX bill to your number, you can ask a return here.'));
+      setState(() => _note = askodoxWords(te, 'షాపులు మీకు పంపిన బిల్లు ఏదీ లేదు. షాపు ASKODOX బిల్లు మీ నంబర్‌కి పంపితే, ఇక్కడ రిటర్న్ అడగొచ్చు.', 'No bill from a shop yet. When a shop sends an ASKODOX bill to your number, you can ask for a return here.'));
       return;
     }
     final picked = await showModalBottomSheet<String>(
@@ -297,7 +297,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
         key: const Key('askodoxReturnNew'),
         onPressed: _pickBill,
         icon: const Icon(Icons.assignment_return_rounded),
-        label: Text(askodoxWords(te, 'రిటర్న్ అడగండి', 'Ask a return')),
+        label: Text(askodoxWords(te, 'రిటర్న్ అడగండి', 'Ask for a return')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -653,8 +653,8 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
         : (rules['enabled'] == false
             ? (askodoxWords(te, 'రిటర్న్స్ ఆపారు.', 'Returns are off.'))
             : [
-                if (rules['days'] != null) te ? '${rules['days']} రోజుల్లో రిటర్న్' : 'Returns within ${rules['days']} days',
-                if ('${rules['never'] ?? ''}'.isNotEmpty) te ? 'తీసుకోనివి: ${rules['never']}' : 'Never: ${rules['never']}',
+                if (rules['days'] != null) te ? '${rules['days']} రోజుల్లో రిటర్న్' : askodoxFill('Returns within {0} days', [rules['days']]),
+                if ('${rules['never'] ?? ''}'.isNotEmpty) te ? 'తీసుకోనివి: ${rules['never']}' : askodoxFill('Never: {0}', [rules['never']]),
               ].join(' · '));
     return Scaffold(
       key: const Key('askodoxShopReturns'),

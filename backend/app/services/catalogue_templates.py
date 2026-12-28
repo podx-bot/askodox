@@ -36,7 +36,7 @@ _GROCERY = [
         ("sona_masoori", "Sona Masoori rice", "సోనా మసూరి బియ్యం", "सोना मसूरी चावल", "kg", ("1 kg", "5 kg", "25 kg")),
         ("basmati", "Basmati rice", "బాస్మతి బియ్యం", "बासमती चावल", "kg", ("1 kg", "5 kg")),
         ("idli_rice", "Idli rice", "ఇడ్లీ బియ్యం", "इडली चावल", "kg", ("1 kg", "5 kg")),
-        ("wheat", "Wheat", "గోధుమలు", "गेहूं", "kg", ("1 kg", "5 kg")),
+        ("wheat", "Wheat", "గోధుమలు", "गेहूँ", "kg", ("1 kg", "5 kg")),
         ("jowar", "Jowar", "జొన్నలు", "ज्वार", "kg", ("500 g", "1 kg")),
         ("ragi", "Ragi", "రాగులు", "रागी", "kg", ("500 g", "1 kg")),
     ]),
@@ -65,7 +65,7 @@ _GROCERY = [
         ("garam_masala", "Garam masala", "గరం మసాలా", "गरम मसाला", "g", ("50 g", "100 g")),
     ]),
     _category("flours", "Flours & rava", "పిండ్లు & రవ్వ", "आटा और सूजी", [
-        ("atta", "Wheat atta", "గోధుమ పిండి", "गेहूं का आटा", "kg", ("1 kg", "5 kg")),
+        ("atta", "Wheat atta", "గోధుమ పిండి", "गेहूँ का आटा", "kg", ("1 kg", "5 kg")),
         ("maida", "Maida", "మైదా", "मैदा", "kg", ("500 g", "1 kg")),
         ("rava", "Bombay rava", "బొంబాయి రవ్వ", "सूजी", "kg", ("500 g", "1 kg")),
         ("besan", "Besan", "శనగ పిండి", "बेसन", "kg", ("500 g", "1 kg")),
@@ -87,15 +87,15 @@ _GROCERY = [
         ("poha", "Poha (atukulu)", "అటుకులు", "पोहा", "g", ("500 g", "1 kg")),
         ("vermicelli", "Vermicelli", "సేమియా", "सेवई", "g", ("200 g", "500 g")),
     ]),
-    _category("personal_care", "Personal care", "వ్యక్తిగత సంరక్షణ", "व्यक्तिगत देखभाल", [
+    _category("personal_care", "Personal care", "వ్యక్తిగత సంరక్షణ", "पर्सनल केयर", [
         ("bath_soap", "Bath soap", "స్నానపు సబ్బు", "नहाने का साबुन", "piece", ("1 piece", "pack of 4")),
         ("shampoo", "Shampoo", "షాంపూ", "शैम्पू", "ml", ("sachet", "180 ml", "340 ml")),
         ("toothpaste", "Toothpaste", "టూత్‌పేస్ట్", "टूथपेस्ट", "g", ("100 g", "200 g")),
         ("coconut_oil", "Coconut hair oil", "కొబ్బరి నూనె", "नारियल तेल", "ml", ("100 ml", "200 ml", "500 ml")),
     ]),
-    _category("cleaning", "Cleaning & household", "శుభ్రత & ఇంటి సామాన్లు", "सफ़ाई और घरेलू", [
+    _category("cleaning", "Cleaning & household", "శుభ్రత & ఇంటి సామాన్లు", "सफ़ाई और घर का सामान", [
         ("detergent", "Detergent powder", "డిటర్జెంట్ పౌడర్", "डिटर्जेंट पाउडर", "kg", ("500 g", "1 kg", "4 kg")),
-        ("dishwash", "Dishwash bar", "గిన్నెల సబ్బు", "बर्तन साबुन", "piece", ("1 piece", "pack of 3")),
+        ("dishwash", "Dishwash bar", "గిన్నెల సబ్బు", "बर्तन धोने का साबुन", "piece", ("1 piece", "pack of 3")),
         ("floor_cleaner", "Floor cleaner", "ఫ్లోర్ క్లీనర్", "फ़र्श क्लीनर", "L", ("500 ml", "1 L")),
         ("agarbatti", "Agarbatti", "అగరబత్తీలు", "अगरबत्ती", "pack", ("1 pack",)),
     ]),
@@ -132,7 +132,7 @@ _FASHION = [
     _category("men", "Men's clothing", "పురుషుల దుస్తులు", "पुरुषों के कपड़े", [
         ("shirt", "Shirt", "షర్ట్", "शर्ट", "piece", ("S", "M", "L", "XL", "XXL")),
         ("tshirt", "T-shirt", "టీ-షర్ట్", "टी-शर्ट", "piece", ("S", "M", "L", "XL")),
-        ("trousers", "Trousers", "ప్యాంట్", "पतलून", "piece", ("30", "32", "34", "36")),
+        ("trousers", "Trousers", "ప్యాంట్", "पैंट", "piece", ("30", "32", "34", "36")),
         ("jeans", "Jeans", "జీన్స్", "जींस", "piece", ("30", "32", "34", "36")),
         ("lungi", "Lungi / dhoti", "లుంగీ / పంచె", "लुंगी / धोती", "piece", ("free size",)),
     ]),
@@ -187,12 +187,12 @@ def _attr(key: str, en: str, te: str, hi: str, kind: str = "text", options: tupl
 # wholesale, stock keeping, after-sale, negotiation). Children override by key.
 _PRODUCT_BASE = [
     _attr("mrp", "MRP", "MRP", "MRP", "number", unit="₹", group="Pricing", minimum=0),
-    _attr("sku", "SKU / product code", "SKU / ప్రొడక్ట్ కోడ్", "SKU / उत्पाद कोड", group="Stock", filterable=False),
+    _attr("sku", "SKU / product code", "SKU / ప్రొడక్ట్ కోడ్", "SKU / प्रोडक्ट कोड", group="Stock", filterable=False),
     _attr("barcode", "Barcode / EAN", "బార్‌కోడ్", "बारकोड", group="Stock", filterable=False),
-    _attr("wholesale", "Wholesale available", "హోల్‌సేల్ ఉంది", "थोक उपलब्ध", "choice", ("Yes", "No"), group="Pricing"),
-    _attr("moq", "Minimum order quantity", "కనీస ఆర్డర్ పరిమాణం", "न्यूनतम ऑर्डर मात्रा", "number", group="Pricing",
+    _attr("wholesale", "Wholesale available", "హోల్‌సేల్ ఉంది", "थोक में मिलता है", "choice", ("Yes", "No"), group="Pricing"),
+    _attr("moq", "Minimum order quantity", "కనీస ఆర్డర్ పరిమాణం", "कम से कम कितना ऑर्डर", "number", group="Pricing",
           depends_on=("wholesale", ("Yes",)), minimum=1),
-    _attr("wholesale_price", "Wholesale price", "హోల్‌సేల్ ధర", "थोक मूल्य", "number", unit="₹", group="Pricing",
+    _attr("wholesale_price", "Wholesale price", "హోల్‌సేల్ ధర", "थोक दाम", "number", unit="₹", group="Pricing",
           depends_on=("wholesale", ("Yes",)), minimum=0),
     _attr("negotiable", "Price negotiable", "ధర బేరం", "मोलभाव", "choice", ("Yes", "No"), group="Pricing"),
     _attr("returns", "Returns", "రిటర్న్స్", "वापसी", "choice", ("No returns", "Exchange only", "7-day return"),
@@ -202,19 +202,19 @@ _PRODUCT_BASE = [
 ]
 
 _SERVICE_BASE = [
-    _attr("pricing", "Pricing", "ధర విధానం", "कीमत तरीका", "choice",
+    _attr("pricing", "Pricing", "ధర విధానం", "कीमत का तरीका", "choice",
           ("Fixed price", "Starting from", "Per hour", "Quotation after visit"), group="Pricing"),
     _attr("visit", "Where", "ఎక్కడ", "कहाँ", "choice", ("At customer place", "At my shop", "Online"),
           group="Service", multi=True),
-    _attr("service_area", "Service area", "సర్వీస్ ప్రాంతం", "सेवा क्षेत्र", group="Service", filterable=False),
-    _attr("availability", "Available days / hours", "దొరికే రోజులు / సమయం", "उपलब्ध दिन / समय", group="Service",
+    _attr("service_area", "Service area", "సర్వీస్ ప్రాంతం", "सर्विस एरिया", group="Service", filterable=False),
+    _attr("availability", "Available days / hours", "దొరికే రోజులు / సమయం", "मिलने के दिन / समय", group="Service",
           filterable=False),
     _attr("experience_years", "Experience", "అనుభవం", "अनुभव", "number", unit="years", group="Qualification",
           minimum=0, maximum=80),
 ]
 
 _DELIVERY = _attr("delivery", "Delivery", "డెలివరీ", "डिलीवरी", "choice", ("Pickup only", "Home delivery", "Both"))
-_SERVICE_AREA = _attr("service_area", "Service / delivery area", "సర్వీస్ / డెలివరీ ప్రాంతం", "सेवा / डिलीवरी क्षेत्र")
+_SERVICE_AREA = _attr("service_area", "Service / delivery area", "సర్వీస్ / డెలివరీ ప్రాంతం", "सर्विस / डिलीवरी एरिया")
 
 _MEAT = [
     _category("chicken", "Chicken", "చికెన్", "चिकन", [
@@ -233,16 +233,16 @@ _MEAT = [
 ]
 
 _PICKLES = [
-    _category("veg_pickles", "Veg pickles", "వెజ్ పచ్చళ్లు", "शाकाहारी अचार", [
+    _category("veg_pickles", "Veg pickles", "వెజ్ పచ్చళ్లు", "वेज अचार", [
         ("avakaya", "Mango pickle (avakaya)", "ఆవకాయ", "आम का अचार", "g", ("250 g", "500 g", "1 kg")),
-        ("gongura", "Gongura pickle", "గోంగూర పచ్చడి", "गोंगुरा अचार", "g", ("250 g", "500 g", "1 kg")),
+        ("gongura", "Gongura pickle", "గోంగూర పచ్చడి", "गोंगुरा का अचार", "g", ("250 g", "500 g", "1 kg")),
         ("lemon", "Lemon pickle", "నిమ్మకాయ పచ్చడి", "नींबू का अचार", "g", ("250 g", "500 g")),
-        ("tomato", "Tomato pickle", "టమాటా పచ్చడి", "टमाटर अचार", "g", ("250 g", "500 g")),
+        ("tomato", "Tomato pickle", "టమాటా పచ్చడి", "टमाटर का अचार", "g", ("250 g", "500 g")),
     ]),
-    _category("nonveg_pickles", "Non-veg pickles", "నాన్-వెజ్ పచ్చళ్లు", "मांसाहारी अचार", [
-        ("chicken_pickle", "Chicken pickle", "చికెన్ పచ్చడి", "चिकन अचार", "g", ("250 g", "500 g", "1 kg")),
-        ("mutton_pickle", "Mutton pickle", "మటన్ పచ్చడి", "मटन अचार", "g", ("250 g", "500 g")),
-        ("prawn_pickle", "Prawn pickle", "రొయ్యల పచ్చడి", "झींगा अचार", "g", ("250 g", "500 g")),
+    _category("nonveg_pickles", "Non-veg pickles", "నాన్-వెజ్ పచ్చళ్లు", "नॉन-वेज अचार", [
+        ("chicken_pickle", "Chicken pickle", "చికెన్ పచ్చడి", "चिकन का अचार", "g", ("250 g", "500 g", "1 kg")),
+        ("mutton_pickle", "Mutton pickle", "మటన్ పచ్చడి", "मटन का अचार", "g", ("250 g", "500 g")),
+        ("prawn_pickle", "Prawn pickle", "రొయ్యల పచ్చడి", "झींगे का अचार", "g", ("250 g", "500 g")),
     ]),
 ]
 
@@ -277,10 +277,10 @@ _SERVICES = [
     _category("home_services", "Home services", "ఇంటి సేవలు", "घरेलू सेवाएँ", [
         ("cleaning", "Home cleaning", "ఇంటి శుభ్రత", "घर की सफ़ाई", "visit", ("per visit",)),
         ("plumbing", "Plumbing", "ప్లంబింగ్", "प्लंबिंग", "visit", ("per visit",)),
-        ("electrical", "Electrical repair", "ఎలక్ట్రికల్ రిపేర్", "बिजली मरम्मत", "visit", ("per visit",)),
+        ("electrical", "Electrical repair", "ఎలక్ట్రికల్ రిపేర్", "बिजली की मरम्मत", "visit", ("per visit",)),
         ("ac_service", "AC service", "ఏసీ సర్వీస్", "एसी सर्विस", "visit", ("per visit",)),
     ]),
-    _category("personal_services", "Personal & learning", "వ్యక్తిగత & విద్య", "व्यक्तिगत और शिक्षा", [
+    _category("personal_services", "Personal & learning", "వ్యక్తిగత & విద్య", "पर्सनल सर्विस और पढ़ाई", [
         ("tuition", "Home tuition", "హోమ్ ట్యూషన్", "होम ट्यूशन", "hour", ("per hour", "per month")),
         ("beauty", "Beauty at home", "ఇంటి వద్ద బ్యూటీ", "घर पर ब्यूटी", "visit", ("per visit",)),
         ("tailoring", "Tailoring", "టైలరింగ్", "सिलाई", "piece", ("per piece",)),
@@ -313,10 +313,10 @@ _VEHICLES = [
 ]
 
 _JEWELLERY_BEAUTY = [
-    _category("jewellery", "Jewellery", "ఆభరణాలు", "आभूषण", [
+    _category("jewellery", "Jewellery", "ఆభరణాలు", "गहने", [
         ("chain", "Chain", "గొలుసు", "चेन", "piece", ("by weight",)),
         ("bangles", "Bangles", "గాజులు", "चूड़ियाँ", "set", ("2.4", "2.6", "2.8")),
-        ("earrings", "Earrings", "చెవిపోగులు", "झुमके", "pair", ("one size",)),
+        ("earrings", "Earrings", "చెవిపోగులు", "बालियाँ / झुमके", "pair", ("one size",)),
     ]),
     _category("beauty", "Beauty & personal care", "బ్యూటీ & వ్యక్తిగత సంరక్షణ", "ब्यूटी और पर्सनल केयर", [
         ("cream", "Face cream", "ఫేస్ క్రీమ్", "फ़ेस क्रीम", "g", ("50 g", "100 g")),
@@ -326,12 +326,12 @@ _JEWELLERY_BEAUTY = [
 ]
 
 _AGRICULTURE = [
-    _category("farm_produce", "Farm produce", "పంట ఉత్పత్తులు", "कृषि उपज", [
+    _category("farm_produce", "Farm produce", "పంట ఉత్పత్తులు", "खेत की उपज", [
         ("paddy", "Paddy", "వరి ధాన్యం", "धान", "quintal", ("by quintal",)),
         ("cotton", "Cotton", "పత్తి", "कपास", "quintal", ("by quintal",)),
         ("chilli", "Dry chilli", "ఎండు మిర్చి", "सूखी मिर्च", "quintal", ("by quintal",)),
     ]),
-    _category("farm_inputs", "Seeds & farm inputs", "విత్తనాలు & వ్యవసాయ సామగ్రి", "बीज और कृषि सामग्री", [
+    _category("farm_inputs", "Seeds & farm inputs", "విత్తనాలు & వ్యవసాయ సామగ్రి", "बीज और खेती का सामान", [
         ("seeds", "Seeds", "విత్తనాలు", "बीज", "kg", ("1 kg", "5 kg")),
         ("fertiliser", "Fertiliser", "ఎరువులు", "खाद", "kg", ("25 kg", "50 kg")),
         ("sprayer", "Sprayer", "స్ప్రేయర్", "स्प्रेयर", "piece", ("manual", "battery")),
@@ -339,7 +339,7 @@ _AGRICULTURE = [
 ]
 
 _PROPERTY = [
-    _category("property", "Property", "ఆస్తి", "संपत्ति", [
+    _category("property", "Property", "ఆస్తి", "प्रॉपर्टी", [
         ("house_rent", "House for rent", "అద్దెకు ఇల్లు", "किराए पर घर", "month", ("1 BHK", "2 BHK", "3 BHK")),
         ("house_sale", "House for sale", "అమ్మకానికి ఇల్లు", "बिक्री के लिए घर", "piece", ("1 BHK", "2 BHK", "3 BHK")),
         ("plot", "Plot / land", "ప్లాట్ / భూమి", "प्लॉट / ज़मीन", "sq yd", ("by area",)),
@@ -349,19 +349,19 @@ _PROPERTY = [
 
 
 _HEALTH_WELLNESS = [
-    _category("medical_equipment", "Medical equipment (non-prescription)", "వైద్య పరికరాలు", "चिकित्सा उपकरण", [
+    _category("medical_equipment", "Medical equipment (non-prescription)", "వైద్య పరికరాలు", "मेडिकल उपकरण", [
         ("bp_monitor", "BP monitor", "బీపీ మానిటర్", "बीपी मॉनिटर", "piece", ("one size",)),
         ("glucometer", "Glucometer", "గ్లూకోమీటర్", "ग्लूकोमीटर", "piece", ("one size",)),
         ("wheelchair", "Wheelchair", "వీల్‌చైర్", "व्हीलचेयर", "piece", ("standard", "foldable")),
     ]),
     _category("wellness", "Wellness services", "వెల్‌నెస్ సేవలు", "वेलनेस सेवाएँ", [
-        ("yoga", "Yoga classes", "యోగా తరగతులు", "योग कक्षाएँ", "month", ("per month",)),
+        ("yoga", "Yoga classes", "యోగా తరగతులు", "योग क्लास", "month", ("per month",)),
         ("physio_home", "Physiotherapy at home", "ఇంటి వద్ద ఫిజియోథెరపీ", "घर पर फ़िज़ियोथेरेपी", "visit", ("per visit",)),
     ]),
 ]
 
 _EDUCATION = [
-    _category("classes", "Classes & coaching", "తరగతులు & కోచింగ్", "कक्षाएँ और कोचिंग", [
+    _category("classes", "Classes & coaching", "తరగతులు & కోచింగ్", "क्लास और कोचिंग", [
         ("school_tuition", "School tuition", "స్కూల్ ట్యూషన్", "स्कूल ट्यूशन", "month", ("per month",)),
         ("competitive", "Competitive exam coaching", "పోటీ పరీక్షల కోచింగ్", "प्रतियोगी परीक्षा कोचिंग", "course", ("per course",)),
         ("spoken_english", "Spoken English", "స్పోకెన్ ఇంగ్లీష్", "स्पोकन इंग्लिश", "course", ("per course",)),
@@ -370,7 +370,7 @@ _EDUCATION = [
 ]
 
 _TRAVEL = [
-    _category("tours", "Tours & stays", "టూర్లు & బస", "टूर और ठहराव", [
+    _category("tours", "Tours & stays", "టూర్లు & బస", "टूर और ठहरने की जगह", [
         ("tour_package", "Tour package", "టూర్ ప్యాకేజీ", "टूर पैकेज", "person", ("per person",)),
         ("homestay", "Homestay / room", "హోమ్‌స్టే / గది", "होमस्टे / कमरा", "night", ("per night",)),
         ("pilgrimage", "Pilgrimage trip", "తీర్థయాత్ర", "तीर्थ यात्रा", "person", ("per person",)),
@@ -378,7 +378,7 @@ _TRAVEL = [
 ]
 
 _RENTALS = [
-    _category("equipment_rental", "Equipment & vehicle rental", "పరికరాలు & వాహనాల అద్దె", "उपकरण और वाहन किराया", [
+    _category("equipment_rental", "Equipment & vehicle rental", "పరికరాలు & వాహనాల అద్దె", "उपकरण और वाहन किराए पर", [
         ("generator", "Generator", "జనరేటర్", "जनरेटर", "day", ("per day",)),
         ("tent_chairs", "Tent / chairs / function items", "టెంట్ / కుర్చీలు", "टेंट / कुर्सियाँ", "day", ("per day",)),
         ("self_drive", "Self-drive car / bike", "సెల్ఫ్ డ్రైవ్ కారు / బైక్", "सेल्फ ड्राइव कार / बाइक", "day", ("per day",)),
@@ -387,24 +387,24 @@ _RENTALS = [
 ]
 
 _B2B_INDUSTRIAL = [
-    _category("industrial", "Industrial supplies", "పరిశ్రమల సామగ్రి", "औद्योगिक सामग्री", [
+    _category("industrial", "Industrial supplies", "పరిశ్రమల సామగ్రి", "इंडस्ट्री का सामान", [
         ("packaging", "Packaging material", "ప్యాకింగ్ సామగ్రి", "पैकेजिंग सामग्री", "piece", ("bulk",)),
         ("raw_material", "Raw material", "ముడి సరుకు", "कच्चा माल", "kg", ("bulk",)),
-        ("machine_parts", "Machine parts", "మెషిన్ విడిభాగాలు", "मशीन पुर्ज़े", "piece", ("by spec",)),
+        ("machine_parts", "Machine parts", "మెషిన్ విడిభాగాలు", "मशीन के पुर्ज़े", "piece", ("by spec",)),
     ]),
 ]
 
 _DIGITAL = [
     _category("digital_services", "Digital services", "డిజిటల్ సేవలు", "डिजिटल सेवाएँ", [
         ("website", "Website design", "వెబ్‌సైట్ డిజైన్", "वेबसाइट डिज़ाइन", "project", ("per project",)),
-        ("social_media", "Social media management", "సోషల్ మీడియా నిర్వహణ", "सोशल मीडिया प्रबंधन", "month", ("per month",)),
+        ("social_media", "Social media management", "సోషల్ మీడియా నిర్వహణ", "सोशल मीडिया मैनेजमेंट", "month", ("per month",)),
         ("video_editing", "Video editing", "వీడియో ఎడిటింగ్", "वीडियो एडिटिंग", "video", ("per video",)),
     ]),
 ]
 
 TEMPLATES: Dict[str, Dict[str, Any]] = {
     "product_base": {"key": "product_base", "name": {"en": "Any product (base)", "te": "ఏదైనా వస్తువు (బేస్)",
-                                                     "hi": "कोई भी उत्पाद (बेस)"},
+                                                     "hi": "कोई भी प्रोडक्ट (बेस)"},
                      "category_tag": "product", "abstract": True, "categories": [], "attributes": _PRODUCT_BASE},
     "service_base": {"key": "service_base", "name": {"en": "Any service (base)", "te": "ఏదైనా సేవ (బేస్)",
                                                      "hi": "कोई भी सेवा (बेस)"},
@@ -412,11 +412,11 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
     "grocery": {"key": "grocery", "name": {"en": "Grocery (kirana)", "te": "కిరాణా", "hi": "किराना"},
                 "category_tag": "grocery", "parent": "product_base", "categories": _GROCERY,
                 "attributes": [_attr("brand", "Brand", "బ్రాండ్", "ब्रांड"),
-                               _attr("pack", "Pack type", "ప్యాక్ రకం", "पैक प्रकार", "choice", ("Loose", "Packed"))]},
+                               _attr("pack", "Pack type", "ప్యాక్ రకం", "पैक का प्रकार", "choice", ("Loose", "Packed"))]},
     "fruits_vegetables": {"key": "fruits_vegetables",
                           "name": {"en": "Fruits & vegetables", "te": "పండ్లు & కూరగాయలు", "hi": "फल और सब्ज़ियाँ"},
                           "category_tag": "fruits_vegetables", "parent": "product_base", "categories": _FRUITS_VEGETABLES,
-                          "attributes": [_attr("grade", "Quality", "నాణ్యత", "गुणवत्ता", "choice", ("Regular", "Premium", "Organic"))]},
+                          "attributes": [_attr("grade", "Quality", "నాణ్యత", "क्वालिटी", "choice", ("Regular", "Premium", "Organic"))]},
     "fashion": {"key": "fashion", "name": {"en": "Fashion & clothing", "te": "బట్టలు & ఫ్యాషన్", "hi": "कपड़े और फ़ैशन"},
                 "category_tag": "fashion", "parent": "product_base", "categories": _FASHION,
                 "attributes": [_attr("color", "Colour", "రంగు", "रंग", required=True),
@@ -435,14 +435,14 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                 "category_tag": "pickles", "parent": "product_base", "categories": _PICKLES,
                 "attributes": [_attr("spice", "Spice level", "కారం స్థాయి", "तीखापन", "choice", ("Mild", "Medium", "Hot")),
                                _attr("ingredients", "Main ingredients", "ముఖ్య పదార్థాలు", "मुख्य सामग्री", required=True),
-                               _attr("oil", "Oil used", "వాడిన నూనె", "इस्तेमाल तेल", "choice",
+                               _attr("oil", "Oil used", "వాడిన నూనె", "कौन सा तेल", "choice",
                                      ("Groundnut", "Sesame", "Sunflower", "Mustard")),
                                _attr("packaging", "Packaging", "ప్యాకింగ్", "पैकिंग", "choice", ("Pouch", "Jar", "Bottle")),
                                _attr("shelf_life", "Shelf life", "నిల్వ కాలం", "शेल्फ़ लाइफ़")]},
     "tiles_marble": {"key": "tiles_marble", "name": {"en": "Tiles, marble & granite", "te": "టైల్స్, మార్బుల్ & గ్రానైట్",
                                                      "hi": "टाइल्स, मार्बल और ग्रेनाइट"},
                      "category_tag": "building_materials", "parent": "product_base", "categories": _TILES,
-                     "attributes": [_attr("material", "Material", "మెటీరియల్", "सामग्री", "choice",
+                     "attributes": [_attr("material", "Material", "మెటీరియల్", "मटीरियल", "choice",
                                           ("Ceramic", "Vitrified", "Porcelain", "Marble", "Granite", "Natural stone"),
                                           required=True),
                                     _attr("color", "Colour", "రంగు", "रंग"),
@@ -455,25 +455,25 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                     "attributes": [_attr("brand", "Brand", "బ్రాండ్", "ब्रांड", required=True),
                                    _attr("model", "Model", "మోడల్", "मॉडल"),
                                    _attr("storage", "Storage / capacity", "స్టోరేజ్ / సామర్థ్యం", "स्टोरेज / क्षमता"),
-                                   _attr("condition", "Condition", "స్థితి", "स्थिति", "choice",
+                                   _attr("condition", "Condition", "స్థితి", "कंडीशन", "choice",
                                          ("New", "Refurbished", "Used"), required=True),
                                    _attr("warranty", "Warranty", "వారంటీ", "वारंटी")]},
     "services": {"key": "services", "name": {"en": "Services", "te": "సేవలు", "hi": "सेवाएँ"},
                  "category_tag": "services", "parent": "service_base", "categories": _SERVICES,
                  "attributes": [_attr("scope", "What is included", "ఏమేమి ఉంటాయి", "क्या शामिल है", required=True),
-                                _attr("duration", "Usual duration", "సాధారణ సమయం", "सामान्य समय"),
+                                _attr("duration", "Usual duration", "సాధారణ సమయం", "आमतौर पर लगने वाला समय"),
                                 _attr("availability", "Available days / hours", "దొరికే రోజులు / సమయం",
-                                      "उपलब्ध दिन / समय"),
+                                      "मिलने के दिन / समय"),
                                 ]},
     "furniture": {"key": "furniture", "name": {"en": "Furniture & mattresses", "te": "ఫర్నిచర్ & పరుపులు",
                                                "hi": "फ़र्नीचर और गद्दे"},
                   "category_tag": "furniture", "parent": "product_base", "categories": _FURNITURE,
-                  "attributes": [_attr("material", "Material", "మెటీరియల్", "सामग्री", "choice",
+                  "attributes": [_attr("material", "Material", "మెటీరియల్", "मटीरियल", "choice",
                                        ("Wood", "Engineered wood", "Metal", "Plastic", "Fabric", "Foam", "Coir"),
                                        required=True),
                                  _attr("color", "Colour / finish", "రంగు / ఫినిష్", "रंग / फ़िनिश"),
                                  _attr("dimensions", "Dimensions (L x W x H)", "కొలతలు", "माप", group="Specifications"),
-                                 _attr("condition", "Condition", "స్థితి", "स्थिति", "choice", ("New", "Used"), required=True),
+                                 _attr("condition", "Condition", "స్థితి", "कंडीशन", "choice", ("New", "Used"), required=True),
                                  _attr("installation", "Assembly", "అసెంబ్లీ", "असेंबली", "choice",
                                        ("Not needed", "Free", "Paid"), group="After sale")]},
     "vehicles_parts": {"key": "vehicles_parts", "name": {"en": "Vehicles & spare parts", "te": "వాహనాలు & స్పేర్ పార్ట్స్",
@@ -481,22 +481,22 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                        "category_tag": "vehicles", "parent": "product_base", "categories": _VEHICLES,
                        "attributes": [_attr("brand", "Brand", "బ్రాండ్", "ब्रांड", required=True),
                                       _attr("model", "Model", "మోడల్", "मॉडल"),
-                                      _attr("condition", "Condition", "స్థితి", "स्थिति", "choice",
+                                      _attr("condition", "Condition", "స్థితి", "कंडीशन", "choice",
                                             ("New", "Used", "Refurbished"), required=True),
-                                      _attr("year", "Year", "సంవత్సరం", "वर्ष", "number", group="Specifications",
+                                      _attr("year", "Year", "సంవత్సరం", "साल", "number", group="Specifications",
                                             depends_on=("condition", ("Used", "Refurbished")), minimum=1950, maximum=2100),
-                                      _attr("km_driven", "Kilometres driven", "నడిచిన కి.మీ.", "चले किलोमीटर", "number",
+                                      _attr("km_driven", "Kilometres driven", "నడిచిన కి.మీ.", "कितने किलोमीटर चली", "number",
                                             unit="km", group="Specifications", depends_on=("condition", ("Used",)),
                                             minimum=0),
                                       _attr("fuel", "Fuel", "ఇంధనం", "ईंधन", "choice",
                                             ("Petrol", "Diesel", "CNG", "Electric", "Not applicable"),
                                             group="Specifications"),
-                                      _attr("owners", "Owners", "యజమానులు", "मालिक", "number", group="Specifications",
+                                      _attr("owners", "Owners", "యజమానులు", "कितने मालिक रहे", "number", group="Specifications",
                                             depends_on=("condition", ("Used",)), minimum=1, maximum=10),
-                                      _attr("compatible_with", "Fits vehicles", "సరిపోయే వాహనాలు", "किन वाहनों में",
+                                      _attr("compatible_with", "Fits vehicles", "సరిపోయే వాహనాలు", "किन वाहनों में लगेगा",
                                             group="Specifications")]},
     "jewellery_beauty": {"key": "jewellery_beauty", "name": {"en": "Jewellery & beauty", "te": "ఆభరణాలు & బ్యూటీ",
-                                                             "hi": "आभूषण और ब्यूटी"},
+                                                             "hi": "गहने और ब्यूटी"},
                          "category_tag": "jewellery_beauty", "parent": "product_base", "categories": _JEWELLERY_BEAUTY,
                          "attributes": [_attr("metal", "Metal", "లోహం", "धातु", "choice",
                                               ("Gold", "Silver", "Imitation", "Not applicable"), required=True),
@@ -505,13 +505,13 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                                         _attr("weight_g", "Weight", "బరువు", "वज़न", "number", unit="g",
                                               depends_on=("metal", ("Gold", "Silver")), minimum=0),
                                         _attr("hallmark", "Hallmark / certificate", "హాల్‌మార్క్ / సర్టిఫికెట్",
-                                              "हॉलमार्क / प्रमाणपत्र", depends_on=("metal", ("Gold", "Silver"))),
+                                              "हॉलमार्क / सर्टिफ़िकेट", depends_on=("metal", ("Gold", "Silver"))),
                                         _attr("brand", "Brand", "బ్రాండ్", "ब्रांड"),
                                         _attr("skin_type", "Suits skin / hair", "చర్మం / జుట్టుకు", "त्वचा / बाल",
                                               "choice", ("All", "Dry", "Oily", "Sensitive"), multi=True),
-                                        _attr("expiry", "Best before / expiry", "ఎక్స్‌పైరీ", "समाप्ति",
+                                        _attr("expiry", "Best before / expiry", "ఎక్స్‌పైరీ", "एक्सपायरी",
                                               depends_on=("metal", ("Not applicable",)))]},
-    "agriculture": {"key": "agriculture", "name": {"en": "Agriculture & farm", "te": "వ్యవసాయం", "hi": "कृषि"},
+    "agriculture": {"key": "agriculture", "name": {"en": "Agriculture & farm", "te": "వ్యవసాయం", "hi": "खेती"},
                     "category_tag": "agriculture", "parent": "product_base", "categories": _AGRICULTURE,
                     "attributes": [_attr("variety", "Variety / grade", "రకం / గ్రేడ్", "किस्म / ग्रेड", required=True),
                                    _attr("moisture", "Moisture", "తేమ", "नमी", "number", unit="%",
@@ -521,7 +521,7 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                                    _attr("license", "Dealer licence no. (seeds / fertiliser)", "డీలర్ లైసెన్స్ నం.",
                                          "डीलर लाइसेंस नं.", group="Compliance", filterable=False)]},
     "property_rentals": {"key": "property_rentals", "name": {"en": "Property & rentals", "te": "ఆస్తి & అద్దెలు",
-                                                             "hi": "संपत्ति और किराया"},
+                                                             "hi": "प्रॉपर्टी और किराया"},
                          "category_tag": "property", "parent": "product_base", "categories": _PROPERTY,
                          "attributes": [_attr("area_sqft", "Area", "విస్తీర్ణం", "क्षेत्रफल", "number", unit="sq ft",
                                               required=True, minimum=1),
@@ -529,17 +529,17 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                                               ("Unfurnished", "Semi-furnished", "Furnished")),
                                         _attr("facing", "Facing", "దిశ", "दिशा", "choice", ("East", "West", "North", "South")),
                                         _attr("parking", "Parking", "పార్కింగ్", "पार्किंग", "choice", ("None", "Bike", "Car")),
-                                        _attr("deposit", "Deposit", "డిపాజిట్", "जमा राशि", "number", unit="₹",
+                                        _attr("deposit", "Deposit", "డిపాజిట్", "डिपॉज़िट", "number", unit="₹",
                                               minimum=0),
-                                        _attr("tenants", "Preferred tenants", "కోరుకునే అద్దెదారులు", "पसंदीदा किरायेदार",
+                                        _attr("tenants", "Preferred tenants", "కోరుకునే అద్దెదారులు", "कैसे किरायेदार चाहिए",
                                               "choice", ("Family", "Bachelors", "Anyone"), multi=True),
-                                        _attr("approval", "Approval / documents", "అనుమతి / పత్రాలు", "स्वीकृति / दस्तावेज़",
+                                        _attr("approval", "Approval / documents", "అనుమతి / పత్రాలు", "मंज़ूरी / दस्तावेज़",
                                               group="Compliance", filterable=False)]},
     "health_wellness": {"key": "health_wellness", "name": {"en": "Health equipment & wellness", "te": "ఆరోగ్య పరికరాలు & వెల్‌నెస్",
                                                            "hi": "स्वास्थ्य उपकरण और वेलनेस"},
                         "category_tag": "health_wellness", "parent": "product_base", "categories": _HEALTH_WELLNESS,
                         "attributes": [_attr("brand", "Brand", "బ్రాండ్", "ब्रांड"),
-                                       _attr("certification", "Certification (e.g. ISI / CE)", "సర్టిఫికేషన్", "प्रमाणन"),
+                                       _attr("certification", "Certification (e.g. ISI / CE)", "సర్టిఫికేషన్", "सर्टिफ़िकेशन"),
                                        _attr("qualification", "Practitioner qualification", "అర్హత", "योग्यता",
                                              group="Qualification"),
                                        _attr("prescription", "Needs a prescription", "ప్రిస్క్రిప్షన్ అవసరం",
@@ -553,39 +553,39 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
                                  _attr("medium", "Medium", "మాధ్యమం", "माध्यम", "choice", ("Telugu", "English", "Hindi"),
                                        multi=True),
                                  _attr("mode", "Mode", "విధానం", "तरीका", "choice", ("Online", "Offline", "Both")),
-                                 _attr("batch_size", "Batch size", "బ్యాచ్ పరిమాణం", "बैच आकार", "number", minimum=1)]},
+                                 _attr("batch_size", "Batch size", "బ్యాచ్ పరిమాణం", "एक बैच में कितने लोग", "number", minimum=1)]},
     "travel_stays": {"key": "travel_stays", "name": {"en": "Travel, tours & stays", "te": "ప్రయాణం, టూర్లు & బస",
-                                                     "hi": "यात्रा, टूर और ठहराव"},
+                                                     "hi": "यात्रा, टूर और ठहरने की जगह"},
                      "category_tag": "travel", "parent": "service_base", "categories": _TRAVEL,
-                     "attributes": [_attr("destination", "Destination", "గమ్యం", "गंतव्य", required=True),
+                     "attributes": [_attr("destination", "Destination", "గమ్యం", "कहाँ की यात्रा", required=True),
                                     _attr("days", "Days", "రోజులు", "दिन", "number", minimum=1, maximum=60),
-                                    _attr("includes", "Includes", "ఇందులో ఉన్నవి", "शामिल", "choice",
+                                    _attr("includes", "Includes", "ఇందులో ఉన్నవి", "क्या-क्या शामिल है", "choice",
                                           ("Travel", "Stay", "Food", "Guide", "Entry tickets"), multi=True),
-                                    _attr("guests", "Max guests", "ఎంతమంది వరకు", "अधिकतम मेहमान", "number", minimum=1)]},
+                                    _attr("guests", "Max guests", "ఎంతమంది వరకు", "ज़्यादा से ज़्यादा मेहमान", "number", minimum=1)]},
     "rentals": {"key": "rentals", "name": {"en": "Rentals (equipment & vehicles)", "te": "అద్దెలు (పరికరాలు & వాహనాలు)",
-                                           "hi": "किराया (उपकरण और वाहन)"},
+                                           "hi": "किराए पर (उपकरण और वाहन)"},
                 "category_tag": "rentals", "parent": "product_base", "categories": _RENTALS,
                 "attributes": [_attr("deposit", "Security deposit", "సెక్యూరిటీ డిపాజిట్", "सिक्योरिटी डिपॉज़िट", "number",
                                      unit="₹", minimum=0),
-                               _attr("min_duration", "Minimum rental", "కనీస అద్దె కాలం", "न्यूनतम किराया अवधि"),
-                               _attr("operator", "With operator / driver", "ఆపరేటర్‌తో", "ऑपरेटर सहित", "choice",
+                               _attr("min_duration", "Minimum rental", "కనీస అద్దె కాలం", "कम से कम कितने समय के लिए"),
+                               _attr("operator", "With operator / driver", "ఆపరేటర్‌తో", "ऑपरेटर के साथ", "choice",
                                      ("Yes", "No")),
                                _attr("documents_needed", "Documents the renter must show", "అద్దెదారు చూపాల్సిన పత్రాలు",
-                                     "किरायेदार के दस्तावेज़", filterable=False)]},
+                                     "किराए पर लेने वाले के दस्तावेज़", filterable=False)]},
     "b2b_industrial": {"key": "b2b_industrial", "name": {"en": "B2B & industrial supplies", "te": "B2B & పరిశ్రమల సామగ్రి",
-                                                         "hi": "B2B और औद्योगिक सामग्री"},
+                                                         "hi": "B2B और इंडस्ट्री का सामान"},
                        "category_tag": "b2b", "parent": "product_base", "categories": _B2B_INDUSTRIAL,
-                       "attributes": [_attr("specification", "Specification / grade", "స్పెసిఫికేషన్", "विनिर्देश",
+                       "attributes": [_attr("specification", "Specification / grade", "స్పెసిఫికేషన్", "स्पेसिफ़िकेशन",
                                             required=True, group="Specifications"),
-                                      _attr("wholesale", "Wholesale available", "హోల్‌సేల్ ఉంది", "थोक उपलब्ध", "choice",
+                                      _attr("wholesale", "Wholesale available", "హోల్‌సేల్ ఉంది", "थोक में मिलता है", "choice",
                                             ("Yes",), required=True, group="Pricing"),
-                                      _attr("lead_time", "Lead time", "సరఫరా సమయం", "डिलीवरी समय", group="Delivery"),
+                                      _attr("lead_time", "Lead time", "సరఫరా సమయం", "डिलीवरी में लगने वाला समय", group="Delivery"),
                                       _attr("gst_invoice", "GST invoice", "GST ఇన్వాయిస్", "GST बिल", "choice", ("Yes", "No"))]},
     "digital": {"key": "digital", "name": {"en": "Digital services", "te": "డిజిటల్ సేవలు", "hi": "डिजिटल सेवाएँ"},
                 "category_tag": "digital", "parent": "service_base", "categories": _DIGITAL,
-                "attributes": [_attr("deliverables", "Deliverables", "ఇచ్చేవి", "डिलीवरेबल्स", required=True),
-                               _attr("turnaround", "Turnaround", "పూర్తయ్యే సమయం", "समय सीमा"),
-                               _attr("revisions", "Revisions included", "సవరణలు", "संशोधन", "number", minimum=0,
+                "attributes": [_attr("deliverables", "Deliverables", "ఇచ్చేవి", "क्या-क्या मिलेगा", required=True),
+                               _attr("turnaround", "Turnaround", "పూర్తయ్యే సమయం", "पूरा होने का समय"),
+                               _attr("revisions", "Revisions included", "సవరణలు", "कितनी बार बदलाव", "number", minimum=0,
                                      maximum=50)]}
 }
 

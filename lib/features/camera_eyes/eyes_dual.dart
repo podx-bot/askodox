@@ -695,7 +695,7 @@ class AskodoxEyesDualPhone {
       AskodoxEyesDualMode.together => askodoxWords(te, 'వెనుక + ముందు కెమెరా: ఒకేసారి', 'Back + front camera: both at once'),
       AskodoxEyesDualMode.turns => te
           ? 'వెనుక + ముందు కెమెరా: ${askodoxEyesTurnSlot.inSeconds} సెకన్లకు ఒకసారి మార్చి మార్చి'
-          : 'Back + front camera: taking turns every ${askodoxEyesTurnSlot.inSeconds} s',
+          : askodoxFill('Back + front camera: taking turns every {0} s', [askodoxEyesTurnSlot.inSeconds]),
       AskodoxEyesDualMode.backOnly => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: ముందు కెమెరా ఆపాను, చల్లబడ్డాక మళ్ళీ', 'The phone is very hot: front camera paused until it cools'),
       AskodoxEyesDualMode.frontOnly => askodoxWords(te, 'ముందు కెమెరా మాత్రమే', 'Front camera only'),
       AskodoxEyesDualMode.backChosen => askodoxWords(te, 'వెనుక కెమెరా మాత్రమే', 'Back camera only'),
@@ -713,11 +713,11 @@ class AskodoxEyesDualPhone {
     final skip = _turns.skipFrontUntil;
     final dark = mode == AskodoxEyesDualMode.turns && skip != null && _clock().isBefore(skip);
     if (torch.on && (lightAuto?.call() ?? false)) {
-      final l = askodoxWords(te, 'లైట్ వెలిగించాను (చీకటి)', 'Light on (dark)');
+      final l = askodoxWords(te, 'లైట్ వెలిగించాను (చీకటి)', 'Light switched on (it is dark)');
       if (!dark) return l;
       return te
           ? '$l. ముందు కెమెరాకి చీకట్లో ఏమీ కనబడలేదు; వెనుక కెమెరా లైట్‌తో చూస్తోంది.'
-          : '$l. Dark: the front camera saw nothing; the back camera watches with the light.';
+          : askodoxFill('{0}. Dark: the front camera saw nothing; the back camera watches with the light.', [l]);
     }
     return switch (torch.why) {
       'hot' => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్‌లో ఒక చిన్న లైట్ వేసి ఉంచండి.', 'The phone is very hot: light off. Keep one small light on in the shop.'),

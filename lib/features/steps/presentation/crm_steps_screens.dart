@@ -90,7 +90,7 @@ Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String b
     }
     final said = await _crmAsk(
         context,
-        te ? '"$title" ను ${askodoxCrmQuoteLabel(pick, te)} అని పెట్టాలా?' : 'Mark "$title" as ${askodoxCrmQuoteLabel(pick, te)}?',
+        te ? '"$title" ను ${askodoxCrmQuoteLabel(pick, te)} అని పెట్టాలా?' : askodoxFill('Mark "{0}" as {1}?', [title, askodoxCrmQuoteLabel(pick, te)]),
         askodoxWords(te, 'ఇది ఎంక్వైరీ హిస్టరీలో కనిపిస్తుంది.', 'This shows in the enquiry\'s history.'),
         [
           ('yes', askodoxWords(te, 'అవును, పెట్టు', 'Yes, mark it'), 'askodoxCrmQuoteYes', true),

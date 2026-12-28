@@ -737,7 +737,7 @@ class AskodoxLiveLook extends ChangeNotifier {
 
   String recallLine(bool te) {
     final o = recall;
-    return o == null ? '' : (te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : 'Shall I do the same as last time? ${o.en}');
+    return o == null ? '' : (te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : askodoxFill('Shall I do the same as last time? {0}', [o.en]));
   }
 
   void _what({bool said = true}) {
@@ -848,11 +848,11 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (queued.length > 1) {
       return te
           ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
-          : 'I can watch three things at a time. Tap No beside one and these begin, one after the other: $all.';
+          : askodoxFill('I can watch three things at a time. Tap No beside one and these begin, one after the other: {0}.', [all]);
     }
     return te
         ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "కాదు" నొక్కితే ఇది మొదలవుతుంది: $all.'
-        : 'I can watch three things at a time. Tap No beside one and this begins: $all.';
+        : askodoxFill('I can watch three things at a time. Tap No beside one and this begins: {0}.', [all]);
   }
 
   /// The work that waited for a place begins.

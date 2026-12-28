@@ -152,7 +152,7 @@ class _AskodoxFlowChecklistCardState extends ConsumerState<AskodoxFlowChecklistC
           decoration: BoxDecoration(
               color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(te ? 'మీ షాప్ సెటప్: $done / ${steps.length}' : 'Your shop setup: $done / ${steps.length}',
+            Text(te ? 'మీ షాప్ సెటప్: $done / ${steps.length}' : askodoxFill('Your shop setup: {0} / {1}', [done, steps.length]),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             for (final s in steps)
@@ -188,14 +188,14 @@ class _AskodoxFlowChecklistCardState extends ConsumerState<AskodoxFlowChecklistC
                     await context.push(route);
                     await askodoxRefreshFlowAsks(api); // back from the step: its ✓ shows at once
                   },
-                  child: Text(te ? 'తర్వాత: ${next.first['name']}' : 'Next: ${next.first['name']}',
+                  child: Text(te ? 'తర్వాత: ${next.first['name']}' : askodoxFill('Next: {0}', [next.first['name']]),
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
               TextButton(
                 key: const Key('askodoxFlowChecklistHide'),
                 onPressed: () => setState(() => _hiddenDay = _today()),
-                child: Text(te ? 'కాదు' : 'No'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
               ),
             ]),
           ]),

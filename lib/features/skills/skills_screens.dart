@@ -56,7 +56,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
 
   void _tell(Object error) {
     if (!mounted) return;
-    final text = error is AskodoxPosException ? askodoxSkillReason(error.message(_te)) : (askodoxWords(_te, 'కాలేదు. మళ్ళీ.', 'Did not work. Again.'));
+    final text = error is AskodoxPosException ? askodoxSkillReason(error.message(_te)) : (askodoxWords(_te, 'కాలేదు. మళ్ళీ.', 'Did not work. Try again.'));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
@@ -548,7 +548,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
         children: [
           _intro(te),
           const SizedBox(height: 16),
-          Text(askodoxWords(te, 'మీ ఆటో పనులు', 'Your auto jobs'),
+          Text(askodoxWords(te, 'మీ ఆటో పనులు', 'Your automatic jobs'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           if (skills.isEmpty)
@@ -556,7 +556,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
               key: const Key('askodoxMySkillsEmpty'),
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
-                askodoxWords(te, 'ఇంకా ఏదీ లేదు. పైన ఒక ఉదాహరణ నొక్కండి, లేదా కింద మైక్‌లో మీ పని చెప్పండి.', 'Nothing yet. Tap an example above, or say your own job in the mic below.'),
+                askodoxWords(te, 'ఇంకా ఏదీ లేదు. పైన ఒక ఉదాహరణ నొక్కండి, లేదా కింద మైక్‌లో మీ పని చెప్పండి.', 'Nothing yet. Tap an example above, or say your own job on the mic below.'),
                 style: const TextStyle(fontSize: 15, height: 1.5),
               ),
             ),

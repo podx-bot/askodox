@@ -24,7 +24,7 @@ String askodoxImageStudioFailureText(String code, bool te, {int? dailyLimit}) =>
       'sign_in' => askodoxWords(te, 'ఫోటో ఎడిట్ చేయడానికి ముందుగా సైన్ ఇన్ చేయండి (ప్రొఫైల్ → సైన్ ఇన్).', 'Please sign in first to edit photos (Profile → Sign in).'),
       'daily_limit' => te
           ? 'ఈ రోజు ${dailyLimit ?? ''} ఫోటోల పరిమితి అయిపోయింది. రేపు మళ్లీ ప్రయత్నించండి.'
-          : "Today's limit of ${dailyLimit ?? ''} pictures is used up. Please try again tomorrow.",
+          : askodoxFill("Today's limit of {0} pictures is used up. Please try again tomorrow.", [dailyLimit ?? '']),
       'credits_low' => askodoxWords(te, 'AI Credits సరిపోవడం లేదు. ప్రొఫైల్ → AI Credits లో చూడండి.', 'Not enough AI Credits. See Profile → AI Credits.'),
       'not_configured' || 'off' => askodoxWords(te, 'ఫోటో ఎడిటింగ్ ఇంకా ఆన్ కాలేదు. త్వరలో వస్తుంది.', 'Photo editing is not switched on yet.'),
       'busy' => askodoxWords(te, 'చాలా ఫోటోలు ఒకేసారి అడిగారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.', 'Too many pictures at once. Please wait a minute and try again.'),

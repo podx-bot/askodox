@@ -121,7 +121,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? '${o['name']} ద్వారా బుక్ చేయాలా?' : 'Book through ${o['name']}?'),
+        title: Text(te ? '${o['name']} ద్వారా బుక్ చేయాలా?' : askodoxFill('Book through {0}?', [o['name']])),
         content: Text([_placeText, _when.text.trim()].where((x) => x.isNotEmpty).join(' · ')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
@@ -364,7 +364,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       question: moves
           ? (askodoxWords(te, 'ఎక్కడ నుంచి, ఎక్కడికి, ఎప్పుడు?', 'From where, to where, when?'))
           : (askodoxWords(te, 'ఎక్కడ, ఎప్పుడు?', 'Where and when?')),
-      hint: askodoxWords(te, 'మ్యాప్‌లో చూపిస్తే పని వాళ్ళు సరిగ్గా అక్కడికే వస్తారు', 'Show it on the map and the worker comes to the right door'),
+      hint: askodoxWords(te, 'మ్యాప్‌లో చూపిస్తే పని వాళ్ళు సరిగ్గా అక్కడికే వస్తారు', 'Show it on the map, so the worker comes to the right door'),
       onBack: () => setState(() => _step = 1),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -384,7 +384,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                 semantics: askodoxWords(te, 'మ్యాప్‌లో రెండు చోట్లు', 'Both places on the map')),
           ],
         ] else
-          _placeBox(_place, 'Place', askodoxWords(te, 'పని ఎక్కడ', 'Where is the work'),
+          _placeBox(_place, 'Place', askodoxWords(te, 'పని ఎక్కడ', 'Where is the work?'),
               askodoxWords(te, 'ఉదా: 4-12, గుడి వీధి, బస్ స్టాండ్ దగ్గర', 'e.g. 4-12, Temple Street, near the bus stand'), _from, (p) => _from = p),
         const SizedBox(height: 12),
         Text(askodoxWords(te, 'ఎప్పుడు', 'When'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -440,7 +440,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                   name: '${o['name'] ?? ''}',
                   sub: [
                     if (o['kind'] == 'independent') '${o['label'] ?? ''}' else '${o['address'] ?? ''}',
-                    if (o['kind'] != 'independent' && o['team'] != null) '${o['team']} ${te ? 'మంది' : 'people'}',
+                    if (o['kind'] != 'independent' && o['team'] != null) '${o['team']} ${te ? 'మంది' : askodoxWordsFor('people')}',
                     if (o['km_away'] != null) askodoxAboutKm(o['km_away'], te),
                   ].where((x) => x.isNotEmpty).join(' · '),
                   amount: o['price_paise'] != null ? askodoxRupee(o['price_paise']) : (askodoxWords(te, 'బుక్', 'Book')),

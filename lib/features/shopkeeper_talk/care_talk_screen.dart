@@ -411,7 +411,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
         403 => askodoxWords(te, 'ఈ డెమో ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo is only for ASKODOX staff and testers.'),
         404 when _real && widget.job.isNotEmpty => askodoxWords(te, 'ఈ పని ఇప్పుడు మీ దగ్గర లేదు.', 'This work is not with you now.'),
         409 when _real => askodoxWords(te, 'ఒక్క క్షణం, మళ్ళీ పంపండి.', 'One moment, send it again.'),
-        404 || 409 => askodoxWords(te, 'ఈ సంభాషణ ముగిసింది. పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This talk is over. Tap "Start again" on top.'),
+        404 || 409 => askodoxWords(te, 'ఈ సంభాషణ ముగిసింది. పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This talk is over. Tap "Start again" at the top.'),
         422 when photo.isNotEmpty => askodoxWords(te, 'ఆ ఫోటో చదవలేకపోయాను. దగ్గరగా, వెలుతురులో ఇంకోటి తీయండి.', 'That photo could not be read. Take another one, near and in good light.'),
         _ => askodoxWords(te, 'జవాబు రాలేదు. మళ్ళీ పంపండి.', 'No answer came. Send it again.'),
       };
@@ -557,7 +557,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Text(
                 _real
-                    ? askodoxWords(te, 'ఇది నిజం: ASKODOX టెస్టర్లను నిజంగా పిలుస్తుంది. డబ్బు నేరుగా వచ్చినవాళ్ళకే. ప్రమాదం అయితే 112.', 'This is real: people of the ASKODOX test team are really called. Money goes straight to the one who comes. In danger call 112.')
+                    ? askodoxWords(te, 'ఇది నిజం: ASKODOX టెస్టర్లను నిజంగా పిలుస్తుంది. డబ్బు నేరుగా వచ్చినవాళ్ళకే. ప్రమాదం అయితే 112.', 'This is real: people in the ASKODOX test team are really called. Money goes straight to the person who comes. In danger, call 112.')
                     : widget.demand
                     ? askodoxWords(te, 'డెమో: నిజంగా ఎవరూ రారు, డబ్బు పోదు. ప్రమాదం అయితే 112 కి ఫోన్ చేయండి.', 'Demo: nobody really comes and no money goes. In danger call 112.')
                     : askodoxWords(te, 'డెమో: నిజమైన వైద్యం కాదు. ఎమర్జెన్సీ అయితే 108 కి ఫోన్ చేయండి.', 'Demo: not real treatment. In an emergency call 108.'),
@@ -567,7 +567,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
             TextButton(
               key: const Key('askodoxDemandReal'),
               onPressed: _busy ? null : _changeWay,
-              child: Text(_real ? askodoxWords(te, 'డెమోకి వెళ్ళండి', 'Go to the demo') : askodoxWords(te, 'నిజంగా ఎవరైనా రావాలా? ఇక్కడ నొక్కండి', 'Need somebody for real? Tap here')),
+              child: Text(_real ? askodoxWords(te, 'డెమోకి వెళ్ళండి', 'Go to the demo') : askodoxWords(te, 'నిజంగా ఎవరైనా రావాలా? ఇక్కడ నొక్కండి', 'Need someone to really come? Tap here')),
             ),
           if (!typing && !_real) Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -815,7 +815,7 @@ class AskodoxDoctorBox extends StatelessWidget {
         Text([of('who'), of('about')].where((w) => w.isNotEmpty).join(' · '), style: soft),
         const SizedBox(height: 4),
         Text(of('words'), style: TextStyle(color: AskodoxLook.text, fontSize: 17, height: 1.4, fontWeight: FontWeight.w700)),
-        if (of('taking').isNotEmpty) Text('${askodoxWords(te, 'ఇప్పుడు వాడుతున్నవి', 'Taking now')}: ${of('taking')}', style: soft),
+        if (of('taking').isNotEmpty) Text('${askodoxWords(te, 'ఇప్పుడు వాడుతున్నవి', 'Using now')}: ${of('taking')}', style: soft),
         const SizedBox(height: 10),
         if (draft.isNotEmpty) ...[
           Text(askodoxWords(te, 'ఇలా చెప్పనా?', 'Shall I say this?'), style: soft),

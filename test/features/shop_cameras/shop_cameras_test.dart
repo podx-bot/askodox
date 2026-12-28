@@ -45,7 +45,7 @@ void main() {
       'Busiest: 4 PM (9 people at once)',
       'Bills: 40',
       'Biscuits: looked empty 2 time(s)',
-      'Counter with nobody at it: 1 time(s)'
+      'Nobody at the counter: 1 time(s)'
     ]);
     expect(askodoxCamHour(9, true), 'ఉదయం 9');
   });
