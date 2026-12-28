@@ -21,5 +21,8 @@ where every page already lives.
 | 12 | rides, parcel, recharge, tickets, jobs, partner | |
 | 13 | staff workspace, tests, diagnostics | not for customers |
 
+Parts 4 to 13 went together (2026-12-28, his "yes, change them all"): most pages take the look from one place each, so ten
+separate patches would have shown him half-changed pages. Parts 4 and 6 also got their own faces (bill, scan card, money card).
+
 Real-model talk checks cost money (shopkeeper-check.yml: about ₹100 for all talks, a rupee or two for a chosen few): ask him first.
 The free ones (`flutter test`, demo-world.yml with phones=false, screen-audit.yml, look-shots.yml) run whenever needed.
