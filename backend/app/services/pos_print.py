@@ -443,7 +443,9 @@ def _image_page(data: bytes, size: str) -> bytes:
     """One PDF page of the paper size with the photo fitted inside a 5 mm margin (upright, turned to fit best)."""
     from PIL import Image, ImageOps
 
-    Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+    from app.services import photo_safety
+
+    photo_safety.install()  # this may run in its own process
     paper_w, paper_h = SIZES.get(size, SIZES["A4"])
     margin = 5 * 72 / 25.4
     with Image.open(io.BytesIO(data)) as raw:

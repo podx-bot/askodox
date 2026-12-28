@@ -9,6 +9,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+MAX_FAILS = 5
+MAX_ACTIVE = 40  # tasks one person may have waiting ...
+MAX_WATCHES = 5  # ... and of them, how many may ask the paid web search
+
 
 _ALLOWED_KINDS = {"reminder", "scheduled", "condition_watch"}
 _ALLOWED_RECURRENCES = {"once", "hourly", "daily", "weekly"}
@@ -95,6 +99,12 @@ class ScheduledTaskService:
             for name in ("claim_token", "claim_until", "claim_scheduled_for"):
                 if name not in columns:
                     db.execute(f"ALTER TABLE scheduled_tasks ADD COLUMN {name} TEXT")
+            if "fails" not in columns:
+                db.execute("ALTER TABLE scheduled_tasks ADD COLUMN fails INTEGER NOT NULL DEFAULT 0")
+                # Watches made before 2026-12-28 were made without a sign-in, by nobody knows whom, and each one buys a web
+                # search every hour. No page of the app ever made one: they stop here, once.
+                db.execute("UPDATE scheduled_tasks SET enabled = 0, last_status = 'stopped_unsigned'"
+                           " WHERE kind = 'condition_watch' AND enabled = 1")
             db.execute(
                 "CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_due ON scheduled_tasks(enabled, next_run_at)"
             )
@@ -160,6 +170,11 @@ class ScheduledTaskService:
         task_id = uuid.uuid4().hex
         now_iso = _iso(now)
         with self._connect() as db:
+            waiting, watches = db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(kind = 'condition_watch'), 0) FROM scheduled_tasks WHERE user_id = ?"
+                " AND enabled = 1", (user_id,)).fetchone()
+            if waiting >= MAX_ACTIVE or (kind == "condition_watch" and watches >= MAX_WATCHES):
+                raise ValueError("Too many reminders are waiting -- please cancel some first")
             db.execute(
                 """
                 INSERT INTO scheduled_tasks (
@@ -297,7 +312,7 @@ class ScheduledTaskService:
 
         with self._connect() as db:
             row = db.execute(
-                "SELECT next_run_at, recurrence, enabled, claim_token, claim_scheduled_for FROM scheduled_tasks WHERE id = ?",
+                "SELECT next_run_at, recurrence, enabled, claim_token, claim_scheduled_for, fails FROM scheduled_tasks WHERE id = ?",
                 (task_id,),
             ).fetchone()
             if row is None:
@@ -308,20 +323,24 @@ class ScheduledTaskService:
             scheduled_for_text = row["claim_scheduled_for"] or row["next_run_at"]
             scheduled_for = _parse_datetime(scheduled_for_text) if scheduled_for_text else current
             if status == "failed":
-                next_run = scheduled_for
-                enabled = bool(row["enabled"])
+                # It used to keep the same time, so it was due again at once: one bad watch asked the paid search every
+                # 30 seconds for ever (full audit 2026-12-28). Now: a little later each time, the fifth time it stops.
+                fails = int(row["fails"] or 0) + 1
+                next_run = current + timedelta(minutes=10 * 3 ** (fails - 1))
+                enabled = bool(row["enabled"]) and fails < MAX_FAILS
             else:
                 next_run = self._next_after(scheduled_for, row["recurrence"])
                 enabled = next_run is not None
+                fails = 0
 
             db.execute(
                 """
                 UPDATE scheduled_tasks
-                SET next_run_at = ?, enabled = ?, updated_at = ?, last_run_at = ?, last_status = ?,
+                SET next_run_at = ?, enabled = ?, updated_at = ?, last_run_at = ?, last_status = ?, fails = ?,
                     claim_token = NULL, claim_until = NULL, claim_scheduled_for = NULL
                 WHERE id = ?
                 """,
-                (_iso(next_run), int(enabled), _iso(current), _iso(current), status, task_id),
+                (_iso(next_run), int(enabled), _iso(current), _iso(current), status, fails, task_id),
             )
         return self.get(task_id=task_id)
 

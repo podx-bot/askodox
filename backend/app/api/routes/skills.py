@@ -221,7 +221,7 @@ def staff_list(request: Request) -> Dict[str, Any]:
 
 @admin_router.post("/skills/{template_id}")
 def staff_set(template_id: str, body: StaffIn, request: Request) -> Dict[str, Any]:
-    principal = _require(request, "analytics:view")
+    principal = _require(request, "growth:manage")
     container = request.app.state.container
     return _call(engine(container).staff_set, template_id, body.status, str(principal.get("id") or "staff"),
                  kit_status(container))

@@ -43,6 +43,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 from app.database.columns import add_column
+from app.services import person_ref
 from app.services.pos_store import IST, PosError
 from app.services.shop_directory import pin as _pin
 
@@ -407,11 +408,18 @@ class Workforce:
     def _has(conn: sqlite3.Connection, table: str) -> bool:
         return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (table,)).fetchone() is not None
 
+    @staticmethod
+    def _worker(conn: sqlite3.Connection, tag: str) -> str:
+        """Who a card's tag stands for (`person_ref`): the card says "never the phone number", and an id is the number."""
+        if not person_ref.is_ref(tag):
+            return tag
+        return person_ref.find(tag, [r["user_id"] for r in conn.execute("SELECT user_id FROM wf_workers")], "work")
+
     def _card(self, conn: sqlite3.Connection, row: sqlite3.Row) -> Dict[str, Any]:
         """What an authority sees before the worker joins: never the phone number."""
         types = _types()
         stats = self._stats(conn, row["user_id"])
-        return {"user": row["user_id"], "name": row["name"], "town": row["town"],
+        return {"user": person_ref.ref(row["user_id"], "work"), "name": row["name"], "town": row["town"],
                 "work_types": [{"key": t, "en": types.get(t, {}).get("en", t), "te": types.get(t, {}).get("te", "")}
                                for t in json.loads(row["work_types"] or "[]")],
                 "free_when": json.loads(row["free_when"] or "[]"), **stats,
@@ -518,7 +526,7 @@ class Workforce:
 
     def _team_row(self, conn: sqlite3.Connection, business_id: str, link: Dict[str, Any]) -> Dict[str, Any]:
         worker = conn.execute("SELECT * FROM wf_workers WHERE user_id = ?", (link["user_id"],)).fetchone()
-        out = {"user": link["user_id"], "status": link["status"], "asks": link["asks"],
+        out = {"user": person_ref.ref(link["user_id"], "work"), "status": link["status"], "asks": link["asks"],
                "checks": json.loads(link["checks"] or "{}"), "joined_at": link["joined_at"]}
         if worker is not None:
             out.update(self._card(conn, worker))
@@ -572,6 +580,7 @@ class Workforce:
             auth = self._authority_row(conn, business_id)
             if not auth or auth["kind"] not in ("gst", "udyam"):
                 raise PosError(403, "gate", "Only a business with a GST or Udyam number can invite workers.")
+            worker = self._worker(conn, worker)
             if conn.execute("SELECT 1 FROM wf_workers WHERE user_id = ? AND active = 1", (worker,)).fetchone() is None:
                 raise PosError(404, "worker", "Worker not found.")
             now = self._now().isoformat()
@@ -599,7 +608,10 @@ class Workforce:
                 # The worker becomes this shop's delivery / work person, so step-1 jobs reach him too.
                 conn.execute("INSERT INTO pos_members (business_id, phone_key, app_user_id, role, active, added_by,"
                              " created_at, label) VALUES (?,?,?,?,1,?,?,?) ON CONFLICT(business_id, phone_key) DO"
-                             " UPDATE SET active = 1, app_user_id = excluded.app_user_id",
+                             # somebody who left comes back as a delivery person: the old manager rights do not return
+                             " UPDATE SET role = CASE WHEN pos_members.active = 1 THEN pos_members.role ELSE"
+                             " excluded.role END, tools = CASE WHEN pos_members.active = 1 THEN pos_members.tools ELSE"
+                             " NULL END, active = 1, app_user_id = excluded.app_user_id",
                              (business_id, phone, user, "delivery", owner, now, name[:40]))
         self._push(owner, f"{name} {'చేరారు · joined' if accept else 'చేరలేదు · declined'}", "",
                    f"/pos/{business_id}/team", f"wf:{business_id}:{user}:answer")
@@ -609,6 +621,7 @@ class Workforce:
         with self.store._tx() as conn:
             if by_authority:
                 self.store._require(conn, business_id, by_authority, "members")
+                user = self._worker(conn, user)
             status = "removed" if by_authority else "left"
             conn.execute("UPDATE wf_links SET status = ?, updated_at = ? WHERE business_id = ? AND user_id = ? AND"
                          " status IN ('invited','joined')", (status, self._now().isoformat(), business_id, user))
@@ -621,6 +634,7 @@ class Workforce:
     def set_checks(self, business_id: str, user: str, worker: str, checks: Dict[str, bool]) -> Dict[str, Any]:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
+            worker = self._worker(conn, worker)
             clean = {str(k)[:30]: bool(v) for k, v in (checks or {}).items()}
             conn.execute("UPDATE wf_links SET checks = ?, updated_at = ? WHERE business_id = ? AND user_id = ?",
                          (json.dumps(clean), self._now().isoformat(), business_id, worker))
@@ -654,6 +668,7 @@ class Workforce:
     def open_docs(self, business_id: str, user: str, worker: str, code: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
+            worker = self._worker(conn, worker)
             row = conn.execute("SELECT * FROM wf_doc_codes WHERE business_id = ? AND user_id = ?", (business_id, worker)).fetchone()
             now = self._now()
             if (row is None or datetime.fromisoformat(row["expires_at"]) < now
@@ -670,6 +685,7 @@ class Workforce:
     def doc_image(self, business_id: str, user: str, worker: str, doc_id: str) -> tuple:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "members")
+            worker = self._worker(conn, worker)
             row = conn.execute("SELECT opened_until FROM wf_doc_codes WHERE business_id = ? AND user_id = ?",
                                (business_id, worker)).fetchone()
             if row is None or not row["opened_until"] or datetime.fromisoformat(row["opened_until"]) < self._now():
@@ -704,7 +720,7 @@ class Workforce:
             for w in conn.execute("SELECT * FROM wf_workers WHERE active = 1"):
                 if work_type in json.loads(w["work_types"]) and self._badge(conn, w["user_id"])["has"]:
                     stats = self._stats(conn, w["user_id"])
-                    out.append({"kind": "independent", "worker": w["user_id"], "name": w["name"],
+                    out.append({"kind": "independent", "worker": person_ref.ref(w["user_id"], "work"), "name": w["name"],
                                 "label": f"స్వతంత్రుడు · {stats['rating'] or '-'} ⭐ · {stats['jobs']} పనులు · ఏ షాప్ కిందా కాదు",
                                 "price_paise": None, "km_away": _about_km(asker, (w["lat"], w["lon"]))})
         out.sort(key=lambda x: (x["km_away"] is None, x["km_away"] or 0))
@@ -721,7 +737,8 @@ class Workforce:
         drop_at = _pin(data.get("drop_lat"), data.get("drop_lng")) or NO_PIN
         with self.store._tx() as conn:
             if independent:
-                if not self._badge(conn, independent)["has"]:
+                independent = self._worker(conn, independent)
+                if not independent or not self._badge(conn, independent)["has"]:
                     raise PosError(409, "badge", "This worker is not independent; book through a business.")
                 cap = self._first_cap(conn, independent)
                 price = int(data.get("price_paise") or 0)
@@ -792,6 +809,8 @@ class Workforce:
             out.update({k: row[k] for k in ("lat", "lng", "drop_lat", "drop_lng") if row[k] is not None})
         else:
             out["place"], out["details"] = _hide_point(row["place"]), _hide_point(row["details"])
+        if row["independent"]:
+            out["business_id"] = "ind"  # it was "ind:<the worker's number>"
         out["label"] = f"#{row['order_no']}"
         out["work_en"], out["work_te"] = types.get(row["work_type"], {}).get("en", ""), types.get(row["work_type"], {}).get("te", "")
         out["share_ack"] = bool(row["share_ack"])
@@ -895,6 +914,7 @@ class Workforce:
                 raise PosError(404, "order", "Order not found.")
             if row["status"] != "open":
                 raise PosError(409, "taken", "Already taken.")
+            worker = self._worker(conn, worker)
             if conn.execute("SELECT 1 FROM wf_links WHERE business_id = ? AND user_id = ? AND status = 'joined'",
                             (business_id, worker)).fetchone() is None:
                 raise PosError(400, "worker", "Choose a worker of your team.")
@@ -1030,6 +1050,7 @@ class Workforce:
             raise PosError(400, "posting", "Site and month (YYYY-MM), please.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
+            worker = self._worker(conn, worker)
             if conn.execute("SELECT 1 FROM wf_links WHERE business_id = ? AND user_id = ? AND status = 'joined'",
                             (business_id, worker)).fetchone() is None:
                 raise PosError(400, "worker", "Choose a worker of your team.")
@@ -1069,7 +1090,7 @@ class Workforce:
                                   " WHERE p.business_id = ? AND p.month = ?", (business_id, month)):
                 days = [a["day"] for a in conn.execute("SELECT day FROM wf_post_attendance WHERE posting_id = ? ORDER BY day",
                                                         (p["id"],))]
-                out.append({"id": p["id"], "worker": p["user_id"], "name": p["name"], "site": p["site"],
+                out.append({"id": p["id"], "worker": person_ref.ref(p["user_id"], "work"), "name": p["name"], "site": p["site"],
                             "shift": p["shift"], "month": p["month"], "days_present": days})
         return {"month": month, "postings": out}
 

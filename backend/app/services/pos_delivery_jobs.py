@@ -441,6 +441,9 @@ class PosDeliveryJobs:
             a["phone"] = names.get(a["user"], {}).get("phone", "")
         shop = self.store._business_row(conn, row["business_id"])
         role = names.get(viewer, {}).get("role", "")
+        everybody = {a["user"] for a in asks}
+        if role in ("", "delivery"):  # a person who was asked sees their own answer, not the colleagues' numbers
+            asks = [a for a in asks if a["user"] == viewer]
         said = (lambda words: words) if self._sees_home(row, viewer, role) else hide_point
         if row.get("desk_order_id") and self._order_pin(conn, row["desk_order_id"]) is None and self._has_desk(conn):
             place = conn.execute("SELECT address FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
@@ -454,15 +457,15 @@ class PosDeliveryJobs:
             "id": row["id"], "business_id": row["business_id"], "shop": shop["name"], "order_no": row["order_no"],
             "label": f"#{row['order_no']}", "from": said(row["from_text"]), "to": said(row["to_text"]), "item": row["item"],
             "fee_paise": row["fee_paise"], "collect_paise": self._to_collect(conn, row), "km": row["km"],
-            "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"],
+            "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"] if role not in ("", "delivery") or row["assignee_user"] == viewer else "",
             "assignee_label": names.get(row["assignee_user"], {}).get("label", ""), "auto_first": bool(row["auto_first"]),
             "money_mode": row["money_mode"], "request": request, "asks": asks, "mine": row["assignee_user"] == viewer,
             "created_at": row["created_at"], "done_at": row["done_at"],
             **self._way(conn, row, viewer, role, dict(shop)),
             "desk_order_id": row.get("desk_order_id") or "",
             "customer_phone": self._order_phone(conn, row) if row["assignee_user"] == viewer else "",
-            **self._customer_part(row, viewer, shop["name"], {a["user"] for a in asks}),
-            "change": self._change(conn, row, viewer, {a["user"] for a in asks}),
+            **self._customer_part(row, viewer, shop["name"], everybody),
+            "change": self._change(conn, row, viewer, everybody),
         }
 
     @staticmethod

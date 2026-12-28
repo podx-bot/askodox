@@ -9,6 +9,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _call, _store, _user
+from app.services import rate_limit
 from app.services.workforce import Workforce
 
 router = APIRouter(tags=["Workforce"])
@@ -262,7 +263,10 @@ def checks(business_id: str, worker: str, payload: ChecksIn, request: Request) -
 
 @router.post(B + "/team/{worker}/docs")
 def open_docs(business_id: str, worker: str, payload: CodeIn, request: Request) -> dict:
-    return _call(_wf(request).open_docs, business_id, _user(request), worker, payload.code)
+    user = _user(request)
+    # Six digits, ten minutes: a script must not try them all (full audit 2026-12-28).
+    rate_limit.check_key(f"{business_id}:{user}", "worker_doc_code", limit=6, window_seconds=600)
+    return _call(_wf(request).open_docs, business_id, user, worker, payload.code)
 
 
 @router.get(B + "/team/{worker}/docs/{doc_id}")

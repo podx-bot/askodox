@@ -409,8 +409,9 @@ def _upi_pay(container: Any, order: dict[str, Any], role: str) -> dict[str, Any]
     profile) for the customer. Nothing when the seller has not added one --
     never a placeholder or demo VPA."""
     if role != "buyer" or order.get("settlement_method") != lifecycle.DIRECT_UPI \
-            or order.get("payment_state") not in {"AWAITING_PAYMENT", "NOT_STARTED", None}:
-        return {}
+            or order.get("payment_state") not in {"AWAITING_PAYMENT", "NOT_STARTED", None} \
+            or order.get("status") not in lifecycle.OPEN_EXECUTION | lifecycle.COMPLETION_STATES:
+        return {}  # the seller's own UPI (often their number) only after they said yes, the same rule as `_pay_to`
     try:
         from app.repositories.user_profile_repository import UserProfileRepository
 
@@ -542,6 +543,12 @@ class PaymentAction(BaseModel):
     razorpay_signature: str | None = Field(default=None, max_length=128)
 
 
+def _still_open(state: str) -> None:
+    """Money the seller already confirmed is never put back to "please check" by the buyer."""
+    if state not in {"NOT_STARTED", "AWAITING_PAYMENT", "PROOF_SUBMITTED", "FAILED"}:
+        raise HTTPException(status_code=409, detail="This payment is already confirmed")
+
+
 @router.post("/{order_id}/payment")
 def order_payment(order_id: int, payload: PaymentAction, request: Request) -> dict[str, Any]:
     """Truthful payment state: the customer submits a UPI/UTR reference; only
@@ -556,6 +563,7 @@ def order_payment(order_id: int, payload: PaymentAction, request: Request) -> di
         reference = (payload.reference or "").strip()
         if len(reference) < 6:
             raise HTTPException(status_code=422, detail="Enter the payment reference (UTR) from your UPI app")
+        _still_open(state)
         container.order_repository.update_fields(order_id, payment_state="PROOF_SUBMITTED", payment_reference=reference)
         _notify_admin(container, f"payment_proof:{order_id}", "payment_proof",
                       f"Payment reference submitted for order #{order_id}", order_id)
@@ -566,6 +574,7 @@ def order_payment(order_id: int, payload: PaymentAction, request: Request) -> di
             raise HTTPException(status_code=409, detail="This order is not a cash order")
         if order["status"] not in lifecycle.OPEN_EXECUTION | lifecycle.COMPLETION_STATES:
             raise HTTPException(status_code=409, detail="Payment is made after the seller/provider accepts")
+        _still_open(state)
         container.order_repository.update_fields(order_id, payment_state="PROOF_SUBMITTED",
                                                  payment_reference="CASH")
     elif role == "seller" and action == "confirm_cash_received":

@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import zipfile
 from pathlib import Path
 from typing import Any, Dict
 
@@ -55,6 +56,21 @@ class UniversalDocumentService:
             "metadata": metadata,
         }
 
+    # A Word / Excel file is a zip: 75 KB can unpack to a gigabyte and hold the only server for a minute (full audit
+    # 2026-12-28). Real price lists unpack to 5-20 MB.
+    MAX_UNPACKED = 60 * 1024 * 1024
+    MAX_LINES = 60_000
+
+    @classmethod
+    def _not_a_bomb(cls, data: bytes) -> None:
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as box:
+                files = box.infolist()
+        except zipfile.BadZipFile as error:
+            raise ValueError("this file could not be opened") from error
+        if len(files) > 5000 or sum(f.file_size for f in files) > cls.MAX_UNPACKED:
+            raise ValueError("this file is too big inside -- please send a smaller one")
+
     @staticmethod
     def _decode(data: bytes) -> str:
         for encoding in ("utf-8-sig", "utf-8", "utf-16", "latin-1"):
@@ -66,12 +82,17 @@ class UniversalDocumentService:
 
     def _pdf(self, data: bytes) -> tuple[str, Dict[str, Any]]:
         reader = PdfReader(io.BytesIO(data))
-        pages = []
+        pages: list[str] = []
+        size = 0
         for index, page in enumerate(reader.pages, start=1):
+            if index > 300 or size > 4 * self.MAX_TEXT_CHARS:
+                break  # what is kept is far shorter: reading on would only hold the server
             pages.append(f"[Page {index}]\n{page.extract_text() or ''}")
+            size += len(pages[-1])
         return "\n\n".join(pages), {"pages": len(reader.pages)}
 
     def _xlsx(self, data: bytes) -> tuple[str, Dict[str, Any]]:
+        self._not_a_bomb(data)
         workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         blocks = []
         sheet_rows: Dict[str, int] = {}
@@ -79,7 +100,7 @@ class UniversalDocumentService:
             for sheet in workbook.worksheets:
                 rows = []
                 count = 0
-                for row in sheet.iter_rows(values_only=True):
+                for row in sheet.iter_rows(values_only=True, max_row=self.MAX_LINES):
                     values = ["" if value is None else str(value) for value in row]
                     if any(value.strip() for value in values):
                         rows.append("\t".join(values).rstrip())
@@ -91,6 +112,7 @@ class UniversalDocumentService:
         return "\n\n".join(blocks), {"sheets": list(sheet_rows), "rows_by_sheet": sheet_rows}
 
     def _docx(self, data: bytes) -> tuple[str, Dict[str, Any]]:
+        self._not_a_bomb(data)
         document = Document(io.BytesIO(data))
         paragraphs = [p.text for p in document.paragraphs if p.text.strip()]
         tables = []

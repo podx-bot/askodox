@@ -22,6 +22,7 @@ from app.api.routes.in_app_deal import (
 from app.core.default_intent_rules import build_default_intent_router
 from app.core.domain_field_requirements import FieldPolicyNotFoundError, missing_fields
 from app.core.intent_domain_router import IntentRouteNotFoundError
+from app.services import person_ref
 from app.services.universal_category_schema import UniversalCategorySchemaRegistry
 from app.services.universal_action_contract import build_action_result
 from app.services.universal_external_result_service import UniversalExternalResultService
@@ -1111,11 +1112,13 @@ def get_matches(deal_id: int, request: Request, background: BackgroundTasks = No
             score = float(score)
             if score > 1:
                 score = score / 100.0
+        # Contacts are shared when both said yes; the id holds the number, so until then a tag stands for the person.
+        tag = person_ref.ref(responder, f"deal:{deal_id}")
         matches.append(
             {
-                "id": responder,
-                "match_id": responder,
-                "provider_id": responder,
+                "id": tag,
+                "match_id": tag,
+                "provider_id": tag,
                 "title": "Interested match",
                 "subtitle": str(item.get("qualification_status") or "Ready to connect"),
                 "score": score,
@@ -2081,6 +2084,17 @@ def submit_review(deal_id: int, payload: ReviewRequest, request: Request) -> dic
     return {"request_id": deal_id, **result}
 
 
+def _who_offered(container: Any, deal_id: int, match_id: str) -> str:
+    """The person behind a match's tag, among those who said they are interested in THIS request."""
+    if not person_ref.is_ref(match_id):
+        return match_id  # a page opened before 2026-12-28 still holds the plain id
+    rows = container.database.fetchall("SELECT responder_user_id FROM universal_interests WHERE request_id=?", (deal_id,))
+    found = person_ref.find(match_id, [str(dict(r)["responder_user_id"] or "") for r in rows], f"deal:{deal_id}")
+    if not found:
+        raise HTTPException(status_code=404, detail="This offer is no longer there")
+    return found
+
+
 @router.post("/{deal_id}/accept-match")
 def accept_match(deal_id: int, payload: AcceptMatchRequest, request: Request) -> dict:
     container = request.app.state.container
@@ -2100,7 +2114,7 @@ def accept_match(deal_id: int, payload: AcceptMatchRequest, request: Request) ->
     if authenticated_user != demand_owner:
         raise HTTPException(status_code=403, detail="Only this deal's owner can accept a match for it")
     requester = demand_owner
-    responder = _app_user(payload.match_id)
+    responder = _app_user(_who_offered(container, deal_id, payload.match_id))
 
     result = interest_action(
         InterestDecisionRequest(

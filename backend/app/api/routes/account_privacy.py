@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import time
 from typing import Callable, Optional
@@ -31,6 +32,29 @@ _USER_COLUMNS = ("user_id", "app_user_id", "seller_user_id", "buyer_user_id", "o
 _SKIP_TABLES = {"flow_traces", "admin_audit_log", "admin_staff", "admin_notifications", "feature_flags",
                 "integration_checks", "growth_api_usage", "account_deletions"}
 _SECRET_COLUMNS = {"token", "password", "otp", "otp_hash", "secret", "photo_jpeg", "jpeg"}
+
+
+_SECRET_NAME = re.compile(r"(_hash|_enc|token|secret|passcode|_code|device_key)$")
+_PERSON = re.compile(r"(app-phone-)(\d{4,})")
+
+
+def _is_secret(column: str) -> bool:
+    name = column.lower()
+    return name in _SECRET_COLUMNS or bool(_SECRET_NAME.search(name))
+
+
+def _own_row(row: dict, user_id: str) -> dict:
+    """The person's own data, without somebody else's number. An account id IS the number, so "export my data" used to
+    give the other side's number of every order and request, also before they agreed (full audit 2026-12-28)."""
+    mine = user_id.rsplit("-", 1)[-1]
+
+    def hide(m: "re.Match[str]") -> str:
+        return m.group(0) if m.group(2) == mine else m.group(1) + "\u2022" * (len(m.group(2)) - 4) + m.group(2)[-4:]
+
+    out = {k: _PERSON.sub(hide, v) if isinstance(v, str) else v for k, v in row.items()}
+    if "requester_user_id" in row and row["requester_user_id"] != user_id and not row.get("contact_shared"):
+        out.pop("delivery_address", None)  # shown only after the person said yes
+    return out
 
 
 def _db(request: Request) -> str:
@@ -126,7 +150,7 @@ def export_my_data(request: Request) -> dict:
             if rows:
                 from app.services.field_crypt import open_
 
-                data[table] = [{k: open_(row[k]) for k in row.keys() if k.lower() not in _SECRET_COLUMNS} for row in rows]
+                data[table] = [_own_row({k: open_(row[k]) for k in row.keys() if not _is_secret(k)}, user_id) for row in rows]
     return {"user_id": user_id, "exported_at": int(time.time()), "data": data}
 
 

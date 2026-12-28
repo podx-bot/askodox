@@ -77,6 +77,11 @@ def _point(p: Dict[str, Any]) -> Optional[Tuple[float, float]]:
         return None
 
 
+def _fee_view(row: Any) -> Dict[str, Any]:
+    """A cancel fee as the two people see it: never the other one's id (it is their number)."""
+    return {k: row[k] for k in row.keys() if k not in ("customer", "partner_user")}
+
+
 class TripSafety:
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
@@ -229,7 +234,7 @@ class TripSafety:
             else:
                 rows = conn.execute("SELECT * FROM trip_cancel_fees WHERE partner_user = ? AND state = ? ORDER BY"
                                     " created_at DESC LIMIT 20", (partner_user, state)).fetchall()
-        return [dict(r) for r in rows]
+        return [_fee_view(r) for r in rows]
 
     def settle(self, fee_id: str, partner_user: str, state: str) -> Dict[str, Any]:
         if state not in ("paid", "waived"):
@@ -241,7 +246,7 @@ class TripSafety:
             conn.execute("UPDATE trip_cancel_fees SET state = ?, settled_at = ? WHERE id = ? AND state = 'due'",
                          (state, datetime.now(timezone.utc).isoformat(), fee_id))
             row = conn.execute("SELECT * FROM trip_cancel_fees WHERE id = ?", (fee_id,)).fetchone()
-        return dict(row)
+        return _fee_view(row)
 
     def unpaid_once(self, customer: str) -> Optional[Dict[str, Any]]:
         """The customer's oldest unpaid fee, shown ONCE (then only in their history)."""

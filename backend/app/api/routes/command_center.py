@@ -1620,6 +1620,11 @@ def create_staff(payload: StaffCreate, request: Request) -> dict[str, Any]:
     return created  # includes the one-time token
 
 
+def _staff_no(principal: dict[str, Any]) -> int:
+    number = str(principal.get("id") or "").rsplit("-", 1)[-1]
+    return int(number) if number.isdigit() else 0
+
+
 @router.patch("/staff/{staff_id}")
 def update_staff(staff_id: int, payload: StaffUpdate, request: Request) -> Any:
     principal = _require(request, "staff:manage")
@@ -1657,6 +1662,12 @@ def update_staff(staff_id: int, payload: StaffUpdate, request: Request) -> Any:
             raise
         if mobile and _is_test_mobile(mobile):
             raise HTTPException(status_code=422, detail="Demo / test numbers cannot sign in as staff")
+        if mobile and not gov.is_super(principal):
+            # Whoever's number stands on an account signs in with that account's rights: linking a number gives rights.
+            _no_escalation(principal, set(current["permissions"]))
+            own = cc.get_staff(_staff_no(principal)) or {}
+            if principal["id"] != f"staff-{staff_id}" and own.get("app_user_id") == f"app-phone-{mobile}":
+                raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} Your own number stays on your own account.")
         try:
             updated = cc.link_staff_app_user(staff_id, f"app-phone-{mobile}" if mobile else None)
         except ValueError as error:

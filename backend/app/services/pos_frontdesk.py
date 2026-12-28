@@ -1973,7 +1973,7 @@ class PosFrontDesk:
             "estimate_paise": estimate, "bill_paise": int(row.get("bill_paise") or 0) or estimate, "customer_name": row["customer_name"], "notes": row["notes"],
             "address": row["address"], "landmark": row["landmark"], "lat": pin[0], "lng": pin[1],
             "maps_url": _maps_url(*pin, row["address"]) if row["kind"] == "delivery" else "",
-            "assignee": row["assignee"], "assignee_user": row.get("assignee_user") or "", "placed_at": row["placed_at"], "updated_at": row["updated_at"],
+            "assignee": row["assignee"], "assignee_user": (row.get("assignee_user") or "") if staff else "", "placed_at": row["placed_at"], "updated_at": row["updated_at"],
             "can_cancel": row["stage"] in ("placed", "awaiting_pay"), "timeline": self._timeline(conn, row["id"]),
             "gst": bool(business and business["registration_type"] != "unregistered"),
             "business_phone": business["phone"] if business else "", "invoice": None, "pay": [],

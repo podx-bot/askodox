@@ -9,6 +9,7 @@ from typing import Any, Dict
 import base64
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -103,7 +104,7 @@ async def owner_clip(business_id: str, study_id: str, request: Request, file: Up
     if not any(s["id"] == study_id for s in rows):
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "No such study."})
     path = await _save_upload(file)
-    return _call(service.add_clip, study_id, path, _images(request))
+    return await run_in_threadpool(_call, service.add_clip, study_id, path, _images(request))
 
 
 class ClipIn(BaseModel):
@@ -148,7 +149,7 @@ async def code_clip(request: Request, code: str = Form(..., max_length=8), file:
     service = _service(request)
     study_id = _call(service.by_code, code)
     path = await _save_upload(file)
-    out = _call(service.add_clip, study_id, path, _images(request))
+    out = await run_in_threadpool(_call, service.add_clip, study_id, path, _images(request))
     out.pop("note", None)  # the spare phone sees only that it was taken
     return out
 
@@ -209,7 +210,7 @@ def staff_view(study_id: str, request: Request) -> dict:
 async def staff_clip(study_id: str, request: Request, file: UploadFile = File(...)) -> dict:
     _staff(request)
     path = await _save_upload(file)
-    return _call(_service(request).add_clip, study_id, path, _images(request))
+    return await run_in_threadpool(_call, _service(request).add_clip, study_id, path, _images(request))
 
 
 @router.post("/admin/cc/workspace/camera-study/{study_id}/propose")

@@ -68,6 +68,10 @@ from app.database.sqlite_defaults import install as _install_sqlite_wait
 
 _install_sqlite_wait()
 
+from app.services import photo_safety as _photo_safety  # noqa: E402
+
+_photo_safety.install()
+
 
 def on_real_server() -> bool:
     return os.getenv("APP_ENV", "").strip().lower() == "production" or bool(os.getenv("RAILWAY_ENVIRONMENT"))

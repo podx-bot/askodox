@@ -17,6 +17,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services import person_ref
+
 IST = timezone(timedelta(hours=5, minutes=30))
 CODE_MINUTES = 10
 JOINS_A_CODE = 5            # listeners one code can add (each still needs the watcher's yes)
@@ -157,6 +159,13 @@ class CameraAi:
                 pass
         return {"state": state, "who": _who(owner)}
 
+    @staticmethod
+    def _other(conn: Any, user: str, tag: str) -> str:
+        """Who a tag of `links` stands for: one of this person's own pairings (the number is never sent)."""
+        rows = conn.execute("SELECT listener AS who FROM camera_ai_links WHERE owner = ? UNION"
+                            " SELECT owner FROM camera_ai_links WHERE listener = ?", (user, user)).fetchall()
+        return person_ref.find(tag, [r["who"] for r in rows], "camera_ai")
+
     def links(self, user: str) -> Dict[str, Any]:
         """Who listens to my phone, and whose phones I listen to."""
         with self._connect() as conn:
@@ -165,15 +174,16 @@ class CameraAi:
             theirs = conn.execute("SELECT owner, state, created_at FROM camera_ai_links WHERE listener = ?"
                                   " ORDER BY created_at", (user,)).fetchall()
         return {
-            "listeners": [{"id": r["listener"], "who": _who(r["listener"]), "state": r["state"],
+            "listeners": [{"id": person_ref.ref(r["listener"], "camera_ai"), "who": _who(r["listener"]), "state": r["state"],
                            "since": r["created_at"]} for r in mine],
-            "watching": [{"id": r["owner"], "who": _who(r["owner"]), "state": r["state"], "since": r["created_at"]}
+            "watching": [{"id": person_ref.ref(r["owner"], "camera_ai"), "who": _who(r["owner"]), "state": r["state"], "since": r["created_at"]}
                          for r in theirs],
         }
 
     def approve(self, owner: str, listener: str, yes: bool) -> Dict[str, Any]:
         """The watching person's yes / no to a listener."""
         with self._connect() as conn:
+            listener = self._other(conn, owner, listener)
             row = conn.execute("SELECT state FROM camera_ai_links WHERE owner = ? AND listener = ?",
                                (owner, listener)).fetchone()
             if row is None:
@@ -188,6 +198,7 @@ class CameraAi:
     def remove(self, user: str, other: str) -> Dict[str, Any]:
         """Either side ends a pairing."""
         with self._connect() as conn:
+            other = self._other(conn, user, other)
             gone = conn.execute("DELETE FROM camera_ai_links WHERE (owner = ? AND listener = ?) OR"
                                 " (owner = ? AND listener = ?)", (user, other, other, user)).rowcount
         return {"removed": gone}

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
@@ -189,7 +190,7 @@ async def web_return_send(token: str, request: Request):
             "bring_self": str(form.get("bring_self") or "") == "1", "photos": photos}
     service = _returns(request)
     try:
-        service.web_ask(token, data)
+        await run_in_threadpool(service.web_ask, token, data)
     except PosError as exc:
         try:
             options = service.web_options(token)
