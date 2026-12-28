@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import kit_items
+
 # (key, en, te, hi, unit, sizes)
 _Item = tuple[str, str, str, str, str, tuple[str, ...]]
 
@@ -675,6 +677,8 @@ def summaries() -> List[Dict[str, Any]]:
 
 
 def template(key: str) -> Optional[Dict[str, Any]]:
+    if str(key or "").startswith(kit_items.KEY):
+        return kit_items.template(key)
     reg = _registry()
     found = reg.get(str(key or "").strip().casefold())
     if not found or found.get("abstract"):
@@ -683,6 +687,8 @@ def template(key: str) -> Optional[Dict[str, Any]]:
 
 
 def attributes(template_key: str) -> List[Dict[str, Any]]:
+    if str(template_key or "").startswith(kit_items.KEY):
+        return kit_items.details(kit_items.picks_of(template_key))
     return _inherited(str(template_key or "").strip().casefold(), _registry())
 
 
@@ -771,7 +777,7 @@ def filterable(template_key: str) -> List[Dict[str, Any]]:
 
 
 def item(template_key: str, item_key: str) -> Optional[Dict[str, Any]]:
-    found = _registry().get(template_key)
+    found = template(template_key) if str(template_key or "").startswith(kit_items.KEY) else _registry().get(template_key)
     if not found:
         return None
     for category in found["categories"]:

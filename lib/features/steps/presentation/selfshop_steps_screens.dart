@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPaymentSheet, AskodoxPosPayResult;
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -648,7 +649,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (item['price_paise'] != null)
-              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''}', style: const TextStyle(fontSize: 15)),
+              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitWord('${item['unit'] ?? ''}', te)}', style: const TextStyle(fontSize: 15)),
             if (reason != null) ...[const SizedBox(height: 8), Text(reason, style: TextStyle(color: askodoxStepWarn, fontSize: 15))],
             const SizedBox(height: 8),
             if (facts.isEmpty)

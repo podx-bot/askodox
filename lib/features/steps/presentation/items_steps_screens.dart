@@ -12,6 +12,7 @@ import '../../pos/domain/shop_page_names.dart';
 import '../../pos/presentation/pos_combo_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_records_screens.dart' show AskodoxPosItemForm;
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -184,7 +185,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
                     // a bought item with no selling price (owner 2026-11-26): never "₹0"
                     amount: p['buy_only'] == true
                         ? (te ? 'కొన్నది' : 'bought')
-                        : '${askodoxPaise(askodoxPosInt(p['price_paise']))}/${p['unit']}',
+                        : '${askodoxPaise(askodoxPosInt(p['price_paise']))}/${askodoxUnitWord('${p['unit']}', te)}',
                     amountColor: p['low_stock'] == true ? askodoxStepBad : askodoxStepInk,
                     onTap: () async {
                       await context.push<String>('/pos/${widget.businessId}/item/${p['id']}');

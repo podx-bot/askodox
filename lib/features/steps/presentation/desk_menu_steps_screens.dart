@@ -21,6 +21,7 @@ import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -86,6 +87,10 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   static const _barPattern = '/desk/:id/menu';
   _HeldItems? _held;
   bool _listening = false;
+
+  /// This shop's own kind (Business Kit): the example and the first unit follow it, never idli in a clothes shop.
+  AskodoxShopForms? get _forms => AskodoxShopForms.of(ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
+  String get _example => _forms?.example(_te) ?? '';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -470,7 +475,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               ? m
               : {...m, 'name': had['name'], 'unit': had['unit'], 'exists': true, 'old_price_paise': askodoxPosInt(had['price_paise'])};
         }(),
-      for (final name in askodoxNamesWithoutRate(text)) {'name': name, 'price_paise': 0, 'unit': 'pcs'},
+      for (final name in askodoxNamesWithoutRate(text)) {'name': name, 'price_paise': 0, 'unit': _forms?.units.firstOrNull ?? 'pcs'},
     ];
     setState(() => _busy = false);
     if (rows.isEmpty) {
@@ -828,7 +833,11 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         step: 1,
         total: 2,
         question: askodoxWords(te, 'ఏ ఐటమ్స్ చేర్చాలి?', 'Which items to add?'),
-        hint: askodoxWords(te, 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. మీరు సరిచూసే వరకు ఏదీ సేవ్ కాదు.', 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.'),
+        hint: _example.isEmpty
+            ? askodoxWords(te, 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: ఇడ్లీ 30, దోస 50. మీరు సరిచూసే వరకు ఏదీ సేవ్ కాదు.', 'Say or type name and price. Like: Idli 30, Dosa 50. Nothing is saved before you check.')
+            : te
+                ? 'పేరు, రేటుతో చెప్పండి లేదా రాయండి. ఉదా: $_example 200. మీరు సరిచూసే వరకు ఏదీ సేవ్ కాదు.'
+                : askodoxFill('Say or type name and price. Like: {0} 200. Nothing is saved before you check.', [_example]),
         onBack: () {
           // Opened straight on this step and nothing saved yet: back goes to the page the person came from.
           if (widget.startAdd && _saved.isEmpty && Navigator.canPop(context)) {
@@ -893,7 +902,9 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
               minLines: 4,
               maxLines: 8,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'ఇడ్లీ 30\nదోస 50\nఈ రోజు మాత్రమే: పూరీ 40', 'Idli 30\nDosa 50\nToday only: Puri 40'))),
+              decoration: InputDecoration(border: const OutlineInputBorder(), hintText: _example.isEmpty
+                  ? askodoxWords(te, 'ఇడ్లీ 30\nదోస 50\nఈ రోజు మాత్రమే: పూరీ 40', 'Idli 30\nDosa 50\nToday only: Puri 40')
+                  : '$_example 200')),
           const SizedBox(height: 6),
           // Owner 2026-11-19: bulk upload -- rows copied from Excel / Google Sheets / a CSV file are read as a table.
           AskodoxMoreNote(key: const Key('askodoxDeskMenuBulkHint'), te: te, title: askodoxWords(te, 'ఎక్కువ ఐటమ్స్ ఉన్నాయా?', 'Many items?'), lines: [

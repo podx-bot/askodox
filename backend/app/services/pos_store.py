@@ -670,6 +670,21 @@ class PosStore:
         return business_kit.shop_kit(fields.get("category", ""), fields.get("subcategory", ""), fields.get("more", ""),
                                      template)
 
+    def kit_of(self, business: Any, conn: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
+        """The Business Kit of a shop row, for a caller that may or may not hold a connection."""
+        template = business["template"] if "template" in business.keys() else ""
+        if conn is not None:
+            return self._kit(conn, business["id"], template or "")
+        with self._connect() as own:
+            return self._kit(own, business["id"], template or "")
+
+    def default_unit(self, conn: sqlite3.Connection, business: Any, name: str = "", name_te: str = "", packed: bool = False) -> str:
+        """The unit a new item starts with when nobody said one: by the shop's kit (owner 2026-12-29: chicken = kilos)."""
+        from app.services import business_kit, kit_items
+
+        picks = [business_kit.sub(k) for k in self.kit_of(business, conn).get("subs") or []]
+        return kit_items.default_unit([p for p in picks if p], name, name_te, packed)
+
     def _name_change(self, row: Dict[str, Any]) -> Dict[str, Any]:
         state = {"set_at": row.get("name_set_at") or row.get("created_at"), "edits": row.get("name_edits") or 0,
                  "locked_until": row.get("name_locked_until")}
@@ -938,6 +953,9 @@ class PosStore:
         with self._tx() as conn:
             self._require(conn, business_id, user, "products")
             business = self._business_row(conn, business_id)
+            if not data.get("unit"):
+                data = {**data, "unit": self.default_unit(conn, business, str(data.get("name") or ""), str(data.get("name_te") or ""),
+                                                          packed=bool(data.get("barcode")))}
             fields = self._product_fields(data, business, partial=False)
             now = self.clock().isoformat()
             product_id = _id("prd")

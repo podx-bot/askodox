@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/i18n/how_many.dart';
@@ -259,7 +260,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           AskodoxStepPersonRow(
             key: ValueKey('askodoxCatalogueStepsItem-${item['key']}'),
             name: _n(item['name'], te),
-            sub: item['in_shop'] == true ? (askodoxWords(te, 'మీ షాప్‌లో ఇప్పటికే ఉంది', 'Already in your shop')) : '${item['pos_unit'] ?? ''}',
+            sub: item['in_shop'] == true ? (askodoxWords(te, 'మీ షాప్‌లో ఇప్పటికే ఉంది', 'Already in your shop')) : askodoxSoldBy('${item['pos_unit'] ?? ''}', te),
             amount: item['in_shop'] == true ? '—' : (_picked.containsKey('${item['key']}') ? '✓' : '+'),
             amountColor: _picked.containsKey('${item['key']}') ? askodoxStepDone : askodoxStepMuted,
             onTap: () => _toggle(item),
@@ -322,7 +323,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           decoration: InputDecoration(
-            labelText: te ? 'ఒక ${p.item['pos_unit']}${p.size == null ? '' : ' (${p.size})'} ధర ₹' : askodoxFill('Price ₹ for one {0}{1}', [p.item['pos_unit'], p.size == null ? '' : ' (${p.size})']),
+            labelText: te ? 'ఒక ${askodoxUnitWord('${p.item['pos_unit']}', te)}${p.size == null ? '' : ' (${p.size})'} ధర ₹' : askodoxFill('Price ₹ for one {0}{1}', [askodoxUnitWord('${p.item['pos_unit']}', te), p.size == null ? '' : ' (${p.size})']),
             border: const OutlineInputBorder(),
           ),
         ),

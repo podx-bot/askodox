@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
+import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/collect_qr_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
@@ -402,10 +403,12 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
     );
   }
 
-  List<AskodoxStepMore> _more() => [
-        AskodoxStepMore('askodoxJobStepsSizes', askodoxWords(_te, 'సైజు చార్ట్‌లు', 'Size charts'), Icons.straighten_rounded,
+  List<AskodoxStepMore> _more([AskodoxShopForms? forms]) => [
+        if (forms?.charts.isNotEmpty ?? true)
+          AskodoxStepMore('askodoxJobStepsSizes', askodoxWords(_te, 'సైజు చార్ట్‌లు', 'Size charts'), Icons.straighten_rounded,
             () => context.push('/biz/${widget.businessId}/size-charts')),
-        AskodoxStepMore('askodoxJobStepsExchange', askodoxWords(_te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'), Icons.smartphone_rounded,
+        if (forms?.exchange ?? true)
+          AskodoxStepMore('askodoxJobStepsExchange', askodoxWords(_te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'), Icons.smartphone_rounded,
             () => context.push('/biz/${widget.businessId}/exchange')),
       ];
 
@@ -413,12 +416,13 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final title = askodoxWords(te, 'జాబ్ కార్డ్స్', 'Job cards');
+    final forms = AskodoxShopForms.of(ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
     switch (_step) {
       case 1:
         return AskodoxStepScaffold(
           key: const Key('askodoxJobSteps1'),
           title: title,
-          more: _more(),
+          more: _more(forms),
           step: 1,
           question: askodoxWords(te, 'ఏం వచ్చింది?', 'What came in?'),
           onBack: () => setState(() => _step = 0),

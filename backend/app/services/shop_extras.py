@@ -234,6 +234,7 @@ class ShopExtras:
         from app.services.pos_catalogue import PosCatalogue
 
         key = PosCatalogue(self.store)._template_key(business)
+        specs = {a["key"]: a for a in (catalogue_templates.attributes(key) if key else [])}
         labels = {a["key"]: a["label"] for a in (catalogue_templates.attributes(key) if key else [])}
         items, keys = [], []
         for pid in ids:

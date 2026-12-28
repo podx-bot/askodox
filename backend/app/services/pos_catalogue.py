@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
-from app.services import catalogue_templates, pos_tax
+from app.services import catalogue_templates, kit_items, pos_tax
 from app.services.pos_store import PosError, PosStore, _clean
 
 # POS business type -> catalogue template (the owner can choose another one).
@@ -35,6 +35,7 @@ UNIT_MAP = {
     "kg": "kg", "g": "g", "L": "l", "ml": "ml", "dozen": "dozen", "pack": "pack", "piece": "pcs", "pair": "pcs",
     "set": "pcs", "bunch": "pcs", "hour": "hour", "visit": "service", "course": "service", "project": "service",
     "day": "service", "night": "service", "month": "service", "person": "service", "video": "service",
+    **{u: u for u in ("pcs", "l", "m", "box", "plate", "service")},  # the kits' own ready items are in shop units already
 }
 
 
@@ -42,8 +43,13 @@ class PosCatalogue:
     def __init__(self, store: PosStore) -> None:
         self.store = store
 
-    def _template_key(self, business) -> Optional[str]:
+    def _template_key(self, business, conn=None) -> Optional[str]:
+        """The catalogue of the shop's own Business Kit picks (owner 2026-12-29: every inner page by the kit), unless the
+        owner chose another ready catalogue by hand."""
         chosen = business["catalogue_template"] if "catalogue_template" in business.keys() else None
+        kit = self.store.kit_of(business, conn)
+        if kit.get("subs") and (not chosen or chosen == kit.get("catalogue") or kit_items.picks_of(chosen)):
+            return kit_items.catalogue_key(kit["subs"])
         key = chosen or DEFAULT_TEMPLATE.get(business["template"])
         return key if key and catalogue_templates.template(key) else None
 
@@ -54,9 +60,9 @@ class PosCatalogue:
             business = self.store._business_row(conn, business_id)
             names = {r[0].casefold() for r in conn.execute(
                 "SELECT name FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
-        key = self._template_key(business)
+            key = self._template_key(business, conn)
         out: Dict[str, Any] = {"template_key": key, "registration_type": business["registration_type"],
-                               "choices": catalogue_templates.summaries(), "attributes": [], "categories": []}
+                               "choices": self._choices(business), "attributes": [], "categories": []}
         found = catalogue_templates.template(key) if key else None
         if not found:
             return out
@@ -74,9 +80,19 @@ class PosCatalogue:
                 out["categories"].append({"key": cat["key"], "name": cat["name"], "items": items})
         return out
 
+    def _choices(self, business) -> List[Dict[str, Any]]:
+        """The shop's own kind first (its Business Kit picks), then the general catalogues."""
+        kit = self.store.kit_of(business)
+        own = catalogue_templates.template(kit_items.catalogue_key(kit["subs"])) if kit.get("subs") else None
+        first = [{"key": own["key"], "name": own["name"], "categories": len(own["categories"]), "items": own["items"],
+                  "attributes": len(own["attributes"])}] if own else []
+        return first + catalogue_templates.summaries()
+
     def set_template(self, business_id: str, user: str, key: Optional[str]) -> Dict[str, Any]:
         if key and not catalogue_templates.template(key):
             raise PosError(400, "template", "Unknown catalogue.")
+        if kit_items.picks_of(key or ""):
+            key = None  # back to the shop's own kind: it follows the picks from now on
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "settings")
             now = self.store.clock().isoformat()
@@ -89,12 +105,18 @@ class PosCatalogue:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "products")
             business = self.store._business_row(conn, business_id)
-            row = conn.execute("SELECT id FROM pos_products WHERE id = ? AND business_id = ?",
+            row = conn.execute("SELECT id, unit, attributes FROM pos_products WHERE id = ? AND business_id = ?",
                                (product_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "product", "Item not found.")
-            key = self._template_key(business)
+            key = self._template_key(business, conn)
             kept, missing = catalogue_templates.clean_attributes(key, values) if key else ({}, [])
+            specs = {s["key"]: s for s in catalogue_templates.attributes(key)} if key else {}
+            missing = [m for m in missing if kit_items.asked_for(specs[m], row["unit"])]
+            try:  # a detail written when the shop had another list is never lost by saving this one
+                kept = {**{k: v for k, v in (json.loads(row["attributes"] or "{}") or {}).items() if k not in specs}, **kept}
+            except (TypeError, ValueError, AttributeError):
+                pass
             now = self.store.clock().isoformat()
             conn.execute("UPDATE pos_products SET attributes = ?, updated_at = ? WHERE id = ?",
                          (json.dumps(kept, ensure_ascii=False), now, product_id))
@@ -125,7 +147,7 @@ class PosCatalogue:
             business = self.store._business_row(conn, business_id)
             existing = {r[0].casefold() for r in conn.execute(
                 "SELECT name FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
-        key = self._template_key(business)
+            key = self._template_key(business, conn)
         if not key:
             raise PosError(400, "template", "Choose a ready-made catalogue for this shop first.")
         registered = business["registration_type"] == "regular"

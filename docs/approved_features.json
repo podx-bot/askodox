@@ -25763,6 +25763,57 @@
       ]
     },
     {
+      "id": "kit_inner_pages",
+      "name": "Every inner page by the shop's Business Kit",
+      "purpose": "Units, packs, quantities, item details, size charts and ready items of all kinds of business come from one table, so a chicken shop starts with kilos and never sees a clothes size chart.",
+      "expected_behavior": "kit.forms of a shop names its units (first = the unit of a new item), ready packs, quantities, boxes of the new-item page, size charts and an example. A new item with no unit said takes the kit's unit; a saved item's unit changes only after the yes. The ready list holds at least five items of every kind, without brand or price. Each detail is asked only of items sold in its units, with every answer in Telugu; a detail saved under another list is kept. Size charts and old-item exchange stand only where the goods have them.",
+      "roles": [
+        "shop_owner",
+        "staff"
+      ],
+      "domains": [
+        "pos",
+        "catalogue"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/catalogue",
+          "response_keys": []
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/attributes",
+          "response_keys": []
+        }
+      ],
+      "dependencies": [
+        "shop_extras_size_compare_exchange"
+      ],
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_kit_items.py::test_the_shop_gets_units_items_and_details_that_can_be_used",
+          "tests/test_kit_items.py::test_a_chicken_shop_is_kilos_and_never_sees_a_size_chart",
+          "tests/test_kit_items.py::test_every_question_and_answer_is_in_telugu"
+        ],
+        "flutter": [
+          "test/features/pos/shop_forms_test.dart",
+          "test/features/steps/item_details_steps_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxItemDetailsStepsSoldBy",
+          "askodoxPosItemSoldBy"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-29 owner: set all inner pages by the business kit, ready product lists for every kit, check every attribute with demo shops"
+      ]
+    },
+    {
       "id": "shop_extras_size_compare_exchange",
       "name": "Size charts and 'fit' returns, compare 2-3 items, old-phone exchange price, warranty reminder after purchase",
       "purpose": "Category extras for every shop that sells clothes, footwear, mobiles, electronics, appliances or vehicles: the buyer's size from their own measurements, a side-by-side compare, an old-item exchange price from the shop, and a warranty reminder after a done order.",

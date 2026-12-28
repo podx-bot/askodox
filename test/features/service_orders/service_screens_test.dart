@@ -163,6 +163,43 @@ void main() {
     expect((body['rows'] as List).length, 2);
   });
 
+  testWidgets('shop: a ready chart of its own kind is one tap, checked, saved', (tester) async {
+    final api = await _pump(tester, const AskodoxSizeChartsScreen(businessId: 'b1'), (m, p, b) {
+      if (p == '/api/pos/businesses/b1') {
+        return {
+          'id': 'b1',
+          'kit': {
+            'forms': {
+              'charts': [
+                {
+                  'key': 'mens_footwear',
+                  'te': 'మగవారి చెప్పులు, షూస్',
+                  'en': "Men's footwear",
+                  'unit': 'cm',
+                  'measures': ['foot'],
+                  'rows': [
+                    {'size': '8', 'values': {'foot': 26.5}},
+                    {'size': '9', 'values': {'foot': 27.5}},
+                  ],
+                },
+              ],
+            },
+          },
+        };
+      }
+      if (m == 'GET') return {'charts': <Object?>[]};
+      return {'id': 'sz1', 'reply': 'ok'};
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxSizeChartReady-mens_footwear')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxSizeChartSave')));
+    await tester.pumpAndSettle();
+    final body = api.calls['POST /api/pos/businesses/b1/size-charts']! as Map;
+    expect(body['unit'], 'cm');
+    expect((body['rows'] as List).first, {'size': '8', 'values': {'foot': 26.5}});
+  });
+
   testWidgets('buyer: the app says the size and asks yes / change / no; change shows the chart', (tester) async {
     await _pump(tester, const AskodoxBuyerSizeScreen(businessId: 'b1', productId: 'p1'), (m, p, b) {
       if (p == '/api/pos/me/measurements') {

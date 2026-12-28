@@ -1,0 +1,359 @@
+# The details of an item, per kind of business (owner 2026-12-29: "check every attribute"). Read by services/kit_items.py.
+# DETAIL  id | English | Telugu | Hindi | kind | options en/te/hi, ... | flags
+#   id may carry a variant after @ (cut@fish): the key saved on the item is the part before @.
+#   kind: choice, multi, text, number. flags: required, unit=.., min=.., max=.., only=kg+pack (asked only for items in these units).
+# SET     <sub keys> = <ids>      WAY <ways> = <ids for every sub of that way without its own SET>
+DETAIL cut | Cut | కట్ | कट | choice | Curry cut/కర్రీ కట్/करी कट, Boneless/బోన్‌లెస్/बोनलेस, Biryani cut/బిర్యానీ కట్/बिरयानी कट, Whole/మొత్తం/साबुत, Mince/ఖీమా/कीमा | only=kg+pack
+DETAIL cut@mutton | Cut | కట్ | कट | choice | Curry cut/కర్రీ కట్/करी कट, Boneless/బోన్‌లెస్/बोनलेस, Biryani cut/బిర్యానీ కట్/बिरयानी कट, Chops/చాప్స్/चॉप्स, Mince/ఖీమా/कीमा | only=kg+pack
+DETAIL cut@fish | Cut | కట్ | कट | choice | Whole/మొత్తం/साबुत, Cleaned/శుభ్రం చేసినది/साफ़ की हुई, Pieces/ముక్కలు/टुकड़े, Boneless/ముళ్లు లేనిది/बिना काँटे | only=kg+pack
+DETAIL skin | Skin | స్కిన్ | स्किन | choice | With skin/స్కిన్‌తో/स्किन के साथ, Skinless/స్కిన్ లేకుండా/बिना स्किन | only=kg+pack
+DETAIL freshness | Fresh or frozen | తాజానా, ఫ్రోజెనా | ताज़ा या फ़्रोज़न | choice | Fresh/తాజా/ताज़ा, Frozen/ఫ్రోజెన్/फ़्रोज़न | only=kg+pack
+DETAIL shell | Shell | పెంకు | छिलका | choice | With shell/పెంకుతో/छिलके के साथ, Cleaned/శుభ్రం చేసినది/साफ़ किया हुआ | only=kg+pack
+DETAIL water | From where | ఎక్కడి చేప | कहाँ की मछली | choice | Pond/చెరువు/तालाब, River/నది/नदी, Sea/సముద్రం/समुद्र | only=kg+pack
+DETAIL live | Live or cleaned | బతికినదా, శుభ్రం చేసినదా | ज़िंदा या साफ़ की हुई | choice | Live/బతికినది/ज़िंदा, Cleaned/శుభ్రం చేసినది/साफ़ की हुई | only=kg
+DETAIL egg_kind | Kind of egg | గుడ్డు రకం | अंडे का प्रकार | choice | White/తెల్లది/सफ़ेद, Brown/బ్రౌన్/भूरा, Country/నాటు/देसी |
+DETAIL size_smb | Size | సైజు | साइज़ | choice | Small/చిన్నది/छोटा, Medium/మధ్యస్థం/मीडियम, Big/పెద్దది/बड़ा |
+DETAIL grade | Quality | నాణ్యత | क्वालिटी | choice | Regular/మామూలు/साधारण, Premium/మంచి రకం/बढ़िया, Organic/సేంద్రియ/जैविक |
+DETAIL pack | Loose or packed | విడిగానా, ప్యాకెట్‌లోనా | खुला या पैक | choice | Loose/విడిగా/खुला, Packed/ప్యాకెట్/पैक |
+DETAIL brand | Brand | బ్రాండ్ | ब्रांड | text | |
+DETAIL model | Model | మోడల్ | मॉडल | text | |
+DETAIL shelf_life | Keeps for how long | ఎన్ని రోజులు ఉంటుంది | कितने दिन चलता है | text | |
+DETAIL veg | Veg or non-veg | వెజ్, నాన్‌వెజ్ | वेज या नॉनवेज | choice | Veg/వెజ్/वेज, Non-veg/నాన్‌వెజ్/नॉनवेज, Egg/గుడ్డు/अंडा |
+DETAIL rice_age | New or old | కొత్తవా, పాతవా | नया या पुराना | choice | New/కొత్త/नया, Old/పాత/पुराना |
+DETAIL oil_make | How it is made | ఎలా తీసింది | कैसे निकाला गया | choice | Refined/రిఫైన్డ్/रिफ़ाइंड, Cold pressed/గానుగ/कोल्हू का, Homemade/ఇంట్లో చేసినది/घर का बना |
+DETAIL packaging | Packing | ప్యాకింగ్ | पैकिंग | choice | Packet/ప్యాకెట్/पैकेट, Bottle/బాటిల్/बोतल, Jar/సీసా/जार, Tin/టిన్/टिन, Loose/విడిగా/खुला |
+DETAIL form | Whole or powder | గింజలా, పొడా | साबुत या पाउडर | choice | Whole/గింజలు/साबुत, Powder/పొడి/पाउडर |
+DETAIL bag_weight | Weight of one bag | ఒక బస్తా బరువు | एक बोरी का वज़न | number | | unit=kg, min=1, max=200
+DETAIL water_kind | Kind of water | నీళ్ల రకం | पानी का प्रकार | choice | Normal/మామూలు/सामान्य, Cool/కూల్/ठंडा |
+DETAIL water_kind@tanker | Kind of water | నీళ్ల రకం | पानी का प्रकार | choice | Drinking/తాగే నీళ్లు/पीने का, Normal/వాడుక నీళ్లు/इस्तेमाल का |
+DETAIL deposit | Deposit | డిపాజిట్ | डिपॉज़िट | number | | unit=₹, min=0
+DETAIL ripeness | Ripeness | పండినదా | पका या कच्चा | choice | Raw/పచ్చిది/कच्चा, Half ripe/దోర/आधा पका, Ripe/పండినది/पका |
+DETAIL occasion@flower | Used for | దేనికి | किसके लिए | multi | Pooja/పూజ/पूजा, Wedding/పెళ్లి/शादी, Daily/రోజూ/रोज़ |
+DETAIL flower_form | How it is sold | ఎలా ఇస్తారు | कैसे मिलता है | choice | Loose/విడి పూలు/खुले फूल, String/మూర/लड़ी, Garland/దండ/माला, Bouquet/బొకే/गुलदस्ता |
+DETAIL milk_from | Milk of | ఏ పాలు | किसका दूध | choice | Cow/ఆవు/गाय, Buffalo/గేదె/भैंस |
+DETAIL made_with | Made with | దేనితో చేసింది | किससे बना | choice | Ghee/నెయ్యి/घी, Oil/నూనె/तेल |
+DETAIL sugar | Sugar | చక్కెర | चीनी | choice | Normal/మామూలు/सामान्य, Less sugar/తక్కువ చక్కెర/कम चीनी, No sugar/చక్కెర లేకుండా/बिना चीनी |
+DETAIL egg | Egg | గుడ్డు | अंडा | choice | With egg/గుడ్డుతో/अंडे के साथ, Eggless/గుడ్డు లేకుండా/बिना अंडे |
+DETAIL cake_weights | Weights you make | ఏ బరువుల్లో చేస్తారు | किन वज़नों में बनाते हैं | multi | ½ kg/అర కేజీ/आधा किलो, 1 kg/1 కేజీ/1 किलो, 2 kg/2 కేజీలు/2 किलो, 3 kg/3 కేజీలు/3 किलो | only=kg
+DETAIL order_before | Order how early | ఎంత ముందు చెప్పాలి | कितना पहले ऑर्डर करें | text | |
+DETAIL spice | Spice level | కారం | तीखापन | choice | Mild/తక్కువ కారం/कम तीखा, Medium/మధ్యస్థం/मीडियम, Hot/ఎక్కువ కారం/ज़्यादा तीखा |
+DETAIL oil | Oil used | వాడిన నూనె | कौन सा तेल | choice | Groundnut/వేరుశనగ నూనె/मूँगफली, Sesame/నువ్వుల నూనె/तिल, Sunflower/సన్‌ఫ్లవర్ నూనె/सूरजमुखी, Other/వేరేది/अन्य |
+DETAIL ingredients | Main ingredients | ముఖ్య పదార్థాలు | मुख्य सामग्री | text | |
+DETAIL serves | Enough for | ఎంతమందికి సరిపోతుంది | कितने लोगों के लिए | choice | 1 person/ఒక్కరికి/1 व्यक्ति, 2 people/ఇద్దరికి/2 लोग, 3-4 people/3-4 మందికి/3-4 लोग, Family/ఫ్యామిలీకి/परिवार |
+DETAIL served_at | When it is ready | ఎప్పుడు దొరుకుతుంది | कब मिलता है | multi | Morning/ఉదయం/सुबह, Afternoon/మధ్యాహ్నం/दोपहर, Evening/సాయంత్రం/शाम, Night/రాత్రి/रात |
+DETAIL ice | Ice | ఐస్ | बर्फ़ | choice | With ice/ఐస్‌తో/बर्फ़ के साथ, Without ice/ఐస్ లేకుండా/बिना बर्फ़ |
+DETAIL flavours | Flavours | ఫ్లేవర్లు | फ़्लेवर | text | |
+DETAIL min_plates | Least number of plates | కనీసం ఎన్ని ప్లేట్లు | कम से कम कितनी प्लेट | number | | min=1
+DETAIL includes | What is included | ఏమేమి ఉంటాయి | क्या-क्या शामिल है | text | |
+DETAIL color | Colour | రంగు | रंग | text | |
+DETAIL color@shades | Colours you have | మీ దగ్గర ఉన్న రంగులు | आपके पास कौन से रंग | text | |
+DETAIL fabric | Cloth | బట్ట రకం | कपड़ा | choice | Cotton/కాటన్/कॉटन, Silk/సిల్క్/सिल्क, Polyester/పాలిస్టర్/पॉलिएस्टर, Linen/లినెన్/लिनेन, Denim/డెనిమ్/डेनिम, Rayon/రేయాన్/रेयॉन, Mixed/మిక్స్డ్/मिक्स |
+DETAIL fabric@saree | Cloth | బట్ట రకం | कपड़ा | choice | Cotton/కాటన్/कॉटन, Silk/పట్టు/सिल्क, Georgette/జార్జెట్/जॉर्जेट, Chiffon/షిఫాన్/शिफ़ॉन, Linen/లినెన్/लिनेन, Fancy/ఫ్యాన్సీ/फ़ैंसी |
+DETAIL sizes | Sizes you have | మీ దగ్గర ఉన్న సైజులు | आपके पास कौन से साइज़ | multi | S, M, L, XL, XXL, 3XL, 28, 30, 32, 34, 36, 38, 40, Free size/ఫ్రీ సైజ్/फ़्री साइज़ |
+DETAIL sizes@kids | Ages you have | ఏ వయసు వాళ్లకు | किस उम्र के लिए | multi | 0-1 year/0-1 ఏడాది/0-1 साल, 1-2 years/1-2 ఏళ్లు/1-2 साल, 3-4 years/3-4 ఏళ్లు/3-4 साल, 5-6 years/5-6 ఏళ్లు/5-6 साल, 7-8 years/7-8 ఏళ్లు/7-8 साल, 9-10 years/9-10 ఏళ్లు/9-10 साल, 11-12 years/11-12 ఏళ్లు/11-12 साल, 13-14 years/13-14 ఏళ్లు/13-14 साल |
+DETAIL sizes@foot | Sizes you have | మీ దగ్గర ఉన్న సైజులు | आपके पास कौन से साइज़ | multi | 3, 4, 5, 6, 7, 8, 9, 10, 11, Kids sizes/పిల్లల సైజులు/बच्चों के साइज़ |
+DETAIL sizes@bed | Bed size | మంచం సైజు | बेड साइज़ | choice | Single/సింగిల్/सिंगल, Double/డబుల్/डबल, Queen/క్వీన్/क्वीन, King/కింగ్/किंग |
+DETAIL fit | Fit | ఫిట్ | फ़िट | choice | Regular/మామూలు/रेगुलर, Slim/స్లిమ్/स्लिम, Loose/లూజ్/ढीला |
+DETAIL for | For whom | ఎవరికి | किसके लिए | multi | Men/మగవారికి/पुरुष, Women/ఆడవారికి/महिला, Boys/బాబులకి/लड़के, Girls/పాపలకి/लड़कियाँ |
+DETAIL occasion | Good for | ఎప్పుడు వేసుకోవడానికి | किस मौके के लिए | multi | Daily/రోజూ/रोज़, Office/ఆఫీసు/ऑफ़िस, Party/పార్టీ/पार्टी, Wedding/పెళ్లి/शादी |
+DETAIL blouse_piece | Blouse piece | జాకెట్ ముక్క | ब्लाउज़ पीस | choice | With blouse piece/జాకెట్ ముక్కతో/ब्लाउज़ पीस के साथ, Without blouse piece/జాకెట్ ముక్క లేకుండా/बिना ब्लाउज़ पीस |
+DETAIL wash_care | How to wash | ఎలా ఉతకాలి | कैसे धोएँ | choice | Machine wash/మెషిన్‌లో ఉతకొచ్చు/मशीन में, Hand wash/చేతితో ఉతకాలి/हाथ से, Dry clean/డ్రై క్లీన్ మాత్రమే/ड्राई क्लीन |
+DETAIL cloth_from | Whose cloth | బట్ట ఎవరిది | कपड़ा किसका | choice | Customer's cloth/కస్టమర్ బట్ట/ग्राहक का कपड़ा, Our cloth/మా బట్ట/हमारा कपड़ा |
+DETAIL work_kind | Kind of work | వర్క్ రకం | काम का प्रकार | choice | Plain/ప్లెయిన్/सादा, Embroidery/ఎంబ్రాయిడరీ/कढ़ाई, Maggam work/మగ్గం వర్క్/मग्गम वर्क |
+DETAIL pack_of | Pieces in one pack | ఒక ప్యాక్‌లో ఎన్ని | एक पैक में कितने | number | | min=1, max=100
+DETAIL width | Width | వెడల్పు | चौड़ाई | text | |
+DETAIL least_order | Least order | కనీసం ఎంత కొనాలి | कम से कम कितना लेना होगा | text | |
+DETAIL material@foot | Material | దేనితో చేసింది | किससे बना | choice | Leather/లెదర్/चमड़ा, Rubber/రబ్బర్/रबर, Canvas/క్యాన్వాస్/कैनवास, Synthetic/సింథటిక్/सिंथेटिक |
+DETAIL material@furniture | Material | దేనితో చేసింది | किससे बना | choice | Teak/టేకు/सागौन, Engineered wood/ఇంజినీర్డ్ వుడ్/इंजीनियर्ड वुड, Steel/స్టీల్/स्टील, Plastic/ప్లాస్టిక్/प्लास्टिक, Other/వేరేది/अन्य |
+DETAIL material@mattress | Material | దేనితో చేసింది | किससे बना | choice | Foam/ఫోమ్/फ़ोम, Coir/కొబ్బరి పీచు/नारियल रेशा, Spring/స్ప్రింగ్/स्प्रिंग, Cotton/దూది/रुई |
+DETAIL material@vessel | Material | దేనితో చేసింది | किससे बना | choice | Steel/స్టీల్/स्टील, Aluminium/అల్యూమినియం/एल्युमिनियम, Brass/ఇత్తడి/पीतल, Copper/రాగి/ताँबा, Non-stick/నాన్‌స్టిక్/नॉनस्टिक |
+DETAIL material@metal | Material | దేనితో చేసింది | किससे बना | choice | Iron/ఇనుము/लोहा, Steel/స్టీల్/स्टील, Brass/ఇత్తడి/पीतल, Plastic/ప్లాస్టిక్/प्लास्टिक |
+DETAIL material@pipe | Material | దేనితో చేసింది | किससे बना | choice | PVC, CPVC, GI, Brass/ఇత్తడి/पीतल |
+DETAIL material@tile | Material | రకం | प्रकार | choice | Ceramic/సిరామిక్/सिरेमिक, Vitrified/విట్రిఫైడ్/विट्रिफ़ाइड, Granite/గ్రానైట్/ग्रेनाइट, Marble/మార్బుల్/मार्बल |
+DETAIL material@wood | Material | చెక్క రకం | लकड़ी का प्रकार | choice | Teak/టేకు/सागौन, Plywood/ప్లైవుడ్/प्लाईवुड, MDF, Hardwood/గట్టి చెక్క/सख़्त लकड़ी |
+DETAIL material@frame | Material | దేనితో చేసింది | किससे बना | choice | Iron/ఇనుము/लोहा, Steel/స్టీల్/स्टील, Aluminium/అల్యూమినియం/एल्युमिनियम, Glass/గాజు/काँच |
+DETAIL material | Material | దేనితో చేసింది | किससे बना | text | |
+DETAIL condition | New or used | కొత్తదా, పాతదా | नया या पुराना | choice | New/కొత్తది/नया, Used/వాడినది/पुराना, Repaired/బాగుచేసినది/मरम्मत किया हुआ | required, only=pcs
+DETAIL warranty | Warranty | వారంటీ | वारंटी | choice | No warranty/వారంటీ లేదు/वारंटी नहीं, 1 month/1 నెల/1 महीना, 6 months/6 నెలలు/6 महीने, 1 year/1 ఏడాది/1 साल, 2 years or more/2 ఏళ్లు లేదా ఎక్కువ/2 साल या ज़्यादा |
+DETAIL storage | Storage | స్టోరేజ్ | स्टोरेज | choice | 32 GB, 64 GB, 128 GB, 256 GB, 512 GB, 1 TB | only=pcs
+DETAIL ram | RAM | RAM | RAM | choice | 2 GB, 4 GB, 6 GB, 8 GB, 12 GB, 16 GB | only=pcs
+DETAIL fits | Fits which phone or vehicle | దేనికి సరిపోతుంది | किसमें लगेगा | text | |
+DETAIL capacity | Capacity | సామర్థ్యం | क्षमता | text | |
+DETAIL watt | Watts | వాట్లు | वॉट | number | | unit=W, min=0, max=20000, only=pcs
+DETAIL star | Star rating | స్టార్ రేటింగ్ | स्टार रेटिंग | choice | 1 star/1 స్టార్/1 स्टार, 2 star/2 స్టార్/2 स्टार, 3 star/3 స్టార్/3 स्टार, 4 star/4 స్టార్/4 स्टार, 5 star/5 స్టార్/5 स्टार | only=pcs
+DETAIL installation | Fitting | ఫిట్టింగ్ | फ़िटिंग | choice | Free fitting/ఫ్రీగా బిగిస్తాం/मुफ़्त फ़िटिंग, Fitting charge extra/ఫిట్టింగ్‌కి వేరే ఛార్జ్/फ़िटिंग का अलग चार्ज, No fitting/ఫిట్టింగ్ లేదు/फ़िटिंग नहीं |
+DETAIL resolution | Picture clarity | పిక్చర్ క్లారిటీ | तस्वीर की क्वालिटी | choice | 2 MP, 4 MP, 5 MP, 8 MP | only=pcs
+DETAIL night_vision | Seen at night | రాత్రి కనిపిస్తుందా | रात में दिखता है | choice | Black and white/బ్లాక్ అండ్ వైట్/ब्लैक एंड व्हाइट, Colour/కలర్/रंगीन, No/లేదు/नहीं | only=pcs
+DETAIL speed | Speed | స్పీడ్ | स्पीड | text | |
+DETAIL dimensions | Size (length x width) | కొలతలు (పొడవు x వెడల్పు) | माप (लंबाई x चौड़ाई) | text | |
+DETAIL thickness | Thickness | మందం | मोटाई | text | |
+DETAIL finish | Finish | ఫినిష్ | फ़िनिश | choice | Glossy/మెరిసేది/चमकदार, Matt/మ్యాట్/मैट, Rough/గరుకు/खुरदरा |
+DETAIL coverage | One covers how much | ఒకటి ఎంత పడుతుంది | एक कितना ढकता है | text | |
+DETAIL used_at | Used where | ఎక్కడ వాడతారు | कहाँ इस्तेमाल होता है | choice | Inside/లోపల/अंदर, Outside/బయట/बाहर, Both/రెండూ/दोनों |
+DETAIL used_at@tile | Used where | ఎక్కడ వేస్తారు | कहाँ लगती है | multi | Floor/నేల/फ़र्श, Wall/గోడ/दीवार, Bathroom/బాత్‌రూమ్/बाथरूम, Kitchen/వంటగది/रसोई, Parking/పార్కింగ్/पार्किंग |
+DETAIL hp | Motor power | మోటార్ పవర్ | मोटर पावर | choice | 0.5 HP, 1 HP, 1.5 HP, 2 HP, 3 HP, 5 HP, 7.5 HP | only=pcs
+DETAIL phase | Current | కరెంట్ | बिजली | choice | Single phase/సింగిల్ ఫేజ్/सिंगल फ़ेज़, Three phase/త్రీ ఫేజ్/थ्री फ़ेज़ | only=pcs
+DETAIL grade@cement | Grade | గ్రేడ్ | ग्रेड | choice | OPC 43, OPC 53, PPC, Fe 500, Fe 550 |
+DETAIL unloading | Unloading | దించడం | उतराई | choice | We unload/మేమే దించుతాం/हम उतारेंगे, Extra charge/వేరే ఛార్జ్/अलग चार्ज, Customer unloads/కస్టమర్ దించుకోవాలి/ग्राहक उतारे |
+DETAIL area_sqft | Area | విస్తీర్ణం | क्षेत्रफल | number | | unit=sq ft, min=10
+DETAIL facing | Facing | దిక్కు | दिशा | choice | East/తూర్పు/पूर्व, West/పడమర/पश्चिम, North/ఉత్తరం/उत्तर, South/దక్షిణం/दक्षिण |
+DETAIL furnishing | Furniture | ఫర్నిచర్ | फ़र्नीचर | choice | Full furniture/మొత్తం ఫర్నిచర్/पूरा फ़र्नीचर, Some furniture/కొంత ఫర్నిచర్/थोड़ा फ़र्नीचर, No furniture/ఫర్నిచర్ లేదు/फ़र्नीचर नहीं |
+DETAIL parking | Parking | పార్కింగ్ | पार्किंग | choice | Bike/బైక్/बाइक, Bike and car/బైక్ + కారు/बाइक और कार, No parking/పార్కింగ్ లేదు/पार्किंग नहीं |
+DETAIL approval | Approval and papers | అనుమతి, పత్రాలు | मंज़ूरी और काग़ज़ | text | |
+DETAIL bank_loan | Bank loan | బ్యాంక్ లోన్ | बैंक लोन | choice | Yes/వస్తుంది/मिलता है, No/రాదు/नहीं मिलता |
+DETAIL floor | Floor | ఏ అంతస్తు | कौन सी मंज़िल | text | |
+DETAIL food_included | Food | భోజనం | खाना | choice | Included/కలిపి/शामिल, Extra charge/వేరే ఛార్జ్/अलग चार्ज, No food/భోజనం లేదు/खाना नहीं |
+DETAIL ac | AC | ఏసీ | एसी | choice | AC/ఏసీ/एसी, Non-AC/నాన్ ఏసీ/नॉन एसी |
+DETAIL duration | How long it takes | ఎంత సేపు పడుతుంది | कितना समय लगता है | text | |
+DETAIL work_at | Where the work is done | పని ఎక్కడ చేస్తారు | काम कहाँ होता है | multi | At my shop/మా షాపులో/मेरी दुकान पर, At customer's place/కస్టమర్ దగ్గర/ग्राहक के यहाँ, Online/ఆన్‌లైన్/ऑनलाइन |
+DETAIL service_area | How far you go | ఎంత దూరం వస్తారు | कितनी दूर तक आते हैं | text | |
+DETAIL parts | Spare parts | స్పేర్ పార్ట్స్ | पुर्ज़े | choice | Included in price/ధరలోనే/दाम में शामिल, Extra charge/వేరే ఛార్జ్/अलग चार्ज | only=service
+DETAIL things | Materials | సామాను | सामान | choice | We bring/మేమే తెస్తాం/हम लाएँगे, Customer gives/కస్టమర్ ఇవ్వాలి/ग्राहक देगा |
+DETAIL visit_fee | Coming to see and measure | చూసి కొలిచి చెప్పడం | देखकर नाप लेना | choice | Free/ఉచితం/मुफ़्त, Extra charge/వేరే ఛార్జ్/अलग चार्ज |
+DETAIL experience_years | Experience | అనుభవం | अनुभव | number | | unit=years, min=0, max=60
+DETAIL appointment | Appointment | ముందుగా టైమ్ | पहले से समय | choice | Needed/తీసుకోవాలి/लेना होगा, Come any time/ఎప్పుడైనా రావచ్చు/कभी भी आएँ |
+DETAIL doctor | Doctor | డాక్టర్ | डॉक्टर | text | |
+DETAIL sample | Sample | ఏ శాంపిల్ | कौन सा सैंपल | choice | Blood/రక్తం/ख़ून, Urine/యూరిన్/पेशाब, Other/వేరేది/अन्य |
+DETAIL fasting | Empty stomach | పరగడుపున రావాలా | ख़ाली पेट | choice | Needed/అవును పరగడుపునే/हाँ ज़रूरी, Not needed/అవసరం లేదు/ज़रूरी नहीं |
+DETAIL report_time | Report when | రిపోర్ట్ ఎప్పుడు | रिपोर्ट कब | text | |
+DETAIL med_form | Form | రూపం | रूप | choice | Tablet/టాబ్లెట్/टैबलेट, Syrup/సిరప్/सिरप, Ointment/ఆయింట్‌మెంట్/मरहम, Drops/డ్రాప్స్/ड्रॉप्स, Other/వేరేది/अन्य |
+DETAIL prescription | Doctor's prescription | డాక్టర్ చీటీ | डॉक्टर की पर्ची | choice | Needed/కావాలి/ज़रूरी, Not needed/అవసరం లేదు/ज़रूरी नहीं |
+DETAIL skin_type | Suits | ఎవరికి సరిపోతుంది | किसके लिए ठीक | choice | All/అందరికీ/सबके लिए, Dry skin/పొడి చర్మం/रूखी त्वचा, Oily skin/జిడ్డు చర్మం/तैलीय त्वचा |
+DETAIL lens | Lenses | అద్దాలు | लेंस | choice | Single power/సింగిల్ పవర్/सिंगल पावर, Two power/రెండు పవర్లు/दो पावर, No power/పవర్ లేదు/बिना पावर | only=pcs
+DETAIL animal | For which animal | ఏ జంతువుకి | किस जानवर के लिए | multi | Dog/కుక్క/कुत्ता, Cat/పిల్లి/बिल्ली, Cow and buffalo/ఆవు + గేదె/गाय भैंस, Birds/పక్షులు/पक्षी, Fish/చేపలు/मछली |
+DETAIL timings | Timings | టైమింగ్స్ | समय | text | |
+DETAIL trainer | Trainer | ట్రైనర్ | ट्रेनर | choice | Included/కలిపి/शामिल, Extra charge/వేరే ఛార్జ్/अलग चार्ज, No trainer/ట్రైనర్ లేరు/ट्रेनर नहीं |
+DETAIL trial | Trial day | ట్రయల్ రోజు | ट्रायल दिन | choice | Free/ఉచితం/मुफ़्त, Paid/డబ్బు కట్టాలి/पैसे लगेंगे, No/లేదు/नहीं |
+DETAIL subjects | Subjects | సబ్జెక్టులు | विषय | text | |
+DETAIL level | Level | స్థాయి | स्तर | text | |
+DETAIL medium | Language taught in | ఏ భాషలో | किस भाषा में | multi | Telugu/తెలుగు/तेलुगु, English/ఇంగ్లీష్/अंग्रेज़ी, Hindi/హిందీ/हिंदी |
+DETAIL mode | Class or online | క్లాసులోనా, ఆన్‌లైన్‌లోనా | क्लास या ऑनलाइन | choice | Class/క్లాసులో/क्लास, Online/ఆన్‌లైన్/ऑनलाइन, Both/రెండూ/दोनों |
+DETAIL batch_size | People in a batch | బ్యాచ్‌లో ఎంతమంది | एक बैच में कितने | number | | min=1, max=500
+DETAIL sport | Which game | ఏ ఆట | कौन सा खेल | text | |
+DETAIL year | Year | ఏ సంవత్సరం | साल | number | | min=1950, max=2100, only=pcs
+DETAIL km_driven | Kilometres run | ఎన్ని కి.మీ. తిరిగింది | कितने किलोमीटर चली | number | | unit=km, min=0, max=2000000, only=pcs
+DETAIL fuel | Fuel | ఇంధనం | ईंधन | choice | Petrol/పెట్రోల్/पेट्रोल, Diesel/డీజిల్/डीज़ल, CNG, Electric/ఎలక్ట్రిక్/इलेक्ट्रिक | only=pcs
+DETAIL owners | Owners so far | ఇంతకు ముందు ఎంతమంది ఓనర్లు | अब तक कितने मालिक | choice | 1 owner/ఒక్కరే/1 मालिक, 2 owners/ఇద్దరు/2 मालिक, 3 or more/ముగ్గురు లేదా ఎక్కువ/3 या ज़्यादा | only=pcs
+DETAIL papers | Vehicle papers | బండి కాగితాలు | गाड़ी के काग़ज़ | choice | All clear/అన్నీ ఉన్నాయి/सब पूरे, Some pending/కొన్ని లేవు/कुछ बाकी | only=pcs
+DETAIL finance | Instalments | వాయిదాలు | किस्त | choice | Yes/ఉన్నాయి/है, No/లేవు/नहीं |
+DETAIL vehicle | Which vehicle | ఏ బండికి | किस गाड़ी के लिए | multi | Bike/బైక్/बाइक, Scooter/స్కూటర్/स्कूटर, Car/కారు/कार, Auto/ఆటో/ऑटो, Tractor/ట్రాక్టర్/ट्रैक्टर, Lorry/లారీ/लॉरी |
+DETAIL make | Company part | కంపెనీదా | कंपनी का | choice | Company original/కంపెనీ ఒరిజినల్/कंपनी ओरिजिनल, Other make/వేరే కంపెనీ/दूसरी कंपनी | only=pcs
+DETAIL contents | What is in it | ఇందులో ఏముంది | इसमें क्या है | text | |
+DETAIL crop | For which crop | ఏ పంటకి | किस फ़सल के लिए | text | |
+DETAIL license | Dealer licence number | డీలర్ లైసెన్స్ నంబర్ | डीलर लाइसेंस नंबर | text | |
+DETAIL operator | Driver | డ్రైవర్ | ड्राइवर | choice | With driver/డ్రైవర్‌తో/ड्राइवर के साथ, Without driver/డ్రైవర్ లేకుండా/बिना ड्राइवर |
+DETAIL fuel_cost | Fuel cost | డీజిల్, పెట్రోల్ ఖర్చు | ईंधन का ख़र्च | choice | Included in price/ధరలోనే/दाम में शामिल, Extra charge/వేరే ఛార్జ్/अलग चार्ज |
+DETAIL sunlight | Sunlight | ఎండ | धूप | choice | Full sun/బాగా ఎండ/पूरी धूप, Half shade/కొంచెం నీడ/आधी छाया, Inside the house/ఇంట్లో/घर के अंदर | only=pcs
+DETAIL plant_height | Height | ఎత్తు | ऊँचाई | text | | only=pcs
+DETAIL variety | Variety | రకం | किस्म | text | |
+DETAIL moisture | Moisture | తేమ | नमी | number | | unit=%, min=0, max=100
+DETAIL ready_in | Ready in | ఎన్ని రోజుల్లో ఇస్తారు | कितने दिन में तैयार | choice | Same day/అదే రోజు/उसी दिन, 1 day/1 రోజు/1 दिन, 2-3 days/2-3 రోజులు/2-3 दिन, 1 week/వారం/1 हफ़्ता, More than a week/వారం పైన/हफ़्ते से ज़्यादा |
+DETAIL home_pickup | Taking from home | ఇంటికొచ్చి తీసుకెళ్లడం | घर से लेना | choice | Free/ఉచితం/मुफ़्त, Extra charge/వేరే ఛార్జ్/अलग चार्ज, No/లేదు/नहीं |
+DETAIL shift | Shift | షిఫ్ట్ | शिफ़्ट | choice | Day/పగలు/दिन, Night/రాత్రి/रात, 24 hours/24 గంటలు/24 घंटे |
+DETAIL paper | Paper | పేపర్ | काग़ज़ | choice | A4, A3, Legal/లీగల్/लीगल, Photo paper/ఫోటో పేపర్/फ़ोटो पेपर |
+DETAIL pages | Pages | పేజీలు | पन्ने | number | | min=1, max=2000, only=pcs
+DETAIL seats | Seats | ఎంతమంది కూర్చోవచ్చు | कितनी सीटें | number | | min=1, max=100
+DETAIL trip_includes | Price includes | ధరలో ఏమున్నాయి | दाम में क्या शामिल है | multi | Driver/డ్రైవర్/ड्राइवर, Fuel/డీజిల్/ईंधन, Toll/టోల్/टोल, Parking/పార్కింగ్/पार्किंग |
+DETAIL km_limit | Kilometres included | ఎన్ని కి.మీ. వరకు | कितने किलोमीटर तक | number | | unit=km, min=0, max=10000
+DETAIL destination | Place | ఎక్కడికి | कहाँ | text | |
+DETAIL days | Days | రోజులు | दिन | number | | min=1, max=60
+DETAIL tour_includes | Price includes | ధరలో ఏమున్నాయి | दाम में क्या शामिल है | multi | Travel/ప్రయాణం/यात्रा, Stay/బస/रहना, Food/భోజనం/खाना, Guide/గైడ్/गाइड |
+DETAIL load | Load it carries | ఎంత లోడ్ మోస్తుంది | कितना वज़न ले जाती है | text | |
+DETAIL max_weight | Heaviest parcel | ఎంత బరువు వరకు | कितने वज़न तक | text | |
+DETAIL reaches_in | Reaches in | ఎన్ని రోజుల్లో చేరుతుంది | कितने दिन में पहुँचता है | choice | Same day/అదే రోజు/उसी दिन, 1 day/1 రోజు/1 दिन, 2-3 days/2-3 రోజులు/2-3 दिन, 4-7 days/4-7 రోజులు/4-7 दिन |
+DETAIL cash_on_delivery | Cash on delivery | ఇచ్చాక డబ్బు | सामान मिलने पर पैसा | choice | Yes/ఉంది/है, No/లేదు/नहीं |
+DETAIL documents_needed | Papers to bring | తెచ్చుకోవాల్సిన కాగితాలు | लाने वाले काग़ज़ | text | |
+DETAIL min_duration | Least time | కనీసం ఎంత సేపు | कम से कम कितना समय | text | |
+DETAIL guests | People it holds | ఎంతమంది పడతారు | कितने लोगों के लिए | number | | min=1, max=10000
+DETAIL check_in | Check-in time | చెక్ ఇన్ టైమ్ | चेक इन समय | text | |
+DETAIL seat_kind | Kind of seat | సీటు రకం | सीट का प्रकार | choice | Sitting/కూర్చునే సీటు/बैठने की, Sleeper/స్లీపర్/स्लीपर |
+DETAIL route | Route | ఏ రూట్ | रास्ता | text | |
+DETAIL pooja_items | Pooja things | పూజ సామాను | पूजा का सामान | choice | We bring/మేమే తెస్తాం/हम लाएँगे, Family brings/ఇంటివాళ్లు తేవాలి/परिवार लाएगा |
+DETAIL team_size | People in the team | టీమ్‌లో ఎంతమంది | टीम में कितने लोग | number | | min=1, max=200
+DETAIL age | For what age | ఏ వయసుకి | किस उम्र के लिए | text | |
+DETAIL metal | Metal | ఏ లోహం | कौन सी धातु | choice | Gold/బంగారం/सोना, Silver/వెండి/चाँदी, Platinum/ప్లాటినం/प्लैटिनम |
+DETAIL purity | Purity | ఎన్ని క్యారెట్లు | कितने कैरेट | choice | 24K, 22K, 20K, 18K, 14K |
+DETAIL purity@silver | Purity | స్వచ్ఛత | शुद्धता | choice | 999, 925, 800 |
+DETAIL weight_g | Weight | బరువు | वज़न | number | | unit=g, min=0, max=100000
+DETAIL hallmark | Hallmark | హాల్‌మార్క్ | हॉलमार्क | choice | Yes/ఉంది/है, No/లేదు/नहीं |
+DETAIL making | Making and wastage | తరుగు, మజూరీ | मेकिंग और घटत | text | |
+DETAIL exchange_old | Old one taken back | పాతది తీసుకుంటారా | पुराना लेते हैं | choice | Yes/అవును/हाँ, No/లేదు/नहीं |
+DETAIL polish | Polish | పాలిష్ | पॉलिश | choice | Gold polish/బంగారు పాలిష్/सोने की पॉलिश, Silver polish/వెండి పాలిష్/चाँदी की पॉलिश, Antique/యాంటిక్/एंटीक |
+DETAIL battery | Battery | బ్యాటరీ | बैटरी | choice | Included/ఇస్తాం/साथ में, Not included/విడిగా కొనాలి/अलग से, Not needed/అవసరం లేదు/ज़रूरत नहीं | only=pcs
+DETAIL strap | Strap | బెల్ట్ | पट्टा | choice | Leather/లెదర్/चमड़ा, Steel/స్టీల్/स्टील, Rubber/రబ్బర్/रबर | only=pcs
+DETAIL govt_fee | Government fee | ప్రభుత్వ ఫీజు | सरकारी फ़ीस | choice | Included/కలిపి/शामिल, Extra charge/వేరే ఛార్జ్/अलग चार्ज |
+DETAIL pieces_in_case | Pieces in one case | ఒక కేసులో ఎన్ని | एक केस में कितने | number | | min=1, max=10000
+DETAIL gst_invoice | GST bill | GST బిల్లు | GST बिल | choice | Yes/ఇస్తాం/देते हैं, No/లేదు/नहीं |
+DETAIL revisions | Free changes | ఎన్నిసార్లు ఉచితంగా మారుస్తారు | कितनी बार मुफ़्त बदलाव | number | | min=0, max=50
+DETAIL returns | Returns | వాపసు | वापसी | choice | No returns/వాపసు లేదు/वापसी नहीं, Exchange only/మార్చుకోవచ్చు/सिर्फ़ बदली, 7-day return/7 రోజుల్లో వాపసు/7 दिन में वापसी |
+DETAIL delivery | How it reaches | ఎలా ఇస్తారు | कैसे मिलेगा | multi | Pickup/షాపుకొచ్చి తీసుకోవాలి/दुकान से, Home delivery/ఇంటికి పంపుతాం/घर पर, Courier/కొరియర్/कूरियर |
+
+SET chicken = cut skin freshness delivery
+SET mutton = cut@mutton freshness delivery
+SET fish = cut@fish water freshness delivery
+SET prawns = shell size_smb freshness delivery
+SET eggs = egg_kind size_smb delivery
+SET country_chicken = live cut delivery
+SET dry_fish = pack shelf_life delivery
+SET frozen_ready_to_cook = brand veg shelf_life delivery
+SET kirana supermarket = brand pack shelf_life delivery
+SET rice_grains = brand grade rice_age pack delivery
+SET oil_ghee = brand oil_make packaging delivery
+SET dry_fruits = grade pack delivery
+SET spices_masala = form pack shelf_life delivery
+SET pooja_items = brand material delivery
+SET organic_store = grade pack shelf_life delivery
+SET grocery_wholesale = brand bag_weight least_order delivery
+SET water_cans = brand water_kind deposit delivery
+SET vegetables = grade pack delivery
+SET fruits = grade ripeness size_smb delivery
+SET flowers = flower_form occasion@flower delivery
+SET coconut_shop = size_smb delivery
+SET vegetable_fruit_wholesale = grade bag_weight least_order delivery
+SET milk dairy_farm = milk_from packaging shelf_life delivery
+SET sweets = made_with sugar shelf_life delivery
+SET bakery = egg shelf_life delivery
+SET cakes = egg cake_weights flavours order_before delivery
+SET tea_snacks = veg spice served_at
+SET savouries = spice oil shelf_life pack delivery
+SET pickles_podis = spice ingredients oil packaging shelf_life delivery
+WAY dish = spice serves served_at delivery
+SET juice = ice sugar size_smb delivery
+SET tea_stall = sugar size_smb
+SET ice_cream_parlour = flavours egg size_smb delivery
+SET catering = min_plates includes order_before
+SET mess_home_food = veg spice served_at delivery
+WAY wear = color@shades sizes fabric fit for occasion returns delivery
+SET sarees = color@shades fabric@saree blouse_piece occasion wash_care returns delivery
+SET kids_wear = color@shades sizes@kids fabric for returns delivery
+SET footwear = color@shades sizes@foot material@foot for returns delivery
+SET uniforms = color sizes fabric for returns delivery
+SET innerwear_hosiery = color@shades sizes fabric for pack_of delivery
+SET tailor = for cloth_from ready_in home_pickup
+SET ladies_tailor_maggam_work = work_kind cloth_from ready_in home_pickup
+SET dress_rental = color@shades sizes for deposit min_duration
+SET textiles_wholesale = fabric color@shades width least_order delivery
+SET mobile_shop = brand model condition storage ram color warranty finance delivery
+SET mobile_accessories = brand fits color warranty delivery
+SET mobile_repair appliance_repair = duration parts warranty work_at
+SET electronics small_appliances = brand model condition capacity star warranty installation delivery
+SET computer = brand model condition ram storage warranty delivery
+SET printing_xerox = paper duration
+SET cctv_security = brand resolution night_vision warranty installation
+SET inverter_battery_solar = brand capacity warranty installation exchange_old
+SET cable_dth_internet = speed includes installation
+SET furniture = material@furniture color dimensions condition warranty installation delivery
+SET mattresses = sizes@bed material@mattress thickness warranty delivery
+SET kitchenware_steel_utensils = material@vessel capacity size_smb delivery
+SET plastic_household_items = brand color capacity delivery
+SET home_decor_curtains = color dimensions material installation delivery
+WAY quote = includes duration things visit_fee service_area
+SET hardware = brand size_smb material@metal delivery
+SET paints = brand color finish used_at coverage delivery
+SET electrical = brand watt warranty delivery
+SET plumbing_items = brand dimensions material@pipe delivery
+SET motors_pumps = brand hp phase warranty installation delivery
+SET geysers_water_heaters = brand capacity star warranty installation delivery
+SET water_tanks_ro_purifiers = brand capacity warranty installation delivery
+SET tiles_granite = material@tile dimensions color finish used_at@tile coverage delivery
+SET cement_steel = brand grade@cement unloading delivery
+SET sand_bricks_aggregates = load unloading delivery
+SET wood_plywood = material@wood dimensions thickness delivery
+SET glass_aluminium welding_works = material@frame dimensions ready_in visit_fee installation
+SET real_estate_agent_broker = includes documents_needed service_area
+SET plots_ventures = area_sqft facing approval bank_loan
+SET flats_apartments = area_sqft facing floor parking approval bank_loan
+SET houses_for_rent = area_sqft furnishing deposit floor parking
+SET shops_offices_for_rent = area_sqft deposit floor parking
+SET pg_hostel = for food_included ac deposit
+SET mason_labour_contractor = includes things experience_years service_area
+SET land_survey_registration_help = documents_needed duration govt_fee
+WAY service = duration includes work_at appointment
+SET salon beauty_parlour = for duration work_at appointment
+SET bridal_makeup_mehendi = duration includes work_at team_size
+SET spa_massage = for duration appointment
+SET cosmetics = brand skin_type color shelf_life returns delivery
+SET medical_shop = brand med_form prescription delivery
+SET clinic dental_clinic hospital physiotherapy ayurveda_homeopathy = doctor duration appointment work_at
+SET lab = sample fasting report_time work_at
+SET scan_centre = fasting report_time appointment
+SET optical = brand for lens warranty delivery
+SET veterinary_pet_clinic = animal duration work_at appointment
+SET home_nursing_elder_care = shift experience_years food_included service_area
+SET surgical_medical_equipment = brand condition warranty delivery
+WAY monthly = timings includes duration
+SET gym yoga_zumba = for timings trainer trial
+SET swimming_pool = for timings trainer age
+SET sports_shop = brand sport size_smb delivery
+SET sports_academy_turf = sport timings trainer age
+SET bike_car_showroom = brand model condition fuel year finance
+SET used_vehicles = brand model condition year km_driven fuel owners papers finance
+SET bike_repair car_repair denting_painting = vehicle duration parts warranty home_pickup
+SET spare_parts tyres = brand vehicle fits make warranty delivery
+SET wash = vehicle duration includes
+SET petrol_bunk_ev_charging = timings
+SET driving_school = vehicle days timings includes
+SET vehicle_accessories = brand vehicle fits warranty installation delivery
+SET fertilizers pesticides = brand contents crop license delivery
+SET farm_tools = brand condition warranty delivery
+SET tractor_harvester_rental = operator fuel_cost min_duration service_area
+SET poultry_farm = size_smb live least_order
+SET aqua_feed_seed cattle_feed = brand contents bag_weight delivery
+SET plant_nursery = plant_height sunlight delivery
+SET pet_shop_pet_food = animal brand age delivery
+SET rice_mill_cold_storage = variety bag_weight grade
+SET crop_buyers = variety moisture grade
+WAY visit = duration things parts warranty visit_fee service_area
+SET cleaning pest_control = duration includes things service_area
+SET laundry = ready_in home_pickup wash_care
+SET photography photo_videography = duration includes ready_in work_at
+SET cook_maid_helper = timings experience_years food_included
+SET security_guard_agency = shift experience_years food_included
+SET gas_agency_stove_repair = brand capacity delivery
+SET water_tanker = water_kind@tanker capacity service_area
+SET tuition coaching = subjects level medium mode batch_size timings
+SET school play_school_daycare = age medium includes timings
+SET computer_institute = subjects duration mode timings
+SET music_dance_arts_classes = age level mode timings
+SET study_abroad_consultancy = includes documents_needed mode
+SET stationery = brand pages size_smb delivery
+SET library_reading_room = timings ac
+SET cab auto travels = seats ac trip_includes km_limit
+SET tours_packages = destination days tour_includes guests
+SET goods = load trip_includes unloading
+SET packers_movers = includes things visit_fee
+SET courier_parcel = max_weight reaches_in cash_on_delivery home_pickup
+SET self_drive_bike_rental = documents_needed deposit fuel_cost km_limit
+SET hotel_lodge resort_homestay guest_house_service_apartment = ac guests food_included check_in
+SET ticket_booking_agent = documents_needed duration govt_fee
+SET bus_operator_fleet = route seat_kind ac timings
+SET ferry_boat = route timings guests
+SET function_hall = guests ac parking food_included deposit
+SET tent_house sound_light = includes min_duration deposit installation
+SET decoration event_planner = includes duration things visit_fee
+SET priest_pooja_services = duration pooja_items work_at
+SET band_nadaswaram = team_size duration service_area
+SET wedding_cards_printing printing_press_flex = material dimensions least_order ready_in
+SET cinema_theatre event_tickets = timings age
+SET gaming_amusement = age timings
+SET matrimony_bureau = duration includes documents_needed
+SET funeral_services = includes service_area timings
+SET astrology_vastu = duration work_at appointment
+SET gold_jewellery = metal purity weight_g hallmark making exchange_old
+SET silver = purity@silver weight_g making exchange_old
+SET one_gram_imitation_jewellery = polish occasion warranty returns delivery
+SET fancy_store_bangles = color@shades size_smb brand delivery
+SET gift_shop_toys = age battery size_smb delivery
+SET watches = brand for strap warranty returns delivery
+SET mee_seva_online_services ca_tax_gst_consultant advocate_notary_document_writer = documents_needed duration govt_fee mode
+SET insurance_agent loan_agent = documents_needed mode work_at
+SET money_transfer_bank_point recharge_bill_payment_shop = documents_needed duration
+SET wholesale_distributor packaging = brand pieces_in_case least_order gst_invoice delivery
+SET manufacturer_small_industry = material least_order ready_in gst_invoice delivery
+SET scrap_recycling = least_order home_pickup
+SET website_app_making digital_marketing graphic_design_video_editing = includes ready_in revisions
+WAY weigh live = grade pack delivery
+WAY bags grocery packs liquid tray = brand pack delivery
+WAY piece device parts hardware paint box cement load beauty medicine agri gold case metre = brand size_smb warranty delivery
+WAY cake glass = size_smb delivery
+WAY pair stitch repair fuel laundry parcel hour deal day trip rent night hall ticket = includes duration

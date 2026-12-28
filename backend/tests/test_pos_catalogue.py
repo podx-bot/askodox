@@ -33,11 +33,12 @@ def env(tmp_path):
 def test_default_template_follows_the_business_type_and_owner_can_change_it(env):
     store, cat, kirana, shirts = env
     c = cat.catalogue(kirana, OWNER)
-    assert c["template_key"] == "grocery" and c["categories"] and c["attributes"]
+    assert c["template_key"] == "kit.kirana" and c["categories"] and c["attributes"]
     item = c["categories"][0]["items"][0]
     assert item["pos_unit"] in ("kg", "g", "l", "ml", "pcs", "dozen", "pack") and "price" not in item
-    assert cat.catalogue(shirts, OWNER)["template_key"] == "fashion"
+    assert cat.catalogue(shirts, OWNER)["template_key"] == "kit.clothes"
     assert cat.set_template(kirana, OWNER, "fruits_vegetables")["template_key"] == "fruits_vegetables"
+    assert cat.set_template(kirana, OWNER, "kit.kirana")["template_key"] == "kit.kirana", "back to the shop's own kind"
     with pytest.raises(PosError):
         cat.set_template(kirana, CASHIER, "grocery")
     with pytest.raises(PosError):
@@ -115,7 +116,7 @@ def test_http_catalogue_routes(monkeypatch):
     client = TestClient(app)
     biz = client.post("/api/pos/businesses", headers=h, json={"name": "S", "state_code": "36", "template": "kirana"}).json()["id"]
     cat = client.get(f"/api/pos/businesses/{biz}/catalogue", headers=h).json()
-    assert cat["template_key"] == "grocery"
+    assert cat["template_key"] == "kit.kirana"
     first = cat["categories"][0]["items"][0]
     out = client.post(f"/api/pos/businesses/{biz}/catalogue/import", headers=h,
                       json={"items": [{"item_key": first["key"], "price_paise": 5000}]}).json()

@@ -1027,7 +1027,10 @@ class Desk:
         rate = int(round(float(change.get("gst") or 0) * 100))
         if rate not in self._gst_rates():
             raise ToolError("There is no such GST rate. Ask them.")
-        unit = str(change.get("unit") or "pcs")
+        unit = str(change.get("unit") or "")
+        if not unit:  # nobody said how it is sold: the shop's own kind says it (chicken by the kilo, eggs by the piece)
+            with self.store._connect() as conn:
+                unit = self.store.default_unit(conn, shop, english or name, name)
         return {"name": name, "english": english if english and english.casefold() != name.casefold() else "", "paise": paise, "rate": rate, "unit": unit,
                 "milli": max(0, _milli(change.get("qty")))}
 

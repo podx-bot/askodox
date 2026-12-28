@@ -182,7 +182,7 @@ void main() {
     });
     await _pump(tester, api, const AskodoxItemDetailsStepsScreen(businessId: 'b1', productId: 'p1'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const Key('askodoxPosItemUnits')), matching: find.textContaining('1 case = 24 pcs')),
+    expect(find.descendant(of: find.byKey(const Key('askodoxPosItemUnits')), matching: find.textContaining('case = 24 piece')),
         findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxPosItemUnits')));
     await tester.pumpAndSettle();
@@ -364,4 +364,59 @@ Map<String, Object?> _product({Map<String, Object?> extra = const {}}) => {
       'online_price_paise': null,
       'attributes': <String, Object?>{},
       ...extra,
-    };
+    
+  testWidgets('an item saved as pieces in a chicken shop: tap kilos, hear the price back, yes changes it', (tester) async {
+    var unit = 'pcs';
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/businesses/b1') {
+        return {
+          'id': 'b1',
+          'my_role': 'owner',
+          'permissions': ['products', 'price_override'],
+          'kit': {
+            'forms': {
+              'units': ['kg', 'pack', 'pcs'],
+              'packs': {
+                'kg': [
+                  {'name': '500 g', 'factor_milli': 500, 'te': 'అర కేజీ'},
+                ],
+              },
+            },
+          },
+        };
+      }
+      if (path == '/api/pos/businesses/b1/products/p1') {
+        if (m == 'PATCH') unit = '${(b! as Map)['unit']}';
+        return {'id': 'p1', 'name': 'Chicken', 'unit': unit, 'price_paise': 20000, 'attributes': <String, Object?>{}};
+      }
+      if (path == '/api/pos/businesses/b1/catalogue') {
+        return {
+          'template_key': null,
+          'attributes': [
+            {'key': 'cut', 'kind': 'choice', 'options': ['Curry cut', 'Mince'], 'units': ['kg'], 'label': {'en': 'Cut', 'te': 'కట్'}},
+          ],
+        };
+      }
+      return <String, Object?>{};
+    });
+    await _pump(tester, api, const AskodoxItemDetailsStepsScreen(businessId: 'b1', productId: 'p1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxItemDetailsStepsRow-cut')), findsNothing, reason: 'a piece has no cut');
+    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsSoldBy')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxItemDetailsStepsSoldBy-kg')));
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty, reason: 'nothing changes before the yes');
+    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceYes')));
+    await tester.pumpAndSettle();
+    expect(unit, 'kg');
+    expect(find.byKey(const ValueKey('askodoxItemDetailsStepsRow-cut')), findsOneWidget);
+    // Half a kilo is one tap, its price worked out.
+    await tester.tap(find.byKey(const Key('askodoxPosItemUnits')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('100'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('askodoxItemDetailsStepsPackReady-500 g')));
+    await tester.pumpAndSettle();
+    expect((api.calls['PUT /api/pos/businesses/b1/products/p1/packs']! as Map)['factor_milli'], 500);
+  });
+}

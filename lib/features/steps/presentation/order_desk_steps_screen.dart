@@ -15,6 +15,7 @@ import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
+import '../../pos/domain/shop_forms.dart';
 import '../../bargain/bargain.dart';
 import '../../bargain/group_buy.dart';
 import 'marketplace_widgets.dart';
@@ -463,7 +464,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           child: StatefulBuilder(
             builder: (ctx, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_itemName(item), style: TextStyle(fontSize: 20, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900)),
-              Text('${askodoxStepPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''} · ×${(_qty[id] ?? 0).round()}',
+              Text('${askodoxStepPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitWord('${item['unit'] ?? ''}', te)} · ×${(_qty[id] ?? 0).round()}',
                   key: const Key('askodoxOrderDeskStepsSheetQty'), style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 12),
               Row(children: [
@@ -662,7 +663,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         : ask
             ? askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price')
             : [
-                '${askodoxStepPaise(askodoxPosInt(m['price_paise']))} / ${m['unit']}',
+                '${askodoxStepPaise(askodoxPosInt(m['price_paise']))} / ${askodoxUnitWord('${m['unit']}', te)}',
                 if (mark.isNotEmpty) mark == 'veg' ? askodoxWords(te, 'వెజ్', 'veg') : askodoxWords(te, 'నాన్-వెజ్', 'non-veg'),
                 if (m['today_only'] == true) askodoxWords(te, 'ఈ రోజు మాత్రమే', 'today only'),
               ].join(' · ') + _stars(m['rating']);
@@ -759,7 +760,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
               '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
           sub: available
-              ? '${askodoxStepPaise(askodoxPosInt(m['price_paise']))} / ${m['unit']}'
+              ? '${askodoxStepPaise(askodoxPosInt(m['price_paise']))} / ${askodoxUnitWord('${m['unit']}', te)}'
                   '${mark.isEmpty ? '' : (mark == 'veg' ? (askodoxWords(te, ' · వెజ్', ' · veg')) : (askodoxWords(te, ' · నాన్-వెజ్', ' · non-veg')))}'
                   '${m['today_only'] == true ? (askodoxWords(te, ' · ⭐ ఈ రోజు', ' · ⭐ today')) : ''}'
                   '${_stars(m['rating'])}'
