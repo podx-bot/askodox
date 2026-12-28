@@ -45,6 +45,7 @@ import 'pos_tiles.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 class AskodoxCartLine {
   AskodoxCartLine({required this.product, required this.qtyMilli, required this.pricePaise, this.override = false,
@@ -1029,7 +1030,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         context,
         found.isEmpty
             ? (te ? 'బార్‌కోడ్ $code ఉన్న సరుకు లేదు. సరుకుల పేజీలో జోడించండి.' : 'No item has barcode $code. Add it in Items.')
-            : (te ? 'ఒకే బార్‌కోడ్‌తో ${found.length} సరుకులు — ఒకటి ఎంచుకోండి.' : '${found.length} items share this barcode — pick one.'));
+            : (te ? 'ఒకే బార్‌కోడ్‌తో ${askodoxHowMany(found.length, 'సరుకు', 'సరుకులు')} — ఒకటి ఎంచుకోండి.' : '${found.length} items share this barcode — pick one.'));
   }
 
   static const _barPattern = '/pos/:id/sale';
@@ -1502,7 +1503,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       } catch (_) {}
     }
     if (missing > 0 && mounted) {
-      askodoxPosSnack(context, askodoxPosTe(context) ? '$missing ఐటమ్స్ ఇప్పుడు మెనూలో లేవు.' : '$missing items are no longer active.');
+      askodoxPosSnack(context, askodoxPosTe(context) ? '${askodoxHowMany(missing, 'ఐటమ్', 'ఐటమ్స్')} ఇప్పుడు మెనూలో లేవు.' : '$missing items are no longer active.');
     }
   }
 
@@ -1734,7 +1735,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             : _typed.isNotEmpty
                 ? (te ? '$_typed · ఐటమ్ నొక్కండి' : '$_typed · tap an item')
                 : _cart.isNotEmpty
-                    ? (te ? '${_cart.length} ఐటమ్స్' : '${_cart.length} items')
+                    ? (te ? '${askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్')}' : '${_cart.length} items')
                     : (askodoxWords(te, 'ఏం ఇచ్చారు?', 'What did they take?'));
     final size = MediaQuery.sizeOf(context);
     final pad = _products.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom < 80 && size.height >= 560;
@@ -1994,7 +1995,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                 const Icon(Icons.shopping_basket_outlined, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text(te ? '${_cart.length} ఐటమ్స్ బిల్లులో' : '${_cart.length} in the bill',
+                    child: Text(te ? '${askodoxHowMany(_cart.length, 'ఐటమ్', 'ఐటమ్స్')} బిల్లులో' : '${_cart.length} in the bill',
                         style: const TextStyle(fontWeight: FontWeight.w800))),
                 Icon(_cartOpen ? Icons.expand_more : Icons.expand_less),
               ]),

@@ -12,7 +12,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../pos/domain/money_ledger.dart';
-import '../../../core/i18n/talk_lines.dart';
 
 // ------------------------------------------------------------------ what was asked
 

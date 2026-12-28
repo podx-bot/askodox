@@ -18,6 +18,7 @@ import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraC
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -379,8 +380,8 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             for (final e in askodoxPosMap(badge['steps']).entries)
               Text('${e.value == true ? '✓' : '○'} ${switch (e.key) {
-                'days' => te ? '${need['days']} రోజులు ఒక బిజినెస్ కింద' : '${need['days']} days under a business',
-                'jobs' => te ? '${need['jobs']} పనులు' : '${need['jobs']} jobs',
+                'days' => te ? '${askodoxHowMany(need['days'], 'రోజు', 'రోజులు')} ఒక బిజినెస్ కింద' : '${need['days']} days under a business',
+                'jobs' => te ? '${askodoxHowMany(need['jobs'], 'పని', 'పనులు')}' : '${need['jobs']} jobs',
                 'rating' => te ? 'రేటింగ్ ${need['rating']}+' : 'Rating ${need['rating']}+',
                 'complaints' => askodoxWords(te, 'ఫిర్యాదులు లేవు', 'No open complaints'),
                 _ => askodoxWords(te, 'మీ Udyam నంబర్', 'Your Udyam number'),

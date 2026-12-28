@@ -5,6 +5,7 @@ library;
 import '../../core/i18n/app_words.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/how_many.dart';
 
 class AskodoxBriefTask {
   const AskodoxBriefTask({
@@ -73,7 +74,7 @@ String askodoxBriefGreeting(int weekday, int hour, bool te) {
 String askodoxBriefHeadline(int tasks, bool te) {
   if (tasks <= 0) return askodoxWords(te, 'ఈ రోజు పనులన్నీ అయిపోయాయి', 'Nothing waits for you today');
   if (tasks == 1) return askodoxWords(te, 'ఈ రోజు మీ దగ్గర ఒక పని', 'One thing for you today');
-  return te ? 'ఈ రోజు మీ దగ్గర $tasks పనులు' : '$tasks things for you today';
+  return te ? 'ఈ రోజు మీ దగ్గర ${askodoxHowMany(tasks, 'పని', 'పనులు')}' : '$tasks things for you today';
 }
 
 String askodoxBriefTitle(AskodoxBriefTask t, bool te) {
@@ -89,11 +90,11 @@ String askodoxBriefTitle(AskodoxBriefTask t, bool te) {
     case 'winback':
       return te ? '${t.count} మంది రెగ్యులర్లను మళ్ళీ పిలుద్దాం' : '${t.count} regulars to call back';
     case 'yesterday':
-      return te ? 'నిన్న ${t.count} బిల్లులు$money' : 'Yesterday: ${t.count} bills$money';
+      return te ? 'నిన్న ${askodoxHowMany(t.count, 'బిల్లు', 'బిల్లులు')}$money' : 'Yesterday: ${t.count} bills$money';
     case 'my_bills':
-      return te ? '${t.count} బిల్లులు కట్టాలి$money' : '${t.count} bills to pay$money';
+      return te ? '${askodoxHowMany(t.count, 'బిల్లు', 'బిల్లులు')} కట్టాలి$money' : '${t.count} bills to pay$money';
     case 'family':
-      return te ? 'ఇంటి లిస్ట్‌లో ${t.count} వస్తువులు' : '${t.count} things on the home list';
+      return te ? 'ఇంటి లిస్ట్‌లో ${askodoxHowMany(t.count, 'వస్తువు', 'వస్తువులు')}' : '${t.count} things on the home list';
     default:
       return te ? '${t.name}: మళ్ళీ అదేనా?' : '${t.name}: same again?';
   }

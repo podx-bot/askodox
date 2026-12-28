@@ -15,6 +15,7 @@ import '../../../config/theme/askodox_look.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// `/biz/:id/money/dues` (owner 2026-11-22, "3 steps"): ① who paid? (the total owed on top, contacts-style list)
 /// ② how much? (dialer keypad, "all" suggested, cash | online) ③ ✓ with a WhatsApp receipt. One payment is spread
@@ -346,7 +347,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               key: Key('askodoxDuesStepsPerson-${p['name']}-${p['last4']}'),
               name: _nameOf(p),
               sub: [
-                te ? '${askodoxPosList(p['bills']).length} బిల్లులు' : '${askodoxPosList(p['bills']).length} bills',
+                te ? '${askodoxHowMany(askodoxPosList(p['bills']).length, 'బిల్లు', 'బిల్లులు')}' : '${askodoxPosList(p['bills']).length} bills',
                 if ('${p['last4'] ?? ''}'.isNotEmpty) '••${p['last4']}',
                 if ('${p['oldest'] ?? ''}'.length >= 10)
                   te

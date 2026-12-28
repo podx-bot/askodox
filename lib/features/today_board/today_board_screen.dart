@@ -13,6 +13,7 @@ import '../pos/data/pos_repository.dart';
 import 'today_board_logic.dart';
 import 'today_board_store.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Everything the board reads, each part on its own: a part the person may not see (a cashier and the month's money)
 /// or that failed is null and its card says so or stays away. Nothing here writes to the server.
@@ -349,7 +350,7 @@ class _NumbersCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                   te
-                      ? 'ఈ రోజు ${n(h['sales'], 'bills')} బిల్లులు. బిల్లులు, పేమెంట్ల నుండి తానే నిండుతుంది.'
+                      ? 'ఈ రోజు ${askodoxHowMany(n(h['sales'], 'bills'), 'బిల్లు', 'బిల్లులు')}. బిల్లులు, పేమెంట్ల నుండి తానే నిండుతుంది.'
                       : '${n(h['sales'], 'bills')} bills today. Fills itself from bills and payments.',
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
@@ -725,7 +726,7 @@ class _GardenCard extends StatelessWidget {
             ].where((b) => b == AskodoxBloom.flower).length;
             return Padding(
               padding: const EdgeInsets.only(left: 76, top: 2),
-              child: Text(te ? 'ఈ వారం $count రోజులు టైమ్‌కి' : '$count days on time this week',
+              child: Text(te ? 'ఈ వారం ${askodoxHowMany(count, 'రోజు', 'రోజులు')} టైమ్‌కి' : '$count days on time this week',
                   style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             );
           }(),

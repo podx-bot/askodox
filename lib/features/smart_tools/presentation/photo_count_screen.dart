@@ -14,6 +14,7 @@ import '../domain/photo_count.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 class _CountPhoto {
   _CountPhoto(this.bytes, this.ratio, this.dots);
@@ -163,6 +164,12 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
             helperText: askodoxWords(te, 'ఖాళీగా ఉంచితే ఫోటోలో ఎక్కువగా ఉన్నవి లెక్కపెడతాం.', 'Leave empty to count what repeats most.'),
           ),
         ),
+        AskodoxGuessChips(box: _what, te: te, guesses: const [
+          ('ఇటుకలు', 'Bricks'),
+          ('బాటిల్స్', 'Bottles'),
+          ('బస్తాలు', 'Sacks'),
+          ('ట్రేలు', 'Trays'),
+        ], onPick: (_) => setState(() {})),
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('askodoxPhotoCountTotal'),

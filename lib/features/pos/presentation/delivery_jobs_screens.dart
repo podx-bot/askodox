@@ -11,6 +11,7 @@ import 'pos_common.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -62,6 +63,8 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   int _step = 1;
   bool _busy = false;
   bool _autoFirst = false;
+  bool _byHand = false;
+  bool get _allEmpty => [_from, _to, _item, _fee, _collect].every((c) => c.text.trim().isEmpty);
   double? _km;
   int? _minutes;
   List<AskodoxJson> _people = const [];
@@ -94,6 +97,10 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     } catch (_) {}
   }
 
+  /// The last three different places this shop sent things to.
+  List<String> get _lastPlaces =>
+      {for (final j in _today) '${j['to'] ?? ''}'.trim()}.where((t) => t.isNotEmpty && t.length < 30).take(3).toList();
+
   int _paise(TextEditingController c) => ((double.tryParse(c.text.trim()) ?? 0) * 100).round();
 
   Future<void> _read(String text) async {
@@ -118,6 +125,9 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   }
 
   Future<void> _toPeople() async {
+    // New look: a typed line that was not read yet is read first, so "Next" never asks for what was already said.
+    if (AskodoxLook.fresh && _to.text.trim().isEmpty && _line.text.trim().isNotEmpty) await _read(_line.text);
+    if (!mounted) return;
     if (_to.text.trim().isEmpty) {
       askodoxPosSnack(context, askodoxPosT(context, 'Say where it goes', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
       return;
@@ -304,7 +314,23 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
               onPressed: () => _read(_line.text)),
         ),
       ),
+      // New look: the shop's last places, one tap each (the line is read like a spoken one).
+      AskodoxGuessChips(box: _line, te: te, onPick: _read, guesses: [
+        for (final to in _lastPlaces) ('షాప్ నుంచి $toకి డెలివరీ', 'Delivery from the shop to $to'),
+      ]),
       const SizedBox(height: 12),
+      // New look: the six boxes wait until the line is read (or the person wants to fill them by hand).
+      if (AskodoxLook.fresh && !_byHand && _allEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('askodoxDeliveryByHand'),
+            onPressed: () => setState(() => _byHand = true),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(askodoxWords(te, 'చేతితో నింపుతాను', 'I will fill it by hand')),
+          ),
+        )
+      else
       Container(
         key: const Key('askodoxDeliveryJobCard'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),

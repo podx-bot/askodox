@@ -13,6 +13,7 @@ import '../../price_benchmark/presentation/price_benchmark_section.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/how_many.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
@@ -174,7 +175,7 @@ class _Comparison extends ConsumerWidget {
                           const SizedBox(height: 8),
                           Text(
                             _te(context)
-                                ? '${results.length} షాపులు ఉన్నాయి · దగ్గరది ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}'
+                                ? '${askodoxHowMany(results.length, 'షాపు ఉంది', 'షాపులు ఉన్నాయి')} · దగ్గరది ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}'
                                 : '${results.length} available shops · nearest ${results.isEmpty ? '—' : '${results.map((e) => e.distanceKm).reduce((a, b) => a < b ? a : b).toStringAsFixed(1)} km'}',
                           ),
                         ],

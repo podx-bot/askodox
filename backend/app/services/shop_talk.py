@@ -24,6 +24,7 @@ from app.services import pos_bulk_price, pos_tax, sell_price, shop_eyes, shop_re
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
 from app.services.pos_store import PosError
+from app.services.how_many import how_many
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CARD = "shop_talk"  # the routing AI's choice (``ai_choice.CHAT_CARDS``); no app draws anything for it
@@ -1371,17 +1372,17 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
                                                                                                     " (its bulk rates stay)")[at] if c["rates"] else "")
     if c["kind"] == "price_all":
         some = ", ".join(f"{n} {rupees(a)} → {rupees(b)}" for n, a, b in c["sample"])
-        return (f"{name}: {c['count']} ఐటమ్స్ ధరలు మారతాయి. {some}", f"{name}: {c['count']} चीज़ों के दाम बदलेंगे। {some}",
+        return (f"{name}: {how_many(c['count'], 'ఐటమ్', 'ఐటమ్స్')} ధరలు మారతాయి. {some}", f"{name}: {c['count']} चीज़ों के दाम बदलेंगे। {some}",
                 f"{name}: {c['count']} prices change. {some}")[at] + (" ..." if c["count"] > len(c["sample"]) else "")
     if c["kind"] == "day_close":
         when, sold, much, gap = _date_words(c["date"], today, language), rupees(c["sales"]), rupees(c["paise"]), c["paise"] - c["should"]
         odd = (f" ({rupees(gap)} {'ఎక్కువ' if gap > 0 else 'తక్కువ'})", f" ({rupees(gap)} {'ज़्यादा' if gap > 0 else 'कम'})",
                f" ({rupees(gap)} {'more' if gap > 0 else 'less'})")[at] if gap else ""
         if not c.get("told", True):  # never "in the drawer" for money nobody counted
-            return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}. క్యాష్ లెక్కపెట్టలేదు, లెక్క ప్రకారం {much} ఉండాలి",
+            return (f"{name}: {when} {how_many(c['bills'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {sold}. క్యాష్ లెక్కపెట్టలేదు, లెక్క ప్రకారం {much} ఉండాలి",
                     f"{name}: {when} {c['bills']} बिल, बिक्री {sold}। कैश गिना नहीं, हिसाब से {much} होना चाहिए",
                     f"{name}: {when} {c['bills']} bills, sold {sold}. Cash not counted, by the books it should be {much}")[at]
-        return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
+        return (f"{name}: {when} {how_many(c['bills'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
                 f"{name}: {when} {c['bills']} बिल, बिक्री {sold}, दराज में कैश {much}{odd}",
                 f"{name}: {when} {c['bills']} bills, sold {sold}, cash in the drawer {much}{odd}")[at]
     if c["kind"] in ("advance", "bonus", "salary_given", "salary_set"):

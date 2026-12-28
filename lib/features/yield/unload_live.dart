@@ -40,6 +40,7 @@ import '../../services/push_registration.dart' show askodoxPushBackendProvider;
 import 'yield_math.dart';
 import 'yield_store.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Owner 2026-12-16: "the old phone is an extra; I keep my OWN phone live while I unload the birds, and the recording is
 /// saved on my phone". The phone's back camera records (with sound) while each trip's count and weight go in on the
@@ -1265,7 +1266,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             child: Text(askodoxWords(te, 'ఈ వీడియోలో ఏం జరిగిందో చెప్పు', 'Tell me what happened in this video'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
         Text(
             te
-                ? 'వీడియో నుంచి ${_stillCount()} ఫోటోలు, ముఖాలు మసక చేసి, AI కి చూపిస్తాను. వీడియో మీ ఫోన్‌లోనే ఉంటుంది.'
+                ? 'వీడియో నుంచి ${askodoxHowMany(_stillCount(), 'ఫోటో', 'ఫోటోలు')}, ముఖాలు మసక చేసి, AI కి చూపిస్తాను. వీడియో మీ ఫోన్‌లోనే ఉంటుంది.'
                 : 'I show the AI ${_stillCount()} pictures from it, faces blurred. The video stays on your phone.',
             style: TextStyle(fontSize: 13.5, color: AskodoxLook.muted)),
       ],

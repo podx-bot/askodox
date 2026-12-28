@@ -14,6 +14,7 @@ import '../domain/step_logic.dart';
 import 'report_details.dart' show AskodoxReportBars, AskodoxReportDays;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
 /// Bill history `/biz/:id/money/history` + `/bills/:id`, Sales `/desk/:id/sales`. One number on top, one list in the
@@ -491,7 +492,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
                       ? (te ? '${bills.length} బిల్లుల బాకీ' : 'baaki on ${bills.length} bills')
-                      : (te ? '${bills.length} బిల్లులు' : '${bills.length} bills'),
+                      : (te ? '${askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు')}' : '${bills.length} bills'),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
               if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
@@ -718,7 +719,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       AskodoxStepPersonRow(
                         key: const Key('askodoxSalesStepsDays'),
                         name: askodoxWords(te, 'రోజు వారీ', 'Day by day'),
-                        sub: te ? '${days.length} రోజులు' : '${days.length} days',
+                        sub: te ? '${askodoxHowMany(days.length, 'రోజు', 'రోజులు')}' : '${days.length} days',
                         amount: '',
                         onTap: () => _showDays(days),
                       ),

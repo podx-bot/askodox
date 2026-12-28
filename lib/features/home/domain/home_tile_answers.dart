@@ -1,4 +1,5 @@
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 // Home tiles answer from the person's OWN data, at once, with no AI call (owner 2026-12-04 app audit: with the AI
 // down the "Sales" tile replied "tell me your goal"). The shop side reads today's hub numbers (`/hub`, the same the
 // shop page shows); the personal side reads this phone's own payment records.
@@ -31,7 +32,7 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
       final bills = _int(sales['bills']);
       if (bills == 0) return askodoxWords(te, 'ఈ రోజు ఇంకా బిల్లులు లేవు.', 'No bills yet today.');
       return te
-          ? 'ఈ రోజు $bills బిల్లులు, అమ్మకం ${_rupees(_int(sales['paise']))}.'
+          ? 'ఈ రోజు ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}, అమ్మకం ${_rupees(_int(sales['paise']))}.'
           : 'Today $bills bills, sales ${_rupees(_int(sales['paise']))}.';
     case 'payments':
       final cash = _int(split['cash_paise']);

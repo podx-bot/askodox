@@ -17,6 +17,7 @@ import '../shop_plans/shop_plan_limit.dart';
 import '../steps/domain/step_logic.dart';
 import 'fast_bill_desk.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// The result of the newest fast bill + any bill the shop's rules refused (owner's canvas, screen 3).
 class AskodoxFastBillCard extends ConsumerWidget {
@@ -53,7 +54,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 builder: (_) => SafeArea(
                     child: AskodoxPosQueueCard(businessId: businessId, padding: const EdgeInsets.all(12)))),
             child: Text(te
-                ? 'నెట్ లేనప్పుడు చేసిన ${desk.rejected} బిల్లులు నమోదు కాలేదు — ఇక్కడ చూడండి'
+                ? 'నెట్ లేనప్పుడు చేసిన ${askodoxHowMany(desk.rejected, 'బిల్లు', 'బిల్లులు')} నమోదు కాలేదు — ఇక్కడ చూడండి'
                 : '${desk.rejected} bills made without the net were not accepted — see them here'),
           ),
         for (final r in desk.refused) _refused(desk, r, te),

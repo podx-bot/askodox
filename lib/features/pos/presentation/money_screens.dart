@@ -18,6 +18,7 @@ import 'pay_alert_disclaimer.dart';
 import '../../steps/presentation/step_kit.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// ONE money history (owner 2026-11-17, design "ASKODOX డబ్బు హిస్టరీ — అన్నీ ఒకే చోట"): the phone's payments, the bills
 /// the person got, a shop's bills and Razorpay alerts, upcoming dues -- one list, with "which bill did this pay", "what
@@ -548,7 +549,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           ]
         : [
             tile('pending', askodoxWords(te, 'రావాల్సిన బాకీ', 'Customers owe'), _rs(pendingSum),
-                te ? '${pending.length} బిల్లులు' : '${pending.length} bills', _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
+                te ? '${askodoxHowMany(pending.length, 'బిల్లు', 'బిల్లులు')}' : '${pending.length} bills', _amber, AskodoxLook.adapt(const Color(0xFFF7ECDA)), () => _openList(kind: 'pending')),
             const SizedBox(width: 8),
             tile('cash', askodoxWords(te, 'క్యాష్ / UPI', 'Cash / UPI'), '${_rs(cash)} / ${_rs(totals.inPaise - cash)}', '', AskodoxLook.adapt(const Color(0xFF2B1A0B)),
                 AskodoxLook.sheet, () => _openList(kind: 'in')),
@@ -611,7 +612,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                       stat(askodoxWords(te, 'ఖర్చు', 'Went out'), _rs(totals.outPaise)),
                     ]
                   : [
-                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? '${sales.length} బిల్లులు' : '${sales.length} bills'),
+                      stat(askodoxWords(te, 'అమ్మకాలు (బిల్లులు)', 'Sales (bills)'), _rs(salesSum), sub: te ? '${askodoxHowMany(sales.length, 'బిల్లు', 'బిల్లులు')}' : '${sales.length} bills'),
                       const SizedBox(width: 8),
                       stat(askodoxWords(te, 'వచ్చిన డబ్బు', 'Money in'), _rs(totals.inPaise),
                           sub: te ? '${payments.where((p) => !p.at.isBefore(range.$1) && p.at.isBefore(range.$2)).length} పేమెంట్లు' : ''),
@@ -1702,7 +1703,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
             sub: () {
               if (next == null) return askodoxWords(te, 'అన్నీ కట్టారు ✓', 'All paid ✓');
               final left = next.difference(today).inDays;
-              if (left < 0) return te ? '${next.day}/${next.month} · ${-left} రోజులు దాటింది' : '${next.day}/${next.month} · ${-left} days late';
+              if (left < 0) return te ? '${next.day}/${next.month} · ${askodoxHowMany(-left, 'రోజు', 'రోజులు')} దాటింది' : '${next.day}/${next.month} · ${-left} days late';
               if (left == 0) return askodoxWords(te, 'ఈ రోజు', 'Today');
               return te ? '${next.day}/${next.month} · $left రోజుల్లో' : '${next.day}/${next.month} · in $left days';
             }(),

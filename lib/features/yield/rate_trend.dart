@@ -8,6 +8,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Rate trend (owner 2026-11-27, design "రేటు ట్రెండ్ · 7 రోజులు"): for one item, the real cost of a kg against the
 /// selling rate over the last seven days, from the owner's OWN day ends on this phone, and the days the profit of a kg
@@ -198,7 +199,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                             below.isEmpty
                                 ? (te ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ఈ వారం ఏ రోజూ తగ్గలేదు.' : 'No day this week fell under your minimum profit of ${askodoxYieldRupees(min)}.')
                                 : (te
-                                    ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ${below.length} రోజులు తగ్గింది.'
+                                    ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ${askodoxHowMany(below.length, 'రోజు', 'రోజులు')} తగ్గింది.'
                                     : '${below.length} day(s) fell under your minimum profit of ${askodoxYieldRupees(min)}.'),
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),

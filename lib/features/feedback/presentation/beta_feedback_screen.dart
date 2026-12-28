@@ -9,7 +9,9 @@ import '../../staff/askodox_staff_access.dart';
 import '../application/beta_feedback_provider.dart';
 import '../domain/beta_feedback.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
   const BetaFeedbackScreen({super.key});
@@ -101,11 +103,19 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                         ? _t('Enter at least 10 characters.', 'కనీసం 10 అక్షరాలు రాయండి.')
                         : null,
                   ),
-                  TextFormField(
-                    controller: _screen,
-                    decoration: InputDecoration(labelText: _t('Screen name', 'స్క్రీన్ పేరు')),
-                    maxLength: 100,
-                  ),
+                  AskodoxGuessChips(box: _description, te: _te, guesses: const [
+                    ('బటన్ నొక్కితే ఏమీ జరగడం లేదు', 'Nothing happens when I tap the button'),
+                    ('సౌండ్ రావడం లేదు, చూడండి', 'There is no sound, please check'),
+                    ('ఈ పేజీ నెమ్మదిగా తెరుచుకుంటోంది', 'This page opens slowly'),
+                  ]),
+                  // New look: only the words are asked; the screen name is left for people who know it.
+                  if (!AskodoxLook.fresh)
+                    TextFormField(
+                      controller: _screen,
+                      decoration: InputDecoration(labelText: _t('Screen name', 'స్క్రీన్ పేరు')),
+                      maxLength: 100,
+                    ),
+                  if (AskodoxLook.fresh) const SizedBox(height: 12),
                   DropdownButtonFormField<FeedbackSeverity>(isExpanded: true, 
                     initialValue: _severity,
                     decoration: InputDecoration(labelText: _t('Severity', 'తీవ్రత')),
@@ -115,13 +125,14 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     onChanged: (value) => setState(() => _severity = value!),
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _screenshot,
-                    decoration: InputDecoration(
-                      labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (కావాలంటే)'),
+                  if (!AskodoxLook.fresh)
+                    TextFormField(
+                      controller: _screenshot,
+                      decoration: InputDecoration(
+                        labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (కావాలంటే)'),
+                      ),
+                      maxLength: 200,
                     ),
-                    maxLength: 200,
-                  ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(_t('Allow the beta team to contact me', 'బీటా టీమ్ నాతో మాట్లాడవచ్చు')),

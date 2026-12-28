@@ -14,6 +14,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -686,6 +687,10 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                     ),
                   ),
                 ),
+                AskodoxGuessChips(box: _say, te: te, guesses: const [
+                  ('7 రోజుల్లో రిటర్న్', 'returns within 7 days'),
+                  ('కూరగాయలు రిటర్న్ లేదు', 'no returns on vegetables'),
+                ]),
               ]),
             ),
           ),

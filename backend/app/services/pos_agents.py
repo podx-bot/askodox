@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_crm import PosCrm
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
+from app.services.how_many import how_many
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_agent_actions (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, agent TEXT NOT NULL,"
@@ -280,7 +281,7 @@ class PosAgents:
             if skill == "today_sales":
                 pay = ", ".join(f"{m} {self._rs(v['net_paise'])}" for m, v in (data.get("payments") or {}).items()) or "-"
                 lines.append(t(f"Today: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; received {pay}.",
-                               f"ఈరోజు: {data['invoices']} బిల్లులు, అమ్మకం {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
+                               f"ఈరోజు: {how_many(data['invoices'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
             elif skill == "followups_due":
                 f = data["followups"]
                 late = sum(1 for x in f if x.get("overdue"))
@@ -308,7 +309,7 @@ class PosAgents:
             elif skill == "dues":
                 d = data["dues"]
                 total = sum(int(x["due_paise"]) for x in d)
-                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {len(d)} కస్టమర్లు, {self._rs(total)}."))
+                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {how_many(len(d), 'కస్టమర్', 'కస్టమర్లు')}, {self._rs(total)}."))
                 lines += [f"• {x['name']} {self._rs(x['due_paise'])}" for x in d[:5]]
             elif skill == "low_stock":
                 s = data["low_stock"]

@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_frontdesk import QR_PREFIX, PosFrontDesk
 from app.services.pos_store import PosError, _clean, _id
+from app.services.how_many import how_many
 
 MAX_SHOPS = 15
 MAX_LINES = 60
@@ -81,7 +82,7 @@ class BuyerCart:
                     shops = {r[0] for r in conn.execute("SELECT DISTINCT business_id FROM buyer_cart_items"
                                                          " WHERE user_id = ?", (user,))}
                     if lines >= MAX_LINES:
-                        raise PosError(409, "cart_full", f"కార్ట్‌లో {MAX_LINES} ఐటమ్స్ వరకే (up to {MAX_LINES} items).")
+                        raise PosError(409, "cart_full", f"కార్ట్‌లో {how_many(MAX_LINES, 'ఐటమ్', 'ఐటమ్స్')} వరకే (up to {MAX_LINES} items).")
                     if business_id not in shops and len(shops) >= MAX_SHOPS:
                         raise PosError(409, "cart_full", f"ఒక కార్ట్‌లో {MAX_SHOPS} షాప్‌ల వరకే (up to {MAX_SHOPS} shops).")
                 conn.execute(
@@ -218,7 +219,7 @@ class BuyerCart:
             lines.append(f"{s['name'] or 'ఒక షాప్'}: ఆర్డర్ వెళ్లదు, {s['problems'][0]['text'] if s['problems'] else ''}")
         skipped = [line for s in ready for line in s["lines"] if not line["ok"]]
         if skipped:
-            lines.append(f"{len(skipped)} ఐటమ్స్ వెళ్లవు (అయిపోయాయి / ధర అడగాలి / తక్కువ ఉంది).")
+            lines.append(f"{how_many(len(skipped), 'ఐటమ్', 'ఐటమ్స్')} వెళ్లవు (అయిపోయాయి / ధర అడగాలి / తక్కువ ఉంది).")
         if any(s.get("pay_when") == "first" and s["pay_way"] != "escrow" for s in ready):
             lines.append("ముందే కట్టే డబ్బు నేరుగా షాప్‌కి వెళ్తుంది, ASKODOX దగ్గర ఉండదు. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.")
         if want == "escrow" and escrow_paise < total:

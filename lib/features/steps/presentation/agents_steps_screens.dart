@@ -9,6 +9,8 @@ import '../../pos/presentation/pos_agent_screens.dart' show askodoxAgentIcon;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
+import '../../../config/theme/askodox_look.dart';
 
 /// Owner 2026-11-28 (agent team): the list is the team map (pending count, history, owner settings); OK inbox / History / Settings
 /// are in `agent_team_screens.dart`.
@@ -175,6 +177,22 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
     }
   }
 
+  static const _names = {
+    'owner': 'ఓనర్ ఏజెంట్', 'sales': 'సేల్స్ ఏజెంట్', 'support': 'సపోర్ట్ ఏజెంట్', 'finance': 'డబ్బు లెక్కల ఏజెంట్',
+    'inventory': 'స్టాక్ ఏజెంట్', 'hr': 'సిబ్బంది ఏజెంట్', 'tax': 'GST / టాక్స్ ఏజెంట్',
+  };
+
+  /// Ready questions for each agent (new look), so nobody has to think what to ask.
+  static const _asks = <String, List<(String, String)>>{
+    'owner': [('ఈ రోజు ఎలా ఉంది?', 'How is today going?'), ('ఎవరు బాకీ ఉన్నారు?', 'Who owes me?')],
+    'sales': [('ఈ రోజు ఎవరికి కాల్ చేయాలి?', 'Who should I call today?'), ('కొత్త ఎంక్వైరీలు ఏవి?', 'Which enquiries are new?')],
+    'support': [('ఏ ఫిర్యాదులు మిగిలాయి?', 'Which complaints are open?')],
+    'finance': [('ఎవరు బాకీ ఉన్నారు?', 'Who owes me?'), ('ఈ రోజు వచ్చింది ఎంత?', 'How much came in today?')],
+    'inventory': [('ఏ సరుకు తక్కువగా ఉంది?', 'What is running low?')],
+    'hr': [('ఈ రోజు ఎవరు రాలేదు?', 'Who is absent today?')],
+    'tax': [('ఈ నెల GST ఎంత?', 'How much GST this month?')],
+  };
+
   Future<void> _writeNote(AskodoxJson params) async {
     final te = _te;
     _note.clear();
@@ -196,7 +214,9 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final name = '${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent';
+    final name = te && AskodoxLook.fresh && _names.containsKey(widget.agent)
+        ? _names[widget.agent]!
+        : '${widget.agent[0].toUpperCase()}${widget.agent.substring(1)} agent';
     final answer = _answer;
     return AskodoxStepScaffold(
       key: const Key('askodoxAgentSteps'),
@@ -211,6 +231,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
           onSubmitted: (_) => _ask(),
           decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి', 'Type here or tap the mic')),
         ),
+        AskodoxGuessChips(box: _question, te: te, guesses: _asks[widget.agent] ?? _asks['owner']!, onPick: (_) => unawaited(_ask())),
         const SizedBox(height: 12),
         if (_busy) const LinearProgressIndicator(),
         if (answer != null) ...[
@@ -219,7 +240,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${answer['answer']}', style: const TextStyle(fontSize: 16)),
+              Text('${answer['answer'] ?? askodoxWords(te, 'ఈ ప్రశ్నకి షాప్ రికార్డుల్లో ఏమీ దొరకలేదు. ఇంకోలా అడగండి.', 'Nothing in the shop records for that. Ask it another way.')}', style: const TextStyle(fontSize: 16)),
               const SizedBox(height: 6),
               Text(
                   answer['answer_source'] == 'ai'

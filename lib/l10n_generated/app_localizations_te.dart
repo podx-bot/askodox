@@ -671,28 +671,28 @@ class AppLocalizationsTe extends AppLocalizations {
   String get memoryUsagePlaceholder => 'మెమరీ వినియోగ సూచిక';
 
   @override
-  String get pendingChanges => 'పెండింగ్ మార్పులు';
+  String get pendingChanges => 'ఇంకా పంపాల్సినవి';
 
   @override
-  String get failedChanges => 'విఫలమైన మార్పులు';
+  String get failedChanges => 'పంపలేకపోయినవి';
 
   @override
-  String get connectionState => 'కనెక్షన్ స్థితి';
+  String get connectionState => 'నెట్';
 
   @override
-  String get lastSuccessfulSync => 'చివరి విజయవంతమైన సింక్';
+  String get lastSuccessfulSync => 'చివరిసారి కలిసిన సమయం';
 
   @override
-  String get never => 'ఎప్పుడూ లేదు';
+  String get never => 'ఇంకా లేదు';
 
   @override
-  String get syncNow => 'ఇప్పుడే సింక్ చేయి';
+  String get syncNow => 'ఇప్పుడే పంపు';
 
   @override
-  String get clearCompletedHistory => 'పూర్తయిన చరిత్రను తొలగించు';
+  String get clearCompletedHistory => 'అయిపోయినవి తీసేయి';
 
   @override
-  String get noPendingChanges => 'పెండింగ్ మార్పులు లేవు';
+  String get noPendingChanges => 'పంపాల్సినవి ఏమీ లేవు';
 
   @override
   String get viewConflict => 'సంఘర్షణను చూడండి';

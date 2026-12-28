@@ -25,6 +25,7 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
@@ -920,7 +921,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         title: title,
         step: 2,
         total: 2,
-        question: te ? '${_preview.length} ఐటమ్స్ సరిగ్గా ఉన్నాయా?' : 'Are these ${_preview.length} items right?',
+        question: te ? '${askodoxHowMany(_preview.length, 'ఐటమ్', 'ఐటమ్స్')} సరిగ్గా ఉన్నాయా?' : 'Are these ${_preview.length} items right?',
         hint: asking
             ? (askodoxWords(te, 'ఐటమ్ నొక్కి సరిచేయండి. వీడియోలో రేటు లేనివి "ధర అడగండి" గా పెడతాను.', 'Tap an item to fix it. Items the video showed without a price go in as "ask the price".'))
             : (askodoxWords(te, 'ఐటమ్ నొక్కి సరిచేయండి. రేటు లేనివి సేవ్ కావు.', 'Tap an item to fix it. Items without a price are not saved.')),

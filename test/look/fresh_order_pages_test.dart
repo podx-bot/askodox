@@ -114,7 +114,7 @@ void main() {
     await _tap(tester, 'askodoxOrderDeskStepsItem-m1');
     expect(find.textContaining('2 ఐటమ్స్ · ₹60'), findsOneWidget);
     await _tap(tester, 'askodoxOrderDeskStepsMinus-m1');
-    expect(find.textContaining('1 ఐటమ్స్ · ₹30'), findsOneWidget);
+    expect(find.textContaining('1 ఐటమ్ · ₹30'), findsOneWidget);
     // Finished today, and "ask the price": nothing to add.
     expect(find.byKey(const Key('askodoxOrderDeskStepsPlus-m4')), findsNothing);
     expect(find.byKey(const Key('askodoxOrderDeskStepsPlus-m5')), findsNothing);

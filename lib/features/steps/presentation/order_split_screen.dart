@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// Canvas "Order" (owner 2026-11-29): a spoken order ("4 chicken biryani, 2 extra packets, 1 kilo mutton") -> ONE card
 /// with each part and the person it goes to -> "OK, send" gives each part as a TASK to that person (their phone rings,
@@ -261,6 +262,10 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                           onPressed: () => _read(_words.text)),
                     ),
                   ),
+                  AskodoxGuessChips(box: _words, te: te, guesses: const [
+                    ('2 బిర్యానీ, 1 కోక్, డెలివరీ', '2 biryani, 1 coke, delivery'),
+                    ('1 కేజీ చికెన్ కట్ చేసి పార్సిల్', '1 kg chicken, cut and packed'),
+                  ]),
                   const SizedBox(height: 12),
                   if (_lines.isNotEmpty)
                     Container(

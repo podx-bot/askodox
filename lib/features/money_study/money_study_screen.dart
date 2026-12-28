@@ -17,6 +17,7 @@ import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/talk_lines.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// ₹ with Indian grouping for whole rupees: 1234567 -> "₹12,34,567".
 String askodoxStudyRupees(Object? value) {
@@ -196,6 +197,15 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
               clearOnSend: false,
               onSend: _askChat,
             ),
+            AskodoxGuessChips(box: _ask, te: _lang == 'te', guesses: widget.side == 'agent'
+                ? const [
+                    ('హోమ్ లోన్ ఫైల్‌కి ఏ డాక్యుమెంట్లు కావాలి?', 'Which papers does a home loan file need?'),
+                    ('పాలసీ అమ్మితే కమిషన్ ఎంత?', 'What commission does a policy give?'),
+                  ]
+                : const [
+                    ('టర్మ్ ఇన్సూరెన్స్ ఎంత కవర్ తీసుకోవాలి?', 'How much term cover do I need?'),
+                    ('సిబిల్ స్కోర్ ఎలా పెంచాలి?', 'How do I raise my CIBIL score?'),
+                  ]),
           ],
         ),
       ),

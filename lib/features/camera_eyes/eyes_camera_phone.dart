@@ -50,6 +50,7 @@ import '../camera_ai/ai_detect.dart' show AskodoxAiThing;
 import '../camera_ai/ai_frames.dart' show AskodoxAiSquare, askodoxAiBytesSquare;
 import '../camera_ai/ai_vision.dart' show AskodoxAiKind, AskodoxAiVision, askodoxAiModels, askodoxAiVisionChannel;
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -2261,7 +2262,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         Text(
             key: const ValueKey('askodoxEyesEventAiLine'),
             on
-                ? (te ? 'ఈవెంట్ AI: ఆన్ (రోజుకి $_eventAiLimit ఫోటోలు)' : 'Event AI: on ($_eventAiLimit photos a day)')
+                ? (te ? 'ఈవెంట్ AI: ఆన్ (రోజుకి ${askodoxHowMany(_eventAiLimit, 'ఫోటో', 'ఫోటోలు')})' : 'Event AI: on ($_eventAiLimit photos a day)')
                 : askodoxWords(te, 'ఈవెంట్ AI: ఆఫ్ (క్లిప్‌లు ఈ ఫోన్‌లో మాత్రమే)', 'Event AI: off (clips stay on this phone)'),
             style: TextStyle(color: AskodoxLook.muted)),
         TextButton(
@@ -3791,7 +3792,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               Text(askodoxWords(te, 'రికార్డింగ్ (ఈ ఫోన్‌లో మాత్రమే):', 'Recording (on this phone only):')),
               Wrap(spacing: 6, children: [
                 for (final d in const [0, 1, 2, 3, 7])
-                  _chip('askodoxEyesRecDays-$d', d == 0 ? (askodoxWords(te, 'ఆఫ్', 'Off')) : (te ? '$d రోజులు' : '$d days'),
+                  _chip('askodoxEyesRecDays-$d', d == 0 ? (askodoxWords(te, 'ఆఫ్', 'Off')) : (te ? '${askodoxHowMany(d, 'రోజు', 'రోజులు')}' : '$d days'),
                       _h._phone.recordDays == d, () async {
                     _h._phone = _h._phone.copyWith(recordDays: d);
                     await _savePhone(_h._phone);

@@ -17,6 +17,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -243,6 +244,12 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     final g = askodoxLiveStockGrams(w);
                     if (g > 0) setState(() => _stock.text = askodoxYieldKg(g));
                   }),
+            ]),
+            AskodoxGuessChips(box: _stock, te: te, fill: const ['5', '10', '20', '50'], guesses: const [
+              ('5 కేజీలు', '5 kg'),
+              ('10 కేజీలు', '10 kg'),
+              ('20 కేజీలు', '20 kg'),
+              ('50 కేజీలు', '50 kg'),
             ]),
           ] else if (_step == 1) ...[
             SegmentedButton<bool>(

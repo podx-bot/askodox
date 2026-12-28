@@ -11,6 +11,7 @@ import '../matching/data/universal_match_repository.dart';
 import '../pos/data/pos_repository.dart';
 import '../steps/presentation/marketplace_widgets.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// ONDC order sheet (owner 2026-12-19 "ONDC పని మొదలుపెట్టు"; design docs/designs/ondc-buyer/ section 8).
 ///
@@ -391,7 +392,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         ? (te ? '$total నిమిషాలు' : '$total minutes')
         : total < 2880
             ? (te ? '${(total / 60).round()} గంటలు' : '${(total / 60).round()} hours')
-            : (te ? '${(total / 1440).round()} రోజులు' : '${(total / 1440).round()} days');
+            : (te ? '${askodoxHowMany((total / 1440).round(), 'రోజు', 'రోజులు')}' : '${(total / 1440).round()} days');
     return te ? 'సుమారు $text లో వస్తుంది' : 'Arrives in about $text';
   }
 

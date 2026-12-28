@@ -43,6 +43,7 @@ import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAtte
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
+import '../../../core/i18n/how_many.dart';
 
 part 'skill_cards_bill.dart';
 part 'skill_cards_camera.dart';
@@ -369,7 +370,7 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
     try {
       await _repo.deskMenuImport(widget.businessId, items);
       if (!mounted) return;
-      final said = askodoxWords(_te, '${items.length} ఐటమ్స్ పెట్టాను.', 'Added ${items.length} items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(items.length, 'ఐటమ్', 'ఐటమ్స్')} పెట్టాను.', 'Added ${items.length} items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -632,7 +633,7 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
         }
       }
       if (!mounted) return;
-      final said = askodoxWords(_te, '$n ఐటమ్స్ ధరలు మార్చాను.', 'Changed the price of $n items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} ధరలు మార్చాను.', 'Changed the price of $n items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -822,7 +823,7 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
         n++;
       }
       if (!mounted) return;
-      final said = askodoxWords(_te, '$n ఐటమ్స్ స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
+      final said = askodoxWords(_te, '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
       setState(() {
         _busy = false;
         _done = true;
@@ -1141,7 +1142,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
         if (_rows.isEmpty && !reading) ..._choose(te),
         if (reading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
         if (_rows.isNotEmpty) ...[
-          Text(askodoxWords(te, '${_rows.length} ఐటమ్స్ దొరికాయి. సరిగ్గా ఉన్నాయా?', 'Found ${_rows.length} items. Are they right?'),
+          Text(askodoxWords(te, '${askodoxHowMany(_rows.length, 'ఐటమ్ దొరికింది', 'ఐటమ్స్ దొరికాయి')}. సరిగ్గా ఉన్నాయా?', 'Found ${_rows.length} items. Are they right?'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (_from == 'site' && !_siteOk) _prove(te),
@@ -1707,7 +1708,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
     final when = '${_date.substring(8)}/${_date.substring(5, 7)}';
     return [
       askodoxWords(te, '$shop · $when రోజు ముగింపు', '$shop · day close $when'),
-      askodoxWords(te, 'అమ్మకం ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} బిల్లులు',
+      askodoxWords(te, 'అమ్మకం ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxHowMany(askodoxPosInt(d['invoices']), 'బిల్లు', 'బిల్లులు')}',
           'Sales ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} bills'),
       askodoxWords(te, 'క్యాష్ ${askodoxStepRupees(_cash)} · ఆన్‌లైన్ ${askodoxStepRupees(_online)}',
           'Cash ${askodoxStepRupees(_cash)} · online ${askodoxStepRupees(_online)}'),
@@ -2083,7 +2084,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
     final first = _lines.first;
     final what = _lines.length == 1
         ? '${first.name.text.trim()} ${first.qty.text} ${first.unit}'
-        : askodoxWords(te, '${_lines.length} ఐటమ్స్', '${_lines.length} items');
+        : askodoxWords(te, '${askodoxHowMany(_lines.length, 'ఐటమ్', 'ఐటమ్స్')}', '${_lines.length} items');
     return askodoxWords(te, '$head$what, మొత్తం ${_rs(_total)}. ${_shop['name']} లో ఎక్కించనా?',
         '$head$what, total ${_rs(_total)}. Shall I enter it in ${_shop['name']}?');
   }

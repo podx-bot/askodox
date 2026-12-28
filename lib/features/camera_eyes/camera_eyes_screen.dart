@@ -22,6 +22,7 @@ import 'eyes_sync.dart';
 import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// The yield page item an eyes item is written under (country chicken is a chicken lot).
 String askodoxEyesYieldItem(String eyesItem) => switch (eyesItem) {
@@ -907,7 +908,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           child: Text(_bills == null
               ? (te ? 'ఈ రోజు తలుపు దగ్గర సుమారు $door మంది లోపలికి వచ్చారు.' : 'About $door came in at the door today.')
               : (te
-                  ? 'ఈ రోజు తలుపు దగ్గర సుమారు $door మంది లోపలికి, $_bills బిల్లులు. (కెమెరా అంచనా: ఒకరే రెండుసార్లు రావచ్చు)'
+                  ? 'ఈ రోజు తలుపు దగ్గర సుమారు $door మంది లోపలికి, ${askodoxHowMany(_bills, 'బిల్లు', 'బిల్లులు')}. (కెమెరా అంచనా: ఒకరే రెండుసార్లు రావచ్చు)'
                   : 'About $door came in at the door today, $_bills bills. (Camera estimate: one person may come twice)')),
         ),
       ));

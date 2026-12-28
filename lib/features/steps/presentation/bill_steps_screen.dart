@@ -32,6 +32,7 @@ import '../../history/calm_words.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// `/me/business/:id/bill` (owner 2026-11-22, "3 steps"): ① what did they take? (item tiles: tap = 1, tap again =
 /// more, hold = type the weight; a shop with no items types the amount) ② how did they pay? (cash / online / due,
@@ -1713,7 +1714,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             : _typed.isNotEmpty
                 ? (te ? '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · లేదా ఐటమ్ నొక్కండి' : '${askodoxStepRupees(askodoxKeypadPaise(_typed))} · or tap an item')
                 : _totalPaise > 0
-                    ? (te ? '${askodoxStepRupees(_totalPaise)} · $_lineCount ఐటమ్స్' : '${askodoxStepRupees(_totalPaise)} · $_lineCount items')
+                    ? (te ? '${askodoxStepRupees(_totalPaise)} · ${askodoxHowMany(_lineCount, 'ఐటమ్', 'ఐటమ్స్')}' : '${askodoxStepRupees(_totalPaise)} · $_lineCount items')
                     : (askodoxWords(te, 'ఏం ఇచ్చారు?', 'What did they take?'));
     final size = MediaQuery.sizeOf(context);
     // The keyboard (item search) or a very short screen: the tiles keep the room.
@@ -1798,7 +1799,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             // Items exist but every one is out of stock / switched off: say that, not "add items".
             label: Text((_menu ?? const []).isNotEmpty
                 ? (te
-                    ? '${_menu!.length} ఐటమ్స్ స్టాక్ అయిపోయాయి / ఆఫ్‌లో ఉన్నాయి — ఇక్కడ సరిచేయి'
+                    ? '${askodoxHowMany(_menu!.length, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ అయిపోయాయి / ఆఫ్‌లో ఉన్నాయి — ఇక్కడ సరిచేయి'
                     : '${_menu!.length} items are out of stock / switched off — fix here')
                 : (askodoxWords(te, 'ఐటమ్స్ చేర్చితే ఇక్కడ బొమ్మలుగా వస్తాయి', 'Add items and they show here as tiles'))),
           ),

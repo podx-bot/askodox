@@ -609,7 +609,7 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
         if (open.length > 1)
           Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(askodoxWords(te, 'ఇంకా ${open.length - 1} పనులు ఉన్నాయి.', '${open.length - 1} more after this.'), style: const TextStyle(fontSize: 14))),
+              child: Text(askodoxWords(te, 'ఇంకా ${askodoxHowMany(open.length - 1, 'పని ఉంది', 'పనులు ఉన్నాయి')}.', '${open.length - 1} more after this.'), style: const TextStyle(fontSize: 14))),
       ] else if (questions.isNotEmpty)
         ..._question(questions.first, te)
       else if (noCamera && boss) ...[

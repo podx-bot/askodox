@@ -9,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import 'memberships_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Term memberships + attendance (owner 2026-11-27, design canvas gym screens): for every business that sells time by
 /// the term -- a gym, a class, a pool, a library. Reminders and messages are DRAFTS the owner sends from his own
@@ -485,7 +486,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? '${askodoxTermInt(a['days'])} రోజులు' : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? '${askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు')}' : '${askodoxTermInt(a['days'])} days'),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(
@@ -662,7 +663,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
           Text('${m['shop'] ?? ''}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           Text(
               days >= 0
-                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · $days రోజులు మిగిలాయి' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
+                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · ${askodoxHowMany(days, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
                   : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : 'Ended on ${askodoxDayText(m['end_date'])}'),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),

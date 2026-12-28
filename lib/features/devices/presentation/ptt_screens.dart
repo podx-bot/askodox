@@ -11,6 +11,7 @@ import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/ptt_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// The round button while the person is talking.
 Color get _talkRed => AskodoxLook.adapt(const Color(0xFFCF2A17));
@@ -85,6 +86,12 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
   void initState() {
     super.initState();
     _future = ref.read(askodoxPttRepositoryProvider).mine();
+    // New look: opens with the person's own name and a ready group name, so only the code is left to say.
+    if (AskodoxLook.fresh) {
+      _name.text = askodoxKnownName(ref);
+      final shop = askodoxKnownShopName(ref);
+      _group.text = shop.isEmpty ? 'నా గ్రూప్' : shop;
+    }
   }
 
   @override

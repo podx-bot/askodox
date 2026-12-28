@@ -8,6 +8,7 @@ import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/intelligence_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 String _lang(bool te) => te ? 'te' : 'en';
 
@@ -356,6 +357,12 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
           AskodoxNumberField(
               key: const Key('askodoxGstTurnover'), controller: _turnover,
               label: askodoxWords(te, 'ఏడాది టర్నోవర్', 'Annual turnover'), suffix: '₹'),
+          AskodoxGuessChips(box: _turnover, te: te, fill: const ['1000000', '2000000', '4000000', '10000000'], guesses: const [
+            ('10 లక్షలు', '10 lakh'),
+            ('20 లక్షలు', '20 lakh'),
+            ('40 లక్షలు', '40 lakh'),
+            ('1 కోటి', '1 crore'),
+          ]),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (final (id, en, tel) in const [('goods', 'Goods', 'వస్తువులు'), ('services', 'Services', 'సేవలు'), ('both', 'Both', 'రెండూ')])
               ChoiceChip(label: Text(te ? tel : en), selected: _supply == id, onSelected: (_) => setState(() => _supply = id)),
@@ -688,9 +695,22 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
     _options
       ..clear()
       ..addAll([for (var i = 0; i < 2; i++) [for (var j = 0; j < 5; j++) TextEditingController()]]);
+    if (AskodoxLook.fresh && _calc == 'unit_price') {
+      for (final (i, size) in const ['1', '5'].indexed) {
+        _options[i][0].text = '$size kg';
+        _options[i][2].text = size;
+      }
+    }
   }
 
-  TextEditingController _field(String key) => _fields.putIfAbsent('$_calc.$key', TextEditingController.new);
+  TextEditingController _field(String key) => _fields.putIfAbsent('$_calc.$key',
+      () => TextEditingController(text: AskodoxLook.fresh ? _usual[key] ?? '' : ''));
+
+  /// New look: what is nearly always true is already in the box, so only the prices are left to say.
+  static const _usual = <String, String>{
+    'resale_value': '0', 'yearly_upkeep': '0', 'months_needed': '12', 'age_years': '3', 'expected_life_years': '8',
+    'units_needed': '10', 'bulk_units': '10', 'monthly_use': '5', 'shelf_life_months': '6',
+  };
 
   @override
   void dispose() {

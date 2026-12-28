@@ -7,6 +7,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 // COUNTER CAMERA, the owner's card (design counter-camera, binding 15-17): the camera phone saw goods put down on the
 // bill counter; this card on the counter page asks "బిల్లు వేయనా?". The person says అవును / సరిచెయ్యి / కాదు (taps or
@@ -403,9 +404,9 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
             Text(
                 pieces != null && pieces > 0 && pieces != moving
                     ? (te
-                        ? '$moving సరుకులు గీత దాటాయి, బిల్లులో $pieces. ఒకసారి చూడండి.'
+                        ? '${askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి')}, బిల్లులో $pieces. ఒకసారి చూడండి.'
                         : '$moving things crossed the line, the bill has $pieces. Please look once.')
-                    : (te ? '$moving సరుకులు గీత దాటాయి' : '$moving things crossed the line'),
+                    : (te ? '${askodoxHowMany(moving, 'సరుకు గీత దాటింది', 'సరుకులు గీత దాటాయి')}' : '$moving things crossed the line'),
                 key: const Key('askodoxCounterMoving'),
                 style: TextStyle(
                     color: pieces != null && pieces > 0 && pieces != moving ? AskodoxLook.warnStrong : AskodoxLook.muted)),

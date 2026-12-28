@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import 'hospital_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Hospital Kit (owner 2026-12-01, design canvas 7GstVrCKoiX5eHPG39xk3L): OP -> doctor -> prescription -> pharmacy ->
 /// follow-up, for every clinic / hospital / dental / physio / vet (kit way 9). Every page works on a phone and opens
@@ -137,6 +138,12 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
         style: TextStyle(fontSize: big),
         decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: 3 రోజులుగా కడుపు నొప్పి, కొంచెం జ్వరం', 'e.g. stomach pain for 3 days')),
       ),
+      AskodoxGuessChips(box: _what, te: te, guesses: const [
+        ('జ్వరం', 'Fever'),
+        ('కడుపు నొప్పి', 'Stomach pain'),
+        ('దగ్గు, జలుబు', 'Cough and cold'),
+        ('ఒంటి నొప్పులు', 'Body pain'),
+      ]),
       const SizedBox(height: 10),
       SizedBox(
         height: 56,

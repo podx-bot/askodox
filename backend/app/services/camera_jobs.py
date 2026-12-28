@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.database.columns import add_column
+from app.services.how_many import how_many
 
 IST = timezone(timedelta(hours=5, minutes=30))
 BOSSES = ("owner", "manager")
@@ -208,7 +209,7 @@ def night_words(items: Sequence[Any]) -> Optional[str]:
         for i in passed:
             lag[i["job"]] = lag.get(i["job"], 0) + 1
         job = max(lag, key=lambda j: (lag[j], j))
-        te.append(f"{len(passed)} పనులు మేనేజర్ / మీ దాకా వెళ్ళాయి (ఎక్కువగా {JOBS[job]['te']}).")
+        te.append(f"{how_many(len(passed), 'పని', 'పనులు')} మేనేజర్ / మీ దాకా వెళ్ళాయి (ఎక్కువగా {JOBS[job]['te']}).")
         en.append(f"{len(passed)} went on to a manager or you (mostly {JOBS[job]['en']}).")
     took = []
     for i in items:

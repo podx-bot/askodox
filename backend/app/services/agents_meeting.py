@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.services.morning_brief import IST, MorningBrief
 from app.services.pos_store import PosError
+from app.services.how_many import how_many
 
 ALL = 20  # the meeting reads every task of the brief, not only its top three
 
@@ -104,7 +105,7 @@ class AgentsMeeting:
             agents.append(_agent(
                 "stock", ("Stock agent", "Stock agent"),
                 (f"{stock_t['count']} items are running low, {stock_t['name']} among them.",
-                 f"{stock_t['name']} తో సహా {stock_t['count']} ఐటమ్స్ తక్కువగా ఉన్నాయి."),
+                 f"{stock_t['name']} తో సహా {how_many(stock_t['count'], 'ఐటమ్ తక్కువగా ఉంది', 'ఐటమ్స్ తక్కువగా ఉన్నాయి')}."),
                 count=stock_t["count"], ask=("Make the supplier order draft?", "Supplier order draft సిద్ధం చేయనా?"),
                 route=stock_t["route"]))
 
@@ -123,10 +124,10 @@ class AgentsMeeting:
             en, te = [], []
             if yest:
                 en.append(f"Yesterday {yest['count']} bills, {_rupees(yest['amount_paise'])} in all.")
-                te.append(f"నిన్న {yest['count']} బిల్లులు, మొత్తం {_rupees(yest['amount_paise'])}.")
+                te.append(f"నిన్న {how_many(yest['count'], 'బిల్లు', 'బిల్లులు')}, మొత్తం {_rupees(yest['amount_paise'])}.")
             if desk:
                 en.append(f"Today {desk['orders']} orders so far, {desk['desk']} from the entrance desk, {desk['open']} still running.")
-                te.append(f"ఈ రోజు ఇప్పటివరకు {desk['orders']} ఆర్డర్లు, Desk నుంచి {desk['desk']}, ఇంకా {desk['open']} నడుస్తున్నాయి.")
+                te.append(f"ఈ రోజు ఇప్పటివరకు {how_many(desk['orders'], 'ఆర్డర్', 'ఆర్డర్లు')}, Desk నుంచి {desk['desk']}, ఇంకా {desk['open']} నడుస్తున్నాయి.")
             agents.append(_agent("orders", ("Orders agent", "Orders agent"), (" ".join(en), " ".join(te)),
                                  count=(desk or {}).get("open", 0),
                                  route=(yest or {}).get("route") or f"/desk/{business_id}", busy=True))
@@ -136,7 +137,7 @@ class AgentsMeeting:
             agents.append(_agent(
                 "staff", ("Staff agent", "Staff agent"),
                 (f"{staff['present']} of {staff['members']} staff marked in today; {staff['open_tasks']} tasks open.",
-                 f"ఈ రోజు {staff['members']} మందిలో {staff['present']} హాజరు వేశారు; {staff['open_tasks']} పనులు మిగిలాయి."),
+                 f"ఈ రోజు {staff['members']} మందిలో {staff['present']} హాజరు వేశారు; {how_many(staff['open_tasks'], 'పని', 'పనులు')} మిగిలాయి."),
                 count=staff["open_tasks"], route=f"/biz/{business_id}/staff/today", busy=True))
 
         mine = self._my_work(store, business_id, user) if role and role != "owner" else None
@@ -144,7 +145,7 @@ class AgentsMeeting:
             agents.append(_agent(
                 "my_work", ("My work agent", "నా పని ఏజెంట్"),
                 (f"You have {mine['open']} tasks today." + (" Attendance not marked yet." if not mine["marked"] else ""),
-                 f"మీకు ఈ రోజు {mine['open']} పనులు ఉన్నాయి." + (" హాజరు ఇంకా వేయలేదు." if not mine["marked"] else "")),
+                 f"మీకు ఈ రోజు {how_many(mine['open'], 'పని ఉంది', 'పనులు ఉన్నాయి')}." + (" హాజరు ఇంకా వేయలేదు." if not mine["marked"] else "")),
                 count=mine["open"],
                 ask=None if mine["marked"] else ("Mark your attendance now?", "ఇప్పుడు హాజరు వేయనా?"),
                 route=f"/biz/{business_id}/staff/checkin" if not mine["marked"] else f"/biz/{business_id}/staff/person/me"))
@@ -229,7 +230,7 @@ class AgentsMeeting:
         if doors:
             total = sum(doors.values())
             en.append(f"{total} orders today: " + ", ".join(f"{doors[d]} from {names[d][0]}" for d in names if d in doors) + ".")
-            te.append(f"ఈ రోజు {total} ఆర్డర్లు: " + ", ".join(f"{names[d][1]} {doors[d]}" for d in names if d in doors) + ".")
+            te.append(f"ఈ రోజు {how_many(total, 'ఆర్డర్', 'ఆర్డర్లు')}: " + ", ".join(f"{names[d][1]} {doors[d]}" for d in names if d in doors) + ".")
         if first:
             en.append(f"First thing to settle: {first['name_en']}. {first['ask_en']}")
             te.append(f"ముందు తేల్చాల్సింది: {first['name_te']}. {first['ask_te']}")
@@ -309,14 +310,14 @@ class AgentsMeeting:
             agents.append(_agent(
                 "my_orders", ("My orders agent", "నా ఆర్డర్లు ఏజెంట్"),
                 (f"{len(orders)} orders running. {first['shop']}: {first['stage_en']}",
-                 f"{len(orders)} ఆర్డర్లు నడుస్తున్నాయి. {first['shop']}: {first['stage_te']}"),
+                 f"{how_many(len(orders), 'ఆర్డర్ నడుస్తోంది', 'ఆర్డర్లు నడుస్తున్నాయి')}. {first['shop']}: {first['stage_te']}"),
                 count=len(orders), route=f"/order-desk/track/{first['id']}"))
         bills_t = tasks.get("my_bills")
         if bills_t:
             agents.append(_agent(
                 "my_bills", ("My bills agent", "నా బిల్లులు ఏజెంట్"),
                 (f"{bills_t['count']} bills unpaid, {_rupees(bills_t['amount_paise'])} in all.",
-                 f"{bills_t['count']} బిల్లులు కట్టాలి, మొత్తం {_rupees(bills_t['amount_paise'])}."),
+                 f"{how_many(bills_t['count'], 'బిల్లు కట్టాలి', 'బిల్లులు కట్టాలి')}, మొత్తం {_rupees(bills_t['amount_paise'])}."),
                 count=bills_t["count"], ask=("Open them to pay or set a date?", "కట్టడానికి / తేదీ పెట్టడానికి తెరవనా?"),
                 route=bills_t["route"]))
         fam = tasks.get("family")

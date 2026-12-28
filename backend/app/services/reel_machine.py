@@ -26,6 +26,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
+from app.services.how_many import how_many
 
 IST = ZoneInfo("Asia/Kolkata")
 LEAD_MINUTES = 20            # made this long before its time, so it is ready at the time
@@ -898,7 +899,7 @@ class ReelMachine:
                 "hi": f"करीब 30 सेकंड: हर आइटम की फोटो और दाम, आवाज़ में; ऊपर आपकी दुकान का नाम; आखिर में ऑर्डर कैसे करें। "
                       f"इस बार {len(items)} आइटम।"}.get(
             lang, "సుమారు 30 సెకన్లు: ఒక్కో ఐటమ్ ఫోటో, దాని ధర, వాయిస్‌లో చెప్తుంది; పైన మీ షాప్ పేరు; చివర్లో "
-                  f"ఆర్డర్ ఎలా చేయాలో. ఈసారి {len(items)} ఐటమ్స్.")
+                  f"ఆర్డర్ ఎలా చేయాలో. ఈసారి {how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')}.")
         return {"items": shown, "reason": "", "flow": flow}
 
     # ----- the clock: claim, make, push -----

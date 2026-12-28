@@ -2,6 +2,7 @@
 library;
 
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// The same day of the month [months] later; a day that month does not have becomes its last day
 /// (31 Jan + 1 month = 28 / 29 Feb). Twin of the server's `add_months`.
@@ -49,7 +50,7 @@ String askodoxTermStateText(String state, int daysLeft, bool te) {
     case 'stopped':
       return askodoxWords(te, 'ముగిసింది', 'Stopped');
     default:
-      return te ? '$daysLeft రోజులు మిగిలాయి' : '$daysLeft days left';
+      return te ? '${askodoxHowMany(daysLeft, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : '$daysLeft days left';
   }
 }
 

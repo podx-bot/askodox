@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 7): one person's month `/biz/:id/staff/person/:ref` and the night report
 /// `/biz/:id/reports/settings`. Money is only recorded. Tester advice 25 (owner 2026-12-11): the old pages are gone;
@@ -399,7 +400,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
       decoration: BoxDecoration(
           color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.line, width: 1.5)),
       child: Column(children: [
-        line(te ? 'జీతం (${salary['days']} రోజులు × $perDay)' : 'Salary (${salary['days']} days × $perDay)',
+        line(te ? 'జీతం (${askodoxHowMany(salary['days'], 'రోజు', 'రోజులు')} × $perDay)' : 'Salary (${salary['days']} days × $perDay)',
             askodoxStepRupees(askodoxPosInt(salary['base_paise']))),
         line('OT ${salary['ot_hours'] ?? 0} ${te ? 'గం.' : 'h'}', '+ ${askodoxStepRupees(askodoxPosInt(salary['ot_paise']))}'),
         if (askodoxPosInt(salary['holiday_days']) > 0)

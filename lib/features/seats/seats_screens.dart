@@ -11,6 +11,7 @@ import '../pos/data/pos_repository.dart';
 import '../shops/domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Way 8 (owner 2026-11-30): seats / tickets for cinema screens, buses and event halls -- ONE engine
 /// (`backend/app/services/pos_seats.py`). Owner: `/biz/:id/seats` (screens / buses, shows / trips, counter sale on the
@@ -343,7 +344,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                     onPressed: _cancelHours,
                     icon: const Icon(Icons.timer_outlined),
                     label: Text(te
-                        ? 'కస్టమర్ రద్దు: షోకి $_cancelHoursValue గంటల ముందు వరకు'
+                        ? 'కస్టమర్ రద్దు: షోకి ${askodoxHowMany(_cancelHoursValue, 'గంట ముందు', 'గంటల ముందు')} వరకు'
                         : 'Customer cancel: up to $_cancelHoursValue hour(s) before the show')),
               ]),
       ),

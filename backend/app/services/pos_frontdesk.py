@@ -39,6 +39,7 @@ from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
 from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean, _id, in_setup
 from app.services.shop_changes import bump as shop_changed
+from app.services.how_many import how_many
 
 logger = logging.getLogger(__name__)
 
@@ -102,14 +103,14 @@ STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
     "ready": ("Ready.", "సిద్ధంగా ఉంది."),
     "packed": ("Packed.", "ప్యాక్ చేశారు."),
     "served": ("Served. Enjoy!", "వడ్డించారు. ఆనందించండి!"),
-    "handed": ("Handed over. Thank you!", "అందజేశారు. ధన్యవాదాలు!"),
+    "handed": ("Handed over. Thank you!", "ఇచ్చారు. ధన్యవాదాలు!"),
     "out_for_delivery": ("On its way to you.", "మీ వైపు వస్తోంది."),
     "delivered": ("Delivered. Thank you, come again!", "డెలివరీ అయింది. ధన్యవాదాలు, మళ్ళీ రండి!"),
     "done": ("Completed. Thank you!", "పూర్తయింది. ధన్యవాదాలు!"),
     "rejected": ("The shop could not take this order.", "షాప్ ఈ ఆర్డర్ తీసుకోలేకపోయింది."),
     "cancelled": ("Cancelled.", "రద్దు చేశారు."),
     # Owner 2026-12-11: a cart order paid through the safe-pay (escrow) partner waits here until the money is held.
-    "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం వేచి ఉంది."),
+    "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం ఆగింది."),
 }
 _THANKS = ("served", "handed", "delivered", "done")
 KITCHEN_TEMPLATES = ("restaurant", "bakery")  # shop types whose accepted order is cooked (the rest are packed)
@@ -1505,11 +1506,11 @@ class PosFrontDesk:
         if auto and self._cash_ask(business_id, order_id):
             # Owner 2026-12-12: a new buyer's cash order is never taken by itself -- the phone SAYS it and asks.
             self._push([u for u in targets if u != user], "కొత్త కస్టమర్ క్యాష్ ఆర్డర్ · New buyer, cash",
-                       f"₹{total // 100} · {len(items)} ఐటమ్స్ · ఒప్పుకుంటారా? అవును / కాదు (Accept? Yes / No)",
+                       f"₹{total // 100} · {how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')} · ఒప్పుకుంటారా? అవును / కాదు (Accept? Yes / No)",
                        f"/desk/{business_id}", f"desk:{order_id}:new", speak=True)
         else:
             self._push([u for u in targets if u != user], "కొత్త ఆర్డర్ · New order",
-                       f"{len(items)} ఐటమ్స్ · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
+                       f"{how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')} · ₹{total // 100} · {kind}", f"/desk/{business_id}", f"desk:{order_id}:new",
                        speak=True)
         # Owner 2026-12-01 (replaces 2026-11-17 "never accepted here"): a customer's order is accepted BY ITSELF when
         # every item is in stock and the owner's own rules are kept; a broken rule = a reject with a reason, an

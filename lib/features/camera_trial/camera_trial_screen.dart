@@ -14,6 +14,7 @@ import '../pos/data/pos_repository.dart';
 import 'camera_trial_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Camera trial page (boards 32-37, owner 2026-12-18): ask the shop's yes first, watch 2-3 days with the cameras the
 /// shop already has (this phone's camera is enough), then one report with graphs, findings and an estimate; the owner
@@ -191,7 +192,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
                 '${(int.tryParse('${p['buy']}') ?? 0) > 0 ? (_te ? ' (${p['buy']} కొత్తవి)' : ' (${p['buy']} new)') : ''}',
                 style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
             _muted(askodoxTrialMoney(p, te: _te)),
-            _muted(_te ? 'సెటప్: సుమారు ${p['setup_days']} రోజులు' : 'Setup: about ${p['setup_days']} days'),
+            _muted(_te ? 'సెటప్: సుమారు ${askodoxHowMany(p['setup_days'], 'రోజు', 'రోజులు')}' : 'Setup: about ${p['setup_days']} days'),
             if (pick)
               Align(
                 alignment: Alignment.centerRight,
@@ -212,7 +213,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     return _card(key: const Key('askodoxTrialConsent'), [
       _title(_te ? '$days రోజుల కెమెరా చూపు (ఉచితం)' : '$days-day camera look (free)'),
       _muted(_te
-          ? 'మీ దగ్గర ఉన్న కెమెరాలు / ఈ ఫోన్ కెమెరాతో $days రోజులు చూసి, బొమ్మలు, గ్రాఫ్‌లతో ఒక రిపోర్ట్ ఇస్తాం. చూసేది: ${kit['focus_te'] ?? ''}'
+          ? 'మీ దగ్గర ఉన్న కెమెరాలు / ఈ ఫోన్ కెమెరాతో ${askodoxHowMany(days, 'రోజు', 'రోజులు')} చూసి, బొమ్మలు, గ్రాఫ్‌లతో ఒక రిపోర్ట్ ఇస్తాం. చూసేది: ${kit['focus_te'] ?? ''}'
           : 'For $days days we watch with your cameras / this phone\'s camera and give one report with graphs. We look at: ${kit['focus_en'] ?? ''}'),
       _line(askodoxWords(_te, 'ఎవరి ముఖమూ గుర్తు పట్టం. మనుషులను లెక్కపెడతాం, పేర్లు కాదు.', 'No face is ever recognised. We count people, never names.')),
       _line(askodoxWords(_te, 'DVR / CCTV ని చదువుతాం మాత్రమే. ఏ సెట్టింగ్ మార్చం.', 'We only read your DVR / CCTV. No setting is changed.')),
@@ -445,7 +446,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final s = _report?['setup'] is Map ? Map<String, Object?>.from(_report!['setup'] as Map) : const <String, Object?>{};
     final steps = _list(s['steps']);
     return _card(key: const Key('askodoxTrialSetup'), color: AskodoxLook.tealTint, [
-      _title(_te ? 'మీ సెటప్ ప్లాన్ (సుమారు ${s['days'] ?? ''} రోజులు)' : 'Your setup plan (about ${s['days'] ?? ''} days)'),
+      _title(_te ? 'మీ సెటప్ ప్లాన్ (సుమారు ${askodoxHowMany(s['days'] ?? '', 'రోజు', 'రోజులు')})' : 'Your setup plan (about ${s['days'] ?? ''} days)'),
       if (s['have'] is Map) _muted('${askodoxWords(_te, 'ఉన్నవి', 'You have')}: ${_txt(Map<String, Object?>.from(s['have'] as Map))}'),
       if ((int.tryParse('${s['buy'] ?? 0}') ?? 0) > 0)
         _muted(_te ? 'కొనాల్సినవి: ${s['buy']} కెమెరాలు' : 'To buy: ${s['buy']} cameras'),

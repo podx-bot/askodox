@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/how_many.dart';
 
 /// "ASKODOX గమనించింది" for one shop (owner 2026-11-25, automations 3 + 4): items running low grouped by the supplier
 /// they were last bought from, and regular customers who have not come for a while. DRAFTS ONLY: a purchase order is
@@ -270,7 +271,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${person['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te
-              ? '${person['days']} రోజులుగా రాలేదు · ముందు ${person['bills']} బిల్లులు'
+              ? '${person['days']} రోజులుగా రాలేదు · ముందు ${askodoxHowMany(person['bills'], 'బిల్లు', 'బిల్లులు')}'
               : 'Not seen for ${person['days']} days · ${person['bills']} bills before'),
           const SizedBox(height: 6),
           FilledButton.tonalIcon(

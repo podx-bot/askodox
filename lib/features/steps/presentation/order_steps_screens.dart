@@ -29,6 +29,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../../core/net/shop_changes_watch.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
@@ -1385,7 +1386,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                           key: ValueKey('askodoxTablesStepsOrder-${o['id']}'),
                           name: '${o['kind']}' == 'delivery' ? (askodoxWords(te, 'డెలివరీ', 'Delivery')) : (askodoxWords(te, 'పార్సెల్', 'Takeaway')),
                           sub: [
-                            te ? '${askodoxPosInt(o['item_count'])} ఐటమ్స్' : '${askodoxPosInt(o['item_count'])} items',
+                            te ? '${askodoxHowMany(askodoxPosInt(o['item_count']), 'ఐటమ్', 'ఐటమ్స్')}' : '${askodoxPosInt(o['item_count'])} items',
                             if (askodoxPosInt(o['pending']) > 0) askodoxWords(te, 'KOT పంపాలి', 'KOT not sent'),
                           ].join(' · '),
                           amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),

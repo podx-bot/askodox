@@ -14,6 +14,7 @@ import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 ("3-step design for the remaining pages"): the Business Kit work pages in 3 pieces -- ONE set of
 /// pages for every business that works that way: bookings (rooms, chairs, doctor's OP, hall, rentals), job cards
@@ -1625,7 +1626,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                          te ? 'తర్వాతి రోజుల్లో ఇంకా $upcoming బుకింగ్స్ ఉన్నాయి.' : '$upcoming more bookings on later days.',
+                          te ? 'తర్వాతి రోజుల్లో ఇంకా ${askodoxHowMany(upcoming, 'బుకింగ్ ఉంది', 'బుకింగ్స్ ఉన్నాయి')}.' : '$upcoming more bookings on later days.',
                           key: const Key('askodoxBookingStepsUpcoming'),
                           textAlign: TextAlign.center),
                     ),
