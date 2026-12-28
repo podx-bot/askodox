@@ -61,7 +61,7 @@ class _Repo extends AskodoxPosRepository {
       };
   @override
   Future<AskodoxJson> billHistory(String biz,
-      {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) async {
+      {String from = '', String to = '', bool due = false, String q = '', String customer = '', bool sums = false}) async {
     bills.add((from, to, q));
     return {
       'more': more,

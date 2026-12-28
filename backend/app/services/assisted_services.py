@@ -48,6 +48,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tupl
 
 from app.database import look_first
 from app.database.columns import add_column
+from app.services import account_identity
 
 IST = timezone(timedelta(hours=5, minutes=30))
 FLAG = "services.assisted"
@@ -837,7 +838,7 @@ class AssistedServices:
             self._claim(conn, user)
             conn.commit()
             return bool(conn.execute("SELECT 1 FROM svc_shops WHERE owner_user_id = ? LIMIT 1", (user,)).fetchone()
-                        or conn.execute("SELECT 1 FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+                        or self._dist_row(conn, user)
                         or conn.execute("SELECT 1 FROM svc_workers WHERE user_id = ? AND active = 1", (user,)).fetchone())
 
     def _claim(self, conn: sqlite3.Connection, user: str) -> None:
@@ -1327,10 +1328,11 @@ class AssistedServices:
             raise ServiceError(400, "worker", "Name and a 10-digit mobile number are needed.")
         with closing(self._connect()) as conn:
             self._shop_owned(conn, user, shop_id)
-            joined = f"app-phone-91{key}" if self._known_user(conn, f"app-phone-91{key}") else ""
+            joined = account_identity.account_of(conn, key)
             got = conn.execute("SELECT id FROM svc_workers WHERE shop_id = ? AND phone = ?", (shop_id, key)).fetchone()
             if got:
-                conn.execute("UPDATE svc_workers SET active = 1, name = ? WHERE id = ?", (str(name).strip()[:60], got["id"]))
+                conn.execute("UPDATE svc_workers SET active = 1, name = ?, user_id = CASE WHEN ? != '' THEN ? ELSE user_id END"
+                             " WHERE id = ?", (str(name).strip()[:60], joined, joined, got["id"]))
             else:
                 conn.execute("INSERT INTO svc_workers (id, shop_id, name, phone, user_id, created_at) VALUES (?,?,?,?,?,?)",
                              (f"svw_{uuid.uuid4().hex[:12]}", shop_id, str(name).strip()[:60], key, joined, self._iso()))
@@ -1828,9 +1830,7 @@ class AssistedServices:
         """Per-request ledger for the shop / distributor's CA: amounts, status, txn id, ESTIMATED commission."""
         with closing(self._connect()) as conn:
             if distributor:
-                dist = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
-                if dist is None:
-                    raise ServiceError(403, "not_distributor", "Not a distributor account.")
+                dist = self._dist(conn, user)
                 shops = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM svc_shops WHERE distributor_id = ?",
                                                                   (dist["id"],))}
             else:
@@ -1855,18 +1855,32 @@ class AssistedServices:
         key = phone_key(phone)
         if not key or not name.strip():
             raise ServiceError(400, "distributor", "Phone and name are needed.")
-        user = f"app-phone-91{key}"
         with closing(self._connect()) as conn:
-            got = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
-            if got is None:
+            # The account that signs in with this number, in whichever spelling it was made; nobody yet = the usual one.
+            user = account_identity.account_of(conn, key) or f"app-phone-91{key}"
+            if self._dist_row(conn, user) is None:
                 conn.execute("INSERT INTO svc_distributors (id, user_id, name, created_by, created_at) VALUES (?,?,?,?,?)",
                              (f"svd_{uuid.uuid4().hex[:12]}", user, name.strip()[:80], actor, self._iso()))
                 conn.commit()
             row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
         return {"id": row["id"], "name": row["name"], "phone_masked": mask(key)}
 
-    def _dist(self, conn: sqlite3.Connection, user: str) -> sqlite3.Row:
+    @staticmethod
+    def _dist_row(conn: sqlite3.Connection, user: str) -> Optional[sqlite3.Row]:
+        """This account's distributor row. One that was written for the same number in the other spelling (made before the
+        person signed in, or before 2026-12-28) becomes theirs now."""
         row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+        phone = phone_of_user(user)
+        if row is not None or not phone or account_identity.account_of(conn, phone) not in ("", user):
+            return row
+        if look_first.update(conn, "svc_distributors", "user_id = ?", (user,), "user_id IN (?, ?)",
+                             (f"app-phone-91{phone}", f"app-phone-{phone}")):
+            conn.commit()
+            row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+        return row
+
+    def _dist(self, conn: sqlite3.Connection, user: str) -> sqlite3.Row:
+        row = self._dist_row(conn, user)
         if row is None:
             raise ServiceError(403, "not_distributor", "Not a distributor account.")
         return row
@@ -1891,7 +1905,7 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             dist = self._dist(conn, user)
             sid, now = f"svs_{uuid.uuid4().hex[:12]}", self._iso()
-            owner = f"app-phone-91{key}" if self._known_user(conn, f"app-phone-91{key}") else ""
+            owner = account_identity.account_of(conn, key)
             conn.execute("INSERT INTO svc_shops (id, name, owner_user_id, owner_phone, upi_vpa, payee_name, recharge_app,"
                          " services_json, distributor_id, area, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                          (sid, shop_name, owner, key, vpa, str(data.get("name") or "")[:60], app, json.dumps(services),
@@ -1904,13 +1918,6 @@ class AssistedServices:
             except Exception:
                 pass
         return next(r for r in self.retailers(user) if r["id"] == sid)
-
-    @staticmethod
-    def _known_user(conn: sqlite3.Connection, user: str) -> bool:
-        try:
-            return conn.execute("SELECT 1 FROM auth_accounts WHERE user_id = ? LIMIT 1", (user,)).fetchone() is not None
-        except sqlite3.Error:
-            return False
 
     def retailers(self, user: str) -> List[Dict[str, Any]]:
         with closing(self._connect()) as conn:

@@ -951,7 +951,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                   Text(askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి', 'Prove once that this website is yours'),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ వెబ్‌సైట్‌లో ఉండాలి, లేదా ఈ కోడ్‌ని వెబ్‌సైట్‌లో (footer / About) పెట్టండి. మీ షాప్‌ని వేరేవాళ్ళు కాపీ చేయకుండా ఇది.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). This is so that nobody can copy another shop.')),
+                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ వెబ్‌సైట్‌లో ఉండాలి, లేదా ఈ కోడ్‌ని అందులో (footer / About) పెట్టండి. వేరేవాళ్ళు మీ షాప్‌ని కాపీ చేయకుండా.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). This is so that nobody can copy another shop.')),
                   const SizedBox(height: 8),
                   SelectableText(_siteCode, key: const Key('askodoxDeskMenuStepsSiteCode'),
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1)),

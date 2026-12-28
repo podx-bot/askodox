@@ -9,13 +9,15 @@ import base64
 from typing import Any, Dict, List
 import uuid
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.api import uploaded
 from app.api.routes.ai_credits import ai_credits
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import cash_count, cash_video, note_check, product_check, rate_limit
 from app.services.ai_credits import CreditsError
+from app.services.video_on_disk import Video
 
 router = APIRouter(tags=["cash-count"])
 
@@ -72,11 +74,24 @@ def cash_count_video(body: CashVideoIn, request: Request) -> dict:
     except Exception:
         raise HTTPException(status_code=400, detail="Video could not be read.") from None
     body.data = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
-    mime = str(body.mime or "video/mp4").lower()
-    if mime not in cash_video.VIDEO_MIMES:
-        mime = "video/mp4"
     if not data:
         raise HTTPException(status_code=400, detail="Send a video of the money.")
+    return _count_video(request, user, data, body.mime)
+
+
+@router.post("/api/me/cash-count/video/file")
+def cash_count_video_file(request: Request, file: UploadFile = File(...), mime: str = Form("video/mp4", max_length=100)) -> dict:
+    """The same with the video sent as the file it is (audit 2026-12-28): a third less to send, never in memory whole."""
+    user = _authenticated_app_user(request)
+    rate_limit.check(request, "cash-count-video", limit=10)
+    with uploaded.on_disk(file, empty="Send a video of the money.") as video:
+        return _count_video(request, user, video, mime)
+
+
+def _count_video(request: Request, user: str, data: Video, said: str) -> dict:
+    mime = str(said or "video/mp4").lower()
+    if mime not in cash_video.VIDEO_MIMES:
+        mime = "video/mp4"
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"cashv:{uuid.uuid4().hex}"

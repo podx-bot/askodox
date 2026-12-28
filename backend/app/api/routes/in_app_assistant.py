@@ -388,6 +388,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
     lib_key = None
+    memory: list[str] | None = None  # read once for one question: here, or below for the model
     try:
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
@@ -398,11 +399,15 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not payload.location.strip()
         if page is None and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
-            lib_key = answer_library.key(user_words, locale, capabilities)
-            kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
-                user_words, locale, capabilities)
-            if kept:
-                return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
+            # What ASKODOX remembers about this person goes to the model with the words: such an answer is theirs alone.
+            # It is never kept for the next person, and they never get an answer made for somebody else.
+            memory = _user_memory(request)
+            if not memory:
+                lib_key = answer_library.key(user_words, locale, capabilities)
+                kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
+                    user_words, locale, capabilities)
+                if kept:
+                    return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
@@ -418,11 +423,15 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["advice_given"] = payload.advice_given
         if capabilities:
             extra["capabilities"] = capabilities
-        memory = _user_memory(request)
+        if memory is None:
+            memory = _user_memory(request)
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
-        lessons = _lessons(container, payload.message) + _business_lessons(request)
+        trade = _business_lessons(request)
+        if trade:
+            lib_key = None  # know-how for this person's own kind of shop: not everybody's answer
+        lessons = _lessons(container, payload.message) + trade
         if lessons and _accepts(service.decide, "lessons"):
             extra["lessons"] = lessons
         # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
@@ -2427,14 +2436,18 @@ class SpeakRequest(BaseModel):
 LOCKED_ELEVENLABS_TIMEOUT_S = 20.0
 
 
-def _voice_letters(request: Request) -> Any:
+def _voice_letters(request: Request, payload: SpeakRequest) -> Any:
     """Counts the letters the voice company is paid for (full audit 2026-12-28). A kept line costs nothing and is never
     counted, so a new phone may still fetch its whole pack of payment sounds. Every phone in use asks without its
-    sign-in, so the count is by address until it sends one."""
+    sign-in, so the count is by address until it sends one. The payment voice and the new page lines have their own rows
+    (paid_guard.py says why, and how many letters a busy counter speaks)."""
     from app.services import paid_guard
 
+    job = "guide" if payload.purpose == "guide" else "pay" if paid_guard.payment_voice(
+        request, text=payload.text, engine=payload.engine, voice=payload.voice, purpose=payload.purpose, words=payload.words) else ""
+
     def ask(letters: int) -> None:
-        paid_guard.allow(request, "say_short" if letters <= paid_guard.SHORT_LINE else "say", letters)
+        paid_guard.allow(request, job or ("say_short" if letters <= paid_guard.SHORT_LINE else "say"), letters)
 
     return ask
 
@@ -2480,7 +2493,7 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                     said = aloud(said, payload.locale)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
-                with elevenlabs_tts.before_paying(_voice_letters(request)):
+                with elevenlabs_tts.before_paying(_voice_letters(request, payload)):
                     spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
                                                timeout_seconds=wait, **extra)
             except TypeError:  # a test double without the timeout argument

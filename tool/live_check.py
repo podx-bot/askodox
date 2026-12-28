@@ -47,7 +47,7 @@ PAGES: Tuple[Page, ...] = (
     Page("/api/content", 200, '"items"', "news and items"),
     Page("/shop", 200, "<html", "product page"),
     Page("/s/askodox-watch-no-such-shop", 404, "<html", "shop pages"),
-    Page("/b/askodox-watch-no-such-bill", 404, "", "bills"),
+    Page("/b/askodox-watch-no-such-bill", 404, "bill link is not valid", "bills"),
     Page("/t/askodox-watch-no-such-parcel", 404, "", "delivery tracking"),
     Page("/api/pos/businesses", 401, "detail", "shop counter sign-in"),
     Page("/chat", 200, "<html", "web chat"),
@@ -57,6 +57,7 @@ PAGES: Tuple[Page, ...] = (
 ADDRESSES: Tuple[Tuple[str, Page], ...] = (
     (SITE, Page("/", 200, "ASKODOX", "website")),
     (SITE, Page("/s/askodox-watch-no-such-shop", 404, "<html", "shop pages through the website")),
+    (SITE, Page("/b/askodox-watch-no-such-bill", 404, "bill link is not valid", "bills through the website")),
     (ADMIN, Page("/admin/console", 200, "<html", "staff console")),
 )
 

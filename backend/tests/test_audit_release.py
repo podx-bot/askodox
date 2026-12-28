@@ -567,6 +567,7 @@ def test_shorebird_sends_nothing_untested_and_can_take_it_back():
     assert not re.search(r"inputs\.mode == 'init'.*always\(\)", build["if"])
     patch = next(s["run"] for s in build["steps"] if s.get("name", "").startswith("Shorebird patch"))
     assert '--track="$TRACK"' in patch and "--rollout=" in patch and "--allow-native-diffs --" not in patch
+    assert "vars.ASKODOX_APP_PUBLIC == 'yes' && '10' || '100'" in json.dumps(build), "open to everybody: one phone in ten first, without typing it"
     steer = json.dumps(said["jobs"]["steer"])
     for word in ("patches rollback --release-version", "patches promote --release-version", "patches rollout --release-version"):
         assert word in steer
@@ -783,7 +784,7 @@ def test_caddy_one_rule_for_keeping_and_the_servers_own(website):
     ask, _ = website
     for path, expected in {"/s/x": "no-store", "/s/x/o/t": "no-store", "/s/x/p/1": "public, max-age=3600", "/t/a": "no-store",
                            "/p/1": "public, max-age=3600", "/shop": "no-store", "/v/a": "no-store", "/chat": "no-store",
-                           "/print": "no-store", "/r/a": "no-store", "/c/a": "no-store", "/api/content": "no-store",
+                           "/print": "no-store", "/r/a": "no-store", "/b/a": "no-store", "/pay/upi/a": "no-store", "/c/a": "no-store", "/api/content": "no-store",
                            "/": "public, max-age=300, must-revalidate", "/static/css/none.css": "no-store"}.items():
         status, heads, _ = ask(path, **PERSON)
         assert all_of(heads, "cache-control") == [expected], path
@@ -829,3 +830,6 @@ def test_caddy_a_friendly_page_while_a_new_version_starts(website, how):
     status, _, body = ask("/api/in-app/assistant", "POST", "{}", Accept="*/*")
     assert status == 502 and "<html" not in body, "a script waits for an answer it can read, not for a page"
     assert ask("/s/x/p/1", Accept="image/*")[0] == 502
+    for path in ("/b/x", "/b/x/return", "/pay/upi/x?t=1"):  # the links a shop sends most
+        status, _, body = ask(path, **PERSON)
+        assert status == 503 and "ఒక్క నిమిషం" in body, path

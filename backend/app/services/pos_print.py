@@ -421,9 +421,11 @@ def _count_pdf(data: bytes) -> int:
 def _check_image(data: bytes) -> int:
     from PIL import Image
 
+    from app.services import photo_safety
+
     try:
         with Image.open(io.BytesIO(data)) as img:
-            width, height = img.size
+            width, height = photo_safety.sent_size(img)
             if width * height > MAX_PIXELS:
                 raise PosError(413, "too_big_photo", "ఫోటో చాలా పెద్దది. చిన్నది చేసి పంపండి.")
             img.verify()

@@ -45,6 +45,7 @@ class TokenIn(BaseModel):
     name: str = Field(max_length=60)
     phone: str = Field(default="", max_length=20)
     complaint: str = Field(default="", max_length=300)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class StatusIn(BaseModel):

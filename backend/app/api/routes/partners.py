@@ -92,6 +92,13 @@ def _public_base(request: Request) -> str:
     return f"{proto}://{host}"
 
 
+def customer_base(request: Request) -> str:
+    """The address in a link a CUSTOMER opens (a bill, a payment page)."""
+    from app.services import customer_links
+
+    return customer_links.base(_public_base(request))
+
+
 # ------------------------------------------------------------- public --
 
 @router.get("/go/{click_id}", include_in_schema=False)

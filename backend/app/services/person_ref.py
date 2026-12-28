@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from typing import Iterable
+import re
+from functools import lru_cache
+from typing import Any, Iterable
 
 _MARK = "p."
 
@@ -37,3 +39,43 @@ def find(value: str, people: Iterable[str], scope: str = "") -> str:
     if not is_ref(value):
         return value
     return next((p for p in people if p and hmac.compare_digest(ref(p, scope), value)), "")
+
+
+# ---- The stored codes of the staff pages (full audit 2026-12-28, "short codes can be turned back into the number") ----
+#
+# Blocks, consents, message switches, test runs ... stand in the tables under older codes: a plain hash of the account id.
+# Whoever sees such a code can try all numbers until one fits. The tables keep them (a block or a "no messages" must never
+# get lost because a secret changed); what a staff page sees is the same code under the server's secret, and it is opened
+# again when the page sends it back (app/api/staff_codes.py).
+_STAFF = "u."
+_COVERED = re.compile(r"u\.([0-9a-f]{42,48})(?![0-9a-f])")
+
+
+@lru_cache(maxsize=1)
+def _lock(secret: bytes) -> Any:
+    from cryptography.hazmat.primitives.ciphers.aead import AESSIV
+
+    return AESSIV(hashlib.sha512(b"staff-code|" + secret).digest())
+
+
+@lru_cache(maxsize=4096)
+def _covered(secret: bytes, kept: str) -> str:
+    return _STAFF + _lock(secret).encrypt(bytes.fromhex(kept), None).hex()
+
+
+def cover(kept: str) -> str:
+    """A stored code (10-16 hex letters) as a staff page may see it: the same code is always the same one."""
+    kept = str(kept or "")
+    return _covered(_secret(), kept) if re.fullmatch(r"(?:[0-9a-f]{2}){5,8}", kept) else kept
+
+
+def uncover(text: str) -> str:
+    """The stored codes back in what a staff page sent. Anything else (also a stored code from a page opened before this
+    change) stays as it is."""
+    def back(found: "re.Match[str]") -> str:
+        try:
+            return _lock(_secret()).decrypt(bytes.fromhex(found.group(1)), None).hex()
+        except Exception:  # noqa: BLE001 - not one of ours (or from before a new secret): nobody
+            return found.group(0)
+
+    return _COVERED.sub(back, text) if _STAFF in str(text or "") else text

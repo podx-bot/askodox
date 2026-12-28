@@ -497,12 +497,12 @@ def check_jobs(results: Dict[str, Any]) -> Tuple[List[Found], Callable[[str], bo
             for name, error in bad.items()], lambda key: key.partition(":")[2] in results
 
 
-PAID = {"say": "మాట్లాడే voice", "say_short": "payment sound voice", "listen": "మాట వినడం", "read": "ఫోటో చదవడం", "search": "web లో వెతకడం",
-        "map": "map", "ask": "AI జవాబులు", "deep": "పెద్ద AI పనులు"}
+PAID = {"say": "మాట్లాడే voice", "say_short": "చిన్న మాటల voice", "pay": "payment sound voice", "guide": "కొత్త page మాటల voice",
+        "listen": "మాట వినడం", "read": "ఫోటో చదవడం", "search": "web లో వెతకడం", "map": "map", "ask": "AI జవాబులు", "deep": "పెద్ద AI పనులు"}
 
 
 def check_paid(reached: List[str]) -> Tuple[List[Found], Callable[[str], bool]]:
-    """All guests together asked for more paid work than an hour allows (paid_guard.py): a flood, or really many people."""
+    """All guests together asked for more paid work than an hour or a day allows (paid_guard.py): a flood, or really many people."""
     return [Found(f"paid:{job}", "orange", f"Sign in చేయని వాళ్ళు చాలా వాడారు: {PAID.get(job, job)}",
                   "ఖర్చు పెరగకుండా వాళ్ళకి కాసేపు ఆపాం; sign in చేసినవాళ్ళకి మామూలుగా ఉంది. నిజంగా కొత్తవాళ్ళు వస్తే Claude కి చెప్పండి, పెంచుతుంది.",
                   view="usage") for job in reached], lambda key: True

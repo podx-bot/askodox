@@ -306,13 +306,15 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
   Future<void> _load() async {
     try {
       final repo = ref.read(askodoxPosRepositoryProvider);
-      await askodoxSeenBefore<List<AskodoxJson>>(repo, widget.businessId, 'bills', () => repo.invoices(widget.businessId),
-          empty: _list == null, show: (l, {required old}) {
+      await askodoxSeenBefore<AskodoxJson>(repo, widget.businessId, 'billPage', () => repo.invoicePage(widget.businessId),
+          empty: _list == null, show: (page, {required old}) {
         if (!mounted) return;
+        final l = askodoxPosList(page['invoices']);
         setState(() {
           _list = l;
           _old = old;
-          _more = l.length >= _page && !old;
+          _more = !old && (page['more'] == true || (page['more'] == null && l.length >= _page));
+          _count = askodoxPosInt(page['count']);
           _error = null;
         });
       });
@@ -324,6 +326,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
   /// The newest 200 come first (that was all there was, and nothing said so, audit 2026-12-28); a tap brings the ones before.
   static const _page = 200;
   bool _more = false;
+  int _count = 0; // all the bills there are, 0 = an older server does not say
   bool _old = false;
   bool _asking = false;
 
@@ -331,17 +334,19 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
     final have = _list ?? const <AskodoxJson>[];
     if (have.isEmpty || _asking) return;
     setState(() => _asking = true);
-    // The oldest day on the page is asked again from its first bill: the ones of it that are here already come along.
+    // From the last bill on the page on: a day of 1,000 bills and more ended here without a word (audit 2026-12-28). An older server
+    // does not know `before`: the oldest day is asked again from its first bill, the ones of it that are here already come along.
     final day = '${have.last['local_date']}';
     final most = (_page + have.where((i) => '${i['local_date']}' == day).length).clamp(_page, 1000);
     try {
-      final got = await ref.read(askodoxPosRepositoryProvider).invoices(widget.businessId, dateTo: day, limit: most);
+      final page = await ref.read(askodoxPosRepositoryProvider).invoicePage(widget.businessId, dateTo: day, limit: most, before: '${have.last['id']}');
       if (!mounted) return;
+      final got = askodoxPosList(page['invoices']);
       final ids = {for (final i in have) i['id']};
       final older = [for (final i in got) if (!ids.contains(i['id'])) i];
       setState(() {
         _list = [...have, ...older];
-        _more = older.isNotEmpty && got.length >= most;
+        _more = page['before'] == null ? older.isNotEmpty && got.length >= most : page['more'] == true;
       });
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));
@@ -374,7 +379,9 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
                         label: _more
-                            ? (te ? 'చివరి ${live.length} బిల్లులు' : askodoxFill('The last {0} bills', [live.length]))
+                            ? _count > live.length
+                                ? (te ? 'మొత్తం $_count బిల్లుల్లో చివరి ${live.length}' : askodoxFill('The last {0} of {1} bills', [live.length, _count]))
+                                : (te ? 'చివరి ${live.length} బిల్లులు' : askodoxFill('The last {0} bills', [live.length]))
                             : (te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [live.length])),
                         size: 40),
                     const SizedBox(height: 10),
@@ -390,7 +397,9 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                           title: list.isEmpty ? askodoxWords(te, 'బిల్లులు ఇంకా లేవు', 'No bills yet') : askodoxWords(te, 'ఆ మాటతో బిల్లు దొరకలేదు', 'No bill has that word'),
                           why: list.isEmpty
                               ? askodoxWords(te, 'కింద "కొత్త బిల్లు" నొక్కి మొదటి బిల్లు వేయండి. వేసిన బిల్లులు అన్నీ ఇక్కడ ఉంటాయి.', 'Tap "New bill" below for your first bill. Every bill stays here.')
-                              : askodoxWords(te, 'బిల్లు నంబర్ లేదా పేరుతో వెతకండి.', 'Try the bill number or the name.')),
+                              : _more
+                                  ? askodoxWords(te, 'పైన చూపిన బిల్లుల్లో లేదు. కింద "ఇంకా పాత బిల్లులు" నొక్కండి.', 'Not among the bills shown. Tap "Older bills" below.')
+                                  : askodoxWords(te, 'బిల్లు నంబర్ లేదా పేరుతో వెతకండి.', 'Try the bill number or the name.')),
                     for (final i in shown)
                       AskodoxStepPersonRow(
                         key: Key('askodoxInvoicesStepsRow-${i['id']}'),

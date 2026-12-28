@@ -110,7 +110,7 @@ grid-template-columns:repeat(var(--n),1fr);gap:4px;margin-top:4px;font-size:12px
 @media(max-width:379px){.mtone .mtf .mtt{font-size:9.5px;letter-spacing:-.2px}}
 @media(min-width:900px){.mt{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px 22px;padding:20px;align-items:start}
 .mthead{grid-column:1/-1}.mtL,.mtR{display:flex;flex-direction:column;gap:12px}
-.mtdock{order:3;position:static;margin:0;padding:4px 0 0}.mtcost{grid-column:1/-1}.mtf .mtpic{width:84px;height:84px;line-height:84px}
+.mtdock{order:3;position:static;margin:0;padding:4px 0 0}.mtover .mtend{flex:1}.mtcost{grid-column:1/-1}.mtf .mtpic{width:84px;height:84px;line-height:84px}
 .mtplot{height:220px;gap:10px}.mtbar span{font-size:14px}.mtdays{gap:10px;font-size:14px}}
 @media(max-width:700px){body.mtpage #page_guide{display:none}}body.mtlive #page_guide,body.mtlive .gbtn{display:none}
 /* the card on the console's home */

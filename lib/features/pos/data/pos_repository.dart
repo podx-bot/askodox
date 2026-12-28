@@ -169,9 +169,10 @@ class AskodoxPosRepository {
 
   /// A save that must never be made twice (a bill, money, stock, a new person): the caller's own `client_txn_id`, else the same
   /// id for the same words until an answer came (save_once.dart).
-  Future<AskodoxJson> _once(String path, AskodoxJson body) => '${body['client_txn_id'] ?? ''}'.isNotEmpty
-      ? _send('POST', path, body: body)
-      : _saves.save([path, body], (id) => _send('POST', path, body: {...body, 'client_txn_id': id}));
+  Future<AskodoxJson> _once(String path, AskodoxJson body, {Map<String, Object?> query = const {}}) =>
+      '${body['client_txn_id'] ?? ''}'.isNotEmpty
+          ? _send('POST', path, body: body, query: query)
+          : _saves.save([path, body], (id) => _send('POST', path, body: {...body, 'client_txn_id': id}, query: query));
 
   // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
   /// Shop plans (owner 2026-12-16).
@@ -234,9 +235,15 @@ class AskodoxPosRepository {
   Future<AskodoxJson> stockFromCount(String id, String productId, double seen, {bool save = false}) =>
       _send('POST', '${_b(id)}/stock/from-count', body: {'product_id': productId, 'seen': seen, 'save': save});
 
-  // ---- Bulk price change (pos_bulk_price.py, owner 2026-11-25): apply false = preview only.
-  Future<AskodoxJson> bulkPrice(String id, AskodoxJson body, {bool apply = false}) =>
-      _send('POST', '${_b(id)}/prices/bulk', body: {...body, 'apply': apply});
+  // ---- Bulk price change (pos_bulk_price.py, owner 2026-11-25): apply false = preview only. [shown] = the rows the person
+  // saw before the yes; is one of their old prices another one by now, the server changes nothing (409 `prices_changed`).
+  Future<AskodoxJson> bulkPrice(String id, AskodoxJson body, {bool apply = false, List<AskodoxJson> shown = const []}) => apply
+      ? _once('${_b(id)}/prices/bulk', {
+          ...body,
+          'apply': true,
+          if (shown.isNotEmpty) 'shown': {for (final r in shown) '${r['id']}': askodoxPosInt(r['old_paise'])},
+        })
+      : _send('POST', '${_b(id)}/prices/bulk', body: {...body, 'apply': false});
 
   // ---- Follow-up plans (followup_plans.py, owner 2026-12-01): one engine for every business.
   Future<AskodoxJson> followUpBoard(String id) => _send('GET', '${_b(id)}/follow-ups');
@@ -261,7 +268,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> opSaveDoctor(String id, AskodoxJson body) => _send('POST', '${_b(id)}/op/doctors', body: body);
   Future<AskodoxJson> opRemoveDoctor(String id, String doctor) => _send('DELETE', '${_b(id)}/op/doctors/$doctor');
   Future<AskodoxJson> opQueue(String id) => _send('GET', '${_b(id)}/op/queue');
-  Future<AskodoxJson> opDeskToken(String id, AskodoxJson body) => _send('POST', '${_b(id)}/op/tokens', body: body);
+  Future<AskodoxJson> opDeskToken(String id, AskodoxJson body) => _once('${_b(id)}/op/tokens', body);
   Future<AskodoxJson> opTokenStatus(String id, String token, String status) =>
       _send('POST', '${_b(id)}/op/tokens/$token/status', body: {'status': status});
   Future<AskodoxJson> opPatient(String id, String token) => _send('GET', '${_b(id)}/op/tokens/$token/patient');
@@ -272,7 +279,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> opPharmacy(String id) => _send('GET', '${_b(id)}/op/pharmacy');
   Future<AskodoxJson> opSuggest(String id, String text, {bool te = true}) =>
       _send('POST', '/api/hospital/$id/op/suggest', body: {'text': text}, query: _lang(te));
-  Future<AskodoxJson> opMyToken(String id, AskodoxJson body) => _send('POST', '/api/hospital/$id/op/token', body: body);
+  Future<AskodoxJson> opMyToken(String id, AskodoxJson body) => _once('/api/hospital/$id/op/token', body);
   Future<AskodoxJson> myHealthHistory() => _send('GET', '/api/me/health-history');
 
   // ---- Family shopping list (family_lists.py, owner 2026-11-25): the caller's own lists only.
@@ -787,8 +794,8 @@ class AskodoxPosRepository {
     required AskodoxJson drop,
     String item = '',
     required bool te,
-  }) =>
-      _send('POST', '/api/dispatch/request', query: {'te': '$te'}, body: {
+  }) =>  // once: tapped again after a lost answer, two delivery people were called for one parcel
+      _once('/api/dispatch/request', query: {'te': '$te'}, {
         if (kind.isNotEmpty) 'kind': kind,
         if (vehicle.isNotEmpty) 'vehicle': vehicle,
         'pickup': pickup,
@@ -867,17 +874,25 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$orderId/override', body: {'action': action, 'reason': reason});
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
-  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) =>
-      _bills(biz, from: from, to: to, due: due, q: q, customer: customer);
 
-  /// The bills after the first [skip] ones (the answer before said `more`). An older server knows no `skip` and gives the first ones
-  /// again: then `skipped` is not in the answer.
-  Future<AskodoxJson> olderBills(String biz, {required int skip, String from = '', String to = '', bool due = false, String q = ''}) =>
-      _bills(biz, from: from, to: to, due: due, q: q, skip: skip);
+  /// [sums] = also the sums over EVERY bill that fits (`sums`), not only over the 300 in the answer.
+  Future<AskodoxJson> billHistory(String biz,
+          {String from = '', String to = '', bool due = false, String q = '', String customer = '', bool sums = false}) =>
+      _bills(biz, from: from, to: to, due: due, q: q, customer: customer, sums: sums);
 
-  Future<AskodoxJson> _bills(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = '', int skip = 0}) =>
+  /// The bills after [before], the last one on the page (the answer before said `more`): a bill made meanwhile moves nothing. [skip] =
+  /// how many the page has, for a server that does not know `before`. One that knows neither gives the first ones again: then neither
+  /// `before` nor `skipped` is in the answer.
+  Future<AskodoxJson> olderBills(String biz,
+          {required int skip, String before = '', String from = '', String to = '', bool due = false, String q = '', bool sums = false}) =>
+      _bills(biz, from: from, to: to, due: due, q: q, skip: skip, before: before, sums: sums);
+
+  Future<AskodoxJson> _bills(String biz,
+          {String from = '', String to = '', bool due = false, String q = '', String customer = '', int skip = 0, String before = '', bool sums = false}) =>
       _send('GET', '${_b(biz)}/bills', query: {
         if (skip > 0) 'skip': skip,
+        if (before.isNotEmpty) 'before': before,
+        if (sums) 'sums': 'true',
         'date_from': from,
         'date_to': to,
         'due': due ? 'true' : 'false',
@@ -1297,11 +1312,16 @@ class AskodoxPosRepository {
   Future<AskodoxJson> createInvoice(String id, AskodoxJson body, {bool here = true}) =>
       _made(id, _once('${_b(id)}/invoices', body), here: here && body['offline'] != true);
   Future<List<AskodoxJson>> invoices(String id, {String dateFrom = '', String dateTo = '', int limit = 200}) async =>
-      askodoxPosList((await _send('GET', '${_b(id)}/invoices', query: {
+      askodoxPosList((await invoicePage(id, dateFrom: dateFrom, dateTo: dateTo, limit: limit))['invoices']);
+
+  /// One page of bills, newest first: `count` = all there are, `more` = there are older ones. [before] = the last one the phone has.
+  Future<AskodoxJson> invoicePage(String id, {String dateFrom = '', String dateTo = '', int limit = 200, String before = ''}) =>
+      _send('GET', '${_b(id)}/invoices', query: {
         if (limit != 200) 'limit': limit, // 200 = what the server gives when nothing is said
         if (dateFrom.isNotEmpty) 'date_from': dateFrom,
         if (dateTo.isNotEmpty) 'date_to': dateTo,
-      }))['invoices']);
+        if (before.isNotEmpty) 'before': before,
+      });
   Future<AskodoxJson> invoice(String id, String invoiceId) => _send('GET', '${_b(id)}/invoices/$invoiceId');
   Future<AskodoxJson> creditNote(String id, String invoiceId, AskodoxJson body) =>
       _once('${_b(id)}/invoices/$invoiceId/credit-notes', body);
@@ -1427,7 +1447,7 @@ class AskodoxPosRepository {
         if (mine) 'mine': 'true',
         if (customerId.isNotEmpty) 'customer_id': customerId,
       }))['leads']);
-  Future<AskodoxJson> crmAddLead(String id, AskodoxJson body) => _send('POST', '${_c(id)}/leads', body: body);
+  Future<AskodoxJson> crmAddLead(String id, AskodoxJson body) => _once('${_c(id)}/leads', body);
   Future<AskodoxJson> crmLead(String id, String leadId) => _send('GET', '${_c(id)}/leads/$leadId');
   Future<AskodoxJson> crmUpdateLead(String id, String leadId, AskodoxJson body) =>
       _send('PATCH', '${_c(id)}/leads/$leadId', body: body);
@@ -1436,7 +1456,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> crmActivity(String id, AskodoxJson body) => _send('POST', '${_c(id)}/activity', body: body);
   Future<List<AskodoxJson>> crmFollowups(String id, {String when = 'due', bool mine = false}) async =>
       askodoxPosList((await _send('GET', '${_c(id)}/followups', query: {'when': when, if (mine) 'mine': 'true'}))['followups']);
-  Future<AskodoxJson> crmAddFollowup(String id, AskodoxJson body) => _send('POST', '${_c(id)}/followups', body: body);
+  Future<AskodoxJson> crmAddFollowup(String id, AskodoxJson body) => _once('${_c(id)}/followups', body);
   Future<AskodoxJson> crmCloseFollowup(String id, String followupId, AskodoxJson body) =>
       _send('POST', '${_c(id)}/followups/$followupId/close', body: body);
   Future<List<AskodoxJson>> crmQuotations(String id) async =>
@@ -1448,7 +1468,7 @@ class AskodoxPosRepository {
         if (status.isNotEmpty) 'status': status,
         if (customerId.isNotEmpty) 'customer_id': customerId,
       }))['complaints']);
-  Future<AskodoxJson> crmAddComplaint(String id, AskodoxJson body) => _send('POST', '${_c(id)}/complaints', body: body);
+  Future<AskodoxJson> crmAddComplaint(String id, AskodoxJson body) => _once('${_c(id)}/complaints', body);
   Future<AskodoxJson> crmComplaint(String id, String complaintId) => _send('GET', '${_c(id)}/complaints/$complaintId');
   Future<AskodoxJson> crmUpdateComplaint(String id, String complaintId, AskodoxJson body) =>
       _send('PATCH', '${_c(id)}/complaints/$complaintId', body: body);

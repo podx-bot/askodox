@@ -604,9 +604,12 @@ class PosBills:
         return {"invoice_id": invoice_id, "printed": True, "printed_at": row["printed_at"]}
 
     def history(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "", only_due: bool = False,
-                query: str = "", limit: int = 300, customer_id: str = "", skip: int = 0) -> Dict[str, Any]:
+                query: str = "", limit: int = 300, customer_id: str = "", skip: int = 0, before: str = "",
+                sums: bool = False) -> Dict[str, Any]:
         """Bills with how each was paid, what is still due, and whether it was sent; totals per way of paying. Newest first;
-        ``more`` = there are older ones that fit too: asked again with ``skip`` = how many the phone has."""
+        ``more`` = there are older ones that fit too: asked again with ``before`` = the last bill the phone has, so a bill made in
+        between moves nothing (an older app counts with ``skip`` = how many it has). ``totals`` are of the bills in this answer;
+        with ``sums`` the answer also holds the sums over EVERY bill that fits, however many are sent."""
         q = re.sub(r"\s+", "", str(query or "")).lower()
         with self.store._connect() as conn:
             self.store._require_see(conn, business_id, user, "bills")
@@ -623,6 +626,10 @@ class PosBills:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
+            wide = bool(date_from or only_due or customer_id)
+            every, every_args = sql, list(args)
+            if before:
+                sql, args, skip = self.older_than(conn, business_id, before, sql, args)
             limit, skipped = max(1, min(limit, 1000)), max(0, skip)
             skip = skipped
             owed = self.open_dues(conn, business_id, [customer_id] if customer_id else None)
@@ -643,7 +650,58 @@ class PosBills:
             for part in _parts(ids[:limit]):
                 full.update((r["id"], r) for r in conn.execute(f"SELECT * FROM pos_invoices WHERE id IN ({_marks(part)})", part))
             bills, totals = self._listed(conn, [full[i] for i in ids[:limit] if i in full], owed)
-        return {"bills": bills, "totals": totals, "labels": APP_LABELS, "more": len(ids) > limit, "skipped": skipped}
+            out = {"bills": bills, "totals": totals, "labels": APP_LABELS, "more": len(ids) > limit, "skipped": skipped}
+            if before:
+                out["before"] = before
+            if sums and (wide or not q):  # a word looked for in all the years: only what is shown is added up
+                out["sums"] = self._sums(conn, [inv["id"] for inv in conn.execute(every, every_args)
+                                                if (not only_due or inv["id"] in owed) and (not q or self._looked_for(conn, inv, q))], owed)
+        return out
+
+    @staticmethod
+    def older_than(conn: sqlite3.Connection, business_id: str, bill_id: str, sql: str, args: Sequence[Any]) -> Tuple[str, List[Any], int]:
+        """The question for the bills right after this one, newest first (the same order as the list: time, then the row)."""
+        last = conn.execute("SELECT issued_at, rowid AS row FROM pos_invoices WHERE id = ? AND business_id = ?", (bill_id, business_id)).fetchone()
+        if last is None:
+            raise PosError(404, "invoice", "Invoice not found.")
+        return sql + " AND (issued_at, rowid) < (?, ?)", [*args, last["issued_at"], last["row"]], 0
+
+    @staticmethod
+    def _sums(conn: sqlite3.Connection, ids: Sequence[str], owed: Dict[str, int]) -> Dict[str, Any]:
+        """Every bill that fits, also the ones that are not sent: how many, for how much, how the money came, and the same for each
+        kind the page can show (a page with the newest 300 of 1,400 bills gave their sum as the day's, full audit 2026-12-28)."""
+        totals = {**{k: 0 for k in MODE_KEYS}, "due": 0}
+        kinds = {k: {"count": 0, "total_paise": 0} for k in ("all", "cash", "online", "due", "cancelled")}
+
+        def add(kind: str, paise: int) -> None:
+            kinds[kind]["count"] += 1
+            kinds[kind]["total_paise"] += paise
+
+        for part in _parts(ids):
+            modes: Dict[str, Dict[str, int]] = {}
+            for p in conn.execute(f"SELECT invoice_id, method, app, SUM(amount_paise) AS paise FROM pos_payments WHERE invoice_id IN ({_marks(part)})"
+                                  " GROUP BY invoice_id, method, app", part):
+                mode = mode_of(p["method"], p["app"] or "")
+                mine = modes.setdefault(p["invoice_id"], {})
+                mine[mode] = mine.get(mode, 0) + int(p["paise"])
+            for r in conn.execute("SELECT id, status, json_extract(totals, '$.grand_total_paise') AS total FROM pos_invoices WHERE id IN"
+                                  f" ({_marks(part)})", part):
+                paid, total, live = modes.get(r["id"], {}), int(r["total"] or 0), r["status"] != "cancelled"
+                add("all", total if live else 0)
+                if not live:
+                    add("cancelled", total)
+                    continue
+                if "cash" in paid:
+                    add("cash", total)
+                if any(m != "cash" for m in paid):
+                    add("online", total)
+                if owed.get(r["id"], 0) > 0:
+                    add("due", owed[r["id"]])
+                if r["status"] == "issued":
+                    for mode, paise in paid.items():
+                        totals[mode] = totals.get(mode, 0) + paise
+                    totals["due"] += owed.get(r["id"], 0)
+        return {"totals": totals, "kinds": kinds}
 
     def due_bills(self, business_id: str, user: str) -> List[Dict[str, Any]]:
         """EVERY bill with money still to come, oldest first (the dues page, the talk about dues). No cut: a payment is spread

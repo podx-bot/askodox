@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, model_validator
 
 from app.api.routes.pos import _call, _restaurant, _store, _user
@@ -563,12 +563,6 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     as a preview, plus the shop details the video shows. Nothing is saved until /menu/import; the video is not kept.
     One AI Credits ``image`` use (free while charging is OFF; given back when nothing was read)."""
     import base64
-    import uuid
-
-    from app.api.routes.ai_credits import ai_credits
-    from app.api.routes.shop_plans import plan_use
-    from app.services import pos_menu_video
-    from app.services.ai_credits import CreditsError
 
     if len(body.data) > 82_000_000:
         raise HTTPException(status_code=413, detail="VIDEO_TOO_LARGE")
@@ -578,10 +572,31 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
         raise HTTPException(status_code=400, detail="Video could not be read.") from None
     if not data:
         raise HTTPException(status_code=400, detail="Send a video of your items.")
-    mime = str(body.mime or "video/mp4").lower()
+    return _menu_video(request, business_id, _user(request, "desk-video", 6), data, body.mime)
+
+
+@router.post("/businesses/{business_id}/desk/menu/video/file")
+def desk_menu_video_file(business_id: str, request: Request, file: UploadFile = File(...),
+                         mime: str = Form("video/mp4", max_length=100)) -> dict:
+    """The same with the video sent as the file it is (audit 2026-12-28): a third less to send, never in memory whole."""
+    from app.api import uploaded
+
+    user = _user(request, "desk-video", 6)
+    with uploaded.on_disk(file, empty="Send a video of your items.") as video:
+        return _menu_video(request, business_id, user, video, mime)
+
+
+def _menu_video(request: Request, business_id: str, user: str, data: Any, said: str) -> dict:
+    import uuid
+
+    from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import plan_use
+    from app.services import pos_menu_video
+    from app.services.ai_credits import CreditsError
+
+    mime = str(said or "video/mp4").lower()
     if mime not in pos_menu_video.VIDEO_MIMES:
         mime = "video/mp4"
-    user = _user(request, "desk-video", 6)
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
@@ -821,10 +836,10 @@ class SaysPaidIn(BaseModel):
 @router.post("/businesses/{business_id}/bills/{invoice_id}/send")
 def bill_send(business_id: str, invoice_id: str, body: BillSendIn, request: Request) -> dict:
     """The bill to the customer's number: their ASKODOX inbox when they use the app, else a WhatsApp text + link."""
-    from app.api.routes.partners import _public_base
+    from app.api.routes.partners import customer_base
 
     return _call(_bills(request).send, business_id, _user(request, "bill-send", 120), invoice_id, body.phone,
-                 base_url=_public_base(request))
+                 base_url=customer_base(request))
 
 
 @router.post("/businesses/{business_id}/bills/{invoice_id}/settle")
@@ -943,9 +958,9 @@ def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/bills")
 def bill_history(business_id: str, request: Request, date_from: str = "", date_to: str = "", due: bool = False,
-                 q: str = "", customer: str = "", skip: int = 0) -> dict:
+                 q: str = "", customer: str = "", skip: int = 0, before: str = "", sums: bool = False) -> dict:
     return _call(_bills(request).history, business_id, _user(request, "bills", 300), date_from=date_from[:10],
-                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80], skip=skip)
+                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80], skip=skip, before=before[:80], sums=sums)
 
 
 @router.get("/me/bills")
@@ -1016,10 +1031,10 @@ class DueDateIn(BaseModel):
 @router.get("/businesses/{business_id}/dues/reminders")
 def dues_reminders(business_id: str, request: Request) -> dict:
     """Owner 2026-11-20: today's baaki reminders (3 days before the pay date .. the date) with the WhatsApp text ready."""
-    from app.api.routes.partners import _public_base
+    from app.api.routes.partners import customer_base
 
     return _call(_dues_with_auto(request).reminders, business_id, _user(request, "dues", 120),
-                 base_url=_public_base(request))
+                 base_url=customer_base(request))
 
 
 class DueAutoIn(BaseModel):

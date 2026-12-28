@@ -23,7 +23,7 @@ LANE_OF: Dict[str, str] = {
                                 "table_watch", "care_tick", "camera_eyes_watch", "camera_jobs_tick", "followup_nudges",
                                 "ondc_tick", "usage_flush")},
     **{name: OUTSIDE for name in ("feeds", "site_sync", "skill_runs", "correction_agent", "camera_lessons", "selfheal",
-                                  "availability", "escrow_release", "company_agents")},
+                                  "availability", "escrow_release", "company_agents", "customer_links")},
     "ops_alerts": ANY,  # tells the owner that a lane stands still, so whichever lane still moves starts it
 }
 WAKE = {QUICK: 5.0, SLOW: 15.0, OUTSIDE: 30.0}
@@ -834,6 +834,13 @@ def _unfinished(container: Any) -> Any:
     return unfinished_work.run(container)
 
 
+def _customer_links(_container: Any) -> Any:
+    """Does askodox.com hand our bill pages on? Then the links customers get say askodox.com (customer_links.py)."""
+    from app.services import customer_links
+
+    return {"links": customer_links.look()}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -863,9 +870,10 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
             ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
-            ("company_agents", 600.0, _company_agents), ("unfinished", 300.0, _unfinished)]
+            ("company_agents", 600.0, _company_agents), ("unfinished", 300.0, _unfinished),
+            ("customer_links", 300.0, _customer_links)]
 
 
 def own_memory_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
-    """What EVERY process of the server must do for itself: write down what it counted in its own memory."""
-    return [("usage_flush", 60.0, _usage_flush)]
+    """What EVERY process of the server must do for itself: write down what it counted, and see what it keeps, in its own memory."""
+    return [("usage_flush", 60.0, _usage_flush), ("customer_links", 300.0, _customer_links)]

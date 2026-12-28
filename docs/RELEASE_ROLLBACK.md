@@ -35,6 +35,10 @@ it live again. Railway brings back that version's old variables too: set again w
    `askodox-ci`, `registry`, `backend-tests`.
 3. **The watch**: Actions -> "Uptime check" -> Run workflow, once. It starts its next run itself.
 4. GitHub -> Settings -> Notifications: mails for issues of this repository are on.
+5. **Railway's own message**, which does not need GitHub: Railway -> Account Settings -> Notifications -> on for a deployment
+   that failed or crashed (and, where the plan has monitors, one for the disk and one for the memory of `podx-ai-connect`).
+6. When the app is opened to everybody on Play: GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> new
+   variable `ASKODOX_APP_PUBLIC` = `yes` (patches then start with 10 of 100 phones).
 
 ## Before merging
 1. The three checks are green on the PR's latest commit.
@@ -48,7 +52,10 @@ it live again. Railway brings back that version's old variables too: set again w
 ## App: patches (Dart only)
 - `mode: patch` waits until the three checks of exactly that commit are green (up to 75 minutes) and refuses a red or
   missing one. A check that failed by bad luck: open it, "Re-run failed jobs", then start the patch again.
-- `rollout: 10` gives a patch to one phone in ten first; `mode: rollout`, `rollout: 100` an hour later to all. It only goes up.
+- One phone in ten first: once the app is open to everybody (repository variable `ASKODOX_APP_PUBLIC` = `yes`) a patch goes to
+  10 of 100 phones by itself; an hour later, when no "app does not open" alert came, `mode: rollout`, `rollout: 100`. While only
+  testers have the app the variable stays unset and every phone gets the patch at once (or the owner's own phone could be left
+  out). Any other share: type it in `rollout`. It only goes up.
 - `track: staging` puts a patch aside: no phone gets it until `mode: promote`. (The app does not ask for that track yet, so
   it cannot be tried on one phone this way.)
 - `mode: rollback` takes the newest patch off (or `patch_number`). Phones return to the patch before it, or to the release.

@@ -167,7 +167,7 @@ def test_only_the_first_process_runs_the_background_jobs(monkeypatch):
     assert shared_memory.first_process() is False
     monkeypatch.setenv(shared_memory.ENV_ROLE, "first")
     assert shared_memory.first_process() is True
-    assert [j[0] for j in own_memory_jobs()] == ["usage_flush"] and len(default_jobs()) > 40
+    assert [j[0] for j in own_memory_jobs()] == ["usage_flush", "customer_links"] and len(default_jobs()) > 40
 
 
 def test_one_video_at_a_time_on_the_whole_machine(tmp_path, monkeypatch):

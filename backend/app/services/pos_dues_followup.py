@@ -486,7 +486,9 @@ def auto_whatsapp(container: Any) -> Tuple[Optional[Callable[[str, List[str]], T
         return {"enabled": platform_settings.get("dues.auto_whatsapp") >= 1,
                 "daily": int(platform_settings.get("dues.auto_whatsapp_daily_per_shop"))}
 
-    base = str(getattr(getattr(container, "settings", None), "public_base_url", "") or "").rstrip("/")
+    from app.services import customer_links
+
+    base = customer_links.base(str(getattr(getattr(container, "settings", None), "public_base_url", "") or "").rstrip("/"))
     reg = _registry(container)
     try:
         template = reg.config_value("whatsapp_cloud", "dues_template_name") if reg is not None else ""

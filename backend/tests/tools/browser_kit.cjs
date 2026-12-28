@@ -24,7 +24,7 @@ function talking(seconds, all) { // like a voice: a low tone with overtones, in 
 
 /* the letters of a phone: the Telugu font Android has, not the dotted one a bare Linux falls back to (its widths are different) */
 function phoneLetters(dir) {
-  const noto = path.resolve(__dirname, "../../../assets/fonts/noto"), file = path.join(dir, "fonts.conf");
+  const noto = path.resolve(__dirname, "../../../assets/fonts/noto"), file = path.resolve(dir, "fonts.conf");
   fs.writeFileSync(file, '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><include ignore_missing="yes">/etc/fonts/fonts.conf</include><dir>' + noto +
     "</dir><selectfont><rejectfont><glob>*unifont*</glob></rejectfont></selectfont></fontconfig>");
   return { ...process.env, FONTCONFIG_FILE: file };

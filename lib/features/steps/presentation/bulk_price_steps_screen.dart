@@ -102,10 +102,12 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
   Future<void> _apply() async {
     setState(() => _busy = true);
     try {
-      final out = await _repo.bulkPrice(widget.businessId, _body, apply: true);
+      final out = await _repo.bulkPrice(widget.businessId, _body, apply: true, shown: askodoxPosList(_preview?['items']));
       if (mounted) setState(() => _done = out);
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));
+      // Somebody changed a price meanwhile (or the first tap did it and its answer was lost): the new list, then a new yes.
+      if (mounted && e.code == 'prices_changed') await _toPreview();
     } finally {
       if (mounted) setState(() => _busy = false);
     }

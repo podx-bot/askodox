@@ -22,6 +22,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services import said_once
 from app.services.pos_bills import PosBills
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
 
@@ -200,6 +201,9 @@ class PosCrm:
             raise PosError(400, "source", "Unknown source.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
+            was = said_once.seen(conn, business_id, "crm.lead", "", data.get("client_txn_id"))
+            if was is not None:  # the same tap again: the enquiry that was saved
+                return self._lead_out(conn, self._lead_row(conn, business_id, was["id"]), self._member_key(conn, business_id, user))
             customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
             name = _clean(data.get("name"), 80)
             phone = _clean(data.get("phone"), 20)
@@ -230,6 +234,7 @@ class PosCrm:
             if data.get("followup_at"):
                 self._add_followup(conn, business_id, user, {"lead_id": lead_id, "due_at": data["followup_at"],
                                                              "note": data.get("followup_note") or "Follow-up"})
+            said_once.keep(conn, business_id, "crm.lead", "", data.get("client_txn_id"), {"id": lead_id}, now)
             me = self._member_key(conn, business_id, user)
             return self._lead_out(conn, self._lead_row(conn, business_id, lead_id), me)
 
@@ -414,8 +419,13 @@ class PosCrm:
     def add_followup(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
+            was = said_once.seen(conn, business_id, "crm.followup", "", data.get("client_txn_id"))
+            if was is not None:
+                return was
             followup_id = self._add_followup(conn, business_id, user, data)
-            self.store._audit(conn, business_id, user, "crm.followup.add", followup_id, {}, _now_utc(self.store).isoformat())
+            now = _now_utc(self.store).isoformat()
+            self.store._audit(conn, business_id, user, "crm.followup.add", followup_id, {}, now)
+            said_once.keep(conn, business_id, "crm.followup", "", data.get("client_txn_id"), {"id": followup_id}, now)
         return {"id": followup_id}
 
     def followups(self, business_id: str, user: str, *, when: str = "due", mine: bool = False) -> List[Dict[str, Any]]:
@@ -591,27 +601,34 @@ class PosCrm:
             raise PosError(400, "subject", "Write the complaint in one line.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
-            customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
-            name = _clean(data.get("name"), 80)
-            phone = _clean(data.get("phone"), 20)
-            if customer_id:
-                cust = conn.execute("SELECT name, phone FROM pos_customers WHERE id = ?", (customer_id,)).fetchone()
-                name, phone = name or cust["name"], phone or cust["phone"]
-            if not name:
-                raise PosError(400, "name", "Customer name is required.")
-            invoice_id = self._invoice_ok(conn, business_id, data.get("invoice_id"))
-            now = _now_utc(self.store).isoformat()
-            complaint_id = _id("cmp")
-            conn.execute("INSERT INTO pos_crm_complaints (id, business_id, customer_id, name, phone, invoice_id, subject,"
-                         " detail, priority, status, assigned_to, created_by, created_at, updated_at) VALUES"
-                         " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)",
-                         (complaint_id, business_id, customer_id, name, phone, invoice_id, subject,
-                          _clean(data.get("detail"), 1000), priority,
-                          self._assignee(conn, business_id, data.get("assigned_to") or "me", user), user, now, now))
-            self._log(conn, business_id, user, "complaint", f"Complaint: {subject}", customer_id=customer_id,
-                      complaint_id=complaint_id, at=now)
-            self.store._audit(conn, business_id, user, "crm.complaint.add", complaint_id, {"priority": priority}, now)
+            was = said_once.seen(conn, business_id, "crm.complaint", "", data.get("client_txn_id"))
+            complaint_id = was["id"] if was is not None else self._add_complaint(conn, business_id, user, data, subject, priority)
         return self.complaint(business_id, user, complaint_id)
+
+    def _add_complaint(self, conn: sqlite3.Connection, business_id: str, user: str, data: Dict[str, Any], subject: str,
+                       priority: str) -> str:
+        customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
+        name = _clean(data.get("name"), 80)
+        phone = _clean(data.get("phone"), 20)
+        if customer_id:
+            cust = conn.execute("SELECT name, phone FROM pos_customers WHERE id = ?", (customer_id,)).fetchone()
+            name, phone = name or cust["name"], phone or cust["phone"]
+        if not name:
+            raise PosError(400, "name", "Customer name is required.")
+        invoice_id = self._invoice_ok(conn, business_id, data.get("invoice_id"))
+        now = _now_utc(self.store).isoformat()
+        complaint_id = _id("cmp")
+        conn.execute("INSERT INTO pos_crm_complaints (id, business_id, customer_id, name, phone, invoice_id, subject,"
+                     " detail, priority, status, assigned_to, created_by, created_at, updated_at) VALUES"
+                     " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)",
+                     (complaint_id, business_id, customer_id, name, phone, invoice_id, subject,
+                      _clean(data.get("detail"), 1000), priority,
+                      self._assignee(conn, business_id, data.get("assigned_to") or "me", user), user, now, now))
+        self._log(conn, business_id, user, "complaint", f"Complaint: {subject}", customer_id=customer_id,
+                  complaint_id=complaint_id, at=now)
+        self.store._audit(conn, business_id, user, "crm.complaint.add", complaint_id, {"priority": priority}, now)
+        said_once.keep(conn, business_id, "crm.complaint", "", data.get("client_txn_id"), {"id": complaint_id}, now)
+        return complaint_id
 
     def complaints(self, business_id: str, user: str, *, status: str = "", customer_id: str = "") -> List[Dict[str, Any]]:
         with self.store._connect() as conn:

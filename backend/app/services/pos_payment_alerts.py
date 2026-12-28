@@ -36,6 +36,7 @@ from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from app.database.columns import add_column
+from app.services import person_ref
 from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, WELCOME_BACK, PosError,
                                     PosStore, role_tools)
 from app.services.shop_changes import bump as shop_changed
@@ -403,8 +404,19 @@ class PosPaymentAlerts:
     # ------------------------------------------------------------- sharing
     @staticmethod
     def _ref(business_id: str, user: str) -> str:
-        """An opaque per-shop id for a person (never their phone / user id)."""
+        """An opaque per-shop id for a person (never their phone / user id), made with the server's secret."""
+        return person_ref.ref(user, f"payalert:{business_id}")
+
+    @staticmethod
+    def _kept_ref(business_id: str, user: str) -> str:
+        """What stands in ``pos_alert_share.listeners``. It never leaves the server: a plain hash can be turned back into the
+        number (full audit 2026-12-28). It stays as it was, so the choices people made go on working, also when the
+        server's secret changes one day. A phone whose page was opened before sends it back: still understood."""
         return hashlib.sha256(f"{business_id}|{user}".encode()).hexdigest()[:12]
+
+    def _means(self, business_id: str, code: str, user: str) -> bool:
+        """Whether a code sent by a phone stands for this person (the new one, or the one older answers gave)."""
+        return code in (self._ref(business_id, user), self._kept_ref(business_id, user))
 
     def _people(self, conn: sqlite3.Connection, business_id: str) -> List[Dict[str, Any]]:
         owner = self.store._business_row(conn, business_id)["owner_user_id"]
@@ -423,7 +435,7 @@ class PosPaymentAlerts:
         people = self._people(conn, business_id)
         share = conn.execute("SELECT mode, listeners FROM pos_alert_share WHERE business_id = ? AND source = ?",
                              (business_id, user)).fetchone()
-        refs = {p["ref"]: p for p in people}
+        shown = {self._kept_ref(business_id, p["user"]): p["ref"] for p in people}
         now = self._now().isoformat()
         listening = {}
         for r in conn.execute("SELECT source, muted, paused_until FROM pos_alert_listen WHERE business_id = ? AND listener = ?",
@@ -435,7 +447,7 @@ class PosPaymentAlerts:
         # to let them hear their payments -- never the other staff the owner added.
         owner = people[0]["user"]
         if user != owner:
-            my_ref = self._ref(business_id, user)
+            my_ref = self._kept_ref(business_id, user)
             shares_with_me = set()
             for r in conn.execute("SELECT source, mode, listeners FROM pos_alert_share WHERE business_id = ?", (business_id,)):
                 if r["mode"] == "all" or (r["mode"] == "some" and my_ref in json.loads(r["listeners"] or "[]")):
@@ -444,7 +456,7 @@ class PosPaymentAlerts:
         return {
             "people": [{"ref": p["ref"], "name": p["label"], "role": p["role"], "me": p["user"] == user} for p in people],
             "my_share": {"mode": share["mode"] if share else ("all" if user == owner else "some"),
-                         "listeners": ([x for x in json.loads(share["listeners"]) if x in refs] if share
+                         "listeners": ([shown[x] for x in json.loads(share["listeners"]) if x in shown] if share
                                        else ([] if user == owner else [self._ref(business_id, owner)]))},
             "my_listening": listening,
         }
@@ -455,8 +467,9 @@ class PosPaymentAlerts:
             raise PosError(400, "mode", "mode must be all, none or some.")
         with self.store._tx() as conn:
             self._in_shop(conn, business_id, user)
-            refs = {p["ref"] for p in self._people(conn, business_id) if p["user"] != user}
-            chosen = [str(x) for x in dict.fromkeys(data.get("listeners") or []) if str(x) in refs][:50]
+            others = [p["user"] for p in self._people(conn, business_id) if p["user"] != user]
+            sent = {str(x) for x in data.get("listeners") or []}
+            chosen = [self._kept_ref(business_id, u) for u in others if any(self._means(business_id, x, u) for x in sent)][:50]
             now = self._now().isoformat()
             conn.execute("INSERT INTO pos_alert_share (business_id, source, mode, listeners, updated_at) VALUES (?,?,?,?,?)"
                          " ON CONFLICT(business_id, source) DO UPDATE SET mode = excluded.mode,"
@@ -478,7 +491,7 @@ class PosPaymentAlerts:
             if source_ref == "*":
                 source = "*"
             else:
-                match = [p for p in self._people(conn, business_id) if p["ref"] == source_ref]
+                match = [p for p in self._people(conn, business_id) if self._means(business_id, source_ref, p["user"])]
                 if not match:
                     raise PosError(404, "source", "This person is not in the shop.")
                 source = match[0]["user"]
@@ -516,7 +529,7 @@ class PosPaymentAlerts:
             return "all" if user == owner else "owner"
         if row["mode"] == "some":
             chosen = set(json.loads(row["listeners"] or "[]"))
-            if chosen == {self._ref(business_id, owner)}:
+            if chosen == {self._kept_ref(business_id, owner)}:
                 return "owner"
             return "some"
         return row["mode"]
@@ -613,7 +626,8 @@ class PosPaymentAlerts:
                     "can_tell": self.reports_payments(r["role"]),
                     "tells": self._tells(conn, business_id, uid, owner) if uid else "owner",
                     # the owner's own choice can keep the owner's money away from this person
-                    "gets_owner_money": owner_tells == "all" or (owner_tells == "some" and ref in owner_chosen),
+                    "gets_owner_money": owner_tells == "all" or (
+                        owner_tells == "some" and self._kept_ref(business_id, uid) in owner_chosen),
                     "ask": self._ask_state(conn, business_id, uid) if uid else "",
                     "phone": self._best_phone(conn, business_id, uid, r["role"]) if uid else {"state": "none", "reason": ""},
                 })
@@ -1179,7 +1193,7 @@ class PosPaymentAlerts:
                 people = [u for u in people if u == owner]
             if share and share["mode"] == "some":
                 chosen = set(json.loads(share["listeners"] or "[]"))
-                people = [u for u in people if self._ref(business_id, u) in chosen]
+                people = [u for u in people if self._kept_ref(business_id, u) in chosen]
         now = self._now().isoformat()
         out = []
         for u in people:

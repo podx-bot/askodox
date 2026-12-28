@@ -381,11 +381,12 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
   Future<AskodoxJson> _before(AskodoxJson d, {required String from, required String to, required bool due, required String q}) async {
     final bills = askodoxPosList(d['bills']);
     final o = await ref.read(askodoxPosRepositoryProvider)
-        .olderBills(widget.businessId, skip: bills.length, from: from, to: to, due: due, q: q);
-    if (o['skipped'] == null) return {...d, 'more': false}; // an older server gave the first ones again
+        .olderBills(widget.businessId, skip: bills.length, before: bills.isEmpty ? '' : '${bills.last['id']}', from: from, to: to, due: due, q: q, sums: true);
+    if (o['before'] == null && o['skipped'] == null) return {...d, 'more': false}; // an older server gave the first ones again
     final ids = {for (final b in bills) b['id']};
     final (sums, more) = (askodoxPosMap(d['totals']), askodoxPosMap(o['totals']));
     return {
+      if (d['sums'] != null) 'sums': d['sums'],
       ...o,
       'bills': [...bills, for (final b in askodoxPosList(o['bills'])) if (!ids.contains(b['id'])) b],
       'totals': {for (final k in {...sums.keys, ...more.keys}) k: askodoxPosInt(sums[k]) + askodoxPosInt(more[k])},
@@ -407,7 +408,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     final (from, to) = due ? ('', '') : _dates();
     try {
       var d = all || _data == null
-          ? await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: q)
+          ? await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: q, sums: true)
           : _data!;
       for (var page = all ? 1 : pages - 1; page < pages && d['more'] == true && _latest.isNow(turn); page++) {
         d = await _before(d, from: from, to: to, due: due, q: q);
@@ -529,7 +530,13 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
     final d = _data;
     final more = d?['more'] == true;
     final bills = askodoxPosList(d?['bills']).where(_shows).toList();
-    final total = switch (_kind) {
+    // The sums of all the bills that fit come from the server; without them (an older server, a word looked for in all the years)
+    // the ones on the page are added up and the page says "the last 300".
+    final sums = askodoxPosMap(d?['sums']);
+    final whole = askodoxPosMap(askodoxPosMap(sums['kinds'])[_kind]);
+    final count = whole.isEmpty ? bills.length : askodoxPosInt(whole['count']);
+    final last = more && whole.isEmpty;
+    final total = whole.isNotEmpty ? askodoxPosInt(whole['total_paise']) : switch (_kind) {
       'due' => bills.fold<int>(0, (s, b) => s + askodoxPosInt(b['due_paise'])),
       'cancelled' => bills.fold<int>(0, (s, b) => s + askodoxPosInt(b['total_paise'])),
       _ => bills.where((b) => b['status'] != 'cancelled').fold<int>(0, (s, b) => s + askodoxPosInt(b['total_paise'])),
@@ -544,18 +551,18 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
                       ? (te
-                          ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లుల బాకీ'
-                          : more
-                              ? askodoxFill('due on the last {0} bills', [bills.length])
-                              : askodoxFill('due on {0} bills', [bills.length]))
+                          ? '${last ? 'చివరి ' : ''}$count బిల్లుల బాకీ'
+                          : last
+                              ? askodoxFill('due on the last {0} bills', [count])
+                              : askodoxFill('due on {0} bills', [count]))
                       : (te
-                          ? '${more ? 'చివరి ' : ''}${askodoxHowMany(bills.length, 'బిల్లు', 'బిల్లులు')}'
-                          : more
-                              ? askodoxFill('the last {0} bills', [bills.length])
-                              : askodoxFill('{0} bills', [bills.length])),
+                          ? '${last ? 'చివరి ' : ''}${askodoxHowMany(count, 'బిల్లు', 'బిల్లులు')}'
+                          : last
+                              ? askodoxFill('the last {0} bills', [count])
+                              : askodoxFill('{0} bills', [count])),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
-              if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
+              if (d != null && _kind != 'due') _totals(askodoxPosMap(sums['totals'] ?? d['totals']), te),
               const SizedBox(height: 10),
               Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
                 for (final k in const ['all', 'cash', 'online', 'due', 'cancelled'])
@@ -583,7 +590,9 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
                   titleKey: const Key('askodoxBillHistoryStepsNone'),
                   icon: Icons.receipt_long_rounded,
                   title: askodoxWords(te, 'బిల్లులు లేవు.', 'No bills.'),
-                  why: _q.isNotEmpty
+                  why: more
+                      ? askodoxWords(te, 'పైన చూపిన బిల్లుల్లో లేదు. కింద "ఇంకా పాత బిల్లులు" నొక్కండి.', 'Not among the bills shown. Tap "Older bills" below.')
+                      : _q.isNotEmpty
                       ? askodoxWords(te, 'ఈ మాటతో బిల్లు దొరకలేదు. పేరు, ఫోన్ నంబర్ లేదా బిల్ నంబర్‌తో వెతకండి.', 'Nothing fits these words. Try the name, the phone number or the bill number.')
                       : _kind == 'due'
                           ? askodoxWords(te, 'ఎవరూ బాకీ లేరు. బాకీ పెట్టిన బిల్లులు ఇక్కడ కనపడతాయి.', 'Nobody owes you. Bills left as due show here.')

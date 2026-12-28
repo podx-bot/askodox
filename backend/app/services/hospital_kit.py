@@ -24,6 +24,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import said_once
 from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError
 
@@ -241,6 +242,10 @@ class HospitalKit:
             biz = self._biz(conn, business_id)
             if by_staff:
                 self.store._require(conn, business_id, user, "customers")
+            # Tapped again because the answer was lost: the token that was given, never a second number for one patient.
+            was = said_once.seen(conn, business_id, "op.token", "desk" if by_staff else "own", data.get("client_txn_id"))
+            if was is not None:
+                return self._same_token(conn, business_id, was, "" if by_staff else user)
             doc = conn.execute("SELECT * FROM hk_doctors WHERE id = ? AND business_id = ? AND active = 1",
                                (str(data.get("doctor_id") or ""), business_id)).fetchone()
             if doc is None:
@@ -259,12 +264,22 @@ class HospitalKit:
                          (token_id, business_id, doc["id"], today, number, name, key, account_of(conn, key) if by_staff else user, complaint,
                           doc["department"], 1 if found["emergency"] else 0, "desk" if by_staff else "app",
                           self._now().isoformat(), user))
+            said_once.keep(conn, business_id, "op.token", "desk" if by_staff else "own", data.get("client_txn_id"),
+                           {"id": token_id, "ahead": ahead}, self._now().isoformat())
             people = [biz["owner_user_id"]] if found["emergency"] and biz["owner_user_id"] else []
         for person in people:
             self.notify(person, f"⚠️ Emergency words · token #{number}", f"{name}: {complaint[:80]}",
                         f"/biz/{business_id}/op", f"hk_emergency:{token_id}")
         return {"id": token_id, "number": number, "doctor": doc["name"], "room": doc["room"], "fee_paise": doc["fee_paise"],
                 "ahead": ahead, "wait_minutes": ahead * doc["minutes"], "emergency": found["emergency"], "day": today}
+
+    def _same_token(self, conn: sqlite3.Connection, business_id: str, was: Dict[str, Any], own: str) -> Dict[str, Any]:
+        row = conn.execute("SELECT t.*, d.name AS doctor, d.room, d.fee_paise, d.minutes FROM hk_tokens t JOIN hk_doctors d ON"
+                           " d.id = t.doctor_id WHERE t.id = ? AND t.business_id = ?", (was["id"], business_id)).fetchone()
+        if row is None or (own and row["customer_user"] != own):
+            raise PosError(409, "client_txn_id", "This transaction id was already used.")
+        return {"id": row["id"], "number": row["number"], "doctor": row["doctor"], "room": row["room"], "fee_paise": row["fee_paise"],
+                "ahead": was["ahead"], "wait_minutes": was["ahead"] * row["minutes"], "emergency": bool(row["emergency"]), "day": row["day"]}
 
     def queue(self, business_id: str, user: str, doctor_id: str = "") -> Dict[str, Any]:
         today = self._today()

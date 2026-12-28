@@ -554,6 +554,7 @@ class RequestBody(BaseModel):
     item: str = Field(default="", max_length=200)
     notes: str = Field(default="", max_length=300)
     te: bool = True
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes: tapped again after a lost answer = the same trip
 
 
 @router.post("/request")
@@ -581,6 +582,9 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
     if kind not in dj.KINDS:
         raise HTTPException(status_code=422, detail={"code": "kind", "message": "Say what it is: ride, parcel, goods ..."})
     delivery = _delivery()
+    before = delivery.jobs(container).asked_before(user, body.client_txn_id)
+    if before:
+        return _same_request(container, before, kind, run)
     pickup = delivery._resolve_point(container, delivery.Point(**body.pickup.model_dump()), "pickup")
     drop = delivery._resolve_point(container, delivery.Point(**body.drop.model_dump()), "drop")
     rule = delivery._service_rule(container, kind, pickup.get("label") or "")
@@ -607,9 +611,11 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
             requester=user, kind=kind, pickup=pickup, drop=drop,
             partners=free_partners,
             matching_enabled=matching, integration_ready=lambda key: False,
-            details=details, fare_rule=rule, is_test=is_test, road_km=road_km)
+            details=details, fare_rule=rule, is_test=is_test, road_km=road_km, client_txn_id=body.client_txn_id)
     except DeliveryError as error:
         raise _error(error) from None
+    if job.pop("again", False):  # the first tap came in at the same instant: it asks the people
+        return job
     if job["status"] == dj.PARTNER_SEARCH:
         cands = _candidates(container, job)
         if cands:
@@ -623,6 +629,17 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
         demand(container).shown(kind, pickup)
     log.info("ASKODOX DISPATCH request job=%s kind=%s status=%s heat=%s test=%s", job["id"], kind, job["status"], heat.get("level"), int(is_test))
     return job
+
+
+def _same_request(container: Any, job: Dict[str, Any], kind: str, run: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """The same yes again: the trip that is already being asked, never a second set of people. Only when the first try stopped
+    before anybody was asked (the server went down in between) does the asking start now."""
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created_at"])).total_seconds()
+    if job["status"] == dj.PARTNER_SEARCH and age > 20 and dispatcher(container).get("network", job["id"]) is None:
+        cands = _candidates(container, job)
+        if cands:
+            _apply(container, job["id"], dispatcher(container).start("network", job["id"], cands, {"kind": kind, **(run or {})}))
+    return _delivery().jobs(container).get(job["id"]) or job
 
 
 def rush_near(container: Any, kind: str, pickup: Dict[str, Any], user: str, free_partners: List[Dict[str, Any]]) -> Dict[str, Any]:

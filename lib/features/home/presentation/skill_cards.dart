@@ -579,20 +579,7 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
     try {
       final bulk = askodoxBulkPriceWords(words);
       if (bulk != null) {
-        final body = {'scope': 'all', 'mode': bulk.mode, 'value': bulk.value, 'round_paise': 100};
-        final out = await _repo.bulkPrice(widget.businessId, body);
-        if (!mounted) return;
-        setState(() {
-          _bulkBody = body;
-          _unknown = const [];
-          _setRows([
-            for (final l in askodoxPosList(out['items']))
-              if (l['changes'] == true) {'id': l['id'], 'name': l['name'], 'old_paise': l['old_paise'], 'new_paise': l['new_paise']},
-          ]);
-          _editing = false;
-          _busy = false;
-          if (_rows.isEmpty) _line = askodoxWords(_te, 'ఏ ఐటమ్ ధరా మారదు.', 'No item price would change.');
-        });
+        await _showBulk({'scope': 'all', 'mode': bulk.mode, 'value': bulk.value, 'round_paise': 100});
         return;
       }
       final out = await _repo.deskMenuParse(widget.businessId, words);
@@ -637,6 +624,23 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
 
   int _rateOf(int i) => ((num.tryParse(_price[i]?.text.trim() ?? '') ?? 0) * 100).round();
 
+  /// The old and the new price of every item, before the yes. [line] = why it is shown again.
+  Future<void> _showBulk(AskodoxJson body, {String line = ''}) async {
+    final out = await _repo.bulkPrice(widget.businessId, body);
+    if (!mounted) return;
+    setState(() {
+      _bulkBody = body;
+      _unknown = const [];
+      _setRows([
+        for (final l in askodoxPosList(out['items']))
+          if (l['changes'] == true) {'id': l['id'], 'name': l['name'], 'old_paise': l['old_paise'], 'new_paise': l['new_paise']},
+      ]);
+      _editing = false;
+      _busy = false;
+      _line = _rows.isEmpty ? askodoxWords(_te, 'ఏ ఐటమ్ ధరా మారదు.', 'No item price would change.') : line;
+    });
+  }
+
   bool get _edited => [for (var i = 0; i < _rows.length; i++) i].any((i) => _rateOf(i) != askodoxPosInt(_rows[i]['new_paise']));
 
   Future<void> _save() async {
@@ -644,7 +648,7 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
     try {
       var n = 0;
       if (_bulkBody != null && !_edited) {
-        final out = await _repo.bulkPrice(widget.businessId, _bulkBody!, apply: true);
+        final out = await _repo.bulkPrice(widget.businessId, _bulkBody!, apply: true, shown: _rows);
         n = askodoxPosInt(out['changed']);
       } else {
         for (var i = 0; i < _rows.length; i++) {
@@ -668,6 +672,11 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
           _busy = false;
           _line = e.message(_te);
         });
+      }
+      if (mounted && e.code == 'prices_changed' && _bulkBody != null) {
+        try {
+          await _showBulk(_bulkBody!, line: e.message(_te)); // the prices as they are now, then a new yes
+        } on AskodoxPosException catch (_) {}
       }
     }
   }

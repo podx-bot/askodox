@@ -136,7 +136,8 @@ class DeliveryJobs:
                              ("schedule_at", "TEXT"), ("quote_json", "TEXT"), ("accepted_at", "TEXT"),
                              ("bids_json", "TEXT NOT NULL DEFAULT '[]'"), ("agreed_fare", "REAL"),
                              # Owner 2026-12-26: a tester's own job (demand_real.py): only testers are asked, it is in no figure.
-                             ("is_test", "INTEGER NOT NULL DEFAULT 0"), ("retry_until", "TEXT")):
+                             ("is_test", "INTEGER NOT NULL DEFAULT 0"), ("retry_until", "TEXT"),
+                             ("client_txn_id", "TEXT NOT NULL DEFAULT ''")):  # one id for one yes (``asked_before``)
                 if col not in cols:
                     add_column(conn, f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
             # Home asks "is something of mine going on?" for every open phone (full audit 2026-12-28).
@@ -189,12 +190,37 @@ class DeliveryJobs:
                          (*sets.values(), job["id"]))
         return self.get(job["id"]) or {}
 
+    @staticmethod
+    def _insert(conn: sqlite3.Connection, job_id: str, requester: str, order_id: str, kind: str, pickup: Dict[str, Any],
+                drop: Dict[str, Any], distance: float, details: Dict[str, Any], schedule_at: str, fare_rule: Dict[str, Any] | None,
+                stops: int, is_test: bool, txn: str, now: str) -> None:
+        quote = fare_quote(fare_rule, distance, weight_kg=details.get("weight_kg"), hours=details.get("hours"), stops=stops)
+        conn.execute(
+            "INSERT INTO delivery_jobs(id,requester,order_id,kind,pickup_json,drop_json,distance_km,status,offered_json,history_json,"
+            "created_at,updated_at,details_json,schedule_at,quote_json,is_test,client_txn_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (job_id, requester, order_id or None, kind, json.dumps(pickup), json.dumps(drop), distance, REQUESTED, "[]",
+             json.dumps([{"status": REQUESTED, "by": requester, "at": now, "note": ""}]), now, now, json.dumps(details),
+             schedule_at or None, json.dumps(quote) if quote else None, int(is_test), txn))
+
+    @staticmethod
+    def _of_txn(conn: sqlite3.Connection, requester: str, txn: str) -> Optional[str]:
+        row = conn.execute("SELECT id FROM delivery_jobs WHERE requester = ? AND client_txn_id = ? AND status != ?"
+                           " ORDER BY created_at DESC LIMIT 1", (requester, txn, CANCELLED)).fetchone() if txn else None
+        return row["id"] if row else None
+
+    def asked_before(self, requester: str, txn: str) -> Optional[Dict[str, Any]]:
+        """The same yes sent again because its answer was lost (full audit 2026-12-28): the parcel that is already being asked,
+        so two delivery people are never called for one. One the person cancelled meanwhile = really a new one."""
+        with self._connect() as conn:
+            job_id = self._of_txn(conn, requester, str(txn or "")[:64])
+        return self.get(job_id) if job_id else None
+
     def create(self, *, requester: str, kind: str, pickup: Dict[str, Any], drop: Dict[str, Any],
                partners: Iterable[Dict[str, Any]], matching_enabled: bool,
                integration_ready: Callable[[str], bool], order_id: str = "", details: Dict[str, Any] | None = None,
                schedule_at: str = "", fare_rule: Dict[str, Any] | None = None,
                stops: List[Dict[str, Any]] | None = None, is_test: bool = False,
-               road_km: Optional[float] = None) -> Dict[str, Any]:
+               road_km: Optional[float] = None, client_txn_id: str = "") -> Dict[str, Any]:
         if kind not in KINDS:
             raise DeliveryError("bad_kind", "Unknown delivery type")
         stops = list(stops or [])
@@ -212,18 +238,15 @@ class DeliveryJobs:
         details = {**(details or {}), **({"stops": stops} if stops else {})}
         job_id = "dj_" + uuid.uuid4().hex[:16]
         now = _now()
+        txn = str(client_txn_id or "")[:64]
         with self._connect() as conn:
-            conn.execute(
-                "INSERT INTO delivery_jobs(id,requester,order_id,kind,pickup_json,drop_json,distance_km,status,"
-                "offered_json,history_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                (job_id, requester, order_id or None, kind, json.dumps(pickup), json.dumps(drop), distance,
-                 REQUESTED, "[]", json.dumps([{"status": REQUESTED, "by": requester, "at": now, "note": ""}]),
-                 now, now))
-            quote = fare_quote(fare_rule, distance, weight_kg=(details or {}).get("weight_kg"),
-                               hours=(details or {}).get("hours"), stops=len(stops))
-            conn.execute("UPDATE delivery_jobs SET details_json=?, schedule_at=?, quote_json=?, is_test=? WHERE id=?",
-                         (json.dumps(details or {}), schedule_at or None, json.dumps(quote) if quote else None,
-                          int(is_test), job_id))
+            conn.execute("BEGIN IMMEDIATE")
+            same = self._of_txn(conn, requester, txn)
+            if not same:
+                self._insert(conn, job_id, requester, order_id, kind, pickup, drop, distance, details, schedule_at, fare_rule, len(stops),
+                             is_test, txn, now)
+        if same:  # two taps at the same instant: one job
+            return {**(self.get(same) or {}), "again": True}
         job = self.get(job_id) or {}
         if not matching_enabled:
             return self._save(job, NEEDS_CONFIGURATION, "system", "Delivery matching is switched off.")

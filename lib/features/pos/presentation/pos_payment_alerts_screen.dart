@@ -780,7 +780,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                         child: ListTile(
                           leading: const Icon(Icons.phone_android),
                           title: Text(askodoxWords(te, 'ఫోన్-మాత్రమే మోడ్', 'Phone-only mode')),
-                          subtitle: Text(askodoxWords(te, 'సర్వర్ ఇప్పుడు అందట్లేదు / ఇంకా అప్‌డేట్ కాలేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది. హిస్టరీ ఈ ఫోన్‌లోనే ఉంటుంది, సిబ్బంది ఫోన్లకు వెళ్ళదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
+                          subtitle: Text(askodoxWords(te, 'సర్వర్ ఇప్పుడు అందట్లేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది. హిస్టరీ ఈ ఫోన్‌లోనే ఉంటుంది, సిబ్బంది ఫోన్లకు వెళ్ళదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
                         ),
                       ),
                     ...switch (view) {

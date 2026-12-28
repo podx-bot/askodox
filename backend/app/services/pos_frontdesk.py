@@ -621,7 +621,7 @@ class PosFrontDesk:
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
         return self._preview(business_id, business, existing, pos_menu_photo.read_shelf(image_service, images))
 
-    def parse_menu_video(self, business_id: str, user: str, data: bytes, mime: str, image_service: Any,
+    def parse_menu_video(self, business_id: str, user: str, data: Any, mime: str, image_service: Any,
                          transcribe: Any = None) -> Dict[str, Any]:
         """Owner 2026-12-04: ONE shop video -> every product in it as a PREVIEW (nothing saved): name, brand, variant,
         condition, the price shown / said for it (else empty), its own photo from the video; plus what the video says
@@ -640,7 +640,7 @@ class PosFrontDesk:
         preview.update(shop=out.get("shop") or {}, seconds=out.get("seconds", 0), hints=out.get("hints") or [])
         return preview
 
-    def _clip_drafts(self, business_id: str, data: bytes, mime: str, items: List[Dict[str, Any]]) -> None:
+    def _clip_drafts(self, business_id: str, data: Any, mime: str, items: List[Dict[str, Any]]) -> None:
         """Each item's own short reel from the video, kept as a DRAFT (token on the item) until the owner saves it;
         drafts older than 3 hours go. A clip that cannot be cut is simply left out."""
         from app.services import pos_menu_video, volume

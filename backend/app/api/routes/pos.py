@@ -516,9 +516,9 @@ def create_invoice(business_id: str, body: InvoiceIn, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/invoices")
 def invoices(business_id: str, request: Request, date_from: str = "", date_to: str = "", customer_id: str = "",
-             limit: int = 200) -> dict:
-    return {"invoices": _call(_store(request).invoices, business_id, _user(request), date_from=date_from,
-                              date_to=date_to, customer_id=customer_id, limit=limit)}
+             limit: int = 200, before: str = "") -> dict:
+    return _call(_store(request).invoice_list, business_id, _user(request), date_from=date_from, date_to=date_to,
+                 customer_id=customer_id, limit=limit, before=before[:80])
 
 
 @router.get("/businesses/{business_id}/invoices/{invoice_id}")
@@ -764,6 +764,7 @@ class LeadIn(BaseModel):
     assigned_to: Optional[str] = Field(default=None, max_length=20)
     followup_at: Optional[str] = Field(default=None, max_length=25)
     followup_note: Optional[str] = Field(default=None, max_length=240)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class LeadPatch(BaseModel):
@@ -802,6 +803,7 @@ class FollowupIn(BaseModel):
     customer_id: Optional[str] = Field(default=None, max_length=40)
     complaint_id: Optional[str] = Field(default=None, max_length=40)
     assigned_to: Optional[str] = Field(default=None, max_length=20)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class FollowupCloseIn(BaseModel):
@@ -829,6 +831,7 @@ class ComplaintIn(BaseModel):
     invoice_id: Optional[str] = Field(default=None, max_length=40)
     priority: str = Field(default="normal", pattern="^(low|normal|high|urgent)$")
     assigned_to: Optional[str] = Field(default=None, max_length=20)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class ComplaintPatch(BaseModel):
@@ -1886,7 +1889,7 @@ class AlertShareIn(BaseModel):
 
 
 class AlertListenIn(BaseModel):
-    source: str = Field(min_length=1, max_length=20)
+    source: str = Field(min_length=1, max_length=60)
     muted: Optional[bool] = None
     pause_minutes: Optional[int] = Field(default=None, ge=0, le=1440)
 
@@ -1922,7 +1925,15 @@ class AlertHeartbeatIn(BaseModel):
 @router.post("/me/payment-alerts/heartbeat")
 def payment_alert_heartbeat(body: AlertHeartbeatIn, request: Request) -> dict:
     """This phone says how its payment sound is (app start / alerts page) -- for the owner's phone status."""
-    return _call(_payment_alerts(request).heartbeat, _user(request), body.model_dump())
+    return _counter_said(request, _call(_payment_alerts(request).heartbeat, _user(request), body.model_dump()))
+
+
+def _counter_said(request: Request, answer: dict) -> dict:
+    """A phone that hears payments spoke to us with its sign-in: its payment voice, which asks without one, is no stranger's."""
+    from app.services import paid_guard
+
+    paid_guard.counter_here(request)
+    return answer
 
 
 @router.get("/businesses/{business_id}/payment-alerts/phones")
@@ -1961,7 +1972,7 @@ def revoke_payment_alert_device(business_id: str, device_id: str, request: Reque
 def report_payment_event(business_id: str, body: PaymentEventIn, request: Request) -> dict:
     """A phone reports one detected payment NOTIFICATION (never bank-verified)."""
     user = _user(request, "pos_payalert", 120)
-    return _call(_payment_alerts(request).report, business_id, user, body.model_dump())
+    return _counter_said(request, _call(_payment_alerts(request).report, business_id, user, body.model_dump()))
 
 
 @router.get("/businesses/{business_id}/payment-alerts/events")
@@ -1973,7 +1984,7 @@ def payment_events(business_id: str, request: Request, status: str = "", q: str 
 
 @router.post("/businesses/{business_id}/payment-alerts/events/{event_id}/ack")
 def ack_payment_event(business_id: str, event_id: str, body: PaymentAckIn, request: Request) -> dict:
-    return _call(_payment_alerts(request).ack, business_id, _user(request), event_id, body.model_dump())
+    return _counter_said(request, _call(_payment_alerts(request).ack, business_id, _user(request), event_id, body.model_dump()))
 
 
 @router.get("/businesses/{business_id}/payment-alerts/export.csv")
@@ -2109,10 +2120,10 @@ def _pay_token(request: Request, request_id: str) -> str:
 def _with_share(request: Request, out: dict) -> dict:
     """Adds ``share_url``: an https page the CUSTOMER opens on their phone; it opens their own UPI app with the
     amount filled in (money goes straight to the shop's UPI; ASKODOX never holds it)."""
-    from app.api.routes.partners import _public_base
+    from app.api.routes.partners import customer_base
 
     if isinstance(out, dict) and out.get("id") and out.get("status") in ("pending", "matched"):
-        out["share_url"] = f"{_public_base(request)}/pay/upi/{out['id']}?t={_pay_token(request, out['id'])}"
+        out["share_url"] = f"{customer_base(request)}/pay/upi/{out['id']}?t={_pay_token(request, out['id'])}"
     return out
 
 
@@ -2164,6 +2175,8 @@ class BulkPriceIn(BaseModel):
     value: float = Field(gt=0, le=1_000_000)
     round_paise: int = Field(default=100)
     apply: bool = False
+    shown: Optional[Dict[str, int]] = Field(default=None, max_length=500)  # the old prices the person saw: another price now = asked again
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 @router.post("/businesses/{business_id}/prices/bulk")

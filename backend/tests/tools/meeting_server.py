@@ -109,6 +109,11 @@ def think(request) -> httpx.Response:
 def last_step(_transport, request) -> httpx.Response:
     host, path = request.url.host, request.url.path
     request.read()
+    if request.method == "GET":  # the server's own watch over its services (ops_alerts.py, by its clock): no part of the meeting
+        note(to="watch", host=host)
+        if host != "api.elevenlabs.io":
+            raise httpx.ConnectError("nobody else is reached from the walk", request=request)
+        return httpx.Response(200, json={})
     made = (speak(request) if "/text-to-speech/" in path else listen(request)) if host == "api.elevenlabs.io" else think(request) if host == \
         "api.anthropic.com" else None
     if made is None:

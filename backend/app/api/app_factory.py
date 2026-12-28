@@ -328,6 +328,10 @@ def create_app() -> FastAPI:
     container.easy_job_command_service = container.whatsapp_support_only_gate
 
     app.state.container = container
+    # Staff pages: a person's stored code goes out under the server's secret and comes back open (full audit 2026-12-28).
+    from app.api.staff_codes import StaffCodesMiddleware
+
+    app.add_middleware(StaffCodesMiddleware)
     app.add_middleware(RequestObservabilityMiddleware)
     # Live refresh for open shop pages: a successful shop write says "something changed" (speed fix 5).
     from app.api.shop_changes_middleware import ShopChangesMiddleware

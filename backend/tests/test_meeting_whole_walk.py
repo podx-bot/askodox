@@ -12,11 +12,11 @@ from pathlib import Path
 import pytest
 
 from app.api.routes import admin_meeting_page as page
-from app.services import company_meeting
+from app.services import company_meeting, elevenlabs_tts
 
 TOOLS = Path(__file__).parent / "tools"
 WALKS = ("phone", "wide", "reports", "limit", "restart", "ended")
-OF = {seat: person["voice"] for seat, person in company_meeting.SEATS.items()}
+VOICES = {person["voice"] or elevenlabs_tts.APP_VOICE for person in company_meeting.PEOPLE}
 
 
 @pytest.fixture(scope="module")
@@ -28,12 +28,13 @@ def walked(tmp_path_factory):
     if shots:
         Path(shots).mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "NODE_PATH": os.environ.get("NODE_PATH") or str(Path(node).resolve().parent.parent / "lib" / "node_modules")}
-    got = subprocess.run([node, str(TOOLS / "meeting_walk.cjs"), str(tmp_path_factory.mktemp("walk")), sys.executable, *([shots] if shots else [])],
+    folder = tmp_path_factory.mktemp("walk")
+    got = subprocess.run([node, str(TOOLS / "meeting_walk.cjs"), str(folder), sys.executable, *([shots] if shots else [])],
                          capture_output=True, text=True, timeout=900, env=env)
     if got.returncode == 3:
         pytest.skip("no browser here")
     assert got.returncode == 0, got.stderr[-3000:]
-    return json.loads(got.stdout.strip().splitlines()[-1])
+    return json.loads((folder / "walk.json").read_text("utf-8"))
 
 
 def of(walk, to):
@@ -53,8 +54,9 @@ def test_nothing_breaks_on_the_way(walked, name):
 @pytest.mark.parametrize("name", WALKS)
 def test_no_shop_and_no_number_leaves_the_house(walked, name):
     sent = " ".join([x["text"] for x in of(walked[name], "voice")] + [x["prompt"] for x in of(walked[name], "model")])
-    assert sent and not re.search(r"లక్ష్మి|Lakshmi|Sai Kirana|మురళి|గుడివాడ|ఉయ్యూరు|\d{10}", sent)
-    assert all(x["voice"] in OF.values() for x in of(walked[name], "voice"))
+    assert not re.search(r"లక్ష్మి|Lakshmi|Sai Kirana|మురళి|గుడివాడ|ఉయ్యూరు|\d{10}", sent)
+    used = {x["voice"] for x in of(walked[name], "voice")}
+    assert used <= VOICES and (name != "phone" or sent and used == VOICES and len(used) == 6)  # each speaks with his own voice; said once a day, kept
 
 
 @pytest.mark.parametrize("name", ("phone", "wide"))

@@ -170,6 +170,31 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     });
   }
 
+  bool _askingBills = false;
+
+  /// One answer holds 300 bills: a tap brings the ones before them, from the last one here on.
+  Future<void> _moreBills() async {
+    final shop = _for?.shop;
+    if (shop == null || _bills.isEmpty || _askingBills) return;
+    final turn = _turn;
+    final now = widget.clock();
+    setState(() => _askingBills = true);
+    try {
+      final d = await ref.read(askodoxPosRepositoryProvider).olderBills(shop,
+          skip: _bills.length, before: _bills.last.id.substring('bill:'.length), from: askodoxDay(DateTime(now.year, now.month, now.day - _days + 1)), to: askodoxDay(now));
+      if (!mounted || turn != _turn) return;
+      final have = {for (final b in _bills) b.id};
+      setState(() {
+        _bills = [..._bills, ...askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, _te).where((b) => !have.contains(b.id))];
+        _cutBills = d['more'] == true && (d['before'] != null || d['skipped'] != null);
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    } finally {
+      if (mounted) setState(() => _askingBills = false);
+    }
+  }
+
   void _reload() {
     setState(() => _loading = true);
     unawaited(_again());
@@ -379,6 +404,12 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.muted)),
                       ),
+                    if (_cutBills && !onlyChats && words.isEmpty && !_loading)
+                      AskodoxStepOlder(
+                          key: const Key('askodoxHistoryMoreBills'),
+                          label: askodoxWords(te, 'ఇంకా పాత బిల్లులు', 'Older bills'),
+                          busy: _askingBills,
+                          onTap: () => unawaited(_moreBills())),
                     for (final note in [
                       if (_cutBills)
                         askodoxWords(te, 'బిల్లులు చాలా ఉన్నాయి. పాతది కావాలంటే పేరు లేదా నంబర్‌తో వెతకండి.',

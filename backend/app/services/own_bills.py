@@ -408,9 +408,12 @@ class OwnBills:
     def _check_picture(data: bytes) -> None:
         from PIL import Image
 
+        from app.services import photo_safety
+
         try:
-            with Image.open(io.BytesIO(data)) as image:  # the header only: nothing is unpacked
-                if image.width * image.height > 60_000_000:
+            with Image.open(io.BytesIO(data)) as image:
+                width, height = photo_safety.sent_size(image)
+                if width * height > 60_000_000:
                     raise BillError(413, "ఫోటో చాలా పెద్దది. చిన్న ఫోటో ఇవ్వండి.")
         except BillError:
             raise

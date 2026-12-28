@@ -144,6 +144,18 @@
 		import askodox_reverse_proxy
 	}
 
+	# A customer's bill and the page that opens their UPI app (full audit 2026-12-28): the links a shop sends most. Through the
+	# website a restart of the server is "one minute", not the hosting's raw error. No script; the return form is a plain form.
+	# (/billing/pay and /safe-pay stay at the server's own address: the payment company's page comes back to that address.)
+	@askodox_bills path /b/* /pay/upi/*
+	handle @askodox_bills {
+		request_body {
+			max_size 16MB
+		}
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		import askodox_reverse_proxy
+	}
+
 	# Share my ride (owner 2026-12-22): askodox.com/r/<token> = the live ride a customer sent to family. No script.
 	@askodox_rides path /r/*
 	handle @askodox_rides {
@@ -191,7 +203,7 @@
 	header @assets Cache-Control "public, max-age=604800"
 	# Pages that come from the server keep the server's own caching words: shop photos stay an hour on the phone, order and
 	# tracking pages say no-store. Two rules on one answer would fight (full audit 2026-12-28). A new proxied path = here too.
-	@pages not path /static/* /chat* /api/* /deals/* /content* /v/* /p/* /shop /s/* /print* /t/* /r/* /c/*
+	@pages not path /static/* /chat* /api/* /deals/* /content* /v/* /p/* /shop /s/* /print* /t/* /r/* /c/* /b/* /pay/*
 	header @pages Cache-Control "public, max-age=300, must-revalidate"
 
 	file_server

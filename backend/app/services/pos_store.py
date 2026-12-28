@@ -2027,8 +2027,13 @@ class PosStore:
                         "credit_note": "Credit Note"}[out["document_type"]]
         return out
 
-    def invoices(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "",
-                 customer_id: str = "", limit: int = 200) -> List[Dict[str, Any]]:
+    def invoices(self, business_id: str, user: str, **which: Any) -> List[Dict[str, Any]]:
+        return self.invoice_list(business_id, user, **which)["invoices"]
+
+    def invoice_list(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "",
+                     customer_id: str = "", limit: int = 200, before: str = "") -> Dict[str, Any]:
+        """The newest bills and credit notes; ``more`` = there are older ones: asked again with ``before`` = the last one the phone
+        has (a day with more than 1,000 bills ended without a word, full audit 2026-12-28). ``count`` = all that fit."""
         from app.services.pos_bills import PosBills
 
         with self._connect() as conn:
@@ -2045,7 +2050,12 @@ class PosStore:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
-            rows = conn.execute(sql + " ORDER BY issued_at DESC LIMIT ?", (*args, max(1, min(limit, 1000)))).fetchall()
+            limit = max(1, min(limit, 1000))
+            count = conn.execute("SELECT COUNT(*) FROM pos_invoices" + sql[sql.index(" WHERE "):], args).fetchone()[0]
+            if before:
+                sql, args, _ = PosBills.older_than(conn, business_id, before, sql, args)
+            rows = conn.execute(sql + " ORDER BY issued_at DESC, rowid DESC LIMIT ?", (*args, limit + 1)).fetchall()
+            more, rows = len(rows) > limit, rows[:limit]
             money = PosBills.money_now(conn, business_id, rows)
         out = []
         for r in rows:
@@ -2055,7 +2065,7 @@ class PosStore:
             item["grand_total_paise"] = json.loads(item.pop("totals"))["grand_total_paise"]
             item["offline"] = bool(item["offline"])
             out.append(item)
-        return out
+        return {"invoices": out, "more": more, "count": count, **({"before": before} if before else {})}
 
     # ---------------------------------------------------------- credit notes
     def create_credit_note(self, business_id: str, user: str, invoice_id: str, data: Dict[str, Any]) -> Dict[str, Any]:

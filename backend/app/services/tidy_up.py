@@ -123,6 +123,8 @@ CLEAN: Tuple[Rule, ...] = (
     Rule("pos_video_clip_drafts", "made_at", 3 / 24),
     Rule("shop_talks", "at", shop_talk.FRESH_S / 86400, "shop_talk"),
     Rule("company_meetings_open", "until", 0),
+    # What a task without a signed-in person wrote before 2026-12-28 (scheduled_task_service.py): of no use to anybody.
+    Rule("scheduled_task_deliveries", "", 0, "", "task_id NOT IN (SELECT id FROM scheduled_tasks WHERE signed = 1)"),
     # No time of its own: the last 2,000 trips keep where they go; an older trip is long over.
     Rule("trip_targets", "", 0, "", "rowid < (SELECT MAX(rowid) FROM trip_targets) - 2000"),
 )

@@ -33,6 +33,7 @@ import httpx
 
 from app.services import video_turns
 from app.services import cash_video
+from app.services.video_on_disk import Video, copy_to
 
 MAX_SECONDS = 180
 MAX_LINES = 24
@@ -90,7 +91,7 @@ def _frame_times(count: int, seconds: float) -> List[float]:
     return [round(i * seconds / max(1, count), 1) for i in range(count)]
 
 
-def draft(image_service: Any, data: bytes, mime: str, language: str = "Telugu") -> Dict[str, Any]:
+def draft(image_service: Any, data: Video, mime: str, language: str = "Telugu") -> Dict[str, Any]:
     """Video -> {ok, seconds, title, lines}. Haiku only; ``ok`` False = nothing could be written. Raises only
     ``video_turns.Busy``."""
     fail = {"ok": False, "seconds": 0.0, "title": "", "lines": []}
@@ -260,11 +261,10 @@ class AutoDub:
     def _path(self, job: str, ext: str) -> str:
         return os.path.join(self.work_dir, f"{job}.{ext}")
 
-    def new_job(self, user_id: str, video: bytes, seconds: float) -> str:
+    def new_job(self, user_id: str, video: Video, seconds: float) -> str:
         self.purge()
         job = secrets.token_urlsafe(18)
-        with open(self._path(job, "src"), "wb") as handle:
-            handle.write(video)
+        copy_to(video, self._path(job, "src"))
         with open(self._path(job, "json"), "w") as handle:
             json.dump({"user": user_id, "seconds": seconds, "at": int(time.time())}, handle)
         return job

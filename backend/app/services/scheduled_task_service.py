@@ -103,10 +103,14 @@ class ScheduledTaskService:
                     add_column(db, f"ALTER TABLE scheduled_tasks ADD COLUMN {name} TEXT")
             if "fails" not in columns:
                 add_column(db, "ALTER TABLE scheduled_tasks ADD COLUMN fails INTEGER NOT NULL DEFAULT 0")
-                # Watches made before 2026-12-28 were made without a sign-in, by nobody knows whom, and each one buys a web
-                # search every hour. No page of the app ever made one: they stop here, once.
+            if "signed" not in columns:
+                # Every task made before 2026-12-28 was made without a sign-in, by nobody knows whom, and each one ran for
+                # ever: a watch bought a web search every hour, a reminder wrote its whole text again every hour. No page of
+                # the app ever made one: they stop here, once (one small UPDATE), and only a task made by a signed-in person
+                # (``signed``) is ever due. What the old ones wrote goes with the clean-up (tidy_up.py), not at the start.
+                add_column(db, "ALTER TABLE scheduled_tasks ADD COLUMN signed INTEGER NOT NULL DEFAULT 0")
                 db.execute("UPDATE scheduled_tasks SET enabled = 0, last_status = 'stopped_unsigned'"
-                           " WHERE kind = 'condition_watch' AND enabled = 1")
+                           " WHERE enabled = 1 AND signed = 0")
             db.execute(
                 "CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_due ON scheduled_tasks(enabled, next_run_at)"
             )
@@ -181,8 +185,8 @@ class ScheduledTaskService:
                 """
                 INSERT INTO scheduled_tasks (
                     id, user_id, title, prompt, kind, recurrence, timezone,
-                    next_run_at, enabled, condition_json, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+                    next_run_at, enabled, condition_json, created_at, updated_at, signed
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1)
                 """,
                 (
                     task_id,
@@ -244,7 +248,7 @@ class ScheduledTaskService:
             rows = db.execute(
                 """
                 SELECT * FROM scheduled_tasks
-                WHERE enabled = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?
+                WHERE enabled = 1 AND signed = 1 AND next_run_at IS NOT NULL AND next_run_at <= ?
                 ORDER BY next_run_at ASC LIMIT ?
                 """,
                 (_iso(instant), max(1, min(limit, 500))),
@@ -269,7 +273,7 @@ class ScheduledTaskService:
             rows = db.execute(
                 """
                 SELECT * FROM scheduled_tasks
-                WHERE enabled = 1
+                WHERE enabled = 1 AND signed = 1
                   AND next_run_at IS NOT NULL
                   AND next_run_at <= ?
                   AND (claim_until IS NULL OR claim_until <= ?)

@@ -41,9 +41,9 @@ on:
         type: choice
         options: [stable, staging, beta]
       rollout:
-        description: Patch / promote / rollout -- percent of the phones, e.g. 10 first and 100 an hour later
+        description: Patch / promote / rollout -- percent of the phones. Empty = 100 while the app is only with testers, 10 for a patch once ASKODOX_APP_PUBLIC = yes
         required: false
-        default: '100'
+        default: ''
         type: string
       build_number:
         description: Release only -- Android versionCode (empty = one above every published build)
@@ -100,7 +100,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           RV: ${{ inputs.release_version }}
           NUMBER: ${{ inputs.patch_number }}
-          ROLLOUT: ${{ inputs.rollout }}
+          ROLLOUT: ${{ inputs.rollout || '100' }}
         run: |
           set -euo pipefail
           if [ -z "${SHOREBIRD_TOKEN:-}" ]; then echo 'Repository secret SHOREBIRD_TOKEN is missing.' >&2; exit 1; fi
@@ -279,10 +279,13 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
           TRACK: ${{ inputs.track }}
-          ROLLOUT: ${{ inputs.rollout }}
+          ROLLOUT: ${{ inputs.rollout || (vars.ASKODOX_APP_PUBLIC == 'yes' && '10' || '100') }}
         run: |
           set -euo pipefail
           SHARE=(); if [ "${ROLLOUT%\%}" != '100' ]; then SHARE=(--rollout="${ROLLOUT%\%}"); fi
+          if [ "${ROLLOUT%\%}" != '100' ]; then
+            echo "This patch goes to ${ROLLOUT%\%} of 100 phones. An hour later, when no start alert came: mode rollout, rollout 100." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # No --allow-native-diffs: a Kotlin / manifest / plugin change fails here and needs a new release.
           shorebird patch android --release-version="$RELEASE_VERSION" --track="$TRACK" "${SHARE[@]}" --no-confirm -- \
             --obfuscate --split-debug-info=build/debug-info \

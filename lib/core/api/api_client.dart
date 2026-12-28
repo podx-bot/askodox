@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
@@ -9,6 +10,7 @@ import '../net/kept_http.dart';
 import '../net/net_quality.dart';
 import '../net/server_restart.dart';
 import 'api_models.dart';
+import 'file_upload.dart';
 
 /// The app's language for server error sentences (set in app.dart from the screen's locale). On 'te' the server's
 /// `message_te` is shown instead of its English `message` (owner 2026-12-04, error_words.py).
@@ -92,7 +94,7 @@ const _bigAnswer = 200 * 1024;
 
 Object? _readBig(List<int> bytes) => const Utf8Decoder().fuse(const JsonDecoder()).convert(bytes);
 
-class RestApiClient implements ApiClient {
+class RestApiClient implements ApiClient, AskodoxFileClient {
   RestApiClient({required this.baseUrl, http.Client? httpClient}) : _http = httpClient ?? askodoxKeptHttp;
 
   final Uri baseUrl;
@@ -204,8 +206,13 @@ class RestApiClient implements ApiClient {
     String path, {
     Object? body,
     ApiRequestOptions options = const ApiRequestOptions(),
-  }) async {
-    final result = await _askOnce(method, path, body: body, options: options);
+  }) =>
+      _renewing(path, options, (o) => _askOnce(method, path, body: body, options: o));
+
+  /// A session that ran out: renewed once, and the same thing is asked (or sent) once more.
+  Future<ApiResult<http.Response>> _renewing(
+      String path, ApiRequestOptions options, Future<ApiResult<http.Response>> Function(ApiRequestOptions options) once) async {
+    final result = await once(options);
     final token = options.authToken?.trim() ?? '';
     final renewer = askodoxSessionRenewer;
     if (result is! ApiError<http.Response> || result.failure.statusCode != 401 || token.isEmpty || renewer == null ||
@@ -220,7 +227,7 @@ class RestApiClient implements ApiClient {
     }
     if (fresh == null || fresh.isEmpty || fresh == token) return result;
     // The server refused the session before doing anything, so sending the same request again is safe (once).
-    return _askOnce(method, path, body: body, options: options.withToken(fresh));
+    return once(options.withToken(fresh));
   }
 
   /// How long a repeat-safe request may wait for a restarting server: about 3 of its own timeouts, 10-45 s.
@@ -288,14 +295,7 @@ class RestApiClient implements ApiClient {
           restart.markDown();
           if (await waitForServer()) continue;
           // Not repeat-safe (it may have reached the old server) or waited long enough: plain words, not Railway's JSON.
-          final words = askodoxRestartWords(askodoxErrorLanguage);
-          return ApiError<http.Response>(ApiFailure(
-            ApiFailureType.server,
-            message: words,
-            statusCode: response.statusCode,
-            cause: response.body,
-            headers: _responseHeaders(response),
-          ));
+          return _restarting(response);
         }
         // Any real answer from the app = the server is up.
         if (restart.waiting.value) restart.markUp();
@@ -305,15 +305,7 @@ class RestApiClient implements ApiClient {
           retriesUsed += 1;
           continue;
         }
-        final said = response.body;
-        final message = _errorMessage(said);
-        return ApiError<http.Response>(ApiFailure(
-          mapApiError(message, statusCode: code).type,
-          message: message,
-          statusCode: code,
-          cause: said,
-          headers: _responseHeaders(response),
-        ));
+        return _refused(response);
       } on TimeoutException catch (error) {
         // During a restart Railway's edge can hold a request ~15 s before its 502: that timeout is the restart too.
         if (restart.waiting.value && await waitForServer()) continue;
@@ -336,6 +328,27 @@ class RestApiClient implements ApiClient {
         return ApiError<http.Response>(mapApiError(error));
       }
     }
+  }
+
+  /// Railway's own page while the server changes over: plain words instead.
+  ApiError<http.Response> _restarting(http.Response response) => ApiError<http.Response>(ApiFailure(
+        ApiFailureType.server,
+        message: askodoxRestartWords(askodoxErrorLanguage),
+        statusCode: response.statusCode,
+        cause: response.body,
+        headers: _responseHeaders(response),
+      ));
+
+  /// The server's own "no", in its words.
+  ApiError<http.Response> _refused(http.Response response) {
+    final said = response.body, message = _errorMessage(said);
+    return ApiError<http.Response>(ApiFailure(
+      mapApiError(message, statusCode: response.statusCode).type,
+      message: message,
+      statusCode: response.statusCode,
+      cause: said,
+      headers: _responseHeaders(response),
+    ));
   }
 
   String _errorMessage(String body) {
@@ -384,37 +397,59 @@ class RestApiClient implements ApiClient {
     required String fileName,
     ApiRequestOptions options = const ApiRequestOptions(),
   }) async {
-    final uri = _uri(path, options);
+    final file = AskodoxUpload.bytes(bytes is Uint8List ? bytes : Uint8List.fromList(bytes), name: fileName);
+    final sent = await sendFile<Object?>(path, file: file, options: options);
+    if (sent is ApiError<Object?>) return ApiError<Uri>(sent.failure);
+    final decoded = (sent as ApiSuccess<Object?>).data;
+    final value = decoded is Map ? decoded['url'] ?? decoded['uri'] : null;
+    final uploaded = value == null ? null : Uri.tryParse('$value');
+    return uploaded == null
+        ? const ApiError<Uri>(ApiFailure(ApiFailureType.server, message: 'Upload response did not include a URL.'))
+        : ApiSuccess<Uri>(uploaded);
+  }
+
+  @override
+  bool get sendsFiles => true;
+
+  @override
+  Future<ApiResult<T>> sendFile<T>(
+    String path, {
+    required AskodoxUpload file,
+    Map<String, String> fields = const {},
+    ApiRequestOptions options = const ApiRequestOptions(),
+  }) async {
+    _flights.clear();
     try {
-      final request = http.MultipartRequest('POST', uri)
+      return await _read<T>(await _renewing(path, options, (o) => _sendOnce(path, file, fields, o)));
+    } finally {
+      _flights.clear();
+    }
+  }
+
+  /// Sent once and never again by itself: its first copy may have arrived.
+  Future<ApiResult<http.Response>> _sendOnce(
+      String path, AskodoxUpload file, Map<String, String> fields, ApiRequestOptions options) async {
+    try {
+      final size = await file.length();
+      final request = http.MultipartRequest('POST', _uri(path, options))
         ..headers.addAll(_headers(options))
-        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
-      _flights.clear();
+        ..fields.addAll(fields)
+        ..files.add(http.MultipartFile('file', file.open(), size, filename: file.name));
       final response = await askodoxWholeAnswer(
-          await askodoxSend(_http, request, askodoxSendTime(options.timeout, bytes.length)), options.timeout);
-      _flights.clear();
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        final message = _errorMessage(response.body);
-        final failure = mapApiError(message, statusCode: response.statusCode);
-        return ApiError<Uri>(ApiFailure(
-          failure.type,
-          message: message,
-          statusCode: response.statusCode,
-          headers: _responseHeaders(response),
-        ));
+          await askodoxSend(_http, request, askodoxSendTime(options.timeout, size)), options.timeout);
+      final code = response.statusCode;
+      if ((code == 502 || code == 503 || code == 504) && askodoxEdgeDown(code, response.body)) {
+        AskodoxServerRestart.instance.markDown();
+        return _restarting(response);
       }
-      final decoded = jsonDecode(response.body);
-      final value = decoded is Map ? decoded['url'] ?? decoded['uri'] : null;
-      final uploaded = value == null ? null : Uri.tryParse('$value');
-      return uploaded == null
-          ? const ApiError<Uri>(ApiFailure(ApiFailureType.server, message: 'Upload response did not include a URL.'))
-          : ApiSuccess<Uri>(uploaded);
+      AskodoxNetQuality.instance.heard();
+      return code >= 200 && code < 300 ? ApiSuccess<http.Response>(response) : _refused(response);
     } on TimeoutException catch (error) {
-      return ApiError<Uri>(ApiFailure(ApiFailureType.timeout, message: 'The upload timed out.', cause: error));
+      return ApiError<http.Response>(ApiFailure(ApiFailureType.timeout, message: 'The upload timed out.', cause: error));
     } on http.ClientException catch (error) {
-      return ApiError<Uri>(ApiFailure(ApiFailureType.network, message: error.message, cause: error));
+      return ApiError<http.Response>(ApiFailure(ApiFailureType.network, message: error.message, cause: error));
     } catch (error) {
-      return ApiError<Uri>(mapApiError(error));
+      return ApiError<http.Response>(mapApiError(error));
     }
   }
 }
@@ -450,7 +485,7 @@ class MockApiClient implements ApiClient {
 /// Features whose server routes are signed in (calls, face talk, ask links ...) use this through
 /// `askodoxSignedApiProvider`, so a request can never go out without the token by mistake (2026-12-01: every
 /// `/api/calls*` request went out with no token and the server answered 401, so calls never rang).
-class SignedApiClient implements ApiClient {
+class SignedApiClient implements ApiClient, AskodoxFileClient {
   SignedApiClient(this._inner, this.token);
 
   final ApiClient _inner;
@@ -496,4 +531,12 @@ class SignedApiClient implements ApiClient {
   Future<ApiResult<Uri>> upload(String path,
           {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) =>
       _inner.upload(path, bytes: bytes, fileName: fileName, options: _sign(options));
+
+  @override
+  bool get sendsFiles => switch (_inner) { final AskodoxFileClient c => c.sendsFiles, _ => false };
+
+  @override
+  Future<ApiResult<T>> sendFile<T>(String path,
+          {required AskodoxUpload file, Map<String, String> fields = const {}, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      (_inner as AskodoxFileClient).sendFile<T>(path, file: file, fields: fields, options: _sign(options));
 }
