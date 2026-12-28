@@ -41,6 +41,7 @@ import 'features/signup_interview/interview_logic.dart' show askodoxInterviewSpe
 import 'features/money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstSpeaks;
 import 'features/guide/eye_bar.dart' show askodoxEyeWatchOn;
 import 'features/home/domain/result_board.dart';
+import 'features/camera_live/live_moments.dart' show AskodoxLiveMomentStore;
 import 'features/morning_brief/morning_brief_screen.dart';
 import 'features/shops/domain/shop_link_install.dart';
 import 'features/vault/vault_screen.dart';
@@ -91,6 +92,8 @@ void main() {
   // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
   // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
   unawaited(_startFontLoader());
+  // Pictures of what the live camera caught are kept a week, also when its page is never opened again (2026-12-28).
+  Timer(const Duration(seconds: 12), () => unawaited(const AskodoxLiveMomentStore().tidy(DateTime.now())));
 }
 
 Future<void> _startFontLoader() async {

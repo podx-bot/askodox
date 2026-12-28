@@ -14245,8 +14245,12 @@
           "approved_by": "owner",
           "change": "2026-12-20 (owner tested patch 56 on his phone with a meat-shop counter video: \"నేను తీసే వీడియో బరువులది కాదు, మరి ఎందుకు అది వచ్చింది\"; \"అలర్ట్స్ ... మన యాప్‌లోనే, WhatsApp కాదు\"): opened from camera eyes the page is for ANY video (look mode): no trip / weight pad; while it records it shows movement, people now / most (the person AI file is fetched once by itself) and live trips once a path shows; at the stop it shows and speaks a summary and asks what the video is (ASKODOX's guess: unloading / counter / people / rack / work / still / other) with అవును / సరిచెయ్యి / కాదు; only 'unloading' opens the pad; the kind is kept in the clip record. 5+ people for 20 s sends ONE loud ASKODOX alarm to the owner's phone via POST camera-eyes/own-alert (kind rush, any shop member, recording phone skipped, 6 a day, 30 min apart; never WhatsApp). Yield's entry (?item=) stays the unloading page.",
           "date": "2026-12-20"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-28: opened from the camera page (look mode) the recording is a small button beside the live camera (live_look); the unloading page (?item=) is as it was.",
+          "date": "2026-12-28"
         }
-
       ]
     },
     {
@@ -28146,9 +28150,9 @@
   },
   {
    "id": "live_look",
-   "name": "The live camera sees, asks and tells",
-   "purpose": "Owner 2026-12-27: boxes round people and things while looking; 'this is the scale, right? this is the cash box, right?'; not seen, far, blurred or dark = said at once, come nearer or add another phone. Part 1 of docs/designs/live-camera.",
-   "expected_behavior": "Only on /pos/:id/unload-live?look=1, first button of the camera page. The phone draws boxes round people and the things it knows by itself. After ONE consent (yes / this time / no; kept per account; 'No pictures to the AI' takes it back at any time) a still with blurred faces goes to POST camera-eyes/live-look when the phone is held still (20 an opening, 80 a shop a day, a look the AI did not answer is not counted and nothing is claimed from it, 403 for children / patients / private rooms, never kept). Things come from the shop's own plan (THINGS data). Found = asked once with the still and its box: yes = named and kept for this shop, change = one tap puts the box or the name right and the wrong guess does not come back, no = away (a sure one is asked once more after a turn of the phone; his own word or 'Look again' opens it); 'not the scale' also works unasked. Far / dark / blurred / hidden / half / no digits = one what-to-do line, said once; still bad at the third look = another phone or the CCTV is offered; a picture too dark = 'put on a light'. The scale's number is shown only when its point was read and two reads agree, never spoken, never a bill. Written running line: came / went, goods on the scale, weighed. Silent while recording, for 6 s after a payment and when the voice is off. Background, another page on top, heat or 10 idle minutes stop it. Nothing is a bill or an entry.",
+   "name": "The live camera: tells what it sees, marks it in red, watches what he says",
+   "purpose": "Owner 2026-12-28 (his phone test of the first one: 'I understood nothing'): the camera is on, FIRST tell what is there, mark it in red with numbers (1 scale, 2 cash box, 3 people), I say yes or no; then ask me what to read; read that live and show me; a moment is what I told you to catch; like a man standing there. Owner 2026-12-27: boxes round people and things while looking.",
+   "expected_behavior": "/pos/:id/unload-live?look=1 (camera page, C sheet demo, /my-shop/live-camera). One screen, one thing at a time: (1) one still with blurred faces -> POST camera-eyes/live-look: at most 8 things marked red and numbered, said aloud (4 at most), 'right?' yes / change / no; no answer in 15 s = the sure ones stand. Change / no = touch the mark, right name by chip or words, 'not needed', 'all wrong, look again'. (2) 'What shall I watch?' answered by the one hold-to-talk button or typing (live-order: names, orders, an answer); no answer in 15 s = it watches what goes on by itself. (3) It watches: a number order = the display read on this phone first, the AI only when the phone cannot (live-read), a weighing book; any other order = live-watch with three chosen small pictures when something moved. What happened = line + time + picture, kept on this phone 7 days (askodox_live_moments), said when sure, 'maybe' when not. Orders: count or weights and their sum (code), change, no, end all; the last order is offered the next day. One consent for all of it on this account's phone (askodox.live.ai.v2; an old no stays no) or camera only. Silent while his words are taken, while a video runs, 6 s after a payment, with the voice off, 2 minutes after his last touch. A video is a small button that changes none of it. The app's bottom bar is not drawn there (one talk button). Screen light: AskodoxScreenRest, 5 minutes after the last touch, on every camera page. Heat rests it and it goes on by itself. Nothing is a bill or an entry; nobody is recognised, no gender, age or looks. 403 for children / patients / private rooms. Caps a shop a day: looks 400, orders 200, watches 1500, reads 2000.",
    "roles": [
     "seller"
    ],
@@ -28160,24 +28164,45 @@
     {
      "method": "POST",
      "path": "/api/pos/businesses/{business_id}/camera-eyes/live-look"
+    },
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/live-order"
+    },
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/live-watch"
+    },
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/live-read"
     }
    ],
    "ui": {
     "keys": [
      "askodoxLiveConsent",
-     "askodoxLiveAsk",
-     "askodoxLiveOffer",
-     "askodoxLiveVoice",
-     "askodoxLiveMine",
-     "askodoxLiveOut"
+     "askodoxLiveOn",
+     "askodoxLiveNoMore",
+     "askodoxLiveNames",
+     "askodoxLiveWhat",
+     "askodoxLiveOrders",
+     "askodoxLiveHold",
+     "askodoxLiveType",
+     "askodoxLiveEnd",
+     "askodoxLiveMoments",
+     "askodoxLiveVoice"
     ],
     "symbols": [
      "AskodoxLiveLook",
      "AskodoxLivePanel",
-     "AskodoxLiveTalk",
+     "AskodoxLiveMarks",
+     "AskodoxLiveWeighs",
+     "AskodoxLiveWatch",
+     "AskodoxLiveMomentStore",
      "AskodoxLiveScale",
      "AskodoxLiveMotion",
-     "askodoxLivePick"
+     "askodoxLivePick",
+     "AskodoxScreenRest"
     ]
    },
    "flags": {},
@@ -28187,23 +28212,26 @@
    ],
    "tests": {
     "backend": [
-     "tests/test_camera_live_look.py"
+     "tests/test_camera_live_look.py",
+     "tests/test_camera_live_order.py"
     ],
     "flutter": [
      "test/features/camera_live/live_rules_test.dart",
-     "test/features/camera_live/live_page_test.dart"
+     "test/features/camera_live/live_page_test.dart",
+     "test/features/camera_eyes/screen_rest_test.dart"
     ]
    },
    "status": "approved",
    "history": [
-    "2026-12-27 owner's six points for the live camera; this is part 1, shown on his phone before anybody else gets it"
+    "2026-12-27 owner's six points for the live camera; this is part 1, shown on his phone before anybody else gets it",
+    "2026-12-28 owner after his first phone test, with two screenshots and a video: tell first what is seen, red numbered marks, yes / no, then ask what to read, read it live, the brain joined with the camera; and the screen must stay lit 2 to 5 minutes while he sets it up. Replaces the one-thing-at-a-time questions (askodoxLiveAsk, askodoxLiveOffer, askodoxLiveMine, askodoxLiveOut, AskodoxLiveTalk)"
    ]
   },
   {
    "id": "clip_what_happened",
    "name": "What happened in this video",
    "purpose": "Owner 2026-12-25: his video of a chicken and mutton stall was called 'work going on (kitchen, repair, farm)', because no picture of it was ever looked at; and nothing asked what to watch there.",
-   "expected_behavior": "Recorded from the camera page (/pos/:id/unload-live?look=1; the first button on step 1 of the camera page), the phone keeps small stills. At the stop one question (yes / change how many pictures / no; yes once = kept for this account on this phone): faces are blurred on the phone (a picture that could not be blurred is not sent), at most 24 stills go to POST camera-eyes/clip-look (owner / manager, 30 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The answer: the exact place, what happened, up to 8 moments with their seconds as small squares (clear pictures on this phone only), what could not be seen and how to hold the phone, then what he wants from here (when a work among them can ring his phone: also which alert), with works of this shop's own list, those that ring first, or his words -> /pos/:id/camera?job= asks 'is this it?'. Money is called given only when it can be seen; no amount guessed. Nothing seen = said so and asked; never a general word. Kept with the video's record and shown under Moments.",
+   "expected_behavior": "Recorded from the camera page (/pos/:id/unload-live?look=1; the first card of the camera page), the phone keeps small stills. Only on his tap 'Tell me what happened in this video' under the saved video (owner 2026-12-28; the sentence stands under it): faces are blurred on the phone (a picture that could not be blurred is not sent), at most 24 stills go to POST camera-eyes/clip-look (owner / manager, 30 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The answer: the exact place, what happened, up to 8 moments with their seconds as small squares (clear pictures on this phone only), what could not be seen and how to hold the phone, then what he wants from here (when a work among them can ring his phone: also which alert), with works of this shop's own list; a tap gives that work to the live camera on the same page. Money is called given only when it can be seen; no amount guessed. Nothing seen = said so and asked; never a general word. Kept with the video's record and shown under Moments.",
    "roles": [
     "seller"
    ],
@@ -28244,14 +28272,15 @@
    },
    "status": "approved",
    "history": [
-    "2026-12-25 owner, with his own one-minute video: it did not say what happened, called it farm work, and never asked what to watch"
+    "2026-12-25 owner, with his own one-minute video: it did not say what happened, called it farm work, and never asked what to watch",
+    "2026-12-28 owner: the page after the video led him away and he understood nothing; the story is one tap, its works are orders on the same page"
    ]
   },
   {
    "id": "one_camera_page",
    "name": "One camera page: look, this camera must do this, moments",
    "purpose": "Seven camera buttons nobody understood become one page with the owner's own flow.",
-   "expected_behavior": "The shop side has ONE camera button (s.camera -> /pos/:id/camera); the Camera agent opens it at once. Step 1 = the camera trial (start / day x of y / report ready / done; 'not needed' folds it on this phone). Step 2 = his words on the bottom bar (POST camera-eyes/say: the AI picks one job of this shop's own list, none = said so with near jobs, a question goes to the page help; words not kept, 60 a shop a day) or one tap on a job -> yes / change / no -> this phone / old phone / CCTV-DVR -> the setup opens there with the job already on the plan card (askodoxEyesPlanWant: the camera that fits, else the only one; a missing line / box stays off); shelf, animal and photo jobs open their own page. On the plan's change step the bar's words pick the job too. Moments = a grid of the event clips kept on this phone, a tap plays that clip. Staff see only their ticked camera work. Old routes stay for pushes and links; /my-shop/camera-eyes and /my-shop/camera-trial open this page.",
+   "expected_behavior": "Owner 2026-12-28: ONE card on top = this phone's live camera ('turn the camera on', what is sent written under it, or 'only the camera'), what it caught below it, and his words on the bottom bar open it with them (say=). Everything about a camera that STAYS in the shop is one folded row (askodoxCameraFold), open by itself when a report waits or he came for a job: The shop side has ONE camera button (s.camera -> /pos/:id/camera); the Camera agent opens it at once. Step 1 = the camera trial (start / day x of y / report ready / done; 'not needed' folds it on this phone). Step 2 = his words on the bottom bar (POST camera-eyes/say: the AI picks one job of this shop's own list, none = said so with near jobs, a question goes to the page help; words not kept, 60 a shop a day) or one tap on a job -> yes / change / no -> this phone / old phone / CCTV-DVR -> the setup opens there with the job already on the plan card (askodoxEyesPlanWant: the camera that fits, else the only one; a missing line / box stays off); shelf, animal and photo jobs open their own page. On the plan's change step the bar's words pick the job too. Moments = a grid of the event clips kept on this phone, a tap plays that clip. Staff see only their ticked camera work. Old routes stay for pushes and links; /my-shop/camera-eyes and /my-shop/camera-trial open this page.",
    "roles": [
     "seller"
    ],
@@ -28274,7 +28303,10 @@
      "askodoxCameraLookStart",
      "askodoxCameraLookNo",
      "askodoxCameraJobAsk",
-     "askodoxCameraMoments"
+     "askodoxCameraMoments",
+     "askodoxCameraLive",
+     "askodoxCameraFold",
+     "askodoxCameraLookVideo"
     ],
     "symbols": [
      "AskodoxCameraOneScreen",
@@ -28297,7 +28329,8 @@
    },
    "status": "approved",
    "history": [
-    "2026-12-25 owner: why so many camera options; step 1 study and report, step 2 this camera must do this, then the moments in a box of small squares"
+    "2026-12-25 owner: why so many camera options; step 1 study and report, step 2 this camera must do this, then the moments in a box of small squares",
+    "2026-12-28 owner: 'I told you very simply; I do not understand this process of yours'"
    ]
   },
   {

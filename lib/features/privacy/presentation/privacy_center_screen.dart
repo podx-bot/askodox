@@ -14,6 +14,7 @@ import '../../../services/push_registration.dart';
 import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsForget;
 import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
+import '../../camera_live/live_moments.dart' show askodoxLiveMomentStoreProvider;
 import '../domain/data_notes.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/config/theme/askodox_look.dart';
@@ -246,6 +247,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     }
     askodoxResetNewLook();
     await askodoxPayAlertsForget(prefs);
+    await ref.read(askodoxLiveMomentStoreProvider).forget(); // the live camera's pictures of what happened
     AskodoxStartupHint.onboardingComplete = false;
     await ref.read(locationControllerProvider.notifier).clearSaved();
     // This phone stops receiving pushes (the server already removed the tokens).

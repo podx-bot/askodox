@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -15,12 +16,6 @@ AskodoxAiThing thing(String label, double cx, double cy, {double w = 0.2, double
 const whole = AskodoxEyesBox(0, 0, 1, 1);
 final t0 = DateTime(2026, 12, 27, 19);
 DateTime at(num seconds) => t0.add(Duration(milliseconds: (seconds * 1000).round()));
-
-AskodoxLivePlace place(String key, String te, {String state = 'clear', AskodoxEyesBox? box = const AskodoxEyesBox(0.3, 0.3, 0.7, 0.6), bool sure = true}) =>
-    AskodoxLivePlace(key, te, key, state: state, box: box, sure: sure, ask: ('ఇది $te కదా?', 'This is the $key, right?'),
-        say: state == 'clear' ? ('', '') : ('$te $state', '$key $state'));
-
-const missing = 'not_seen';
 
 void main() {
   group('boxes that follow', () {
@@ -168,225 +163,260 @@ void main() {
     });
   });
 
-  group('one question at a time', () {
-    final scale = place('scale', 'కాటా'), cash = place('cashbox', 'గల్లా పెట్టె', box: const AskodoxEyesBox(0, 0.7, 0.3, 0.9));
+  group('the numbered things', () {
+    const box = AskodoxEyesBox(0.3, 0.3, 0.7, 0.6), left = AskodoxEyesBox(0.0, 0.7, 0.3, 0.95);
+    AskodoxLiveAnswer saw({bool scale = true, bool cash = false, bool sure = true, List<(String, AskodoxEyesBox)> goods = const [], List<(int, AskodoxEyesBox)> again = const []}) =>
+        AskodoxLiveAnswer([
+          AskodoxLivePlace('scale', 'కాటా', 'scale', state: scale ? 'clear' : 'not_seen', box: scale ? box : null, sure: sure),
+          AskodoxLivePlace('cashbox', 'గల్లా పెట్టె', 'cash box', state: cash ? 'clear' : 'not_seen', box: cash ? left : null, sure: sure),
+        ], [for (final g in goods) AskodoxLiveOther(g.$1, g.$1, g.$2)], again: again, read: true);
+    String list(AskodoxLiveMarks m) => m.rows.map((r) => '${r.n} ${r.en}').join(', ');
 
-    test('yes makes it his; it is not asked again in this opening, nor on another day when the look is sure', () {
-      final talk = AskodoxLiveTalk()..looked([scale, cash]);
-      expect(talk.question!.key, 'scale');
-      talk.yes();
-      expect(talk.question!.key, 'cashbox');
-      talk.no();
-      expect(talk.question, isNull);
-      expect(talk.confirmed('scale'), isTrue);
-      expect(talk.places.last.box, isNull, reason: 'no = the box goes');
-      talk.looked([scale, cash]);
-      expect(talk.question, isNull);
-      expect(talk.known, {'scale'});
-
-      final tomorrow = AskodoxLiveTalk(known: {'scale'})..looked([scale]);
-      expect(tomorrow.question, isNull);
-      expect(tomorrow.confirmed('scale'), isTrue);
-      final unsure = AskodoxLiveTalk(known: {'scale'})..looked([place('scale', 'కాటా', sure: false)]);
-      expect(unsure.question!.key, 'scale');
+    test('told in the order 1, 2, 3, people as one; aloud at most four names', () {
+      final m = AskodoxLiveMarks()..looked(saw(cash: true, goods: [('knife', const AskodoxEyesBox(0.7, 0.1, 0.8, 0.2))]), people: true);
+      expect(list(m), '1 scale, 2 cash box, 3 people, 4 knife');
+      expect(m.aloud(true), 'ఒకటో నంబర్ కాటా, రెండో నంబర్ గల్లా పెట్టె, మూడో నంబర్ మనుషులు, నాలుగో నంబర్ knife. కరెక్టేనా?');
+      m.looked(saw(cash: true, goods: [('knife', const AskodoxEyesBox(0.7, 0.1, 0.8, 0.2)), ('bag', const AskodoxEyesBox(0.8, 0.8, 0.95, 0.95))]), people: true);
+      expect(m.aloud(false), 'number 1, the scale, number 2, the cash box, number 3, the people, number 4, the knife, and some more. Right?');
     });
 
-    test('at most four questions in one opening; no answer is not an answer', () {
-      final talk = AskodoxLiveTalk();
-      final many = [for (var i = 0; i < 7; i++) place('p$i', 'వస్తువు$i', box: AskodoxEyesBox(i * 0.1, 0.1, i * 0.1 + 0.09, 0.2))];
-      talk.looked(many);
-      talk.unanswered();
-      expect(talk.question, isNull);
-      talk.looked(many);
-      for (var i = 0; i < 4; i++) {
-        expect(talk.question!.key, 'p$i');
-        talk.yes();
+    test('before his yes a new view numbers from 1; after it a number stays on its thing for good', () {
+      final m = AskodoxLiveMarks()..looked(saw(goods: [('knife', left)]));
+      expect(list(m), '1 scale, 2 knife');
+      m.looked(saw(scale: false, cash: true), turned: true);
+      expect(list(m), '1 cash box');
+      m
+        ..agree()
+        ..looked(saw(goods: [('knife', const AskodoxEyesBox(0.7, 0.1, 0.8, 0.2))]), turned: true);
+      expect(list(m), '1 cash box, 2 scale', reason: 'goods found later are not numbered; the shop\'s own things are');
+      expect(m.at(1)!.box, isNull, reason: 'out of view: no mark there');
+      m.looked(saw(cash: true), turned: true);
+      expect(m.at(1)!.box, isNotNull);
+    });
+
+    test('goods: the same spot or the same whole name keeps the number; one shared word does not', () {
+      final m = AskodoxLiveMarks()..looked(saw(scale: false, goods: [('meat bag', left)]));
+      m.looked(saw(scale: false, goods: [('bag of rice', const AskodoxEyesBox(0.6, 0.1, 0.9, 0.3)), ('Meat bags', const AskodoxEyesBox(0.5, 0.5, 0.7, 0.7))]));
+      expect(list(m), '1 meat bag, 2 bag of rice');
+      expect(m.at(1)!.box!.l, 0.5);
+    });
+
+    test('his word wins: a new name keeps the number and is known the next day; a shop thing moves its mark there', () {
+      final m = AskodoxLiveMarks()..looked(saw(goods: [('box', left)]));
+      m.rename(2, 'నా డబ్బు డబ్బా', 'my money tin');
+      expect((m.at(2)!.te, m.at(2)!.his), ('నా డబ్బు డబ్బా', true));
+      m.looked(saw(again: [(2, const AskodoxEyesBox(0.1, 0.1, 0.3, 0.3))]), turned: true);
+      expect(m.at(2)!.box!.t, 0.1, reason: 'found again by its number');
+      final n = AskodoxLiveMarks()..looked(saw(goods: [('box', left)]));
+      n.rename(2, 'కాటా', 'scale', key: 'scale'); // the real scale is number 2
+      expect(list(n), '1 scale');
+      expect(n.at(1)!.box, left);
+    });
+
+    test('"not needed" bans that thing only; "all wrong" bans nothing', () {
+      final m = AskodoxLiveMarks()..looked(saw(cash: true));
+      m
+        ..remove(1)
+        ..looked(saw(cash: true));
+      expect(list(m), '2 cash box');
+      m
+        ..startOver()
+        ..looked(saw(cash: true));
+      expect(list(m), '1 scale, 2 cash box');
+    });
+
+    test('everything known and sure = no question again', () {
+      final m = AskodoxLiveMarks()..looked(saw(cash: true), people: true);
+      expect(m.allKnown, isFalse);
+      m.agree();
+      final next = AskodoxLiveMarks()
+        ..known.addAll(m.known)
+        ..looked(saw(cash: true), people: true);
+      expect(next.allKnown, isTrue);
+      next.looked(saw(cash: true, goods: [('knife', const AskodoxEyesBox(0.7, 0.1, 0.8, 0.2))]), people: true);
+      expect(next.allKnown, isFalse);
+    });
+
+    test('eight at most; a thing of the shop takes the place of a good nobody spoke of', () {
+      final m = AskodoxLiveMarks()
+        ..looked(saw(scale: false, goods: [for (var i = 0; i < 10; i++) ('thing$i', AskodoxEyesBox(i * 0.09, 0.0, i * 0.09 + 0.08, 0.1))]));
+      expect(m.rows.length, 8);
+      m.looked(saw(goods: [for (var i = 0; i < 10; i++) ('thing$i', AskodoxEyesBox(i * 0.09, 0.0, i * 0.09 + 0.08, 0.1))]));
+      expect((m.rows.length, m.of('scale')?.n), (8, 8));
+    });
+  });
+
+  group('the weighing book', () {
+    final t0 = DateTime(2026, 12, 28, 10);
+    DateTime at(int s) => t0.add(Duration(seconds: s));
+    List<int> grams(AskodoxLiveWeighs b) => [for (final r in b.rows) r.grams];
+
+    test('each weighing once, also when it is looked at a hundred times', () {
+      final b = AskodoxLiveWeighs();
+      for (var s = 0; s < 20; s++) {
+        b.value(1850, at(s));
       }
-      expect(talk.question, isNull);
+      b
+        ..glimpse(0)
+        ..value(1850, at(30)); // the next customer takes the same weight
+      expect(grams(b), [1850, 1850]);
+      expect(b.total, 3700);
     });
 
-    test('changed by hand: another name, another place; his box is not taken by a guess', () {
-      final talk = AskodoxLiveTalk()..looked([scale, place('cashbox', 'గల్లా పెట్టె', state: missing, box: null)]);
-      talk.fixed('cashbox', const AskodoxEyesBox(0.1, 0.1, 0.3, 0.3));
-      expect(talk.confirmed('cashbox'), isTrue);
-      expect(talk.places.first.box, isNull, reason: 'it was not the scale');
-      talk.looked([place('scale', 'కాటా', state: missing, box: null), place('cashbox', 'గల్లా పెట్టె', sure: false)]);
-      expect(talk.places.last.box, const AskodoxEyesBox(0.1, 0.1, 0.3, 0.3));
-      talk.looked([place('cashbox', 'గల్లా పెట్టె')]);
-      expect(talk.places.single.box, isNotNull);
+    test('goods put on one after the other: one row that goes up', () {
+      final b = AskodoxLiveWeighs()
+        ..value(500, at(0))
+        ..value(950, at(2))
+        ..value(1020, at(30));
+      expect(grams(b), [1020]);
     });
 
-    test('far: said once after the yes, written the second time, then another phone is offered once', () {
-      final far = place('scale', 'కాటా', state: 'far');
-      final talk = AskodoxLiveTalk()..looked([far]);
-      expect(talk.advice, isNull, reason: 'first the question');
-      talk.yes();
-      expect((talk.advice!.state, talk.adviceNew), ('far', true));
-      talk.looked([far]);
-      expect((talk.advice!.state, talk.adviceNew), ('far', false));
-      talk.looked([far]);
-      expect(talk.offer!.key, 'scale');
-      expect(talk.advice, isNull);
-      talk.offerDone();
-      talk.looked([far]);
-      expect(talk.offer, isNull);
-      talk.looked([scale]);
-      expect(talk.advice, isNull);
+    test('another customer without an empty scale between: a new row; put right in the first seconds: the same row', () {
+      final b = AskodoxLiveWeighs()
+        ..value(1850, at(0))
+        ..value(1200, at(9));
+      expect(grams(b), [1850, 1200]);
+      final c = AskodoxLiveWeighs()
+        ..value(1850, at(0))
+        ..value(1790, at(3));
+      expect(grams(c), [1790]);
     });
 
-    test('never a list of what is out of view: only the scale nobody saw yet, or the thing he named', () {
-      final none = [place('scale', 'కాటా', state: missing, box: null), place('door', 'తలుపు', state: missing, box: null)];
-      final talk = AskodoxLiveTalk()..looked(none);
-      expect(talk.advice!.key, 'scale');
-      expect([for (final p in talk.out) p.key], ['scale', 'door']);
-      talk.looked([cash, ...none]);
-      talk.yes();
-      expect(talk.advice, isNull, reason: 'he is showing the cash box now');
-      talk.looked(none, want: 'door');
-      expect(talk.advice!.key, 'door');
-    });
-
-    test('"no" was about one object: after he turned the phone a sure one is asked once more, a second no closes it, his word opens it', () {
-      const there = AskodoxEyesBox(0.05, 0.05, 0.35, 0.3);
-      final mixer = place('scale', 'కాటా', sure: false), real = place('scale', 'కాటా', box: there);
-      final talk = AskodoxLiveTalk()..looked([mixer]);
-      talk.no();
-      talk.looked([place('scale', 'కాటా')]);
-      expect((talk.question, talk.places.single.box), (null, null), reason: 'the same object again');
-      talk.looked([mixer], turned: true);
-      expect(talk.question, isNull, reason: 'not sure: not asked again');
-      talk.looked([real]);
-      expect(talk.question!.key, 'scale');
-      talk.unanswered();
-      talk.looked([real]);
-      expect(talk.question!.key, 'scale', reason: 'no answer is not an answer');
-      talk.no();
-      talk.looked([real], turned: true);
-      expect(talk.question, isNull);
-      talk
-        ..open('scale')
-        ..looked([real], want: 'scale');
-      expect(talk.question!.key, 'scale');
-      talk.yes();
-      expect(talk.confirmed('scale'), isTrue);
-    });
-
-    test('his yes was about the real scale: another thing the server guesses later is not drawn as his, and he can say no unasked', () {
-      const there = AskodoxEyesBox(0.05, 0.05, 0.35, 0.3);
-      final mixer = place('scale', 'కాటా', sure: false), real = place('scale', 'కాటా', box: there);
-      final talk = AskodoxLiveTalk()..looked([mixer]);
-      talk.no();
-      talk.looked([real], turned: true);
-      talk.yes();
-      expect(talk.confirmed('scale'), isTrue);
-      talk.looked([place('scale', 'కాటా', box: there, sure: false)]);
-      expect(talk.places.single.box, isNotNull, reason: 'the same view: it is the one he said yes to');
-      talk.looked([mixer], turned: true);
-      expect((talk.places.single.box, talk.question), (null, null), reason: 'he said no to such a one before');
-      talk.looked([real], turned: true);
-      expect(talk.confirmed('scale'), isTrue, reason: 'sure: his scale again, without a question');
-
-      final never = AskodoxLiveTalk()..looked([real]);
-      never.yes();
-      never.looked([mixer], turned: true);
-      expect((never.places.single.box != null, never.confirmed('scale')), (true, false), reason: 'only a guess: named, not his, no digits');
-      never.looked([real], turned: true);
-      expect(never.refuse('scale'), isTrue);
-      expect((never.places.single.box, never.known.isEmpty, never.confirmed('scale')), (null, true, false));
-      never.looked([real]);
-      expect((never.places.single.box, never.question), (null, null), reason: 'not the same thing again');
-      expect(never.refuse('cashbox'), isFalse, reason: 'no such name on the picture');
-    });
-
-    test('put right by hand: the same wrong guess does not come back, his box stays, the server may add the digits to it', () {
-      const his = AskodoxEyesBox(0.6, 0.6, 0.8, 0.8);
-      final wrong = place('scale', 'కాటా');
-      final talk = AskodoxLiveTalk()..looked([wrong]);
-      talk.fixed('scale', his);
-      talk.looked([wrong]);
-      expect((talk.question, talk.places.single.box, talk.confirmed('scale')), (null, his, true));
-      talk.looked([place('scale', 'కాటా', state: missing, box: null)]);
-      expect(talk.places.single.box, his);
-      const near = AskodoxEyesBox(0.58, 0.6, 0.8, 0.82);
-      talk.looked([place('scale', 'కాటా', box: near)]);
-      expect(talk.places.single.box, near);
-      // the hand sways: his box goes along
-      talk.slide((b) => AskodoxEyesBox(b.l - 0.3, b.t, b.r - 0.3, b.b));
-      talk.looked([place('scale', 'కాటా', state: missing, box: null)]);
-      expect(talk.places.single.box!.l, closeTo(0.3, 0.001));
-      // another view: the server was wrong about it before, so this one is asked, not taken for granted
-      talk.looked([wrong], turned: true);
-      expect((talk.confirmed('scale'), talk.question?.key), (false, 'scale'));
-    });
-
-    test('a thing under a wrong name: the old name is not asked about the same object', () {
-      final talk = AskodoxLiveTalk()..looked([scale, place('cashbox', 'గల్లా పెట్టె', state: missing, box: null)]);
-      talk.fixed('cashbox', scale.box!);
-      talk.looked([scale, place('cashbox', 'గల్లా పెట్టె', state: missing, box: null)]);
-      expect(talk.question, isNull);
-      expect([for (final p in talk.places) p.box], [null, scale.box]);
-    });
-
-    test('another phone is offered only for a thing seen badly again and again, never for one not seen or put right', () {
-      final missed = place('scale', 'కాటా', state: missing, box: null), far = place('scale', 'కాటా', state: 'far');
-      final talk = AskodoxLiveTalk();
-      for (var i = 0; i < 6; i++) {
-        talk.looked([missed]);
-        expect((talk.offer, talk.advice!.key), (null, 'scale'));
+    test('a tray of 350 grams that stays on the scale is not a weighing, after it came back twice', () {
+      final b = AskodoxLiveWeighs();
+      var s = 0;
+      for (final kg in [2150, 1350, 3350]) {
+        b
+          ..value(kg, at(s))
+          ..value(350, at(s + 8));
+        s += 20;
       }
-      talk.looked([far]);
-      talk.yes();
+      expect(grams(b), [2150, 1350, 3350]);
+      expect(b.resting, 350);
+    });
+
+    test('said after it stood for three seconds, once', () {
+      final b = AskodoxLiveWeighs()..value(1850, at(0));
+      expect(b.toSay(at(1)), isNull);
+      b.toSay(at(4))!.said = true;
+      expect(b.toSay(at(5)), isNull);
+      expect(askodoxLiveKgSaid(1850, true), '1 కిలో 850 గ్రాములు');
+      expect(askodoxLiveKgSaid(2000, true), '2 కిలోలు');
+      expect(askodoxLiveKgSaid(350, false), '350 grams');
+    });
+  });
+
+  group('who reads the digits', () {
+    test('the phone first; after three empty reads the AI, which reads again only what changed', () {
+      final d = AskodoxLiveDigits();
+      final t0 = DateTime(2026, 12, 28, 10);
+      var s = 0;
+      bool due(List<int> cells) => d.due(t0.add(Duration(seconds: s += 2)), 1, true, () => cells);
       for (var i = 0; i < 3; i++) {
-        talk.looked([scale]); // he came closer each time
-        talk.looked([far]);
-        expect(talk.offer, isNull);
+        expect(due(const [1]), isTrue);
+        d
+          ..start(t0.add(Duration(seconds: s)), const [])
+          ..got('', weight: true);
       }
+      expect(d.ai, isTrue);
+      final one = List.filled(100, 90), two = List.filled(100, 160);
+      for (var i = 0; i < 2; i++) {
+        expect(due(one), isTrue, reason: 'two reads must agree');
+        d
+          ..start(t0.add(Duration(seconds: s)), one)
+          ..got('1.850', weight: true);
+      }
+      expect(d.shown(true), '1.850');
+      expect(due(one), isFalse, reason: 'the same picture of the display: no money for it');
+      expect(due(two), isTrue);
     });
 
-    test('too dark: said, said again only after it was light, and it is nobody\'s fault', () {
-      const dark = ('చీకటి', 'dark');
-      final missed = place('scale', 'కాటా', state: missing, box: null);
-      final talk = AskodoxLiveTalk()..looked([missed], dark: dark);
-      expect((talk.advice!.say, talk.adviceNew), (dark, true));
-      talk.looked([missed], dark: dark);
-      expect((talk.advice!.say, talk.adviceNew), (dark, false));
-      talk.looked([missed]);
-      talk.looked([missed], dark: dark);
-      expect((talk.adviceNew, talk.offer), (true, null));
+    test('five empty reads = said; then the phone tries every five seconds, the AI once in half a minute', () {
+      final d = AskodoxLiveDigits()..ai = true;
+      final t0 = DateTime(2026, 12, 28, 10);
+      for (var i = 0; i < 5; i++) {
+        d
+          ..start(t0.add(Duration(seconds: i * 3)), const [1])
+          ..got('', weight: true);
+      }
+      expect(d.unread, isTrue);
+      expect(d.due(t0.add(const Duration(seconds: 15)), 1, true, () => const [9]), isFalse);
+      expect((d.due(t0.add(const Duration(seconds: 20)), 1, true, () => const [9]), d.ai), (true, false));
+      expect((d.due(t0.add(const Duration(seconds: 45)), 1, true, () => const [9]), d.ai), (true, true));
+      d.told = true;
+      d.clear(); // a new look at the same view: no quick round of AI reads again
+      expect(d.unread, isTrue);
+      d
+        ..start(t0.add(const Duration(seconds: 45)), const [1])
+        ..got('1.850', weight: true);
+      expect((d.unread, d.told), (false, false));
     });
 
-    test('what his words on the bar mean', () {
-      final all = [scale, cash, place('counter', 'కౌంటర్'), place('table', 'టేబుల్')];
-      String? about(String words, [String asked = 'scale']) => askodoxLiveSaid(words, all, asked: asked);
-      for (final no in ['కాటా కాదు', 'ఇది కాటా కాదు', 'కాటా లేదు', 'ఇక్కడ కాటా లేదు.', 'not the scale', 'ఇది కాదు']) {
-        expect(about(no), 'no', reason: no);
-      }
-      for (final no in ['ఇది కాటాకాదు', 'కాటాలేదు', 'కాటా కాదండి', 'కాటా అక్కడ లేదు', 'కాదండి']) {
-        expect(about(no), 'no', reason: no);
-      }
-      for (final not in ['ఇది కాటన్', 'కాటానా?', 'కాటా అక్కడ', 'కాటన్ బాక్స్', 'అవును కాదు', 'scaled down']) {
-        expect(about(not), isNull, reason: '$not is no yes to "is this the scale?"');
-      }
-      expect(about('కాదండి, అది గల్లా పెట్టె'), 'name:cashbox');
-      expect(about('ఇది కౌంటరు', 'counter'), 'yes');
-      expect(about('టేబుల్లో కాదు', 'table'), 'no');
-      for (final yes in ['కాటా', 'ఇది కాటా కదా', 'అవును కాటా', 'ఇదే కాటా అండి', 'yes this is the scale', 'అవునండి, కాటానే', 'అవును అక్కడ']) {
-        expect(about(yes), 'yes', reason: yes);
-      }
-      for (final other in ['గల్లా పెట్టె', 'అది గల్లా పెట్టె', 'కాటా కాదు, గల్లా పెట్టె', 'this is the cash box']) {
-        expect(about(other), 'name:cashbox', reason: other);
-      }
-      for (final not in ['ఈ రోజు క్యాష్ ఎంత', 'కాటా ఎక్కడ కొన్నావు', 'కౌంటర్ బిల్లు తెరువు', 'టేబుల్ 3 బిల్లు', 'ఈ రోజు సేల్స్ ఎంత', '']) {
-        expect(about(not), isNull, reason: not);
-        expect(about(not, 'cashbox'), isNull, reason: not);
-        expect(about(not, ''), isNull, reason: not);
-      }
-      expect(about('కాటా చూడు', ''), 'name:scale');
-      expect(about('కాటా', ''), 'name:scale');
-      expect(about('కాటా కాదు', ''), 'not:scale');
-      expect(about('అది కాటా కాదండి', ''), 'not:scale');
-      expect(about('అవును', ''), isNull);
+    test('another display (a pump, a thermometer) stands after two equal reads', () {
+      final d = AskodoxLiveDigits()..ai = true;
+      d.got('38.5', weight: false);
+      expect(d.shown(false), '');
+      d.got('38.5', weight: false);
+      expect(d.shown(false), '38.5');
     });
+  });
+
+  group('when it looks, and at which pictures', () {
+    final t0 = DateTime(2026, 12, 28, 10);
+    DateTime at(num s) => t0.add(Duration(milliseconds: (s * 1000).round()));
+    const gap = Duration(seconds: 5), idle = Duration(seconds: 60);
+
+    test('the quiet picture from before, the one with the most movement, the newest', () {
+      final w = AskodoxLiveWatch<String>();
+      expect(w.due(at(0), gap: gap, idle: idle), isTrue, reason: 'an order just started: how is it now?');
+      expect([for (final p in w.take(at(0), 'first')) p.$1], ['first']);
+      w
+        ..see(at(6), 0, () => 'quiet')
+        ..see(at(7), 0.1, () => 'hand')
+        ..see(at(7.5), 0.4, () => 'lid open')
+        ..see(at(8), 0.1, () => 'closing');
+      expect(w.due(at(8.2), gap: gap, idle: idle), isFalse, reason: 'it still moves');
+      expect(w.due(at(9.1), gap: gap, idle: idle), isTrue);
+      expect([for (final p in w.take(at(9.1), 'after')) p.$1], ['quiet', 'lid open', 'after']);
+      w.see(at(10), 0.3, () => 'again');
+      expect([for (final p in w.take(at(15), 'last')) p.$1], ['after', 'again', 'last'], reason: 'nothing falls between two looks');
+    });
+
+    test('a movement that never ends is looked at after three seconds; no movement = now and then', () {
+      final w = AskodoxLiveWatch<int>()..take(at(0), 0);
+      for (var s = 6.0; s < 9; s += 0.5) {
+        w.see(at(s), 0.2, () => 1);
+      }
+      expect(w.due(at(9), gap: gap, idle: idle), isTrue);
+      w.take(at(9), 2);
+      expect(w.due(at(40), gap: gap, idle: idle), isFalse);
+      expect(w.due(at(70), gap: gap, idle: idle), isTrue);
+    });
+
+    test('quick while he tries it, slower later, slowest when the day is nearly used', () {
+      expect(askodoxLiveGap(at(60), at(0), 10).inSeconds, 5);
+      expect(askodoxLiveGap(at(900), at(0), 10).inSeconds, 12);
+      expect(askodoxLiveGap(at(60), at(0), 1300).inSeconds, 30);
+      expect(askodoxLiveMissed(DateTime(2026, 1, 1, 10, 20), DateTime(2026, 1, 1, 10, 32), true), '10:20 నుంచి 10:32 వరకు చూడలేదు.');
+    });
+
+    test('hands come from the side: room about the ordered place, never outside the picture', () {
+      final r = askodoxLiveRound(const [AskodoxEyesBox(0.9, 0.9, 1, 1)]);
+      expect((r.r, r.b), (1.0, 1.0));
+      expect(r.w, 0.4);
+      expect(askodoxLiveRound(const []).area, 1);
+    });
+  });
+
+  test('a moment a week old is gone, and one shop never shows another shop\'s', () {
+    final now = DateTime(2026, 12, 28, 10);
+    final raw = jsonEncode({
+      'a': [AskodoxLiveMoment(now, 'x', 'x', count: 2, sure: false).toJson(), AskodoxLiveMoment(now.subtract(const Duration(days: 8)), 'old', 'old').toJson()],
+      'b': [AskodoxLiveMoment(now, 'y', 'y').toJson()],
+    });
+    final got = askodoxLiveMomentsOf(raw, 'a', now);
+    expect([for (final m in got) (m.te, m.count, m.sure)], [('x', 2, false)]);
+    expect(askodoxLiveMomentsOf('broken', 'a', now), isEmpty);
   });
 
   group('the number on the scale', () {
@@ -411,6 +441,11 @@ void main() {
       expect(askodoxLivePick(windows, near: at), '1.250');
       expect(askodoxLivePick(windows, near: const AskodoxEyesBox(0.22, 0.5, 0.33, 0.55)), '1.250', reason: 'only a weight has three digits after the point');
       expect(askodoxLivePick(windows.sublist(1)), isNull);
+      // the whole picture, nobody knows where the display is: a price board and a phone number are bigger
+      final wall = [line('240', 0.5, 0.1, 0.12), line('9848012345', 0.5, 0.3, 0.1), line('120.00', 0.1, 0.1, 0.08)];
+      expect(askodoxLivePick([...wall, line('2.500', 0.1, 0.6, 0.03)], decimals: 3), '2.500');
+      expect(askodoxLivePick(wall, decimals: 3), isNull);
+      expect(askodoxLivePick([...wall, line('2.500', 0.1, 0.6, 0.03), line('1.250', 0.6, 0.6, 0.03)]), isNull, reason: 'two scales: which one?');
       expect(askodoxLivePick([line('KERN', 0.1, 0.5, 0.05)], near: at), isNull);
       expect(askodoxLivePick([print], near: at), isNull, reason: 'the small print is never the weight, also when nothing else is read');
       expect(askodoxLivePick([line('0.005', 0.1, 0.7, 0.01)], near: at), isNull);
@@ -503,67 +538,6 @@ void main() {
     });
   });
 
-  group('what happens, in one line', () {
-    test('came, weighed, empty, gone; seen long enough before it is written', () {
-      final e = AskodoxLiveEvents();
-      var s = 0;
-      void people(int n, int looks) {
-        for (var i = 0; i < looks; i++) {
-          e.people(n, at(s++));
-        }
-      }
-
-      people(0, 5);
-      expect(e.rows, isEmpty);
-      people(1, 2);
-      expect(e.rows, isEmpty);
-      people(1, 1);
-      expect(e.rows.first.line(true), 'ఒకరు వచ్చారు');
-      e.scale('3.605', at(s));
-      expect(e.rows.first.line(false), 'Goods on the scale: 3.605');
-      e.scale('0.000', at(s));
-      expect(e.rows.first.line(true), 'తూచడం అయింది, కాటా ఖాళీ (3.605)');
-      people(0, 4);
-      expect(e.rows.first.kind, 'weighed', reason: 'a missed look is not "gone"');
-      people(0, 1);
-      expect(e.rows.first.line(true), 'ఇప్పుడు ఎవరూ లేరు');
-      expect(e.rows.length, 3);
-    });
-
-    test('turning the phone to where people stand is not "came"', () {
-      final e = AskodoxLiveEvents();
-      for (var i = 0; i < 5; i++) {
-        e.people(0, at(i));
-      }
-      for (var i = 5; i < 9; i++) {
-        e.people(3, at(i), turnedAt: at(4.5));
-      }
-      expect(e.rows.single.line(false), '3 people are here');
-      // turned away again, on a slow phone (3 s a look): they did not leave, they are only out of view
-      for (var i = 0; i < 7; i++) {
-        e.people(0, at(12 + i * 3), turnedAt: at(9));
-      }
-      expect(e.rows, isEmpty);
-      // standing still since then: now it is true
-      for (var i = 0; i < 3; i++) {
-        e.people(1, at(60 + i), turnedAt: at(9));
-      }
-      expect(e.rows.single.line(false), 'One person came');
-    });
-
-    test('every turn counts, one after the other, whether or not the server looks', () {
-      final m = AskodoxLiveMotion()..turn(0, 0, 0, at(0));
-      DateTime? before;
-      for (var t = 1; t <= 3; t++) {
-        for (var i = 1; i <= 10; i++) {
-          m.turn(0, 0.3, 0, at(t * 10 + i * 0.06));
-        }
-        expect(m.turnedAt, isNot(before));
-        before = m.turnedAt;
-      }
-      expect(m.moved, isTrue);
-    });
-  });
 
   test('the cut picture is the part he sees, upright', () {
     // a 4 x 2 sensor picture that lies on its side (90): left half dark, right half light -> upright the TOP is dark

@@ -236,7 +236,10 @@ class AskodoxFastBillCard extends ConsumerWidget {
 /// Press, say the bill, let go (owner's canvas, screens 1-2). A short tap keeps listening until the next tap, for a
 /// person who cannot hold it. The words come out of the same mic as the bottom bar's.
 class AskodoxHoldMic extends ConsumerStatefulWidget {
-  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.size = 84, this.businessId = ''});
+  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.size = 84, this.businessId = '', this.label = ''});
+
+  /// What the button is for ('' = the bill), read by a screen reader.
+  final String label;
 
   /// The shop whose plan holds the voice entries (owner 2026-12-16); '' = no plan is asked.
   final String businessId;
@@ -358,7 +361,7 @@ class _AskodoxHoldMicState extends ConsumerState<AskodoxHoldMic> {
       ),
       Semantics(
         button: true,
-        label: askodoxWords(te, 'పట్టుకుని బిల్లు చెప్పండి', 'Hold and say the bill'),
+        label: widget.label.isNotEmpty ? widget.label : askodoxWords(te, 'పట్టుకుని బిల్లు చెప్పండి', 'Hold and say the bill'),
         onTap: _down,
         child: Listener(
           key: const Key('askodoxHoldMicButton'),

@@ -1,0 +1,31 @@
+name: Live order check (real model)
+
+# ONE SCREEN (owner 2026-12-28): does the live camera's mind understand what he says, and tell only what happened? About 50 small
+# calls (under Rs 2). Pictures of a real shop are never sent through here.
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "backend/tools/chat_quality/live_order_check.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-order-check
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt
+      - working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -u tools/chat_quality/live_order_check.py

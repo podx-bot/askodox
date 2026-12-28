@@ -50,4 +50,7 @@
   one by meaning (`page` in `/guide/ask`), never a word list. Never answer "look in Profile / the three lines".
 - BILL PAGES (owner 2026-12-16, `docs/designs/fast-bill/`): `AskodoxEyeBarWords.takeQuick` = the bill page takes the bar's words
   FIRST (before the cursor box and the help, no server call); a question still goes to the help. The hold-to-talk button on
-  `/me/business/:id/bill` is the owner's ONE exception to "no mic inside a page": it is that page's whole job.
+  `/me/business/:id/bill` is the owner's exception to "no mic inside a page": it is that page's whole job. The second and last one:
+  the live camera (`/pos/:id/unload-live?look=1`, owner 2026-12-28 "like a man standing there doing what I tell him"): its hold-to-talk
+  button is the page's one mic, so the app's bar is not drawn there (`AskodoxEyeBarAway.away(page, pattern)`, never per-page code
+  in the layer).

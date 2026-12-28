@@ -170,6 +170,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.addListener(_focusMoved);
       AskodoxGuideNudges.instance.addListener(_nudged);
       AskodoxPageFeedback.instance.addListener(_jobDone);
+      AskodoxEyeBarAway.now.addListener(_redraw);
     }
   }
 
@@ -193,6 +194,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       FocusManager.instance.removeListener(_focusMoved);
       AskodoxGuideNudges.instance.removeListener(_nudged);
       AskodoxPageFeedback.instance.removeListener(_jobDone);
+      AskodoxEyeBarAway.now.removeListener(_redraw);
     }
     _feedbackTimer?.cancel();
     _typingStops();
@@ -1676,7 +1678,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom;
     final typingHere = _barFocus.hasFocus;
-    final show = askodoxEyeBarShownOn(pattern, path, pageTyping: keyboard > 0 && !typingHere, guiding: guiding);
+    final show = !AskodoxEyeBarAway.now.value.contains(pattern) &&
+        askodoxEyeBarShownOn(pattern, path, pageTyping: keyboard > 0 && !typingHere, guiding: guiding);
     if (pattern != _lastPattern) {
       _lastPattern = pattern;
       if (show || askodoxEyeBarHiddenOn.contains(pattern)) _pageOpened(pattern);

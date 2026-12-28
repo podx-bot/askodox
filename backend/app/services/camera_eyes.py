@@ -52,7 +52,11 @@ CLIPS_A_SHOP_DAY = 30
 # "what I see from here" while a phone is being stood (owner 2026-12-25): it looks again until the place is right
 VIEWS_A_SHOP_DAY = 80
 # the live look (owner 2026-12-27): one picture each time the held phone shows something else
-LIVES_A_SHOP_DAY = 80
+LIVES_A_SHOP_DAY = 400
+# ONE SCREEN (owner 2026-12-28): what he says to the live camera, looks at the spot he ordered, one display's digits
+ORDERS_A_SHOP_DAY = 200
+WATCHES_A_SHOP_DAY = 1500
+READS_A_SHOP_DAY = 2000
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -480,8 +484,9 @@ class CameraEyes:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             if "views" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
-            if "lives" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN lives INTEGER NOT NULL DEFAULT 0")
+            for name in ("lives", "orders", "watches", "reads"):
+                if name not in cols:
+                    conn.execute(f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1022,7 +1027,8 @@ class CameraEyes:
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
         cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
-               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY, "lives": LIVES_A_SHOP_DAY}[what]
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY, "lives": LIVES_A_SHOP_DAY,
+               "orders": ORDERS_A_SHOP_DAY, "watches": WATCHES_A_SHOP_DAY, "reads": READS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1040,6 +1046,12 @@ class CameraEyes:
                              (who, day))
             conn.execute(f"UPDATE camera_eye_usage SET {what} = {what} + 1 WHERE business_id = ? AND day = ?",
                          (business_id, day))
+
+    def _unuse(self, business_id: str, what: str) -> None:
+        """The AI was busy: that was no look, tomorrow's count must not suffer for it."""
+        with self._connect() as conn:
+            conn.execute(f"UPDATE camera_eye_usage SET {what} = MAX(0, {what} - 1) WHERE business_id = ? AND day = ?",
+                         (business_id, _now().date().isoformat()))
 
     @staticmethod
     def _picture(picture: bytes) -> None:
@@ -1151,30 +1163,101 @@ class CameraEyes:
               f"moves={','.join(out['moves']) or '-'}", flush=True)
         return out
 
-    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any,
+                  marks: Sequence[Dict[str, Any]] = ()) -> Dict[str, Any]:
         """The live look (owner 2026-12-27): ONE picture of what he shows right now (faces blurred on the phone) -> where the
         things of this kind of shop are, what to ask and what to do. ASKODOX pays (capped). Picture dropped."""
         from app.services import camera_live_look
 
-        self._role(business_id, user, "reports")
+        plan = self._open_shop(business_id, user)
         self._picture(picture)
-        plan = self._plan(business_id)
-        if plan["no_guess"] or plan.get("private_rooms"):
-            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
         rows = camera_live_look.things_of(plan)
         if images is None:
             return camera_live_look.clean({}, rows)
         self._use(business_id, user, "lives")
         out = camera_live_look.clean(
-            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want), think=False), rows)
-        if not out["read"]:  # the AI was busy: that was no look, tomorrow's count must not suffer for it
-            with self._connect() as conn:
-                conn.execute("UPDATE camera_eye_usage SET lives = MAX(0, lives - 1) WHERE business_id = ? AND day = ?",
-                             (business_id, _now().date().isoformat()))
+            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want, marks), think=False), rows,
+            [int(m["n"]) for m in marks])
+        if not out["read"]:
+            self._unuse(business_id, "lives")
         print("ASKODOX LIVE LOOK: read=%s dark=%s %s others=%d" % (
             out["read"], out["dark"], " ".join(f"{p['key']}={p['state']}{'' if p['sure'] else '?'}" for p in out["places"]
                                                if p["box"]) or "-", len(out["things"])), flush=True)
         return out
+
+    # ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md): he speaks to the live camera, it watches and reads
+    def _open_shop(self, business_id: str, user: str) -> Dict[str, Any]:
+        """The owner or a manager, and a kind of shop whose pictures may go to an AI."""
+        self._reader(business_id, user)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        return plan
+
+    def live_order(self, business_id: str, user: str, words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]],
+                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "") -> Dict[str, Any]:
+        """What he said to the live camera -> names put right, orders for it, or an answer. No picture; the words are not kept."""
+        from app.services import camera_live_look, camera_live_order as lo
+
+        plan = self._open_shop(business_id, user)
+        words = " ".join(str(words or "").split())[:lo.WORDS]
+        if not words:
+            raise EyesError(422, "words", "Say what the camera should do.")
+        things = camera_live_look.things_of(plan)
+        if writer is None:
+            return lo.clean_order(None, marks, [], [])
+        self._use(business_id, user, "orders")
+        with ai_usage_meter.collect() as rows:
+            try:
+                raw = writer(lo.order_prompt(words, marks, orders, facts, asked, things, about, changing))
+            except Exception:
+                raw = ""
+        camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
+        out = lo.clean_order(raw, marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things])
+        if not out["read"]:
+            self._unuse(business_id, "orders")
+        print("ASKODOX LIVE ORDER: read=%s yes=%s names=%d orders=%s stop=%d look=%s other=%s" % (
+            out["read"], out["yes"], len(out["names"]), ",".join(o["kind"] for o in out["orders"]) or "-", len(out["stop"]), out["look"],
+            out["not_camera"]), flush=True)
+        return out
+
+    def live_watch(self, business_id: str, user: str, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]],
+                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any) -> Dict[str, Any]:
+        """Up to three pictures of the ordered spot, in time order (faces blurred on the phone) -> what happened there, what goes
+        on now. Pictures dropped."""
+        from app.services import camera_live_order as lo
+
+        self._open_shop(business_id, user)
+        if (not pictures or len(pictures) > lo.PICTURES or len(ago) != len(pictures) or any(not p or len(p) > lo.MAX_BYTES for p in pictures)
+                or list(ago) != sorted(ago, reverse=True) or not orders):
+            raise EyesError(422, "picture", "The pictures could not be read.")
+        if any(lo.about_looks(o.get("what")) or not str(o.get("what") or "").strip() for o in orders):
+            raise EyesError(422, "order", "A camera does not tell who somebody is.")
+        ids = [str(o.get("id") or "") for o in orders]
+        if images is None:
+            return lo.clean_watch(None, ids)
+        self._use(business_id, user, "watches")
+        out = lo.clean_watch(self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in pictures],
+                                       lo.watch_prompt(ago, orders, marks, told), think=False), ids, len(pictures))
+        if not out["read"]:
+            self._unuse(business_id, "watches")
+        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s events=%s" % (
+            len(pictures), len(orders), out["read"], ",".join("sure" if e["sure"] else "maybe" for e in out["events"]) or "-"), flush=True)
+        return out
+
+    def live_read(self, business_id: str, user: str, picture: bytes, mime: str, name: str, images: Any) -> Dict[str, str]:
+        """One display the phone could not read itself -> its digits, or ''. Trusted only when two reads in a row agree (the
+        phone compares). Picture dropped."""
+        from app.services import camera_live_order as lo
+
+        self._open_shop(business_id, user)
+        self._picture(picture)
+        if images is None:
+            return {"shown": ""}
+        self._use(business_id, user, "reads")
+        shown = lo.clean_read(self._ask(business_id, "live_read", images, [(picture, mime)], lo.read_prompt(name), think=False))
+        print(f"ASKODOX LIVE READ: read={bool(shown)}", flush=True)
+        return {"shown": shown}
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""

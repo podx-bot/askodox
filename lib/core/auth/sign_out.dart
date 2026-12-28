@@ -40,6 +40,9 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.clip.ai.v1', // "look at my videos": his own yes, never the next account's
   'askodox.live.ai.v1', // live camera: may pictures go to the AI, and which things this shop has (owner 2026-12-27)
   'askodox.live.places.v1',
+  'askodox.live.ai.v2', // one screen (owner 2026-12-28): his yes for the pictures, what happened, what he told the camera last
+  'askodox.live.moments.v1',
+  'askodox.live.orders.v1',
   'askodox.todayboard.v1', // today board: month target said yes to, savings jar (owner 2026-12-19)
   'askodox.ondc.address.v1', // ONDC order: the delivery address typed once (owner 2026-12-19)
   'askodox.buddy.v1', // the talking friend: animal, name, belly, last payment cheer, hello (owner 2026-12-12)

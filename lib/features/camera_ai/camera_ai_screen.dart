@@ -19,6 +19,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../services/push_registration.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../camera_eyes/screen_rest.dart';
 import '../camera_eyes/eyes_dual.dart' show askodoxEyesHeat, askodoxEyesLowBattery;
 import '../camera_eyes/eyes_source.dart';
 import '../pos/data/pos_repository.dart';
@@ -377,12 +378,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
     } catch (_) {}
   }
 
-  Future<void> _screen(bool on) async {
-    try {
-      await _device.invokeMethod('keepScreenOn', {'on': on});
-      await _device.invokeMethod('screenDim', {'on': on});
-    } catch (_) {}
-  }
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch(this) : AskodoxScreenRest.instance.stop(this);
 
   Future<void> _stop({bool say = true}) async {
     final was = _running;
@@ -719,7 +715,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
       },
       if (job == AskodoxAiJob.home || job == AskodoxAiJob.birth || job == AskodoxAiJob.gate) ..._pairView(te),
       const SizedBox(height: 16),
-      Text(askodoxWords(te, 'ఈ పేజీ తెరిచే ఉంచండి, స్క్రీన్ తక్కువ వెలుగులో ఉంటుంది.', 'Keep this page open; the screen stays dim.')),
+      Text(askodoxWords(te, 'ఈ పేజీ తెరిచే ఉంచండి. 5 నిమిషాలు ఎవరూ తాకకపోతే స్క్రీన్ వెలుగు తగ్గుతుంది; తాకితే మళ్ళీ వస్తుంది.', 'Keep this page open. Untouched for 5 minutes the screen gets dim; a touch brings the light back.')),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(

@@ -500,6 +500,10 @@ class UniversalImageService:
                                          "data": base64.b64encode(data).decode("ascii")}}
             for data, mime in parts
         ]
+        if not think and len(content) > 1:
+            # the live camera compares picture with picture: without a number before each, first and last were mixed up
+            # (real model, 2026-12-28)
+            content = [b for i, picture in enumerate(content, 1) for b in ({"type": "text", "text": f"Picture {i}:"}, picture)]
         content.append({"type": "text", "text": prompt + "\nReturn ONLY the JSON object, no markdown."})
 
         def ask(**extra: Any) -> Any:

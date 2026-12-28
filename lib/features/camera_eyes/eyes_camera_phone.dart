@@ -19,6 +19,7 @@ import '../pos/data/pos_hardware.dart' show askodoxDecodeForScan, askodoxDecodeA
 import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
+import 'screen_rest.dart';
 import 'eyes_crypto.dart';
 import 'eyes_dual.dart';
 import 'eyes_dvr.dart';
@@ -257,22 +258,16 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     super.dispose();
   }
 
-  Future<void> _screen(bool on) async {
-    try {
-      await _device.invokeMethod('keepScreenOn', {'on': on});
-      await _device.invokeMethod('screenDim', {'on': on});
-    } catch (_) {}
-  }
+  // the hold, not the page: it goes on watching when the page is left
+  Future<void> _screen(bool on) => on ? AskodoxScreenRest.instance.watch(_h) : AskodoxScreenRest.instance.stop(_h);
 
   /// While watching: with the keep service the screen may go dark (still dimmed while it shows); without it the
   /// screen stays on, as before.
   Future<void> _screenRun() async {
+    // five minutes of light after every touch (owner 2026-12-28); the whole window is dimmed only while the camera eyes page
+    // shows (phase 3 F)
     final plan = askodoxEyesKeepPlan(_h._keep.on);
-    try {
-      await _device.invokeMethod('keepScreenOn', {'on': plan.keepScreenOn});
-      // the whole window is dimmed only while the camera eyes page shows (phase 3 F)
-      await _device.invokeMethod('screenDim', {'on': plan.dim && _session.shown});
-    } catch (_) {}
+    await AskodoxScreenRest.instance.watch(_h, keepOn: plan.keepScreenOn, dim: _session.shown ? plan.dim : null);
   }
 
   @override
@@ -3636,7 +3631,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           line: runner == null
               ? (_h._dual.keep && _ownPhoneOn
                   ? (askodoxWords(te, 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆఫ్ అయినా, ఫోన్ lock అయినా చూస్తూనే ఉంటాను. మొదలుపెట్టనా?', 'Keep this phone charging on the shop Wi-Fi. I keep watching even with the screen off or the phone locked. Start?'))
-                  : (askodoxWords(te, 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆన్ లో ఉంటుంది (కాంతి తగ్గిస్తాను). మొదలుపెట్టనా?', 'Keep this phone charging on the shop Wi-Fi. The screen stays on (dimmed). Start?')))
+                  : (askodoxWords(te, 'ఈ ఫోన్ ని ఛార్జింగ్ లో, షాప్ Wi-Fi లో ఉంచండి. Screen ఆన్ లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను, తాకితే మళ్ళీ వస్తుంది. మొదలుపెట్టనా?', 'Keep this phone charging on the shop Wi-Fi. The screen stays on; untouched for 5 minutes it gets dim, a touch brings the light back. Start?')))
               : (runner.practiceNight
                   ? (askodoxWords(te, 'ఈ రాత్రి practice రాత్రి.', 'Tonight is the practice night.'))
                   : (askodoxWords(te, 'రాత్రి కాపలా సిద్ధం.', 'Night guard is on.'))),

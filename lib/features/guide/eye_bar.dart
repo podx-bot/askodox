@@ -126,6 +126,26 @@ class AskodoxEyeBarWords {
   static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
+/// A page with its own talk button where the bar would be a second one (owner 2026-12-28, the live camera: one screen, one button):
+/// the bar is not drawn while that page is there. Register in initState, [back] in dispose.
+class AskodoxEyeBarAway {
+  AskodoxEyeBarAway._();
+  static final Map<Object, String> _pages = {};
+
+  /// The route patterns without the bar: a page pushed over such a page has it again.
+  static final ValueNotifier<Set<String>> now = ValueNotifier(const {});
+
+  static void away(Object page, String pattern) => _set(() => _pages[page] = pattern);
+  static void back(Object page) => _set(() => _pages.remove(page));
+
+  /// Told after this frame: a page registers while it is being built.
+  static void _set(VoidCallback change) {
+    change();
+    WidgetsBinding.instance.addPostFrameCallback((_) => now.value = {..._pages.values});
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
+
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
 class AskodoxEyeSwitch extends StateNotifier<bool> {
   AskodoxEyeSwitch() : super(askodoxEyeShown) {
