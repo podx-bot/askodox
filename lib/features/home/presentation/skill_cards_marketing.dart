@@ -19,7 +19,7 @@ String askodoxCardSubject(String said) {
 
 final _askWord = RegExp(
     r'^(పోస్ట్|పోస్టు|పోస్ట్‌|పెట్టు|పెట్టండి|పెట్టాలి|చేయి|చెయ్యి|చేయండి|చూపించు|చూపించండి|పంపు|పంపండి|post|make|put|create|show|please|karo|पोस्ट|डालो|बनाओ|करो|दिखाओ)[.,!?]*$');
-final _dayWord = RegExp(r"^(ఈ|రోజు|ఈరోజు|నేటి|today|todays|today's|आज|का|की)[.,!?]*$");
+final _dayWord = RegExp(r"^(దీన్ని|దీనిని|ఇది|ఇదే|this|it|इसे|यह|ఈ|రోజు|ఈరోజు|నేటి|today|todays|today's|आज|का|की)[.,!?]*$");
 
 /// A customer said in one line: the 10-digit number and the name left beside it. '' = not said.
 ({String name, String phone}) askodoxSaidCustomer(String said) {
@@ -67,7 +67,6 @@ class AskodoxOfferSkillCard extends ConsumerStatefulWidget {
 class _OfferCardState extends ConsumerState<AskodoxOfferSkillCard> with AutomaticKeepAliveClientMixin {
   final _title = TextEditingController();
   final _body = TextEditingController();
-  final _words = TextEditingController();
   AskodoxJson _made = const {};
   Uint8List? _picture;
   bool _loading = true;
@@ -98,7 +97,6 @@ class _OfferCardState extends ConsumerState<AskodoxOfferSkillCard> with Automati
   void dispose() {
     _title.dispose();
     _body.dispose();
-    _words.dispose();
     super.dispose();
   }
 
@@ -183,24 +181,17 @@ class _OfferCardState extends ConsumerState<AskodoxOfferSkillCard> with Automati
     if (_closed) {
       return _marketingBox('askodoxSkillOfferDone', [Text(_line, style: _askStyle)]);
     }
-    final stop = _made.isEmpty ? '' : askodoxNoticeStop(_made);
+    if (_made.isEmpty) {
+      return _AskInChat('send_offer',
+          askodoxWords(te, 'ఏ ఆఫర్ చెప్పాలి? ఉదా: "ఆదివారం చికెన్ కిలో ₹20 తగ్గింపు".', 'Which offer? E.g. "₹20 off a kg of chicken on Sunday".'),
+          line: _line);
+    }
+    final stop = askodoxNoticeStop(_made);
     final cost = _made['charging'] == true
         ? askodoxWords(te, 'మొత్తం ${askodoxNoticeRupees(_n('cost_paise'))}', 'Total ${askodoxNoticeRupees(_n('cost_paise'))}')
         : askodoxWords(te, 'ఇప్పుడు ఉచితం', 'Free for now');
     return _marketingBox('askodoxSkillOffer', [
-      if (_made.isEmpty) ...[
-        Text(askodoxWords(te, 'ఏ ఆఫర్ చెప్పాలి? ఉదా: "ఆదివారం చికెన్ కిలో ₹20 తగ్గింపు".', 'Which offer? E.g. "₹20 off a kg of chicken on Sunday".'),
-            style: _askStyle),
-        const SizedBox(height: 8),
-        TextField(key: const Key('askodoxSkillOfferWords'), controller: _words, maxLines: 2, minLines: 1),
-        const SizedBox(height: 8),
-        FilledButton(
-          key: const Key('askodoxSkillOfferMake'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: () => _words.text.trim().length < 3 ? null : unawaited(_make(_words.text.trim())),
-          child: Text(askodoxWords(te, 'ఆఫర్ తయారు చేయి', 'Make the offer')),
-        ),
-      ] else ...[
+      ...[
         if (_picture != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
@@ -454,7 +445,9 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
 
 // ============================================================================================ today's post
 
-/// "ఈ రోజు పోస్ట్": the picture followers will see, from the owner's words or the shop's best offer. అవును posts it.
+/// "ఈ రోజు పోస్ట్": the poster followers will see, ready with the shop's own name, phone and prices -- the one just made in the
+/// chat, or from the owner's words, or (nothing said) a near day's wish / today's prices. Never an empty box (owner phone
+/// test 2026-12-28). అవును posts it; సరిచెయ్యి = say what to change, or another design; కాదు posts nothing.
 class AskodoxPostSkillCard extends ConsumerStatefulWidget {
   const AskodoxPostSkillCard({super.key, required this.businessId, this.shopName = '', this.said = '', this.onDone});
   final String businessId;
@@ -467,13 +460,11 @@ class AskodoxPostSkillCard extends ConsumerStatefulWidget {
 }
 
 class _PostCardState extends ConsumerState<AskodoxPostSkillCard> with AutomaticKeepAliveClientMixin {
-  final _picKey = GlobalKey();
-  late final _caption = TextEditingController(text: askodoxCardSubject(widget.said));
   Uint8List? _picture;
+  String _caption = '';
   bool _loading = true;
   bool _editing = false;
   bool _busy = false;
-  bool _drawing = false;
   bool _closed = false;
   String _line = '';
 
@@ -486,84 +477,49 @@ class _PostCardState extends ConsumerState<AskodoxPostSkillCard> with AutomaticK
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_start());
+      // "ఈ రోజు పోస్ట్ పెట్టు" names no subject: the server's own ready poster.
+      if (mounted) unawaited(_make(say: askodoxCardSubject(widget.said).isEmpty ? '' : widget.said));
     });
   }
 
-  @override
-  void dispose() {
-    _caption.dispose();
-    super.dispose();
-  }
-
-  /// Nothing said: the shop's own best offer is the post, picture included (its records only; nothing is sent).
-  Future<void> _start() async {
-    if (_caption.text.isEmpty) {
-      final answer = await ref
-          .read(askodoxNoticeRepositoryProvider)
-          .draft(widget.businessId, lang: Localizations.localeOf(context).languageCode);
-      if (!mounted) return;
-      final d = answer.data;
-      final title = '${d['title'] ?? ''}';
-      if (answer.ok && title.isNotEmpty) {
-        _caption.text = [title, '${d['body'] ?? ''}'].where((s) => s.isNotEmpty).join('\n');
-        try {
-          final raw = '${d['image_base64'] ?? ''}';
-          if (raw.isNotEmpty) _picture = base64Decode(raw);
-        } on FormatException {
-          _picture = null;
-        }
-      }
-    }
-    setState(() {
-      _loading = false;
-      _editing = _caption.text.isEmpty;
-    });
-  }
-
-  Future<void> _draw() async {
+  Future<void> _make({String say = '', bool again = false}) async {
     final te = _te;
-    final subject = _caption.text.trim();
-    if (subject.length < 3 || _drawing) return;
     setState(() {
-      _drawing = true;
+      _loading = true;
       _line = '';
     });
-    final result = await ref.read(imageStudioServiceProvider).edit(
-          prompt: askodoxShopPostDesignPrompt(subject: subject, shop: widget.shopName, te: te),
-          images: const [],
-          language: te ? 'te' : 'en',
-          authToken: ref.read(authSessionProvider).tokenPlaceholder,
-        );
-    if (!mounted) return;
-    setState(() {
-      _drawing = false;
-      if (result.ok) {
-        _picture = result.bytes;
-      } else {
-        _line = askodoxWords(te, 'బొమ్మ ఇప్పుడు రాలేదు. ఇలాగే పోస్ట్ చేయొచ్చు.', 'No picture this time. You can post it as it is.');
-      }
-    });
+    try {
+      final d = await ref
+          .read(askodoxPosRepositoryProvider)
+          .shopPostDraft(widget.businessId, say: say, again: again, lang: Localizations.localeOf(context).languageCode);
+      final picture = base64Decode('${d['image_base64'] ?? ''}');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _editing = false;
+        if (picture.isEmpty) {
+          _line = _notMade(te);
+        } else {
+          _picture = picture;
+          _caption = '${d['caption'] ?? ''}';
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _line = e is AskodoxPosException && e.kind != 'failed' ? e.message(te) : _notMade(te);
+      });
+    }
   }
+
+  static String _notMade(bool te) => askodoxWords(te, 'పోస్టర్ ఇప్పుడు వేయలేకపోయాను.', 'I could not make the poster now.');
 
   Future<void> _post() async {
     final te = _te;
-    final text = _caption.text.trim();
-    if (text.isEmpty) {
-      setState(() {
-        _editing = true;
-        _line = askodoxWords(te, 'దేని గురించో ఒక మాట రాయండి.', 'Write one line about what it is.');
-      });
-      return;
-    }
     setState(() => _busy = true);
     try {
-      final boundary = _picKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: _picture == null ? 2 : 1.5);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      await ref
-          .read(askodoxPosRepositoryProvider)
-          .createShopPost(widget.businessId, text, base64Encode(data!.buffer.asUint8List()));
+      await ref.read(askodoxPosRepositoryProvider).createShopPost(widget.businessId, _caption, base64Encode(_picture!));
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -590,46 +546,40 @@ class _PostCardState extends ConsumerState<AskodoxPostSkillCard> with AutomaticK
   Widget build(BuildContext context) {
     super.build(context);
     final te = _te;
-    if (_loading) return _marketingBox('askodoxSkillPost', [const LinearProgressIndicator()]);
-    final caption = _caption.text.trim();
+    final what = askodoxWords(te, 'ఏ పోస్టర్ కావాలి? చెప్పండి.', 'Which poster would you like? Just say it.');
+    if (_picture == null) {
+      return _loading
+          ? _marketingBox('askodoxSkillPost', [
+              Text(askodoxWords(te, 'మీ షాప్ పోస్టర్ వేస్తున్నాను…', 'Making your shop poster…'), style: _askStyle),
+              const SizedBox(height: 10),
+              const LinearProgressIndicator(),
+            ])
+          : _AskInChat('shop_post', what, line: _line);
+    }
     return _marketingBox('askodoxSkillPost', [
-      if (caption.isNotEmpty)
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 320),
-            child: RepaintBoundary(
-              key: _picKey,
-              child: AskodoxBrandedPostCard(
-                  shopName: widget.shopName.isEmpty ? 'ASKODOX' : widget.shopName, caption: caption, picture: _picture),
-            ),
-          ),
-        ),
-      if (_editing && !_closed) ...[
-        const SizedBox(height: 8),
-        TextField(
-          key: const Key('askodoxSkillPostWords'),
-          controller: _caption,
-          maxLength: 300,
-          minLines: 1,
-          maxLines: 3,
-          onChanged: (_) => setState(() => _picture = null), // the old picture carries the old words
-          decoration: InputDecoration(
-              labelText: askodoxWords(te, 'దేని గురించి? ఉదా: సంక్రాంతి శుభాకాంక్షలు', 'What about? E.g. Sankranti wishes')),
-        ),
-        OutlinedButton(
-          key: const Key('askodoxSkillPostDraw'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: _drawing || caption.length < 3 ? null : () => unawaited(_draw()),
-          child: Text(_drawing ? askodoxWords(te, 'బొమ్మ వేస్తున్నాను…', 'Drawing…') : askodoxWords(te, 'బొమ్మ వేయి', 'Draw a picture')),
-        ),
-      ],
-      const SizedBox(height: 10),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.memory(_picture!, key: const Key('askodoxSkillPostPicture'), fit: BoxFit.contain, gaplessPlayback: true, semanticLabel: _caption),
+      ),
+      if (_loading) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
       if (!_closed) ...[
-        Text(askodoxWords(te, 'మీ షాప్‌ని ఫాలో చేసేవాళ్ళకి పోస్ట్ చేయనా?', 'Post it for the people who follow your shop?'), style: _askStyle),
         const SizedBox(height: 10),
+        if (_editing) ...[
+          _AskInChat('shop_post', askodoxWords(te, 'ఏం మార్చాలో చెప్పండి. ఉదా: "ఫోన్ నంబర్ తీసేయి".', 'Say what to change. Example: "take off the phone number".')),
+          OutlinedButton(
+            key: const Key('askodoxSkillPostAgain'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: _loading ? null : () => unawaited(_make(again: true)),
+            child: Text(askodoxWords(te, 'ఇంకో డిజైన్ చూపించు', 'Show another design')),
+          ),
+          const SizedBox(height: 10),
+        ] else ...[
+          Text(askodoxWords(te, 'మీ షాప్‌ని ఫాలో చేసేవాళ్ళకి పోస్ట్ చేయనా?', 'Post it for the people who follow your shop?'), style: _askStyle),
+          const SizedBox(height: 10),
+        ],
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillPost',
-          busy: _busy || _drawing,
+          busy: _busy || _loading,
           onYes: () => unawaited(_post()),
           editing: _editing,
           onEdit: () => setState(() => _editing = !_editing),
@@ -887,16 +837,8 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
             key: const Key('askodoxSkillCustomersCount'),
             style: _askStyle),
         const SizedBox(height: 8),
-        OutlinedButton(
-          key: const Key('askodoxSkillCustomersNew'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: () => setState(() {
-            _asking = _editing = true;
-            _suggested = false;
-            _line = '';
-          }),
-          child: Text(askodoxWords(te, 'కొత్త కస్టమర్‌ని చేర్చు', 'Add a new customer')),
-        ),
+        _AskInChat('shop_customers',
+            askodoxWords(te, 'కొత్త కస్టమర్ పేరు, నంబర్ చెప్తే చేరుస్తాను.', 'Say a new customer\'s name and number and I will add them.')),
       ],
       TextButton(
         key: const Key('askodoxSkillCustomersBig'),

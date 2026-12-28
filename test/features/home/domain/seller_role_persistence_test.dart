@@ -55,4 +55,13 @@ void main() {
     expect(askodoxCatalogueReply('సరే'), AskodoxCatalogueReply.yes);
     expect(askodoxCatalogueReply('rice 5 kg'), isNull);
   });
+
+  test('at work, a misheard line never changes the role (owner phone test 2026-12-28)', () {
+    // "poster create" was heard as custard cream biscuits: a guessed purchase, no words of their own about buying.
+    AskodoxUserRole? at(AskodoxUserRole role, String words, {bool atWork = true}) => askodoxContextRole(
+        spoken: askodoxDetectRole(words), fromIntent: AskodoxUserRole.buyer, current: role, atWork: atWork);
+    expect(at(AskodoxUserRole.employer, 'కస్టల్ creates చేయండి'), AskodoxUserRole.employer);
+    expect(at(AskodoxUserRole.employer, 'కస్టల్ creates చేయండి', atWork: false), AskodoxUserRole.buyer, reason: 'as before elsewhere');
+    expect(at(AskodoxUserRole.seller, 'I want to buy a fridge'), AskodoxUserRole.buyer, reason: 'their own plain words still move them');
+  });
 }

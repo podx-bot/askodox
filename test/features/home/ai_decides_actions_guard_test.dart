@@ -47,6 +47,7 @@ const _helpersBeforeTheAi = <String>{
   '_reviewDraft', // the price ASKODOX asked for a photo draft (A2)
   '_catalogueAnswer', // the yes / no to ASKODOX's own catalogue offer (A2)
   '_answerFromVideo', '_imageStudioTurn', '_offlineTurn', // video study / photo AI / no net (held questions)
+  '_workShop', // which shop is in view, told to the AI as a fact with their words; reads nothing they said (2026-12-28)
   '_finishCardTurn', '_speakReply', '_saveSnapshot', '_scrollBottom', '_stopSpeaking', '_liveReset',
   '_attachmentNotice', '_send', '_sendTurn',
 };
