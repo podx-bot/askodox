@@ -53,7 +53,7 @@ Widget _emergencyNote(BuildContext context, bool te) => Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: _danger(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
       child: Text(
-          askodoxWords(te, 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే — క్యూ వద్దు, వెంటనే Emergency కి / 108.', 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.'),
+          askodoxWords(te, 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే క్యూ వద్దు. వెంటనే ఎమర్జెన్సీకి వెళ్ళండి / 108 కి కాల్ చేయండి.', 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.'),
           style: TextStyle(color: _danger(context), fontWeight: FontWeight.w600)),
     );
 
@@ -515,7 +515,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           context: context,
           builder: (c) => AlertDialog(
             title: Text(askodoxWords(te, 'అలర్జీ హెచ్చరిక', 'Allergy warning')),
-            content: Text(askodoxWords(te, 'ఈ పేషెంట్‌కి రాసిన అలర్జీ ఈ మందుతో సరిపోతోంది. అయినా రాయాలా?', 'A recorded allergy matches this medicine. Prescribe anyway?')),
+            content: Text(askodoxWords(te, 'ఈ పేషెంట్‌కి ఈ మందు పడదని అలర్జీ రాసి ఉంది. అయినా రాయాలా?', 'A recorded allergy matches this medicine. Prescribe anyway?')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text(askodoxWords(te, 'మార్చుతా', 'I will change it'))),
               FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(askodoxWords(te, 'అవును, రాయి', 'Yes, prescribe'))),

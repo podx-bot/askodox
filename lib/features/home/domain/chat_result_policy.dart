@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../matching/domain/result_contract.dart';
 import 'conversation_language.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// What a result card embedded in the ASKODOX chat lets the user do.
 ///
@@ -162,22 +163,22 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
         .map((field) => field.replaceAll('_', ' '))
         .join(', ');
     return telugu
-        ? 'మీకు సరైన match వెతకడానికి ఇంకా ఈ వివరాలు కావాలి: $fields'
+        ? 'మీకు సరిపోయేది వెతకడానికి ఇంకా ఈ వివరాలు కావాలి: $fields'
         : 'To find the right match I still need: $fields';
   }
   if (results.signInRequired && !results.hasLocal) {
     return telugu
-        ? 'స్థానిక విక్రేతలకు అభ్యర్థన పంపడానికి సైన్ ఇన్ చేయండి.'
+        ? 'దగ్గర్లోని సెల్లర్లకి రిక్వెస్ట్ పంపడానికి సైన్ ఇన్ చేయండి.'
         : 'Sign in to send requests to local sellers and providers.';
   }
   if (results.failed) {
     return telugu
-        ? 'ఇప్పుడు మ్యాచింగ్ సేవను చేరుకోలేకపోయాం. మీ అభ్యర్థన సురక్షితంగా ఉంది -- క్రింద "మళ్లీ ప్రయత్నించండి" నొక్కండి.'
+        ? askodoxTalk('ఇప్పుడు మ్యాచింగ్ సేవను చేరుకోలేకపోయాం. మీ అభ్యర్థన సురక్షితంగా ఉంది -- క్రింద "మళ్లీ ప్రయత్నించండి" నొక్కండి.')
         : 'I could not reach matching right now. Your request is safe -- tap Retry below.';
   }
   if (results.hasLocal) {
     return telugu
-        ? 'మీ అభ్యర్థనకు సరిపోయే స్థానిక ఎంపికలు ఇవి. అభ్యర్థన పంపండి -- వారు అంగీకరించాకే కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
+        ? 'మీరు అడిగినదానికి దగ్గర్లో సరిపోయేవి ఇవి. రిక్వెస్ట్ పంపండి, వారు ఒప్పుకున్నాకే కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
         : 'Here are local options that match your request. Send a request -- contact details appear only after they accept.';
   }
   if (results.online.isNotEmpty || results.videos.isNotEmpty) {
@@ -185,14 +186,14 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
     final id = results.dealId ?? '';
     final sent = results.broadcastSent ?? 0;
     final next = sent > 0
-        ? (telugu ? ' మీ అభ్యర్థనను $sent నమోదైన ప్రొవైడర్లకు పంపాను.' : ' I sent your request to $sent registered provider(s).')
+        ? (telugu ? ' మీ రిక్వెస్ట్‌ని $sent నమోదైన ప్రొవైడర్లకు పంపాను.' : ' I sent your request to $sent registered provider(s).')
         : id.isNotEmpty
             // Internal ids never reach the customer's text (phone finding
             // "ID 47"); the request lives in Updates.
-            ? (telugu ? ' మీ అభ్యర్థన సేవ్ అయింది (అప్‌డేట్స్‌లో చూడండి).' : ' Your request is saved (see Updates).')
+            ? (telugu ? ' మీ రిక్వెస్ట్ సేవ్ అయింది (అప్‌డేట్స్‌లో చూడండి).' : ' Your request is saved (see Updates).')
             : '';
     return telugu
-        ? 'ప్రస్తుతం ధృవీకరించిన దగ్గరి షాపు దొరకలేదు.$next ఈలోగా ఆన్‌లైన్ ఎంపికలు, వీడియోలు ఇవి.'
+        ? 'సరిచూసిన షాపు దగ్గర్లో ఇంకా దొరకలేదు.$next ఈలోగా ఆన్‌లైన్‌లో ఉన్నవి, వీడియోలు ఇవి.'
         : 'No verified local match yet.$next Meanwhile here are online options and videos.';
   }
   // The full, honest status (what was searched, broadcast count, open
@@ -310,8 +311,8 @@ String askodoxSegmentTitle(
   if (telugu) {
     return switch (segment) {
       AskodoxResultSegment.askodoxMatches => 'ASKODOX మ్యాచ్‌లు',
-      AskodoxResultSegment.registered => 'ASKODOX విక్రేతలు',
-      AskodoxResultSegment.individual => 'వ్యక్తిగత విక్రేతలు',
+      AskodoxResultSegment.registered => 'ASKODOX సెల్లర్లు',
+      AskodoxResultSegment.individual => 'సొంతంగా అమ్మేవాళ్ళు',
       AskodoxResultSegment.ondc => 'దగ్గర్లో షాప్‌లు (ప్రభుత్వ ONDC నెట్‌వర్క్)',
       AskodoxResultSegment.used => 'వాడిన / సెకండ్ హ్యాండ్',
       AskodoxResultSegment.surplus => 'సర్ప్లస్ / క్లియరెన్స్ / ఓపెన్-బాక్స్',
@@ -501,14 +502,14 @@ AskodoxRoute askodoxRouteMessage(String text,
 
 String askodoxSellerRelayReply({required bool offer, required bool telugu}) => telugu
     ? (offer
-        ? 'మీ ధర ప్రతిపాదనను ASKODOX ద్వారా విక్రేతకు పంపాను. వారి సమాధానం క్రింది డీల్ కార్డ్‌లో కనిపిస్తుంది; మీ ఫోన్ నంబర్ పంచుకోబడదు.'
-        : 'ఈ ప్రశ్నకు విక్రేత మాత్రమే ఖచ్చితంగా చెప్పగలరు, కాబట్టి ASKODOX ద్వారా వారిని అడిగాను. వారి సమాధానం క్రింది డీల్ కార్డ్‌లో కనిపిస్తుంది.')
+        ? 'మీరు చెప్పిన ధరను ASKODOX ద్వారా సెల్లర్‌కి పంపాను. వారి జవాబు కింది డీల్ కార్డ్‌లో కనిపిస్తుంది; మీ ఫోన్ నంబర్ ఇవ్వను.'
+        : 'ఇది సెల్లర్ మాత్రమే ఖచ్చితంగా చెప్పగలరు, అందుకే ASKODOX ద్వారా వారిని అడిగాను. వారి జవాబు కింది డీల్ కార్డ్‌లో కనిపిస్తుంది.')
     : (offer
         ? "I've sent your price proposal to the seller through ASKODOX. Their answer will appear on the deal card below -- your phone number is not shared."
         : 'Only the seller can confirm this, so I asked them through ASKODOX. Their answer will appear on the deal card below.');
 
 String askodoxSellerQuestionHint({required bool telugu}) => telugu
-    ? '\n\nస్టాక్/ఫైనల్ ధర/డెలివరీని విక్రేత మాత్రమే నిర్ధారించగలరు — ఎంపికపై "అభ్యర్థన పంపండి" నొక్కితే ఈ ప్రశ్నను వారికి పంపుతాను.'
+    ? '\n\nస్టాక్/ఫైనల్ ధర/డెలివరీ గురించి సెల్లర్ మాత్రమే ఖాయంగా చెప్పగలరు. నచ్చినదానిపై "రిక్వెస్ట్ పంపండి" నొక్కితే ఈ ప్రశ్నను వారికి పంపుతాను.'
     : '\n\nStock, final price and delivery can only be confirmed by the seller -- tap "Send request" on an option and I will send them this question.';
 
 // --------------------------------------------------------- support policy --
@@ -602,17 +603,17 @@ String? askodoxOptionFactsOf(String? context) {
 /// Deterministic reply when the user asks about one option and the AI reply
 /// is unavailable: stay in the conversation, facts first, human last.
 String askodoxOptionReply(String optionContext, {required bool telugu}) => telugu
-    ? 'ఈ ఎంపిక గురించి నాకు తెలిసింది: $optionContext. ఇంకా ఏమైనా అడగండి; విక్రేత నిర్ధారణ కావాలనుకుంటే "అభ్యర్థన పంపండి" నొక్కండి.'
+    ? 'దీని గురించి నాకు తెలిసింది: $optionContext. ఇంకా ఏమైనా అడగండి; సెల్లర్ నుంచే తెలుసుకోవాలంటే "రిక్వెస్ట్ పంపండి" నొక్కండి.'
     : 'Here is what I know about this option: $optionContext. Ask me anything else, or tap Send request when you want the seller to confirm.';
 
 /// Reply when the user needs the seller/provider to act.
 String askodoxHumanActionReply({required bool telugu}) => telugu
-    ? 'సరే. మీకు నచ్చిన ఎంపికపై "అభ్యర్థన పంపండి" నొక్కండి -- విక్రేత అంగీకరించిన తర్వాతే కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
+    ? 'సరే. మీకు నచ్చినదానిపై "రిక్వెస్ట్ పంపండి" నొక్కండి. సెల్లర్ ఒప్పుకున్నాకే కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
     : 'Sure. Tap Send request on the option you want -- the seller confirms first, and contact details are shared only after they accept.';
 
 
 const _sourceNames = {
-  'askodox': ('ASKODOX sellers', 'ASKODOX విక్రేతలు'),
+  'askodox': ('ASKODOX sellers', 'ASKODOX సెల్లర్లు'),
   'nearby': ('nearby businesses', 'దగ్గరలోని వ్యాపారాలు'),
   'used_deals': ('used/deals pages', 'పాత/ఆఫర్ పేజీలు'),
   'online': ('online stores', 'ఆన్‌లైన్ స్టోర్లు'),
@@ -631,9 +632,9 @@ const askodoxProviderFailureStatuses = {'quota_exhausted', 'rate_limited', 'auth
 String? askodoxProviderProblemText(AskodoxChatResults results, {required bool telugu}) {
   String reason(String status) => switch (status) {
         'quota_exhausted' => telugu ? 'సెర్చ్ కోటా అయిపోయింది' : 'search quota used up',
-        'rate_limited' => telugu ? 'చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ' : 'too many requests -- try again shortly',
-        'auth_failed' => telugu ? 'సర్వీస్ కీ సమస్య' : 'service key problem',
-        _ => telugu ? 'చేరుకోలేకపోయాను' : 'could not be reached',
+        'rate_limited' => telugu ? askodoxTalk('చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ') : 'too many requests -- try again shortly',
+        'auth_failed' => telugu ? askodoxTalk('సర్వీస్ కీ సమస్య') : 'service key problem',
+        _ => telugu ? askodoxTalk('చేరుకోలేకపోయాను') : 'could not be reached',
       };
   final byReason = <String, List<String>>{};
   for (final e in results.sourceStatus.entries) {
@@ -645,7 +646,7 @@ String? askodoxProviderProblemText(AskodoxChatResults results, {required bool te
   if (byReason.isEmpty) return null;
   final parts = [for (final e in byReason.entries) '${e.value.join(', ')}: ${reason(e.key)}'];
   return telugu
-      ? '${parts.join(' · ')}. ఇది సర్వీస్ సమస్య -- "ఫలితాలు లేవు" కాదు.'
+      ? '${parts.join(' · ')}. ఇది మా వైపు సమస్య, ఫలితాలు లేవని కాదు.'
       : '${parts.join(' · ')}. This is a service problem -- not "no results".';
 }
 
@@ -784,7 +785,7 @@ String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
 
   final range = low == high ? rupees(low) : '${rupees(low)} – ${rupees(high)}';
   final line = telugu
-      ? 'కింద చూపిన listings లో ఇప్పటి ధర: **$range** (store pages ప్రకారం; మారవచ్చు).'
+      ? 'కింద చూపిన వాటిలో ఇప్పటి ధర: **$range** (స్టోర్ పేజీల ప్రకారం; మారవచ్చు).'
       : 'Prices on the listings below right now: **$range** (from the store pages; they can change).';
   final rest = reply.trim();
   return rest.isEmpty ? line : '$rest\n\n$line';
@@ -835,26 +836,26 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
     parts.add(telugu ? 'వెతికాను: $searched -- సరైన ఫలితం లేదు.' : 'Searched $searched -- nothing suitable yet.');
   } else if (failed.isNotEmpty) {
     // Nothing answered: a failure, not an empty market.
-    parts.add(telugu ? 'ఇప్పుడు వెతకలేకపోయాను.' : 'I could not search right now.');
+    parts.add(telugu ? askodoxTalk('ఇప్పుడు వెతకలేకపోయాను.') : 'I could not search right now.');
   } else {
     parts.add(telugu ? 'ఇంకా సరైన ఫలితం దొరకలేదు.' : 'No suitable result yet.');
   }
   if (failed.isNotEmpty) {
-    parts.add(telugu ? '$failed ఇప్పుడు అందుబాటులో లేవు.' : '$failed could not be reached right now.');
+    parts.add(telugu ? '$failed ఇప్పుడు చూడలేకపోయాను.' : '$failed could not be reached right now.');
   }
   final sent = results.broadcastSent ?? 0;
   final id = results.dealId ?? '';
   if (sent > 0) {
     parts.add(telugu
-        ? 'మీ అభ్యర్థనను దగ్గరలోని $sent నమోదైన ASKODOX ప్రొవైడర్లకు పంపాను; వారి సమాధానాలు ఇక్కడే కనిపిస్తాయి.'
+        ? 'మీ రిక్వెస్ట్‌ని దగ్గర్లోని $sent నమోదైన ASKODOX ప్రొవైడర్లకు పంపాను; వారి జవాబులు ఇక్కడే కనిపిస్తాయి.'
         : 'I sent your request to $sent registered ASKODOX provider(s) nearby; their replies will appear here.');
   } else if (id.isNotEmpty) {
     parts.add(telugu
-        ? 'అభ్యర్థన సేవ్ అయింది (అప్‌డేట్స్‌లో); ఎవరైనా స్పందించగానే తెలియజేస్తాను. ఇది చేసే వారు తెలుసా? వారిని ASKODOX కి సూచించండి -- వారికి నేరుగా స్థానిక లీడ్స్ వస్తాయి.'
+        ? 'రిక్వెస్ట్ సేవ్ అయింది (అప్‌డేట్స్‌లో); ఎవరైనా జవాబు ఇవ్వగానే చెబుతాను. ఇది చేసే వారు తెలుసా? వారిని ASKODOX కి సూచించండి, దగ్గర్లోని లీడ్స్ వారికి నేరుగా వస్తాయి.'
         : 'Request saved (in Updates) -- I will tell you when someone responds. Know someone who does this? Refer them to ASKODOX -- they get direct local leads.');
   } else {
     parts.add(telugu
-        ? 'ప్రొవైడర్లు మీకు స్పందించేలా ఈ అవసరాన్ని సేవ్ చేయడానికి సైన్ ఇన్ చేయండి.'
+        ? 'ప్రొవైడర్లు మీకు జవాబు ఇచ్చేలా ఈ అవసరాన్ని సేవ్ చేయడానికి సైన్ ఇన్ చేయండి.'
         : 'Sign in to save this need so providers can reply to you.');
   }
   return parts.join(' ');
@@ -1049,7 +1050,7 @@ String? askodoxCheckedLabel(UniversalMatch match, {required bool te}) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   final local = at.toLocal();
   final day = '${local.day} ${months[local.month - 1]}';
-  return te ? '$day న తనిఖీ' : 'Checked $day';
+  return te ? '$day న చూశాను' : 'Checked $day';
 }
 
 

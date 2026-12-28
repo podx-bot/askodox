@@ -41,13 +41,13 @@ Future<bool> askodoxEyesHelperPaired() async {
 String askodoxEyesHelperLine({required bool paired, required String main, required bool te, DateTime? lastSeen,
     DateTime? now}) {
   if (!paired) {
-    return askodoxWords(te, 'Main ఫోన్ కోసం ఎదురు చూస్తున్నాను. Main ఫోన్ లో ASKODOX → కెమెరా కళ్ళు → "పాత ఫోన్లు కెమెరాలుగా" లో ఈ ఫోన్ కనిపిస్తుంది. రెండు ఫోన్లు ఒకే Wi-Fi (లేదా main ఫోన్ hotspot) లో ఉండాలి.', 'Waiting for the main phone. On the main phone open ASKODOX → Camera eyes → "Old phones as cameras"; this phone shows there. Both phones must be on the same Wi-Fi (or the main phone\'s hotspot).');
+    return askodoxWords(te, 'మెయిన్ ఫోన్ కోసం ఎదురు చూస్తున్నాను. మెయిన్ ఫోన్‌లో ASKODOX → కెమెరా కళ్ళు → "పాత ఫోన్లు కెమెరాలుగా" లో ఈ ఫోన్ కనిపిస్తుంది. రెండు ఫోన్లు ఒకే Wi-Fi (లేదా మెయిన్ ఫోన్ హాట్‌స్పాట్) లో ఉండాలి.', 'Waiting for the main phone. On the main phone open ASKODOX → Camera eyes → "Old phones as cameras"; this phone shows there. Both phones must be on the same Wi-Fi (or the main phone\'s hotspot).');
   }
   final ago = lastSeen == null ? null : (now ?? DateTime.now()).difference(lastSeen);
-  final who = main.isEmpty ? (askodoxWords(te, 'Main ఫోన్', 'The main phone')) : main;
+  final who = main.isEmpty ? (askodoxWords(te, 'మెయిన్ ఫోన్', 'The main phone')) : main;
   if (ago == null || ago > const Duration(minutes: 1)) {
     return te
-        ? '$who తో జత ఉంది, కానీ ఇప్పుడు చూడటం లేదు. రెండూ ఒకే Wi-Fi లో ఉన్నాయా, main ఫోన్ లో కెమెరా కళ్ళు నడుస్తోందా చూడండి.'
+        ? '$who తో జత ఉంది, కానీ ఇప్పుడు చూడటం లేదు. రెండూ ఒకే Wi-Fi లో ఉన్నాయా, మెయిన్ ఫోన్‌లో కెమెరా కళ్ళు నడుస్తోందా చూడండి.'
         : 'Paired with $who, but it is not looking now. Check both are on the same Wi-Fi and camera eyes runs on the main phone.';
   }
   return te ? '$who చూస్తోంది ✓ ఈ ఫోన్ కెమెరాగా పని చేస్తోంది.' : '$who is watching ✓ This phone works as a camera.';
@@ -219,7 +219,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     if (mounted) setState(() => _askMain = main);
     unawaited(ref
         .read(askodoxGuideSpeakerProvider)(
-            askodoxWords(_te, 'Main ఫోన్ ఈ ఫోన్ ని కెమెరాగా కలుపుతోంది. సరే అయితే అవును నొక్కండి.', 'The main phone wants this phone as a camera. Tap yes if that is right.'),
+            askodoxWords(_te, 'మెయిన్ ఫోన్ ఈ ఫోన్‌ని కెమెరాగా కలుపుతోంది. సరే అయితే అవును నొక్కండి.', 'The main phone wants this phone as a camera. Tap yes if that is right.'),
             _te ? 'te' : 'en')
         .catchError((_) {}));
     return c.future;
@@ -251,7 +251,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
         te: te,
         title: askodoxWords(te, 'జత చేయాలా?', 'Pair?'),
         line: te
-            ? 'Main ఫోన్ "${_askMain.isEmpty ? '?' : _askMain}" ఈ ఫోన్ ని కెమెరాగా కలుపుతోంది. మీ షాప్ ఫోనేనా?'
+            ? 'మెయిన్ ఫోన్ "${_askMain.isEmpty ? '?' : _askMain}" ఈ ఫోన్‌ని కెమెరాగా కలుపుతోంది. మీ షాప్ ఫోనేనా?'
             : 'The main phone "${_askMain.isEmpty ? '?' : _askMain}" wants this phone as a camera. Is it your shop\'s phone?',
         yes: () => _answer(true),
         no: () => _answer(false),
@@ -267,9 +267,9 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       no: _stopAll,
       chips: [
         for (final (k, tTe, tEn) in const [
-          ('high', 'ఎత్తుగా: గోడ / stand', 'High: wall or stand'),
+          ('high', 'ఎత్తుగా: గోడ / స్టాండ్', 'High: wall or stand'),
           ('charge', 'ఛార్జర్ పెట్టి ఉంచండి', 'Keep it on the charger'),
-          ('wifi', 'Main ఫోన్ ఉన్న Wi-Fi లోనే', 'Same Wi-Fi as the main phone'),
+          ('wifi', 'మెయిన్ ఫోన్ ఉన్న Wi-Fi లోనే', 'Same Wi-Fi as the main phone'),
         ])
           Chip(key: ValueKey('askodoxEyesHelperTip-$k'), label: Text(te ? tTe : tEn)),
       ],
@@ -283,14 +283,14 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
     if (_charging == false) {
       cards.add(Text(
           te
-              ? 'ఛార్జింగ్ లో లేదు${_battery == null ? '' : ' (బ్యాటరీ $_battery%)'}. రోజంతా కెమెరాగా ఉండాలంటే ఛార్జర్ పెట్టండి.'
+              ? 'ఛార్జింగ్‌లో లేదు${_battery == null ? '' : ' (బ్యాటరీ $_battery%)'}. రోజంతా కెమెరాగా ఉండాలంటే ఛార్జర్ పెట్టండి.'
               : 'Not charging${_battery == null ? '' : ' (battery $_battery%)'}. Put it on the charger to watch all day.',
           key: const ValueKey('askodoxEyesHelperCharge')));
     }
-    if (_ips.isNotEmpty) cards.add(Text('${askodoxWords(te, 'ఈ ఫోన్ Wi-Fi address', 'This phone\'s Wi-Fi address')}: ${_ips.join(', ')}', style: muted));
+    if (_ips.isNotEmpty) cards.add(Text('${askodoxWords(te, 'ఈ ఫోన్ Wi-Fi అడ్రస్', 'This phone\'s Wi-Fi address')}: ${_ips.join(', ')}', style: muted));
     cards.add(Text(
         te
-            ? 'ఈ ఫోన్ లో ఏమీ save అవ్వదు. బొమ్మ shop Wi-Fi లోనే main ఫోన్ కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'Screen ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ page తెరిచే ఉంచండి.' : 'Screen ఆన్ లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.'}'
+            ? 'ఈ ఫోన్‌లో ఏమీ సేవ్ అవ్వదు. బొమ్మ షాప్ Wi-Fi లోనే మెయిన్ ఫోన్‌కి మాత్రమే వెళ్తుంది, ASKODOX కి వెళ్ళదు. ${_keep.on ? 'స్క్రీన్ ఆఫ్ అయినా చూస్తూనే ఉంటాను; ఈ పేజీ తెరిచే ఉంచండి.' : 'స్క్రీన్ ఆన్‌లో ఉంటుంది; 5 నిమిషాలు ఎవరూ తాకకపోతే కాంతి తగ్గిస్తాను.'}'
             : 'Nothing is saved on this phone. The picture goes only to the main phone over the shop Wi-Fi, never to ASKODOX. ${_keep.on ? 'I keep watching with the screen off; keep this page open.' : 'The screen stays on; untouched for 5 minutes it gets dim.'}',
         style: muted));
     if (_note.isNotEmpty) cards.add(Text(_note, key: const ValueKey('askodoxEyesHelperNote')));

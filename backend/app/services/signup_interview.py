@@ -104,7 +104,7 @@ ITEM_QUESTIONS = {
                  "hi": "{shop} से घर पर डिलीवरी करते हैं?"},
     "dues": {"te": "కస్టమర్లకు బాకీ (ఉధార్) ఇస్తారా?", "en": "Do you give credit (baaki / udhar) to customers?",
              "hi": "ग्राहकों को उधार देते हैं?"},
-    "pay": {"te": "కస్టమర్లు ఎక్కువగా ఎలా కడతారు: UPI నా, క్యాష్ నా, రెండూనా?",
+    "pay": {"te": "కస్టమర్లు ఎక్కువగా ఎలా కడతారు: UPI నా, క్యాష్‌నా, రెండూనా?",
             "en": "How do customers mostly pay: UPI, cash or both?", "hi": "ग्राहक ज़्यादातर कैसे देते हैं: UPI, कैश या दोनों?"},
     "bank": {"te": "UPI డబ్బులు ఏ బ్యాంక్ ఖాతాలో పడతాయి? బ్యాంక్ పేరు మాత్రమే చెప్పండి, నంబర్ వద్దు.",
              "en": "Which bank do the UPI payments land in? Just the bank's name, no number.",
@@ -213,15 +213,15 @@ FEATURES: List[Dict[str, Any]] = [
                "example: 'busy at 6 pm', 'counter empty for 10 minutes'."},
     {"id": "desk_phone", "when": "shop", "said": ["spare_phone"], "route": "/pos/{shop}/desk-phone", "act": "show",
      "te": "ఎంట్రన్స్ డెస్క్ ఫోన్", "en": "Entrance desk phone",
-     "why_te": "పాత ఫోన్ కౌంటర్ మీద — కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI కడతాడు",
+     "why_te": "పాత ఫోన్ కౌంటర్ మీద — కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI కడతారు",
      "why_en": "A spare phone at the counter: customers talk, order and pay by UPI themselves",
-     "why_said_te": "మీ దగ్గర ఎక్స్‌ట్రా ఫోన్ ఉంది అన్నారు — దాన్ని కౌంటర్ మీద పెడితే కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI "
-                    "కడతాడు",
+     "why_said_te": "మీ దగ్గర ఎక్స్‌ట్రా ఫోన్ ఉంది అన్నారు — దాన్ని కౌంటర్ మీద పెడితే కస్టమర్ తనే మాట్లాడి ఆర్డర్ "
+                    "చెప్పి UPI కడతారు",
      "why_said_en": "You said you have a spare phone — put it on the counter and customers talk, order and pay by UPI "
                     "themselves",
-     "how_te": "ఎక్స్‌ట్రా ఫోన్‌లో ఈ పేజీ తెరిచి కౌంటర్ / ఎంట్రన్స్ మీద పెట్టండి. కస్టమర్ ఫోన్‌తో మాట్లాడి లేదా నొక్కి ఆర్డర్ "
-               "చెబుతాడు, మీ UPI QR తో కడతాడు, టోకెన్ నంబర్ వస్తుంది. ఆర్డర్ మీ Live orders లో కనిపిస్తుంది. PIN పెడితే "
-               "కస్టమర్ వేరే యాప్ తెరవలేడు.",
+     "how_te": "ఎక్స్‌ట్రా ఫోన్‌లో ఈ పేజీ తెరిచి కౌంటర్ / ఎంట్రన్స్ మీద పెట్టండి. కస్టమర్ ఫోన్‌తో మాట్లాడి "
+               "లేదా నొక్కి ఆర్డర్ చెబుతారు, మీ UPI QR తో కడతారు, టోకెన్ నంబర్ వస్తుంది. ఆర్డర్ మీ Live orders "
+               "లో కనిపిస్తుంది. PIN పెడితే కస్టమర్ వేరే యాప్ తెరవలేరు.",
      "how_en": "Open this page on the spare phone and put it at the counter or entrance. Customers talk to it or tap to "
                "order, pay with your UPI QR and get a token. The order shows in your Live orders. With a PIN they cannot "
                "open other apps."},
@@ -229,8 +229,9 @@ FEATURES: List[Dict[str, Any]] = [
      "te": "బాకీ గుర్తులు", "en": "Dues reminders",
      "why_te": "మీరు బాకీ ఇస్తారు కదా — ఇచ్చే రోజుకి ముందే గుర్తు, WhatsApp డ్రాఫ్ట్ రెడీ",
      "why_en": "You give credit — reminders before the pay date, a WhatsApp draft ready",
-     "how_te": "బాకీ ఇచ్చినప్పుడు బిల్లులో 'బాకీ' ఎంచుకుని కట్టే రోజు చెప్పండి. ఆ రోజుకి ముందే మీకు గుర్తు వస్తుంది, కస్టమర్‌కి "
-               "పంపే WhatsApp మెసేజ్ రెడీగా ఉంటుంది — మీరు ఒక్కసారి నొక్కితే చాలు. ఉదాహరణకు: 'రాము 500 బాకీ, 15వ తేదీ కడతానన్నాడు'.",
+     "how_te": "బాకీ ఇచ్చినప్పుడు బిల్లులో 'బాకీ' ఎంచుకుని కట్టే రోజు చెప్పండి. ఆ రోజుకి ముందే మీకు గుర్తు "
+               "వస్తుంది, కస్టమర్‌కి పంపే WhatsApp మెసేజ్ రెడీగా ఉంటుంది — మీరు ఒక్కసారి నొక్కితే చాలు. "
+               "ఉదాహరణకు: 'రాము 500 బాకీ, 15వ తేదీ కడతానన్నారు'.",
      "how_en": "When you give credit, pick 'Due' on the bill and say the pay date. You are reminded before it and a "
                "WhatsApp message for the customer is ready — one tap sends it. For example: 'Ramu owes 500, pays on the 15th'."},
     {"id": "deliveries", "when": "delivery", "route": "/pos/{shop}/deliveries", "act": "show",
@@ -269,10 +270,11 @@ FEATURES: List[Dict[str, Any]] = [
                "yes and the stock goes up and the supplier's account is written."},
     {"id": "shop_link", "when": "shop", "route": "/pos/{shop}/link", "act": "show",
      "te": "షాప్ లింక్ పేజీ", "en": "Shop link page",
-     "why_te": "WhatsApp లో పంపితే కస్టమర్ మెనూ చూసి ఆర్డర్ చేస్తాడు",
+     "why_te": "WhatsApp లో పంపితే కస్టమర్ మెనూ చూసి ఆర్డర్ చేస్తారు",
      "why_en": "Send it on WhatsApp: customers see your menu and order",
-     "how_te": "ఈ పేజీలో మీ షాప్ లింక్ రెడీ. WhatsApp స్టేటస్ లేదా గ్రూప్‌లో పంపండి; కస్టమర్ లింక్ తెరిచి మెనూ చూసి ఆర్డర్ "
-               "చేస్తాడు, అది మీ Live orders కి వస్తుంది. QR పోస్టర్ ప్రింట్ చేసి కౌంటర్ దగ్గర పెట్టొచ్చు.",
+     "how_te": "ఈ పేజీలో మీ షాప్ లింక్ రెడీ. WhatsApp స్టేటస్ లేదా గ్రూప్‌లో పంపండి; కస్టమర్ లింక్ తెరిచి మెనూ "
+               "చూసి ఆర్డర్ చేస్తారు, అది మీ Live orders కి వస్తుంది. QR పోస్టర్ ప్రింట్ చేసి కౌంటర్ దగ్గర "
+               "పెట్టొచ్చు.",
      "how_en": "Your shop link is ready on this page. Share it on WhatsApp status or a group; customers open it, see "
                "the menu and order, and the order reaches your Live orders. Print the QR poster for the counter."},
     {"id": "printer", "when": "printer", "said": ["printer"], "route": "/pos/{shop}/printer", "act": "show",
@@ -763,7 +765,8 @@ def _customer_asks(draft: Dict[str, Any]) -> str:
     for biz in draft.get("businesses") or []:
         sub = business_kit.sub(str(biz.get("subcategory") or "")) or {}
         done = {" ".join(business_kit.tokens(q.get("question", ""))) for q in biz.get("qa") or []}
-        asks = [a for a in sub.get("asks") or [] if " ".join(business_kit.tokens(a)) not in done]
+        asks = [business_kit.shown(a) for a in sub.get("asks") or []
+                if not {" ".join(business_kit.tokens(a)), " ".join(business_kit.tokens(business_kit.shown(a)))} & done]
         if asks:
             lines.append(f"- {biz.get('name') or sub.get('en', '')}: " + " | ".join(asks[:5]))
     return "\n".join(lines) or "- (none yet)"

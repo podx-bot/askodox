@@ -218,8 +218,8 @@ class UniversalLiveCaptureService:
 
         if stored.get("latitude") is None or stored.get("longitude") is None:
             return (
-                f"🔄 {subject} quantity {quantity_text}కి update చేశాను. "
-                "మీకు దగ్గరలో సరైన match వెతకడానికి Current Location share చేయండి."
+                f"🔄 {subject} ఎంత కావాలో {quantity_text}కి మార్చాను. మీకు దగ్గర్లో సరిపోయేది వెతకడానికి Current "
+                "Location పంపండి."
             )
 
         self._trigger_demand_intelligence(stored)

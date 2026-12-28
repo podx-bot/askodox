@@ -120,7 +120,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           Text(
-              askodoxWords(te, 'మీ రేటింగ్ ఇతరులకు సరైనది ఎంచుకోవడానికి సహాయం చేస్తుంది. నక్షత్రాలు మాత్రమే — రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
+              askodoxWords(te, 'మీ రేటింగ్ చూసి మిగతావాళ్ళు సరైనది ఎంచుకుంటారు. స్టార్స్ మాత్రమే, రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           const SizedBox(height: 12),

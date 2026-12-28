@@ -144,7 +144,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                         const SizedBox(height: 6),
                         Text(
                             s.internalTesting
-                                ? (askodoxWords(te, 'అంతర్గత పరీక్ష -- ఏమీ కట్ అవ్వదు.', 'Internal testing -- nothing is deducted.'))
+                                ? (askodoxWords(te, 'టెస్టింగ్‌లో ఉంది, ఏమీ కట్ అవ్వదు.', 'Internal testing -- nothing is deducted.'))
                                 : s.creditsCharging && s.creditRatePaise > 0
                                     ? (te
                                         ? 'ప్రతి భాగానికి AI Credits నుండి ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} కట్ అవుతుంది. వేరే ప్యాకేజ్ అవసరం లేదు.'
@@ -154,7 +154,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                             style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
                         if (s.internalTesting) ...[
                           const SizedBox(height: 6),
-                          Text(askodoxWords(te, 'అంతర్గత పరీక్ష -- ధర / బిల్లింగ్ లేదు', 'Internal testing -- no price, no billing'),
+                          Text(askodoxWords(te, 'టెస్టింగ్‌లో ఉంది, ధర / బిల్లింగ్ లేదు', 'Internal testing -- no price, no billing'),
                               key: const Key('askodoxRadioInternalTesting'),
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                         ],

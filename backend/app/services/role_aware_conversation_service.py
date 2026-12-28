@@ -49,10 +49,8 @@ class RoleAwareConversationService(IntentAwareConversationService):
             ) or "None yet"
             return self._reply(
                 sender_mobile,
-                f"⚙️ మీ current PODX roles: {current_text}\n\n"
-                "కొత్త roles add చేయడానికి ఒకటి లేదా ఎక్కువ options ఎంచుకోండి.\n"
-                "ఒక్కొక్కటిగా కూడా పంపవచ్చు: 1 తర్వాత 2 తర్వాత 4.\n"
-                "పూర్తయ్యాక Done అని పంపండి.\n\n"
+                f"⚙️ ఇప్పుడు మీ PODX పాత్రలు: {current_text}\n\nకొత్త పాత్రలు చేర్చడానికి ఒకటి లేదా ఎక్కువ "
+                "ఎంచుకోండి.\nఒక్కొక్కటిగా కూడా పంపవచ్చు: 1 తర్వాత 2 తర్వాత 4.\nపూర్తయ్యాక Done అని పంపండి.\n\n"
                 + self._capability_menu(),
             )
 
@@ -68,8 +66,7 @@ class RoleAwareConversationService(IntentAwareConversationService):
             if not capabilities:
                 return self._reply(
                     sender_mobile,
-                    "ఒకటి లేదా ఎక్కువ valid options ఎంచుకోండి. ఉదాహరణ: 1 లేదా 1,2.\n"
-                    "పూర్తయ్యాక Done అని పంపండి.\n\n"
+                    "లిస్ట్‌లో ఉన్నవి ఒకటి లేదా ఎక్కువ ఎంచుకోండి. ఉదాహరణ: 1 లేదా 1,2.\nపూర్తయ్యాక Done అని పంపండి.\n\n"
                     + self._capability_menu(),
                 )
 
@@ -91,8 +88,8 @@ class RoleAwareConversationService(IntentAwareConversationService):
             )
             return self._reply(
                 sender_mobile,
-                f"✅ Role add అయ్యింది. Current roles: {selected}\n\n"
-                "మరొక role number పంపండి, లేదా పూర్తయ్యాక Done అని పంపండి.\n\n"
+                f"✅ పాత్ర చేర్చాను. ఇప్పుడు మీ పాత్రలు: {selected}\n\nఇంకో పాత్ర నంబర్ పంపండి, లేదా పూర్తయ్యాక "
+                "Done అని పంపండి.\n\n"
                 + self._capability_menu(),
             )
 

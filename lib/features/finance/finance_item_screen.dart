@@ -8,6 +8,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../steps/presentation/step_kit.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// Finance item (owner 2026-11-25): an insurance / loan / card offer answered from the COMPANY'S OWN document.
 /// 1 ask (checked points, ready questions, a box + mic) -> 2 the answer with its page, or "not in the document" and
@@ -87,7 +88,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         _item = data;
         _problem = null;
       } else {
-        _problem = _t('This offer is not available now.', 'ఈ ఆఫర్ ఇప్పుడు అందుబాటులో లేదు.');
+        _problem = _t('This offer is not available now.', 'ఈ ఆఫర్ ఇప్పుడు లేదు.');
       }
     });
   }
@@ -109,7 +110,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         _step = 1;
         _question.clear();
       } else {
-        _snack(_t('Could not get the answer. Try again.', 'జవాబు రాలేదు. మళ్ళీ ప్రయత్నించండి.'));
+        _snack(_t('Could not get the answer. Try again.', askodoxTalk('జవాబు రాలేదు. మళ్ళీ ప్రయత్నించండి.')));
       }
     });
   }
@@ -134,7 +135,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         _callbackId = '${data['id'] ?? ''}';
         _step = 2;
       } else {
-        _snack(_t('Could not send it. Try again.', 'పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.'));
+        _snack(_t('Could not send it. Try again.', askodoxTalk('పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.')));
       }
     });
   }
@@ -188,7 +189,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
       total: 3,
       onBack: _back,
       question: switch (_step) {
-        0 => _t('What do you want to know?', 'మీకు ఏం తెలుసుకోవాలి?'),
+        0 => _t('What do you want to know?', 'ఏం తెలుసుకోవాలి?'),
         1 => _asked,
         _ => _t('We will call you', 'మేం కాల్ చేస్తాం'),
       },
@@ -240,7 +241,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
       if (!canAsk)
         _note(_t('The company\'s document is being added. Please check again soon.',
-            'కంపెనీ document ఇంకా పెడుతున్నాం. కాసేపట్లో మళ్ళీ చూడండి.')),
+            'కంపెనీ డాక్యుమెంట్ ఇంకా పెడుతున్నాం. కాసేపట్లో మళ్ళీ చూడండి.')),
       for (final p in points)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -277,7 +278,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         ]),
         const SizedBox(height: 12),
         _note(_t('Answers come only from the company\'s own document, with the page number. This is not advice.',
-            'జవాబులు కంపెనీ ఇచ్చిన document నుంచి మాత్రమే, పేజీ నంబర్‌తో వస్తాయి. ఇది సలహా కాదు.')),
+            'జవాబులు కంపెనీ ఇచ్చిన డాక్యుమెంట్ నుంచి మాత్రమే, పేజీ నంబర్‌తో వస్తాయి. ఇది సలహా కాదు.')),
       ],
     ]);
   }

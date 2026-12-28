@@ -215,7 +215,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                   sent
                       ? (te ? '$to కి పంపాను' : 'Sent to $to')
                       : ref0 == null
-                          ? (askodoxWords(te, 'కౌంటర్ లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
+                          ? (askodoxWords(te, 'కౌంటర్‌లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
                           : (te ? '$to కి (నొక్కి మార్చండి)' : 'To $to (tap to change)'),
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
@@ -281,7 +281,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                     const SizedBox(height: 12),
                     Text(
                         _sent.isEmpty
-                            ? (askodoxWords(te, 'ఎవరికీ పంపలేదు — అంతా కౌంటర్ లోనే.', 'Nothing sent — all stays at the counter.'))
+                            ? (askodoxWords(te, 'ఎవరికీ పంపలేదు — అంతా కౌంటర్‌లోనే.', 'Nothing sent — all stays at the counter.'))
                             : (askodoxWords(te, 'పని పంపాను. వాళ్ళ ఫోన్ మోగుతుంది.', 'Sent. Their phones ring.')),
                         key: const Key('askodoxOrderSplitDone'),
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),

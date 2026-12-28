@@ -218,6 +218,6 @@ def act(alert_id: int, body: AlertIn, request: Request) -> Dict[str, bool]:
 
     staff = _staff(request, "overview:view")
     if not ops_alerts(request.app.state.container).act(alert_id, body.what, str(staff["id"]), lambda perm: _can(staff, perm)):
-        raise HTTPException(status_code=403, detail="ఈ హెచ్చరిక ఇప్పుడు లేదు, లేదా మార్చే permission మీకు లేదు.")
+        raise HTTPException(status_code=403, detail="ఈ హెచ్చరిక ఇప్పుడు లేదు, లేదా మార్చే అనుమతి మీకు లేదు.")
     _audit(request, staff, "ops_alert." + body.what, "ops_alert", alert_id)
     return {"ok": True}

@@ -443,20 +443,20 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
           t('ASKODOX guides you step by step in other apps. You press every button yourself. It pauses on '
               'password, OTP, PIN, UPI PIN, card, bank and Aadhaar screens and in payment apps, and never takes '
               'screenshots.',
-              'ASKODOX ఇతర యాప్‌లలో దశలవారీగా మార్గనిర్దేశం చేస్తుంది. ప్రతి బటన్‌ను మీరే నొక్కుతారు. పాస్‌వర్డ్, ఓటీపీ, పిన్, '
+              'ASKODOX వేరే యాప్‌లలో ఒక్కో స్టెప్ చూపిస్తుంది. ప్రతి బటన్ మీరే నొక్కుతారు. పాస్‌వర్డ్, ఓటీపీ, పిన్, '
               'యూపీఐ పిన్, కార్డ్, బ్యాంక్, ఆధార్ స్క్రీన్‌లలో ఆగిపోతుంది. స్క్రీన్‌షాట్‌లు తీయదు.'),
           key: const Key('screenGuideIntro'),
         ),
         const SizedBox(height: 12),
         if (s.phase == ScreenGuidePhase.unavailable)
-          Text(t('Available on Android 8 or newer.', 'Android 8 లేదా కొత్తదానిలో అందుబాటులో ఉంది.')),
+          Text(t('Available on Android 8 or newer.', 'Android 8 లేదా ఇంకా కొత్త ఫోన్లలో పని చేస్తుంది.')),
         if (s.phase == ScreenGuidePhase.notIncluded || s.phase == ScreenGuidePhase.disabled)
           Card(
             key: const Key('screenGuideUnavailable'),
             child: ListTile(
               leading: const Icon(Icons.info_outline_rounded),
-              title: Text(s.message ?? t('Screen Guide is not available.', 'స్క్రీన్ గైడ్ అందుబాటులో లేదు.')),
-              subtitle: Text(t('Everything else in ASKODOX works as usual.', 'ASKODOX లో మిగతావన్నీ యథావిధిగా పనిచేస్తాయి.')),
+              title: Text(s.message ?? t('Screen Guide is not available.', 'స్క్రీన్ గైడ్ ఇప్పుడు లేదు.')),
+              subtitle: Text(t('Everything else in ASKODOX works as usual.', 'ASKODOX లో మిగతావన్నీ మామూలుగానే పని చేస్తాయి.')),
             ),
           ),
         if (s.phase == ScreenGuidePhase.needsConsent)
@@ -465,7 +465,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
             child: ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),
               title: Text(t('Read how Screen Guide works', 'స్క్రీన్ గైడ్ ఎలా పనిచేస్తుందో చదవండి')),
-              subtitle: Text(t('Nothing is switched on until you agree.', 'మీరు అంగీకరించే వరకు ఏదీ ఆన్ కాదు.')),
+              subtitle: Text(t('Nothing is switched on until you agree.', 'మీరు ఒప్పుకునే వరకు ఏదీ ఆన్ కాదు.')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () async {
                 if (await showScreenGuideDisclosure(context)) await c.refresh();
@@ -498,7 +498,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t('PRIVACY PAUSED', 'గోప్యత కోసం ఆపివేయబడింది'),
+                Text(t('PRIVACY PAUSED', 'ప్రైవసీ కోసం ఆగింది'),
                     style: const TextStyle(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
                 Text(screenGuidePauseMessage),
@@ -540,7 +540,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
                     await c.start(_goal.text, language: language);
                   },
             icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(t('Start guide', 'గైడ్ ప్రారంభించండి')),
+            label: Text(t('Start guide', 'గైడ్ మొదలుపెట్టు')),
           ),
         ] else if (running)
           Wrap(spacing: 8, children: [
@@ -552,7 +552,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
             OutlinedButton(
               key: const Key('screenGuideEnd'),
               onPressed: () => c.end(),
-              child: Text(t('End Guide', 'గైడ్ ముగించండి')),
+              child: Text(t('End Guide', 'గైడ్ ముగించు')),
             ),
           ]),
       ]),

@@ -973,7 +973,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     }
     final scale = devices.where((d) => d.capabilities.contains('read_weight') && d.localId != null).firstOrNull;
     if (scale == null) {
-      return (null, askodoxWords(te, 'ముందు Devices లో బ్లూటూత్ తూకం యంత్రం జోడించండి (ఈ ఫోన్‌లో).', 'Add a Bluetooth scale in Devices first (on this phone).'));
+      return (null, askodoxWords(te, 'ముందు పరికరాల పేజీలో బ్లూటూత్ తూకం యంత్రం జోడించండి (ఈ ఫోన్‌లో).', 'Add a Bluetooth scale in Devices first (on this phone).'));
     }
     try {
       final milli = await ref.read(askodoxScaleReaderProvider).readItemMilli(scale.localId!, itemUnit);
@@ -1028,7 +1028,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     askodoxPosSnack(
         context,
         found.isEmpty
-            ? (te ? 'బార్‌కోడ్ $code ఉన్న సరుకు లేదు. Items లో జోడించండి.' : 'No item has barcode $code. Add it in Items.')
+            ? (te ? 'బార్‌కోడ్ $code ఉన్న సరుకు లేదు. సరుకుల పేజీలో జోడించండి.' : 'No item has barcode $code. Add it in Items.')
             : (te ? 'ఒకే బార్‌కోడ్‌తో ${found.length} సరుకులు — ఒకటి ఎంచుకోండి.' : '${found.length} items share this barcode — pick one.'));
   }
 
@@ -1422,7 +1422,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       return true;
     }
     if (widget.leadId != null && mounted) {
-      askodoxPosSnack(context, askodoxWords(te, 'Quotation lead కి link అయింది.', 'Quotation linked to the lead.'));
+      askodoxPosSnack(context, askodoxWords(te, 'కొటేషన్ లీడ్‌కి లింక్ అయింది.', 'Quotation linked to the lead.'));
     }
     if (preview == null || business == null) return true;
     // What goes out to the customer is written the same in every look.
@@ -1770,7 +1770,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
               Text(total > 0 || shown == 0 ? askodoxPaise(total) : askodoxPaise(shown),
                   key: const Key('askodoxPosTotal'), style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w900)),
               if (preview != null && preview.taxPaise > 0)
-                Text('${askodoxWords(te, 'పన్ను', 'Tax')} ${askodoxPaise(preview.taxPaise)} · ${askodoxWords(te, 'అంచనా; సర్వర్ బిల్లు అంతిమం', 'preview; the server bill is final')}',
+                Text('${askodoxWords(te, 'పన్ను', 'Tax')} ${askodoxPaise(preview.taxPaise)} · ${askodoxWords(te, 'ఇది అంచనా, సర్వర్ బిల్లే ఫైనల్', 'preview; the server bill is final')}',
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
             ]),
           ),
@@ -2277,7 +2277,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
   Widget build(BuildContext context) {
     final te = widget.te;
     final labels = {
-      'cash': askodoxWords(te, 'నగదు', 'Cash'),
+      'cash': askodoxWords(te, 'క్యాష్', 'Cash'),
       'upi': 'UPI',
       'card': askodoxWords(te, 'కార్డ్', 'Card'),
       'bank_transfer': askodoxWords(te, 'బ్యాంక్', 'Bank'),

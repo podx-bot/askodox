@@ -713,7 +713,7 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: AskodoxStepPill(
                   '${askodoxWords(te, 'పంపిన ధర', 'Price sent')} ${askodoxRupeesText(askodoxPosInt(j['estimate_paise']))} — '
-                  '${askodoxWords(te, 'customer జవాబు కోసం', 'waiting for the customer')}',
+                  '${askodoxWords(te, 'కస్టమర్ జవాబు కోసం', 'waiting for the కస్టమర్')}',
                   kind: 'info'),
             ),
         ],

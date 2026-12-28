@@ -83,7 +83,7 @@ def exchange_code(code: str, env: Optional[Dict[str, str]] = None) -> Dict[str, 
             "code": code, "client_id": client_id(env), "client_secret": client_secret(env),
             "redirect_uri": redirect_uri(env), "grant_type": "authorization_code"})
     if response.status_code != 200:
-        raise YouTubeError("Google ఈ sign-in ని ఒప్పుకోలేదు. మళ్లీ ప్రయత్నించండి.")
+        raise YouTubeError("Google ఈ సైన్ ఇన్‌ని ఒప్పుకోలేదు. మళ్ళీ మొదలుపెట్టండి.")
     return dict(response.json())
 
 
@@ -93,7 +93,7 @@ def access_token(refresh_token: str, env: Optional[Dict[str, str]] = None) -> st
             "refresh_token": refresh_token, "client_id": client_id(env), "client_secret": client_secret(env),
             "grant_type": "refresh_token"})
     if response.status_code != 200:
-        raise YouTubeError("YouTube connection గడువు అయిపోయింది. మళ్లీ Connect చేయండి.")
+        raise YouTubeError("YouTube కనెక్షన్ గడువు అయిపోయింది. మళ్ళీ Connect చేయండి.")
     return str(response.json().get("access_token") or "")
 
 

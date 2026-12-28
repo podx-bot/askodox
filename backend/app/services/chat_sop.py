@@ -110,8 +110,8 @@ class ChatSop:
                  datetime.now(IST).isoformat()))
         card = {"kind": "sop", "name": name, "batch": batch, "batch_unit": unit, "lines": lines, "steps": steps,
                 "version": version, "saved": True}
-        reply = (f"{name} కొలతలు (version {version}) save అయ్యాయి — {_fmt(batch)} {_for(unit, te)} {len(lines)} ఐటమ్స్. "
-                 f"ఇక ఎవరు చేసినా ఇవే కొలతలు: \"{name} 3 {unit} కొలతలు\" అని అడిగితే లెక్క వేసి చెప్తాను."
+        reply = (f"{name} కొలతలు (వెర్షన్ {version}) సేవ్ అయ్యాయి — {_fmt(batch)} {_for(unit, te)} {len(lines)} "
+                 f"ఐటమ్స్. ఇక ఎవరు చేసినా ఇవే కొలతలు: \"{name} 3 {unit} కొలతలు\" అని అడిగితే లెక్క వేసి చెప్తాను."
                  + cost_line(lines, batch, unit, True) if te
                  else f"{name} measures saved (version {version}) — {len(lines)} items for {_fmt(batch)} {unit}. "
                       f"Ask \"{name} for 3 plates\" any time and I scale them." + cost_line(lines, batch, unit, False))
@@ -141,7 +141,7 @@ class ChatSop:
         card = {"kind": "sop", "name": row["name"], "batch": want, "batch_unit": m.group(3), "lines": lines,
                 "steps": row["steps"], "version": row["version"], "saved": False}
         parts = ", ".join(f"{ln['name']} {_fmt(ln['qty'])} {ln['unit']}".strip() for ln in lines)
-        reply = (f"{row['name']} {_fmt(want)} {_for(m.group(3), te)} (మీ version {row['version']} కొలతలు): {parts}." if te
+        reply = (f"{row['name']} {_fmt(want)} {_for(m.group(3), te)} (మీ వెర్షన్ {row['version']} కొలతలు): {parts}." if te
                  else f"{row['name']} for {_fmt(want)} {m.group(3)} (your version {row['version']}): {parts}.")
         reply += cost_line(lines, want, m.group(3), te)
         return {"reply": reply, "card": card, "pending": False}

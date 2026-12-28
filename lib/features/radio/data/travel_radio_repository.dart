@@ -57,7 +57,7 @@ class AskodoxRadioSegment {
 
 String askodoxRadioProblemText(String code, bool te) => switch (code) {
       'RADIO_DISABLED' => askodoxWords(te, 'ట్రావెల్ రేడియో ఇంకా ప్రారంభం కాలేదు.', 'Travel Radio is not switched on yet.'),
-      'AI_CREDITS_LOW' => askodoxWords(te, 'రేడియోకి మీ AI Credits సరిపోవు. Profile → AI Credits లో కొంచెం recharge చేయండి.', 'Your AI Credits are not enough for Radio. Recharge a little in Profile → AI Credits.'),
+      'AI_CREDITS_LOW' => askodoxWords(te, 'రేడియోకి మీ AI Credits సరిపోవు. ప్రొఫైల్ → AI Credits లో కొంచెం రీఛార్జ్ చేయండి.', 'Your AI Credits are not enough for Radio. Recharge a little in Profile → AI Credits.'),
       'RADIO_ADDON_REQUIRED' => askodoxWords(te, 'దీనికి ట్రావెల్ రేడియో పాస్ కావాలి.', 'This needs a Travel Radio pass.'),
       'RADIO_DAILY_LIMIT' => askodoxWords(te, 'ఈరోజు పరిమితి పూర్తయింది.', "Today's listening limit is reached."),
       'nothing_new' => askodoxWords(te, 'ఇక్కడ కొత్త సమాచారం ఇంకా లేదు.', 'Nothing new here yet.'),

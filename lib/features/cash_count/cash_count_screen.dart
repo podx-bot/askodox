@@ -532,7 +532,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                     () => _fromVideo('cashvideo'),
                     main: true),
                 _mode(const Key('askodoxCashModeLive'), Icons.center_focus_strong_outlined,
-                    askodoxWords(te, 'Live — ఒక్కొక్కటి చూపించండి', 'Live — show one at a time'),
+                    askodoxWords(te, 'లైవ్ — ఒక్కొక్కటి చూపించండి', 'Live — show one at a time'),
                     askodoxWords(te, 'కెమెరా ముందు నోటు పెట్టి తీయండి. ప్రతి నోటుకు విలువ చెప్పి మొత్తం పెరుగుతుంది.', 'Hold each note to the camera; it says the value and adds it.'),
                     _live),
                 _mode(const Key('askodoxCashModePhoto'), Icons.photo_camera_outlined,
@@ -566,7 +566,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                 ),
               ),
               Text(
-                  askodoxWords(te, 'ఫోటో / వీడియో ఎక్కడా సేవ్ అవ్వదు. ఫోన్ నకిలీ నోటును నిర్ధారించలేదు; పెద్ద మొత్తాలకు బ్యాంక్ లెక్కే ఫైనల్.', 'The photo / video is never kept. A phone cannot confirm a fake note; for large amounts the bank\'s count is final.'),
+                  askodoxWords(te, 'ఫోటో / వీడియో ఎక్కడా సేవ్ అవ్వదు. నకిలీ నోటో కాదో ఫోన్ ఖాయంగా చెప్పలేదు; పెద్ద మొత్తాలకు బ్యాంక్ లెక్కే ఫైనల్.', 'The photo / video is never kept. A phone cannot confirm a fake note; for large amounts the bank\'s count is final.'),
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),

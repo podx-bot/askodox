@@ -281,7 +281,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
           builder: (ctx, setSheet) => Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(askodoxWords(te, 'ఏ ఐటమ్స్ కి బిల్లు?', 'Which items go on this bill?'),
+              Text(askodoxWords(te, 'ఏ ఐటమ్స్‌కి బిల్లు?', 'Which items go on this bill?'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               const SizedBox(height: 6),
               Flexible(

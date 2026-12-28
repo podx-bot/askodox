@@ -356,7 +356,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
           context,
           received
               ? (askodoxWords(te, 'సరే. ఇలాంటి మెసేజ్ వస్తే ఇకపై ఫోన్ మాట్లాడుతుంది.', 'OK. The phone will speak for messages like this from now on.'))
-              : (askodoxWords(te, 'సరే. ఇలాంటి మెసేజ్ కి ఇకపై సౌండ్ రాదు.', 'OK. Messages like this will stay silent from now on.')));
+              : (askodoxWords(te, 'సరే. ఇలాంటి మెసేజ్‌కి ఇకపై సౌండ్ రాదు.', 'OK. Messages like this will stay silent from now on.')));
     }
 
     return Card(
@@ -365,7 +365,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(askodoxWords(te, 'ఈ మెసేజ్ లు అర్థం కాలేదు', 'Messages the phone did not understand'),
+          Text(askodoxWords(te, 'ఈ మెసేజ్‌లు అర్థం కాలేదు', 'Messages the phone did not understand'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           for (final u in _unknowns.reversed.take(5))
             Padding(
@@ -409,7 +409,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       child: ListTile(
         leading: const Icon(Icons.verified_outlined),
         title: Text(askodoxWords(te, 'Razorpay ద్వారా అలర్ట్ కావాలా? ASKODOX పేమెంట్ ప్రొఫైల్‌లో చేరండి', 'Want alerts from Razorpay? Join the ASKODOX payment profile')),
-        subtitle: Text(askodoxWords(te, 'ప్రొఫైల్ QR కి వచ్చిన డబ్బు Razorpay "అందింది" అని చెప్పాకే మాట్లాడుతుంది, డబ్బు నేరుగా మీ బ్యాంక్ కి. చేరాక కింద "కనెక్ట్ చేయి".', 'Money paid to the profile QR is spoken once Razorpay reports it received; money goes straight to your bank. After joining, use "Connect" below.')),
+        subtitle: Text(askodoxWords(te, 'ప్రొఫైల్ QR కి వచ్చిన డబ్బు Razorpay "అందింది" అని చెప్పాకే మాట్లాడుతుంది, డబ్బు నేరుగా మీ బ్యాంక్‌కి. చేరాక కింద "కనెక్ట్ చేయి".', 'Money paid to the profile QR is spoken once Razorpay reports it received; money goes straight to your bank. After joining, use "Connect" below.')),
         trailing: const Icon(Icons.open_in_new),
         onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
       ),
@@ -709,7 +709,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         context,
         out['unavailable'] == true
             ? (askodoxWords(te, 'ఫోన్‌లో మాత్రమే పనిచేస్తుంది.', 'Works on the phone only.'))
-            : (te ? 'గుర్తింపు పరీక్ష: ${out['result']}' : 'Detection test: ${out['result']}'));
+            : (te ? 'గుర్తింపు టెస్ట్: ${out['result']}' : 'Detection test: ${out['result']}'));
     await _refresh();
   }
 
@@ -776,7 +776,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                         child: ListTile(
                           leading: const Icon(Icons.phone_android),
                           title: Text(askodoxWords(te, 'ఫోన్-మాత్రమే మోడ్', 'Phone-only mode')),
-                          subtitle: Text(askodoxWords(te, 'సర్వర్ అందుబాటులో లేదు / ఇంకా అప్‌డేట్ కాలేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది; చరిత్ర ఈ ఫోన్‌లోనే; సిబ్బందికి వెళ్లదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
+                          subtitle: Text(askodoxWords(te, 'సర్వర్ ఇప్పుడు అందట్లేదు / ఇంకా అప్‌డేట్ కాలేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది. హిస్టరీ ఈ ఫోన్‌లోనే ఉంటుంది, సిబ్బంది ఫోన్లకు వెళ్ళదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
                         ),
                       ),
                     ...switch (view) {
@@ -886,7 +886,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         child: ListTile(
           key: const ValueKey('askodoxPayAlertOpen-history'),
           leading: Icon(Icons.account_balance_wallet_outlined, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
-          title: Text(askodoxWords(te, 'వచ్చిన డబ్బు, చరిత్ర అంతా "నా డబ్బు" లోనే', 'Money and history are all in "My money"'),
+          title: Text(askodoxWords(te, 'వచ్చిన డబ్బు, హిస్టరీ అంతా "నా డబ్బు" లోనే', 'Money and history are all in "My money"'),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
           subtitle: Text(te
               ? 'గత 24 గం: ${_summary['count'] ?? 0} · ${askodoxRupees(_summary['notified_total_paise'] ?? 0)} (నోటిఫికేషన్‌లో అందినవి)'
@@ -901,7 +901,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   Widget _onlyOwner(bool te) => Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(askodoxWords(te, 'ఇది షాప్ యజమాని మాత్రమే మార్చగలరు.', 'Only the shop owner can change this.')),
+          child: Text(askodoxWords(te, 'దీన్ని షాప్ యజమాని మాత్రమే మార్చగలరు.', 'Only the shop owner can change this.')),
         ),
       );
 

@@ -328,7 +328,7 @@ class _ProgressTab extends ConsumerWidget {
       data: (data) {
         final plans = askodoxPosList(data['plans']);
         if (plans.isEmpty) {
-          return Center(child: Text(askodoxWords(te, 'రోజూ update చేస్తేనే రిజల్ట్ కనిపిస్తుంది', 'Update daily to see results')));
+          return Center(child: Text(askodoxWords(te, 'రోజూ అప్‌డేట్ చేస్తేనే రిజల్ట్ కనిపిస్తుంది', 'Update daily to see results')));
         }
         return ListView(key: const Key('askodoxFollowUpsProgress'), padding: const EdgeInsets.all(16), children: [
           for (final p in plans)
@@ -459,7 +459,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                      askodoxWords(te, 'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత కూడా కస్టమర్‌తో కనెక్ట్‌గా ఉండండి. "కొత్త ప్లాన్" నొక్కండి.', 'Stay with the customer after the sale or treatment. Tap "New plan".'),
+                      askodoxWords(te, 'అమ్మిన తర్వాత / ట్రీట్‌మెంట్ తర్వాత కూడా కస్టమర్‌తో కనెక్ట్‌గా ఉండండి. "కొత్త ప్లాన్" నొక్కండి.', 'Stay with the customer after the sale or treatment. Tap "New plan".'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AskodoxLook.muted)),
                 ),

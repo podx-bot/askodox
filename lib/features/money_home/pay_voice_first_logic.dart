@@ -219,8 +219,8 @@ List<String> askodoxPayVoiceTaps(String step, {required String maker, required b
       };
       return [
         yes,
-        askodoxWords(te, 'చిన్న box వస్తే "Allow" నొక్కండి. అంతే.', 'If a small box comes, tap "Allow". That is all.'),
-        te ? 'box కాకుండా పేజీ వస్తే: $page' : 'If a page comes instead: $page',
+        askodoxWords(te, 'చిన్న బాక్స్ వస్తే "Allow" నొక్కండి. అంతే.', 'If a small box comes, tap "Allow". That is all.'),
+        te ? 'బాక్స్ కాకుండా పేజీ వస్తే: $page' : 'If a page comes instead: $page',
         back,
       ];
     case 'autostart':
@@ -236,11 +236,11 @@ List<String> askodoxPayVoiceTaps(String step, {required String maker, required b
         askodoxWords(te, 'పైన కుడివైపు "⋮" నొక్కండి', 'Tap "⋮" at the top right'),
         askodoxWords(te, '"Allow restricted settings" నొక్కండి', 'Tap "Allow restricted settings"'),
         back,
-        askodoxWords(te, 'తర్వాత మళ్లీ అనుమతి step లో "అవును" నొక్కండి', 'Then tap "Yes" again on the permission step'),
+        askodoxWords(te, 'తర్వాత మళ్ళీ అనుమతి స్టెప్‌లో "అవును" నొక్కండి', 'Then tap "Yes" again on the permission step'),
       ];
     default:
       return [
-        te ? '$yes. "100 రూపాయలు అందింది" అని వినిపిస్తుంది.' : '$yes. You will hear "100 rupees received".',
+        te ? '$yes. "100 రూపాయలు అందాయి" అని వినిపిస్తుంది.' : '$yes. You will hear "100 rupees received".',
         askodoxWords(te, 'వినిపించిందా? "అవును" నొక్కండి. వినిపించకపోతే "సరిచెయ్యి"', 'Did you hear it? Tap "Yes". If not, tap "Change"'),
       ];
   }

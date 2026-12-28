@@ -185,7 +185,7 @@ class UniversalCorrectionService:
             self._audit(sender, "roles", old, new, intent.raw)
             self._remember_roles(sender, new)
             labels = ", ".join(self.ROLE_LABELS[x] for x in new)
-            return f"✅ సరే. మీ PODX roles మార్చాను: {labels}. ఇక మీకు ఏం కావాలో సహజంగా చెప్పండి."
+            return f"✅ సరే. మీ PODX పాత్రలు మార్చాను: {labels}. ఇక మీకు ఏం కావాలో మీ మాటల్లో చెప్పండి."
         if intent.target in {"name", "language", "area"} and db is not None:
             old = user.get(intent.target)
             db.execute(f"UPDATE users SET {intent.target}=?, updated_at=CURRENT_TIMESTAMP WHERE whatsapp_mobile=?", (intent.value, sender))

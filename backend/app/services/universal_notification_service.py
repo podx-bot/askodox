@@ -188,11 +188,11 @@ class UniversalNotificationService:
         responder_name = str(responder_contact.get("name") or "Party B")
         to_requester = self.whatsapp.send_text_message(
             requester_mobile,
-            f"PODX Match ✅\n{responder_name}\nPhone: {responder_mobile}\nమీరు directగా మాట్లాడుకోవచ్చు.",
+            f"PODX Match ✅\n{responder_name}\nఫోన్: {responder_mobile}\nమీరు నేరుగా మాట్లాడుకోవచ్చు.",
         )
         to_responder = self.whatsapp.send_text_message(
             responder_mobile,
-            f"PODX Match ✅\n{requester_name}\nPhone: {requester_mobile}\nమీరు directగా మాట్లాడుకోవచ్చు.",
+            f"PODX Match ✅\n{requester_name}\nఫోన్: {requester_mobile}\nమీరు నేరుగా మాట్లాడుకోవచ్చు.",
         )
         status = (
             "CONTACT_SHARED"
@@ -220,7 +220,7 @@ class UniversalNotificationService:
         buyer_mobile = str(buyer_contact.get("mobile") or buyer_contact.get("phone") or buyer)
         if not accepted:
             self.whatsapp.send_text_message(
-                buyer_mobile, "ఈ seller ప్రస్తుతం available కాదు. PODX మరో matchని చూపిస్తుంది."
+                buyer_mobile, "ఈ అమ్మేవారు ఇప్పుడు లేరు. PODX ఇంకొకరిని చూపిస్తుంది."
             )
             return {"status": "DECLINED", "request_id": request_id}
         self._send_product_image(buyer_mobile, request, str(request.get("subject") or "Product"))
@@ -363,7 +363,7 @@ class UniversalNotificationService:
 
     def _buyer_match_message(self, request, seller_name, target):
         bits = [
-            "✅ Match దొరికింది!",
+            "✅ మ్యాచ్ దొరికింది!",
             f"🛍️ {request.get('subject') or 'Product'}",
             f"Seller: {seller_name}",
         ]
@@ -377,7 +377,7 @@ class UniversalNotificationService:
                 bits.append(f"📍 {float(target['distance_km']):.1f} km")
             except (TypeError, ValueError):
                 pass
-        bits.append("Product గురించి doubt ఉంటే PODXకి text/voiceలో అడగండి. కొనసాగాలా?")
+        bits.append("వస్తువు గురించి సందేహం ఉంటే PODXని రాసి లేదా మాట్లాడి అడగండి. కొనసాగాలా?")
         return "\n".join(bits)
 
     def _seller_interest_message(self, request, buyer_name):
@@ -402,5 +402,5 @@ class UniversalNotificationService:
             bits.append(f"💰 Price: {self._money(request.get('price'))}")
         else:
             bits.append("💰 Seller final price confirm కావాలి.")
-        bits.append("Order కొనసాగించాలా, లేక directగా మాట్లాడాలా?")
+        bits.append("ఆర్డర్ కొనసాగించాలా, లేక నేరుగా మాట్లాడాలా?")
         return "\n".join(bits)

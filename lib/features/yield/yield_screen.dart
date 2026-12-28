@@ -297,7 +297,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           key: const ValueKey('askodoxYieldCameraEyes'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.visibility_outlined),
-          title: Text(askodoxWords(te, 'కెమెరా కళ్ళు: సరుకు కాటా, trips కెమెరా తో', 'Camera eyes: weigh + count deliveries by camera')),
+          title: Text(askodoxWords(te, 'కెమెరా కళ్ళు: సరుకు కాటా, ట్రిప్పులు కెమెరాతో', 'Camera eyes: weigh + count deliveries by camera')),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
         ),

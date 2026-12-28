@@ -301,7 +301,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
           paise: sales,
           small: small,
           line: askodoxYesterdayLine(sales, yesterday, lang),
-          onTap: () => widget.onSay(t('నా షాప్ లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', 'What happened in my shop today?')),
+          onTap: () => widget.onSay(t('నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'आज मेरी दुकान में क्या हुआ?', 'What happened in my shop today?')),
         )
       else if (came > 0)
         _number(

@@ -102,7 +102,7 @@ DOMAIN_PROFILES: Dict[str, Dict[str, Any]] = {
         ],
     },
     "vehicle": {
-        "label": ("Vehicle exterior inspection", "వాహన బాహ్య పరిశీలన"),
+        "label": ("Vehicle exterior inspection", "వాహనం బయటి చెక్"),
         "focus": ("body panels, scratches, dents, paint mismatch, rust, lights, glass, mirrors, tyre appearance and "
                   "any dashboard warning lights or document text visible"),
         "forbidden": [

@@ -66,7 +66,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     problemEn: 'You sell by the plate or piece but buy by weight, so the real cost behind a price is a guess.',
     problemTe: 'అమ్మేది ప్లేట్ / పీస్ లెక్కన, కొనేది తూకం లెక్కన. అందుకే ధర వెనుక అసలు ఖర్చు ఊహే.',
     steps: [
-      AskodoxExplainerStep('Enter your buying rate and what you get after cleaning.', 'కొనే రేటు, శుభ్రం చేశాక వచ్చేది నమోదు చేయండి.', '/pos/:id/yield'),
+      AskodoxExplainerStep('Enter your buying rate and what you get after cleaning.', 'కొనే రేటు, శుభ్రం చేశాక వచ్చేది రాయండి.', '/pos/:id/yield'),
       AskodoxExplainerStep('Add your own measure for one plate or piece. Use your own number.', 'ఒక ప్లేట్ / పీస్‌కి మీ సొంత కొలత వేయండి. మీ సొంత లెక్కే వాడండి.', '/pos/:id/yield'),
       AskodoxExplainerStep('See the cost per portion and set your price.', 'ఒక్కో దానికి ఖర్చు చూసి మీ ధర నిర్ణయించండి.', '/pos/:id/yield'),
     ],
@@ -287,10 +287,10 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-              askodoxWords(te, 'మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We note your request, will get back to you soon and update the app for it.'),
+              askodoxWords(te, 'మీరు చెప్పింది నోట్ చేసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We note your request, will get back to you soon and update the app for it.'),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
-          Text(askodoxWords(te, 'మిమ్మల్ని ఎలా సంప్రదించాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'మీతో ఎలా మాట్లాడాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
             for (final c in [('whatsapp', 'WhatsApp', 'WhatsApp'), ('call', 'Phone call', 'ఫోన్ కాల్'), ('app', 'In the app', 'యాప్‌లో')])
               ChoiceChip(

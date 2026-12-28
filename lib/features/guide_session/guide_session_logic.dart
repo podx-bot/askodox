@@ -9,7 +9,7 @@ const askodoxGuideTimeChoices = <int>[5, 10, 30, 60];
 const askodoxGuideTopicNames = <String, (String, String)>{
   'who': ('About you', 'మీ గురించి'),
   'work': ('Your work', 'మీ పని'),
-  'wants': ('What you need from the app', 'యాప్ లో మీకు కావాల్సినవి'),
+  'wants': ('What you need from the app', 'యాప్‌లో మీకు కావాల్సినవి'),
   'pages': ('Arranging your pages', 'మీ పేజీల అమరిక'),
   'team': ('Your team', 'మీ టీమ్'),
   'routine': ('Your day', 'మీ రోజు'),
@@ -54,9 +54,9 @@ String askodoxGuideMinutesLabel(int minutes, {required bool te}) {
 /// consent, never sold or given, deleted when asked, anything can be left out.
 List<String> askodoxGuideWhyPoints({required bool te}) => te
     ? const [
-        'రేపు మీరు చాట్ లో ఏదైనా అడిగినప్పుడు, ఈ వివరాలతో కలిపి మీ సొంత అసిస్టెంట్ లాగా సరైన సలహా ఇవ్వడానికి.',
-        'మీ వివరాలు ఎవరికీ ఇవ్వము, అమ్మము. మీ యాప్ లో, మీకు సహాయం కోసమే.',
-        'మీరు కోరితే డిలీట్ చేస్తాం. డిలీట్ చేస్తే మా డేటాబేస్ లో ఉండదు.',
+        'రేపు మీరు చాట్‌లో ఏదైనా అడిగినప్పుడు, ఈ వివరాలతో కలిపి మీ సొంత అసిస్టెంట్ లాగా సరైన సలహా ఇవ్వడానికి.',
+        'మీ వివరాలు ఎవరికీ ఇవ్వము, అమ్మము. మీ యాప్‌లో, మీకు సహాయం కోసమే.',
+        'మీరు కోరితే డిలీట్ చేస్తాం. డిలీట్ చేస్తే మా డేటాబేస్‌లో ఉండదు.',
         'అప్పులు, ఆస్తులు, ఆదాయం చెప్పాలనుకుంటే చెప్పొచ్చు. ఇష్టం లేనిది వదిలేయొచ్చు.',
       ]
     : const [

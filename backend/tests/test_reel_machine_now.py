@@ -29,7 +29,7 @@ def test_the_model_once_today_at_a_gone_time_becomes_now_and_the_wish_is_dropped
     assert card["schedule"] == {"every": "once", "date": "2026-12-11", "time": "09:54"}
     assert rm.next_time(card["schedule"], LATE_MORNING) is not None, "the plan can be saved"
     assert "ఇప్పుడే" in card["card"]["when"] and "2-3 నిమిషాల్లో" in card["card"]["when"]
-    assert "వంతుల" not in card["card"]["what"] and "ప్రతిసారి వేరే items" in card["card"]["what"]
+    assert "వంతుల" not in card["card"]["what"] and "ప్రతిసారి వేరే ఐటమ్స్" in card["card"]["what"]
 
 
 def test_now_with_a_repeating_plan_keeps_the_repeat_and_says_both():

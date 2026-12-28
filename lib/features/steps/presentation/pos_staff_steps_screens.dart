@@ -305,7 +305,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 ]),
                 const SizedBox(height: 6),
                 Text(
-                    askodoxWords(te, 'పేమెంట్ సౌండ్ కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).', 'Payment sound has its own switch (top of this person\'s sheet).'),
+                    askodoxWords(te, 'పేమెంట్ సౌండ్‌కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).', 'Payment sound has its own switch (top of this person\'s sheet).'),
                     style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(

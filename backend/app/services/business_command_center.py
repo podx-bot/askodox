@@ -19,7 +19,7 @@ from app.services.deal_lifecycle import CLOSED, COMPLETION_STATES, OPEN_EXECUTIO
 
 FACT, CAUSE, ADVICE = "CONFIRMED_FACT", "POSSIBLE_CAUSE", "RECOMMENDATION"
 LABELS = {"en": {FACT: "Confirmed fact", CAUSE: "Possible cause", ADVICE: "Recommendation"},
-          "te": {FACT: "నిర్ధారిత వాస్తవం", CAUSE: "సాధ్యమైన కారణం", ADVICE: "సూచన"}}
+          "te": {FACT: "ఖాయమైన విషయం", CAUSE: "కారణం కావచ్చు", ADVICE: "సూచన"}}
 
 
 def _say(language: str, en: str, te: str) -> str:
@@ -58,10 +58,10 @@ def insights(listings: List[Dict[str, Any]], gaps: List[Dict[str, Any]], opportu
         n = s["requests_waiting"]
         out.append(_insight(FACT, "red",
                             _say(lang, f"{n} customer request(s) waiting for your answer",
-                                 f"{n} కస్టమర్ అభ్యర్థన(లు) మీ జవాబు కోసం ఎదురుచూస్తున్నాయి"),
+                                 f"మీ జవాబు కోసం ఆగిన కస్టమర్ రిక్వెస్ట్‌లు: {n}"),
                             _say(lang, "A customer sees no reply until you accept or decline.",
-                                 "మీరు అంగీకరించే లేదా తిరస్కరించే వరకు కస్టమర్‌కు జవాబు కనిపించదు."),
-                            lang, {"label": _say(lang, "Open requests", "అభ్యర్థనలు తెరవండి"),
+                                 "మీరు ఒప్పుకునే లేదా కాదనే వరకు కస్టమర్‌కు జవాబు కనిపించదు."),
+                            lang, {"label": _say(lang, "Open requests", "రిక్వెస్ట్‌లు తెరవండి"),
                                    "route": "/orders/incoming"}, "orders with status PLACED"))
 
     by_listing: Dict[int, List[Dict[str, Any]]] = {}
@@ -76,32 +76,32 @@ def insights(listings: List[Dict[str, Any]], gaps: List[Dict[str, Any]], opportu
         name = titles[listing_id] or rows[0].get("subject") or "your listing"
         out.append(_insight(FACT, "orange",
                             _say(lang, f"{hits} searches asked for {fields}; '{name}' does not say",
-                                 f"{hits} శోధనలు {fields} అడిగాయి; '{name}' లో అది లేదు"),
+                                 f"{hits} సార్లు {fields} వెతికారు; '{name}' లో అది లేదు"),
                             _say(lang, "These customers saw your listing marked 'not stated by the seller'.",
-                                 "ఈ కస్టమర్లకు మీ లిస్టింగ్ 'విక్రేత చెప్పలేదు' అని కనిపించింది."),
+                                 "ఈ కస్టమర్లకు మీ లిస్టింగ్‌లో 'అమ్మేవారు చెప్పలేదు' అని కనిపించింది."),
                             lang, None, "supply_gaps (aggregated, no customer identity)"))
         out.append(_insight(ADVICE, "orange",
-                            _say(lang, f"Add {fields} to '{name}'", f"'{name}' కు {fields} జోడించండి"),
+                            _say(lang, f"Add {fields} to '{name}'", f"'{name}' కు {fields} చేర్చండి"),
                             _say(lang, "Listings that state what customers ask for rank above ones that do not.",
-                                 "కస్టమర్లు అడిగేది చెప్పే లిస్టింగ్‌లు ముందు చూపబడతాయి."),
+                                 "కస్టమర్లు అడిగేది చెప్పే లిస్టింగ్‌లు ముందు కనిపిస్తాయి."),
                             lang, {"label": _say(lang, "Edit listing", "లిస్టింగ్ మార్చండి"),
                                    "route": "/listings/mine"}))
 
     if s["out_of_stock"]:
         out.append(_insight(FACT, "orange",
                             _say(lang, f"{s['out_of_stock']} listing(s) marked out of stock",
-                                 f"{s['out_of_stock']} లిస్టింగ్(లు) స్టాక్ లేదు అని ఉన్నాయి"),
+                                 f"స్టాక్ లేని లిస్టింగ్‌లు: {s['out_of_stock']}"),
                             _say(lang, "Out-of-stock listings rank last and cannot match a need.",
-                                 "స్టాక్ లేని లిస్టింగ్‌లు చివర చూపబడతాయి."),
-                            lang, {"label": _say(lang, "Update stock", "స్టాక్ నవీకరించండి"),
+                                 "స్టాక్ లేని లిస్టింగ్‌లు చివర కనిపిస్తాయి."),
+                            lang, {"label": _say(lang, "Update stock", "స్టాక్ మార్చండి"),
                                    "route": "/listings/mine"}, "seller_products.stock_status"))
     if s["without_price"]:
         out.append(_insight(ADVICE, "orange",
                             _say(lang, f"Add a price to {s['without_price']} listing(s)",
-                                 f"{s['without_price']} లిస్టింగ్(ల)కు ధర జోడించండి"),
+                                 f"{s['without_price']} లిస్టింగ్‌లకు ధర పెట్టండి"),
                             _say(lang, "Without a price, a customer's budget cannot be checked, so the listing "
                                        "shows as 'price not stated'.",
-                                 "ధర లేకపోతే కస్టమర్ బడ్జెట్‌తో సరిపోల్చలేము."),
+                                 "ధర లేకపోతే కస్టమర్ బడ్జెట్‌కి సరిపోతుందో చూడలేం."),
                             lang, {"label": _say(lang, "Edit listing", "లిస్టింగ్ మార్చండి"),
                                    "route": "/listings/mine"}))
 
@@ -109,16 +109,16 @@ def insights(listings: List[Dict[str, Any]], gaps: List[Dict[str, Any]], opportu
         n = s["opportunities_new"]
         out.append(_insight(FACT, "orange",
                             _say(lang, f"{n} new demand opportunit{'y' if n == 1 else 'ies'} near you",
-                                 f"మీ దగ్గర {n} కొత్త డిమాండ్ అవకాశం(లు)"),
+                                 f"మీ దగ్గర కొత్త డిమాండ్ అవకాశాలు: {n}"),
                             _say(lang, "Customers searched for what you sell in your area (no identities shared).",
-                                 "మీ ప్రాంతంలో మీరు అమ్మేదాని కోసం కస్టమర్లు వెతికారు (వివరాలు పంచుకోబడవు)."),
+                                 "మీ ప్రాంతంలో మీరు అమ్మేదాని కోసం కస్టమర్లు వెతికారు (వాళ్ళ వివరాలు ఇవ్వం)."),
                             lang, {"label": _say(lang, "See opportunities", "అవకాశాలు చూడండి"),
                                    "route": "/opportunities"}, "demand_alerts for this seller"))
 
     if s["declined"] >= 3 and s["declined"] > s["completed"]:
         out.append(_insight(CAUSE, "orange",
                             _say(lang, "You declined more requests than you completed",
-                                 "పూర్తి చేసిన వాటికంటే ఎక్కువ అభ్యర్థనలు తిరస్కరించారు"),
+                                 "పూర్తి చేసిన వాటికంటే ఎక్కువ రిక్వెస్ట్‌లు కాదన్నారు"),
                             _say(lang, "This may mean listings show items or quantities you cannot supply now.",
                                  "మీరు ఇప్పుడు ఇవ్వలేని వస్తువులు లిస్టింగ్‌లో ఉండి ఉండవచ్చు."),
                             lang, {"label": _say(lang, "Review listings", "లిస్టింగ్‌లు చూడండి"),
@@ -126,15 +126,15 @@ def insights(listings: List[Dict[str, Any]], gaps: List[Dict[str, Any]], opportu
 
     if not listings:
         out.append(_insight(ADVICE, "orange",
-                            _say(lang, "Add your first listing", "మీ మొదటి లిస్టింగ్ జోడించండి"),
+                            _say(lang, "Add your first listing", "మీ మొదటి లిస్టింగ్ పెట్టండి"),
                             _say(lang, "Customers can only be matched to what you list.",
-                                 "మీరు జాబితా చేసిన వాటికే కస్టమర్లు సరిపోలుతారు."),
-                            lang, {"label": _say(lang, "Add listing", "లిస్టింగ్ జోడించండి"),
+                                 "మీరు లిస్టింగ్ పెట్టిన వాటికే కస్టమర్లు దొరుకుతారు."),
+                            lang, {"label": _say(lang, "Add listing", "లిస్టింగ్ పెట్టండి"),
                                    "route": "/listings/mine"}))
     if not out:
         out.append(_insight(FACT, "green", _say(lang, "Nothing needs your attention now",
                                                 "ఇప్పుడు మీరు చేయాల్సింది ఏమీ లేదు"),
                             _say(lang, "No waiting requests, missing details or new opportunities.",
-                                 "ఎదురుచూస్తున్న అభ్యర్థనలు, లోపించిన వివరాలు లేదా కొత్త అవకాశాలు లేవు."), lang))
+                                 "ఆగి ఉన్న రిక్వెస్ట్‌లు, నింపాల్సిన వివరాలు లేదా కొత్త అవకాశాలు లేవు."), lang))
     rank = {"red": 0, "orange": 1, "green": 2}
     return sorted(out, key=lambda i: rank[i["severity"]])

@@ -13,6 +13,7 @@ import '../../home/domain/active_role.dart';
 import '../../location/application/location_controller.dart';
 import '../data/user_profile_repository.dart';
 import 'profile_editor.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// The top of Profile: the signed-in user's OWN stored data (photo, name,
 /// mobile, address, language, roles, business details and verification) --
@@ -79,13 +80,13 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
         })(source);
     if (bytes == null || !mounted) return;
     final ok = await ref.read(askodoxUserProfileProvider.notifier).setPhoto(Uint8List.fromList(bytes));
-    if (mounted) setState(() => _message = ok ? null : _t('The photo could not be saved.', 'ఫోటో సేవ్ కాలేదు.'));
+    if (mounted) setState(() => _message = ok ? null : _t('The photo could not be saved.', askodoxTalk('ఫోటో సేవ్ కాలేదు.')));
   }
 
   Future<void> _edit(AskodoxUserProfile profile) async {
     final saved = await askodoxOpenProfileEditor(context, ref, profile, telugu: widget.telugu);
     if (saved == false && mounted) {
-      setState(() => _message = _t('Your profile could not be saved. Try again.', 'ప్రొఫైల్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'));
+      setState(() => _message = _t('Your profile could not be saved. Try again.', askodoxTalk('ప్రొఫైల్ సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.')));
     }
   }
 
@@ -140,7 +141,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
                       ),
                     ])
                   : Column(children: [
-                  Text(_t('Your profile could not be loaded.', 'ప్రొఫైల్ లోడ్ కాలేదు.')),
+                  Text(_t('Your profile could not be loaded.', askodoxTalk('ప్రొఫైల్ లోడ్ కాలేదు.'))),
                   TextButton(
                     onPressed: () => ref.invalidate(askodoxUserProfileProvider),
                     child: Text(_t('Retry', 'మళ్లీ ప్రయత్నించండి')),
@@ -231,10 +232,10 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
             _row(Icons.category_outlined, _t('Category', 'విభాగం'), profile.businessCategory),
             _row(
               Icons.verified_outlined,
-              _t('Verification', 'ధృవీకరణ'),
+              _t('Verification', 'సరిచూశాం'),
               switch (profile.verificationStatus) {
                 'business_verified' => _t('GSTIN on file (business)', 'GSTIN ఉంది (వ్యాపారం)'),
-                'unverified' => _t('Not verified yet', 'ఇంకా ధృవీకరించలేదు'),
+                'unverified' => _t('Not verified yet', 'ఇంకా సరిచూడలేదు'),
                 _ => null,
               },
               key: const Key('askodoxProfileVerification'),

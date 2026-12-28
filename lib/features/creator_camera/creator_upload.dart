@@ -13,6 +13,7 @@ import '../../core/providers/backend_providers.dart';
 import '../native_video/native_video.dart';
 import 'creator_library.dart';
 import '../../shared/widgets/icon_tips.dart';
+import '../../core/i18n/talk_lines.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -52,16 +53,16 @@ String askodoxCreatorUploadProblem(String error, String lang) {
   final low = error.toLowerCase();
   if (low.contains('up to') || low.contains('413') || low.contains('too large')) {
     return te
-        ? 'వీడియో పెద్దది, ASKODOX ఖాతాలోకి వెళ్ళలేదు. ఈ ఫోన్ లో ASKODOX లోపల ఉంది. చిన్న వీడియోలుగా తీయండి.'
+        ? 'వీడియో పెద్దది, ASKODOX ఖాతాలోకి వెళ్ళలేదు. ఈ ఫోన్‌లో ASKODOX లోపల ఉంది. చిన్న వీడియోలుగా తీయండి.'
         : (hi
             ? 'वीडियो बड़ा है, ASKODOX खाते में नहीं गया. इस फ़ोन पर ASKODOX के अंदर है. छोटे वीडियो बनाइए.'
             : 'The video is too big for your ASKODOX account. It is kept inside ASKODOX on this phone. Record shorter parts.');
   }
   if (low.contains('switched off')) {
-    return te ? 'ASKODOX లో వీడియోలు ఇప్పుడు తీసుకోవట్లేదు. ఈ ఫోన్ లో ASKODOX లోపల ఉంది.' : 'Video upload is off right now. It is kept inside ASKODOX on this phone.';
+    return te ? 'ASKODOX లో వీడియోలు ఇప్పుడు తీసుకోవట్లేదు. ఈ ఫోన్‌లో ASKODOX లోపల ఉంది.' : 'Video upload is off right now. It is kept inside ASKODOX on this phone.';
   }
   return te
-      ? 'ASKODOX ఖాతాలోకి ఇప్పుడు వెళ్ళలేదు (నెట్ చూడండి). ఈ ఫోన్ లో ASKODOX లోపల ఉంది, "మళ్ళీ" నొక్కండి.'
+      ? askodoxTalk('ASKODOX ఖాతాలోకి ఇప్పుడు వెళ్ళలేదు (నెట్ చూడండి). ఈ ఫోన్ లో ASKODOX లోపల ఉంది, "మళ్ళీ" నొక్కండి.')
       : (hi
           ? 'अभी ASKODOX खाते में नहीं गया (नेट देखिए). इस फ़ोन पर ASKODOX के अंदर है, "फिर से" दबाइए.'
           : 'Could not reach your ASKODOX account now (check the internet). It is kept inside ASKODOX on this phone; tap "Try again".');
@@ -204,7 +205,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
     final busy = _busy.contains(clip.path);
     final state = clip.posted
         ? (te ? 'రివ్యూకి పంపారు' : 'Sent for review')
-        : (clip.uploaded ? (te ? 'మీ ఖాతాలో ఉంది' : 'In your account') : (te ? 'ఈ ఫోన్ లో మాత్రమే' : 'On this phone only'));
+        : (clip.uploaded ? (te ? 'మీ ఖాతాలో ఉంది' : 'In your account') : (te ? 'ఈ ఫోన్‌లో మాత్రమే' : 'On this phone only'));
     return Container(
       key: Key('askodoxCreatorVideo-${clip.at.millisecondsSinceEpoch}'),
       padding: const EdgeInsets.all(12),

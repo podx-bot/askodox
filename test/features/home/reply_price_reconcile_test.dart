@@ -34,7 +34,7 @@ void main() {
 
     test('Telugu reply gets the Telugu line', () {
       final fixed = askodoxReconcileReplyPrices('దీని ధర 20 నుంచి 23 వేలు.', cards, telugu: true)!;
-      expect(fixed, contains('కింద చూపిన listings లో ఇప్పటి ధర'));
+      expect(fixed, contains('కింద చూపిన వాటిలో ఇప్పటి ధర'));
       expect(fixed, contains('20 నుంచి'));
     });
 

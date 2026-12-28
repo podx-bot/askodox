@@ -9,6 +9,7 @@ import '../../staff/askodox_staff_access.dart';
 import '../application/beta_feedback_provider.dart';
 import '../domain/beta_feedback.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
   const BetaFeedbackScreen({super.key});
@@ -77,7 +78,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                 children: [
                   Text(_t(
                     'Sent to the ASKODOX team. Do not include passwords, OTPs, card or Aadhaar numbers -- they are hidden automatically.',
-                    'ASKODOX టీమ్‌కి పంపబడుతుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు వద్దు -- అవి ఆటోమేటిక్‌గా దాచబడతాయి.',
+                    'ఇది ASKODOX టీమ్‌కి వెళ్తుంది. పాస్‌వర్డ్‌లు, OTPలు, కార్డ్ లేదా ఆధార్ నంబర్లు వద్దు -- అవి దానంతట అవే దాగిపోతాయి.',
                   )),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<FeedbackCategory>(isExpanded: true, 
@@ -97,7 +98,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                     minLines: 4,
                     maxLines: 8,
                     validator: (value) => value == null || value.trim().length < 10
-                        ? _t('Enter at least 10 characters.', 'కనీసం 10 అక్షరాలు నమోదు చేయండి.')
+                        ? _t('Enter at least 10 characters.', 'కనీసం 10 అక్షరాలు రాయండి.')
                         : null,
                   ),
                   TextFormField(
@@ -117,13 +118,13 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
                   TextFormField(
                     controller: _screenshot,
                     decoration: InputDecoration(
-                      labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (ఐచ్చికం)'),
+                      labelText: _t('Screenshot reference (optional)', 'స్క్రీన్‌షాట్ రిఫరెన్స్ (కావాలంటే)'),
                     ),
                     maxLength: 200,
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(_t('Allow the beta team to contact me', 'బీటా టీమ్ నన్ను సంప్రదించడానికి అనుమతించండి')),
+                    title: Text(_t('Allow the beta team to contact me', 'బీటా టీమ్ నాతో మాట్లాడవచ్చు')),
                     value: _contactAllowed,
                     onChanged: (value) => setState(() => _contactAllowed = value),
                   ),
@@ -199,7 +200,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
           content: Text(reference != null
               ? _t('Sent to the ASKODOX team. Thank you!', 'ASKODOX టీమ్‌కి పంపాం. ధన్యవాదాలు!')
               : _t('Could not send right now -- please try again when you are online.',
-                  'ఇప్పుడు పంపలేకపోయాం -- ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి.'))),
+                  askodoxTalk('ఇప్పుడు పంపలేకపోయాం -- ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి.')))),
     );
   }
 }

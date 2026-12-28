@@ -69,7 +69,7 @@ class UniversalProfileSummaryService:
             names = self._unique([row.get("service_name") for row in provider_rows])
             lines.extend(["", f"🛠️ Service Profiles: {len(provider_rows)}", "Services: " + ", ".join(names[:5])])
 
-        lines.extend(["", "మీకు కావాల్సింది మీ మాటల్లో చెప్పండి; అవసరమైన role PODX ఆటోమేటిక్‌గా ఉపయోగిస్తుంది."])
+        lines.extend(["", "మీకు కావాల్సింది మీ మాటల్లో చెప్పండి; అవసరమైన పాత్ర PODX తనే వాడుతుంది."])
         return "\n".join(lines)
 
     def _marketplace_rows(self, method_name: str, sender_mobile: str) -> list[dict]:

@@ -147,7 +147,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Wrap(key: Key('${keyPrefix}EditRow'), crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: [
-            Text(askodoxWords(te, 'స్కిన్ తో: ', 'With skin: '), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'స్కిన్‌తో: ', 'With skin: '), style: const TextStyle(fontWeight: FontWeight.w700)),
             OutlinedButton(
                 key: Key('${keyPrefix}Less'),
                 onPressed: edit > 3000 ? () => setState(() => _editBp = edit - 100) : null,
@@ -204,7 +204,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       if (tip == null || _notNow || book.guideOff.contains(widget.item)) return const SizedBox.shrink();
       return _card(key: const Key('askodoxYieldTip'), [
         Text(
-            askodoxWords(te, 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
+            askodoxWords(te, 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్‌తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
                     '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). దీనితో మొదలుపెట్టనా? మీ కోళ్లు తూకం వేశాక మీ సొంత లెక్కే వాడతాను.', 'Only an estimate: a 2 kg bird may give about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
                     'down a bird). Start with this? It moves to your own numbers once you weigh your lots.'),
             style: const TextStyle(height: 1.4)),
@@ -365,7 +365,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           key: const Key('askodoxYieldGuideTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       Text(askodoxWords(te, 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):', 'Estimate (the real weight may differ a little):'),
           style: TextStyle(color: AskodoxLook.muted)),
-      form(askodoxWords(te, 'స్కిన్ తో', 'With skin'), guide.withSkinBp, 'askodoxYieldGuideSkin'),
+      form(askodoxWords(te, 'స్కిన్‌తో', 'With skin'), guide.withSkinBp, 'askodoxYieldGuideSkin'),
       form(askodoxWords(te, 'స్కిన్ లేకుండా', 'Without skin'), guide.skinlessBp, 'askodoxYieldGuideSkinless'),
       const SizedBox(height: 10),
       FilledButton(

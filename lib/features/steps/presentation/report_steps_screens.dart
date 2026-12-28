@@ -166,7 +166,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                     AskodoxStepBigNumber(askodoxStepRupees(tax), label: askodoxWords(te, 'ఈ నెల GST', 'GST this month'), size: 40),
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('${askodoxWords(te, 'పన్ను విధించదగిన విలువ', 'Taxable value')} ${askodoxStepRupees(taxable)}',
+                      child: Text('${askodoxWords(te, 'పన్ను పడే విలువ', 'Taxable value')} ${askodoxStepRupees(taxable)}',
                           key: const Key('askodoxGstStepsTaxable'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),

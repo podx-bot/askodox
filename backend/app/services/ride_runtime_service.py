@@ -55,7 +55,7 @@ class RideRuntimeService:
         origin,destination,travel_date,travel_time=parts[:4]
         try:seats=int(re.sub(r'[^0-9]','',parts[4]))
         except ValueError:seats=0
-        if not origin or not destination or seats<=0:return "From, To, seats సరైనగా ఇవ్వండి."
+        if not origin or not destination or seats<=0:return "ఎక్కడి నుంచి, ఎక్కడికి, సీట్లు సరిగ్గా చెప్పండి."
         fare=None
         if len(parts)>5 and parts[5]:
             try:fare=float(re.sub(r'[^0-9.]','',parts[5]))
@@ -67,7 +67,7 @@ class RideRuntimeService:
         parts=[p.strip() for p in payload.split('|')]
         if len(parts)<3:return "Format: RIDE FIND <FROM> | <TO> | <DATE>"
         rides=self.rides.find_open(parts[0],parts[1],parts[2],limit=8)
-        if not rides:return "ఈ route/dateకి ప్రస్తుతం open rides దొరకలేదు."
+        if not rides:return "ఈ దారిలో, ఈ తేదీకి ఇప్పుడు రైడ్‌లు దొరకలేదు."
         lines=['🚗 Available PODX rides:']
         for ride in rides:
             fare=f" • ₹{float(ride['fare_per_seat']):g}/seat" if ride.get('fare_per_seat') is not None else ''
@@ -76,12 +76,12 @@ class RideRuntimeService:
 
     def _book(self,passenger_user_id,ride_id,seats):
         ride=self.rides.get_ride(ride_id)
-        if not ride:return f"Ride #{ride_id} దొరకలేదు."
+        if not ride:return f"రైడ్ #{ride_id} దొరకలేదు."
         if str(ride.get('driver_user_id'))==str(passenger_user_id):return "మీ own rideకి seat request చేయలేరు."
         result=self.rides.create_booking(ride_id,passenger_user_id,seats);status=result.get('status')
         if status=='ALREADY_REQUESTED':return "ఈ rideకి మీ seat request ఇప్పటికే pendingలో ఉంది."
-        if status=='NOT_ENOUGH_SEATS':return "ఆ rideలో అంతమంది seats ప్రస్తుతం available లేవు."
-        if status!='REQUESTED':return "ఈ ride ప్రస్తుతం bookingకి openగా లేదు."
+        if status=='NOT_ENOUGH_SEATS':return "ఆ రైడ్‌లో ఇప్పుడు అన్ని సీట్లు ఖాళీగా లేవు."
+        if status!='REQUESTED':return "ఈ రైడ్ ఇప్పుడు బుక్ చేసుకోవడానికి లేదు."
         booking_id=int(result['booking_id']);driver_mobile=self._mobile(str(ride['driver_user_id']));passenger_name=self._name(passenger_user_id,'Passenger')
         self.whatsapp.send_text_message(driver_mobile,"🚗 PODX Seat Request\n"+f"Booking: #{booking_id}\nRide: #{ride_id} {ride['origin']} → {ride['destination']}\n"+f"Passenger: {passenger_name}\nSeats: {seats}\n\n"+"Reply Accept లేదా Reject.\n"+f"Commands కూడా పని చేస్తాయి: RIDE ACCEPT {booking_id} / RIDE REJECT {booking_id}")
         return f"✅ Seat request #{booking_id} driverకి పంపాను. Driver confirmation వచ్చిన తర్వాత seat confirm అవుతుంది."
@@ -90,9 +90,9 @@ class RideRuntimeService:
         booking=self.rides.get_booking(booking_id)
         if not booking:return f"Seat request #{booking_id} దొరకలేదు."
         result=self.rides.decide_booking(booking_id,driver_user_id,accept);status=result.get('status')
-        if status=='NOT_DRIVER':return "ఈ ride మీది కాదు."
+        if status=='NOT_DRIVER':return "ఈ రైడ్ మీది కాదు."
         if status=='NOT_ENOUGH_SEATS':return "ఇప్పుడు required seats available లేవు."
-        if status in {'ACCEPTED','REJECTED'} and 'booking' not in result:return f"Seat request #{booking_id} ఇప్పటికే {status.lower()} అయింది."
+        if status in {'ACCEPTED','REJECTED'} and 'booking' not in result:return f"సీటు రిక్వెస్ట్ #{booking_id} ఇప్పటికే {status.lower()} అయింది."
         if status in {'ACCEPTED','REJECTED'}:
             passenger_mobile=self._mobile(str(booking['passenger_user_id']));ride=result.get('ride') or self.rides.get_ride(int(booking['ride_id'])) or {}
             if status=='ACCEPTED':
@@ -108,7 +108,7 @@ class RideRuntimeService:
 
     def _unlock(self,sender_user_id,booking_id):
         booking=self.rides.get_booking(booking_id)
-        if not booking:return f"Booking #{booking_id} దొరకలేదు."
+        if not booking:return f"బుకింగ్ #{booking_id} దొరకలేదు."
         if str(booking.get('passenger_user_id'))!=str(sender_user_id):return "Contact unlock ఈ booking passengerకి మాత్రమే."
         if str(booking.get('status')).upper() not in {'ACCEPTED','COMPLETED'}:return "Driver seat accept చేసిన తర్వాత మాత్రమే contact unlock చేయవచ్చు."
         unlock=self.rides.get_unlock(booking_id) or {}
@@ -122,12 +122,12 @@ class RideRuntimeService:
 
     def _complete(self,sender_user_id,booking_id):
         result=self.rides.complete_booking(booking_id,sender_user_id);status=result.get('status')
-        if status=='NOT_DRIVER':return "ఈ ride మీది కాదు."
+        if status=='NOT_DRIVER':return "ఈ రైడ్ మీది కాదు."
         if status=='NOT_ACCEPTED':return "Accepted booking మాత్రమే complete చేయవచ్చు."
-        if status=='NOT_FOUND':return f"Booking #{booking_id} దొరకలేదు."
+        if status=='NOT_FOUND':return f"బుకింగ్ #{booking_id} దొరకలేదు."
         if status=='COMPLETED' and 'booking' not in result:return f"✅ Booking #{booking_id} ఇప్పటికే completed అయింది."
         booking=result.get('booking') or {}; passenger=self._mobile(str(booking.get('passenger_user_id') or ''))
-        if passenger:self.whatsapp.send_text_message(passenger,f"✅ Ride booking #{booking_id} completed. PODXని ఉపయోగించినందుకు ధన్యవాదాలు.")
+        if passenger:self.whatsapp.send_text_message(passenger,f"✅ రైడ్ బుకింగ్ #{booking_id} పూర్తయింది. PODX వాడినందుకు ధన్యవాదాలు.")
         return f"✅ Ride booking #{booking_id} completedగా mark అయింది."
 
     def _contact(self,user_id):

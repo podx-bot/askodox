@@ -42,7 +42,7 @@ String askodoxNoteStateMark(String state) => switch (state) {
 
 /// The answer's headline.
 String askodoxNoteVerdictText(String verdict, bool te) => switch (verdict) {
-      'looks_ok' => askodoxWords(te, 'చూసిన గుర్తులన్నీ సరిగా ఉన్నాయి. అయినా ఫోన్ అసలు నోటు అని నిర్ధారించలేదు.', 'Every mark we checked looks right. A phone still cannot confirm a note is real.'),
+      'looks_ok' => askodoxWords(te, 'చూసిన గుర్తులన్నీ సరిగా ఉన్నాయి. అయినా అసలు నోటేనని ఫోన్ ఖాయంగా చెప్పలేదు.', 'Every mark we checked looks right. A phone still cannot confirm a note is real.'),
       'doubt' => askodoxWords(te, 'ఒక గుర్తు సరిగా కనిపించలేదు — ఈ నోటు తీసుకోకండి / బ్యాంక్‌లో చెక్ చేయించండి.', 'One mark did not look right. Do not accept it; get it checked at a bank.'),
       _ => askodoxWords(te, 'ఫోటోలు స్పష్టంగా లేవు. మంచి వెలుగులో మళ్ళీ తీయండి.', 'The photos were not clear enough. Take them again in good light.'),
     };

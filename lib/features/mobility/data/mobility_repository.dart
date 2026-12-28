@@ -221,13 +221,13 @@ const askodoxFulfilmentModes = ['SELLER_DELIVERY', 'CUSTOMER_PICKUP', 'ASKODOX_N
   'NOT_REQUIRED', 'TO_BE_DECIDED'];
 
 String askodoxFulfilmentLabel(String mode, bool te) => switch (mode) {
-      'SELLER_DELIVERY' => askodoxWords(te, 'విక్రేత డెలివరీ చేస్తారు', 'Seller delivers'),
+      'SELLER_DELIVERY' => askodoxWords(te, 'అమ్మేవాళ్ళు డెలివరీ చేస్తారు', 'Seller delivers'),
       'CUSTOMER_PICKUP' => askodoxWords(te, 'నేనే తీసుకుంటాను', 'I will pick it up'),
       'ASKODOX_NETWORK_DRIVER' => askodoxWords(te, 'ASKODOX డ్రైవర్', 'ASKODOX network driver'),
-      'SELLER_ARRANGED_DRIVER' => askodoxWords(te, 'విక్రేత డ్రైవర్‌ను ఏర్పాటు చేస్తారు', 'Seller arranges a driver'),
+      'SELLER_ARRANGED_DRIVER' => askodoxWords(te, 'అమ్మేవాళ్ళు డ్రైవర్‌ను పెడతారు', 'Seller arranges a driver'),
       'CUSTOMER_ARRANGED_DRIVER' => askodoxWords(te, 'నేను డ్రైవర్‌ను ఏర్పాటు చేస్తాను', 'I arrange my own driver'),
       'COURIER_PARCEL_PROVIDER' => askodoxWords(te, 'కొరియర్', 'Courier / parcel company'),
-      'THIRD_PARTY_PROVIDER' => askodoxWords(te, 'ఇతర డెలివరీ సంస్థ', 'Another delivery provider'),
+      'THIRD_PARTY_PROVIDER' => askodoxWords(te, 'వేరే డెలివరీ కంపెనీ', 'Another delivery provider'),
       'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery needed'),
       _ => askodoxWords(te, 'ఇంకా నిర్ణయించలేదు', 'Not decided yet'),
     };
@@ -235,7 +235,7 @@ String askodoxFulfilmentLabel(String mode, bool te) => switch (mode) {
 String askodoxDeliveryStatusLabel(String status, bool te) => switch (status) {
       'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery'),
       'TO_BE_DECIDED' => askodoxWords(te, 'ఎవరు డెలివరీ చేస్తారో ఇంకా నిర్ణయించలేదు', 'Who delivers is not decided yet'),
-      'NOT_STARTED' => askodoxWords(te, 'డెలివరీ ఇంకా ప్రారంభం కాలేదు', 'Delivery not started'),
+      'NOT_STARTED' => askodoxWords(te, 'డెలివరీ ఇంకా మొదలవ్వలేదు', 'Delivery not started'),
       'NEEDS_DRIVER' => askodoxWords(te, 'డ్రైవర్ దొరకలేదు', 'No driver yet'),
       'SEARCHING' || 'OFFERED' => askodoxWords(te, 'డ్రైవర్ కోసం వెతుకుతున్నాం -- ఇంకా కన్ఫర్మ్ కాలేదు', 'Looking for a driver -- not confirmed yet'),
       'DRIVER_ACCEPTED' => askodoxWords(te, 'డ్రైవర్ అంగీకరించారు', 'Driver accepted'),

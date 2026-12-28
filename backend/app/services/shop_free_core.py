@@ -38,7 +38,7 @@ FREE_FOREVER: Tuple[Dict[str, Any], ...] = (
     {
         "key": "quick_bill",
         "label": "Quick బిల్",
-        "what": "టైప్ చేసి బిల్ చేయడం, save, print / WhatsApp పంపడం, పాత బిల్లులు చూడడం.",
+        "what": "టైప్ చేసి బిల్ చేయడం, సేవ్, ప్రింట్ / WhatsApp పంపడం, పాత బిల్లులు చూడడం.",
         "routes": (
             r"^/api/pos/businesses/\{business_id\}/(invoices|drafts|bills)(/|$)",
             r"^/api/pos/me/bills(/|$)",
@@ -47,7 +47,7 @@ FREE_FOREVER: Tuple[Dict[str, Any], ...] = (
     {
         "key": "dues",
         "label": "బాకీ లెక్క",
-        "what": "ఎవరు ఎంత బాకీ, ఎప్పుడు ఇస్తామన్నారు, వసూలు నమోదు, reminders.",
+        "what": "ఎవరు ఎంత బాకీ, ఎప్పుడు ఇస్తామన్నారు, వసూలు నమోదు, గుర్తులు.",
         "routes": (
             r"^/api/pos/businesses/\{business_id\}/dues(/|$)",
             r"^/api/pos/businesses/\{business_id\}/customers/\{customer_id\}/(payments|statement)$",
@@ -55,8 +55,8 @@ FREE_FOREVER: Tuple[Dict[str, Any], ...] = (
     },
     {
         "key": "sales_reports",
-        "label": "Sales రిపోర్ట్‌లు",
-        "what": "రోజు / నెల అమ్మకాల లెక్క, day close, GST register.",
+        "label": "సేల్స్ రిపోర్ట్‌లు",
+        "what": "రోజు / నెల అమ్మకాల లెక్క, రోజు ముగింపు, GST రిజిస్టర్.",
         "routes": (
             r"^/api/pos/businesses/\{business_id\}/reports/(day|range|gst|register\.csv|settings)$",
             r"^/api/pos/businesses/\{business_id\}/(sales|day-close|day/\{local_date\})$",

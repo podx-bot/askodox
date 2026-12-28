@@ -513,7 +513,7 @@ class VideoEngine:
         if not transcript:
             return {
                 "video_id": video_id, "analyzed": False,
-                "answer": ("ఈ వీడియోలోని మాటలను నేను విశ్లేషించలేదు. శీర్షిక, వివరణ మాత్రమే చెప్పగలను."
+                "answer": ("ఈ వీడియోలోని మాటలు నేను వినలేదు. టైటిల్, వివరణ మాత్రమే చెప్పగలను."
                            if te else "I haven't analyzed what is said in this video. I can only go by its title and "
                                       "description."),
                 "from_source": [s for s in (d.get("title"), d.get("description")) if s],
@@ -543,7 +543,7 @@ class VideoEngine:
     @staticmethod
     def _next(d: Dict[str, Any], te: bool) -> List[Dict[str, str]]:
         subject = (d.get("products") or d.get("services") or [d.get("title")])[0]
-        actions = [("find_local", "దగ్గరలో కనుగొనండి" if te else "Find near me", f"{subject} near me"),
+        actions = [("find_local", "దగ్గర్లో వెతకండి" if te else "Find near me", f"{subject} near me"),
                    ("deals", "డీల్స్ చూపించండి" if te else "Show deals", f"{subject} offers"),
                    ("compare", "పోల్చండి" if te else "Compare", f"Compare {subject} with alternatives"),
                    ("reviews", "రివ్యూలు" if te else "Show reviews", f"{subject} reviews")]

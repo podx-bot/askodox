@@ -400,7 +400,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-              te ? 'UPI / కార్డ్ / బ్యాంక్ మొత్తాలు క్యాషియర్ నిర్ధారించినవి; బ్యాంక్ స్టేట్‌మెంట్‌తో పోల్చండి.' : '${d['note']}',
+              te ? 'UPI / కార్డ్ / బ్యాంక్ మొత్తాలు క్యాషియర్ సరిచూసినవి; బ్యాంక్ స్టేట్‌మెంట్‌తో పోల్చండి.' : '${d['note']}',
               key: const Key('askodoxDayStepsNote'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: askodoxStepMuted)),

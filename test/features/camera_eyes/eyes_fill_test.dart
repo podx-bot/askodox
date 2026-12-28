@@ -203,7 +203,7 @@ void main() {
       }, true);
       expect(line, contains('1 మందికి గుర్తు పంపాను.'));
       expect(line, contains('…3333 కి ASKODOX app లేదు'));
-      expect(line, contains('నేను mark చేయను'));
+      expect(line, contains('నేను వేయను'));
     });
   });
 

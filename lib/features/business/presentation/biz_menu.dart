@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -361,7 +362,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       if (!mounted) return;
       if (out['status'] != 'done') {
         setState(() => _error = AskodoxPosException('failed',
-            askodoxPosTe(context) ? 'మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.' : 'Could not read the menu just now. Try again in a minute.'));
+            askodoxPosTe(context) ? askodoxTalk('మెనూ చదవలేకపోయా. ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి.') : 'Could not read the menu just now. Try again in a minute.'));
         return;
       }
       setState(() {
@@ -455,7 +456,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                 const SizedBox(height: 4),
                 Text(
                     te
-                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక notification వస్తుంది. ($_seconds సె.)'
+                        ? 'మీరు వేరే పని చేసుకోవచ్చు — అయ్యాక నోటిఫికేషన్ వస్తుంది. ($_seconds సె.)'
                         : 'You can do other work — a notification comes when it is ready. (${_seconds}s)',
                     key: const Key('askodoxMenuSortWaiting'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 const SizedBox(height: 10),

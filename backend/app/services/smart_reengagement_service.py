@@ -89,7 +89,7 @@ class SmartReengagementService:
         seller_name = str(seller.get("business_name") or seller.get("name") or "Nearby seller")
         bits = [
             "🔔 PODX Smart Alert",
-            f"మీరు ముందు వెతికిన '{need.get('subject')}' ఇప్పుడు దగ్గరలో available ఉంది.",
+            f"మీరు ముందు వెతికిన '{need.get('subject')}' ఇప్పుడు దగ్గర్లో దొరుకుతోంది.",
             f"Seller: {seller_name}",
         ]
         if product.get("price") is not None:

@@ -606,7 +606,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                       child: Text(
                           _real
                               ? askodoxWords(te, 'ఏం కావాలో చెప్పండి, రాయండి.', 'Say or write what you would like.')
-                              : askodoxWords(te, 'ఏ షాప్‌కి వెళ్ళినట్టయినా మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
+                              : askodoxWords(te, 'ఏ షాప్‌కైనా వెళ్ళినట్టే మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
                               'Talk as if you walked into any shop.\nThe shop you ask for opens at once.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.muted, fontSize: AskodoxLook.fresh ? 18 : 16, height: 1.5)),
@@ -959,7 +959,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(te ? '$to గారికి ఇవి ఇవ్వనా?' : 'Shall I give these to $to?',
             style: TextStyle(color: AskodoxLook.text, fontSize: 17, fontWeight: FontWeight.w700)),
-        if ('${lead['line'] ?? ''}'.isNotEmpty) Text('${askodoxWords(te, 'ఆయన చెప్పిన వివరం', 'In his own words')}: ${lead['line']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        if ('${lead['line'] ?? ''}'.isNotEmpty) Text('${askodoxWords(te, 'వారు చెప్పిన వివరం', 'In his own words')}: ${lead['line']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         const SizedBox(height: 6),
         AskodoxLeadFacts(facts: lead['facts'], te: te),
         Text(

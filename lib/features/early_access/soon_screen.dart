@@ -36,7 +36,7 @@ String askodoxSoonFirstLine(String title, List<String> steps, {required bool te}
   if (te) {
     return '$title పేజీ ఇప్పుడు తయారవుతోంది, త్వరలో వస్తుంది. '
         '${does.isEmpty ? '' : 'ఈ పేజీ చేసేది: $does '}'
-        'మీకు ఎలా కావాలో మీ మాటలతోనే కడతాం. '
+        'మీకు ఎలా కావాలో మీ మాటలతోనే చేస్తాం. '
         'ఈ పని మీరు ఇప్పుడు ఎలా చేస్తున్నారు? నోట్ బుక్, కాగితం, వేరే యాప్, లేక గుర్తుపెట్టుకుని?';
   }
   return 'The $title page is being built and is coming soon. '

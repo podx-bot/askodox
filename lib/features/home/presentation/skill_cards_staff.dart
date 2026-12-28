@@ -196,7 +196,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
         saved++;
       }
     } on AskodoxPosException catch (e) {
-      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతాది పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
+      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతావాళ్ళకి పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
     }
     await _load();
     if (!mounted) return;

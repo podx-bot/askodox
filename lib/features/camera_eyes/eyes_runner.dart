@@ -908,7 +908,7 @@ class AskodoxEyesRunner {
     if (c.returns.length >= 6) {
       c.ptzOff = true;
       c.turnedSince = null;
-      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆఫ్ చేశాను',
+      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, తిరిగి పెట్టడం ఆఫ్ చేశాను',
           'Someone keeps turning ${c.cam.label(false)}; auto-return stopped');
       return false;
     }
@@ -945,7 +945,7 @@ class AskodoxEyesRunner {
         animal = await io.holdBack?.call(c.cam.no) ?? false;
       } catch (_) {}
       if (animal) {
-        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm మోగించలేదు',
+        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), అలారం మోగించలేదు',
             'Only an animal at ${c.cam.label(false)} (cat / dog / bird), alarm held back');
         continue;
       }
@@ -964,7 +964,7 @@ class AskodoxEyesRunner {
   Future<void> offline(String camName, DateTime since, {bool stopped = false}) async {
     await _seal({'t': 'offline', 'cam': camName, 'at': _wall(since), if (stopped) 'why': 'stopped'}, news: true);
     if (stopped) {
-      onNote?.call('$camName చూడటం లేదు: ఈ page తెరిచి ఉంచండి', '$camName is not watching: keep this page open');
+      onNote?.call('$camName చూడటం లేదు: ఈ పేజీ తెరిచి ఉంచండి', '$camName is not watching: keep this page open');
     } else {
       onNote?.call('$camName Wi-Fi లో లేదు', '$camName is off the Wi-Fi');
     }

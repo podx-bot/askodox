@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../i18n/talk_lines.dart';
 
 /// A screen part that fails to build used to show an empty grey / white box in release builds ("Home is blank",
 /// owner 2026-11-17). Release builds now show a short message instead, and the error's FIRST line (no personal data:
@@ -29,7 +30,7 @@ void askodoxInstallBuildErrorView(Uri? apiBase) {
         padding: EdgeInsets.all(16),
         child: Center(
           child: Text(
-            'ఈ భాగం చూపించలేకపోయాం. వెనక్కి వెళ్ళి మళ్ళీ తెరవండి.\nThis part could not be shown. Go back and open it again.',
+            askodoxTalk('ఈ భాగం చూపించలేకపోయాం. వెనక్కి వెళ్ళి మళ్ళీ తెరవండి.\nThis part could not be shown. Go back and open it again.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Color(0xFFFFA980), fontSize: 13),
           ),

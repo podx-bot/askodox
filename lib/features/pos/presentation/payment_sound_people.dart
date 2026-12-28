@@ -143,7 +143,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
               key: const Key('askodoxSoundRenameBox'),
               controller: c,
               maxLength: 40,
-              decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'పేరు (సౌండ్ లో ఈ పేరు చెబుతుంది)', 'Name (spoken with payments)'))),
+              decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'పేరు (సౌండ్‌లో ఈ పేరు చెబుతుంది)', 'Name (spoken with payments)'))),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
             FilledButton(key: const Key('askodoxPayAlertStaffEditSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
@@ -172,7 +172,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
   (String, Color) _phoneLine(AskodoxJson p, bool shopOn) {
     final te = _te;
     // Never ✅ on a row that cannot hear: the switch or the shop's master switch says OFF first.
-    if (!shopOn) return (askodoxWords(te, '🔇 షాపు సౌండ్ ఆఫ్ లో ఉంది (పైన ఆన్ చేయాలి)', '🔇 The shop\'s sound is OFF (switch it on above)'), AskodoxLook.muted);
+    if (!shopOn) return (askodoxWords(te, '🔇 షాపు సౌండ్ ఆఫ్‌లో ఉంది (పైన ఆన్ చేయాలి)', '🔇 The shop\'s sound is OFF (switch it on above)'), AskodoxLook.muted);
     if (p['hears'] != true) return (askodoxWords(te, '🔇 ఆఫ్ — ఇతర ఫోన్ల డబ్బు ఈ ఫోన్ చెప్పదు', '🔇 OFF — this phone does not say the shop\'s payments'), AskodoxLook.muted);
     if (p['is_owner'] == true && '${askodoxPosMap(p['phone'])['state'] ?? ''}'.isEmpty) return ('', AskodoxLook.muted);
     if (p['signed_in'] != true) {
@@ -331,7 +331,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                 ? (askodoxWords(te, 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్ / మెయిల్) ఎవరికి వినిపించాలి?', 'Who should hear the shop money that reaches your phone (SMS / app / mail)?'))
                 : (askodoxWords(te, 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్) ఎవరికి వినిపించాలి?', 'Who should hear the shop money that reaches your phone (SMS / app)?')),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-        Text(askodoxWords(te, 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్ కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.', 'Money of your own accounts always stays with you; only accounts switched on for the shop go.'),
+        Text(askodoxWords(te, 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్‌కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.', 'Money of your own accounts always stays with you; only accounts switched on for the shop go.'),
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         choice('all', askodoxWords(te, 'అందరికీ', 'Everyone'), askodoxWords(te, 'షాపులో సౌండ్ ఆన్ ఉన్న అందరి ఫోన్లలో', 'On every phone switched on in the shop'), AskodoxLook.good),
         choice('owner', askodoxWords(te, 'యజమానికి మాత్రమే', 'The owner only'), askodoxWords(te, 'యజమాని ఫోన్‌లో మాత్రమే', 'Only on the owner\'s phone'), AskodoxLook.accentText),

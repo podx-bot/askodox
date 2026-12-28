@@ -369,7 +369,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
             }),
         const SizedBox(height: 14),
         Text(
-            askodoxWords(te, 'OK కావాల్సినప్పుడు మాత్రమే పుష్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.', 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.'),
+            askodoxWords(te, 'OK కావాల్సినప్పుడు మాత్రమే నోటిఫికేషన్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.', 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.'),
             style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ]),
     );

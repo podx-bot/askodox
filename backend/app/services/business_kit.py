@@ -2604,7 +2604,7 @@ def questions(sub_keys: Iterable[str]) -> List[Dict[str, Any]]:
             if text in seen:
                 continue
             seen.add(text)
-            out.append({"key": f"{found['key']}.{i}", "question": text, "sub": found["key"],
+            out.append({"key": f"{found['key']}.{i}", "question": shown(text), "sub": found["key"],
                         "sub_en": found["en"], "sub_te": found["te"]})
     return out
 
@@ -2637,15 +2637,93 @@ def _same(a: str, b: str) -> bool:
     return len(short) >= 4 and long_.startswith(short)
 
 
+# The stored questions keep the English words customers type; people who read only Telugu see these (owner 2026-12-28).
+_SHOWN = {
+    "expiry ఎప్పుడు?": "ఎక్స్‌పైరీ ఎప్పుడు?",
+    "gift ప్యాక్ చేస్తారా?": "గిఫ్ట్ ప్యాక్ చేస్తారా?",
+    "సమోసా ఎప్పుడు వేడిగా వస్తాయి?": "సమోసాలు ఎప్పుడు వేడిగా వస్తాయి?",
+    "ఏ combo తక్కువ ధర?": "ఏ కాంబో తక్కువ ధర?",
+    "sugar లేకుండా ఇస్తారా?": "చక్కెర లేకుండా ఇస్తారా?",
+    "200 మందికి plate ఎంత?": "200 మందికి ప్లేట్ ఎంత?",
+    "ఈ size ఉందా?": "ఈ సైజు ఉందా?",
+    "fall pico చేసి ఇస్తారా?": "ఫాల్ పికో చేసి ఇస్తారా?",
+    "3 ఏళ్ల పాపకి ఏ size?": "3 ఏళ్ల పాపకి ఏ సైజు?",
+    "నా size ఉందా?": "నా సైజు ఉందా?",
+    "నా design కి కుట్టి ఇస్తారా?": "నా డిజైన్‌కి కుట్టి ఇస్తారా?",
+    "ఈ brand ఉందా?": "ఈ బ్రాండ్ ఉందా?",
+    "పాత ఫోన్ exchange తీసుకుంటారా?": "పాత ఫోన్ ఎక్స్‌ఛేంజ్ తీసుకుంటారా?",
+    "screen మార్చడానికి ఎంత?": "స్క్రీన్ మార్చడానికి ఎంత?",
+    "colour ప్రింట్ ఎంత?": "కలర్ ప్రింట్ ఎంత?",
+    "నెల plan ఎంత?": "నెల ప్లాన్ ఎంత?",
+    "warranty ఎన్నేళ్లు?": "వారంటీ ఎన్నేళ్లు?",
+    "ఈ shade mix చేస్తారా?": "ఈ షేడ్ మిక్స్ చేస్తారా?",
+    "ఈ ట్యాప్ ఏ brand?": "ఈ ట్యాప్ ఏ బ్రాండ్?",
+    "bachelors కి ఇస్తారా?": "బ్యాచిలర్స్‌కి ఇస్తారా?",
+    "plan approval కూడా చేయిస్తారా?": "ప్లాన్ అప్రూవల్ కూడా చేయిస్తారా?",
+    "ఇప్పుడు waiting ఉందా?": "ఇప్పుడు వెయిటింగ్ ఉందా?",
+    "appointment తీసుకుంటారా?": "అపాయింట్‌మెంట్ తీసుకుంటారా?",
+    "ఈ shade ఉందా?": "ఈ షేడ్ ఉందా?",
+    "ఇంటికి పంపుతారా? (dose సలహా ఇవ్వదు)": "ఇంటికి పంపుతారా? (డోస్ సలహా ఇవ్వదు)",
+    "fee ఎంత?": "ఫీజు ఎంత?",
+    "నా token ఎప్పుడు?": "నా టోకెన్ ఎప్పుడు?",
+    "ఇంటికి వచ్చి sample తీస్తారా?": "ఇంటికి వచ్చి శాంపిల్ తీస్తారా?",
+    "report ఎప్పుడు?": "రిపోర్ట్ ఎప్పుడు?",
+    "నెల fee ఎంత?": "నెల ఫీజు ఎంత?",
+    "ఉదయం batch ఎప్పుడు?": "ఉదయం బ్యాచ్ ఎప్పుడు?",
+    "రాత్రి 8 కి slot ఖాళీనా?": "రాత్రి 8 కి స్లాట్ ఖాళీనా?",
+    "ఎప్పటికి ready?": "ఎప్పటికి రెడీ?",
+    "ఒక panel కి ఎంత?": "ఒక ప్యానెల్‌కి ఎంత?",
+    "పాత బ్యాటరీ exchange?": "పాత బ్యాటరీ ఎక్స్‌ఛేంజ్?",
+    "licence కూడా చేయిస్తారా?": "లైసెన్స్ కూడా చేయిస్తారా?",
+    "రాత్రి shift కి ఎంత?": "రాత్రి షిఫ్ట్‌కి ఎంత?",
+    "కొత్త batch ఎప్పుడు?": "కొత్త బ్యాచ్ ఎప్పుడు?",
+    "bus ఉందా?": "బస్సు ఉందా?",
+    "పిల్లలకి batch ఉందా?": "పిల్లలకి బ్యాచ్ ఉందా?",
+    "visa కూడా చూస్తారా?": "వీసా కూడా చూస్తారా?",
+    "10th క్లాస్ guides ఉన్నాయా?": "10th క్లాస్ గైడ్లు ఉన్నాయా?",
+    "తిరుపతి package ఎంత?": "తిరుపతి ప్యాకేజీ ఎంత?",
+    "check-out ఎన్ని గంటలకు?": "చెక్-అవుట్ ఎన్ని గంటలకు?",
+    "tatkal చేస్తారా?": "తత్కాల్ చేస్తారా?",
+    "birthday పూర్తిగా చూసుకుంటారా?": "బర్త్‌డే పూర్తిగా చూసుకుంటారా?",
+    "పాత బంగారం exchange?": "పాత బంగారం ఎక్స్‌ఛేంజ్?",
+    "gift wrap చేస్తారా?": "గిఫ్ట్ ర్యాప్ చేస్తారా?",
+    "battery మారుస్తారా?": "బ్యాటరీ మారుస్తారా?",
+    "renewal చూస్తారా?": "రెన్యువల్ చూస్తారా?",
+    "agreement రాసి ఇస్తారా?": "అగ్రిమెంట్ రాసి ఇస్తారా?",
+    "Aadhaar తో డబ్బు తీయొచ్చా?": "ఆధార్‌తో డబ్బు తీయొచ్చా?",
+    "నెలకి ఎన్ని posts?": "నెలకి ఎన్ని పోస్టులు?",
+}
+# A borrowed word is one word in both scripts, so "fall pico" finds "ఫాల్ పికో" and the other way round.
+_LOANS = {
+    "ఎక్స్పైరీ": "expiry", "గిఫ్ట్": "gift", "కాంబో": "combo", "చక్కెర": "sugar", "షుగర్": "sugar", "ప్లేట్": "plate",
+    "సైజు": "size", "సైజ్": "size", "ఫాల్": "fall", "పికో": "pico", "బ్రాండ్": "brand", "ఎక్స్ఛేంజ్": "exchange",
+    "స్క్రీన్": "screen", "కలర్": "colour", "color": "colour", "ప్లాన్": "plan", "వారంటీ": "warranty", "షేడ్": "shade",
+    "మిక్స్": "mix", "అప్రూవల్": "approval", "వెయిటింగ్": "waiting", "అపాయింట్మెంట్": "appointment", "డోస్": "dose",
+    "ఫీజు": "fee", "ఫీజ్": "fee", "fees": "fee", "టోకెన్": "token", "శాంపిల్": "sample", "రిపోర్ట్": "report",
+    "బ్యాచ్": "batch", "స్లాట్": "slot", "రెడీ": "ready", "లైసెన్స్": "licence", "license": "licence", "బస్సు": "bus",
+    "వీసా": "visa", "ప్యాకేజీ": "package", "తత్కాల్": "tatkal", "బర్త్డే": "birthday", "ర్యాప్": "wrap",
+    "బ్యాటరీ": "battery", "రెన్యువల్": "renewal", "అగ్రిమెంట్": "agreement",
+}
+
+
+def shown(question: str) -> str:
+    """The question in the letters its reader knows."""
+    return _SHOWN.get(question, question)
+
+
+def _asked_words(text: str) -> List[str]:
+    return [_LOANS.get(t, t) for t in tokens(str(text or "").replace("\u200c", "")) if t not in _FILLER]
+
+
 def match_question(text: str, candidates: Iterable[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """The candidate question the customer's words ask, or None. Needs the question's own words (fillers left out):
     at least half of them, and two when the question has two or more."""
-    said = [t for t in tokens(text) if t not in _FILLER]
+    said = _asked_words(text)
     if not said:
         return None
     best: Optional[tuple] = None
     for cand in candidates:
-        want = list(dict.fromkeys(t for t in tokens(cand.get("question", "")) if t not in _FILLER))
+        want = list(dict.fromkeys(_asked_words(cand.get("question", ""))))
         if not want:
             continue
         hits = sum(1 for w in want if any(_same(w, t) for t in said))

@@ -14,6 +14,7 @@ import '../../../shared/widgets/askodox_guided_field.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Rides, parcels, carpool and the partner (driver / delivery) workspace --
 /// one screen on top of ONE backend (`/api/delivery`). Every status shown is
@@ -243,7 +244,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
     final pickup = _from != null ? askodoxMobilityPoint(_from!) : _point(ref, '');
     final drop = _to == null ? null : askodoxMobilityPoint(_to!);
     if (pickup == null || drop == null) {
-      _say(context, t('Enter where from (or allow location) and where to.', 'ఎక్కడి నుంచి, ఎక్కడికి ఇవ్వండి.'));
+      _say(context, t('Enter where from (or allow location) and where to.', 'ఎక్కడి నుంచి, ఎక్కడికో రాయండి.'));
       return;
     }
     final stops = [for (final p in _stops) if (p != null) askodoxMobilityPoint(p)];
@@ -266,7 +267,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
       _busy = false;
       _last = result.data;
     });
-    if (!result.ok) _say(context, result.error ?? t('Could not send the request.', 'రిక్వెస్ట్ పంపలేకపోయాం.'));
+    if (!result.ok) _say(context, result.error ?? t('Could not send the request.', askodoxTalk('రిక్వెస్ట్ పంపలేకపోయాం.')));
   }
 
   @override
@@ -523,7 +524,7 @@ class _JobCard extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text(askodoxKindLabel(job.kind, te), style: Theme.of(context).textTheme.titleMedium)),
-            Chip(label: Text(job.confirmedByPartner ? t('Accepted', 'అంగీకరించారు') : t('Not confirmed', 'ఇంకా కన్ఫర్మ్ కాలేదు'))),
+            Chip(label: Text(job.confirmedByPartner ? t('Accepted', 'ఒప్పుకున్నారు') : t('Not confirmed', 'ఇంకా కన్ఫర్మ్ కాలేదు'))),
           ]),
           Text([job.pickup, ...job.stops, job.drop].join(' → ')),
           if (job.distanceKm != null) Text('${job.distanceKm!.toStringAsFixed(1)} km'),
@@ -559,7 +560,7 @@ class _JobCard extends ConsumerWidget {
                         if (context.mounted && !r.ok) _say(context, r.error ?? '');
                         onChanged?.call();
                       },
-                      child: Text(t('Accept', 'అంగీకరించు'))),
+                      child: Text(t('Accept', 'ఒప్పుకో'))),
                   TextButton(
                       key: ValueKey('mobility-bid-counter-${job.id}-${b.partnerId}'),
                       onPressed: () async {
@@ -607,7 +608,7 @@ class _JobCard extends ConsumerWidget {
                 onPressed: () async {
                   final ok = await repo.report('job', job.id, 'Reported from the app');
                   if (context.mounted) {
-                    _say(context, ok ? t('Reported to ASKODOX staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', 'రిపోర్ట్ కాలేదు.'));
+                    _say(context, ok ? t('Reported to ASKODOX staff.', 'స్టాఫ్‌కు రిపోర్ట్ చేశాం.') : t('Could not report.', askodoxTalk('రిపోర్ట్ కాలేదు.')));
                   }
                 },
                 child: Text(t('Report', 'రిపోర్ట్'))),
@@ -709,7 +710,7 @@ class _CarpoolTabState extends ConsumerState<_CarpoolTab> {
     final b = await _place(_to.text);
     if (!mounted) return;
     if (a == null || b == null) {
-      _say(context, t('Could not find those places on the map.', 'ఆ ప్రదేశాలు మ్యాప్‌లో దొరకలేదు.'));
+      _say(context, t('Could not find those places on the map.', askodoxTalk('ఆ ప్రదేశాలు మ్యాప్‌లో దొరకలేదు.')));
       return;
     }
     final found = await ref.read(mobilityRepositoryProvider).searchCarpool(
@@ -720,7 +721,7 @@ class _CarpoolTabState extends ConsumerState<_CarpoolTab> {
   Future<void> _offer() async {
     final from = _point(ref, _from.text);
     if (from == null || _to.text.trim().isEmpty || _date.text.trim().length < 10) {
-      _say(context, t('Give from, to and the date/time (YYYY-MM-DD HH:MM).', 'ఎక్కడి నుంచి, ఎక్కడికి, తేదీ/సమయం ఇవ్వండి.'));
+      _say(context, t('Give from, to and the date/time (YYYY-MM-DD HH:MM).', 'ఎక్కడి నుంచి, ఎక్కడికి, తేదీ/సమయం రాయండి.'));
       return;
     }
     final r = await ref.read(mobilityRepositoryProvider).offerCarpool({
@@ -886,7 +887,7 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
 
   Future<void> _apply({bool update = false}) async {
     if (_name.text.trim().length < 2 || _services.isEmpty) {
-      _say(context, t('Add your name and at least one service.', 'పేరు, కనీసం ఒక సర్వీస్ ఇవ్వండి.'));
+      _say(context, t('Add your name and at least one service.', 'పేరు రాసి, కనీసం ఒక సర్వీస్ ఎంచుకోండి.'));
       return;
     }
     final r = await ref.read(mobilityRepositoryProvider).apply({
@@ -942,21 +943,21 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
     final p = me.data;
     final children = <Widget>[];
     if (!me.ok) {
-      children.add(Text(me.error ?? t('Could not load.', 'లోడ్ కాలేదు.')));
+      children.add(Text(me.error ?? t('Could not load.', askodoxTalk('లోడ్ కాలేదు.'))));
     } else if (p == null) {
       children.addAll([
         Text(t('Earn by giving rides or delivering nearby. ASKODOX staff approve every partner.',
-            'దగ్గర్లో రైడ్‌లు, డెలివరీలు చేసి సంపాదించండి. ప్రతి పార్ట్‌నర్‌ను స్టాఫ్ ఆమోదిస్తారు.')),
+            'దగ్గర్లో రైడ్‌లు, డెలివరీలు చేసి సంపాదించండి. ప్రతి పార్ట్‌నర్‌ను స్టాఫ్ చూసి ఒప్పుకోవాలి.')),
         const SizedBox(height: 12),
         _form(),
       ]);
     } else if (p.status != 'ACTIVE') {
       final text = switch (p.status) {
         'PENDING_REVIEW' => t('Your application is waiting for review.', 'మీ అప్లికేషన్ రివ్యూలో ఉంది.'),
-        'DRAFT' => t('Staff asked for a correction. Update and resubmit.', 'స్టాఫ్ సవరణ అడిగారు. సరిచేసి మళ్లీ పంపండి.'),
-        'REJECTED' => t('Your application was not approved. You can correct and resubmit.', 'అప్లికేషన్ ఆమోదించలేదు. సరిచేసి మళ్లీ పంపవచ్చు.'),
-        'PAUSED' => t('Your partner account is paused by ASKODOX staff.', 'మీ ఖాతా తాత్కాలికంగా ఆపబడింది.'),
-        'DISABLED' => t('Your partner account is disabled.', 'మీ ఖాతా నిలిపివేయబడింది.'),
+        'DRAFT' => t('Staff asked for a correction. Update and resubmit.', 'స్టాఫ్ మార్పు అడిగారు. సరిచేసి మళ్ళీ పంపండి.'),
+        'REJECTED' => t('Your application was not approved. You can correct and resubmit.', 'అప్లికేషన్ ఒప్పుకోలేదు. సరిచేసి మళ్ళీ పంపవచ్చు.'),
+        'PAUSED' => t('Your partner account is paused by ASKODOX staff.', 'మీ ఖాతాను ప్రస్తుతానికి ఆపారు.'),
+        'DISABLED' => t('Your partner account is disabled.', 'మీ ఖాతాను ఆపేశారు.'),
         _ => p.status,
       };
       children.addAll([
@@ -999,7 +1000,7 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
                     if (context.mounted && !r.ok) _say(context, r.error ?? '');
                     _load();
                   },
-                  child: Text(t('Accept', 'అంగీకరించు'))),
+                  child: Text(t('Accept', 'ఒప్పుకో'))),
             ]),
           ])),
         const SizedBox(height: 12),

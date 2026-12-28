@@ -369,7 +369,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         FilledButton(key: const Key('askodoxVaultSave'), onPressed: _reading ? null : _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         const SizedBox(height: 12),
         Text(
-            askodoxWords(te, 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీ నిబంధనలు తయారీదారు కార్డ్‌లో ఉన్నవే సరైనవి.', 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.'),
+            askodoxWords(te, 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీకి కంపెనీ కార్డ్‌లో ఉన్నదే సరైనది.', 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.'),
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ];
 

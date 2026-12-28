@@ -99,7 +99,7 @@ const askodoxGuideFlows = <AskodoxGuideFlow>[
   AskodoxGuideFlow('accept_order', 'Accept an order', 'ఆర్డర్ అంగీకరించడం',
       ['accept an order', 'accept order', 'accept a request', 'accept the request', 'ఆర్డర్ అంగీకరించ'], [
     AskodoxGuideStep('askodoxOrderAccept', 'Check the request, then tap "Accept". The buyer\'s contact appears only after you accept.',
-        'రిక్వెస్ట్ చూసి "ఆమోదించు" నొక్కండి. అంగీకరించాకే కొనుగోలుదారు వివరాలు కనిపిస్తాయి.', route: '/orders/incoming'),
+        'రిక్వెస్ట్ చూసి "ఓకే" నొక్కండి. అంగీకరించాకే కస్టమర్ వివరాలు కనిపిస్తాయి.', route: '/orders/incoming'),
   ]),
   AskodoxGuideFlow('send_parcel', 'Send a parcel', 'పార్సెల్ పంపడం',
       ['send a parcel', 'send parcel', 'courier', 'పార్సెల్ పంప'], [
@@ -181,7 +181,7 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
     AskodoxGuideStep('askodoxNameNext', 'Tap "Continue".', '"కొనసాగించండి" నొక్కండి.'),
     AskodoxGuideStep('askodoxSignUpRole-seller', 'Have a shop? Also tick "Sell products".',
         'షాప్ ఉంటే "ఉత్పత్తులు అమ్మడం" కూడా టిక్ చేయండి.', info: true),
-    AskodoxGuideStep('askodoxFinishSignUp', 'Tap "Continue to ASKODOX".', '"ASKODOXకి కొనసాగండి" నొక్కండి.'),
+    AskodoxGuideStep('askodoxFinishSignUp', 'Tap "Continue to ASKODOX".', '"ASKODOXలోకి వెళ్ళండి" నొక్కండి.'),
   ], listed: false),
   AskodoxGuideFlow('home_tour', 'ASKODOX tour', 'ASKODOX పరిచయం', ['app tour', 'show me the app', 'యాప్ పరిచయం'], [
     AskodoxGuideStep('askodoxComposerField', 'This is your chat. Type anything you need here: shopping, questions, payments.',
@@ -211,7 +211,7 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   ], listed: false),
   AskodoxGuideFlow('bill_tour', 'Make a bill', 'బిల్ వేయడం', [], [
     AskodoxGuideStep('askodoxBillStepsSearch', 'Tap an item once for 1, again for more. Many items? Search by name or number here.',
-        'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్ తో వెతకండి.', info: true),
+        'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్‌తో వెతకండి.', info: true),
     AskodoxGuideStep('askodoxBillPad', 'Tap an item, then how many: coffee, 2. No keyboard needed. Only the amount? Type 55 and tap Cash.',
         'ఐటమ్ నొక్కి, ఎన్నో నొక్కండి: కాఫీ, 2. కీబోర్డ్ అక్కర్లేదు. మొత్తం మాత్రమే అయితే 55 నొక్కి క్యాష్ నొక్కండి.', info: true),
     AskodoxGuideStep('askodoxBillShow', 'Show the goods to the camera: the items come on the bill by themselves. Check them, then tap Cash.',
@@ -242,7 +242,7 @@ const askodoxScreenGuides = <AskodoxGuideFlow>[
   ], listed: false),
   AskodoxGuideFlow('screen_business', 'Business dashboard', 'వ్యాపార డాష్‌బోర్డ్', [], [
     AskodoxGuideStep('profile-business-center', 'Tap "Business dashboard".', '"వ్యాపార డాష్‌బోర్డ్" నొక్కండి.', route: _p),
-    AskodoxGuideStep('askodoxBusinessSection-analytics', 'Here: requests, details customers asked for and new demand. Open a section to act on it.', 'ఇక్కడ: అభ్యర్థనలు, కస్టమర్లు అడిగిన వివరాలు, కొత్త డిమాండ్. ఏ విభాగమైనా తెరిచి పని చేయండి.', route: '/business'),
+    AskodoxGuideStep('askodoxBusinessSection-analytics', 'Here: requests, details customers asked for and new demand. Open a section to act on it.', 'ఇక్కడ: రిక్వెస్ట్‌లు, కస్టమర్లు అడిగిన వివరాలు, కొత్త డిమాండ్. ఏ విభాగమైనా తెరిచి పని చేయండి.', route: '/business'),
   ], listed: false),
   AskodoxGuideFlow('screen_listings', 'My listings & catalog', 'నా లిస్టింగ్‌లు & కేటలాగ్', [], [
     AskodoxGuideStep('profile-my-listings', 'Tap "My listings & catalog".', '"నా లిస్టింగ్‌లు & కేటలాగ్" నొక్కండి.', route: _p),
@@ -250,7 +250,7 @@ const askodoxScreenGuides = <AskodoxGuideFlow>[
   ], listed: false),
   AskodoxGuideFlow('screen_enquiries', 'Customer enquiries', 'కస్టమర్ ఎంక్వైరీలు', [], [
     AskodoxGuideStep('profile-enquiries', 'Tap "Customer enquiries".', '"కస్టమర్ ఎంక్వైరీలు" నొక్కండి.', route: _p),
-    AskodoxGuideStep('askodoxOrderAccept', 'Read the request, then tap "Accept". The customer\'s contact appears only after you accept.', 'రిక్వెస్ట్ చదివి "ఆమోదించు" నొక్కండి. అంగీకరించాకే కస్టమర్ వివరాలు కనిపిస్తాయి.', route: '/orders/incoming'),
+    AskodoxGuideStep('askodoxOrderAccept', 'Read the request, then tap "Accept". The customer\'s contact appears only after you accept.', 'రిక్వెస్ట్ చదివి "ఓకే" నొక్కండి. అంగీకరించాకే కస్టమర్ వివరాలు కనిపిస్తాయి.', route: '/orders/incoming'),
   ], listed: false),
   AskodoxGuideFlow('screen_promotions', 'Offers & promotions', 'ఆఫర్లు & ప్రమోషన్లు', [], [
     AskodoxGuideStep('profile-promotions', 'Tap "Offers & promotions".', '"ఆఫర్లు & ప్రమోషన్లు" నొక్కండి.', route: _p),
@@ -315,8 +315,8 @@ const askodoxScreenGuides = <AskodoxGuideFlow>[
   AskodoxGuideFlow('screen_privacy', 'Privacy & data', 'గోప్యత & డేటా', [], [
     AskodoxGuideStep('profile-privacy', 'Here you see what is stored, download it or delete your account.', 'ఇక్కడ ఏమి సేవ్ అయిందో చూడొచ్చు, డౌన్‌లోడ్ చేయొచ్చు లేదా ఖాతా తొలగించొచ్చు.', route: _p),
   ], listed: false),
-  AskodoxGuideFlow('screen_kyc', 'Verification (KYC)', 'ధృవీకరణ (KYC)', [], [
-    AskodoxGuideStep('profile-verification', 'Tap "Verification".', '"ధృవీకరణ" నొక్కండి.', route: _p),
+  AskodoxGuideFlow('screen_kyc', 'Verification (KYC)', 'వెరిఫికేషన్ (KYC)', [], [
+    AskodoxGuideStep('profile-verification', 'Tap "Verification".', '"వెరిఫికేషన్" నొక్కండి.', route: _p),
     AskodoxGuideStep('askodoxKycConsent', 'Read what is checked and give consent first.', 'ఏమి చెక్ చేస్తారో చదివి ముందు అనుమతి ఇవ్వండి.', route: '/verification'),
     AskodoxGuideStep('askodoxKycAddDocument', 'Add a clear photo of your document.', 'మీ డాక్యుమెంట్ స్పష్టమైన ఫోటో జోడించండి.', route: '/verification'),
   ], listed: false),

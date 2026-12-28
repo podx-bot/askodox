@@ -28,7 +28,7 @@ RETIRED_CHANNELS = ("whatsapp_template", "whatsapp")
 USE_FIREBASE = {
     "code": "use_firebase",
     "message": "Sign-in codes come by Google SMS. Tap Send OTP again and the code will come by SMS.",
-    "message_te": "సైన్-ఇన్ కోడ్ Google SMS ద్వారా వస్తుంది. మళ్ళీ OTP పంపండి నొక్కండి, కోడ్ SMS లో వస్తుంది.",
+    "message_te": "సైన్-ఇన్ కోడ్ Google SMS ద్వారా వస్తుంది. 'మళ్ళీ OTP పంపండి' నొక్కండి, కోడ్ SMS లో వస్తుంది.",
 }
 
 

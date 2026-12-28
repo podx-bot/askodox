@@ -213,7 +213,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
         title: _t('Numbers & hours', 'నంబర్లు & టైమింగ్స్'),
         status: phonesDone
             ? _t('✓ ${_phones.length} number(s)', '✓ ${_phones.length} నంబర్(లు)')
-            : _t('Add reachable hours', 'అందుబాటు సమయం ఇవ్వండి'),
+            : _t('Add reachable hours', 'టైమింగ్స్ ఇవ్వండి'),
         done: phonesDone
       ),
       (
@@ -368,7 +368,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
     for (final ph in _phones) {
       final d = ph.number.text.replaceAll(RegExp(r'\D'), '');
       if (!ph.locked && !ph.sameAsPersonal && d.isNotEmpty && (d.length != 10 || !'6789'.contains(d[0]))) {
-        problem = _t('A phone number must be 10 digits.', 'ఫోన్ నంబర్ 10 అంకెలు ఉండాలి.');
+        problem = _t('A phone number must be 10 digits.', 'ఫోన్ నంబర్‌లో 10 అంకెలు ఉండాలి.');
       }
     }
     if (problem != null) {
@@ -469,7 +469,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             const SizedBox(width: 6),
             Expanded(
               child: ph.locked
-                  ? Text('${_phoneKindLabel(ph.kind)} · ${_t('verified by OTP', 'OTP తో ధృవీకరించబడింది')}',
+                  ? Text('${_phoneKindLabel(ph.kind)} · ${_t('verified by OTP', 'OTP తో సరిచూశాం')}',
                       style: const TextStyle(fontWeight: FontWeight.w800))
                   : DropdownButton<String>(
                       key: ValueKey('askodoxEditPhoneKind-$i'),
@@ -840,7 +840,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
                   Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.adapt(const Color(0xFF2A844A))),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(_t('Your number is verified by OTP — filled in for you.', 'మీ నంబర్ OTP తో ధృవీకరించబడింది — ఆటోగా నింపాం.'),
+                    child: Text(_t('Your number is verified by OTP — filled in for you.', 'మీ నంబర్ OTP తో సరిచూశాం, ఆటోగా నింపాం.'),
                         style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF2A844A)))),
                   ),
                 ]),

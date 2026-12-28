@@ -35,8 +35,8 @@ class ProductAIDeskService:
             if stock == "IN_STOCK":
                 return {"status": "ANSWERED", "answer": "Seller ఈ product stockలో ఉందని confirm చేశారు.", "source": "CATALOG"}
             if stock == "OUT_OF_STOCK":
-                return {"status": "ANSWERED", "answer": "Seller ప్రకారం ప్రస్తుతం stockలో లేదు.", "source": "CATALOG"}
-            return self._escalate("stock", "ఈ product ప్రస్తుతం stockలో ఉందా?", product)
+                return {"status": "ANSWERED", "answer": "అమ్మేవారి ప్రకారం ఇప్పుడు స్టాక్‌లో లేదు.", "source": "CATALOG"}
+            return self._escalate("stock", "ఈ వస్తువు ఇప్పుడు స్టాక్‌లో ఉందా?", product)
 
         if self._contains(text, self.DELIVERY_WORDS):
             if product.get("delivery_available"):
@@ -82,5 +82,5 @@ class ProductAIDeskService:
             "seller_question": str(question).strip(),
             "product_id": int(product["id"]),
             "seller_user_id": str(product["seller_user_id"]),
-            "answer": "ఈ detail seller నుంచి confirm కావాలి. PODX sellerని ఒక్కసారి అడుగుతుంది.",
+            "answer": "ఈ వివరం అమ్మేవారే చెప్పాలి. PODX వాళ్ళని ఒక్కసారి అడుగుతుంది.",
         }

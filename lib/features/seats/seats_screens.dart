@@ -343,7 +343,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                     onPressed: _cancelHours,
                     icon: const Icon(Icons.timer_outlined),
                     label: Text(te
-                        ? 'Customer రద్దు: షోకి $_cancelHoursValue గంట(లు) ముందు వరకు'
+                        ? 'కస్టమర్ రద్దు: షోకి $_cancelHoursValue గంటల ముందు వరకు'
                         : 'Customer cancel: up to $_cancelHoursValue hour(s) before the show')),
               ]),
       ),

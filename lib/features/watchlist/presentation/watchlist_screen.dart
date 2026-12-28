@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../home/application/conversation_archive.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// History filter chips. `null` is "All".
 typedef _Filter = AskodoxConversationStatus?;
@@ -46,7 +47,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
     String statusLabel(AskodoxConversationStatus status) => switch (status) {
           AskodoxConversationStatus.active => t('Active', 'యాక్టివ్'),
           AskodoxConversationStatus.matched => t('Matched', 'మ్యాచ్ అయింది'),
-          AskodoxConversationStatus.completed => t('Completed', 'పూర్తైంది'),
+          AskodoxConversationStatus.completed => t('Completed', 'పూర్తయింది'),
         };
 
     return Scaffold(
@@ -64,14 +65,14 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 96),
         children: [
           Text(
-            t('Continue where you left off', 'మీరు ఆపిన చోటు నుంచే కొనసాగించండి'),
+            t('Continue where you left off', 'మీరు వదిలిన చోటి నుంచే మళ్ళీ మొదలు'),
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))),
           ),
           const SizedBox(height: 6),
           Text(
             t(
               'Every ask, clarification, result and deal stays together as one ASKODOX timeline.',
-              'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం మరియు డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో కలిసి ఉంటాయి.',
+              'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం, డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో ఉంటాయి.',
             ),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F)), height: 1.4),
           ),
@@ -101,7 +102,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               child: Text(
                 all.isEmpty
                     ? t('No conversations yet. Ask ASKODOX anything to get started.',
-                        'ఇంకా సంభాషణలు లేవు. ASKODOXని ఏదైనా అడగండి.')
+                        askodoxTalk('ఇంకా సంభాషణలు లేవు. ASKODOXని ఏదైనా అడగండి.'))
                     : t('Nothing here for this filter.', 'ఈ ఫిల్టర్‌లో ఏమీ లేవు.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F))),

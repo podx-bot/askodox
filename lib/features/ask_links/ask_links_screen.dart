@@ -11,13 +11,14 @@ import '../../core/providers/backend_providers.dart';
 import '../home/presentation/question_mic.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
 String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
 
 /// The text sent on WhatsApp / SMS with the link: the question first, then the link (no other words to tap).
 String askodoxAskLinkShareText({required String ask, required String token, required bool te}) => te
-    ? '$ask\nఇక్కడ జవాబు ఇవ్వండి (మాట్లాడొచ్చు / రాయొచ్చు, app అక్కర్లేదు): ${askodoxAskLinkUrl(token)}'
+    ? '$ask\nఇక్కడ జవాబు ఇవ్వండి (మాట్లాడొచ్చు / రాయొచ్చు, యాప్ అక్కర్లేదు): ${askodoxAskLinkUrl(token)}'
     : '$ask\nAnswer here (speak or type, no app needed): ${askodoxAskLinkUrl(token)}';
 
 /// Ready replies the sender can tick, in the app language (they can type their own too).
@@ -90,7 +91,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
         return null;
       }
     } catch (_) {}
-    _say('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.', 'Check the internet and try again.');
+    _say(askodoxTalk('ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'), 'Check the internet and try again.');
     return null;
   }
 
@@ -143,7 +144,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                       maxLines: 3,
                       decoration: InputDecoration(
                           labelText: _t('ఏం అడగాలి?', 'What to ask?'),
-                          hintText: _t('ఉదా: రేపు ఉదయం 10 కి servicing. వస్తారా?', 'e.g. Servicing tomorrow 10 am. Will you come?'))),
+                          hintText: _t('ఉదా: రేపు ఉదయం 10 కి సర్వీసింగ్. వస్తారా?', 'e.g. Servicing tomorrow 10 am. Will you come?'))),
                 ),
                 AskodoxQuestionMic(
                     key: const Key('askodoxAskLinkMic'),
@@ -159,7 +160,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                   minLines: 2,
                   maxLines: 5,
                   decoration: InputDecoration(
-                      labelText: _t('AI చెప్పొచ్చిన వివరాలు', 'Facts the AI may tell'),
+                      labelText: _t('AI చెప్పగల వివరాలు', 'Facts the AI may tell'),
                       hintText: _t('ఉదా: ధర ₹450. సాయంత్రం 4 కి కూడా ఖాళీ ఉంది.', 'e.g. Price ₹450. 4 pm is also free.'))),
               const SizedBox(height: 8),
               Text(_t('ఒక్క టచ్ జవాబులు', 'One-tap replies'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -315,7 +316,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                               : '${_maps(link['turns']).last['text']}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis),
-                      trailing: link['open'] == true ? null : Text(_t('మూసింది', 'Closed')),
+                      trailing: link['open'] == true ? null : Text(_t('ముగిసింది', 'Closed')),
                     ),
                   ),
               ]),

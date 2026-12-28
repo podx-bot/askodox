@@ -208,8 +208,8 @@ def _ai_cost_guard(container: Any) -> Any:
     if not automations(container).cost_alert_due(guard):
         return {"state": guard["state"], "alerted": False}
     cc = command_center(container)
-    title = (f"AI ఖర్చు ఈ రోజు ₹{guard['today_cost_inr']:.0f} (budget ₹{guard['budget_inr']:.0f} లో {guard['percent']}%)."
-             " AI Credits page లో ఎవరు ఎక్కువ వాడుతున్నారో చూడండి.")
+    title = (f"AI ఖర్చు ఈ రోజు ₹{guard['today_cost_inr']:.0f} (బడ్జెట్ ₹{guard['budget_inr']:.0f} లో "
+             f"{guard['percent']}%). AI Credits పేజీలో ఎవరు ఎక్కువ వాడుతున్నారో చూడండి.")
     cc.notify_once(f"ai_cost:{guard['state']}:{automations(container)._today().isoformat()}", "ai_cost", title)
     pushed = 0
     try:

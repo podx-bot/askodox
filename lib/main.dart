@@ -319,7 +319,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
         context: context,
         barrierDismissible: !update.mandatory,
         builder: (dialogContext) => AlertDialog(
-          title: Text(askodoxWords(te, 'ASKODOX అప్‌డేట్ అందుబాటులో ఉంది', 'ASKODOX update available')),
+          title: Text(askodoxWords(te, 'ASKODOX కొత్త అప్‌డేట్ వచ్చింది', 'ASKODOX update available')),
           content: Text(
             te
                 ? 'కొత్త వెర్షన్ ${update.version} సిద్ధంగా ఉంది. యాప్‌లోనే అప్‌డేట్ చేసుకోవచ్చు.'

@@ -49,7 +49,7 @@ String askodoxSchoolOutcomeText(String outcome, bool te) {
     case 'hospital':
       return askodoxWords(te, 'హాస్పిటల్', 'Hospital');
     default:
-      return askodoxWords(te, 'హెల్త్ రూమ్ లో', 'In the health room');
+      return askodoxWords(te, 'హెల్త్ రూమ్‌లో', 'In the health room');
   }
 }
 

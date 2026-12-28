@@ -23,8 +23,8 @@ String askodoxSideName({required bool seller}) => seller ? askodoxMyBizName : as
 
 /// The chat chip that moves the app to a side.
 String askodoxSwitchToLabel({required bool seller, required bool te}) => seller
-    ? (askodoxWords(te, 'నా బిజినెస్ కి మారండి', 'Switch to My Business'))
-    : (askodoxWords(te, 'నేను కి మారండి', 'Switch to Me'));
+    ? (askodoxWords(te, 'నా బిజినెస్‌కి మారండి', 'Switch to My Business'))
+    : (askodoxWords(te, 'నేను వైపు మారండి', 'Switch to Me'));
 
 /// Read aloud by screen readers on the switch.
 String askodoxSwitchSemantics({required bool seller, required bool te}) => te

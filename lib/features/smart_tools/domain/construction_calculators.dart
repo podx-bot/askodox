@@ -34,7 +34,7 @@ void _positive(double value, String en, String te) {
 
 void _nonNegative(double value, String en, String te) {
   if (value.isNaN || value.isInfinite || value < 0) {
-    throw AskodoxCalcException('$en cannot be negative.', '$te నెగటివ్ కాకూడదు.');
+    throw AskodoxCalcException('$en cannot be negative.', '$te మైనస్‌లో ఉండకూడదు.');
   }
 }
 
@@ -45,7 +45,7 @@ double _wastage(double percent) {
   _nonNegative(percent, 'Wastage', 'వేస్టేజ్');
   if (percent > 50) {
     throw const AskodoxCalcException('Wastage above 50% is unusual; check the value.',
-        '50% కంటే ఎక్కువ వేస్టేజ్ అసాధారణం; విలువ చూడండి.');
+        'వేస్టేజ్ 50% కంటే ఎక్కువ మామూలుగా ఉండదు. ఒకసారి చూడండి.');
   }
   return 1 + percent / 100;
 }

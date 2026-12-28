@@ -245,7 +245,7 @@ def findings(kind: str, days: Sequence[Dict[str, Any]], every_min: int) -> List[
         if best:
             people, bills, hour, day = best
             out.append({"rule": "busy_no_bills", "day": day, "hour": hour, "people": people, "bills": bills,
-                        "te": f"{hour}-{hour + 1} గంటల మధ్య ఒకేసారి {people} మంది కనిపించారు, ఆ గంటలో {bills} బిల్లులు. ఆ సమయంలో బిల్లుకు ఇంకో చేయి సాయం.",
+                        "te": f"{hour}-{hour + 1} గంటల మధ్య ఒకేసారి {people} మంది కనిపించారు, ఆ గంటలో {bills} బిల్లులు. ఆ సమయంలో బిల్లుకు ఇంకొకరి సాయం ఉంటే మంచిది.",
                         "en": f"Between {hour}:00 and {hour + 1}:00 up to {people} people were seen at once and {bills} bills were made. One more billing hand at that hour."})
     racks: Dict[str, int] = defaultdict(int)
     alone = 0

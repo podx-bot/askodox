@@ -77,7 +77,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
       if (profile['status'] == 'verified')
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(askodoxWords(te, '✓ ASKODOX నిర్ధారించింది', '✓ Verified by ASKODOX')),
+          child: Text(askodoxWords(te, '✓ ASKODOX సరిచూసింది', '✓ Verified by ASKODOX')),
         ),
       if (_categoryText(profile, te).isNotEmpty) line(askodoxWords(te, 'ఏం దొరుకుతుంది', 'What they offer'), _categoryText(profile, te)),
       if (v('description').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(v('description'))),

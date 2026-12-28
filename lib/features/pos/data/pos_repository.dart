@@ -11,6 +11,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
 import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
 
@@ -38,7 +39,7 @@ class AskodoxPosException implements Exception {
         // Owner 2026-11-20: this text shows on EVERY page (items, settings, quick bill), so it never claims a bill was
         // kept -- only the sale screen's own offline queue says that, after it really queued the bill.
         'network' => askodoxWords(te, 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.', 'Could not reach ASKODOX (no or slow internet). Please tap again.'),
-        'permission' => askodoxWords(te, 'మీ పాత్రకు ఈ అనుమతి లేదు.', 'Your role cannot do this.'),
+        'permission' => askodoxWords(te, 'ఈ పనికి మీకు అనుమతి లేదు.', 'Your role cannot do this.'),
         'not_found' => askodoxWords(te, 'కనబడలేదు.', 'Not found.'),
         // Owner 2026-12-04 (app audit): server words shown in English on a Telugu screen. Known codes get their own
         // words here; others still show the server's sentence.
@@ -88,7 +89,7 @@ class AskodoxPosRepository {
       final reason = (error.failure.message ?? '').trim();
       AskodoxGuideNudges.instance.reportError(
           reason.isEmpty ? 'The server did not accept this.' : reason,
-          reason.isEmpty ? 'సర్వర్ దీన్ని అంగీకరించలేదు.' : reason);
+          reason.isEmpty ? askodoxTalk('సర్వర్ దీన్ని అంగీకరించలేదు.') : reason);
     }
     throw AskodoxPosException(
         switch (status) {

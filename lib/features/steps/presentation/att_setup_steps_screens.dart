@@ -79,7 +79,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
       return;
     }
     if (at.mocked) {
-      askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోన్ లో నకిలీ GPS యాప్ ఉంది — షాప్ లొకేషన్ గా తీసుకోం.', 'A fake-GPS app is on — not taken as the shop.'));
+      askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోన్‌లో నకిలీ GPS యాప్ ఉంది — షాప్ లొకేషన్‌గా తీసుకోం.', 'A fake-GPS app is on — not taken as the shop.'));
       return;
     }
     await _save({'pin_lat': at.latitude, 'pin_lng': at.longitude});
@@ -281,7 +281,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
       question: askodoxWords(te, 'హాజరు ఎలా వేయాలి?', 'How is attendance marked?'),
       hint: pinned
           ? (te ? 'షాప్ లొకేషన్ పెట్టారు ✓ — ${s['radius_m']} m లోపల ఉంటేనే హాజరు' : 'Shop location set ✓ — attendance only within ${s['radius_m']} m')
-          : (askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు. షాప్ లో నిలబడి కింద బటన్ నొక్కండి — ఒక్కసారే.', 'No shop location yet. Stand in the shop and tap the button below — once.')),
+          : (askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు. షాప్‌లో నిలబడి కింద బటన్ నొక్కండి — ఒక్కసారే.', 'No shop location yet. Stand in the shop and tap the button below — once.')),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         // A picture only: the place is set standing in the shop (attendance rule), never moved from home.
@@ -300,7 +300,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
         AskodoxStepPersonRow(
           key: const Key('askodoxAttSetupStepsMethod'),
           name: askodoxWords(te, 'పద్ధతి', 'Method'),
-          sub: askodoxWords(te, 'ప్రతి ఒక్కరి ఫోన్ లో / షాప్ ఫోన్ లో', 'On each phone / on the shop phone'),
+          sub: askodoxWords(te, 'ప్రతి ఒక్కరి ఫోన్‌లో / షాప్ ఫోన్‌లో', 'On each phone / on the shop phone'),
           amount: methods.isEmpty ? (askodoxWords(te, 'ఆఫ్', 'Off')) : methods.length == 2 ? (askodoxWords(te, 'రెండూ', 'Both')) : methods.first,
           amountColor: methods.isEmpty ? askodoxStepBad : askodoxStepGreen,
           onTap: () => _switches(askodoxWords(te, 'పద్ధతి — ఒకటి లేదా రెండూ', 'Method — one or both'), [
@@ -337,8 +337,8 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
           amountColor: checks == 3 ? askodoxStepGreen : askodoxStepWarn,
           onTap: () => _switches(askodoxWords(te, 'మోసం రాకుండా', 'No cheating'), [
             ('require_location', askodoxWords(te, 'లొకేషన్ తప్పనిసరి', 'Location is a must'), askodoxWords(te, 'GPS ఆఫ్ / నకిలీ GPS = హాజరు పడదు, మీకు వెంటనే తెలుస్తుంది', 'GPS off / fake GPS = not marked, you are told at once')),
-            ('require_live_face', askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'), askodoxWords(te, 'ప్రతిసారీ వేరే కదలికలు — ఫోటో పెట్టి మోసం చేయలేరు. ఉచితం, ఫోన్ లోనే.', 'Random moves every time — a photo cannot do it. Free, on the phone.')),
-            ('outside_needs_ok', askodoxWords(te, 'దూరంగా ఉంటే నన్ను అడగాలి', 'Away from the shop = ask me'), askodoxWords(te, 'బయట పని అయితే "ఓనర్ ని అడుగు" — మీకు notification వస్తుంది', 'Field work goes as "ask the owner" — you get a notification')),
+            ('require_live_face', askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'), askodoxWords(te, 'ప్రతిసారీ వేరే కదలికలు — ఫోటో పెట్టి మోసం చేయలేరు. ఉచితం, ఫోన్‌లోనే.', 'Random moves every time — a photo cannot do it. Free, on the phone.')),
+            ('outside_needs_ok', askodoxWords(te, 'దూరంగా ఉంటే నన్ను అడగాలి', 'Away from the shop = ask me'), askodoxWords(te, 'బయట పని అయితే "ఓనర్‌ని అడుగు" — మీకు నోటిఫికేషన్ వస్తుంది', 'Field work goes as "ask the owner" — you get a notification')),
           ]),
         ),
         AskodoxStepPersonRow(

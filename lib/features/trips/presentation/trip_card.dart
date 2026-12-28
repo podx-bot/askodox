@@ -312,7 +312,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
               ),
           ]),
         ));
-        out.add(_bigButton(askodoxWords(te, 'ఈయనతో బుక్ చేయి', 'Book with this person'),
+        out.add(_bigButton(askodoxWords(te, 'వీళ్ళతో బుక్ చేయి', 'Book with this person'),
             () => _act(() => repo.dispatchChoose(id, chosen, te: te)), key: 'askodoxTripBook'));
       }
     }

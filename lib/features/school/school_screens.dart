@@ -352,7 +352,7 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
               decoration: InputDecoration(
                   labelText: askodoxWords(te, 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)', 'Who may take the child (commas)'),
                   helperText: askodoxWords(te, 'తల్లిదండ్రులు ఇచ్చిన పేర్లు మాత్రమే', 'Only names the parent gave'))),
-          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(askodoxWords(te, 'హాస్టల్ లో ఉంటాడు/ఉంటుంది', 'Stays in the hostel')), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
+          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(askodoxWords(te, 'హాస్టల్‌లో ఉంటారు', 'Stays in the hostel')), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
           // DPDP rule 10: a child's details only with the parent's / guardian's OK.
           CheckboxListTile(
             key: const Key('askodoxSchoolGuardianConsent'),

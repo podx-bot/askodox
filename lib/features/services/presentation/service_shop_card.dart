@@ -183,7 +183,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               ),
             ),
           if (offered && acceptLeft != null)
-            row(askodoxWords(te, 'Accept చేయడానికి', 'Accept within'), Text(askodoxServiceClock(acceptLeft),
+            row(askodoxWords(te, 'ఒప్పుకోవడానికి', 'Accept within'), Text(askodoxServiceClock(acceptLeft),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
           if (!offered && left != null && state != 'disputed')
             Padding(
@@ -205,7 +205,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               key: const Key('askodoxServiceAccept'),
               style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy ? null : () => _act('accept'),
-              child: Text(askodoxWords(te, 'Accept — నేను చేస్తాను', 'Accept -- I will do it'),
+              child: Text(askodoxWords(te, 'అవును, నేను చేస్తాను', 'Accept -- I will do it'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             )
           else ...[

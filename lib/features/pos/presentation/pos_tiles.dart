@@ -321,7 +321,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         askodoxPosSnack(
             context,
             switch (out.code) {
-              'daily_limit' => askodoxWords(te, 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి.', "Today's free pictures are used up. Try tomorrow."),
+              'daily_limit' => askodoxWords(te, 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ చూడండి.', "Today's free pictures are used up. Try tomorrow."),
               'credits_low' => askodoxWords(te, 'AI క్రెడిట్స్ సరిపోవు — కొంచెం రీఛార్జ్ చేయండి.', 'Not enough AI Credits — please recharge a little.'),
               'sign_in' => askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Please sign in first.'),
               _ => askodoxWords(te, 'ఈసారి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The picture could not be made this time. Please try again.'),

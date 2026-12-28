@@ -162,7 +162,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              te ? 'ఈ మోడ్ గరిష్టంగా $limit ఫోటో(లు) పంపుతుంది.' : 'This mode sends up to $limit photo(s).',
+              te ? 'ఈ మోడ్‌లో $limit ఫోటోల వరకే వెళ్తాయి.' : 'This mode sends up to $limit photo(s).',
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -279,8 +279,8 @@ class AskodoxInspectionReportView extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = report;
     final statusText = switch (r.status) {
-      'insufficient_evidence' => askodoxWords(te, 'ఫోటోల నుండి సరిపడా ఆధారం లేదు.', 'Not enough evidence in the photos.'),
-      'low_confidence' => askodoxWords(te, 'తక్కువ నమ్మకం — మరో ఫోటో తీయండి.', 'Low confidence — take another photo.'),
+      'insufficient_evidence' => askodoxWords(te, 'ఫోటోల్లో సరిపడా వివరాలు లేవు.', 'Not enough evidence in the photos.'),
+      'low_confidence' => askodoxWords(te, 'కచ్చితంగా తెలియలేదు. మరో ఫోటో తీయండి.', 'Low confidence — take another photo.'),
       _ => null,
     };
     return Card(
@@ -289,7 +289,7 @@ class AskodoxInspectionReportView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(r.subject ?? (askodoxWords(te, 'విషయం స్పష్టంగా లేదు', 'Subject unclear')),
+          Text(r.subject ?? (askodoxWords(te, 'ఫోటోలో ఏముందో తెలియలేదు', 'Subject unclear')),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           Text('${askodoxWords(te, 'నమ్మకం', 'Confidence')} ${(r.confidence * 100).round()}%'
               '${r.cached ? (askodoxWords(te, ' · సేవ్ చేసిన ఫలితం', ' · saved result')) : ''}',
@@ -308,11 +308,11 @@ class AskodoxInspectionReportView extends StatelessWidget {
           _section(context, askodoxWords(te, 'అంచనా పరిమాణాలు', 'Estimated quantities'), [
             for (final q in r.quantities)
               '${q.name}: ${q.low.toStringAsFixed(1)}–${q.high.toStringAsFixed(1)} ${q.unit}'
-                  '${q.status == 'experimental' ? (askodoxWords(te, ' (ప్రయోగాత్మకం)', ' (experimental)')) : ''}',
+                  '${q.status == 'experimental' ? (askodoxWords(te, ' (ట్రయల్)', ' (experimental)')) : ''}',
           ], icon: Icons.straighten_rounded),
           if (r.visibleText != null)
             _section(context, askodoxWords(te, 'చదివిన టెక్స్ట్', 'Text read'), [r.visibleText!], icon: Icons.text_snippet_outlined),
-          _section(context, askodoxWords(te, 'ఫోటో నుండి నిర్ధారించలేనివి', 'Cannot be confirmed from a photo'), r.notVerifiable,
+          _section(context, askodoxWords(te, 'ఫోటో చూసి చెప్పలేనివి', 'Cannot be confirmed from a photo'), r.notVerifiable,
               icon: Icons.help_outline_rounded, color: AskodoxLook.adapt(const Color(0xFFFB9E6A))),
           _section(context, askodoxWords(te, 'చేయాల్సిన పరీక్షలు', 'What to check'), r.recommendedChecks,
               icon: Icons.fact_check_outlined),

@@ -63,7 +63,7 @@ class UniversalResponseCommandService:
 
         patterns = [
             (r"^BUY_INTERESTED\s+(\d+)\s+(\S+)\s*$", lambda m: self._buyer_interest(sender_mobile, int(m.group(1)), m.group(2))),
-            (r"^BUY_NOT_INTERESTED\s+(\d+)\s+(\S+)\s*$", lambda m: "సరే 👍 ఈ sellerని skip చేశాను."),
+            (r"^BUY_NOT_INTERESTED\s+(\d+)\s+(\S+)\s*$", lambda m: "సరే 👍 ఈ అమ్మేవారిని వదిలేశాను."),
             (r"^SELLER_CONFIRM\s+(\d+)\s+(\S+)\s*$", lambda m: self._seller_decision(sender_mobile, int(m.group(1)), m.group(2), True)),
             (r"^SELLER_DECLINE\s+(\d+)\s+(\S+)\s*$", lambda m: self._seller_decision(sender_mobile, int(m.group(1)), m.group(2), False)),
             (r"^DEAL_CONFIRM\s+(\d+)\s+(\S+)\s*$", lambda m: self._deal_confirm(sender_mobile, int(m.group(1)), m.group(2))),
@@ -163,7 +163,7 @@ class UniversalResponseCommandService:
                 return self._legacy_consent(sender_mobile, request_id, responder, False)
 
         if re.match(r"^(?:NOT_INTERESTED|NOT INTERESTED)\s*#?(\d+)\s*$", text, re.I):
-            return "సరే 👍 ఈ matchని skip చేశాను."
+            return "సరే 👍 దీన్ని వదిలేశాను."
         return None
 
     def _legacy_interest(self, responder: str, request_id: int) -> str:
@@ -171,12 +171,12 @@ class UniversalResponseCommandService:
         if not request or str(request.get("status") or "").upper() != "ACTIVE":
             return "ఈ PODX request ఇప్పుడు activeలో లేదు."
         if str(request.get("user_id")) == str(responder):
-            return "ఇది మీ స్వంత request."
+            return "ఇది మీ సొంత రిక్వెస్ట్."
         if not self.notification_repository.was_targeted(request_id, responder):
-            return "ఈ request మీకు పంపబడిన notificationగా కనిపించడం లేదు."
+            return "ఈ రిక్వెస్ట్ మీకు పంపినట్టు కనిపించడం లేదు."
         result = self.notifications.register_interest(request, responder)
         if result.get("status") == "WAITING_REQUESTER_CONSENT":
-            return "✅ మీ interest పంపించాను. అవతలి వ్యక్తి contact shareకి confirm చేస్తే వెంటనే మీకు చెప్తాను."
+            return "✅ మీకు ఇష్టమని పంపించాను. అవతలి వ్యక్తి కాంటాక్ట్ ఇవ్వడానికి సరే అనగానే మీకు చెప్తాను."
         return "మీ interest save చేశాను."
 
     def _legacy_consent_for_request(self, requester: str, request_id: int, accepted: bool) -> str:
@@ -194,11 +194,11 @@ class UniversalResponseCommandService:
         result = self.notifications.confirm_and_share_contacts(request, responder, accepted)
         status = result.get("status")
         return {
-            "CONTACT_SHARED": "✅ ఇద్దరికీ contact details share చేశాను. మీరు directగా మాట్లాడుకోవచ్చు.",
-            "DECLINED": "సరే. ఈ వ్యక్తితో contact share చేయలేదు.",
+            "CONTACT_SHARED": "✅ ఇద్దరికీ కాంటాక్ట్ వివరాలు ఇచ్చాను. మీరు నేరుగా మాట్లాడుకోవచ్చు.",
+            "DECLINED": "సరే. ఈ వ్యక్తికి కాంటాక్ట్ ఇవ్వలేదు.",
             "ALREADY_SHARED": "ఈ match contact details ఇప్పటికే share అయ్యాయి.",
-            "INTEREST_NOT_FOUND": "ఈ వ్యక్తి interest record దొరకలేదు.",
-            "CONTACT_SHARE_PARTIAL_FAILURE": "Contact shareలో ఒక delivery సమస్య వచ్చింది. మళ్లీ ప్రయత్నిస్తాను.",
+            "INTEREST_NOT_FOUND": "ఈ వ్యక్తి ఇష్టం చెప్పినట్టు కనిపించలేదు.",
+            "CONTACT_SHARE_PARTIAL_FAILURE": "కాంటాక్ట్ వివరాలు వెళ్ళలేదు. మళ్ళీ పంపుతాను.",
         }.get(status, "మీ response save చేశాను.")
 
     def _buyer_interest(self, buyer: str, request_id: int, seller: str) -> str:
@@ -213,11 +213,11 @@ class UniversalResponseCommandService:
         except ValueError:
             return "ఈ match role details సరైనవి కావు."
         if str(expected_buyer) != str(buyer) or str(expected_seller) != str(seller):
-            return "ఈ match మీకు సంబంధించినది కాదు."
+            return "ఇది మీకు వచ్చినది కాదు."
         result = self.notifications.register_interest(request, buyer, seller)
         if result.get("status") == "WAITING_SELLER_CONFIRM":
-            return "✅ మీ ఆసక్తి sellerకి పంపాను. Seller confirm చేసిన వెంటనే next options మీకు వస్తాయి."
-        return "✅ మీ ఆసక్తి save చేశాను."
+            return "✅ మీకు ఇష్టమని అమ్మేవారికి పంపాను. వాళ్ళు సరే అనగానే తర్వాత ఏం చేయాలో మీకు వస్తుంది."
+        return "✅ మీకు ఇష్టమని సేవ్ చేశాను."
 
     def _seller_decision(self, seller: str, request_id: int, buyer: str, accepted: bool) -> str:
         request = self.demands.get(request_id)
@@ -232,7 +232,7 @@ class UniversalResponseCommandService:
                 return "సరే. ఈ buyer requestని decline చేశాను."
             return "మీ response save చేశాను."
         if self.deals is None:
-            return "Deal discussion service ప్రస్తుతం readyగా లేదు. దయచేసి కొద్దిసేపటి తర్వాత retry చేయండి."
+            return "ఇప్పుడు కాలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి."
         self.notification_repository.set_seller_decision(request_id, seller, True)
         status = self.deals.start(request, buyer, seller).get("status")
         if status == "WAITING_SELLER_DETAILS":
@@ -245,10 +245,10 @@ class UniversalResponseCommandService:
             return "ఈ deal details దొరకలేదు."
         result = self.deals.confirm(request, buyer, seller)
         if result.get("status") == "DEAL_CONFIRMED":
-            return "✅ Deal confirm అయింది. Order Continue / Direct Talkకి వెళ్లవచ్చు; కొనడానికి ముందు doubt ఉంటే Sellerని అడగండి option కూడా ఉపయోగించవచ్చు."
+            return "✅ డీల్ ఖాయమైంది. Order Continue / Direct Talk నొక్కవచ్చు; కొనడానికి ముందు సందేహం ఉంటే 'అమ్మేవారిని అడగండి' నొక్కండి."
         if result.get("status") == "DEAL_NOT_READY":
             return "Deal summary ఇంకా complete కాలేదు. Seller details/clarification పూర్తయ్యాక confirm చేయండి."
-        return "ఈ deal మీకు సంబంధించినది కాదు."
+        return "ఈ డీల్ మీది కాదు."
 
     def _deal_change(self, buyer: str, request_id: int, seller: str) -> str:
         request = self.demands.get(request_id)
@@ -262,16 +262,16 @@ class UniversalResponseCommandService:
             return "ఈ deal details దొరకలేదు."
         deal = self.deals.repository.get(request_id, seller)
         if not deal or str(deal.get("buyer_user_id")) != str(buyer):
-            return "ఈ deal మీకు సంబంధించినది కాదు."
+            return "ఈ డీల్ మీది కాదు."
         status = str(deal.get("status") or "")
         if status == "WAITING_BUYER_CHANGE":
-            return "💬 మీ doubt మీ మాటల్లో text/voiceలో పంపండి. PODX sellerకి మాత్రమే relay చేస్తుంది."
+            return "💬 మీ సందేహం మీ మాటల్లో రాసి లేదా మాట్లాడి పంపండి. PODX అమ్మేవారికి మాత్రమే చెప్తుంది."
         if status not in {"CONFIRMED", "WAITING_BUYER_CONFIRM"}:
             return "ఈ deal ఇప్పుడు seller doubt verificationకి readyగా లేదు."
         self.deals.repository.mark_waiting_buyer_change(request_id, seller)
         return (
-            "💬 కొనడానికి ముందు ఇంకేమైనా తెలుసుకోవాలా? మీ doubt మీ మాటల్లో text/voiceలో పంపండి. "
-            "PODX sellerకి relevant question మాత్రమే relay చేసి answer తెస్తుంది. Contact details privateగానే ఉంటాయి."
+            "💬 కొనడానికి ముందు ఇంకేమైనా తెలుసుకోవాలా? మీ సందేహం మీ మాటల్లో రాసి లేదా మాట్లాడి పంపండి. PODX "
+            "అమ్మేవారికి ఆ ప్రశ్న మాత్రమే చెప్పి జవాబు తెస్తుంది. కాంటాక్ట్ వివరాలు బయటకు వెళ్ళవు."
         )
 
     def _request_with_confirmed_deal(self, request: dict, seller: str) -> dict:
@@ -322,10 +322,10 @@ class UniversalResponseCommandService:
         try:
             sender(
                 buyer,
-                "🤔 కొనడానికి ముందు ఇంకేమైనా తెలుసుకోవాలా? Sellerని PODX ద్వారా అడగండి, లేదా Direct Talk ఎంచుకోండి. అన్నీ సరే అయితే Confirm Order చేయండి.",
+                "🤔 కొనడానికి ముందు ఇంకేమైనా తెలుసుకోవాలా? అమ్మేవారిని PODX ద్వారా అడగండి, లేదా Direct Talk ఎంచుకోండి. అన్నీ సరే అయితే Confirm Order చేయండి.",
                 [
                     {"id": f"FINAL_CONFIRM {request_id} {seller}", "title": "✅ Confirm Order"},
-                    {"id": f"DEAL_QUESTION {request_id} {seller}", "title": "💬 Sellerని అడగండి"},
+                    {"id": f"DEAL_QUESTION {request_id} {seller}", "title": "💬 అమ్మేవారిని అడగండి"},
                     {"id": f"DIRECT_TALK {request_id} {seller}", "title": "📞 Direct Talk"},
                 ],
             )

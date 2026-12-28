@@ -41,7 +41,7 @@ String askodoxOndcStateWords(String state, String sellerState, bool te) {
   final step = switch (sellerState) {
     'Pending' => askodoxWords(te, 'షాప్ సిద్ధం చేస్తోంది', 'The shop is getting it ready'),
     'Packed' => askodoxWords(te, 'ప్యాక్ అయ్యింది', 'Packed'),
-    'Agent-assigned' => askodoxWords(te, 'డెలివరీ మనిషి వచ్చాడు', 'A delivery person is assigned'),
+    'Agent-assigned' => askodoxWords(te, 'డెలివరీ మనిషిని పెట్టారు', 'A delivery person is assigned'),
     'Order-picked-up' => askodoxWords(te, 'షాప్ నుంచి బయలుదేరింది', 'Picked up from the shop'),
     'Out-for-delivery' => askodoxWords(te, 'దారిలో ఉంది', 'On the way'),
     'Order-delivered' => askodoxWords(te, 'అందింది', 'Delivered'),
@@ -153,13 +153,13 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
     if (e.kind == 'sign_in') return askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Sign in first.');
     if (e.kind == 'network') return e.message(te);
     return switch (e.code) {
-      'gone' => askodoxWords(te, 'ఈ షాప్ జాబితా పాతబడింది. మళ్ళీ వెతకండి.', 'This list is old. Please search again.'),
+      'gone' => askodoxWords(te, 'ఈ షాప్ లిస్ట్ పాతబడింది. మళ్ళీ వెతకండి.', 'This list is old. Please search again.'),
       'busy' => askodoxWords(te, 'ఇప్పుడు చాలా మంది అడుగుతున్నారు. కాసేపాగి నొక్కండి.', 'Busy right now. Try again in a moment.'),
       'no_answer' => askodoxWords(te, 'షాప్ జవాబు ఇవ్వలేదు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.', 'The shop did not answer. Try again soon.'),
       'seller_said_no' => askodoxWords(te, 'ఈ షాప్ ఇప్పుడు ఇవ్వలేనంది.', 'The shop cannot take this now.'),
       'qty' => askodoxWords(te, 'ఇన్ని ఇవ్వలేరు. తక్కువ పెట్టండి.', 'The shop cannot give that many.'),
       'address' => askodoxWords(te, 'అడ్రస్ పూర్తిగా రాయండి (పిన్ కోడ్ 6 అంకెలు, ఫోన్ 10 అంకెలు).', 'Please fill the full address.'),
-      'off' => askodoxWords(te, 'ఇది ఇప్పుడు అందుబాటులో లేదు.', 'Not available right now.'),
+      'off' => askodoxWords(te, 'ఇది ఇప్పుడు దొరకడం లేదు.', 'Not available right now.'),
       _ => askodoxWords(te, 'కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.'),
     };
   }
@@ -268,7 +268,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(shop, style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16)),
           Text(
-              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · పరీక్ష మాత్రమే' : ''}' : 'Shop on the government ONDC network${test ? ' · test only' : ''}',
+              te ? 'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్${test ? ' · టెస్ట్ మాత్రమే' : ''}' : 'Shop on the government ONDC network${test ? ' · test only' : ''}',
               style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         ]),
       ),

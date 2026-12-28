@@ -123,7 +123,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         Text(
-            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
+            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు అవును అంటేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
             key: const Key('askodoxBriefApproveNote'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),

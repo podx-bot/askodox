@@ -18,6 +18,7 @@ import '../../camera_live/live_moments.dart' show askodoxLiveMomentStoreProvider
 import '../domain/data_notes.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
@@ -161,7 +162,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not download your data right now.', 'ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.'));
+      _say(_t('Could not download your data right now.', askodoxTalk('ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.')));
       return;
     }
     final json = const JsonEncoder.withIndent('  ').convert(result.data);
@@ -204,15 +205,15 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
             Text(_t(
               'Your listings are removed, open requests closed and you are signed out everywhere. '
                   'Orders you already made with another person stay on record for them. This cannot be undone.',
-              'మీ లిస్టింగ్‌లు తీసివేయబడతాయి, తెరిచిన అభ్యర్థనలు మూసివేయబడతాయి, అన్ని చోట్లా సైన్ అవుట్ అవుతారు. '
-                  'ఇతరులతో చేసిన ఆర్డర్లు వారి కోసం రికార్డులో ఉంటాయి. దీన్ని తిరిగి పొందలేరు.',
+              'మీ లిస్టింగ్‌లు తీసేస్తాం, ఓపెన్‌లో ఉన్న రిక్వెస్ట్‌లు మూసేస్తాం, అన్ని చోట్లా సైన్ అవుట్ అవుతారు. '
+                  'ఇతరులతో చేసిన ఆర్డర్లు వారి కోసం రికార్డులో ఉంటాయి. ఇది తిరిగి రాదు.',
             )),
             const SizedBox(height: 12),
             TextField(
               key: const Key('askodoxDeleteConfirmField'),
               controller: typed,
               onChanged: (_) => setDialogState(() {}),
-              decoration: InputDecoration(labelText: _t('Type DELETE to confirm', 'నిర్ధారించడానికి DELETE టైప్ చేయండి')),
+              decoration: InputDecoration(labelText: _t('Type DELETE to confirm', 'తొలగించాలంటే DELETE టైప్ చేయండి')),
             ),
           ]),
           actions: [
@@ -236,7 +237,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not delete the account right now. Please try again.', 'ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.'));
+      _say(_t('Could not delete the account right now. Please try again.', askodoxTalk('ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.')));
       return;
     }
     // Forget the session on this phone too.
@@ -254,7 +255,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     await ref.read(askodoxPushRegistrationProvider).unregister();
     await ref.read(authSessionProvider.notifier).logout();
     if (!mounted) return;
-    _say(_t('Your account was deleted.', 'మీ ఖాతా తొలగించబడింది.'));
+    _say(_t('Your account was deleted.', 'మీ ఖాతా తొలగించాం.'));
     context.go('/');
   }
 
@@ -279,7 +280,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           promise(_t('Exact location stays private, except your shop’s place', 'మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన లొకేషన్ ప్రైవేట్‌గా ఉంటుంది')),
           promise(_t('Contact information is protected', 'మీ కాంటాక్ట్ వివరాలు సురక్షితం')),
           promise(_t('ASKODOX shares only what is needed for the request',
-              'అభ్యర్థనకు అవసరమైనంత మాత్రమే ASKODOX పంచుకుంటుంది')),
+              'రిక్వెస్ట్‌కు కావాల్సినంత మాత్రమే ASKODOX షేర్ చేస్తుంది')),
           ExpansionTile(
             key: const Key('askodoxPrivacyLearnMore'),
             title: Text(_t('Learn more', 'మరింత తెలుసుకోండి')),
@@ -291,9 +292,9 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
                     '• Your phone number is shared only after you and the other person accept a request.\n'
                     '• ASKODOX keeps your requests, listings and orders to run them, and orders stay on record for the other person.\n'
                     '• Your chosen location is saved only on this phone.',
-                '• విక్రేతలకు మీ ప్రాంతం మాత్రమే కనిపిస్తుంది, ఖచ్చితమైన లొకేషన్ కాదు. మీకు షాప్ ఉంటే, షాప్ చోటు కస్టమర్లకు కనిపిస్తుంది.\n'
-                    '• మీరు, అవతలి వ్యక్తి అభ్యర్థనను అంగీకరించిన తర్వాతే మీ ఫోన్ నంబర్ పంచుకోబడుతుంది.\n'
-                    '• అభ్యర్థనలు, లిస్టింగ్‌లు, ఆర్డర్లు నడపడానికి ASKODOX వాటిని ఉంచుతుంది; ఆర్డర్లు అవతలి వ్యక్తి కోసం రికార్డులో ఉంటాయి.\n'
+                '• అమ్మేవాళ్ళకు మీ ప్రాంతం మాత్రమే కనిపిస్తుంది, ఖచ్చితమైన లొకేషన్ కాదు. మీకు షాప్ ఉంటే, షాప్ చోటు కస్టమర్లకు కనిపిస్తుంది.\n'
+                    '• మీరు, అవతలి వ్యక్తి రిక్వెస్ట్‌కు ఒప్పుకున్నాకే మీ ఫోన్ నంబర్ షేర్ అవుతుంది.\n'
+                    '• రిక్వెస్ట్‌లు, లిస్టింగ్‌లు, ఆర్డర్లు నడపడానికి ASKODOX వాటిని ఉంచుతుంది; ఆర్డర్లు అవతలి వ్యక్తి కోసం రికార్డులో ఉంటాయి.\n'
                     '• మీరు ఎంచుకున్న లొకేషన్ ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది.',
               )),
             ],
@@ -302,7 +303,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           ListTile(
             key: const Key('askodoxForgetPlaces'),
             leading: const Icon(Icons.location_off_outlined),
-            title: Text(_t('Forget saved places on this phone', 'ఈ ఫోన్‌లో సేవ్ చేసిన ప్రాంతాలు మర్చిపోండి')),
+            title: Text(_t('Forget saved places on this phone', 'ఈ ఫోన్‌లో సేవ్ చేసిన ప్రాంతాలు తీసేయండి')),
             onTap: _busy ? null : _forgetPlaces,
           ),
           if (signedIn) ...[

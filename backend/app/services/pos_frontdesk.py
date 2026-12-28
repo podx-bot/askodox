@@ -94,10 +94,10 @@ _GOT_IT = {"takeaway": "handed", "dine_in": "served", "delivery": "delivered"}
 MAX_OPEN_PER_CUSTOMER = 3
 
 STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
-    "placed": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
-    "accepting": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
+    "placed": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ ఒప్పుకునే వరకు ఆగండి."),
+    "accepting": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ ఒప్పుకునే వరకు ఆగండి."),
     # camera demo 2026-12-19: a kirana order told the buyer "the kitchen confirmed" -- every kind of shop, so "the shop"
-    "accepted": ("Accepted. The shop has confirmed your items.", "అంగీకరించారు. షాప్ మీ ఐటమ్స్ నిర్ధారించింది."),
+    "accepted": ("Accepted. The shop has confirmed your items.", "ఒప్పుకున్నారు. షాప్ మీ ఐటమ్స్ సరిచూసింది."),
     "preparing": ("Being prepared.", "తయారవుతోంది."),
     "ready": ("Ready.", "సిద్ధంగా ఉంది."),
     "packed": ("Packed.", "ప్యాక్ చేశారు."),
@@ -1038,7 +1038,7 @@ class PosFrontDesk:
                 self.notify(row["owner_user_id"], "కస్టమర్ ప్రశ్న / A customer asked", hit["question"][:120],
                             f"/me/business/{business_id}/profile?qa=1",
                             f"shopqa:{business_id}:{hit['key']}:{datetime.now(timezone.utc).date().isoformat()}")
-            return (f"{row['name']} ఈ వివరం ఇంకా ASKODOX లో పెట్టలేదు. షాప్‌కి తెలియజేశాం." if te
+            return (f"{row['name']} ఈ వివరం ఇంకా ASKODOX లో పెట్టలేదు. షాప్‌కి చెప్పాం." if te
                     else f"{row['name']} has not added this on ASKODOX yet. We have told the shop.")
         except Exception:
             return ""
@@ -2391,7 +2391,7 @@ class PosFrontDesk:
                                                       (d["business_id"],)).fetchone() or [None])[0] for d in got})
         for d in due:
             if owners.get(d["id"]):
-                self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ అంగీకరించలేదు",
+                self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ ఒప్పుకోలేదు",
                            f"/desk/{d['business_id']}", f"desk:{d['id']}:late")
         self._after_auto(moved)
         pay_when.after_lapse(self, waited)

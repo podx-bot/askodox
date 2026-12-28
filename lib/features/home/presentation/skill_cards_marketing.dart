@@ -749,7 +749,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
     final problem = name.isEmpty
         ? askodoxWords(te, 'పేరు రాయండి.', 'Write the name.')
         : (phone.isNotEmpty && !RegExp(r'^[6-9]\d{9}$').hasMatch(phone))
-            ? askodoxWords(te, 'ఫోన్ నంబర్ 10 అంకెలు ఉండాలి.', 'The phone number needs 10 digits.')
+            ? askodoxWords(te, 'ఫోన్ నంబర్‌లో 10 అంకెలు ఉండాలి.', 'The phone number needs 10 digits.')
             : known != null
                 ? askodoxWords(te, 'ఈ నంబర్ ఇప్పటికే ${known['name']} పేరుతో ఉంది.', 'This number is already saved as ${known['name']}.')
                 : '';

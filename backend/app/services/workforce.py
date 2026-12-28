@@ -141,8 +141,9 @@ SETTINGS = {  # Command Center settings (platform_settings) and their built-in v
 CODE_MINUTES, VIEW_MINUTES = 10, 10
 ADDING_NOTE = ("ఈ వ్యక్తి మీ తరపున పని చేస్తారు. డబ్బు, కస్టమర్ విషయాలు మీ బాధ్యత. ASKODOX వెరిఫై చేయదు. · "
                "This person works on your behalf. Money and customers are your responsibility. ASKODOX does not verify.")
-REJECT_NOTE = ("ఖాళీ (ఆకుపచ్చ) గా ఉండి పని వద్దంటే మైనస్ పాయింట్ పడుతుంది – స్వతంత్రుడు badge కి అడ్డం. ఖాళీ లేకపోతే ఆఫ్ చేసుకోండి. · "
-               "Saying no while green (free) gives a minus point and blocks the independent badge. Not free? Turn OFF.")
+REJECT_NOTE = ("ఖాళీ (ఆకుపచ్చ) గా ఉండి పని వద్దంటే మైనస్ పాయింట్ పడుతుంది – స్వతంత్రుడు బ్యాడ్జ్‌కి అడ్డం. "
+               "ఖాళీ లేకపోతే ఆఫ్ చేసుకోండి. · Saying no while green (free) gives a minus point and blocks the "
+               "independent badge. Not free? Turn OFF.")
 
 _GSTIN = re.compile(r"^[0-3][0-9][A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 _UDYAM = re.compile(r"^UDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}$")

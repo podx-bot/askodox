@@ -210,7 +210,7 @@ class StudioStore:
             raise StudioError("Return ఆప్షన్: return / exchange / none")
         days = int(data.get("return_days") or 0)
         if not 0 <= days <= 60:
-            raise StudioError("Return రోజులు 0-60")
+            raise StudioError("రిటర్న్ రోజులు 0-60")
         pack = str(data.get("pack") or "single")
         if pack not in PACKS:
             raise StudioError("ప్యాక్: single / pair / combo")
@@ -218,7 +218,7 @@ class StudioStore:
         delivery = _date(data.get("delivery_date"), "Delivery తేదీ")
         order_date = _date(data.get("order_date"), "ఆర్డర్ తేదీ") or min(delivery or "9999", self.today().isoformat())
         if delivery and delivery < order_date:
-            raise StudioError("Delivery తేదీ ఆర్డర్ తేదీ కంటే ముందు ఉండకూడదు")
+            raise StudioError("డెలివరీ తేదీ ఆర్డర్ తేదీ కంటే ముందు ఉండకూడదు")
         row = {
             "created_at": self.now(), "updated_at": self.now(), "created_by": actor,
             "item_id": int(data["item_id"]) if str(data.get("item_id") or "").isdigit() else None,
@@ -315,7 +315,7 @@ class StudioStore:
         if state not in REFUND_STATES or not state:
             raise StudioError("Refund: sent / picked / refunded")
         if REFUND_STATES.index(state) < REFUND_STATES.index(row["refund_status"] or ""):
-            raise StudioError("Refund స్థితి వెనక్కి వెళ్లదు")
+            raise StudioError("రీఫండ్ స్టేటస్ వెనక్కి వెళ్ళదు")
         changes = {"refund_status": state,
                    "return_id": str(data.get("return_id") or row["return_id"]).strip()[:60],
                    "pickup_date": _date(data.get("pickup_date"), "Pickup తేదీ") or row["pickup_date"],
@@ -383,7 +383,7 @@ class StudioStore:
             raise StudioError("ముందు Publish checklist పూర్తి చేయండి")
         link = str(url or "").strip()[:500]
         if platform != "whatsapp" and not link.startswith("https://"):
-            raise StudioError("Post లింక్ https:// తో పెట్టండి")
+            raise StudioError("పోస్ట్ లింక్ https:// తో పెట్టండి")
         posts = dict(row["posts"])
         posts[platform] = {"url": link, "at": self.now()}
         changes: Dict[str, Any] = {"posts": posts}
@@ -584,11 +584,11 @@ def reminder_text(row: Dict[str, Any], kind: str) -> Dict[str, str]:
     name = str(row.get("title") or "ప్రోడక్ట్")[:50]
     store = row.get("store") or "store"
     return {
-        "d1": {"title": f"రేపు return ఆఖరు: {name}", "body": f"{store} return గడువు రేపు. షూట్ / పోస్ట్ ఈరోజే ముగించండి."},
-        "d0": {"title": f"ఈరోజే return ఆఖరు: {name}",
-               "body": f"{store} యాప్‌లో return బుక్ చేసి, Studio లో \"పంపాను\" నొక్కండి."},
-        "not_shot": {"title": f"ఇంకా షూట్ చేయలేదు: {name}", "body": "Return గడువు దగ్గర పడింది. ఈరోజే షూట్ చేయండి."},
-        "send_return": {"title": f"Return పంపండి: {name}", "body": "పోస్ట్ అయింది. గడువులోపు return బుక్ చేయండి."},
+        "d1": {"title": f"రేపు రిటర్న్ ఆఖరు: {name}", "body": f"{store} రిటర్న్ గడువు రేపు. షూట్ / పోస్ట్ ఈరోజే ముగించండి."},
+        "d0": {"title": f"ఈరోజే రిటర్న్ ఆఖరు: {name}",
+               "body": f"{store} యాప్‌లో రిటర్న్ బుక్ చేసి, Studio లో \"పంపాను\" నొక్కండి."},
+        "not_shot": {"title": f"ఇంకా షూట్ చేయలేదు: {name}", "body": "రిటర్న్ గడువు దగ్గర పడింది. ఈరోజే షూట్ చేయండి."},
+        "send_return": {"title": f"రిటర్న్ పంపండి: {name}", "body": "పోస్ట్ అయింది. గడువులోపు రిటర్న్ బుక్ చేయండి."},
     }[kind]
 
 
@@ -598,7 +598,7 @@ def _store(value: Any) -> str:
         if text.lower() == name.lower():
             return name
     if not text:
-        raise StudioError("Store ఎంచుకోండి")
+        raise StudioError("స్టోర్ ఎంచుకోండి")
     return text[:30]
 
 

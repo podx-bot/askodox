@@ -566,7 +566,7 @@ def _changed(job: dict[str, Any], given: dict[str, Any], side: str, known: str) 
             return {**job, "stage": "", "slip_note": ""}, "Nothing was asked for yet: it is simply left. Nothing is to be paid.", ""
         if after(job, "moving") or after(job, "working"):
             raise JobError("It is on its way or being done already and cannot be called back. If something is wrong use `trouble`; on a ride they may tell the driver to stop and get out.")
-        said_ = _tell(job, side, "ఇది వద్దు, ఆపేయండి" if re.search(r"[\u0c00-\u0c7f]", known) else "it is cancelled", "worker", "shop")
+        said_ = _tell(job, side, "ఇది వద్దు, రద్దు చేయండి" if re.search(r"[\u0c00-\u0c7f]", known) else "it is cancelled", "worker", "shop")
         work = None if (job["work"] or {}).get("state") == "open" else job["work"]
         if job["again"] and job["paid"]:
             return {**job, "stage": "over", "again": False, "work": work, "said": said_}, "Nobody comes again. Nothing is to be paid.", ""

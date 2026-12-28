@@ -53,7 +53,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 builder: (_) => SafeArea(
                     child: AskodoxPosQueueCard(businessId: businessId, padding: const EdgeInsets.all(12)))),
             child: Text(te
-                ? 'net లేనప్పుడు చేసిన ${desk.rejected} బిల్లులు నమోదు కాలేదు — ఇక్కడ చూడండి'
+                ? 'నెట్ లేనప్పుడు చేసిన ${desk.rejected} బిల్లులు నమోదు కాలేదు — ఇక్కడ చూడండి'
                 : '${desk.rejected} bills made without the net were not accepted — see them here'),
           ),
         for (final r in desk.refused) _refused(desk, r, te),
@@ -140,11 +140,11 @@ class AskodoxFastBillCard extends ConsumerWidget {
     final problem = askodoxPosList(bill.result?['problems']).map((p) => p['step']).any((s) => s == 'bill' || s == 'accept');
     final status = order
         ? (bill.stage == AskodoxFastStage.waiting
-            ? (te ? '$what · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
+            ? (te ? '$what · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
             : '$what · $way')
         : switch (bill.stage) {
-      AskodoxFastStage.waiting => te ? '$way · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$way · waiting for the net, it goes by itself',
-      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · $way · net వచ్చాక వెళ్తుంది' : 'Bill made · $way · sent when the net is back',
+      AskodoxFastStage.waiting => te ? '$way · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$way · waiting for the net, it goes by itself',
+      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · $way · నెట్ వచ్చాక వెళ్తుంది' : 'Bill made · $way · sent when the net is back',
       _ => te ? 'బిల్లు అయింది · $way' : 'Bill made · $way',
     };
     final white = TextStyle(color: AskodoxLook.sheet);

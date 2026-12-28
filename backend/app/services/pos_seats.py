@@ -393,7 +393,7 @@ class PosSeats:
             if datetime.fromisoformat(row["starts_at"]) < self.clock() + timedelta(hours=hours):
                 raise PosError(409, "too_late",
                                f"Online cancel closes {hours} hour(s) before the show: ask the business to cancel.",
-                               te=f"షోకి {hours} గంట(ల) ముందు వరకే online లో రద్దు. షాప్‌ని అడగండి.", hours=hours)
+                               te=f"షోకి {hours} గంట(ల) ముందు వరకే ఆన్‌లైన్‌లో రద్దు. షాప్‌ని అడగండి.", hours=hours)
             self._set(conn, row, "cancelled")
             return {"id": ticket_id, "status": "cancelled"}
 
@@ -430,7 +430,7 @@ class PosSeats:
                          "(business_id) DO UPDATE SET cancel_hours = excluded.cancel_hours, updated_at ="
                          " excluded.updated_at", (business_id, value, self._now()))
         return {"cancel_hours": value,
-                "reply": f"సరే: షోకి {value} గంట(ల) ముందు వరకు customers online లో రద్దు చేయవచ్చు."}
+                "reply": f"సరే: షోకి {value} గంట(ల) ముందు వరకు కస్టమర్లు ఆన్‌లైన్‌లో రద్దు చేయవచ్చు."}
 
     # ---------------------------------------------------------------- repeat shows (owner 2026-12-11)
     def add_shows_repeat(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -570,7 +570,7 @@ class PosSeats:
                 break
             out.append({**p, "partner": True})
         out.sort(key=lambda v: (v.get("starts_at") or "", v.get("distance_km") or 0))
-        reply = (f"మీ దగ్గర {len(out)} షోలు ఉన్నాయి." if out else "మీ దగ్గర ఇప్పుడు ఖాళీ seats ఉన్న షోలు లేవు.")
+        reply = (f"మీ దగ్గర {len(out)} షోలు ఉన్నాయి." if out else "మీ దగ్గర ఇప్పుడు ఖాళీ సీట్లు ఉన్న షోలు లేవు.")
         return {"shows": out, "radius_km": radius, "reply": reply}
 
     # ---------------------------------------------------------------- gate entry check (owner 2026-12-11)
@@ -586,7 +586,7 @@ class PosSeats:
         parsed = parse_entry(code)
         if parsed is None:
             raise PosError(400, "not_ticket", "That is not an ASKODOX ticket QR.",
-                           te="ఇది ASKODOX టికెట్ QR కాదు. Customer ఫోన్‌లోని టికెట్ QR చూపమనండి.")
+                           te="ఇది ASKODOX టికెట్ QR కాదు. కస్టమర్ ఫోన్‌లోని టికెట్ QR చూపమనండి.")
         ticket_id, token = parsed
         row = conn.execute("SELECT t.*, s.title, s.starts_at, u.name AS unit FROM pos_seat_tickets t JOIN"
                            " pos_seat_shows s ON s.id = t.show_id JOIN pos_seat_units u ON u.id = s.unit_id"
@@ -594,10 +594,10 @@ class PosSeats:
         # Another venue's ticket answers like a missing one: never reveal what another shop sold.
         if row is None or row["business_id"] != business_id:
             raise PosError(404, "ticket", "This ticket is not for this venue.",
-                           te="ఈ టికెట్ ఈ venue ది కాదు. లోపలికి పంపవద్దు.")
+                           te="ఈ టికెట్ ఇక్కడిది కాదు. లోపలికి పంపవద్దు.")
         if not row["entry_token"] or not hmac.compare_digest(row["entry_token"], token):
             raise PosError(403, "bad_code", "This QR does not match the ticket.",
-                           te="ఈ QR టికెట్‌తో సరిపోలలేదు (copy కావచ్చు). లోపలికి పంపవద్దు.")
+                           te="ఈ QR టికెట్‌తో సరిపోలలేదు (కాపీ కావచ్చు). లోపలికి పంపవద్దు.")
         if row["status"] == "used":
             at = _when(row["used_at"]) if row["used_at"] else ""
             raise PosError(409, "used", "This ticket was already used.",
@@ -644,5 +644,5 @@ class PosSeats:
             if changed != 1:
                 raise PosError(409, "used", "This ticket was already used.", te="ఈ టికెట్ ఇప్పటికే వాడేశారు.")
         view.update({"status": "used", "let_in": True,
-                     "reply": f"లోపలికి పంపండి: seats {', '.join(view['seats'])}."})
+                     "reply": f"లోపలికి పంపండి: సీట్లు {', '.join(view['seats'])}."})
         return view

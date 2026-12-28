@@ -98,7 +98,7 @@ class AskodoxCompanionPicker extends ConsumerWidget {
             TextButton(
               key: const Key('askodoxCompanionRetry3d'),
               onPressed: () => notifier.update(companion: settings.companion),
-              child: Text(t('Retry motion', 'కదలిక మళ్లీ ప్రయత్నించండి')),
+              child: Text(t('Retry motion', 'కదలికలతో మళ్ళీ చూడండి')),
             ),
           ]),
         ),

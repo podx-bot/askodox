@@ -100,7 +100,7 @@ class DemandIntelligenceService:
         subject = str(request.get("subject") or "item/service")
         location = str(request.get("location_text") or "your area")
         domain = str(request.get("domain") or "").upper()
-        action = "మీ దగ్గర ఉంటే PODXలో add/offer చేయండి." if domain == "PRODUCT" else "మీరు provide చేస్తే PODXలో offer చేయండి."
+        action = "మీ దగ్గర ఉంటే PODXలో పెట్టండి." if domain == "PRODUCT" else "మీరు ఇవ్వగలిగితే PODXలో ఆఫర్ పెట్టండి."
         return f"📈 PODX Local Demand\n{location} ప్రాంతంలో '{subject}' కోసం {count} active customer requests ఉన్నాయి.\n{action}"
 
     @staticmethod

@@ -154,7 +154,7 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
         _picture = result.bytes;
       } else {
         _message = te
-            ? 'AI బొమ్మ ఇప్పుడు రాలేదు (${result.code}). మళ్ళీ నొక్కండి — లేకపోతే రంగుల కార్డ్‌తోనే పోస్ట్ చేయొచ్చు.'
+            ? 'AI బొమ్మ ఇప్పుడు రాలేదు. మళ్ళీ నొక్కండి, లేదా రంగుల కార్డ్‌తోనే పోస్ట్ చేయండి.'
             : 'No AI picture this time (${result.code}). Try again — or post with the colour card.';
       }
     });

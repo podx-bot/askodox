@@ -135,12 +135,12 @@ String askodoxVideoDisclosure(String? disclosure, {bool telugu = false}) {
   if (askodoxAffiliateDisclosures.contains(text)) return askodoxShopLinkNote(telugu: telugu);
   if (!telugu) return text;
   return switch (text) {
-    "Creator's opinion -- not verified by ASKODOX" => 'క్రియేటర్ అభిప్రాయం -- ASKODOX ధృవీకరించలేదు',
-    'Includes paid promotion (declared on YouTube)' => 'చెల్లింపు ప్రమోషన్ ఉంది (YouTubeలో ప్రకటించారు)',
+    "Creator's opinion -- not verified by ASKODOX" => 'క్రియేటర్ అభిప్రాయం, ASKODOX సరిచూడలేదు',
+    'Includes paid promotion (declared on YouTube)' => 'పెయిడ్ ప్రమోషన్ ఉంది (YouTubeలో చెప్పారు)',
     'From the business' => 'వ్యాపారం నుండి',
     "Creator's opinion" => 'క్రియేటర్ అభిప్రాయం',
     'Sponsored' => 'స్పాన్సర్డ్',
-    'Promoted' => 'ప్రమోట్ చేయబడింది',
+    'Promoted' => 'ప్రమోషన్',
     _ => text,
   };
 }
@@ -163,7 +163,7 @@ bool askodoxAffiliateBadgeIsEnough(String? disclosure) {
 /// The Details line of a commission link. Owner 2026-12-15: the app says only "Affiliate link"; how it works and who
 /// earns is explained on the website (Terms + askodox.com/affiliate-disclosure). The word itself always stays.
 String askodoxShopLinkNote({bool telugu = false}) =>
-    telugu ? 'Affiliate లింక్' : 'Affiliate link';
+    telugu ? 'అఫిలియేట్ లింక్' : 'Affiliate link';
 
 String _serviceAsk(String service) =>
     service.trim().toLowerCase().endsWith('service') ? service.trim() : '${service.trim()} service';
@@ -184,10 +184,10 @@ List<({String action, String label, String ask, String event})> askodoxVideoNext
   if (linked == null || linked.trim().isEmpty) return const [];
   final subject = linked.trim();
   final steps = <({String action, String label, String ask, String event})>[
-    (action: 'find_local', label: telugu ? 'దగ్గరలో కనుగొనండి' : 'Find near me', ask: '$subject near me',
+    (action: 'find_local', label: telugu ? 'దగ్గరలో వెతకండి' : 'Find near me', ask: '$subject near me',
      event: 'video_local_search'),
     if (video.relatedServices.isNotEmpty)
-      (action: 'local_service', label: telugu ? 'స్థానిక సేవ' : 'Book a local service',
+      (action: 'local_service', label: telugu ? 'లోకల్ సర్వీస్' : 'Book a local service',
        ask: '${_serviceAsk(video.relatedServices.first)} near me', event: 'video_service_click'),
     (action: 'deals', label: telugu ? 'డీల్స్ చూపించండి' : 'Show deals', ask: '$subject offers',
      event: 'video_product_click'),
@@ -321,7 +321,7 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
                       const SizedBox(height: 10),
                       Text(
                         telugu
-                            ? 'ఈ వీడియోను ఇక్కడ ప్లే చేయడానికి $_platformName అనుమతించదు.'
+                            ? 'ఈ వీడియోను ఇక్కడ చూడటానికి $_platformName ఒప్పుకోదు.'
                             : '$_platformName does not allow playing this video inside ASKODOX.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
@@ -385,12 +385,12 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
                       onPressed: () => setState(() => _descriptionOpen = !_descriptionOpen),
                       child: Text(_descriptionOpen
                           ? (telugu ? 'తక్కువ చూపించు' : 'Show less')
-                          : (telugu ? 'మరింత / వివరణ' : 'More / Description')),
+                          : (telugu ? 'ఇంకా / వివరాలు' : 'More / Description')),
                     ),
                 ],
                 if (widget.related.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text(telugu ? 'సంబంధిత / తదుపరి వీడియోలు' : 'Related / Next videos',
+                  Text(telugu ? 'ఇలాంటివి / తర్వాతి వీడియోలు' : 'Related / Next videos',
                       style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF10204A))),
                   const SizedBox(height: 6),
                   for (final other in widget.related.take(6))
@@ -448,7 +448,7 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
                   // Back to the same chat with this video as the topic.
                   onPressed: () => Navigator.of(context).pop(askodoxVideoAskResult),
                   icon: const Icon(Icons.forum_outlined),
-                  label: Text(telugu ? 'చాట్‌లో చర్చించండి' : 'Discuss in chat'),
+                  label: Text(telugu ? 'చాట్‌లో మాట్లాడండి' : 'Discuss in chat'),
                 ),
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [

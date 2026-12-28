@@ -117,7 +117,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         padding: const EdgeInsets.only(top: 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              askodoxWords(te, 'మీ ఫోన్ లోని ఆపరేటర్ SMS చూసి ప్రస్తుత ప్లాన్, రీఛార్జ్ వచ్చిందో నేనే చెక్ చేయనా? (SMS ఫోన్ లోనే ఉంటుంది)', 'Shall I check the operator SMS on this phone for your plan and the recharge? (the SMS stays on the phone)'),
+              askodoxWords(te, 'మీ ఫోన్‌లోని ఆపరేటర్ SMS చూసి ప్రస్తుత ప్లాన్, రీఛార్జ్ వచ్చిందో నేనే చెక్ చేయనా? (SMS ఫోన్‌లోనే ఉంటుంది)', 'Shall I check the operator SMS on this phone for your plan and the recharge? (the SMS stays on the phone)'),
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           Wrap(children: [
             _chip('askodoxServiceSmsYes', askodoxWords(te, 'సరే', 'Yes'), () => unawaited(_setSmsOk(true))),
@@ -347,7 +347,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: const Key('askodoxServiceVerifyFailed'),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(10)),
-          child: Text(askodoxWords(te, 'ఒక చెక్ సరిపోలేదు — పే బటన్ ఉండదు. పైన చెప్పింది సరిచేయండి.', 'A check failed -- no pay button. Fix what is marked above.'),
+          child: Text(askodoxWords(te, 'ఒక వివరం సరిపోలేదు, పే బటన్ ఉండదు. పైన చెప్పింది సరిచేయండి.', 'A check failed -- no pay button. Fix what is marked above.'),
               style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         ),
       if (_card['plans'] is List && (_card['plans'] as List).length > 1)
@@ -450,7 +450,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
               style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
         ),
       if (state == 'disputed')
-        Text(askodoxWords(te, 'షాప్ కి గట్టిగా చెప్పాం. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి.', 'The shop is alerted: the money must come back to the same UPI within 24 hours.'),
+        Text(askodoxWords(te, 'షాప్‌కి గట్టిగా చెప్పాం. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి.', 'The shop is alerted: the money must come back to the same UPI within 24 hours.'),
             style: TextStyle(color: AskodoxLook.warnText)),
       if (state == 'disputed' && askodoxProofCount(_card['proofs'], 'user') < 3)
         TextButton.icon(

@@ -44,7 +44,7 @@ TE = {
     'Cheating and impersonation are criminal offences; quick reporting on 1930 can help freeze the money trail.':
         'మోసం, వేరేవాళ్ళలా నటించడం నేరాలు; 1930 కి వెంటనే చెబితే డబ్బు ఆపే అవకాశం ఉంటుంది.',
     'Pay only inside trusted apps to verified merchants; turn on transaction alerts.':
-        'నమ్మకమైన యాప్\u200cలలో, నిర్ధారించిన వ్యాపారులకే చెల్లించండి; లావాదేవీ అలర్ట్\u200cలు ఆన్ చేయండి.',
+        "నమ్మకమైన యాప్‌లలో, సరిచూసిన వ్యాపారులకే డబ్బు కట్టండి; పేమెంట్ అలర్ట్‌లు ఆన్ చేయండి.",
     'A new page or website shows branded goods at very low prices, asks for full advance payment by UPI, then stops responding or ships something else.':
         'కొత్త పేజీ / వెబ్\u200cసైట్ బ్రాండ్ వస్తువులను చాలా తక్కువ ధరకు చూపి, మొత్తం డబ్బు ముందే UPI లో అడుగుతుంది, తర్వాత జవాబు ఇవ్వదు లేదా వేరే వస్తువు పంపుతుంది.',
     'Genuine sellers usually offer cash-on-delivery or a marketplace with buyer protection and a GST invoice.':
@@ -56,7 +56,7 @@ TE = {
     'Non-delivery after payment is cheating; the consumer commission can order refund and compensation.':
         'డబ్బు కట్టాక వస్తువు ఇవ్వకపోవడం మోసం; వినియోగదారుల కమిషన్ డబ్బు, నష్టపరిహారం ఇప్పించగలదు.',
     'Buy from verified local sellers or marketplaces with buyer protection.':
-        'నిర్ధారించిన దగ్గరి అమ్మకందారులు లేదా కొనేవారికి రక్షణ ఉన్న మార్కెట్\u200cప్లేస్\u200cలలో కొనండి.',
+        "సరిచూసిన దగ్గరి అమ్మకందారులు లేదా కొనేవారికి రక్షణ ఉన్న మార్కెట్‌ప్లేస్‌లలో కొనండి.",
     'Look-alike products with copied branding are sold as genuine, often with poor print, missing serial numbers or fake holograms.':
         'బ్రాండ్\u200cను కాపీ చేసిన నకిలీ వస్తువులు అసలువిగా అమ్ముతారు; ముద్రణ బాగుండదు, సీరియల్ నంబర్ ఉండదు లేదా నకిలీ హోలోగ్రామ్ ఉంటుంది.',
     "'Compatible' or unbranded products sold honestly as such are legal; the problem is passing them off as the brand.":
@@ -110,7 +110,7 @@ TE = {
     "Selling a used vehicle 'as is' with honest disclosure and proper RC transfer is legitimate.":
         'పాత వాహనాన్ని ఉన్నది ఉన్నట్లు నిజాయితీగా చెప్పి, సరిగ్గా RC బదిలీ చేసి అమ్మడం చట్టబద్ధమే.',
     'Check registration, owner count and hypothecation on VAHAN.':
-        'వాహన్ లో రిజిస్ట్రేషన్, ఎంతమంది యజమానులు, లోన్ ఉందా చూడండి.',
+        "వాహన్‌లో రిజిస్ట్రేషన్, ఎంతమంది యజమానులు, లోన్ ఉందా చూడండి.",
     'Check pending challans on e-Challan; get a mechanic inspection and service history.':
         'ఇ-చలాన్\u200cలో కట్టాల్సిన జరిమానాలు చూడండి; మెకానిక్\u200cతో చెక్ చేయించి, సర్వీస్ చరిత్ర అడగండి.',
     "Odometer tampering and selling a hypothecated vehicle without the lender's consent amount to cheating.":
@@ -152,7 +152,7 @@ TE = {
     'These are cheating offences; report quickly to stop further losses.':
         'ఇవి మోసం నేరాలు; ఇంకా నష్టం రాకుండా వెంటనే ఫిర్యాదు చేయండి.',
     'Apply through official company career pages and verified job platforms.':
-        'కంపెనీ అధికారిక కెరీర్ పేజీలు, నిర్ధారించిన జాబ్ ప్లాట్\u200cఫామ్\u200cల ద్వారానే అప్లై చేయండి.',
+        "కంపెనీ అధికారిక కెరీర్ పేజీలు, సరిచూసిన జాబ్ ప్లాట్‌ఫామ్‌ల ద్వారానే అప్లై చేయండి.",
     "A bill shows a GSTIN that does not exist or belongs to someone else, or a 'warranty' is printed that the brand will not honour.":
         "బిల్లులోని GSTIN అసలు లేదు లేదా వేరేవాళ్ళది, లేదా బ్రాండ్ ఒప్పుకోని 'వారంటీ' ముద్రిస్తారు.",
     'Small unregistered sellers may lawfully issue a plain bill without GST.':

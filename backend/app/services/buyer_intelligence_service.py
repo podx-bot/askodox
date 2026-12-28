@@ -12,7 +12,7 @@ class BuyerIntelligenceService:
         return {
             "subject": str(subject).strip(),
             "questions": [
-                "ఎందుకు కొనాలి / main use ఏమిటి?", "ఎవరు వాడతారు?", "ఎంత usage/quantity కావాలి?",
+                "ఎందుకు కావాలి / ముఖ్యంగా దేనికి?", "ఎవరు వాడతారు?", "ఎంత usage/quantity కావాలి?",
                 "Budget range ఎంత?", "Must-have features ఏవి?", "ఎంత త్వరగా కావాలి?",
             ],
             "decision_framework": ["WHAT_TO_BUY","WHY","QUALITY_CHECK","HOW_MUCH","FAIR_PRICE","WHEN_TO_BUY","WHERE_TO_BUY","LOCAL_VS_ONLINE"],

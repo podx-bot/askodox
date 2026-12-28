@@ -105,7 +105,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     try {
       await ref.read(askodoxPosRepositoryProvider).lowStockDraft(widget.businessId, '${group['supplier_id']}');
       if (!mounted) return;
-      _say(askodoxWords(te, 'Order draft సిద్ధం. Purchase orders లో చూసి మీరే పంపండి.', 'Order draft is ready. Check it in Purchase orders and send it yourself.'));
+      _say(askodoxWords(te, 'ఆర్డర్ డ్రాఫ్ట్ సిద్ధం. కొనుగోలు ఆర్డర్లలో చూసి మీరే పంపండి.', 'Order draft is ready. Check it in Purchase orders and send it yourself.'));
       ref.invalidate(askodoxShopAutomationsProvider(widget.businessId));
     } on AskodoxPosException catch (e) {
       if (mounted) _say(e.message(te));
@@ -160,7 +160,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           }
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             if (suppliers.isNotEmpty || loose.isNotEmpty)
-              Text(askodoxWords(te, 'Stock తక్కువ', 'Running low'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'స్టాక్ తక్కువ', 'Running low'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             for (final g in suppliers) _supplierCard(g, te),
             if (loose.isNotEmpty)
               Card(
@@ -169,7 +169,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   padding: const EdgeInsets.all(12),
                   child: Text(te
                       ? 'ఇవి తక్కువ ఉన్నాయి, కానీ ఎవరి దగ్గర కొన్నారో తెలియదు: '
-                          '${loose.map((l) => '${l['name']}').join(', ')}. ఒకసారి purchase bill ఎక్కిస్తే తర్వాత draft వస్తుంది.'
+                          '${loose.map((l) => '${l['name']}').join(', ')}. ఒకసారి కొనుగోలు బిల్లు ఎక్కిస్తే తర్వాత డ్రాఫ్ట్ వస్తుంది.'
                       : 'Low, but no supplier is known yet: ${loose.map((l) => '${l['name']}').join(', ')}. '
                           'Record one purchase bill and the next draft comes by itself.'),
                 ),
@@ -199,7 +199,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               const SizedBox(height: 12),
               Text(
                   te
-                      ? '${back['days']} రోజులుగా రాని regular customers'
+                      ? '${back['days']} రోజులుగా రాని రెగ్యులర్ కస్టమర్లు'
                       : 'Regular customers not seen for ${back['days']} days',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
@@ -210,7 +210,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   maxLength: 300,
                   decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: askodoxWords(te, 'Message draft (మార్చుకోవచ్చు)', 'Message draft (you can change it)'),
+                      labelText: askodoxWords(te, 'మెసేజ్ డ్రాఫ్ట్ (మార్చుకోవచ్చు)', 'Message draft (you can change it)'),
                       helperText: askodoxWords(te, 'ASKODOX తనంతట పంపదు. WhatsApp లో తెరుస్తాం, మీరే పంపాలి.', 'ASKODOX never sends it. It opens in WhatsApp for you to send.'))),
               for (final p in people) _personCard(p, te),
             ],
@@ -237,7 +237,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           FilledButton(
               key: ValueKey('askodoxAutoDraft-${group['supplier_id']}'),
               onPressed: _busy ? null : () => _draft(group, te),
-              child: Text(askodoxWords(te, 'Order draft చేయి (పంపదు)', 'Make an order draft (not sent)'))),
+              child: Text(askodoxWords(te, 'ఆర్డర్ డ్రాఫ్ట్ చేయి (పంపదు)', 'Make an order draft (not sent)'))),
           _putAwayRow('low_stock', '${group['ref']}', te),
         ]),
       ),

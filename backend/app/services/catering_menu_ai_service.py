@@ -67,7 +67,7 @@ class CateringMenuAIService:
         if not pending:
             return "Pending Catering Menu లేదు."
         self.pending.clear(provider_user_id)
-        return "సరే. AI గుర్తించిన menu items save చేయలేదు."
+        return "సరే. AI గుర్తించిన మెనూ ఐటమ్స్ సేవ్ చేయలేదు."
 
     def _analyze(self, content: bytes, mime_type: str, caption: str | None, filename: str | None) -> Optional[Dict[str, Any]]:
         prompt = self._prompt(caption, filename)

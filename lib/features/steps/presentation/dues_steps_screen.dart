@@ -137,7 +137,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       askodoxPosSnack(
           context,
           done > 0
-              ? (te ? '${askodoxStepRupees(done)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}' : 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
+              ? (te ? '${askodoxStepRupees(done)} రాశాను, మిగతాది రాయలేకపోయాను: ${e.message(te)}' : 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
               : e.message(te));
       unawaited(_load());
     } finally {
@@ -233,7 +233,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   void _heardAmount(String words) {
     final paise = askodoxSpokenRupees(words);
     if (paise == null) {
-      askodoxPosSnack(context, _te ? 'మొత్తం అర్థం కాలేదు: "$words"' : 'No amount in "$words"');
+      askodoxPosSnack(context, _te ? 'ఎంతో అర్థం కాలేదు: "$words". ఇంకోసారి చెప్పండి.' : 'No amount in "$words"');
       return;
     }
     final w = words.toLowerCase();

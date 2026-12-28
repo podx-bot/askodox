@@ -7,6 +7,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/business_center_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Business Command Center for a seller / provider: their own counted facts
 /// and what to do next (same records staff see). Each insight says whether
@@ -20,11 +21,11 @@ List<({String id, String label, IconData icon, String route})> askodoxBusinessSe
         route: '/profile'),
     (id: 'listings', label: t('My listings', 'నా లిస్టింగ్‌లు'), icon: Icons.inventory_2_outlined,
         route: '/listings/mine'),
-    (id: 'creations', label: t('My creations', 'నా సృష్టి'), icon: Icons.auto_awesome_outlined,
+    (id: 'creations', label: t('My creations', 'నా తయారీ'), icon: Icons.auto_awesome_outlined,
         route: '/business/creations'),
     (id: 'promotions', label: t('Promotions & coupons', 'ప్రమోషన్లు & కూపన్లు'), icon: Icons.local_offer_outlined,
         route: '/business/promotions'),
-    (id: 'automation', label: t('Conversations & automation', 'సంభాషణలు & ఆటోమేషన్'),
+    (id: 'automation', label: t('Conversations & automation', 'చాట్‌లు & ఆటోమేషన్'),
         icon: Icons.smart_toy_outlined, route: '/business/automation'),
     (id: 'orders', label: t('Business orders', 'వ్యాపార ఆర్డర్లు'), icon: Icons.receipt_long_outlined,
         route: '/orders/incoming'),
@@ -58,7 +59,7 @@ class BusinessCenterScreen extends ConsumerWidget {
                 error: (_, __) => ListView(children: [
                   ListTile(
                     key: const Key('askodoxBusinessError'),
-                    title: Text(t('Could not load your business summary.', 'వ్యాపార సారాంశం లోడ్ కాలేదు.')),
+                    title: Text(t('Could not load your business summary.', askodoxTalk('వ్యాపార సారాంశం లోడ్ కాలేదు.'))),
                     trailing: TextButton(
                       onPressed: () => ref.invalidate(businessCenterProvider(language)),
                       child: Text(t('Retry', 'మళ్లీ ప్రయత్నించండి')),

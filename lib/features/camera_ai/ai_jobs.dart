@@ -888,7 +888,7 @@ String? askodoxAiAidLine(AskodoxAiJob job, String lang) {
   final te = lang == 'te';
   return switch (job) {
     AskodoxAiJob.vehicle => te
-        ? 'ఇది సహాయం మాత్రమే. బండి నడిపేవారే బాధ్యులు. ఫోన్ ని mount లో పెట్టండి, నడుపుతూ తాకవద్దు.'
+        ? 'ఇది సహాయం మాత్రమే. బండి నడిపేవారే బాధ్యులు. ఫోన్‌ని స్టాండ్‌లో పెట్టండి, నడుపుతూ తాకవద్దు.'
         : 'This is only an aid. The driver is responsible. Put the phone in a mount and do not touch it while driving.',
     AskodoxAiJob.home => te
         ? 'ఇది సహాయం మాత్రమే, ప్రాణ రక్షణ పరికరం కాదు. అత్యవసరమైతే 112 కి ఫోన్ చేయండి.'

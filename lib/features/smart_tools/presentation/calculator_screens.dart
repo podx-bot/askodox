@@ -314,7 +314,7 @@ class _UnknownTool extends StatelessWidget {
     final te = askodoxToolsTe(context);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్మార్ట్ టూల్స్', 'Smart Tools'))),
-      body: Center(child: Text(askodoxWords(te, 'ఈ టూల్ అందుబాటులో లేదు.', 'This tool is not available.'))),
+      body: Center(child: Text(askodoxWords(te, 'ఈ టూల్ ఇప్పుడు లేదు.', 'This tool is not available.'))),
     );
   }
 }

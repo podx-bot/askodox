@@ -463,7 +463,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(
-            askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్, సిబ్బంది ఫోన్లు — అధునాతనం ›', 'ASKODOX payment profile, staff phones — Advanced ›'),
+            askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్, సిబ్బంది ఫోన్లు, మరిన్ని ›', 'ASKODOX payment profile, staff phones — Advanced ›'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _muted),
           ),

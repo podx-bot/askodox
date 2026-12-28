@@ -248,7 +248,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
           ]),
         ],
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'పొడవు కొలవాలంటే: Tools → ఫోటోతో కొలత.', 'To measure lengths: Tools → Measure from a photo.'),
+        Text(askodoxWords(te, 'పొడవు కొలవాలంటే: టూల్స్ → ఫోటోతో కొలత.', 'To measure lengths: Tools → Measure from a photo.'),
             style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
       ]),
     );

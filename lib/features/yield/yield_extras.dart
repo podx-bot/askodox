@@ -264,7 +264,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
             TextButton(
               key: const Key('askodoxYieldMeasureAsk'),
               onPressed: () => ScaffoldMessenger.of(sheet).showSnackBar(SnackBar(
-                  content: Text(askodoxWords(te, 'మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'We noted your request. We will contact you soon and give it to you with an update.')))),
+                  content: Text(askodoxWords(te, 'మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'We noted your request. We will contact you soon and give it to you with an update.')))),
               child: Text(askodoxWords(te, 'మీ ఐటమ్ కనిపించకపోతే చెప్పండి', 'Item not here? Tell us')),
             ),
             FilledButton(

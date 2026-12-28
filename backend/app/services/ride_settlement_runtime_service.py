@@ -52,7 +52,7 @@ class RideSettlementRuntimeService:
     def _propose(self, sender_user_id: str, booking_id: int, amount: float) -> str:
         booking, ride, _ = self._ensure(booking_id)
         if not booking or not ride:
-            return f"Booking #{booking_id} దొరకలేదు."
+            return f"బుకింగ్ #{booking_id} దొరకలేదు."
         if str(ride.get("driver_user_id")) != str(sender_user_id):
             return "Final fare ఈ ride driver మాత్రమే set చేయగలరు."
         if str(booking.get("status")).upper() not in {"ACCEPTED", "COMPLETED"}:
@@ -72,7 +72,7 @@ class RideSettlementRuntimeService:
     def _confirm(self, sender_user_id: str, booking_id: int) -> str:
         booking, ride, settlement = self._ensure(booking_id)
         if not booking or not ride or not settlement:
-            return f"Booking #{booking_id} దొరకలేదు."
+            return f"బుకింగ్ #{booking_id} దొరకలేదు."
         if str(booking.get("passenger_user_id")) != str(sender_user_id):
             return "Final fare confirmation ఈ booking passengerకి మాత్రమే."
         if settlement.get("final_fare") is None:
@@ -85,7 +85,7 @@ class RideSettlementRuntimeService:
     def _status(self, sender_user_id: str, booking_id: int) -> str:
         booking, ride, settlement = self._ensure(booking_id)
         if not booking or not ride or not settlement:
-            return f"Booking #{booking_id} దొరకలేదు."
+            return f"బుకింగ్ #{booking_id} దొరకలేదు."
         allowed = {str(booking.get("passenger_user_id")), str(ride.get("driver_user_id"))}
         if str(sender_user_id) not in allowed:
             return "ఈ settlement details booking passenger/driverకి మాత్రమే."

@@ -72,7 +72,7 @@ def test_reminders_once_per_kind(tmp_path):
     assert store.mark_sent(today["id"], "d0") and not store.mark_sent(today["id"], "d0")
     early = ss.StudioStore(str(tmp_path / "s.db"), clock=_clock(dt.datetime(2026, 11, 21, 1, 0, tzinfo=dt.timezone.utc)))
     assert all(d["kind"] != "d0" for d in early.due_reminders())  # 06:30 IST: the deadline-day push waits for 08:00
-    assert ss.reminder_text(today, "d0")["title"].startswith("ఈరోజే return ఆఖరు")
+    assert ss.reminder_text(today, "d0")["title"].startswith("ఈరోజే రిటర్న్ ఆఖరు")
 
 
 def test_studio_routes_and_reminder_push(api, monkeypatch):  # noqa: F811

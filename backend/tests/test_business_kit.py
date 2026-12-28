@@ -142,7 +142,7 @@ def test_customer_questions_are_answered_from_the_owners_own_answer(env):
     follows.save_profile(shop, OWNER, {"category": "clothing", "subcategory": "tailor", "more": "sarees"})
     listed = follows.questions(shop, OWNER)
     keys = {q["key"]: q for q in listed["questions"]}
-    fall = next(k for k, q in keys.items() if "fall pico" in q["question"])
+    fall = next(k for k, q in keys.items() if "ఫాల్ పికో" in q["question"])  # read in Telugu letters
     assert all(q["answer"] == "" for q in listed["questions"])
     # not answered yet: said honestly, and the owner is told ONCE that day
     reply = desk.shop_answer(shop, "fall pico chesi istara? చీర fall pico చేసి ఇస్తారా", True)
@@ -183,6 +183,8 @@ def test_matching_reads_word_forms_in_any_script():
     cands = [{"question": "ఇంటికి వచ్చి sample తీస్తారా?", "answer": "a"},
              {"question": "report ఎప్పుడు?", "answer": "b"}]
     assert business_kit.match_question("ఇంటికీ వచ్చి sample తీస్తారు", cands)["answer"] == "a"
+    assert business_kit.match_question("ఇంటికి వచ్చి శాంపిల్ తీస్తారా", cands)["answer"] == "a"  # one word, two scripts
+    assert business_kit.match_question("fall pico chesi", [{"question": "ఫాల్ పికో చేసి ఇస్తారా?", "answer": "c"}])["answer"] == "c"
     assert business_kit.match_question("report eppudu vastundi", cands)["answer"] == "b"
     assert business_kit.match_question("ఎంత?", cands) is None
     assert not business_kit.looks_like_question("Murali Hotel")

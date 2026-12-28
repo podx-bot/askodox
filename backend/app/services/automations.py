@@ -334,7 +334,7 @@ class Automations:
                 skipped += 1
                 continue
             delivered = notify(owner, title="ASKODOX సాయం కావాలా?",
-                               body="Shop లో ASKODOX వాడటంలో ఏదైనా ఇబ్బందా? ఒక్కసారి తెరవండి, మేము సాయం చేస్తాం.",
+                               body="షాప్‌లో ASKODOX వాడటంలో ఏదైనా ఇబ్బందా? ఒక్కసారి తెరవండి, మేము సాయం చేస్తాం.",
                                route="/", event_key=f"shop_help:{business_id}:{self._today().isoformat()}")
             self._log("stopped_push", business_id, actor, {"devices": int(delivered or 0)})
             sent += 1

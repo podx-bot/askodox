@@ -7,6 +7,7 @@ import '../../home/presentation/deal_lifecycle_panel.dart';
 import '../../mobility/presentation/order_fulfilment_panel.dart';
 import '../data/order_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 // Added 2026-09-15 (round 5) alongside the real order-placement backend --
 // see docs/ASKODOX_EXECUTION_TRACKER.md. Before this, an order was purely a
@@ -30,12 +31,12 @@ String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
 String _statusLabel(BuildContext context, String raw) {
   final value = raw.toUpperCase();
   return switch (value) {
-    'PLACED' => _t(context, 'Requested', 'అభ్యర్థించారు'),
-    'ACCEPTED' => _t(context, 'Accepted', 'ఆమోదించబడింది'),
-    'REJECTED' => _t(context, 'Declined', 'తిరస్కరించబడింది'),
-    'FULFILLED' => _t(context, 'Completed', 'పూర్తైంది'),
-    'CANCELLED' => _t(context, 'Cancelled', 'రద్దు చేయబడింది'),
-    'DISPUTED' => _t(context, 'Problem reported', 'సమస్య నమోదైంది'),
+    'PLACED' => _t(context, 'Requested', 'అడిగారు'),
+    'ACCEPTED' => _t(context, 'Accepted', 'ఒప్పుకున్నారు'),
+    'REJECTED' => _t(context, 'Declined', 'ఒప్పుకోలేదు'),
+    'FULFILLED' => _t(context, 'Completed', 'పూర్తయింది'),
+    'CANCELLED' => _t(context, 'Cancelled', 'రద్దు అయింది'),
+    'DISPUTED' => _t(context, 'Problem reported', 'సమస్య చెప్పారు'),
     'CLOSED' => _t(context, 'Closed', 'ముగిసింది'),
     _ => raw.replaceAll('_', ' '),
   };
@@ -98,7 +99,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Text(
                   _t(context, 'You have not sent any requests yet.',
-                      'మీరు ఇంకా ఎలాంటి అభ్యర్థనలు పంపలేదు.'),
+                      askodoxTalk('మీరు ఇంకా ఎలాంటి అభ్యర్థనలు పంపలేదు.')),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -174,7 +175,7 @@ class _IncomingOrdersScreenState extends ConsumerState<IncomingOrdersScreen> {
                   _t(
                     context,
                     'No requests yet. Once a buyer sends a request for one of your listings, it will show up here.',
-                    'ఇంకా అభ్యర్థనలు లేవు. మీ లిస్టింగ్‌లలో ఏదైనా ఒకటి కొనుగోలుదారు అభ్యర్థిస్తే అది ఇక్కడ కనిపిస్తుంది.',
+                    askodoxTalk('ఇంకా అభ్యర్థనలు లేవు. మీ లిస్టింగ్‌లలో ఏదైనా ఒకటి కొనుగోలుదారు అభ్యర్థిస్తే అది ఇక్కడ కనిపిస్తుంది.'),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -234,7 +235,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
     } else {
       setState(() => _actionError = result.message ??
           _t(context, 'Unable to update this request.',
-              'ఈ అభ్యర్థనను నవీకరించడం సాధ్యం కాలేదు.'));
+              askodoxTalk('ఈ అభ్యర్థనను నవీకరించడం సాధ్యం కాలేదు.')));
     }
   }
 
@@ -242,7 +243,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
     Clipboard.setData(ClipboardData(text: phone));
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(_t(context, 'Number copied: $phone',
-          'నంబర్ కాపీ చేయబడింది: $phone')),
+          'నంబర్ కాపీ అయింది: $phone')),
       duration: const Duration(seconds: 2),
     ));
   }
@@ -318,7 +319,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           Text(
             isSeller
                 ? _t(context, 'Buyer note: ${order.buyerNote}',
-                    'కొనుగోలుదారు గమనిక: ${order.buyerNote}')
+                    'కొనేవాళ్ళ మాట: ${order.buyerNote}')
                 : order.buyerNote!,
             style: TextStyle(
                 color: AskodoxLook.adapt(const Color(0xFF4E3C2A)),
@@ -346,8 +347,8 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
                 const SizedBox(width: 8),
                 Text(
                   isSeller
-                      ? _t(context, 'Buyer: $contact', 'కొనుగోలుదారు: $contact')
-                      : _t(context, 'Seller: $contact', 'విక్రేత: $contact'),
+                      ? _t(context, 'Buyer: $contact', 'కొనేవాళ్ళు: $contact')
+                      : _t(context, 'Seller: $contact', 'అమ్మేవాళ్ళు: $contact'),
                   style: TextStyle(
                       color: AskodoxLook.adapt(const Color(0xFF2B8239)),
                       fontWeight: FontWeight.w700,
@@ -394,7 +395,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
             Expanded(
               child: OutlinedButton(
                 onPressed: _responding ? null : () => _respond('REJECTED'),
-                child: Text(_t(context, 'Decline', 'తిరస్కరించు')),
+                child: Text(_t(context, 'Decline', 'వద్దు')),
               ),
             ),
             const SizedBox(width: 10),
@@ -407,7 +408,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
                         height: 16,
                         width: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(_t(context, 'Accept', 'ఆమోదించు')),
+                    : Text(_t(context, 'Accept', 'ఓకే')),
               ),
             ),
           ]),

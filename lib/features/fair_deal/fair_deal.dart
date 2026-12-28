@@ -211,7 +211,7 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
       if (c['helpline'] == true)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(askodoxWords(te, 'వినియోగదారుల ప్రభుత్వ హెల్ప్‌లైన్: 1915', 'National Consumer Helpline: 1915'), key: Key('askodoxFairHelpline-$id')),
+          child: Text(askodoxWords(te, 'కొనేవాళ్ళ కోసం ప్రభుత్వ హెల్ప్‌లైన్: 1915', 'National Consumer Helpline: 1915'), key: Key('askodoxFairHelpline-$id')),
         ),
     ]);
   }
@@ -543,16 +543,16 @@ class _FairRuleCardState extends ConsumerState<AskodoxFairRuleCard> {
       const SizedBox(height: 4),
       Text(
           off
-              ? askodoxWords(te, 'ఇప్పుడు ఏదీ తనంతట తగ్గదు. ప్రతిసారీ మిమ్మల్ని అడుగుతాం.', 'Nothing is taken off by itself now. You are asked every time.')
+              ? askodoxWords(te, 'ఇప్పుడు ఏదీ దానంతట అదే తగ్గదు. ప్రతిసారీ మిమ్మల్ని అడుగుతాం.', 'Nothing is taken off by itself now. You are asked every time.')
               : _saved
-                  ? askodoxWords(te, 'ఫోటోలో సమస్య కనిపిస్తే ఇంత తనంతట తగ్గుతుంది.', 'This much is taken off by itself when the photo shows the trouble.')
+                  ? askodoxWords(te, 'ఫోటోలో సమస్య కనిపిస్తే ఇంత దానంతట అదే తగ్గుతుంది.', 'This much is taken off by itself when the photo shows the trouble.')
                   : askodoxWords(te, 'అవును అంటే ఇకపై మిమ్మల్ని ప్రతిసారీ అడగం. ఇవి మొదటి అంకెలు మాత్రమే.', 'Yes = you are not asked every time. These are only starting figures.'),
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       _row('late_pct', askodoxWords(te, 'ఆలస్యం', 'Late')),
       _row('small_pct', askodoxWords(te, 'వంగింది / చెదిరింది', 'Leaned / moved')),
       _row('big_pct', askodoxWords(te, 'పగిలింది, బాగాలేదు, తప్పు', 'Broken, not good, wrong')),
-      _row('max_paise', askodoxWords(te, 'ఒక ఆర్డర్‌కి గరిష్ఠంగా', 'At most for one order')),
+      _row('max_paise', askodoxWords(te, 'ఒక ఆర్డర్‌కి ఇంత వరకే', 'At most for one order')),
       const SizedBox(height: 8),
       AskodoxYesNoStop(
           keyPrefix: 'askodoxFairRule', busy: _busy, editing: _edit, onYes: _save, onEdit: () => setState(() => _edit = !_edit), onNo: () => _save(off: true)),

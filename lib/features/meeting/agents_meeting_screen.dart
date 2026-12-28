@@ -114,7 +114,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
-        title: Text(askodoxWords(te, 'ఈ రోజు Meeting', 'Today\'s meeting')),
+        title: Text(askodoxWords(te, 'ఈ రోజు మీటింగ్', 'Today\'s meeting')),
         actions: [
           IconButton(
             key: const Key('askodoxMeetingReplay'),
@@ -307,7 +307,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              askodoxWords(te, 'ఏ agent కైనా పని చెప్పండి… “బాకీ వాళ్లకి reminder పంపు”', 'Tell any agent a job… “send the baaki reminders”'),
+              askodoxWords(te, 'ఏ ఏజెంట్‌కైనా పని చెప్పండి… “బాకీ వాళ్ళకి రిమైండర్ పంపు”', 'Tell any agent a job… “send the baaki reminders”'),
               style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
             ),
           ),

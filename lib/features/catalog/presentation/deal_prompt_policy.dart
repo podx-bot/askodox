@@ -15,23 +15,23 @@ class DealPromptPolicy {
         'subject' => _subjectQuestionTe(deal.intent),
         'quantity' => chicken
             ? 'సరే 👍 ఎంత చికెన్ కావాలి? ఉదాహరణకు 1 kg, 2 kg అని చెప్పండి.'
-            : 'ఎంత quantity కావాలి? సంఖ్యతో పాటు unit కూడా చెప్పండి.',
+            : 'ఎంత కావాలి? అంకెతో పాటు యూనిట్ కూడా చెప్పండి.',
         'freshness' => chicken
-            ? 'ఫ్రెష్ / live-cut కావాలా, లేక chilled కూడా సరేనా?'
-            : 'మీకు కావాల్సిన quality లేదా type ఏది?',
+            ? 'ఫ్రెష్ / లైవ్ కట్ కావాలా, లేక చిల్డ్ కూడా సరేనా?'
+            : 'మీకు ఏ క్వాలిటీ లేదా రకం కావాలి?',
         'cut' => chicken
-            ? 'ఎలా కట్ చేయాలి? కర్రీ ముక్కలా, బిర్యానీ ముక్కలా, whole chickenలా?'
-            : 'ఏ variant లేదా format కావాలి?',
+            ? 'ఎలా కట్ చేయాలి? కర్రీ ముక్కలా, బిర్యానీ ముక్కలా, హోల్ చికెన్‌లా?'
+            : 'ఏ వేరియంట్ లేదా ఫార్మాట్ కావాలి?',
         'chickenPreference' => chicken
-            ? 'ఇంకేమైనా preference ఉందా? Skinless/with skin, front/back/mixed, breast/leg/wings, liver/gizzard — ఏది కావాలో చెప్పండి. ఏమీ లేకపోతే “ఏదైనా సరే” అనండి.'
-            : 'ఇంకేమైనా preference ఉందా? లేకపోతే “ఏదైనా సరే” అనండి.',
-        'fulfilment' => 'మీరు తీసుకుంటారా, లేక delivery కావాలా?',
-        'location' => 'ఏ ప్రాంతంలో చూడాలి? మీ ప్రస్తుత స్థానం ఉపయోగించాలంటే “నా ప్రస్తుత స్థానం” అనండి.',
+            ? 'ఇంకేమైనా ప్రత్యేకంగా కావాలా? స్కిన్‌లెస్/స్కిన్‌తో, ముందు/వెనక/మిక్స్‌డ్, బ్రెస్ట్/లెగ్/వింగ్స్, లివర్/గిజార్డ్, ఏది కావాలో చెప్పండి. ఏమీ లేకపోతే “ఏదైనా సరే” అనండి.'
+            : 'ఇంకేమైనా ప్రత్యేకంగా కావాలా? లేకపోతే “ఏదైనా సరే” అనండి.',
+        'fulfilment' => 'మీరే వచ్చి తీసుకుంటారా, లేక డెలివరీ కావాలా?',
+        'location' => 'ఏ ప్రాంతంలో చూడాలి? మీరు ఉన్న చోటే అయితే “నా ప్రస్తుత స్థానం” అనండి.',
         'timing' => 'ఎప్పుడు కావాలి?',
         'from' => 'ఎక్కడి నుంచి బయలుదేరాలి?',
         'to' => 'ఎక్కడికి వెళ్లాలి?',
         'skill' => _skillQuestionTe(deal.intent),
-        _ => 'ఇంకో చిన్న వివరము చెప్తారా?',
+        _ => 'ఇంకో చిన్న వివరం చెప్తారా?',
       };
     }
 
@@ -72,7 +72,7 @@ class DealPromptPolicy {
         'freshness' => chicken ? ['ఫ్రెష్ / live-cut', 'Chilled కూడా సరే'] : const [],
         'cut' => chicken ? ['కర్రీ కట్', 'బిర్యానీ కట్', 'Whole chicken'] : const [],
         'chickenPreference' => chicken
-            ? ['Skinless • mixed pieces', 'Leg pieces', 'Liver కూడా కావాలి', 'ఏదైనా సరే']
+            ? ['Skinless • mixed pieces', 'Leg pieces', 'లివర్ కూడా కావాలి', 'ఏదైనా సరే']
             : ['ఏదైనా సరే'],
         'fulfilment' => ['డెలివరీ కావాలి', 'పికప్ చేస్తాను'],
         'location' => ['నా ప్రస్తుత స్థానం'],
@@ -97,13 +97,13 @@ class DealPromptPolicy {
 
   static String _subjectQuestionTe(DealIntent intent) => switch (intent) {
         DealIntent.needService => 'ఏ సర్వీస్ కావాలి?',
-        DealIntent.offerService => 'మీరు ఏ సర్వీస్ అందిస్తారు?',
+        DealIntent.offerService => 'మీరు ఏ సర్వీస్ ఇస్తారు?',
         DealIntent.needWorker => 'ఏ పని కోసం వ్యక్తి కావాలి?',
         DealIntent.seekWork => 'మీరు ఏ పని కోసం చూస్తున్నారు?',
-        DealIntent.bookAppointment => 'ఏ appointment లేదా specialist కావాలి?',
-        DealIntent.offerAppointment => 'మీరు ఏ appointment/service అందిస్తారు?',
-        DealIntent.sell => 'మీరు ఖచ్చితంగా ఏది అమ్మాలనుకుంటున్నారు?',
-        _ => 'సరే. మీకు ఖచ్చితంగా ఏది కావాలి?',
+        DealIntent.bookAppointment => 'ఏ అపాయింట్‌మెంట్ లేదా స్పెషలిస్ట్ కావాలి?',
+        DealIntent.offerAppointment => 'మీరు ఏ అపాయింట్‌మెంట్/సర్వీస్ ఇస్తారు?',
+        DealIntent.sell => 'మీరు సరిగ్గా ఏది అమ్మాలనుకుంటున్నారు?',
+        _ => 'సరే. మీకు సరిగ్గా ఏది కావాలి?',
       };
 
   static String _subjectQuestionEn(DealIntent intent) => switch (intent) {
@@ -118,9 +118,9 @@ class DealPromptPolicy {
       };
 
   static String _skillQuestionTe(DealIntent intent) => switch (intent) {
-        DealIntent.seekWork => 'మీరు ఏ పని లేదా skillలో ఉద్యోగం చూస్తున్నారు?',
-        DealIntent.needWorker => 'ఏ పని లేదా skill ఉన్న వ్యక్తి కావాలి?',
-        _ => 'ఏ పని లేదా skill కావాలి?',
+        DealIntent.seekWork => 'మీరు ఏ పని లేదా స్కిల్‌లో ఉద్యోగం చూస్తున్నారు?',
+        DealIntent.needWorker => 'ఏ పని లేదా స్కిల్ తెలిసిన మనిషి కావాలి?',
+        _ => 'ఏ పని లేదా స్కిల్ కావాలి?',
       };
 
   static String _skillQuestionEn(DealIntent intent) => switch (intent) {

@@ -31,12 +31,12 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 PAUSE_TITLE = "Privacy Paused — sensitive information detected."
-PAUSE_TITLE_TE = "గోప్యత కోసం ఆపివేయబడింది — సున్నితమైన సమాచారం కనిపించింది."
+PAUSE_TITLE_TE = "మీ ప్రైవసీ కోసం ఆపాను. రహస్య వివరాలు కనిపించాయి."
 PAUSE_MESSAGE = ("Sensitive information detected. ASKODOX screen assistance is paused. Please complete this step "
                  "yourself. When finished and you leave this sensitive screen, double-tap ASKODOX or press Continue "
                  "to resume.")
-PAUSE_MESSAGE_TE = ("సున్నితమైన సమాచారం కనిపించింది. ASKODOX స్క్రీన్ సహాయం ఆపివేయబడింది. ఈ దశను మీరే పూర్తి చేయండి. "
-                    "పూర్తయ్యాక ఈ స్క్రీన్ నుండి బయటకు వచ్చి, ASKODOX‌ను రెండుసార్లు తాకండి లేదా Continue నొక్కండి.")
+PAUSE_MESSAGE_TE = ("రహస్య వివరాలు కనిపించాయి, అందుకే ASKODOX స్క్రీన్ సాయం ఆగింది. ఈ స్టెప్ మీరే పూర్తి చేయండి. "
+                    "అయ్యాక ఈ స్క్రీన్ నుంచి బయటకు వచ్చి, ASKODOX‌ను రెండుసార్లు తాకండి లేదా Continue నొక్కండి.")
 
 SESSION_TTL = 30 * 60
 MAX_ELEMENTS = 60

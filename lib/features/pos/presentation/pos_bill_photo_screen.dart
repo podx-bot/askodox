@@ -164,7 +164,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       final p = askodoxParsePaise(l.price.text);
       // Owner 2026-11-26: the selling price is the shop's own choice -- never demanded (birds bought, meat sold).
       if (q == null || q <= 0 || c == null) {
-        setState(() => _error = te ? '${l.name.text}: పరిమాణం, కొన్న ధర నింపండి.' : '${l.name.text}: fill the quantity and the cost.');
+        setState(() => _error = te ? '${l.name.text}: ఎన్ని, కొన్న ధర నింపండి.' : '${l.name.text}: fill the quantity and the cost.');
         return;
       }
       lines.add({

@@ -498,7 +498,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                   key: const Key('askodoxCounterUpi'),
                   style: TextStyle(color: AskodoxLook.muted)),
             Wrap(spacing: 6, children: [
-              _chip('askodoxCounterPayCash', askodoxWords(te, 'నగదు', 'Cash'), _pay == 'cash', () => setState(() => _pay = 'cash')),
+              _chip('askodoxCounterPayCash', askodoxWords(te, 'క్యాష్', 'Cash'), _pay == 'cash', () => setState(() => _pay = 'cash')),
               _chip('askodoxCounterPayUpi', 'UPI', _pay == 'upi', () => setState(() => _pay = 'upi')),
               _chip('askodoxCounterPayCredit', askodoxWords(te, 'బాకీ?', 'Credit?'), _pay == 'credit',
                   () => setState(() => _pay = 'credit')),

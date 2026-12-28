@@ -279,8 +279,8 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
         name: name,
         sub: [
           '${p['role'] ?? ''}',
-          if (inAt.isNotEmpty) '${te ? 'వచ్చింది' : 'in'} $inAt',
-          if (outAt.isNotEmpty) '${te ? 'వెళ్ళింది' : 'out'} $outAt',
+          if (inAt.isNotEmpty) '${te ? 'వచ్చారు' : 'in'} $inAt',
+          if (outAt.isNotEmpty) '${te ? 'వెళ్ళారు' : 'out'} $outAt',
         ].where((s) => s.isNotEmpty).join(' · '),
         amount: mark,
         amountColor: color,

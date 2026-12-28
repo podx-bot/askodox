@@ -1468,9 +1468,9 @@ def menu_sort(business_id: str, request: Request, background: bool = False, lang
         ok = view.get("status") == "done"
         n = len(view.get("items") or [])
         title = (("మెనూ సర్దడం అయింది ✓" if te else "Menu sorted ✓") if ok
-                 else ("మెనూ చదవలేకపోయా" if te else "Could not read the menu"))
+                 else ("మెనూ చదవలేకపోయాను" if te else "Could not read the menu"))
         body = ((f"{n} ఐటమ్స్ — చూసి సేవ్ చేయండి" if te else f"{n} items — check and save") if ok
-                else ("ఒక నిమిషం తర్వాత మళ్ళీ ప్రయత్నించండి" if te else "Try again in a minute"))
+                else ("ఒక నిమిషం ఆగి మళ్ళీ నొక్కండి" if te else "Try again in a minute"))
         desk.notify(user, title, body, f"/biz/{business_id}/menu/sort", f"menu_sort:{business_id}:{int(view.get('seconds', 0))}:{n}")
 
     return _menu_sort_jobs(request).start(business_id, lambda: sort_menu(rows, write_text), done)

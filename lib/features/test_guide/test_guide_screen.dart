@@ -137,7 +137,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxTestGuidePage'), padding: const EdgeInsets.all(16), children: [
               Text(
-                  askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ తనంతట తానే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),
+                  askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ వాటంతట అవే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),
                   style: TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.text)),
               const SizedBox(height: 12),
               if (_message != null)
@@ -153,7 +153,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                        askodoxWords(te, 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (sign-in అయి ఉండాలి)', 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).'),
+                        askodoxWords(te, 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (సైన్ ఇన్ అయి ఉండాలి)', 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).'),
                         style: const TextStyle(fontSize: 15, height: 1.4)),
                   ),
                 )

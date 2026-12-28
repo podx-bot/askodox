@@ -19,6 +19,7 @@ import '../home/presentation/question_mic.dart';
 import '../page_feedback/page_feedback.dart';
 import '../staff/askodox_staff_access.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// "Claude కి చూపించు" (owner 2026-12-09: "we test together; I press, you see, you fix and merge").
 ///
@@ -264,7 +265,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     Navigator.of(context).pop();
     messenger?.showSnackBar(SnackBar(
         content: Text(_te
-            ? (ok ? 'Claude కి పంపాం ✓  ఇప్పుడు chat లో "చూడు" అని చెప్పండి.' : 'మాటలు పంపాం, ఫోటో వెళ్లలేదు.')
+            ? (ok ? 'Claude కి పంపాం ✓  ఇప్పుడు చాట్‌లో "చూడు" అని చెప్పండి.' : askodoxTalk('మాటలు పంపాం, ఫోటో వెళ్లలేదు.'))
             : (ok ? 'Sent to Claude ✓  Now say "check" in the chat.' : 'Words sent, the picture did not go.'))));
   }
 

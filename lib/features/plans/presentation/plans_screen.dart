@@ -5,6 +5,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/plans_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Plans & subscription: Free / Plus / Pro from the server. Plans not yet on
 /// sale say so. A plan the server marks payable (TEST mode: billing testers
@@ -23,7 +24,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(t('Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్'))),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(t('Plans are not available right now.', 'ప్లాన్లు ఇప్పుడు అందుబాటులో లేవు.'))),
+        error: (_, __) => Center(child: Text(t('Plans are not available right now.', askodoxTalk('ప్లాన్లు ఇప్పుడు అందుబాటులో లేవు.')))),
         data: (s) => ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           if (s.currentPlan != null)
             Padding(
@@ -46,10 +47,10 @@ class AskodoxPlansScreen extends ConsumerWidget {
                     if (p.trialDays > 0) t('${p.trialDays}-day trial', '${p.trialDays} రోజుల ట్రయల్'),
                     if (s.payable.contains(p.code))
                       s.paymentMode == 'test'
-                          ? t('Test payment available', 'టెస్ట్ చెల్లింపు అందుబాటులో ఉంది')
-                          : t('Available', 'అందుబాటులో ఉంది')
+                          ? t('Test payment available', 'టెస్ట్ పేమెంట్ చేయొచ్చు')
+                          : t('Available', 'తీసుకోవచ్చు')
                     else if (!p.available)
-                      t('Not available yet', 'ఇంకా అందుబాటులో లేదు'),
+                      t('Not available yet', 'ఇంకా రాలేదు'),
                   ].join(' · ')),
                   trailing: s.currentPlan == p.code && s.currentStatus != 'PENDING_PAYMENT'
                       ? Icon(Icons.check_circle_rounded, color: AskodoxLook.adapt(const Color(0xFF2B823E)))
@@ -57,7 +58,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                           ? FilledButton(
                               key: ValueKey('askodoxPlanPay-${p.code}'),
                               onPressed: () => _pay(context, ref, p, t),
-                              child: Text(s.paymentMode == 'test' ? t('Pay (test)', 'చెల్లించు (టెస్ట్)') : t('Pay', 'చెల్లించు')))
+                              child: Text(s.paymentMode == 'test' ? t('Pay (test)', 'కట్టు (టెస్ట్)') : t('Pay', 'కట్టు')))
                           : p.available
                           ? TextButton(
                               key: ValueKey('askodoxPlanChoose-${p.code}'),
@@ -69,7 +70,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
                                     content: Text(status == null
                                         ? t('Please sign in first.', 'ముందు సైన్ ఇన్ చేయండి.')
                                         : status == 'PENDING_PAYMENT'
-                                            ? t('Payment is not available in the app yet.', 'యాప్‌లో చెల్లింపు ఇంకా లేదు.')
+                                            ? t('Payment is not available in the app yet.', 'యాప్‌లో పేమెంట్ ఇంకా లేదు.')
                                             : t('Plan updated.', 'ప్లాన్ మారింది.'))));
                               },
                               child: Text(t('Choose', 'ఎంచుకోండి')))
@@ -97,7 +98,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
                 t('Card / UPI details are entered only on Razorpay\'s page. Paid plans open once billing is approved.',
-                    'కార్డ్ / UPI వివరాలు Razorpay పేజీలో మాత్రమే. బిల్లింగ్ ఆమోదం తర్వాతే పెయిడ్ ప్లాన్లు.'),
+                    'కార్డ్ / UPI వివరాలు Razorpay పేజీలో మాత్రమే. బిల్లింగ్ ఓకే అయ్యాకే పెయిడ్ ప్లాన్లు.'),
                 key: const Key('askodoxPlansBillingNote'),
                 style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
           ),
@@ -109,7 +110,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
   /// Why there is no Pay button, from the SERVER's answer (never guessed).
   static String? _payNote(AskodoxPlansState s, String Function(String, String) t) {
     if (s.paymentNeedsSignIn) {
-      return t('Sign in again to see payment options.', 'చెల్లింపు ఎంపికలు చూడడానికి మళ్లీ సైన్ ఇన్ చేయండి.');
+      return t('Sign in again to see payment options.', 'పేమెంట్ దారులు చూడడానికి మళ్ళీ సైన్ ఇన్ చేయండి.');
     }
     if (s.payable.isNotEmpty) return null;
     final reasons = s.payReasons.values.toSet();
@@ -118,11 +119,11 @@ class AskodoxPlansScreen extends ConsumerWidget {
       return t(
           'Payments are in TEST mode: only billing testers chosen by staff can pay. '
               'This account$who is not on the billing tester list.',
-          'చెల్లింపులు టెస్ట్ మోడ్‌లో ఉన్నాయి: స్టాఫ్ ఎంచుకున్న బిల్లింగ్ టెస్టర్లు మాత్రమే చెల్లించగలరు. '
-              'ఈ అకౌంట్$who బిల్లింగ్ టెస్టర్ జాబితాలో లేదు.');
+          'పేమెంట్లు టెస్ట్ మోడ్‌లో ఉన్నాయి: స్టాఫ్ ఎంచుకున్న బిల్లింగ్ టెస్టర్లు మాత్రమే కట్టగలరు. '
+              'ఈ అకౌంట్$who బిల్లింగ్ టెస్టర్ల లిస్ట్‌లో లేదు.');
     }
     if (reasons.contains('NO_PAYMENT_GATEWAY')) {
-      return t('Online payment is not available yet.', 'ఆన్‌లైన్ చెల్లింపు ఇంకా అందుబాటులో లేదు.');
+      return t('Online payment is not available yet.', 'ఆన్‌లైన్ పేమెంట్ ఇంకా లేదు.');
     }
     return null;
   }
@@ -135,7 +136,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
     if (started.purchaseId == null || url == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(t('Payment could not start (${started.error ?? 'unavailable'}).',
-              'చెల్లింపు మొదలవలేదు (${started.error ?? 'అందుబాటులో లేదు'}).'))));
+              'పేమెంట్ మొదలవలేదు. కాసేపు ఆగి మళ్ళీ నొక్కండి.'))));
       return;
     }
     await ref.read(askodoxPayLauncherProvider)(url);
@@ -185,30 +186,30 @@ class AskodoxPaymentStatusDialogState extends State<AskodoxPaymentStatusDialog> 
     final t = widget.t;
     final text = switch (_status) {
       null => t('Finish the payment on the Razorpay page, then tap Check status.',
-          'Razorpay పేజీలో చెల్లింపు పూర్తి చేసి, Check status నొక్కండి.'),
+          'Razorpay పేజీలో పేమెంట్ పూర్తి చేసి, "స్టేటస్ చూడండి" నొక్కండి.'),
       'ACTIVE' when widget.credits =>
-        t('Paid. AI Credits were added to your balance.', 'చెల్లింపు అయింది. AI Credits మీ బ్యాలెన్స్‌లో చేరాయి.'),
+        t('Paid. AI Credits were added to your balance.', 'పేమెంట్ అయింది. AI Credits మీ బ్యాలెన్స్‌లో చేరాయి.'),
       'TEST_PAID' when widget.credits => t('Test payment confirmed: TEST credits added (sandbox money, not real).',
-          'టెస్ట్ చెల్లింపు నిర్ధారణ: TEST credits చేరాయి (sandbox, నిజమైన డబ్బు కాదు).'),
+          'టెస్ట్ పేమెంట్ కన్ఫర్మ్: TEST credits చేరాయి (sandbox, నిజమైన డబ్బు కాదు).'),
       'TEST_PAID' when widget.shopPlan => t('Test payment confirmed: a TEST plan runs on this shop (not real money).',
-          'టెస్ట్ చెల్లింపు నిర్ధారణ: ఈ షాపుకి TEST ప్లాన్ నడుస్తోంది (నిజమైన డబ్బు కాదు).'),
-      'ACTIVE' => t('Paid. Your plan is active.', 'చెల్లింపు అయింది. మీ ప్లాన్ యాక్టివ్.'),
+          'టెస్ట్ పేమెంట్ కన్ఫర్మ్: ఈ షాపుకి TEST ప్లాన్ నడుస్తోంది (నిజమైన డబ్బు కాదు).'),
+      'ACTIVE' => t('Paid. Your plan is active.', 'పేమెంట్ అయింది. మీ ప్లాన్ యాక్టివ్.'),
       'TEST_PAID' => t('Test payment confirmed. TEST mode: no plan was activated.',
-          'టెస్ట్ చెల్లింపు నిర్ధారణ అయింది. టెస్ట్ మోడ్: ఏ ప్లాన్ యాక్టివ్ కాలేదు.'),
+          'టెస్ట్ పేమెంట్ కన్ఫర్మ్ అయింది. టెస్ట్ మోడ్: ఏ ప్లాన్ యాక్టివ్ కాలేదు.'),
       'PENDING' => t('Not confirmed yet. If you paid, wait a moment and check again.',
-          'ఇంకా నిర్ధారణ కాలేదు. చెల్లించి ఉంటే కొద్దిసేపు ఆగి మళ్లీ చూడండి.'),
-      'CANCELLED' => t('Checkout was closed. No payment was confirmed.', 'చెక్‌అవుట్ మూసేశారు. చెల్లింపు నిర్ధారణ కాలేదు.'),
+          'ఇంకా కన్ఫర్మ్ కాలేదు. కట్టి ఉంటే కాసేపు ఆగి మళ్ళీ చూడండి.'),
+      'CANCELLED' => t('Checkout was closed. No payment was confirmed.', 'చెక్‌అవుట్ మూసేశారు. పేమెంట్ కన్ఫర్మ్ కాలేదు.'),
       _ => '${t('Status', 'స్థితి')}: $_status',
     };
     return AlertDialog(
-      title: Text(t('Payment status', 'చెల్లింపు స్థితి')),
+      title: Text(t('Payment status', 'పేమెంట్ స్టేటస్')),
       content: Text(text, key: const Key('askodoxPayStatusText')),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t('Close', 'మూసివేయి'))),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(t('Close', 'మూసేయి'))),
         FilledButton(
             key: const Key('askodoxPayCheck'),
             onPressed: _busy ? null : _check,
-            child: Text(t('Check status', 'స్థితి చూడండి'))),
+            child: Text(t('Check status', 'స్టేటస్ చూడండి'))),
       ],
     );
   }

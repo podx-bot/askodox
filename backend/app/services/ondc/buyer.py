@@ -44,7 +44,7 @@ ONDC_STATE = {"created": "created", "accepted": "accepted", "in-progress": "in_p
               "cancelled": "cancelled"}
 # Buyer cancel reasons (ONDC retail cancellation codes; 999 = the buyer app never got the seller's confirmation).
 CANCEL_REASONS = {"006": "ఆర్డర్ చెప్పిన సమయానికి రాలేదు", "010": "అడ్రస్ / వివరాలు మార్చాలి",
-                  "003": "వేరే చోట తక్కువ ధరకు ఉంది", "999": "షాప్ ఆర్డర్ నిర్ధారించలేదు"}
+                  "003": "వేరే చోట తక్కువ ధరకు ఉంది", "999": "షాప్ ఆర్డర్‌కి సరే అనలేదు"}
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS ondc_txns (txn_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, mode TEXT NOT NULL,"
     " kind TEXT NOT NULL, domain TEXT NOT NULL DEFAULT '', gps TEXT NOT NULL DEFAULT '', area_code TEXT NOT NULL"
@@ -887,7 +887,7 @@ def _clean_address(address: Dict[str, Any]) -> Dict[str, str]:
 
 
 _SELLER_WORDS = {"Pending": "షాప్ సిద్ధం చేస్తోంది", "Packed": "ప్యాక్ అయ్యింది",
-                 "Agent-assigned": "డెలివరీ మనిషి వచ్చాడు", "Order-picked-up": "షాప్ నుంచి బయలుదేరింది",
+                 "Agent-assigned": "డెలివరీ మనిషి వచ్చారు", "Order-picked-up": "షాప్ నుంచి బయలుదేరింది",
                  "Out-for-delivery": "దారిలో ఉంది", "Order-delivered": "అందింది", "Cancelled": "రద్దు అయ్యింది"}
 _STATE_WORDS = {"created": "ఆర్డర్ షాప్‌కి చేరింది", "accepted": "షాప్ ఒప్పుకుంది", "in_progress": "సిద్ధం అవుతోంది",
                 "completed": "అందింది", "cancelled": "రద్దు అయ్యింది", "not_placed": "ఆర్డర్ వెళ్లలేదు"}

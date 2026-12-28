@@ -41,7 +41,7 @@ void main() {
     expect(askodoxBriefTitle(tasks[0], true), '3 బాకీలు గుర్తు చేయాలి');
     expect(askodoxBriefButton(tasks[0], true), 'పంపు');
     expect(askodoxBriefTitle(tasks[1], false), 'Toor dal +1 running low');
-    expect(askodoxBriefButton(tasks[1], true), 'ఆమోదించు');
+    expect(askodoxBriefButton(tasks[1], true), 'ఓకే');
     expect(askodoxBriefShowsMoney(tasks), isFalse);
   });
 

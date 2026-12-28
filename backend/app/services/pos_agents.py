@@ -42,7 +42,7 @@ APPROVERS = ("owner", "owner_manager")
 AGENTS: Dict[str, Dict[str, Any]] = {
     "owner": {"perm": "settings", "en": "Owner agent", "te": "ఓనర్ ఏజెంట్",
               "about_en": "The whole shop today: sales, dues, follow-ups, complaints, stock, approvals.",
-              "about_te": "ఈరోజు షాప్ మొత్తం: అమ్మకాలు, బాకీలు, follow-ups, ఫిర్యాదులు, స్టాక్, మీ అనుమతి కోసం ఆగినవి.",
+              "about_te": "ఈరోజు షాప్ మొత్తం: అమ్మకాలు, బాకీలు, ఫాలో-అప్‌లు, ఫిర్యాదులు, స్టాక్, మీ అనుమతి కోసం ఆగినవి.",
               "skills": ["today_sales", "followups_due", "pipeline", "complaints_active", "dues", "low_stock",
                          "pending_approvals"],
               "actions": ["crm_followup", "crm_stage", "complaint_note", "complaint_resolve", "record_payment",
@@ -59,7 +59,7 @@ AGENTS: Dict[str, Dict[str, Any]] = {
                 "actions": ["complaint_note", "complaint_resolve", "crm_followup"]},
     "finance": {"perm": "reports", "en": "Finance agent", "te": "డబ్బు లెక్కల ఏజెంట్",
                 "about_en": "Today's sales and payments by method, and who owes the shop.",
-                "about_te": "ఈరోజు అమ్మకాలు, ఏ విధంగా డబ్బు వచ్చింది, షాప్ కి ఎవరు బాకీ.",
+                "about_te": "ఈరోజు అమ్మకాలు, ఏ విధంగా డబ్బు వచ్చింది, షాప్‌కి ఎవరు బాకీ.",
                 "skills": ["today_sales", "dues"],
                 "actions": ["record_payment"]},
     "inventory": {"perm": "stock", "en": "Inventory agent", "te": "స్టాక్ ఏజెంట్",
@@ -275,16 +275,16 @@ class PosAgents:
         t = (lambda en, tel: tel if te else en)
         for skill, data in facts.items():
             if "unavailable" in data:
-                lines.append(t(f"{skill}: not allowed for your role.", f"{skill}: మీ role కి అనుమతి లేదు."))
+                lines.append(t(f"{skill}: not allowed for your role.", f"{skill}: మీ పాత్రకి అనుమతి లేదు."))
                 continue
             if skill == "today_sales":
                 pay = ", ".join(f"{m} {self._rs(v['net_paise'])}" for m, v in (data.get("payments") or {}).items()) or "-"
                 lines.append(t(f"Today: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; received {pay}.",
-                               f"ఈరోజు: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
+                               f"ఈరోజు: {data['invoices']} బిల్లులు, అమ్మకం {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
             elif skill == "followups_due":
                 f = data["followups"]
                 late = sum(1 for x in f if x.get("overdue"))
-                lines.append(t(f"Follow-ups due: {len(f)} ({late} overdue).", f"చేయాల్సిన follow-ups: {len(f)} ({late} ఆలస్యం)."))
+                lines.append(t(f"Follow-ups due: {len(f)} ({late} overdue).", f"చేయాల్సిన ఫాలో-అప్‌లు: {len(f)} ({late} ఆలస్యం)."))
                 lines += [f"• {x['note']} — {x.get('lead_name') or x.get('customer_name') or ''} ({str(x['due_at'])[:16]})"
                           for x in f[:5]]
             elif skill == "my_leads":
@@ -298,7 +298,7 @@ class PosAgents:
                 q = data["quotations"]
                 waiting = sum(1 for x in q if x["status"] in ("draft", "sent"))
                 lines.append(t(f"Quotations: {len(q)} recent, {waiting} waiting for an answer.",
-                               f"Quotations: {len(q)} ఇటీవలివి, {waiting} జవాబు కోసం ఆగాయి."))
+                               f"కొటేషన్లు: {len(q)} ఇటీవలివి, {waiting} జవాబు కోసం ఆగాయి."))
             elif skill == "complaints_active":
                 c = data["complaints"]
                 urgent = sum(1 for x in c if x["priority"] in ("urgent", "high"))
@@ -308,7 +308,7 @@ class PosAgents:
             elif skill == "dues":
                 d = data["dues"]
                 total = sum(int(x["due_paise"]) for x in d)
-                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {len(d)} customers, {self._rs(total)}."))
+                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {len(d)} కస్టమర్లు, {self._rs(total)}."))
                 lines += [f"• {x['name']} {self._rs(x['due_paise'])}" for x in d[:5]]
             elif skill == "low_stock":
                 s = data["low_stock"]
@@ -318,7 +318,7 @@ class PosAgents:
                 e = data["expiring"]
                 expired = sum(1 for x in e if x["expired"])
                 lines.append(t(f"Batches expiring in 30 days: {len(e)} ({expired} already expired — never sold).",
-                               f"30 రోజుల్లో expire అయ్యే batches: {len(e)} ({expired} ఇప్పటికే expire — అమ్మము)."))
+                               f"30 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు: {len(e)} ({expired} ఇప్పటికే ఎక్స్‌పైర్, అమ్మం)."))
             elif skill == "staff":
                 lines.append(t(f"Staff: {len(data['staff'])} ({', '.join(s['role'] for s in data['staff'])}).",
                                f"Staff: {len(data['staff'])} ({', '.join(s['role'] for s in data['staff'])})."))
@@ -331,7 +331,7 @@ class PosAgents:
                                + ". File చేసే ముందు accountant తో check చేయండి."))
             elif skill == "pending_approvals":
                 p = data["pending"]
-                lines.append(t(f"Waiting for your approval: {len(p)}.", f"మీ approval కోసం ఆగినవి: {len(p)}."))
+                lines.append(t(f"Waiting for your approval: {len(p)}.", f"మీ అనుమతి కోసం ఆగినవి: {len(p)}."))
                 lines += [f"• {x['summary']}" for x in p[:5]]
         return lines
 
@@ -369,7 +369,7 @@ class PosAgents:
         for c in (facts.get("complaints_active") or {}).get("complaints", [])[:3]:
             if "complaint_note" in allowed:
                 out.append({"action": "complaint_note", "label_en": f"Add a note to '{c['subject']}'",
-                            "label_te": f"'{c['subject']}' కి note రాయండి", "params": {"complaint_id": c["id"]}})
+                            "label_te": f"'{c['subject']}' కి నోట్ రాయండి", "params": {"complaint_id": c["id"]}})
         return out
 
     # ------------------------------------------------------------- actions
@@ -587,7 +587,7 @@ def buyer_answer(facts: Dict[str, Any], te: bool) -> List[str]:
     if methods is not None:
         lines.append(t(f"Your saved ways to be paid: {methods}.", f"మీ payment methods: {methods}."))
     lines.append(t("Ask in ASKODOX chat to find or compare things to buy; I never pay or approve for you.",
-                   "కొనాల్సినవి వెతకడానికి / పోల్చడానికి ASKODOX chat లో అడగండి; మీ తరఫున నేను pay / approve చేయను."))
+                   "కొనాల్సినవి వెతకడానికి / పోల్చడానికి ASKODOX చాట్‌లో అడగండి; మీ తరఫున నేను డబ్బు కట్టను, ఒప్పుకోను."))
     return lines
 
 

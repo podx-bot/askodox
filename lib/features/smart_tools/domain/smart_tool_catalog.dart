@@ -133,7 +133,7 @@ const askodoxSmartTools = <AskodoxSmartTool>[
       needs: {AskodoxToolNeed.phoneSensor}, readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/sound',
       safetyNote: 'Relative microphone level unless calibrated; not for legal or occupational noise checks.'),
   AskodoxSmartTool(
-      id: 'vibration', nameEn: 'Vibration monitor', nameTe: 'కంపనాల పరిశీలన', group: AskodoxToolGroup.sensors,
+      id: 'vibration', nameEn: 'Vibration monitor', nameTe: 'వైబ్రేషన్ చెక్', group: AskodoxToolGroup.sensors,
       needs: {AskodoxToolNeed.phoneSensor}, readiness: AskodoxToolReadiness.comingSoon),
   AskodoxSmartTool(
       id: 'rpm', nameEn: 'RPM estimator', nameTe: 'RPM అంచనా', group: AskodoxToolGroup.sensors,
@@ -174,7 +174,7 @@ const askodoxSmartTools = <AskodoxSmartTool>[
       needs: {AskodoxToolNeed.manualInput}, readiness: AskodoxToolReadiness.ready, route: '/tools/calc/load',
       safetyNote: 'Always respect the vehicle payload and axle limits and secure the load.'),
   AskodoxSmartTool(
-      id: 'animal_weight', nameEn: 'Animal weight (experimental)', nameTe: 'జంతువు బరువు (ప్రయోగాత్మకం)',
+      id: 'animal_weight', nameEn: 'Animal weight (experimental)', nameTe: 'జంతువు బరువు (ట్రయల్)',
       group: AskodoxToolGroup.inspect, needs: {AskodoxToolNeed.camera, AskodoxToolNeed.cloudApi},
       readiness: AskodoxToolReadiness.hardwareUnverified, route: '/tools/inspect?domain=livestock',
       safetyNote: 'Experimental range only; confirm on a weighing scale.'),

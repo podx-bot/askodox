@@ -262,7 +262,7 @@ String askodoxCameraLine(String id, String lang, {int count = 0}) {
             ? 'ज़ूम से तस्वीर धुंधली हो रही है. फ़ोन थोड़ा पास रखिए और ज़ूम कम कीजिए'
             : 'The zoom is making it blurry. Put the phone a little closer and zoom out'),
     'blur' => te
-        ? 'బొమ్మ క్లియర్ గా లేదు. లెన్స్ తుడిచి, ఫోన్ కదలకుండా పెట్టండి'
+        ? 'బొమ్మ క్లియర్‌గా లేదు. లెన్స్ తుడిచి, ఫోన్ కదలకుండా పెట్టండి'
         : (hi ? 'तस्वीर साफ़ नहीं है. लेंस पोंछिए और फ़ोन स्थिर रखिए' : 'The picture is not clear. Wipe the lens and keep the phone still'),
     'start' => te ? 'రికార్డ్ మొదలైంది' : (hi ? 'रिकॉर्डिंग शुरू' : 'Recording started'),
     'done' => count == 0

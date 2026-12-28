@@ -2664,7 +2664,7 @@ void main() {
     await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
-    expect(find.textContaining('ధృవీకరించిన దగ్గరి షాపు దొరకలేదు'), findsOneWidget);
+    expect(find.textContaining('సరిచూసిన షాపు దగ్గర్లో ఇంకా దొరకలేదు'), findsOneWidget);
     expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
   });

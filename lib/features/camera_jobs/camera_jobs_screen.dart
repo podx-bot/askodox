@@ -206,7 +206,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         if (_n(jobs['spotted']) > 0) lines.add(_jobLine(jobs));
       case 'eyes':
         lines.add(r['ready'] == true
-            ? (askodoxWords(_te, 'కాటా బరువులు vs బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.', 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.'))
+            ? (askodoxWords(_te, 'కాటా బరువులు / బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.', 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.'))
             : '${_te ? r['need_te'] : r['need_en']}');
         if (r['ready'] != true) route = 'camera-eyes';
       case 'goods_in':

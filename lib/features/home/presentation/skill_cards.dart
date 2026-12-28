@@ -1015,7 +1015,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
     final rows = out == null ? const <AskodoxJson>[] : [for (final m in askodoxPosList(out['items'])) Map<String, Object?>.from(m)];
     if (out != null && rows.isEmpty) {
       note = out['blocked'] == true
-          ? askodoxWords(_te, 'మీ website ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ పేర్లు, రేట్లు చెప్పండి.', 'Your website did not let ASKODOX in. Say the item names and rates.')
+          ? askodoxWords(_te, 'మీ వెబ్‌సైట్ ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ పేర్లు, రేట్లు చెప్పండి.', 'Your website did not let ASKODOX in. Say the item names and rates.')
           : empty;
     }
     for (final c in _price.values) {
@@ -1076,7 +1076,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
   Future<void> _readSite(String url) async {
     _site = url;
     await _run('site', () => _repo.deskMenuSite(widget.businessId, url),
-        askodoxWords(_te, 'ఈ website లో అమ్మే ఐటమ్స్ కనపడలేదు. ఐటమ్ page link ఒకటి పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
+        askodoxWords(_te, 'ఈ వెబ్‌సైట్‌లో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక ఐటమ్ పేజీ లింక్ పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
   }
 
   int _rateOf(int i) => ((num.tryParse(_price[i]?.text.trim() ?? '') ?? 0) * 100).round();
@@ -1088,7 +1088,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
 
   Future<void> _save() async {
     if (_from == 'site' && !_siteOk) {
-      setState(() => _line = askodoxWords(_te, 'ముందు ఇది మీ website అని చూపించండి (పై code).', 'First show this website is yours (the code above).'));
+      setState(() => _line = askodoxWords(_te, 'ముందు ఇది మీ వెబ్‌సైట్ అని చూపించండి (పై కోడ్).', 'First show this website is yours (the code above).'));
       return;
     }
     final all = [for (var i = 0; i < _rows.length; i++) _withRate(i)];
@@ -1210,7 +1210,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
   Future<void> _readLink() async {
     final link = askodoxLinkInWords(_link.text.trim());
     if (link.isEmpty) {
-      setState(() => _line = askodoxWords(_te, 'website link రాయండి. ఉదా: myshop.in', 'Type the website link. Example: myshop.in'));
+      setState(() => _line = askodoxWords(_te, 'వెబ్‌సైట్ లింక్ రాయండి. ఉదా: myshop.in', 'Type the website link. Example: myshop.in'));
       return;
     }
     await _readSite(link);
@@ -1230,7 +1230,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
         decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              askodoxWords(te, 'ఇది మీ website అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ code website లో పెట్టండి.',
+              askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ కోడ్ వెబ్‌సైట్‌లో పెట్టండి.',
                   'Show once this website is yours: put your ASKODOX number or this code on it.'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
@@ -1464,7 +1464,7 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
       setState(() {
         _busy = false;
         _line = done > 0
-            ? askodoxWords(te, '${askodoxStepRupees(done)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}', 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
+            ? askodoxWords(te, '${askodoxStepRupees(done)} రాశాను, మిగతాది రాయలేకపోయాను: ${e.message(te)}', 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
             : e.message(te);
       });
     }

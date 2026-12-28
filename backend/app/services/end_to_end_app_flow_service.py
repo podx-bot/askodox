@@ -136,7 +136,7 @@ class EndToEndAppFlowService:
                 self._save_session(sender_mobile)
                 return (reply or "సరే. Face Welcome skip చేశాను.") + "\n\nమీ normal shop/PODX flow కొనసాగుతుంది."
 
-            return "Face Welcome optional. దయచేసి ‘Enable/అవును’ లేదా ‘Not now/ఇప్పుడు వద్దు’ అని చెప్పండి."
+            return "Face Welcome మీ ఇష్టం. ‘Enable/అవును’ లేదా ‘Not now/ఇప్పుడు వద్దు’ అని చెప్పండి."
         except Exception:
             return None
 

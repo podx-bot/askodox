@@ -159,7 +159,7 @@ class AskodoxLiveCheck {
     };
 
 (String, String) askodoxLiveHintWords(AskodoxLiveHint h) => switch (h) {
-      AskodoxLiveHint.noFace => ('Put your face in the oval', 'ముఖాన్ని ఓవల్ లో పెట్టండి'),
+      AskodoxLiveHint.noFace => ('Put your face in the oval', 'ముఖాన్ని ఓవల్‌లో పెట్టండి'),
       AskodoxLiveHint.oneFace => ('Only one person, please', 'ఒక్కరే ఉండాలి'),
       AskodoxLiveHint.closer => ('Bring the phone closer', 'ఫోన్ దగ్గరగా పెట్టండి'),
       AskodoxLiveHint.backStraight => ('Now look straight again', 'ఇప్పుడు మళ్ళీ నేరుగా చూడండి'),

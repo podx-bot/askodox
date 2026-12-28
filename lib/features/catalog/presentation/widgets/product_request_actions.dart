@@ -20,35 +20,35 @@ class ProductRequestActions extends ConsumerWidget {
         ref.read(buyerRepositoryProvider).saveRequest(
               BuyerProductRequest(
                 id: DateTime.now().microsecondsSinceEpoch.toString(),
-                productName: t('Requested product', 'అభ్యర్థించిన ఉత్పత్తి'),
+                productName: t('Requested product', 'అడిగిన వస్తువు'),
                 createdAt: DateTime.now(),
               ),
             );
-        show(t('Product request saved locally.', 'ఉత్పత్తి అభ్యర్థన స్థానికంగా సేవ్ అయింది.'));
+        show(t('Product request saved locally.', 'వస్తువు రిక్వెస్ట్ ఈ ఫోన్‌లో సేవ్ అయింది.'));
       },
       icon: const Icon(Icons.add_shopping_cart),
-      label: Text(t('Request Product', 'ఉత్పత్తిని అభ్యర్థించండి')),
+      label: Text(t('Request Product', 'ఈ వస్తువు కావాలి')),
     );
 
     final upload = OutlinedButton.icon(
       onPressed: () => show(t(
         'Product image upload is a placeholder.',
-        'ఉత్పత్తి చిత్రం అప్‌లోడ్ ప్రస్తుతం డెమో మాత్రమే.',
+        'వస్తువు ఫోటో పెట్టడం ఇప్పుడు డెమో మాత్రమే.',
       )),
       icon: const Icon(Icons.add_a_photo_outlined),
-      label: Text(t('Upload Product Image', 'ఉత్పత్తి చిత్రాన్ని అప్‌లోడ్ చేయండి')),
+      label: Text(t('Upload Product Image', 'వస్తువు ఫోటో పెట్టండి')),
     );
 
     final watch = OutlinedButton.icon(
-      onPressed: () => show(t('Added to watchlist', 'వాచ్‌లిస్ట్‌కు జోడించబడింది')),
+      onPressed: () => show(t('Added to watchlist', 'వాచ్‌లిస్ట్‌కు చేర్చాను')),
       icon: const Icon(Icons.favorite_border),
       label: Text(t('Add to Watchlist', 'వాచ్‌లిస్ట్‌కు జోడించండి')),
     );
 
     final notify = OutlinedButton.icon(
-      onPressed: () => show(t('Notifications enabled', 'నోటిఫికేషన్లు ప్రారంభించబడ్డాయి')),
+      onPressed: () => show(t('Notifications enabled', 'నోటిఫికేషన్లు ఆన్ అయ్యాయి')),
       icon: const Icon(Icons.notifications_active_outlined),
-      label: Text(t('Notify Me', 'నాకు తెలియజేయండి')),
+      label: Text(t('Notify Me', 'నాకు చెప్పు')),
     );
 
     final children = [request, upload, watch, notify];

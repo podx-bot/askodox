@@ -122,7 +122,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(askodoxWords(te, 'Live లెక్క', 'Live count')),
+        title: Text(askodoxWords(te, 'లైవ్ లెక్క', 'Live count')),
       ),
       body: SafeArea(
         child: Column(children: [

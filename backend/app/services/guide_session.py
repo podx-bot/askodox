@@ -27,7 +27,7 @@ from app.services.pii_mask import mask_sensitive
 TOPICS: List[tuple] = [
     ("who", "About you", "మీ గురించి"),
     ("work", "Your work", "మీ పని"),
-    ("wants", "What you need from the app", "యాప్ లో మీకు కావాల్సినవి"),
+    ("wants", "What you need from the app", "యాప్‌లో మీకు కావాల్సినవి"),
     ("pages", "Arranging your pages", "మీ పేజీల అమరిక"),
     ("team", "Your team", "మీ టీమ్"),
     ("routine", "Your day", "మీ రోజు"),
@@ -62,7 +62,7 @@ TESTER_FALLBACK = {
     "work_day": {"en": "Tell me about your working day: what takes the most time or tires you most?",
                  "te": "మీ పని రోజు గురించి చెప్పండి: ఏ పనికి ఎక్కువ సమయం పడుతుంది, ఏది ఎక్కువ అలసిస్తుంది?"},
     "pricing": {"en": "Only if you wish: roughly what does one item / trip / order cost you, and what do you earn on it? A range is enough.",
-                "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్ కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
+                "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్‌కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
     "yield": {"en": "From what you buy, how much can you sell, and how much is wasted? How do you measure it now?",
               "te": "మీరు కొన్నదాంట్లో ఎంత అమ్మగలుగుతారు, ఎంత వృథా అవుతుంది? ఇప్పుడు ఎలా లెక్కపెడతారు?"},
     "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please no names or numbers.",
@@ -82,7 +82,7 @@ MEDIUM = SHORT + ["team", "routine", "menu"]
 FALLBACK = {
     "who": {"en": "What is your name, and what do you like to be called?", "te": "మీ పేరు ఏమిటి? మిమ్మల్ని ఎలా పిలవాలి?"},
     "work": {"en": "What work do you do?", "te": "మీరు ఏం పని చేస్తారు?"},
-    "wants": {"en": "What would you like this app to do for you first?", "te": "ఈ యాప్ మీకోసం ముందు ఏం చేయాలని మీరు కోరుకుంటున్నారు?"},
+    "wants": {"en": "What would you like this app to do for you first?", "te": "ఈ యాప్ మీకోసం ముందు ఏం చేస్తే బాగుంటుంది?"},
     "pages": {"en": "Which things do you use most, so I can put those pages first?", "te": "మీరు ఎక్కువగా వాడేవి ఏవి? ఆ పేజీలను ముందు పెడతాను."},
     "team": {"en": "Does anyone help you with your work?", "te": "మీ పనిలో ఎవరైనా సహాయం చేస్తారా?"},
     "routine": {"en": "How does your day go: morning, afternoon, evening?", "te": "మీ రోజు ఎలా గడుస్తుంది: పొద్దున, మధ్యాహ్నం, సాయంత్రం?"},

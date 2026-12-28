@@ -1371,7 +1371,7 @@ def video_explain(video_id: str, body: ExplainBody, request: Request) -> dict:
         # study (facts with basis + timestamps), never from the title alone.
         study = pf.video_study.cached(video_id)
         if study and study.get("status") == "ready":
-            said = {"te": "విక్రేత చెప్పినది", "hi": "विक्रेता का दावा"}.get(body.language[:2], "seller claim")
+            said = {"te": "అమ్మేవారి మాట", "hi": "विक्रेता का दावा"}.get(body.language[:2], "seller claim")
             shown = {"te": "వీడియోలో కనిపించింది", "hi": "वीडियो में दिखा"}.get(body.language[:2], "shown in the video")
             result = {**result, "analyzed": True, "answer": study.get("summary") or result["answer"],
                       "from_source": [f"{f['label']}: {f['value']} ({shown if f['basis'] == 'confirmed_from_video' else said})"
@@ -1455,8 +1455,8 @@ def _public_study(study: Optional[Dict[str, Any]], language: str) -> Optional[Di
 def _external_not_eligible(target: Dict[str, Any], language: str) -> Optional[Dict[str, Any]]:
     if target["source"] == "upload" or target.get("registered"):
         return None
-    message = {"te": "ఇది బయటి వీడియో: ఇక్కడ చూడవచ్చు. లోతైన వీడియో అధ్యయనం ASKODOX లో నమోదైన విక్రేతల / ప్రొవైడర్ల "
-                     "వీడియోలకు మాత్రమే.",
+    message = {"te": "ఇది బయటి వీడియో: ఇక్కడ చూడవచ్చు. లోపల ఏముందో పూర్తిగా చూసి చెప్పేది ASKODOX లో చేరిన అమ్మేవారి "
+                     "/ ప్రొవైడర్ల వీడియోలకు మాత్రమే.",
                "hi": "यह बाहरी वीडियो है: इसे यहाँ देख सकते हैं। गहन वीडियो अध्ययन केवल ASKODOX पर पंजीकृत विक्रेताओं / "
                      "प्रदाताओं के वीडियो के लिए है।"}.get(language[:2],
                     "This is an external video: you can watch it here. Deep Video Study is for videos from "

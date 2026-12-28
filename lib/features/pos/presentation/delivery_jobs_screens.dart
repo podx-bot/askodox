@@ -231,7 +231,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         2 => askodoxWords(te, 'ఎవరికి పంపాలి?', 'Who should go?'),
         _ => askodoxWords(te, 'ఎవరు వస్తారు?', 'Who is coming?'),
       },
-      hint: _step == 1 ? (askodoxWords(te, 'ఉదా: ఉయ్యూరు నుంచి పారం కి కేక్ డెలివరీ, 250 రూపాయలు', 'e.g. Uyyuru to Param, one cake, collect 250')) : null,
+      hint: _step == 1 ? (askodoxWords(te, 'ఉదా: ఉయ్యూరు నుంచి పారంకి కేక్ డెలివరీ, 250 రూపాయలు', 'e.g. Uyyuru to Param, one cake, collect 250')) : null,
       onBack: _step == 1 ? null : () => setState(() => _step = _step == 3 ? 1 : _step - 1),
       body: switch (_step) {
         1 => _card(te),
@@ -297,7 +297,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         textInputAction: TextInputAction.done,
         onSubmitted: _read,
         decoration: InputDecoration(
-          hintText: askodoxWords(te, 'ఒక్క లైన్ లో చెప్పండి / టైప్ చేయండి', 'Say or type it in one line'),
+          hintText: askodoxWords(te, 'ఒక్క లైన్‌లో చెప్పండి / టైప్ చేయండి', 'Say or type it in one line'),
           suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.auto_fix_high_rounded), 
               key: const Key('askodoxDeliveryRead'),
               icon: const Icon(Icons.auto_fix_high_rounded),
@@ -395,7 +395,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
       if (_people.isEmpty)
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(askodoxWords(te, 'ఇంకా సిబ్బంది లేరు. Staff పేజీలో delivery వాళ్ళను చేర్చండి.', 'No staff yet. Add delivery people on the Staff page.')),
+          child: Text(askodoxWords(te, 'ఇంకా సిబ్బంది లేరు. స్టాఫ్ పేజీలో డెలివరీ వాళ్ళను చేర్చండి.', 'No staff yet. Add delivery people on the Staff page.')),
         ),
       for (final p in _people)
         Card(

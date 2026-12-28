@@ -82,7 +82,7 @@ class DomainComplaintPreventionService:
         if domain == "MOBILITY" and self._has_any(lower, (
             "fare changed", "updated fare", "new fare", "fare updated", "కొత్త fare", "fare మారింది", "rate మారింది"
         )) and not self._has_any(lower, ("reconfirm", "accept", "confirm", "అంగీకర", "కన్ఫర్మ్")):
-            return text + "\n\nFare మారింది. కొత్త amountను accept చేస్తున్నారా? Re-confirm అవసరం.", "MOBILITY_FARE_RECONFIRM_GUARD"
+            return text + "\n\nఛార్జీ మారింది. కొత్త మొత్తానికి ఒప్పుకుంటారా? మళ్ళీ అవును చెప్పాలి.", "MOBILITY_FARE_RECONFIRM_GUARD"
 
         if domain == "FREELANCE" and self._looks_final(lower):
             missing = []
@@ -93,7 +93,7 @@ class DomainComplaintPreventionService:
             if not self._has_any(lower, ("deadline", "date", "days", "time", "డెడ్‌లైన్")):
                 missing.append("deadline")
             if missing:
-                return text + "\n\nHire final చేసే ముందు " + " + ".join(missing) + " confirm చేయాలి.", "FREELANCE_SCOPE_GUARD"
+                return text + "\n\nపనికి ఖాయం చేసే ముందు " + " + ".join(missing) + " confirm చేయాలి.", "FREELANCE_SCOPE_GUARD"
 
         if domain == "B2B_RFQ" and self._has_any(lower, (
             "compare quotes", "quote comparison", "best quote", "quotes", "కోట్స్", "కోటేషన్"

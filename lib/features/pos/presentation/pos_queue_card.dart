@@ -67,7 +67,7 @@ class _AskodoxPosQueueCardState extends ConsumerState<AskodoxPosQueueCard> {
           leading: const Icon(Icons.cloud_off_outlined),
           title: Text(te ? '$_pending బిల్లులు పంపాలి' : '$_pending bills waiting to send'),
           subtitle: _rejected > 0
-              ? Text(te ? '$_rejected సర్వర్ తిరస్కరించింది — చూడండి' : '$_rejected rejected by the server — please check')
+              ? Text(te ? '$_rejected సర్వర్ తీసుకోలేదు, చూడండి' : '$_rejected rejected by the server — please check')
               : null,
           trailing: TextButton(
               key: const Key('askodoxPosQueueSend'),

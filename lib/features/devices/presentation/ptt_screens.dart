@@ -118,7 +118,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            askodoxWords(te, 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; సందేశాలు 24 గంటల్లో తొలగిపోతాయి.', 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.'),
+            askodoxWords(te, 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; మెసేజ్‌లు 24 గంటల్లో పోతాయి.', 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),
@@ -157,7 +157,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
             OutlinedButton(
               key: const Key('askodoxPttCreate'),
               onPressed: () => _open((repo) => repo.create(_group.text.trim(), _name.text.trim())),
-              child: Text(askodoxWords(te, 'సృష్టించు', 'Create')),
+              child: Text(askodoxWords(te, 'తయారు చేయి', 'Create')),
             ),
           ]),
           if (_error != null)

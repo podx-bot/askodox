@@ -263,7 +263,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 contentPadding: EdgeInsets.zero,
                 value: always,
                 onChanged: (v) => setLocal(() => always = v ?? true),
-                title: Text(te ? '"${item.title}" కి కట్టేవి ఎప్పుడూ ఇదే వర్గం' : 'Always this for "${item.title}"'),
+                title: Text(te ? '"${item.title}" కి కట్టేవి ఎప్పుడూ ఇదే రకం' : 'Always this for "${item.title}"'),
               ),
             ]),
           ),
@@ -321,7 +321,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                 ]),
               ),
             if (i.direction == 'out' && _owner == 'me')
-              _kv(askodoxWords(te, 'దేనికి', 'For'), cat.isEmpty ? (askodoxWords(te, 'వర్గం లేదు', 'Not set')) : (te ? askodoxCategoryLabel(cat).$2 : askodoxCategoryLabel(cat).$1)),
+              _kv(askodoxWords(te, 'దేనికి', 'For'), cat.isEmpty ? (askodoxWords(te, 'రకం లేదు', 'Not set')) : (te ? askodoxCategoryLabel(cat).$2 : askodoxCategoryLabel(cat).$1)),
             if (linked != null) ...[
               const SizedBox(height: 10),
               Text(askodoxWords(te, 'జత అయింది', 'Joined with'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -350,7 +350,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                     Navigator.pop(ctx);
                     unawaited(_pickCategory(i, te));
                   },
-                  child: Text(askodoxWords(te, 'వర్గం మార్చు', 'Change category')),
+                  child: Text(askodoxWords(te, 'రకం మార్చు', 'Change category')),
                 ),
               if (i.kind == 'bill' && i.id.startsWith('mybill:') && i.pending)
                 FilledButton(
@@ -398,7 +398,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
     return switch (i.confirmed) {
       'bank_sms' => (askodoxWords(te, '✓ బ్యాంక్ SMS లో అందింది', '✓ Received (bank SMS)'), _green),
       'provider' => (askodoxWords(te, '✓ Razorpay లో అందింది', '✓ Received (Razorpay)'), _green),
-      'cashier' => (askodoxWords(te, '✓ క్యాషియర్ నమోదు చేశారు', '✓ Entered by the cashier'), _green),
+      'cashier' => (askodoxWords(te, '✓ క్యాషియర్ రాశారు', '✓ Entered by the cashier'), _green),
       // Owner 2026-12-13: a row that IS a bank SMS (Messages app) never says "bank SMS not seen yet".
       _ => i.kind == 'payment' && i.how != 'sms'
           ? (askodoxWords(te, '⏳ బ్యాంక్ SMS ఇంకా రాలేదు', '⏳ Bank SMS not seen yet'), AskodoxLook.adapt(const Color(0xFF5A4530)))
@@ -1323,7 +1323,7 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(askodoxWords(te, 'ఎక్కడ ఖర్చు', 'Where it went'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final c in cats)
-                  bar(c.key.isEmpty ? (askodoxWords(te, 'వర్గం లేనివి (వరుస నొక్కి పెట్టండి)', 'Not set (tap a row to set)')) : (te ? askodoxCategoryLabel(c.key).$2 : askodoxCategoryLabel(c.key).$1),
+                  bar(c.key.isEmpty ? (askodoxWords(te, 'వర్గం లేనివి (వరుస నొక్కి ఎంచుకోండి)', 'Not set (tap a row to set)')) : (te ? askodoxCategoryLabel(c.key).$2 : askodoxCategoryLabel(c.key).$1),
                       c.value, cats.first.value, c.key.isEmpty ? AskodoxLook.adapt(const Color(0xFF7A5E42)) : AskodoxLook.adapt(const Color(0xFFC15315))),
               ]),
             ),
@@ -1462,7 +1462,7 @@ class _DueSheetState extends State<_DueSheet> {
                   decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఎన్ని రోజులకోసారి (రీఛార్జ్ 28 / 84)', 'Every how many days (recharge 28 / 84)'))),
             ),
           const SizedBox(height: 10),
-          Text(askodoxWords(te, 'వర్గం', 'Category'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'రకం', 'Category'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final c in askodoxMoneyCategories.where((c) => const ['emi', 'power', 'rent', 'phone', 'insurance', 'education', 'medical', 'other'].contains(c.$1)))
               ChoiceChip(label: Text(te ? c.$3 : c.$2), selected: _category == c.$1, onSelected: (_) => setState(() => _category = c.$1)),

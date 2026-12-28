@@ -16,7 +16,7 @@ final Map<IconData, (String, String)> _tips = {
   // Kept for the Shorebird patch (no tip; a real tip below wins): see release_icons.dart.
   for (final i in askodoxReleaseIcons) i: ('', ''),
   for (final i in [Icons.send, Icons.send_rounded]) i: ('Send', 'పంపు'),
-  for (final i in [Icons.close, Icons.close_rounded, Icons.cancel_outlined]) i: ('Close', 'మూసివేయి'),
+  for (final i in [Icons.close, Icons.close_rounded, Icons.cancel_outlined]) i: ('Close', 'మూసేయి'),
   for (final i in [Icons.remove_circle_outline, Icons.remove_circle_outline_rounded, Icons.remove, Icons.remove_rounded])
     i: ('Less', 'తగ్గించు'),
   for (final i in [Icons.add, Icons.add_rounded, Icons.add_circle_outline, Icons.add_circle_outline_rounded, Icons.add_circle])

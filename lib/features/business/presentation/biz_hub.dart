@@ -226,7 +226,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
         history: ('Order history', 'ఆర్డర్ల చరిత్ర', 'Search by date, table, customer', 'తేదీ, టేబుల్, కస్టమర్‌తో వెతకండి', 'orders.incoming'),
         tiles: [
           AskodoxBizTileSpec('orders.incoming', Icons.receipt_long_outlined, 'Incoming orders', 'వచ్చిన ఆర్డర్లు',
-              'Accept / refuse', 'ఒప్పుకో / తిరస్కరించు', tone: 'blue', key: 'askodoxMyBusinessDesk',
+              'Accept / refuse', 'ఒప్పుకో / వద్దు', tone: 'blue', key: 'askodoxMyBusinessDesk',
               badge: (h) => _n(askodoxPosMap(h['orders'])['new'])),
           // Business Kit ways 3 + 4 (owner 2026-11-24): bookings and job cards for the shops that work that way.
           if (flows.contains('3'))

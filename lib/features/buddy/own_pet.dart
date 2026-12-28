@@ -14,6 +14,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// The person's OWN pet in real-looking videos (owner 2026-12-17, docs/designs/own-pet-videos): photos -> ASKODOX picks the
 /// best one and cuts people out -> yes / no -> tap what it should do -> the video comes in a minute or two and stays.
@@ -54,13 +55,13 @@ String askodoxOwnPetWords(String code, String lang) {
       return _t(lang, 'Making your own pet\'s videos is not open for everyone yet. You can watch Brownie\'s videos now.',
           'సొంత పెట్ వీడియోలు ఇంకా అందరికీ తెరవలేదు. ఇప్పుడు బ్రౌనీ వీడియోలు చూడవచ్చు.', 'अपने पेट के वीडियो अभी सबके लिए नहीं खुले। अभी ब्राउनी के वीडियो देखिए।');
     case 'OFFLINE':
-      return _t(lang, 'It did not reach ASKODOX. Check the net and try again.', 'ASKODOX కి చేరలేదు. నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+      return _t(lang, 'It did not reach ASKODOX. Check the net and try again.', askodoxTalk('ASKODOX కి చేరలేదు. నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'),
           'ASKODOX तक नहीं पहुँचा। नेट देखकर फिर कोशिश कीजिए।');
     case 'FAILED':
       return _t(lang, 'That video could not be made. Nothing was taken from your credits. Try again.',
           'ఆ వీడియో తయారు కాలేదు. మీ క్రెడిట్స్ ఏమీ తగ్గలేదు. మళ్ళీ ప్రయత్నించండి.', 'वह वीडियो नहीं बना। आपके क्रेडिट नहीं कटे। फिर कोशिश कीजिए।');
     default:
-      return _t(lang, 'It could not be done now. Try again in a little while.', 'ఇప్పుడు కుదరలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.',
+      return _t(lang, 'It could not be done now. Try again in a little while.', askodoxTalk('ఇప్పుడు కుదరలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.'),
           'अभी नहीं हो पाया। थोड़ी देर बाद कोशिश कीजिए।');
   }
 }

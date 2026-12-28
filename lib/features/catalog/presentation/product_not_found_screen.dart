@@ -18,7 +18,7 @@ class ProductNotFoundScreen extends StatelessWidget {
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Text(t('Product not found', 'ఉత్పత్తి కనబడలేదు')),
+        title: Text(t('Product not found', 'ఈ వస్తువు దొరకలేదు')),
       ),
       body: SafeArea(
         child: Center(
@@ -42,7 +42,7 @@ class ProductNotFoundScreen extends StatelessWidget {
                   Text(
                     t(
                       'This product is not available in the ASKODOX catalog yet.',
-                      'ఈ ఉత్పత్తి ఇంకా ASKODOX కాటలాగ్‌లో అందుబాటులో లేదు.',
+                      'ఈ వస్తువు ఇంకా ASKODOX కేటలాగ్‌లో లేదు.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -51,7 +51,7 @@ class ProductNotFoundScreen extends StatelessWidget {
                   Text(
                     t(
                       'Tell us what you’re looking for. A photo helps local sellers identify it faster.',
-                      'మీకు కావాల్సింది ఏమిటో చెప్పండి. ఫోటో ఉంటే స్థానిక సెల్లర్లు దాన్ని త్వరగా గుర్తించగలరు.',
+                      'మీకు ఏం కావాలో చెప్పండి. ఫోటో ఉంటే దగ్గరి సెల్లర్లు త్వరగా గుర్తుపడతారు.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,

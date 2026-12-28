@@ -1733,7 +1733,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
 
             lines = [f"{s['name']}: " + ", ".join(f"{i['name']} {rupees(i['price_paise'])}" for i in s["items"]) for s in found]
             head = "ASKODOX లో ఉన్నాయి (మెనూ ధరలు):" if te else "On ASKODOX (menu prices):"
-            tail = "కింద బటన్ తో ఇక్కడే ఆర్డర్ చేయండి." if te else "Tap below to order here."
+            tail = "కింద బటన్‌తో ఇక్కడే ఆర్డర్ చేయండి." if te else "Tap below to order here."
             reply = head + "\n" + "\n".join(lines) + "\n" + tail
             old_reply = str(decision.get("reply") or "").strip()
             return {**decision, "reply": reply + ("\n\n" + old_reply if old_reply else ""), "app_action": {
@@ -2003,13 +2003,14 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
         if error.code != "insufficient":
             return None
         te = str(locale or "").lower().startswith("te")
-        reply = ("ఈ రోజు ఉచిత AI భాగం అయిపోయింది. రేపు మళ్ళీ ఉచితంగా వస్తుంది, లేదా ఇప్పుడే Profile → AI Credits లో recharge చేసుకోవచ్చు. "
-                 "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
+        reply = ("ఈ రోజు ఉచిత AI భాగం అయిపోయింది. రేపు మళ్ళీ ఉచితంగా వస్తుంది, లేదా ఇప్పుడే Profile → AI Credits "
+                 "లో రీఛార్జ్ చేసుకోవచ్చు. 'నేను' వైపు మామూలు చాట్, వెతకడం, ఆర్డర్లు, POS, పేమెంట్ వాయిస్, "
+                 "బిల్లులు, బాకీ ఎప్పటిలాగే పనిచేస్తాయి." if te else
                  "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
                  "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
         if deep:
-            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో recharge చేస్తే పూర్తిగా చేసి ఇస్తాను. "
-                     "టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
+            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో రీఛార్జ్ చేస్తే పూర్తిగా చేసి "
+                     "ఇస్తాను. టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
                      "This bigger job needs AI Credits. Recharge in Profile → AI Credits and I will do it fully. "
                      "Ordinary typed questions stay free.")
         return {"blocked": True, "reply": reply,

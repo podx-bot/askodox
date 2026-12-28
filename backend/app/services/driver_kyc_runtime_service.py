@@ -22,7 +22,7 @@ class DriverKYCRuntimeService:
         if re.fullmatch(r"(?i)(?:DRIVER\s+)?KYC\s+SUBMIT", clean):
             result = self.repository.submit(sender_user_id)
             if result.get("result") == "MISSING":
-                return "KYC submit చేయడానికి ఇంకా కావాలి: " + ", ".join(result.get("missing") or [])
+                return "KYC పంపడానికి ఇంకా కావాలి: " + ", ".join(result.get("missing") or [])
             return "✅ Driver KYC reviewకి submit అయింది."
 
         m = re.fullmatch(r"(?i)(?:DRIVER\s+)?KYC\s+DL\s+(.+?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+)", clean)

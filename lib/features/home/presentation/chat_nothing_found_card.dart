@@ -5,6 +5,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../steps/presentation/marketplace_widgets.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Owner 2026-12-20 ("కట్టు"; design docs/designs/nothing-found section 8): a chat search found NOTHING to buy.
 ///
@@ -148,7 +149,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.asking:
         if (!widget.signedIn || (widget.dealId ?? '').isEmpty) {
           body.add(Text(
-              _t('మన ASKODOX షాప్‌లకు అడగాలంటే ముందు సైన్ ఇన్ చేయండి.', 'Sign in to ask nearby ASKODOX shops for it.',
+              _t('మన ASKODOX షాప్‌లను అడగాలంటే ముందు సైన్ ఇన్ చేయండి.', 'Sign in to ask nearby ASKODOX shops for it.',
                   'आस-पास की ASKODOX दुकानों से पूछने के लिए साइन इन करें।'),
               key: const Key('askodoxAskSellersSignIn'),
               style: TextStyle(color: ink, fontWeight: FontWeight.w700)));
@@ -156,7 +157,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
         }
         body
           ..add(Text(
-              _t("మన ASKODOX షాప్‌లకు '$s' కావాలి అని అడగనా? మీ పేరు, నంబర్ వెళ్ళవు.",
+              _t("మన ASKODOX షాప్‌లను '$s' కావాలి అని అడగనా? మీ పేరు, నంబర్ వెళ్ళవు.",
                   "Shall I ask nearby ASKODOX shops for '$s'? Your name and number are not shared.",
                   "क्या आस-पास की ASKODOX दुकानों से '$s' के लिए पूछूं? आपका नाम और नंबर नहीं जाएगा।"),
               style: TextStyle(color: ink, fontWeight: FontWeight.w700)))
@@ -179,10 +180,10 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.done:
         body.add(Text(
             _shops > 0
-                ? _t("$_shops షాప్‌లకు తెలిసింది. ఎవరైనా 'ఉంది' అంటే మీ అభ్యర్థనలోనే కనిపిస్తుంది.",
+                ? _t("$_shops షాప్‌లకు తెలిసింది. ఎవరైనా 'ఉంది' అంటే మీ రిక్వెస్ట్‌లోనే కనిపిస్తుంది.",
                     '$_shops shop(s) now know. If one says they have it, you will see it in your request.',
                     "$_shops दुकानों को बता दिया। कोई 'है' कहे तो आपके अनुरोध में दिखेगा।")
-                : _t('ఇప్పుడు దగ్గర్లో సరిపోయే ASKODOX షాప్ లేదు. మీ అభ్యర్థన సేవ్ అయింది.',
+                : _t('ఇప్పుడు దగ్గర్లో సరిపోయే ASKODOX షాప్ లేదు. మీ రిక్వెస్ట్ సేవ్ అయింది.',
                     'No matching ASKODOX shop nearby yet. Your request is saved.',
                     'अभी आस-पास कोई सही ASKODOX दुकान नहीं है। आपका अनुरोध सहेजा गया।'),
             key: const Key('askodoxAskSellersDone'),
@@ -190,7 +191,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.none:
         body.add(Text(
             _failed
-                ? _t('ఇప్పుడు షాప్‌లకు అడగలేకపోయాను. కాసేపయ్యాక మళ్ళీ అడగండి.',
+                ? _t(askodoxTalk('ఇప్పుడు షాప్‌లకు అడగలేకపోయాను. కాసేపయ్యాక మళ్ళీ అడగండి.'),
                     'I could not ask the shops right now. Please try again in a while.',
                     'अभी दुकानों से नहीं पूछ पाया। थोड़ी देर बाद फिर कोशिश करें।')
                 : '',

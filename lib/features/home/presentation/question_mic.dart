@@ -11,6 +11,7 @@ import '../../../core/ui/ui_switches.dart';
 import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// The recording red, kept in ONE place (stop icon + the running clock).
 Color get _stopRed => AskodoxLook.adapt(const Color(0xFFCF1D17));
@@ -150,7 +151,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
       if (error.code == 'mic_denied') {
         silent = true;
         _say('Microphone permission is off. Allow it in Settings and try again.',
-            'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.');
+            askodoxTalk('మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.'));
       }
     } catch (_) {
       started = false;
@@ -197,7 +198,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     setState(() => _phase = _MicPhase.idle);
     _tell(_MicPhase.idle);
     if (text == null || text.trim().isEmpty) {
-      _say('I did not catch that. Please try again or type.', 'మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.');
+      _say('I did not catch that. Please try again or type.', askodoxTalk('మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.'));
       return;
     }
     widget.onText(text.trim());

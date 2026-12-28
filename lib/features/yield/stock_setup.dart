@@ -287,7 +287,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ]),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
+                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ రిక్వెస్ట్ నోట్ చేసుకున్నాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
                 key: const Key('askodoxSetupAlertNote'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],

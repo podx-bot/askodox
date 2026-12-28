@@ -121,7 +121,7 @@ String askodoxBriefButton(AskodoxBriefTask t, bool te) {
     case 'send':
       return askodoxWords(te, 'పంపు', 'Send');
     case 'approve':
-      return askodoxWords(te, 'ఆమోదించు', 'Approve');
+      return askodoxWords(te, 'ఓకే', 'Approve');
     default:
       return askodoxWords(te, 'చూడు', 'View');
   }
