@@ -1396,7 +1396,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         # Laid by the opening itself, while the answer or the bill is about another thing: what they hear is what they see (real model 2026-12-28:
         # two ₹550 sarees on the screen, a ₹14,500 one in the words, a cotton one on the bill).
         meant = [g for g in (shelf or {}).get("goods") or [] if g["id"] in {line["id"] for line in new_bill["lines"]}] if new_bill else spoken_of(reply, shelf)
-        if meant and laid and not laid & {g["id"] for g in meant}:
+        if meant and laid and not laid & {g["id"] for g in meant} and (new_bill or not {now_price(g) for g in shelf["goods"] if g["id"] in laid} & set(money_in(reply))):
             shown = [g for g in shown if g["id"] not in laid]
             shown += [public_goods(g) for g in meant if g["id"] not in seen_before | {s["id"] for s in shown}][:2]
         # Something it speaks of that was never laid on the counter is laid there now.
