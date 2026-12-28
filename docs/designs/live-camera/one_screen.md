@@ -198,3 +198,26 @@ Third round (two fresh readers checked the repairs of the second one: 14 more fa
 - A limit for an account over many shops (today's limits are for a shop): before the page is opened to everybody.
 - Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
 - The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.
+
+## 9. After his test at his stall (2026-12-28) -- BINDING, wins over everything above
+
+His words: nobody came, nobody left, the meat did not change, and the page said all three. "Look at the scale, rate 240, tell me the
+total" failed. And, when he was told that a price line was being built: "no fixed card, we do not know who will ask what; the AI brain must answer".
+
+### 9.1 Only what is so
+- "Maybe" is no happening: not said, not listed (old ones in the list vanish), not counted. Whatever the first look claims is looked at again,
+  distrustfully (first picture beside the one that shows it, people counted in both). A coming or going needs a changed count; while the phone
+  stands still two counts that agree (the second look's and the phone's own finder's) are enough.
+- The phone tells how many people it saw at each picture and whether it was in a hand. A turn of the phone throws the older pictures away.
+- Every line has "this did not happen": it goes from the list and the count, and the next looks are told of it.
+
+### 9.2 Whatever he asks, the brain answers (no fixed card, no list of questions)
+- With his words goes the picture of that moment (faces blurred on the phone), the last talk and what was seen. The brain answers by looking, or
+  gives the camera work, or both. No picture (not blurred, no light) = it answers from the rest and says so when it had to look.
+- What needs the shop's books, the web or anything outside the picture goes on to ASKODOX's one brain (the bar's: `askodoxPageBrainProvider`);
+  its answer stands and is spoken on this page. Only what a page cannot show opens the chat.
+- SUMS: the brain says HOW (`calc`: a small sum over `x` = the number on the display, `total`, `n`; `only_if` = when to speak), the phone works it
+  out for every weighing. So a price, a discount, a price for a dozen, "tell me above 2 kilos", "10 rupees a glass" are all one thing, and nobody
+  wrote code for any of them. A sum in an answer is written `{=2.5*240}` and worked out by the server. The model never does arithmetic.
+- A figure in a sum must stand in his words, in a running work, or (when he said "as on the board") on the picture; else it is asked for.
+- What it understood is shown under the work ("weight × 240"), so that a wrong hearing is seen at once.

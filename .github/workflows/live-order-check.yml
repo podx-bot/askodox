@@ -28,4 +28,9 @@ jobs:
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python -u tools/chat_quality/live_order_check.py
+          MESSAGE: ${{ github.event.head_commit.message }}
+        # "[live:words]", "[live:asks]", "[live:watch]" in the commit message = only that part (each costs a few rupees); none = all
+        run: |
+          parts=""
+          for p in words asks watch; do case "$MESSAGE" in *"[live:$p]"*) parts="$parts $p" ;; esac; done
+          python -u tools/chat_quality/live_order_check.py $parts

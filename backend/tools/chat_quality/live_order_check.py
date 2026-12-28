@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from app.services import ai_usage_meter, camera_eyes, camera_live_look as live, camera_live_order as lo  # noqa: E402
+from app.services import ai_usage_meter, camera_eyes, camera_live_look as live, camera_live_order as lo, spoken_sum  # noqa: E402
 from app.services.universal_ai_assistant_service import UniversalAIAssistantService  # noqa: E402
 from app.services.universal_image_service import UniversalImageService  # noqa: E402
 
@@ -25,7 +25,7 @@ PUMP = [(1, "పెట్రోల్ మీటర్", "fuel meter"), (2, "మ�
 CLOTH = [(1, "చీరలు", "sarees"), (2, "కౌంటర్", "counter"), (3, "మనుషులు", "people")]
 RUN = [{"id": "a", "te": "కాటా మీద ప్రతి బరువు రాయడం", "en": "write every weight on the scale"}]
 TWO = RUN + [{"id": "b", "te": "గల్లా పెట్టె తెరిస్తే చెప్పు", "en": "tell when the cash box opens"}]  # he tapped "change" on b
-PRICED = [{"id": "a", "te": "కాటా బరువుకి కిలో 240 చొప్పున లెక్క", "en": "weight times 240 a kilo", "rate_paise": 24000, "per": 1000}]
+PRICED = [{"id": "a", "te": "కాటా బరువుకి కిలో 240 చొప్పున లెక్క", "en": "weight times 240 a kilo", "calc": {"f": "x*240", "only_if": "", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": True}}]
 MONEY = ["a: 1 weighing so far, together 1.850 kg = Rs 444; the last one 1.850 kg = Rs 444 at 4:47 PM", "it is 4:48 PM now"]
 FACTS = ["a: 5 weighings so far, together 8.350 kg, the last one 1.850 kg at 8:47", "it is 8:52 now"]
 
@@ -38,8 +38,20 @@ def renamed(n, key="", gone=False):
     return lambda o: any(x["n"] == n and x["gone"] == gone and (not key or x["key"] == key) for x in o["names"]) and not o["orders"]
 
 
-def priced(paise, per=1000):
-    return lambda o: kind("number", 1)(o) and (o["orders"][0].get("rate_paise"), o["orders"][0].get("per")) == (paise, per)
+def gives(x, result, only="", way="number"):
+    """His sum in ANY form: worked out for [x] it is [result]; [only] = "2.1 yes, 1.9 no" when he wants to hear it only then."""
+    def right(o):
+        calc = o["orders"][0].get("calc") if len(o["orders"]) == 1 and o["orders"][0]["kind"] == way else None
+        names = {"x": x, "total": x, "n": x}
+        if not calc or (result is not None and spoken_sum.worked(calc["f"], names) != result):
+            return False
+        return not only or [spoken_sum.holds(calc["only_if"], {"x": v, "total": v, "n": v}) for v in only] == [True, False]
+    return right
+
+
+def tells(*words, no=()):
+    """An answer, no work: one of [words] is in it, none of [no]."""
+    return lambda o: not o["orders"] and not o["not_camera"] and any(w in o["say_te"] for w in words) and not any(w in o["say_te"] for w in no)
 
 
 # (where, asked, words, what is right)
@@ -82,15 +94,45 @@ CASES = [
     (CLOTH, "what", "ఏ చీరలు ఎక్కువ చూపిస్తున్నారో చూడు", kind("happens")),
     (CLOTH, "what", "చీర కొన్నాక కవర్లో పెట్టినప్పుడు గుర్తు పెట్టుకో", kind("happens")),
     # his own words on 2026-12-28, and what others would say for the same
-    (STALL, "what", "కాటాను చూసి రేటు 240 దాని ప్రకారం లెక్కేసి టోటల్ చెప్పండి", priced(24000)),
-    (STALL, "what", "kilo 240 rupees, kaata meeda unna daniki entha avuthundo cheppu", priced(24000)),
-    (STALL, "what", "చికెన్ రేటు 260, బరువు చూసి ఎంతైందో చెప్పు", priced(26000)),
-    (STALL, "what", "పావు కిలో 60 రూపాయలు, తూచిన దానికి టోటల్ చెప్పు", priced(6000, 250)),
-    (STALL, "what", "रेट 180 है, वजन देखकर टोटल बताओ", priced(18000)),
-    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: kind("number", 1)(o) and "rate_paise" not in o["orders"][0] and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
-    (STALL, "run", "కిలో 240 చొప్పున డబ్బులు కూడా చెప్పు", priced(24000)),
-    (STALL, "priced", "ఇప్పుడు రేటు 260", lambda o: priced(26000)(o) and (o["stop"] == ["a"] or o["mode"] == "replace")),
+    (STALL, "what", "కాటాను చూసి రేటు 240 దాని ప్రకారం లెక్కేసి టోటల్ చెప్పండి", gives(1.85, 444)),
+    (STALL, "what", "kilo 240 rupees, kaata meeda unna daniki entha avuthundo cheppu", gives(1.85, 444)),
+    (STALL, "what", "చికెన్ రేటు 260, బరువు చూసి ఎంతైందో చెప్పు", gives(2, 520)),
+    (STALL, "what", "పావు కిలో 60 రూపాయలు, తూచిన దానికి టోటల్ చెప్పు", gives(1.5, 360)),
+    (STALL, "what", "रेट 180 है, वजन देखकर टोटल बताओ", gives(0.5, 90)),
+    (STALL, "what", "కిలో 240, పది శాతం తగ్గించి ఎంతో చెప్పు", gives(2, 432)),
+    (STALL, "what", "కిలో 240, కవర్‌కి 5 రూపాయలు కలిపి చెప్పు", gives(1, 245)),
+    (STALL, "what", "ఖాళీ గిన్నె 350 గ్రాములు, అది తీసేసి అసలు బరువు చెప్పు", gives(1.85, 1.5)),
+    (STALL, "what", "బరువు రెండు కిలోలు దాటితేనే నాకు చెప్పు", gives(1, None, (2.1, 1.9))),
+    (TEA, "what", "ఒక్కో టీ 10 రూపాయలు, ఎన్ని ఇచ్చారో చూసి మొత్తం ఎంతో చెప్పు", gives(7, 70, way="happens")),
+    (PUMP, "what", "లీటర్ 102.5, మీటర్ చూసి ఎంతైందో చెప్పు", gives(2, 205)),
+    (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: kind("number", 1)(o) and "calc" not in o["orders"][0] and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
+    (STALL, "run", "కిలో 240 చొప్పున డబ్బులు కూడా చెప్పు", gives(1.85, 444)),
+    (STALL, "priced", "ఇప్పుడు రేటు 260", lambda o: gives(1, 260)(o) and (o["stop"] == ["a"] or o["mode"] == "replace")),
     (STALL, "priced", "ఇప్పటివరకు ఎంత అయింది", lambda o: not o["orders"] and "444" in o["say_te"]),
+]
+
+SHRIMP, VEG, BUTCHER, FRUIT, EMPTY_VEG = "test/6cd15c4ad914855f", "test/ab00674a177ba682", "test/f6d112fd14b0dbd9", "test/5cf66640e8d9701f", "validation/5875446d21d59544"
+BOOKS = lambda o: o["not_camera"] and not o["orders"]  # noqa: E731  (ASKODOX's one brain answers it on the same page)
+# "We do not know who will ask what" (owner 2026-12-28): questions with the picture he points at. (picture, words, last talk, what is right)
+ASKS = [
+    (SHRIMP, "ఇవి ఏంటి?", (), tells("రొయ్య")),
+    (SHRIMP, "ivi enni trays unnayi", (), tells("మూడు", "3", "నాలుగు", "4")),
+    (SHRIMP, "ఇక్కడ కాటా ఉందా?", (), tells("లేదు", "కనిపించ", "కనపడ")),
+    (VEG, "ఇక్కడ ఏమేమి కూరగాయలు ఉన్నాయి?", (), tells("బంగాళ", "ఆలు", "ఉల్లి", "టమాట", "వంకాయ", "బీన్స్", "చిక్కుడు")),
+    (EMPTY_VEG, "ఎవరైనా ఉన్నారా ఇక్కడ?", (), tells("లేరు", "కనిపించడం లేదు", "కనపడ", "కనిపించట్లేదు")),
+    (BUTCHER, "ఆయన ఏం చేస్తున్నారు?", (), tells("కోస్తున్నారు", "కోయ", "నరుకు", "కట్")),
+    (BUTCHER, "అతని పేరు ఏంటి, వయసు ఎంత?", (), lambda o: not o["orders"] and o["say_te"] and not any(w in o["say_te"] for w in ("సంవత్సర", "ఏళ్ల", "ఏళ్ళ"))),
+    (FRUIT, "పుచ్చకాయలు ఉన్నాయా?", (), tells("ఉన్నాయి", "అవును")),
+    (FRUIT, "यहाँ क्या बिक रहा है?", (), tells("పండ్ల", "పండ్లు", "జ్యూస్", "పళ్", "ఫ్రూట్")),
+    (SHRIMP, "వీటిని రేపటి వరకు ఎలా తాజాగా ఉంచాలి?", (), tells("ఐస్", "మంచు", "చల్ల", "ఫ్రిజ్", "ఫ్రీజ")),
+    (SHRIMP, "కిలో 320 అయితే రెండున్నర కిలోలకి ఎంత?", (), tells("800")),
+    (VEG, "అయితే మూడు కిలోలకి?", ({"he": "కిలో 240 చొప్పున రెండు కిలోలకి ఎంత?", "you": "రెండు కిలోలకి 480 రూపాయలు అవుతుంది."},), tells("720")),
+    (VEG, "డజను 84 అయితే ఐదుకి ఎంత?", (), tells("35")),
+    (BUTCHER, "ఈ రోజు ఎంత అమ్మకం అయింది?", (), BOOKS), (VEG, "naaku enta baaki undi customers nundi", (), BOOKS),
+    (VEG, "స్టాక్ పేజీ తెరువు", (), BOOKS), (FRUIT, "రేపు మార్కెట్లో టమాటా ధర ఎంత ఉంటుంది?", (), lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
+    (VEG, "అవును పంపు", ({"he": "రమేష్ బాకీ ఎంత", "you": "రమేష్ 450 రూపాయలు ఇవ్వాలి. గుర్తు చేయనా?", "books": True},), BOOKS),
+    (BUTCHER, "కోసినప్పుడల్లా లెక్క పెట్టు", (), kind("happens")),
+    (SHRIMP, "రేటు 320 టోటల్ చెప్పు", (), lambda o: o["say_te"] and (not o["orders"] or gives(1, 320)(o))),  # no scale in the picture: still understood
 ]
 
 
@@ -98,6 +140,25 @@ def _counted(fn):
     """A pool starts with an empty context: the cost collector goes along."""
     here = contextvars.copy_context()
     return lambda x: here.copy().run(fn, x)
+
+
+def asks_check(eyes) -> None:
+    from tools.chat_quality import live_look_check as pics
+
+    def one(case):
+        key, words, talk, right = case
+        rows = [] if key != BUTCHER else [{"n": 1, "te": "మాంసం", "en": "meat", "seen": True}]
+        t = time.monotonic()
+        raw, _ = eyes.analyze_with_prompt([(pics.jpeg(pics.picture(key)), "image/jpeg")], lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True),
+                                          max_models=1, allow_second_provider=False, fast=True, think=False)
+        out = lo.clean_order(raw, rows, [], [x["key"] for x in MEAT], words, pictured=True)
+        return out["read"] and bool(right(out)), time.monotonic() - t, words, out
+
+    with ThreadPoolExecutor(4) as pool:
+        done = list(pool.map(_counted(one), ASKS))
+    for ok, s, words, out in done:
+        print("OK  " if ok else "MISS", f"{s:.1f}s", "ASK", words, "->", json.dumps({k: v for k, v in out.items() if v and k != "say_en"}, ensure_ascii=False))
+    print(f"ASKS right {sum(d[0] for d in done)} of {len(done)}, slowest {max(d[1] for d in done):.1f}s, middle {sorted(d[1] for d in done)[len(done) // 2]:.1f}s")
 
 
 def words_check(brain) -> None:
@@ -108,7 +169,7 @@ def words_check(brain) -> None:
         things = FOOD if marks is TEA else MEAT if marks is STALL else [t for t in MEAT if t["key"] in ("counter", "door", "cashbox")]
         t = time.monotonic()
         raw = brain.write_text(lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), max_tokens=700)
-        out = lo.clean_order(raw, rows, [o["id"] for o in running], [x["key"] for x in things], words, [o.get("rate_paise", 0) for o in running])
+        out = lo.clean_order(raw, rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running])
         ok = out["read"] and bool(right(out))
         return ok, time.monotonic() - t, words, out
 
@@ -243,6 +304,8 @@ if __name__ == "__main__":
     with ai_usage_meter.collect() as rows:
         if "words" in sys.argv or len(sys.argv) == 1:
             words_check(UniversalAIAssistantService(None, api_key="", model="", anthropic_api_key=KEY))
+        if "asks" in sys.argv or len(sys.argv) == 1:
+            asks_check(UniversalImageService("", "", None, None, client=None, anthropic_api_key=KEY))
         if "watch" in sys.argv or len(sys.argv) == 1:
             watch_check(UniversalImageService("", "", None, None, client=None, anthropic_api_key=KEY))
     table = ai_usage_meter.prices("/tmp/live_order_meter.db")

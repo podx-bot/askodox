@@ -301,14 +301,29 @@ def live_look(business_id: str, body: LiveLookIn, request: Request) -> dict:
                 [m.model_dump() for m in body.marks])
 
 
+class LiveCalcIn(BaseModel):
+    """How to work out what he wants from the number (the brain wrote it, the phone does it; since 2026-12-28)."""
+    f: str = Field(default="", max_length=80)
+    only_if: str = Field(default="", max_length=80)
+    show: str = Field(default="", max_length=40)
+    te: str = Field(default="", max_length=80)
+    en: str = Field(default="", max_length=80)
+    adds: bool = False
+
+
+class LiveTalkIn(BaseModel):
+    he: str = Field(default="", max_length=600)
+    you: str = Field(default="", max_length=1200)
+    books: bool = False  # answered by ASKODOX's one brain, not from the picture
+
+
 class LiveOrderRowIn(BaseModel):
     id: str = Field(min_length=1, max_length=2)
     te: str = Field(default="", max_length=120)
     en: str = Field(default="", max_length=120)
     what: str = Field(default="", max_length=500)
     n: List[int] = Field(default_factory=list, max_length=12)
-    rate_paise: int = Field(default=0, ge=0, le=10_000_000)  # the price he said, for `per` grams
-    per: int = Field(default=1000, ge=1, le=1000)
+    calc: Optional[LiveCalcIn] = None
 
 
 class LiveOrderIn(BaseModel):
@@ -319,17 +334,20 @@ class LiveOrderIn(BaseModel):
     asked: Literal["", "names", "what", "fix"] = ""
     about: int = Field(default=0, ge=0, le=99)
     changing: str = Field(default="", max_length=2)  # the running order he tapped "change" on
-    prices: bool = False  # this app multiplies weight and price (since 2026-12-28)
+    sums: bool = False  # this app works sums out (since 2026-12-28)
+    talk: List[LiveTalkIn] = Field(default_factory=list, max_length=4)
+    data: str = Field(default="", max_length=700_000)  # what the camera saw when he spoke, faces blurred on the phone
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-order")
 def live_order(business_id: str, body: LiveOrderIn, request: Request) -> dict:
-    """ONE SCREEN (owner 2026-12-28): his own words to the live camera -> names put right, orders it does from now on, or an
-    answer from what was seen. ASKODOX pays (capped); the words are not kept."""
+    """ONE SCREEN (owner 2026-12-28): his own words to the live camera, with what it sees at that moment -> names put right, orders it
+    does from now on, or an answer to whatever he asked. ASKODOX pays (capped); neither words nor picture are kept."""
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
     writer = (lambda prompt: service.write_text(prompt, max_tokens=700)) if hasattr(service, "write_text") else None
     return _run(_service(request).live_order, business_id, _user(request), body.words, [m.model_dump() for m in body.marks],
-                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing, body.prices)
+                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing, body.sums,
+                [t.model_dump() for t in body.talk], _picture(body.data) if body.data else b"", getattr(request.app.state.container, "universal_image_service", None))
 
 
 class LiveToldIn(BaseModel):

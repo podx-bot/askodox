@@ -276,8 +276,8 @@ def test_the_routes_take_what_the_phones_send(monkeypatch):
                              ("view-look", {"data": pic, "want": "scale"}, "view_look"),
                              ("live-order", {"words": "బరువు రాయి", "marks": MARKS, "orders": [order_row], "facts": ["x"], "asked": "what", "about": 0, "changing": "a"}, "live_order"),
                              ("live-order", {"words": "బరువు రాయి"}, "live_order"),
-                             ("live-order", {"words": "రేటు 240, టోటల్ చెప్పు", "marks": MARKS, "orders": [{**order_row, "rate_paise": 24000, "per": 1000}], "facts": [], "asked": "fix",
-                                             "about": 0, "changing": "a", "prices": True}, "live_order"),
+                             ("live-order", {"words": "రేటు 240, టోటల్ చెప్పు", "marks": MARKS, "orders": [{**order_row, "calc": {"f": "x*240", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": True, "only_if": ""}}], "facts": [], "asked": "fix",
+                                             "about": 0, "changing": "a", "sums": True, "talk": [{"he": "కిలో 240", "you": "సరే", "books": False}], "data": pic}, "live_order"),
                              ("live-watch", {"pictures": [pic, pic], "ago": [2.5, 0.0], "orders": [order_row], "marks": MARKS, "told": [], "people": [-1, 0], "hand": True,
                                              "wrong": ["One person came"]}, "live_watch"),
                              ("live-watch", {"pictures": [pic], "ago": [0.0], "orders": [order_row], "marks": MARKS, "told": [{"id": "a", "en": "x", "ago": 3}]}, "live_watch"),
@@ -352,34 +352,83 @@ def test_the_second_look_gets_the_first_picture_and_the_one_that_shows_it():
     assert "picture 1 = 0." in text and "NOT so" in text and "a person came to the counter" in text and ">>>" not in text
 
 
-# ---------------------------------------------------------------- "rate 240, tell me the total" (his words, 2026-12-28)
+# ---------------------------------------------------------------- "we do not know who will ask what" (his words, 2026-12-28)
 
-def price(row, words, running=(), rates=(), prices=True):
-    out = lo.clean_order(json.dumps({"orders": [{"n": [1], "kind": "number", "what": "the weight", "te": "బరువు రేటుతో లెక్క", "en": "weight times price", **row}],
-                                     "say": {"te": "సరే, లెక్కేసి చెప్తాను."}}), MARKS, list(running), KEYS, words, rates, prices)
-    return out, [(o.get("rate_paise"), o.get("per")) for o in out["orders"]]
+def said(row, words, calcs=(), sums=True, pictured=False, say="సరే, లెక్కేసి చెప్తాను.", running=()):
+    out = lo.clean_order(json.dumps({"orders": [{"n": [1], "kind": "number", "what": "the weight", "te": "బరువు లెక్క", "en": "weight worked out", "calc": row}],
+                                     "say": {"te": say}}), MARKS, list(running), KEYS, words, calcs, sums, pictured)
+    return out, [((o.get("calc") or {}).get("f"), (o.get("calc") or {}).get("only_if")) for o in out["orders"]]
 
 
 @pytest.mark.parametrize("row,words,got", [
-    ({"rate": 240}, "కాటాను చూసి రేటు 240 దాని ప్రకారం టోటల్ చెప్పండి", (24000, 1000)),
-    ({"rate": 240, "per": 1000}, "rate ౨౪౦", (24000, 1000)),
-    ({"rate": 1240.5}, "కిలో 1,240.50", (124050, 1000)),
-    ({"rate": 60, "per": 250}, "పావు కిలో 60", (6000, 250)),
-    ({"rate": 240, "per": 333}, "కిలో రెండొందల నలభై", (24000, 1000)),  # said in words: no figure to compare with
-    ({"rate": 260}, "రేటు 240", (None, None)),  # a price he never said is none
-    ({"rate": 0}, "టోటల్ చెప్పండి", (None, None)), ({"rate": "x"}, "240", (None, None)), ({"rate": -240}, "240", (None, None)),
+    ({"f": "x*240"}, "కాటాను చూసి రేటు 240 దాని ప్రకారం టోటల్ చెప్పండి", ("x*240", "")),
+    ({"f": "x*240"}, "rate ౨౪౦", ("x*240", "")),
+    ({"f": "x*1240.50"}, "కిలో 1,240.50", ("x*1240.50", "")),
+    ({"f": "x/0.25*60"}, "పావు కిలో 60", ("x/0.25*60", "")),
+    ({"f": "x*240*(1-5/100)"}, "240, 5 శాతం తగ్గించి", ("x*240*(1-5/100)", "")),
+    ({"f": "x*240"}, "కిలో రెండొందల నలభై", ("x*240", "")),  # said in words: no figure to compare with
+    ({"f": "", "only_if": "x>2"}, "2 కిలోలు దాటితే చెప్పు", ("", "x>2")),
+    ({"f": "x", "only_if": "total >= 50"}, "మొత్తం 50 కిలోలు అయ్యాక చెప్పు", ("", "total >= 50")),
+    ({"f": "x*260"}, "రేటు 240", (None, None)),  # a price he never said is none
+    ({"f": "240"}, "రేటు 240", (None, None)), ({"f": "x*rate"}, "240", (None, None)), ({"f": "import os"}, "240", (None, None)), ("x*240", "240", (None, None)),
+    (None, "ప్రతి బరువు రాయి", (None, None)), ({"f": "x"}, "ప్రతి బరువు రాయి", (None, None)),
 ])
-def test_his_price_goes_along_and_is_never_guessed(row, words, got):
-    assert price(row, words)[1] == [got]
+def test_how_it_is_worked_out_is_the_brains_and_no_figure_is_guessed(row, words, got):
+    assert said(row, words)[1] == [got]
 
 
-def test_the_price_of_a_running_order_stays_when_he_changes_something_else():
-    running = [{"id": "a", "te": "బరువు లెక్క", "en": "weights", "rate_paise": 24000, "per": 1000}]
-    assert price({"rate": 240}, "ఆ 2 బరువులు కూడా రాయి", ["a"], [24000])[1] == [(24000, 1000)]
-    assert "price now Rs 240 for 1000 grams" in lo.order_prompt("260", MARKS, running, [], "", [])
-    # an app that cannot multiply yet promises no total
-    out, got = price({"rate": 240}, "రేటు 240", prices=False)
-    assert got == [(24000, 1000)] and "రేటుతో" in out["say_te"] and price({"rate": 240}, "రేటు 240")[0]["say_te"] == "సరే, లెక్కేసి చెప్తాను."
+def test_a_price_he_never_said_is_asked_for_and_a_running_one_stays():
+    assert said({"f": "x*260"}, "రేటు 240")[0]["say_te"] == "ఏ రేటుతో లెక్కేయాలో ఇంకోసారి చెప్పండి."
+    assert said({"f": "x*240"}, "రేటు 240")[0]["say_te"] == "సరే, లెక్కేసి చెప్తాను."
+    assert said({"f": "x*240"}, "ఆ 2 బరువులు కూడా రాయి", ["x*240 "])[1] == [("x*240", "")]
+    # "the price is on the board": only when he said so and a picture was there to read it from
+    board = {"f": "x*240", "from": "picture"}
+    assert said(board, "బోర్డు మీద 1 నంబర్ రేటు చూసి లెక్కేయి", pictured=True)[1] == [("x*240", "")] and said(board, "1 నంబర్ రేటు చూసి")[1] == [(None, None)]
+    # an app that cannot work anything out promises nothing
+    out, got = said({"f": "x*240"}, "రేటు 240", sums=False)
+    assert got == [("x*240", "")] and "మూసి తెరవండి" in out["say_te"]
+
+
+def test_how_the_result_is_written_and_said():
+    calc = said({"f": "x*240", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": True}, "240")[0]["orders"][0]["calc"]
+    assert calc == {"f": "x*240", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": True, "only_if": ""}
+    calc = said({"f": "x*240", "show": "₹", "te": "{x} {v}", "en": "{v} {v}"}, "240")[0]["orders"][0]["calc"]
+    assert (calc["show"], calc["te"], calc["en"], calc["adds"]) == ("{v}", "{v}", "{v}", False)
+
+
+def test_any_question_is_answered_and_its_sums_are_worked_out_by_code():
+    ask = lambda te: lo.clean_order(json.dumps({"say": {"te": te}}), MARKS, [], KEYS, "x")  # noqa: E731
+    assert ask("మూడు కిలోలకి {=3*240} రూపాయలు అవుతుంది.")["say_te"] == "మూడు కిలోలకి 720 రూపాయలు అవుతుంది."
+    assert ask("అది {=x*2} అవుతుంది.") == lo.NO_ORDER  # no sum: no answer, never half of one
+    assert ask("మూడు ట్రేలు ఉన్నాయి. " * 12)["say_te"]  # a question may take two sentences
+    prompt = lo.order_prompt("అయితే 2 కిలోలకి?", MARKS, [{**BOX, "calc": {"f": "x*240", "only_if": "", "show": "₹{v}"}}], [], "", [], talk=[
+        {"he": "కిలో 240", "you": "సరే"}, {"he": "ఈ రోజు అమ్మకం", "you": "1200 రూపాయలు", "books": True}], picture=True)
+    assert "its calc now: f x*240" in prompt and 'he: "కిలో 240", you: "సరే"' in prompt and "you (the other helper)" in prompt and "The PICTURE is" in prompt
+    assert "No picture came with his words" in lo.order_prompt("x", MARKS, [], [], "", []) and "(1-5/100)" in prompt
+
+
+def test_what_the_camera_sees_goes_with_his_words(tmp_path, monkeypatch):
+    eyes, biz = shop(tmp_path, monkeypatch)
+    images, asked = Images({"say": {"te": "రొయ్యలు ఉన్నాయి.", "en": "Shrimp."}}), []
+    writer = lambda p: asked.append(p) or json.dumps({"say": {"te": "సరే"}})  # noqa: E731
+    out = eyes.live_order(biz, OWNER, "ఇవి ఏంటి?", MARKS, [], [], "", 0, writer, "", True, [], JPEG, images)
+    assert out["say_te"] == "రొయ్యలు ఉన్నాయి." and images.images == [(JPEG, "image/jpeg")] and "The PICTURE is" in images.prompt and not asked
+    # the one who looks was busy: his words alone are still understood, and it counts once
+    out = eyes.live_order(biz, OWNER, "బరువు రాయి", MARKS, [], [], "", 0, writer, "", True, [], JPEG, Images({}))
+    assert out["say_te"] == "సరే" and "No picture came with his words" in asked[0]
+    # an app without the picture
+    assert eyes.live_order(biz, OWNER, "బరువు రాయి", MARKS, [], [], "", 0, writer)["say_te"] == "సరే"
+    with eyes._connect() as conn:
+        assert conn.execute("SELECT orders FROM camera_eye_usage WHERE business_id = ?", (biz,)).fetchone()[0] == 3
+
+
+def test_two_counts_that_agree_settle_a_coming_while_the_phone_stands_still():
+    first = {"now": {}, "people": [0, 1, 1], "events": [CAME]}
+    unclear = {"claims": [{"n": 1, "people_first": 0, "people_then": 1, "verdict": "unclear"}]}
+    assert looked(first, unclear, people=[0, 1, 1], hand=False)[0] == ["a"]
+    for people, hand in (([0, 1, 1], True), ([1, 1, 1], False), ([-1, 1, 1], False), ((), False)):
+        assert looked(first, unclear, people=people, hand=hand)[0] == []
+    assert looked(first, {"claims": [{"n": 1, "people_first": 1, "people_then": 1, "verdict": "no"}]}, people=[0, 1, 1], hand=False)[0] == []
 
 
 def test_a_coming_it_only_supposes_is_decided_by_the_second_look():
