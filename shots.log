@@ -35,13 +35,13 @@ SHOT new-small-f-track
 SHOT new-small-g-shop
 SHOT new-small-h-talk
 SHOT new-small-9-modes
-00:50 +2: new-tablet
+00:51 +2: new-tablet
 STAGE new-tablet signed in
 STAGE new-tablet home
 SHOT new-tablet-1-home
 SHOT new-tablet-3-chat
 SHOT new-tablet-9-modes
-01:12 +3: new-phone-dark
+01:13 +3: new-phone-dark
 STAGE new-phone-dark signed in
 STAGE new-phone-dark home
 SHOT new-phone-dark-1-home
@@ -87,6 +87,6 @@ SHOT old-phone-f-track
 SHOT old-phone-g-shop
 SHOT old-phone-h-talk
 SHOT old-phone-9-modes
-02:23 +6: (tearDownAll)
-02:23 +6: All tests passed!
+02:24 +6: (tearDownAll)
+02:24 +6: All tests passed!
 exit=0
