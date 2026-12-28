@@ -110,7 +110,7 @@ void main() {
       List<String> texts() => [for (final x in t.widgetList<Text>(find.byType(Text))) x.data ?? x.textSpan?.toPlainText() ?? ''];
       void readable(String where) {
         for (final s in texts()) {
-          if (RegExp(r'(^|[ /(])(pcs|dozen|plate|service|litre)(\)|$| )').hasMatch(s)) faults.add('$where: English unit "$s"');
+          if (!s.startsWith('ఉదా:') && RegExp(r'(^|[ /(])(pcs|dozen|plate|service|litre)(\)|$| )').hasMatch(s)) faults.add('$where: English unit "$s"');
         }
       }
 

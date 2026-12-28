@@ -42,7 +42,7 @@ class AskodoxShopForms {
 
 /// A unit as people say it: never "pcs" to somebody who reads only Telugu. An own pack name stays as written.
 String askodoxUnitWord(String unit, bool te) => switch (unit) {
-      'kg' => askodoxWords(te, 'కేజీ', 'kilo'),
+      'kg' => askodoxWords(te, 'కేజీ', 'kg'),
       'g' => askodoxWords(te, 'గ్రాము', 'gram'),
       'l' => askodoxWords(te, 'లీటర్', 'litre'),
       'ml' => askodoxWords(te, 'మి.లీ.', 'ml'),
@@ -82,6 +82,9 @@ String askodoxQtyWord(int milli, String unit, bool te) {
   final v = milli / 1000;
   return '${v == v.roundToDouble() ? v.round() : v} $word';
 }
+
+/// "ప్లేట్‌కి", "కేజీకి": the Telugu "for" joined without gluing two letters into one.
+String askodoxForWord(String word) => '$word${word.endsWith('్') ? '\u200c' : ''}కి';
 
 /// The ready answers of one detail, in the reader's words. What is saved stays the server's own value.
 String askodoxOptionWord(Map<Object?, Object?> spec, String option, bool te) {

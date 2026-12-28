@@ -38,7 +38,8 @@ def test_the_shop_gets_units_items_and_details_that_can_be_used(key):
     assert not [k for k, n in collections.Counter(i["key"] for i in items).items() if n > 1]
     assert ready["attributes"], "no detail is asked"
     for spec in ready["attributes"]:
-        assert (spec["kind"] == "choice") == bool(spec["options"])
+        assert spec["options"] or spec["kind"] != "choice"  # a text may have ready answers too
+        assert not (spec["kind"] == "number" and spec["options"])
 
 
 def test_every_question_and_answer_is_in_telugu():

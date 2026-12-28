@@ -473,7 +473,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     final answer = await _askPriceChange(
         askodoxWords(te, 'ఇలా మార్చనా?', 'Change it like this?'),
         [
-          te ? 'ధర: 1 ${askodoxUnitWord(picked, te)}కి $price' : askodoxFill('Price: {1} for 1 {0}', [askodoxUnitWord(picked, te), price]),
+          te ? 'ధర: 1 ${askodoxForWord(askodoxUnitWord(picked, te))} $price' : askodoxFill('Price: {1} for 1 {0}', [askodoxUnitWord(picked, te), price]),
           if (p['track_stock'] == true && stock != null)
             '${askodoxWords(te, 'స్టాక్', 'Stock')}: ${askodoxQtyWord(askodoxPosInt(stock), picked, te)}',
           if (askodoxPosList(p['packs']).isNotEmpty || askodoxPosList(p['tiers']).isNotEmpty)
@@ -849,7 +849,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
           amountColor: askodoxStepInk,
           onTap: _soldBy,
         ),
-      if (can('products'))
+      // A hair cut has no box: work is asked for packs only where some are kept already.
+      if (can('products') && (packs.isNotEmpty || !const {'service', 'hour'}.contains(p['unit'])))
         AskodoxStepPersonRow(
           key: const Key('askodoxPosItemUnits'),
           name: askodoxWords(te, 'ప్యాక్‌లు, బాక్సులు', 'Packs and boxes'),
@@ -966,7 +967,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
   String _label(AskodoxJson spec) {
     final label = askodoxPosMap(spec['label']);
     final key = '${spec['key']}';
-    return '${_te ? label['te'] ?? label['en'] ?? key : askodoxInWords('${label['en'] ?? key}')}${spec['unit'] == null ? '' : ' (${spec['unit']})'}';
+    return '${_te ? label['te'] ?? label['en'] ?? key : askodoxInWords('${label['en'] ?? key}')}${spec['unit'] == null ? '' : ' (${askodoxUnitWord('${spec['unit']}', _te)})'}';
   }
 
   Future<void> _edit(AskodoxJson spec) async {
@@ -977,7 +978,10 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     final multi = spec['multi'] == true;
     final options = [for (final o in (spec['options'] as List? ?? const [])) '$o'];
     final chosen = (_values[key] ?? '').split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
-    _box.text = _values[key] ?? '';
+    // A text with ready answers: a tap picks one, the box keeps the person's own words.
+    final ownWords = !isChoice && options.isNotEmpty;
+    _box.text = ownWords ? chosen.where((c) => !options.contains(c)).join(', ') : _values[key] ?? '';
+    if (ownWords) chosen.retainAll(options);
     final out = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -990,7 +994,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               Text(_label(spec), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               Text(te ? guide.te : askodoxInWords(guide.en), style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 12),
-              if (isChoice)
+              if (options.isNotEmpty)
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final o in options)
                     FilterChip(
@@ -1002,21 +1006,23 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                         on ? chosen.add(o) : chosen.remove(o);
                       }),
                     ),
-                ])
-              else
+                ]),
+              if (ownWords) const SizedBox(height: 12),
+              if (!isChoice)
                 TextField(
                   key: ValueKey('askodoxItemDetailsStepsBox-$key'),
                   controller: _box,
-                  autofocus: true,
+                  autofocus: !ownWords,
                   keyboardType: '${spec['kind']}' == 'number' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
                   style: const TextStyle(fontSize: 20),
-                  decoration: InputDecoration(border: const OutlineInputBorder(), hintText: te ? guide.exampleTe : askodoxInWords(guide.exampleEn)),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), hintText: ownWords ? askodoxWords(te, 'వేరేది ఉంటే రాయండి', 'Something else? Write it') : te ? guide.exampleTe : askodoxInWords(guide.exampleEn)),
                 ),
               const SizedBox(height: 12),
               FilledButton(
                 key: ValueKey('askodoxItemDetailsStepsOk-$key'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
-                onPressed: () => Navigator.pop(ctx, isChoice ? chosen.join(', ') : _box.text.trim()),
+                onPressed: () => Navigator.pop(
+                    ctx, [if (options.isNotEmpty) ...chosen, if (!isChoice && _box.text.trim().isNotEmpty) _box.text.trim()].join(', ')),
                 child: Text(askodoxWords(te, 'సరే', 'OK')),
               ),
             ]),
@@ -1117,12 +1123,12 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
       sub: p['buy_only'] == true ? name : '$name · ${askodoxPaise(askodoxPosInt(p['price_paise']))} / ${askodoxUnitWord('${p['unit'] ?? ''}', te)}',
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-        AskodoxStepBigNumber('${_missing.length}',
-            key: const Key('askodoxItemDetailsStepsMissing'),
-            label: _missing.isEmpty
-                ? (askodoxWords(te, 'తప్పనిసరి వివరాలు అన్నీ ఉన్నాయి ✓', 'All required details are in ✓'))
-                : (askodoxWords(te, 'తప్పనిసరి వివరాలు కావాలి', 'Required details missing')),
-            color: _missing.isEmpty ? askodoxStepDone : askodoxStepWarn),
+        // Nothing missing = nothing said (a big 0 only puzzled people).
+        if (_missing.isNotEmpty)
+          AskodoxStepBigNumber('${_missing.length}',
+              key: const Key('askodoxItemDetailsStepsMissing'),
+              label: askodoxWords(te, 'తప్పనిసరి వివరాలు కావాలి', 'Required details missing'),
+              color: askodoxStepWarn),
         ..._itemRows(p, business, te),
         if (visible.isEmpty)
           Padding(

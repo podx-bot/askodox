@@ -218,7 +218,7 @@ void main() {
     expect(find.byKey(const Key('askodoxBuyerSizeReply')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBuyerSizeEdit')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('S:  chest 38'), findsOneWidget);
+    expect(find.textContaining('S:  Chest 38'), findsOneWidget);
   });
 
   testWidgets('buyer: the exchange price ends on yes / change / no', (tester) async {

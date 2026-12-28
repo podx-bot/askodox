@@ -138,7 +138,7 @@ def run(w: World, n: int, cat: Dict[str, Any], sub: Dict[str, Any]) -> None:
         words = spec.get("option_words") or {}
         for o in spec["options"]:
             say(telugu((words.get(o) or {}).get("te")) or not any(c.islower() for c in o) or o.startswith("Fe "), f"answer '{o}' is not in Telugu")
-        tries = spec["options"] if kind == "choice" else ["12"] if kind == "number" and spec.get("min", 0) <= 12 else [
+        tries = [*spec["options"], "demo words"] if kind == "text" and spec["options"] else spec["options"] if kind == "choice" else ["12"] if kind == "number" and spec.get("min", 0) <= 12 else [
             str(int(spec.get("min", 12)))] if kind == "number" else ["demo words"]
         if spec.get("multi"):
             tries = [*tries, ", ".join(spec["options"])]

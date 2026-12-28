@@ -750,7 +750,7 @@ def clean_attributes(template_key: str, values: Dict[str, Any] | None) -> tuple[
                                            ("max" in spec and number > spec["max"])):
                 value = f"{number:g}"
         else:
-            value = str(raw or "").strip()[:80]
+            value = str(raw or "").strip()[:240 if options else 80]  # ready answers, several at once
             # Buyers see these: contact details / links never get in this way
             # (same rule as listings -- contact is shared only after acceptance).
             if _CONTACT.search(value):

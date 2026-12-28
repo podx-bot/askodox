@@ -267,6 +267,8 @@ def _detail(line: str) -> Dict[str, Any]:
         name, _, value = flag.partition("=")
         if name == "required":
             spec["required"] = True
+        elif name == "many":
+            spec["multi"] = True
         elif name == "only":
             spec["units"] = value.split("+")
         elif name in ("min", "max"):

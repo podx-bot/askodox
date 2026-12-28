@@ -341,6 +341,31 @@ void main() {
     expect(find.byKey(const Key('askodoxPosRatesCard')), findsNothing, reason: 'the sheet closes after saving');
   });
 
+  testWidgets('a text with ready answers: taps and own words are kept together', (tester) async {
+    final api = _Api((m, path, b) {
+      if (path == '/api/pos/businesses/b1') return {'id': 'b1', 'permissions': _owner};
+      if (path == '/api/pos/businesses/b1/products/p1') return _product(extra: {'attributes': <String, Object?>{'color': 'Red, Peacock'}});
+      return {
+        'template_key': 'kit.clothes.clothes',
+        'attributes': [
+          {'key': 'color', 'kind': 'text', 'multi': true, 'options': ['Red', 'Blue'], 'label': {'en': 'Colours', 'te': 'రంగులు'}},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxItemDetailsStepsScreen(businessId: 'b1', productId: 'p1'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('askodoxItemDetailsStepsRow-color'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('askodoxItemDetailsStepsBox-color'))).controller!.text, 'Peacock');
+    await tester.tap(find.byKey(const ValueKey('askodoxItemDetailsStepsOption-color-Blue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxItemDetailsStepsOk-color')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: row, matching: find.text('Red, Blue, Peacock')), findsOneWidget);
+  });
+
   testWidgets('an item saved as pieces in a chicken shop: tap kilos, hear the price back, yes changes it', (tester) async {
     var unit = 'pcs';
     final api = _Api((m, path, b) {

@@ -134,7 +134,8 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
   Future<void> _save() async {
     final te = askodoxPosTe(context);
     final price = askodoxParsePaise(_price.text);
-    if (_name.text.trim().isEmpty || price == null) {
+    final name = _name.text.trim().isEmpty ? _nameTe.text.trim() : _name.text.trim();
+    if (name.isEmpty || price == null) {
       setState(() => _error = askodoxWords(te, 'పేరు, ధర తప్పనిసరి.', 'Name and price are required.'));
       return;
     }
@@ -144,7 +145,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
     });
     try {
       final created = await ref.read(askodoxPosRepositoryProvider).addProduct(widget.businessId, {
-        'name': _name.text.trim(),
+        'name': name,
         'name_te': _nameTe.text.trim(),
         'unit': _unit,
         'price_paise': price,
@@ -225,14 +226,18 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
                 style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
           ),
         const SizedBox(height: 12),
-        AskodoxPosField(controller: _name, label: askodoxWords(te, 'పేరు (ఇంగ్లీష్)', 'Name'), maxLength: 80,
-            guideEn: 'The item name customers know, with the size if it matters. It is printed on the bill and shown online.',
-            guideTe: 'కస్టమర్లకు తెలిసిన సరుకు పేరు, అవసరమైతే సైజుతో. ఇది బిల్లులో, ఆన్‌లైన్‌లో కనిపిస్తుంది.',
-            exampleEn: exampleEn, exampleTe: exampleEn),
-        AskodoxPosField(controller: _nameTe, label: askodoxWords(te, 'తెలుగు పేరు', 'Telugu name (optional)'), maxLength: 80,
-            guideEn: 'The same name in Telugu, so you can search it in Telugu at the counter. Optional.',
-            guideTe: 'అదే పేరు తెలుగులో — కౌంటర్‌లో తెలుగులో వెతకడానికి. కావాలంటే రాయండి.',
-            exampleEn: exampleTe, exampleTe: exampleTe),
+        // A person who reads Telugu starts with the Telugu name; the English one is only if they want it.
+        for (final telugu in te ? const [true, false] : const [false, true])
+          if (telugu)
+            AskodoxPosField(controller: _nameTe, label: askodoxWords(te, 'సరుకు పేరు', 'Telugu name (optional)'), maxLength: 80,
+                guideEn: 'The same name in Telugu, so you can search it in Telugu at the counter. Optional.',
+                guideTe: 'కస్టమర్లు పిలిచే పేరు. ఇదే బిల్లులో కనిపిస్తుంది.',
+                exampleEn: exampleTe, exampleTe: exampleTe)
+          else
+            AskodoxPosField(controller: _name, label: askodoxWords(te, 'ఇంగ్లీష్ పేరు (తెలియకపోతే వదిలేయండి)', 'Name'), maxLength: 80,
+                guideEn: 'The item name customers know, with the size if it matters. It is printed on the bill and shown online.',
+                guideTe: 'అదే పేరు ఇంగ్లీష్‌లో. లేకపోయినా పర్వాలేదు.',
+                exampleEn: exampleEn, exampleTe: exampleEn),
         Text(askodoxWords(te, 'ఎలా అమ్ముతారు?', 'How is it sold?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Wrap(key: const Key('askodoxPosItemSoldBy'), spacing: 8, runSpacing: 6, children: [
@@ -252,7 +257,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
         ]),
         const SizedBox(height: 10),
         AskodoxPosField(controller: _price, number: true,
-            label: te ? '1 ${askodoxUnitWord(_unit, te)}కి మీ ధర (₹)' : askodoxFill('Your price for 1 {0} (₹)', [askodoxUnitWord(_unit, te)]),
+            label: te ? '1 ${askodoxForWord(askodoxUnitWord(_unit, te))} మీ ధర (₹)' : askodoxFill('Your price for 1 {0} (₹)', [askodoxUnitWord(_unit, te)]),
             guideEn: 'Your selling price for ONE of what you chose above. You can set a different online price later.',
             guideTe: 'పైన ఎంచుకున్నదానికి, ఒక్కదానికి మీ అమ్మకం ధర. ఆన్‌లైన్ ధర తర్వాత విడిగా పెట్టొచ్చు.',
             exampleEn: '200', exampleTe: '200'),

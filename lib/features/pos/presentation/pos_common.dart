@@ -28,7 +28,7 @@ String askodoxPosChannel(AskodoxJson product, Object? shopDefault) {
 String askodoxPosChannelLabel(String channel, bool te) => switch (channel) {
       'online' => askodoxWords(te, 'ఆన్‌లైన్ మాత్రమే', 'Online only'),
       'both' => askodoxWords(te, 'రెండూ', 'Both'),
-      _ => askodoxWords(te, 'POS మాత్రమే', 'POS only'),
+      _ => askodoxWords(te, 'షాపులో మాత్రమే', 'POS only'),
     };
 
 bool askodoxPosCan(AskodoxJson business, String permission) =>

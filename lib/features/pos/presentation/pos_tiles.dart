@@ -485,7 +485,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     key: ValueKey('askodoxPosTierTotal-$i'),
                     controller: _rows[i].total,
                     number: true,
-                    label: askodoxWords(te, 'ఆ పరిమాణానికి ధర (₹)', 'Price for that (₹)'),
+                    label: askodoxWords(te, 'ఎంత ధర (₹)', 'Price for that (₹)'),
                     guideEn: 'The total price for that quantity, not for one.',
                     guideTe: 'ఆ పరిమాణానికి మొత్తం ధర. ఒక్కదాని ధర కాదు.',
                     exampleEn: '45',
