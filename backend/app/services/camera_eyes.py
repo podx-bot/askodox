@@ -1226,7 +1226,7 @@ class CameraEyes:
                 return raw
 
             return lo.understood(ask, lo.order_prompt(words, marks, orders, facts, asked, things, about, changing, talk, seen), marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
-                                  [f"{(o.get('calc') or {}).get('f') or ''} {(o.get('calc') or {}).get('only_if') or ''}" for o in orders], sums, seen)
+                                  [f"{(o.get('calc') or {}).get('f') or ''} {(o.get('calc') or {}).get('only_if') or ''}" for o in orders], sums, seen, [str(t.get(k) or "") for t in talk for k in ("he", "you")], facts)
 
         seen = bool(picture) and images is not None
         out = answer(seen)
@@ -1241,7 +1241,7 @@ class CameraEyes:
 
     def live_watch(self, business_id: str, user: str, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]],
                    marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any, people: Sequence[int] = (),
-                   hand: bool = False, wrong: Sequence[str] = ()) -> Dict[str, Any]:
+                   hand: Optional[bool] = None, wrong: Sequence[str] = ()) -> Dict[str, Any]:
         """Up to three pictures of the ordered spot, in time order (faces blurred on the phone) -> what happened there, what goes
         on now. Whatever is claimed is looked at a second time before he hears it. Pictures dropped."""
         from app.services import camera_live_order as lo

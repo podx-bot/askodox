@@ -54,13 +54,20 @@ double? askodoxLiveWorked(String text, Map<String, double> names) {
   return out == 0 ? 0 : out;
 }
 
-/// "x > 2": is it so? null = no comparison.
+/// "x > 2", "x>=5 and x<=10", "5<x<10": is it so? null = no comparison.
 bool? askodoxLiveHolds(String text, Map<String, double> names) {
-  final m = RegExp(r'^(.+?)(>=|<=|>|<)(.+)$').firstMatch(text.trim());
-  if (m == null) return null;
-  final a = askodoxLiveWorked(m[1]!, names), b = askodoxLiveWorked(m[3]!, names);
-  if (a == null || b == null) return null;
-  return switch (m[2]) { '>' => a > b, '<' => a < b, '>=' => a >= b, _ => a <= b };
+  var out = true;
+  for (final part in text.trim().toLowerCase().split(RegExp(r'\s+and\s+|&&'))) {
+    final ops = [for (final m in RegExp('>=|<=|>|<').allMatches(part)) m[0]!];
+    if (ops.isEmpty || ops.length > 2) return null;
+    final values = [for (final b in part.split(RegExp('>=|<=|>|<'))) askodoxLiveWorked(b, names)];
+    if (values.contains(null)) return null;
+    for (var i = 0; i < ops.length; i++) {
+      final a = values[i]!, b = values[i + 1]!;
+      out = out && switch (ops[i]) { '>' => a > b, '<' => a < b, '>=' => a >= b, _ => a <= b };
+    }
+  }
+  return out;
 }
 
 /// 444 -> "444", 327.6 -> "327.60".
@@ -122,6 +129,7 @@ class AskodoxLiveCalc {
               'x' => scale ? askodoxWords(t, 'బరువు', 'weight') : askodoxWords(t, 'సంఖ్య', 'number'),
               'total' => scale ? askodoxWords(t, 'మొత్తం బరువు', 'total weight') : askodoxWords(t, 'మొత్తం', 'total'),
               'n' => askodoxWords(t, 'ఎన్నిసార్లు', 'times'),
+              'and' => askodoxWords(t, 'ఇంకా', 'and'),
               _ => m[0]!,
             })
         .trim();

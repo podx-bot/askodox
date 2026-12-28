@@ -221,3 +221,21 @@ total" failed. And, when he was told that a price line was being built: "no fixe
   wrote code for any of them. A sum in an answer is written `{=2.5*240}` and worked out by the server. The model never does arithmetic.
 - A figure in a sum must stand in his words, in a running work, or (when he said "as on the board") on the picture; else it is asked for.
 - What it understood is shown under the work ("weight × 240"), so that a wrong hearing is seen at once.
+
+### 9.3 After a second fresh reader (15 faults found and mended, each with a test)
+- FIGURES: also said in words beside a digit, a moment ago (last talk), as kilos + grams, as a percent already worked out. 10, 100, 250, 1000 only divide,
+  they are no price. A price read off a board is told ("I read 180 on the board"). The same rule for every `{=..}` in an answer: no price said = it is asked for.
+- "Between 5 and 10 kilos" is a condition (`x>=5 and x<=10`). A condition nobody can work out = no work is begun, he is asked again; never "every weight" instead.
+  A CHANGE of a running work that is not understood leaves that work as it is.
+- A changed work keeps its book: weighings, the count ("14 teas so far"), since when.
+- "Now: ..." is only the last look's; empty = the line goes. With nobody counted, no line that says somebody does something.
+- HAPPENINGS: who left is judged by the newest picture; came / left is read from the line itself; a second look without an answer is asked once more, and when
+  neither yes nor no comes the phone keeps the picture from before and shows it again (twice). What was seen before a turn of the phone is never "before".
+- THE PICTURE of his words is taken when his finger leaves the button (`AskodoxHoldMic.onLetGo`), not when the words have been written down, and stays with
+  words that are sent again.
+- TOTALS HE ASKED FOR (an order with a sum or a condition) are said also when he did not touch the phone for long, wait up to a minute behind another voice or
+  a payment, and are said once more when he asks once more. 8.7 (silent after two minutes) stays for everything else.
+- "The same as last time?" says the price it would take.
+- An answer stands under its own question; words said meanwhile are joined, none is lost. It stays until it has been said and read, above the works.
+- THE ONE BRAIN's answer always stays here; its page or link is one button, its chips are buttons. Results and cards: "I will show this in the chat". No answer = said as it is.
+- "This did not happen" is told to the looks for ten minutes.

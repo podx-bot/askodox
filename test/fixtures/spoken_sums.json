@@ -27,6 +27,12 @@
     {"f": "total*240 >= 5000", "total": 21, "v": true},
     {"f": "x<0.5", "x": 1, "v": false},
     {"f": "x", "x": 1, "v": null},
+    {"f": "x>=5 and x<=10", "x": 7, "v": true},
+    {"f": "x>=5 and x<=10", "x": 11, "v": false},
+    {"f": "5<x<10", "x": 7, "v": true},
+    {"f": "5<x<10", "x": 5, "v": false},
+    {"f": "x>5 or x<2", "x": 7, "v": null},
+    {"f": "x>5 and", "x": 7, "v": null},
     {"f": "x=2", "x": 2, "v": null}
   ]
 }

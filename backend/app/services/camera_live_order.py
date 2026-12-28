@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Optional, Sequence
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.services import spoken_sum
 
@@ -50,8 +51,8 @@ Rules:
   phone works it out each time and tells him. "f" uses only figures, + - * / ( ) and x = the number on the display (a scale shows kilos), total = all weighings of the day together, n = how often a "happens" order was seen.
   How such sums look (these figures are only examples, put HIS in): "a kilo is 73" -> "x*73", also when he says "total": the money for what lies on the scale; "73, five percent less" -> "x*73*(1-5/100)"; "a quarter kilo is 19" -> "x/0.25*19";
   "73 a kilo and 6 for the bag" -> "x*73+6"; "7 for each glass" -> "n*7"; "the empty bowl is 410 grams, take it off" -> "x-0.41" with "{v} కిలోలు". x is already in kilos: never divide it by 1000. Anything with x or total is a "number" order about the display.
-  "heard": copy the exact words of his that tell the figure. He said no figure = "calc" null, and "say" asks for it ("కిలో ధర ఎంత?"): NEVER a figure of your own or out of these examples. "from": "picture" only when he tells you to take it from the board and you can read it there.
-  "only_if": when he wants to hear it only then: over two kilos -> "x>2", not at zero -> "x>0" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
+  "heard": copy the exact words of his that tell the figure ("రెండొందల నలభై"). A figure he said in LAST TALK counts too. He said none anywhere = "calc" null, and "say" asks for it ("కిలో ధర ఎంత?"): NEVER a figure of your own or out of these examples. "from": "picture" only when he tells you to take it from the board and you can read it there.
+  "only_if": when he wants to hear it only then: over two kilos -> "x>2", not at zero -> "x>0", between 3 and 8 kilos -> "x>=3 and x<=8" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
   "say" for it: only that you will work it out and tell him. "now it is 81" while order a runs with "x*73" = one order with "id": "a", whole, "calc" "x*81". He changes only something else of it: give its "calc" back as it was.
   A price and "total" without a scale on the picture is this work all the same (never "books"): the order, and "say" asks him to show the scale ("కాటా కనిపించేలా పెట్టండి.").
   A "number" order with a condition ("over two kilos", "when it is not zero") always has "only_if"; without it he would hear every number.
@@ -245,53 +246,95 @@ NO_ORDER: Dict[str, Any] = {"read": False, "say_te": "", "say_en": "", "yes": Fa
 
 
 _DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९", "01234567890123456789")
-_KNOWN = (0, 1, 2, 3, 4, 10, 12, 100, 1000, 0.25, 0.5, 0.75, 1.5, 250, 500, 750)  # a half, a dozen, a percent, grams in a kilo
 NAMES = ("x", "total", "n")
+_SMALL = (0, 1, 2, 3, 4, 0.25, 0.5, 0.75, 1.5)  # a half, a quarter, two kilos
+_UNITS = (10, 12, 100, 250, 500, 750, 1000)  # what one divides by: a dozen, a percent, grams in a kilo
+# Digits are compared; a figure said in words ("రెండొందల నలభై", "do sau chalis") only when such a word is really there.
+_FIGURE_WORDS = re.compile(
+    "వంద|వొంద|ఒంద|ొంద|నూట|నూరు|వెయ్యి|వేలు|వేల|పది|పదకొండు|పన్నెండు|పదహారు|పదిహే|ఇరవై|ముప్ప|ముప్ఫ|నలభై|నలబై|యాభై|యాబై|అరవై|డెబ్బై|డెబ్భై|ఎనభై|ఎనబై|తొంభై|తొంబై|ఐదు|అయిదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది|డజను|"
+    "सौ|हजार|हज़ार|दस|बारह|पंद्रह|बीस|पच्चीस|तीस|चालीस|पैंतालीस|पचास|साठ|सत्तर|अस्सी|नब्बे|पाँच|पांच|छह|सात|आठ|नौ|"
+    r"\b(?:hundred|thousand|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|five|six|seven|eight|nine|"
+    r"vand\w*|\w*ndala|noot\w*|nut\w*|veyyi|padi\w*|irav\w*|mupp?h?ai\w*|nala\w*|yabh?ai|aravai|debb\w*|enab\w*|tomb\w*|aidu|aaru|edu|sau|hazaar|das|bees|tees|chalis|pachas|saath|sattar|assi|nabbe|paanch)\b", re.I)
 
 
 def _figures(words: str) -> List[float]:
     return spoken_sum.figures(re.sub(r"(?<=\d),(?=\d)", "", str(words or "").translate(_DIGITS)))
 
 
+def _meant(said: Sequence[float]) -> List[float]:
+    """The figures he said, and what they plainly mean: 350 grams = 0.35 kilos, 1 kilo 200 = 1.2, 5 percent = 0.05 and 0.95."""
+    out = list(said) + [n / 1000 for n in said] + [n * 1000 for n in said]
+    out += [v for n in said if 0 < n <= 100 for v in (n / 100, 1 - n / 100, 1 + n / 100)]
+    return out + [a + b / 1000 for a, b in zip(said, said[1:]) if a <= 100 and b < 1000]
+
+
+def _strange(f: str, known: Sequence[float], amounts: bool = False, money: bool = True) -> bool:
+    """Is a figure in this sum that nobody said? A dozen or a hundred only divides, it is never a price. ``amounts`` = in an answer
+    also an amount said in words ("రెండున్నర కిలోలకి"): quarters up to twenty. ``money`` False = grams may be wanted (x*1000)."""
+    for m in re.finditer(r"\d+(?:\.\d+)?|\.\d+", f):
+        n, before = float(m.group()), f[:m.start()].rstrip()[-1:]
+        if any(abs(n - k) < 1e-6 for k in known) or n in _SMALL or (n in _UNITS and before == "/") or (n in (100, 1000) and before == "*" and "/" in f):
+            continue
+        if n == 1000 and not money:
+            continue
+        if amounts and n <= 20 and (n * 4) == int(n * 4):
+            continue
+        return True
+    return False
+
+
 def _bare(words: Any) -> str:
     return re.sub(r"[\s.,;:!?\"'“”]+", "", str(words or "")).lower()
 
 
-def clean_calc(raw: Any, words: str, before: Sequence[str] = (), pictured: bool = False) -> Optional[Dict[str, Any]]:
-    """The sum HE asked for (a price, a discount, a price for a dozen ...), worked out by the phone for each number it reads. A
-    figure that stands neither in his words nor in a running order is refused: money is never guessed. A figure said in words
-    ("రెండొందల నలభై") counts when the model can copy the very words; ``pictured`` = he said that it stands on the picture."""
+def clean_calc(raw: Any, words: str, before: Sequence[str] = (), pictured: bool = False) -> Tuple[Optional[Dict[str, Any]], str]:
+    """The sum HE asked for (a price, a discount, a price for a dozen ...), worked out by the phone for each number it reads, and what
+    is wrong with it: "" | "figure" (nobody said it: money is never guessed) | "when" (a condition nobody can work out) |
+    "picture" (read off the board: he is told which figure). ``before`` = the running sums and what was said lately."""
     if not isinstance(raw, dict):
-        return None
+        return None, ""
     f, only = str(raw.get("f") or "").strip().lower(), str(raw.get("only_if") or "").strip().lower()
     names = {k: 1.0 for k in NAMES}
-    if f and (spoken_sum.worked(f, names) is None or not spoken_sum.names_in(f)):
-        return None
-    if only and (spoken_sum.holds(only, names) is None or not spoken_sum.names_in(only)):
-        only = ""
-    said = _figures(words)
-    known = said + [n / 1000 for n in said] + [n * 1000 for n in said] + [n for b in before for n in spoken_sum.figures(b)] + list(_KNOWN)
-    if any(all(abs(n - k) > 1e-6 for k in known) for n in spoken_sum.figures(f + " " + only)):
-        heard = _bare(raw.get("heard"))
-        if not ((pictured and raw.get("from") == "picture") or (not said and len(heard) > 2 and heard in _bare(words))):
-            return None
     if f in NAMES:
         f = ""  # the number as it stands: no sum
+    if f and (spoken_sum.worked(f, names) is None or not set(spoken_sum.names_in(f))):
+        return None, "figure"
+    if only and (spoken_sum.holds(only, names) is None or not set(spoken_sum.names_in(only)) - {"and"}):
+        return None, "when"
     if not f and not only:
-        return None
+        return None, ""
+    said = _figures(words)
+    known = _meant(said) + [n for b in before for n in _meant(_figures(b))]
+    note = ""
+    if _strange(f, known, money=any("₹" in str(raw.get(k) or "") or "రూపా" in str(raw.get(k) or "") or "rupee" in str(raw.get(k) or "").lower() for k in ("show", "te", "en"))) or _strange(only, known, amounts=True):
+        heard = _bare(raw.get("heard"))
+        if len(heard) > 2 and heard in _bare(words) and _FIGURE_WORDS.search(str(raw.get("heard"))):
+            pass  # said in words
+        elif pictured and raw.get("from") == "picture" and f:
+            note = "picture"
+        else:
+            return None, "figure"
 
     def line(value: Any, most: int) -> str:
         text = _text(value, most)
         return text if text.count("{v}") == 1 and "{" not in text.replace("{v}", "") else "{v}"
 
-    return {"f": f, "show": line(raw.get("show"), 24), "te": line(raw.get("te"), 60), "en": line(raw.get("en"), 60), "adds": raw.get("adds") is True, "only_if": only}
+    return {"f": f, "show": line(raw.get("show"), 24), "te": line(raw.get("te"), 60), "en": line(raw.get("en"), 60), "adds": raw.get("adds") is True, "only_if": only}, note
+
+
+def _own_sums(say: Dict[str, Any], words: str, known: Sequence[str]) -> bool:
+    """Do the sums in this answer use only figures somebody said? ("What do two kilos cost?" with no price ever said is asked back.)"""
+    if _FIGURE_WORDS.search(str(words or "")):
+        return True
+    all_ = _meant(_figures(words)) + [n for b in known for n in _meant(_figures(b))]
+    return not any(_strange(f, all_, amounts=True) for k in ("te", "en") for f in re.findall(r"\{\s*=\s*([^{}]*)\}", str(say.get(k) or "")))
 
 
 def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str], keys: Sequence[str], words: str = "",
-                calcs: Sequence[str] = (), sums: bool = True, pictured: bool = False) -> Dict[str, Any]:
+                calcs: Sequence[str] = (), sums: bool = True, pictured: bool = False, talk: Sequence[str] = (), facts: Sequence[str] = ()) -> Dict[str, Any]:
     """Only what the phone can do: numbers that are on the picture, at most three orders with both names and an exact sentence
     for the watcher. ``read`` False = no answer (the phone keeps his words and offers to send them again). ``calcs`` = the
-    sums of the running orders; ``sums`` False = an app from before 2026-12-28 that cannot work anything out."""
+    sums of the running orders, ``talk`` = what was said lately, ``facts`` = what was seen (figures an answer may use); ``sums`` False = an app from before 2026-12-28 that cannot work anything out."""
     data = _json(raw)
     if data is None:
         return dict(NO_ORDER, names=[], orders=[], stop=[])
@@ -307,7 +350,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         key = str(row.get("key") or "").strip().lower()
         names.append({"n": n[0], "gone": gone, "key": key if key in keys and not gone else "", **name})
     orders: List[Dict[str, Any]] = []
-    left, minutes, unknown, changed = 0, False, False, []
+    kept: List[str] = []  # running works whose change was not understood
+    left, minutes, wrong, board, changed = 0, False, "", "", []
     for row in data.get("orders") if isinstance(data.get("orders"), list) else ():
         if not isinstance(row, dict) or len(orders) >= ORDERS:
             left += 1
@@ -319,31 +363,47 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
             left += 1
             continue
         minutes = minutes or row.get("minutes") is True
-        calc = clean_calc(row.get("calc"), words, calcs, pictured)
-        unknown = unknown or (calc is None and isinstance(row.get("calc"), dict) and bool(row["calc"].get("f")) and str(row["calc"]["f"]).strip().lower() not in NAMES)
+        calc, note = clean_calc(row.get("calc"), words, [*calcs, *talk], pictured)
+        was = str(row.get("id") or "").strip().lower()
+        was = was if was in running and was not in changed else ""
+        if calc is None and note:
+            wrong = note
+            if was or note == "when":  # what runs goes on as it is; and nobody wants every weight when he said "only when ..."
+                kept.append(was)
+                continue
+        if note == "picture":
+            board = ", ".join(spoken_sum.shown(n) for n in spoken_sum.figures(calc["f"]) if n not in _SMALL and n not in _UNITS)
         if calc and set(spoken_sum.names_in(calc["f"] + " " + calc["only_if"])) & {"x", "total"}:
             kind = "number"  # it needs the figure on the display, whatever the model called it
-        if (was := str(row.get("id") or "").strip().lower()) in running and was not in changed:
+        if was:
             changed.append(was)
-        orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name, **({"calc": calc} if calc else {})})
+        orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name, **({"calc": calc} if calc else {}), **({"was": was} if was else {})})
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
-    stop += [c for c in changed if c not in stop]
+    stop = [c for c in stop if c not in kept] + [c for c in changed if c not in stop]
     raw_say = data.get("say") if isinstance(data.get("say"), dict) else {}
+    # what it wrote down as seen on the picture (a price board, twelve in a tray) may be worked with too
+    guessed = not _own_sums(raw_say, words, [*calcs, *talk, *facts, *([json.dumps(data.get("seen"), ensure_ascii=False)] if pictured else [])])
     say = _pair({k: spoken_sum.fill(raw_say.get(k) or "") for k in ("te", "en")}, 160 if orders else 320)
     if left:  # a promise for something nobody will watch is worse than none
         say = ({"te": "ఇది చూస్తాను: %s. మిగతాది చూడలేను." % ", ".join(o["te"] for o in orders), "en": "I watch this: %s. The rest I cannot see." % ", ".join(o["en"] for o in orders)}
                if orders else {"te": "అది నేను చూడలేను. ఇంకోలా చెప్పండి.", "en": "I cannot watch for that. Please say it another way."})
-    elif unknown:  # it promised a sum with a figure he never said
-        say = {"te": "ఏ రేటుతో లెక్కేయాలో ఇంకోసారి చెప్పండి.", "en": "Please say once more what price to work it out with."}
+    elif wrong == "when":
+        say = {"te": "ఎప్పుడు చెప్పాలో ఇంకోసారి చెప్పండి.", "en": "Please say once more when I should tell you."}
+    elif wrong:  # it promised a sum with a figure he never said
+        say = {"te": "ఏ అంకెతో లెక్కేయాలో ఇంకోసారి చెప్పండి.", "en": "Please say once more which figure to work it out with."}
+    elif guessed:
+        say = {"te": "ధర ఎంతో చెప్పండి, లెక్కేసి చెప్తాను.", "en": "Tell me the price and I will work it out."}
     elif not sums and any(o.get("calc") for o in orders):
         say = {"te": "అది రాస్తాను. లెక్కేసి చెప్పడానికి ఈ యాప్‌ని ఒకసారి మూసి తెరవండి.", "en": "I write it down. To work it out too, close this app and open it again."}
+    elif board:
+        say = {"te": f"బోర్డు మీద {board} అని చదివాను. దానితో లెక్కేసి చెప్తాను.", "en": f"I read {board} on the board. I will work it out with that."}
     elif minutes:
         say = {"te": "సరే, అది కనిపించగానే చెప్తాను. ఎన్ని నిమిషాలైందో లెక్కపెట్టలేను.", "en": "Yes, I tell you as soon as I see it. How many minutes it lasts I cannot count."}
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}
-    if (data.get("does") == "work" or data.get("will") is True) and not orders and not left and not out["look"]:
+    if (data.get("does") == "work" or data.get("will") is True) and not orders and not left and not wrong and not out["look"]:
         out["promised"] = True  # "yes, I will work it out", and no work with it
     # an answer that says and does nothing is no answer
     return out if say["te"] or out["yes"] or names or orders or stop or out["look"] or out["not_camera"] else dict(NO_ORDER, names=[], orders=[], stop=[])
@@ -406,7 +466,9 @@ def _count(raw: Any, most: int, else_: int) -> int:
     return raw if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= most else else_
 
 
-_SOMEBODY = re.compile("అమ్మేవారు|కస్టమర్|పనివారు|ఒకరు|ఇద్దరు|ముగ్గురు|మనిషి|మనుషు")
+_SOMEBODY = re.compile("అమ్మేవారు|కస్టమర్|పనివారు|ఒకరు|ఇద్దరు|ముగ్గురు|మనిషి|మనుషు|న్నారు")  # also "మాంసం కోస్తున్నారు": somebody does it
+_CAME = re.compile(r"వచ్చారు|వచ్చేశారు|\b(?:came|arrived|entered|comes in)\b", re.I)
+_LEFT = re.compile(r"వెళ్[ళల]ారు|వెళ్[ళల]ి\s*పోయారు|\b(?:left|went (?:away|out)|is gone|has gone)\b", re.I)
 _NOBODY = re.compile("ఎవరూ|లేరు|లేడు")
 
 
@@ -429,6 +491,8 @@ def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES, people: 
         ident = str(row.get("id") or "").strip().lower() if isinstance(row, dict) else ""
         words = _pair(row, 120)
         at, about = _count(row.get("at"), pictures, pictures), str(row.get("about") or "").strip().lower()
+        if about not in ("came", "left"):  # what the line says counts, whatever the model called it
+            about = "came" if _CAME.search(words["te"] + " " + words["en"]) else "left" if _LEFT.search(words["te"] + " " + words["en"]) else "other"
         sure = row.get("sure") is True
         if ident not in ids or not words["te"] or any(e["id"] == ident for e in events) or not (sure or (about == "came" and more > 0) or (about == "left" and more < 0)):
             continue
@@ -466,20 +530,34 @@ def proven(raw: Any, events: Sequence[Dict[str, Any]], one: bool = False, phone:
 
 
 def watch(ask: Any, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]], marks: Sequence[Dict[str, Any]],
-          told: Sequence[Dict[str, Any]], people: Sequence[int] = (), hand: bool = False, wrong: Sequence[str] = ()) -> Dict[str, Any]:
-    """Look, then look again at what is claimed. ``ask(pictures, prompt)`` = one AI call. ``claimed`` = how many events the first
-    look brought up (for the log)."""
+          told: Sequence[Dict[str, Any]], people: Sequence[int] = (), hand: Optional[bool] = False, wrong: Sequence[str] = ()) -> Dict[str, Any]:
+    """Look, then look again at what is claimed. ``ask(pictures, prompt)`` = one AI call. ``claimed`` = how many events the first look
+    brought up (for the log). ``settled`` False = neither yes nor no came for one of them. ``hand`` None = an older app does not
+    tell: then it may well have been in one."""
+    hand, began = hand is not False, time.monotonic()
     ids, people = [str(o.get("id") or "") for o in orders], list(people) if len(people) == len(pictures) else []
     out = clean_watch(ask(pictures, watch_prompt(ago, orders, marks, told, people, hand, wrong)), ids, len(pictures), people)
     out["claimed"] = len(out["events"])
     # each claim is looked at with the picture that shows it best; mostly it is one and the same
-    for at in sorted({e["at"] for e in out["events"]}):
-        same = [e for e in out["events"] if e["at"] == at]
-        last = at if at > 1 else len(pictures)
+    # (who left is judged by the last one: on the others he may still be on his way out)
+    show = lambda e: e["at"] if e["at"] > 1 and e["about"] != "left" else len(pictures)  # noqa: E731
+    out["settled"] = True
+    done: List[Dict[str, Any]] = []
+    for last in sorted({show(e) for e in out["events"]}):
+        same = [e for e in out["events"] if show(e) == last]
         pair = [pictures[0], pictures[last - 1]] if last > 1 else [pictures[0]]
         counted = people[last - 1] - people[0] if people and not hand and people[0] >= 0 and people[last - 1] >= 0 else 0
-        kept = proven(ask(pair, proof_prompt(same, last == 1, hand)), same, last == 1, counted)
-        out["events"] = [e for e in out["events"] if e["at"] != at] + kept
+        raw, tries = None, 0
+        while time.monotonic() - began < 24:  # the AI was busy for a moment: a true thing is not lost for that; the phone waits 40 s
+            tries += 1
+            raw = _json(ask(pair, proof_prompt(same, last == 1, hand)))
+            if tries >= 2 or (raw and raw.get("claims")):
+                break
+        kept = proven(raw, same, last == 1, counted)
+        if len(kept) < len(same) and (not raw or "unclear" in json.dumps(raw)):
+            out["settled"] = False  # neither yes nor no: the phone keeps the picture from before and shows it again
+        done += kept
+    out["events"] = done
     return out
 
 

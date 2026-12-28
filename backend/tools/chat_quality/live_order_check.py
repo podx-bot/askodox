@@ -108,6 +108,9 @@ CASES = [
     (PUMP, "what", "లీటర్ 102.5 రూపాయలు, మీటర్ చూసి ఎంతైందో చెప్పు", gives(2, 205)),
     (STALL, "what", "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", lambda o: all("calc" not in x for x in o["orders"]) and any(w in o["say_te"] for w in ("రేటు", "ధర", "ఎంత"))),
     (STALL, "run", "కిలో 240 చొప్పున డబ్బులు కూడా చెప్పు", gives(1.85, 444)),
+    (STALL, "what", "1 కిలో రెండొందల నలభై, కాటా చూసి టోటల్ చెప్పు", gives(1.85, 444)),
+    (STALL, "what", "5 నుంచి 10 కిలోల మధ్య ఉంటేనే చెప్పు", lambda o: [spoken_sum.holds(o["orders"][0]["calc"]["only_if"], {"x": v, "total": v, "n": v}) for v in (4, 7, 11)] == [False, True, False]),
+    (STALL, "what", "గిన్నె బరువు 1 కిలో 200 గ్రాములు, అది తీసేసి చెప్పు", gives(3, 1.8)),
     (STALL, "priced", "ఇప్పుడు రేటు 260", lambda o: gives(1, 260)(o) and (o["stop"] == ["a"] or o["mode"] == "replace")),
     (STALL, "priced", "ఇప్పటివరకు ఎంత అయింది", lambda o: not o["orders"] and "444" in o["say_te"]),
 ]
@@ -152,7 +155,7 @@ def asks_check(eyes) -> None:
         t = time.monotonic()
         raws, picture = [], pics.jpeg(pics.picture(key))
         ask = lambda p: raws.append(eyes.analyze_with_prompt([(picture, "image/jpeg")], p, max_models=1, allow_second_provider=False, fast=True, think=False)[0]) or raws[-1]  # noqa: E731
-        out = lo.understood(ask, lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True), rows, [], [x["key"] for x in MEAT], words, pictured=True)
+        out = lo.understood(ask, lo.order_prompt(words, rows, [], [], "", MEAT, talk=talk, picture=True), rows, [], [x["key"] for x in MEAT], words, pictured=True, talk=[t[k] for t in talk for k in ("he", "you")])
         return out["read"] and bool(right(out)), time.monotonic() - t, words, out, raws
 
     with ThreadPoolExecutor(4) as pool:
@@ -171,7 +174,7 @@ def words_check(brain) -> None:
         t = time.monotonic()
         raws = []
         ask = lambda p: raws.append(brain.write_text(p, max_tokens=800)) or raws[-1]  # noqa: E731
-        out = lo.understood(ask, lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running])
+        out = lo.understood(ask, lo.order_prompt(words, rows, running, facts, "" if running else asked, things, 0, "b" if asked == "change" else ""), rows, [o["id"] for o in running], [x["key"] for x in things], words, [(o.get("calc") or {}).get("f", "") for o in running], facts=facts)
         ok = out["read"] and bool(right(out))
         return ok, time.monotonic() - t, words, out, " || ".join(str(r) for r in raws)
 

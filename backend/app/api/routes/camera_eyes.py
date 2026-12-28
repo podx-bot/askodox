@@ -365,7 +365,7 @@ class LiveWatchIn(BaseModel):
     # apps since 2026-12-28: what the phone's own finder counted on each picture (-1 = not looked), whether it was in a hand, and
     # what he said was not so
     people: List[int] = Field(default_factory=list, max_length=3)
-    hand: bool = False
+    hand: Optional[bool] = None  # None = an older app: it may well be in one
     wrong: List[str] = Field(default_factory=list, max_length=6)
 
 

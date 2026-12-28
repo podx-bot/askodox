@@ -82,18 +82,19 @@ def worked(text: str, names: Optional[Mapping[str, float]] = None) -> Optional[f
     return round(v + (1e-9 if v >= 0 else -1e-9), 2) + 0.0
 
 
-_COMPARE = re.compile(r"^(.+?)(>=|<=|>|<)(.+)$")
-
-
 def holds(text: str, names: Mapping[str, float]) -> Optional[bool]:
-    """"x > 2" -> is it so? None = no comparison."""
-    m = _COMPARE.match(str(text or "").strip())
-    if not m:
-        return None
-    a, b = worked(m.group(1), names), worked(m.group(3), names)
-    if a is None or b is None:
-        return None
-    return {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[m.group(2)]
+    """"x > 2", "x>=5 and x<=10", "5<x<10" -> is it so? None = no comparison."""
+    out = True
+    for part in re.split(r"\s+and\s+|&&", str(text or "").strip().lower()):
+        bits = re.split(r"(>=|<=|>|<)", part)
+        if len(bits) not in (3, 5):
+            return None
+        values = [worked(b, names) for b in bits[::2]]
+        if any(v is None for v in values):
+            return None
+        for op, a, b in zip(bits[1::2], values, values[1:]):
+            out = out and {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
+    return out
 
 
 def figures(text: str) -> List[float]:

@@ -385,7 +385,7 @@ def test_what_needs_the_display_is_read_from_the_display():
 
 
 def test_a_price_he_never_said_is_asked_for_and_a_running_one_stays():
-    assert said({"f": "x*260"}, "రేటు 240")[0]["say_te"] == "ఏ రేటుతో లెక్కేయాలో ఇంకోసారి చెప్పండి."
+    assert said({"f": "x*260"}, "రేటు 240")[0]["say_te"] == "ఏ అంకెతో లెక్కేయాలో ఇంకోసారి చెప్పండి."
     assert said({"f": "x*240"}, "రేటు 240")[0]["say_te"] == "సరే, లెక్కేసి చెప్తాను."
     assert said({"f": "x*240"}, "ఆ 2 బరువులు కూడా రాయి", ["x*240 "])[1] == [("x*240", "")]
     # "the price is on the board": only when he said so and a picture was there to read it from
@@ -404,8 +404,9 @@ def test_how_the_result_is_written_and_said():
 
 
 def test_any_question_is_answered_and_its_sums_are_worked_out_by_code():
-    ask = lambda te: lo.clean_order(json.dumps({"say": {"te": te}}), MARKS, [], KEYS, "x")  # noqa: E731
+    ask = lambda te: lo.clean_order(json.dumps({"say": {"te": te}}), MARKS, [], KEYS, "మూడు కిలోలకి ఎంత?", talk=["కిలో 240"])  # noqa: E731
     assert ask("మూడు కిలోలకి {=3*240} రూపాయలు అవుతుంది.")["say_te"] == "మూడు కిలోలకి 720 రూపాయలు అవుతుంది."
+    assert lo.clean_order(json.dumps({"say": {"te": "రెండు కిలోలకి {=2*84} రూపాయలు."}}), MARKS, [], KEYS, "2 కిలోలు ఎంత?")["say_te"] == "ధర ఎంతో చెప్పండి, లెక్కేసి చెప్తాను."
     assert ask("అది {=x*2} అవుతుంది.") == lo.NO_ORDER  # no sum: no answer, never half of one
     assert ask("మూడు ట్రేలు ఉన్నాయి. " * 12)["say_te"]  # a question may take two sentences
     prompt = lo.order_prompt("అయితే 2 కిలోలకి?", MARKS, [{**BOX, "calc": {"f": "x*240", "only_if": "", "show": "₹{v}"}}], [], "", [], talk=[
@@ -481,3 +482,81 @@ def test_a_coming_it_only_supposes_is_decided_by_the_second_look():
     for no in ({"people": [1, 1, 1], "events": [maybe]}, {"events": [maybe]}, {"people": [0, 1, 1], "events": [{**MEAT, "sure": False}]}):
         ids, asked = looked({"now": {}, **no}, yes)
         assert ids == [] and len(asked) == 1
+
+
+# ---- a fresh reader's findings (2026-12-28), each with the sentence it fails on
+
+
+@pytest.mark.parametrize("row,words,talk,got", [
+    ({"f": "x*240", "heard": "రెండొందల నలభై"}, "1 కిలో రెండొందల నలభై, టోటల్ చెప్పు", [], "x*240"),  # a digit beside the figure said in words
+    ({"f": "x-1.2"}, "గిన్నె 1 కిలో 200 గ్రాములు, తీసేసి చెప్పు", [], "x-1.2"),
+    ({"f": "x*240*0.95"}, "240, 5 శాతం తగ్గించు", [], "x*240*0.95"),
+    ({"f": "x*240"}, "కాటా చూసి టోటల్ చెప్పు", ["రేటు 240", "ఏది తూచాలి?"], "x*240"),  # he said the price a moment ago
+    ({"f": "x*100"}, "టోటల్ చెప్పు", [], None),  # a hundred is no price nobody said
+    ({"f": "x*250"}, "టోటల్ చెప్పు", [], None),
+    ({"f": "x/250*30"}, "250 గ్రాములు 30", [], "x/250*30"),
+    ({"f": "x*1000", "show": "{v} గ్రా"}, "గ్రాముల్లో చెప్పు", [], "x*1000"), ({"f": "x*1000", "show": "₹{v}"}, "టోటల్ చెప్పు", [], None),
+    ({"f": "x*180", "heard": "డబ్బులు"}, "బరువు చూసి డబ్బులు చెప్పు", [], None),  # the copied word holds no figure
+])
+def test_his_own_figure_is_never_asked_again_and_no_other_is_taken(row, words, talk, got):
+    out = lo.clean_order(json.dumps({"orders": [{"n": [1], "kind": "number", "what": "w", "te": "బరువు లెక్క", "calc": row}], "say": {"te": "సరే"}}), MARKS, [], KEYS, words, talk=talk)
+    assert (out["orders"][0].get("calc") or {}).get("f") == got and (got is not None or "ఇంకోసారి" in out["say_te"])
+
+
+def test_a_price_read_off_the_board_is_told_to_him():
+    out = said({"f": "x*180", "from": "picture"}, "బోర్డు మీద రేటు చూసి లెక్కేయి", pictured=True)[0]
+    assert out["orders"][0]["calc"]["f"] == "x*180" and "180 అని చదివాను" in out["say_te"]
+
+
+def test_an_answer_may_work_with_what_is_seen_on_the_picture():
+    raw = json.dumps({"seen": "a board: mutton 180", "say": {"te": "రెండు కిలోలకి {=2*180} రూపాయలు."}})
+    ask = lambda pictured: lo.clean_order(raw, MARKS, [], KEYS, "రెండు కిలోలు ఎంత?", pictured=pictured)["say_te"]  # noqa: E731
+    assert (ask(True), ask(False)) == ("రెండు కిలోలకి 360 రూపాయలు.", "ధర ఎంతో చెప్పండి, లెక్కేసి చెప్తాను.")
+
+
+def test_a_change_that_is_not_understood_leaves_the_running_work_alone():
+    row = {"id": "a", "n": [1], "kind": "number", "what": "w", "te": "బరువు లెక్క", "calc": {"f": "x*999"}}
+    out = lo.clean_order(json.dumps({"orders": [row], "stop": ["a"], "say": {"te": "సరే"}}), MARKS, ["a"], KEYS, "రేటు మార్చు", ["x*240 "])
+    assert out["stop"] == [] and out["orders"] == [] and "ఇంకోసారి" in out["say_te"]
+    fine = lo.clean_order(json.dumps({"orders": [{**row, "calc": {"f": "x*260"}}], "say": {"te": "సరే"}}), MARKS, ["a"], KEYS, "రేటు 260", ["x*240 "])
+    assert fine["stop"] == ["a"] and fine["orders"][0]["was"] == "a"
+
+
+def test_a_range_is_a_condition_and_one_nobody_can_work_out_is_said():
+    only = lambda text, words="5 నుంచి 10 కిలోల మధ్య ఉంటేనే చెప్పు": said({"f": "", "only_if": text}, words)  # noqa: E731
+    assert only("x>=5 and x<=10")[1] == [("", "x>=5 and x<=10")] and only("5<x<10")[1] == [("", "5<x<10")]
+    out, orders = only("between 5 and 10")
+    assert orders == [] and "ఎప్పుడు చెప్పాలో" in out["say_te"]  # never every weight instead
+
+
+def answers(*rows):
+    left = [json.dumps(r) if isinstance(r, dict) else r for r in rows]
+    return lambda pictures, prompt: left.pop(0) if left else None
+
+
+def test_who_left_is_judged_by_the_last_picture_and_a_silent_second_look_is_asked_again():
+    first = {"events": [{"id": "a", "te": "కస్టమర్ వెళ్ళారు", "en": "a customer left", "at": 2, "sure": True, "about": "left"}]}
+    yes = {"claims": [{"n": 1, "verdict": "yes", "people_first": 1, "people_then": 0}]}
+    seen = []
+    ask = answers(first, "", yes)
+    out = lo.watch(lambda p, q: seen.append(p) or ask(p, q), [b"1", b"2", b"3"], [6, 3, 0], ANY, MARKS, [], [1, 1, 0], False)
+    assert [e["te"] for e in out["events"]] == ["కస్టమర్ వెళ్ళారు"] and seen[1] == [b"1", b"3"] and out["settled"] is True
+
+
+def test_neither_yes_nor_no_is_looked_at_again_by_the_phone():
+    first = {"events": [{"id": "a", "te": "మాంసం పెట్టారు", "en": "meat was put", "at": 3, "sure": True, "about": "other"}]}
+    unclear = {"claims": [{"n": 1, "verdict": "unclear"}]}
+    no = {"claims": [{"n": 1, "verdict": "no"}]}
+    look = lambda *a: lo.watch(answers(*a), [b"1", b"2", b"3"], [6, 3, 0], ANY, MARKS, [], [1, 1, 1], False)  # noqa: E731
+    assert (look(first, unclear)["settled"], look(first, None, None)["settled"], look(first, no)["settled"]) == (False, False, True)
+
+
+def test_a_coming_is_a_coming_whatever_the_model_calls_it():
+    first = {"events": [{"id": "a", "te": "కస్టమర్ వచ్చారు", "en": "a customer came", "at": 3, "sure": True, "about": "other"}]}
+    yes = {"claims": [{"n": 1, "verdict": "yes", "people_first": 1, "people_then": 1}]}
+    assert lo.watch(answers(first, yes), [b"1", b"2", b"3"], [6, 3, 0], ANY, MARKS, [], [1, 1, 1], False)["events"] == []
+
+
+def test_nobody_there_nobody_does_anything():
+    raw = {"events": [], "now": {"te": "మాంసం కోస్తున్నారు", "en": "meat is being cut"}}
+    assert lo.clean_watch(json.dumps(raw), ["a"], 3, [0, 0, 0]).get("now_te", "") == ""

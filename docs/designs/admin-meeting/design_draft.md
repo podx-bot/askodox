@@ -1,73 +1,85 @@
-# AI team meeting in the Command Center -- design draft (owner 2026-12-28: "they must talk by voice")
+# AI team meeting in the Command Center -- design V2 (owner 2026-12-28: "keep these meetings ready for me, the admin, too"; "they must talk by voice")
 
-Picture: `meeting.png`. Brief: `concepts_brief.md`. Nothing is live; live only after his yes.
+Picture: `meeting.png`. Brief: `concepts_brief.md`. V1 was read by three fresh readers (about 45 findings, all "not ready"); this text is
+the one to build from. Nothing is live; live only after his yes.
 
-## 1. What the owner gets
-Command Center -> "AI టీమ్ మీటింగ్" (right under "ఆస్కోడాక్స్ ఈ రోజు"). He taps **మొదలుపెట్టు**. Six faces; each says one to three lines in
-their own voice; the one who speaks lights up and the words stand below. He may talk in the middle (hold the button, or type): they stop,
-the one whose facts it is answers, with a chart when code has a row of numbers for it. At the end at most ONE decision: అవును / సరిచెయ్యి /
-కాదు. Then "మీటింగ్ ముగించు". Nothing is posted, paid, sent or priced from a meeting.
+## 1. What he gets
+Command Center home: a big card "AI టీమ్ మీటింగ్ · మొదలుపెట్టండి", page `/admin/console#meeting`, right under "ఆస్కోడాక్స్ ఈ రోజు". One tap starts it AT ONCE, no
+payment first, no waiting for reports: every seat that has something counted by code says it. Six faces ("AI టీమ్" stands under the title: they are AI); the
+one who speaks lights up, the words stand below. He may ask in the middle; the one whose facts it is answers, with a chart when code has the rows. At
+the end one decision or none. "మీటింగ్ ముగించు" at any time. Nothing is posted, paid, sent or priced from a meeting.
 
-## 2. Who speaks (data, one row a person: `company_meeting.PEOPLE`)
-| seat | roles of company_agents | face (`assets/presenters`) | voice |
-|---|---|---|---|
-| CEO | ceo | 12_man_55 | Venky (h6DNTHH6IBUH3quMyQDo), refused -> Jayesh |
-| CFO | cfo | 08_man_30 | Jayesh M (VFbICGvBSvKmHwlI9rzA) |
-| షాపులు | sellers | 07_woman_30 | Madhavi (4XvBGCPMXWyVQa75dbZg) |
-| మార్కెటింగ్ | marketing + social | 05_woman_22 | Vijaya (0UUTSkblTNnmKT570N79) |
-| క్వాలిటీ | audit | 10_man_42 | Maddy (byBvnAtc0165IHbm4c7a) |
-| కేర్ | care | 09_woman_42 | the app's own voice |
-Order of speaking: CEO opens with one fixed line (date + how many have something), then CFO, shops, marketing, quality, care, and the CEO
-closes with his report lines + the decision. A person with nothing new is not heard; the seat stays dim with "కొత్తగా ఏమీ లేదు".
+## 2. Seats (data: `company_meeting.PEOPLE`)
+| seat | name + title | roles | face (`assets/presenters`, cut by `product_video.FACE_BOX`, 160 px webp, committed) | voice, then its own second voice |
+|---|---|---|---|---|
+| ceo | విక్రమ్ · CEO | ceo | 12_man_55 | Venky h6DNTHH6IBUH3quMyQDo |
+| cfo | జయ్ · CFO | cfo | 08_man_30 | Jayesh VFbICGvBSvKmHwlI9rzA |
+| shops | మాధవి · షాపులు | sellers | 07_woman_30 | Madhavi 4XvBGCPMXWyVQa75dbZg |
+| marketing | విజయ · మార్కెటింగ్ | marketing | 05_woman_22 | Vijaya 0UUTSkblTNnmKT570N79 |
+| quality | రవి · క్వాలిటీ | audit | 10_man_42 | Maddy byBvnAtc0165IHbm4c7a |
+| care | చైత్ర · కేర్ | care | 09_woman_42 | the app's own voice |
+- A voice for each is the exception to "ONE app voice", for this page of the owner only (his picture was a call with named people; he said "they must talk by
+  voice"; one voice for six faces would not be a meeting). Recorded in the `elevenlabs_tts.py` docstring; he hears it in the demo and may say "one voice".
+- The meeting has its OWN `ElevenLabsTTS` object (same key and cache folder): a refused voice id never rests the fast model for everybody. A refused
+  id is remembered for the day; then that person's words are only written (no other person's voice comes out of that face).
+- Social's row (instructions for posts) is not spoken.
 
 ## 3. What they say
-- Lines = the newest report of each role (`company_agents.latest`), not older than 36 hours. They were written at night (one Haiku call a
-  role, numbers checked by code). The meeting itself makes no model call for them.
-- No fresh report (agents off, or first day): the page says so and offers **"ఇప్పుడు రిపోర్ట్‌లు తయారు చేయమనండి (సుమారు ₹5)"** అవును / కాదు. The yes runs
-  the same engine once for today (`run(..., asked=True)`: same money cap a night, same claim so two taps make one night, outside the
-  03:00 hours allowed only because he asked). It does not switch `company.on` on.
-- A shop's name is spoken only when he may see names (owner: yes).
+- Fresh report = `state` ok AND its night is today (India). Else the seat speaks its top one or two FACTS straight from `company_facts.sheet`
+  (Telugu sentences counted by code, no AI). At most two lines a person, 1,500 spoken letters a meeting. A seat with neither stays dim and is skipped.
+- The CEO opens (date, how many have something; on the first meeting also how to ask, with one example) and closes (his report line, the decision).
+- "నిన్న" is the whole India day before today (`ai_usage_meter.report(before=)`, repaired 2026-12-28); a chart and a sentence use the same reader.
+- No fresh reports: a small line beside the meeting, not before it: "ఈ రోజు రిపోర్టులు ఇంకా రాలేదు. ఇప్పుడు తయారు చేయించమంటారా? సుమారు ₹N, ఒక నిమిషం పడుతుంది." అవును /
+  కాదు. N comes from the price list. His yes = `company_agents.run(asked=True)`: only roles without an answer today, no week of posts, not between
+  00:00 and 03:30, in a thread, with its own claim. The page asks every 2 s; when they are ready it offers to begin again. It does not switch `company.on` on.
 
 ## 4. His question
-`POST /admin/cc/company-meeting/ask` {question, talk (last 6 turns)} -> one Haiku call that gets every role's fact sheet
-(`company_facts.sheet`, made once a meeting, kept 10 minutes in the server's memory by meeting id), the lines already said and the names of
-the charts code can draw. It returns {who, lines (max 3), chart}. Same checks as a report line (`clean`): a number that is not in the facts,
-a link, a phone number or a promise is dropped; nothing left = "ఆ లెక్క నా దగ్గర లేదు. దాన్ని రోజూ లెక్కపెట్టమనాలా?" (honest, no invented number).
-- Charts = data in code (`CHARTS`): `ai_cost` AI cost a day, `orders` orders a day, `shops` shops in use a day, `people` new people a day;
-  last 7 India days, each with measured / estimate said under it. The model only names one.
-- Voice question: the page records (MediaRecorder), `POST .../hear` (audio, max 60 s, 2 MB) -> the server's usual speech reader -> words
-  shown in the bubble first, then asked. Typing always works (no mic, mic refused).
+- 🎤 "నొక్కి అడగండి": tap to start, tap again (or two seconds of silence) to send; holding works too. The microphone is asked for on the first tap, with a line before it. The
+  sound stops first, the tracks are closed before the answer. While recording: "వింటున్నాం… అయిపోతే నొక్కండి". Under half a second = "వినిపించలేదు. ఇంకోసారి చెప్పండి." Typing always works. Two or three ready
+  questions as buttons (from the lines said). Address by tapping a face or saying a name. After the answer the meeting goes on with the line it stopped.
+- `POST .../hear`: the app's own speech reader as ONE shared function (same names, same off switch), 60 s, 2 MB; `rec.mimeType` as it is.
+- `POST .../ask` {meeting, question, seat?}. The talk is kept on the server, never taken from the page. One Haiku call with facts MADE FOR ASKING: each seat's sheet;
+  every chart's seven days as lines; AI cost of yesterday and the day before by service (so "why did it rise?" has a true answer); the lines said so far.
+- Shops are letters for the model: ONE letters map a meeting; a shop he names becomes its letter by code (two match = "ఏ షాపు?" with buttons), letters
+  become names only on the screen; phone numbers are masked before the call.
+- Check of the answer (`company_agents.clean`, against the seat's own sheet + the asking facts): counts in digits; number words are read, not dropped ("రెండు", "సగం"); a figure that
+  is not in the facts drops its sentence. Three honest endings: not counted ("ఆ లెక్క మనం ఇంకా తీయడం లేదు."), no data yet ("ఇంకా డేటా లేదు."), AI did not answer ("ఇప్పుడు జవాబు రాలేదు. ఇంకోసారి అడగండి.").
+- Charts (`CHARTS`, code draws, the model only names one; last seven India days before today; a day before counting began = "డేటా లేదు", under three days = the number instead):
+  `ai_cost` (usage meter x price list, "అంచనా"), `orders` (desk + online orders by India day, no test orders, no testers), `shops` (`shop_retention` trend),
+  `people` ("రోజూ వాడినవాళ్లు", `usage_report` trend).
 
 ## 5. The voice
-`POST /admin/cc/company-meeting/voice` {line} where `line` is the id of a line THIS meeting made (kept in the meeting's memory) -> MP3. Free
-text is never spoken, so nobody can use it as a voice machine. `ElevenLabsTTS.synthesize(voice_id_override=...)`, guide-quality off (fast
-model). Made once, kept in the voice cache: hearing the same meeting again costs nothing. The next line is fetched while one plays.
-- Money: a setting `company.meeting_rupees_a_day` (default 25, he can change it on the today page). Asked before a line is made
-  (`before_paying`): over it = the words go on without voice and one line says why.
-- A line without voice (ElevenLabs down, limit) stays on screen for a reading time (0.06 s a letter, at least 2.5 s) and the meeting goes on.
-- One `Audio` element for the whole meeting, started by his tap (phones refuse sound without a tap).
+- `POST .../voice` {meeting, line}: `line` = the id of a line this meeting made; ids can be worked out again from the kept meeting, so a restart does not
+  break it. Free text is never spoken. Spoken words = `aloud(for_voice(line))`, screen as written. `voice.elevenlabs_tts` switch obeyed.
+- Kept on disk (`keep=True`) only when no shop's name is in it; a line with a shop's name says "ఒక షాపు" aloud and shows the name on the screen; answers are not stored.
+- One line is made once: `shared_memory.one_at_a_time("meeting-" + id)`, one promise a line on the page, the next line fetched while one plays.
+- iPhone: a silent clip is started inside his tap, then the same `Audio` element is used for all. Leaving the page, a call, the locked phone = pause; back = "కొనసాగించు". A second
+  tab pauses the first (BroadcastChannel). A line without voice stands 0.06 s a letter (2.5 s at least) and the meeting goes on.
+- MONEY: one limit a day for listening + answers + voice, `company.meeting_rupees_a_day` (25; `platform_schema` SETTING_BOUNDS + `company_today.OTHER_SETTINGS`), kept as a row per India day; the
+  largest cost of a call is set aside before it and settled after. Over it: written words go on, one line says why. At the end "ఈ మీటింగ్ ఖర్చు సుమారు ₹N" in small letters.
+- Times to reach: first voice within 3 s of the tap, his words within 2 s of his second tap, an answer within 6 s; each has its own waiting line ("వింటున్నాం…", "చూస్తున్నాం…").
 
-## 6. Rights and privacy
-Page and every route: the owner only (`governance.is_super`), because CFO / CEO lines hold money and shops' names are spoken. Audit rows:
-meeting opened, question asked (its length, not its words), decision. Voice of his question is not stored. `Permissions-Policy` of the
-console page alone becomes `microphone=(self)`; camera and place stay closed.
+## 6. The decision
+The CEO's newest waiting proposal of tonight, else the newest waiting `fix` / `call_shop` of tonight, else none ("ఈ రోజు నిర్ణయం ఏమీ లేదు."). అవును = marked, he stays in the meeting, and a button opens
+its page afterwards; సరిచెయ్యి = the speak-or-type box, then the card shows the changed words; కాదు = gone. The existing `company-agents/proposals/{id}` route, `r.open.view` / `r.open.text`
+(the today page read a field that never came: one shared function repairs both).
 
-## 7. Where it lives
-- `backend/app/services/company_meeting.py`: PEOPLE, CHARTS, `open_meeting`, `ask`, `line_voice`, money check. Meeting memory = `shared_memory`
-  (works with more than one server process), 2 hours.
-- `backend/app/api/routes/company_meeting.py` prefix `/admin/cc/company-meeting`; faces `GET /admin/console/face/{seat}.webp` (fixed names,
-  160 px, cached a day, no secret in them).
-- Page part = its own file `backend/app/api/routes/admin_meeting_page.py` (one JS + CSS string joined into the console page), view id
-  `meeting`, one entry in `admin_console_nav.py`.
-- No app (Dart) change, no Play file, no patch: the Command Center page is opened in the browser.
+## 7. Rights and privacy
+Owner only on every route (`governance.is_super`); the menu entry needs `staff:manage`. Audit: opened, question (length only), decision. His recording is not
+stored. `microphone=(self)` on the console page alone. A meeting's memory = plain JSON in `shared_memory`, two hours, facts and letters with it.
 
-## 8. Tests
-Rights (staff without owner = 403 on each route), a line id of another meeting = 404, free text never spoken, limit reached = words go on,
-no fresh report = offer and no cost, `asked=True` twice = one night, a made-up number in an answer is dropped, chart sums equal the usage
-meter's, page script runs in Chromium: start -> six speak -> question -> chart -> decision -> end, at 360 px and 1200 px.
+## 8. Where it lives
+`services/company_meeting.py`, `routes/company_meeting.py` (`/admin/cc/company-meeting/open|state|hear|ask|voice|reports`, `/admin/console/face/{seat}.webp`), `routes/admin_meeting_page.py` (JS + CSS, no
+`<script>` tag, names begin with `mt`), nav: `_v("meeting", ...)`, `_HEADINGS`, the console's view map, SEARCH_WORDS; registry entry `admin_ai_team_meeting`. The day's money row is on
+`tidy_up`'s list. No app change, no Play file, no patch.
 
-## 9. Cost (estimate, the repo's price list)
-Voice ~1,500 letters = ~₹5 the first time a day, ₹0 again; a question ~₹0.6 words + ~₹0.7 voice; the night's reports ₹5 to ₹10 as today.
+## 9. Tests
+Staff = 403 on each route; another meeting's line = 404; free text is never spoken; a refused voice leaves the app's voice on the fast model; over the limit = words go on; no
+report = facts are said and nothing was paid; two taps = one run; "why did it rise" with the picture's own words passes the check, a made-up number does not; spoken yesterday = yesterday's bar at
+03:10 and 14:00; a shop's name never in a prompt; the page in Chromium at 360 and 1200 px: start, six speak, question, chart, decision, end, no console error.
 
-## 10. Open for him (asked after he has tried it)
-Every morning by itself with a notification, or only when he taps (built: only when he taps).
+## 10. Cost (from the price list at build time, shown to him as an estimate)
+Voice about 1,500 letters once a day, a question about a rupee with its voice, asked reports about a rupee.
+
+## 11. Not in it
+A notification every morning (his to say after the demo), a longer sign-in on his own phone (his to say), the same page inside the app.
