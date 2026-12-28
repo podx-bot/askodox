@@ -46,6 +46,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
+from app.database import look_first
 from app.database.columns import add_column
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -843,10 +844,10 @@ class AssistedServices:
         """A retailer a distributor (or staff) added by phone number becomes theirs on their first visit."""
         phone = phone_of_user(user)
         if phone:
-            cur = conn.execute("UPDATE svc_shops SET owner_user_id = ?, updated_at = ? WHERE owner_user_id = '' AND"
-                               " owner_phone = ?", (user, self._iso(), phone))
-            cur2 = conn.execute("UPDATE svc_workers SET user_id = ? WHERE user_id = '' AND phone = ?", (user, phone))
-            if cur.rowcount or cur2.rowcount:
+            mine = look_first.update(conn, "svc_shops", "owner_user_id = ?, updated_at = ?", (user, self._iso()),
+                                     "owner_user_id = '' AND owner_phone = ?", (phone,))
+            mine += look_first.update(conn, "svc_workers", "user_id = ?", (user,), "user_id = '' AND phone = ?", (phone,))
+            if mine:
                 conn.commit()
 
     def _shop_owned(self, conn: sqlite3.Connection, user: str, shop_id: str) -> sqlite3.Row:
@@ -2005,8 +2006,8 @@ class AssistedServices:
         try:
             cutoff = (self.now() - timedelta(days=PROOF_KEEP_DAYS)).isoformat()
             with closing(self._connect()) as conn:
-                conn.execute("DELETE FROM svc_proofs WHERE created_at < ?", (cutoff,))
-                conn.commit()
+                if look_first.delete(conn, "svc_proofs", "created_at < ?", (cutoff,)):
+                    conn.commit()
         except sqlite3.Error:
             pass
         return moved

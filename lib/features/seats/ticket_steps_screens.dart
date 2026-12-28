@@ -13,6 +13,7 @@ import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/ticket_view.dart';
+import '../../core/async/within.dart';
 import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-11 ("BookMyShow marichi poyam"): the no-partner ticket pieces on the seats engine.
@@ -439,20 +440,23 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
   Future<void> _load() async {
     final at = _at;
     if (at == null) return;
+    final turn = _latest.next(); // another day tapped meanwhile: only the last question's answer is shown
     setState(() => _busy = true);
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).showsNear(at.latitude, at.longitude, q: _q.text.trim(), date: _date());
-      if (mounted) {
+      if (mounted && _latest.isNow(turn)) {
         setState(() {
           _shows = askodoxPosList(out['shows']);
           _note = '${out['reply'] ?? ''}';
         });
       }
     } on AskodoxPosException catch (e) {
-      if (mounted) setState(() => _note = e.message(_te));
+      if (mounted && _latest.isNow(turn)) setState(() => _note = e.message(_te));
     }
-    if (mounted) setState(() => _busy = false);
+    if (mounted && _latest.isNow(turn)) setState(() => _busy = false);
   }
+
+  final _latest = AskodoxLatest();
 
   @override
   Widget build(BuildContext context) {

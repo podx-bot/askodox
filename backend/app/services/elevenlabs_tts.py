@@ -12,6 +12,10 @@ with fallbacks where ElevenLabs has no voice.
   payment route ignores them (`voice="automatic"`). A language that sounds
   wrong can get its own id with `ELEVENLABS_APP_VOICE_<LANG>` (or all with
   `ELEVENLABS_APP_VOICE`) without a code change.
+* THE ONE EXCEPTION (owner 2026-12-28, "they must talk by voice"): the AI team
+  meeting in the Command Center (`company_meeting.PEOPLE`), a page only the
+  owner opens. Six faces sit there, each with a voice of its own; one voice
+  coming out of six faces would be no meeting. Nothing else may copy this.
 * The gendered table (`VOICES` / `SECOND_VOICES`) stays ONLY for callers that
   name a gender on purpose (AI product videos: the presenter's gender) and as
   the list of languages ElevenLabs speaks. Staff override any of those ids with
@@ -291,7 +295,8 @@ class ElevenLabsTTS:
         if (model != FALLBACK_MODEL and not result.get("success")
                 and result.get("status_code") in (400, 404, 422)):
             # The account / voice does not take the fast model: say it with the model that always worked.
-            if model == self.model:  # a refused guide-quality model never slows the live replies
+            # A refused guide-quality model, or one person's own voice id that the account does not take, never slows the live replies.
+            if model == self.model and not voice_id_override.strip():
                 with self._lock:
                     self._model_rest_until = time.monotonic() + MODEL_REST_SECONDS
             print(f"ASKODOX VOICE MODEL refused model={model} status={result.get('status_code')} "
@@ -387,7 +392,9 @@ def trim_disk_cache(cache_dir: Optional[str], max_bytes: Optional[int] = None, *
     """Keeps the voice cache on the volume under ``max_bytes``: when it is over, the least recently heard MP3s are
     removed until it is at ``keep_ratio`` of the limit. Half-written files older than an hour are removed too.
     Only ``<cache_dir>/<xx>/<digest>.mp3`` shapes are touched; anything else in the folder is left alone."""
-    limit = int(max_bytes if max_bytes is not None else disk_cache_limit_bytes())
+    from app.services import volume
+
+    limit = int(max_bytes if max_bytes is not None else volume.cache_end(cache_dir or ".", disk_cache_limit_bytes()))
     out: Dict[str, Any] = {"files": 0, "bytes": 0, "removed": 0, "freed": 0, "limit": limit}
     if not cache_dir or not os.path.isdir(cache_dir):
         return out

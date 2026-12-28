@@ -23,6 +23,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxShortPaise;
 import 'history_data.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// `/me/history`: "చరిత్ర అంతా" of the menu. Chats, bills, payments, orders of the side in view, by day.
 class AskodoxHistoryScreen extends ConsumerStatefulWidget {
@@ -369,7 +370,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                         ),
                       )
                     else if ((_loading || waiting || _searching) && !onlyChats)
-                      const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+                      const Padding(padding: EdgeInsets.all(28), child: AskodoxPageLoading())
                     else if (items.isEmpty && _failed.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 28),

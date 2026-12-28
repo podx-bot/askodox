@@ -1318,6 +1318,9 @@ class TrackBody(BaseModel):
     detail: Dict[str, Any] = Field(default_factory=dict)
 
 
+TRACK_A_DAY = 5000  # notes from one address: a whole village behind one address still fits
+
+
 @router.post("/api/track")
 def track(body: TrackBody, request: Request) -> dict:
     from app.services import rate_limit
@@ -1325,6 +1328,11 @@ def track(body: TrackBody, request: Request) -> dict:
     rate_limit.check(request, "track", limit=240)
     if body.event not in CLIENT_EVENTS:
         raise HTTPException(status_code=400, detail="Unknown client event")
+    from app.services import volume
+
+    # One address could write 345,000 rows a day; the rows live 400 days on a small disk (full audit 2026-12-28).
+    if not (rate_limit.within(request, "track_day", limit=TRACK_A_DAY) and volume.room_for_notes(_pf(request).repo.db_path)):
+        return {"recorded": False}
     ids = {k: str(v)[:80] for k, v in body.ids.items() if k in EVENT_IDS and k != "user_ref" and v}
     user = _optional_user(request)
     if user:

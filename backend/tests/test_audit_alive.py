@@ -60,7 +60,8 @@ def test_health_answers_while_every_hand_is_busy(fresh):
         limiter = anyio.to_thread.current_default_thread_limiter()
         for _ in range(int(limiter.total_tokens)):
             limiter.acquire_on_behalf_of_nowait(object())
-        return [await asyncio.wait_for(_get(app, path), 3) for path in ("/health", "/")]
+        # hands.py finds one more hand after two seconds; these two must not need any
+        return [await asyncio.wait_for(_get(app, path), 1.5) for path in ("/health", "/")]
 
     health, home = asyncio.run(go())
     assert health.status_code == 200 and set(health.json()) == {"status", "app", "commit"}, "phones read these keys"
@@ -114,6 +115,49 @@ def test_a_page_that_answers_500_holds_health_back(fresh, monkeypatch):
     assert asyncio.run(_get(app, "/health")).status_code == 200, "the owner's way out: only told in the log"
 
 
+def test_a_version_that_stays_broken_lets_people_in_after_a_while_and_says_what_is_wrong(fresh, monkeypatch, capsys):
+    """The disk belongs to one version at a time: the old one is stopped already, so a closed door would leave nothing."""
+    import importlib.util
+
+    from server import app
+
+    now, answers = [1000.0], []
+
+    async def broken(_):
+        now[0] += 5
+        return ["pos._store:OperationalError"]
+
+    async def wait(_):
+        now[0] += 20
+        answers.append((await _get(app, "/health")).status_code)
+
+    monkeypatch.setattr(start_check, "look", broken)
+    monkeypatch.setattr(start_check, "_clock", lambda: now[0])
+    assert asyncio.run(start_check.run(app, sleep=wait, looks=6)) is False
+    assert answers == [503, 503, 200, 200, 200], "closed for 75 seconds, less than Railway waits"
+    got = asyncio.run(_get(app, "/health"))
+    assert got.json()["status"] == "healthy" and got.json()["wrong"] == ["pos._store:OperationalError"]
+    assert capsys.readouterr().out.count("people are let in all the same") == 1
+
+    where = importlib.util.spec_from_file_location("live_check_alive", ROOT / "tool" / "live_check.py")
+    watch = importlib.util.module_from_spec(where)
+    where.loader.exec_module(watch)
+    seen = watch.look("http://x", lambda url: (got.status_code, got.text) if url.endswith("/health") else (0, ""))
+    assert "server: the version says of itself: pos._store:OperationalError" in seen, "the watch after a deploy hears it"
+
+    monkeypatch.setenv("ASKODOX_START_CHECK", "hold")
+    assert asyncio.run(_get(app, "/health")).status_code == 503
+
+
+def test_a_look_that_never_ends_does_not_close_the_server_for_ever(fresh, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr(start_check, "_clock", lambda: now[0])
+    start_check._now.update(state="looking", failed=[], began=now[0])
+    assert not start_check.ready() and start_check.failed() == []
+    now[0] += start_check.HOLD_S
+    assert start_check.ready() and start_check.failed() == ["start-check:not-finished"]
+
+
 def test_a_broken_corner_is_told_but_never_closes_the_server(fresh, monkeypatch, capsys):
     from server import app
 
@@ -163,6 +207,10 @@ def test_railway_gives_time_to_finish_and_does_not_give_up_early(where):
     assert deploy["restartPolicyMaxRetries"] >= 10 and deploy["healthcheckPath"] == "/health"
     waits = int(re.search(r"timeout_graceful_shutdown=(\d+)", (BACKEND / "serve.py").read_text()).group(1))
     assert waits < int(deploy["drainingSeconds"]) <= 60, "requests that run get serve.py's time, then the rest is written"
+    from app.services import before_start
+
+    longest = max(before_start.COPY_S, before_start.RESTORE_S) + 15 + start_check.HOLD_S
+    assert longest < deploy["healthcheckTimeout"], "people are let in before Railway gives the new version up"
 
 
 @pytest.mark.parametrize("where", [ROOT / "Dockerfile", BACKEND / "Dockerfile"])
@@ -236,6 +284,32 @@ def test_every_library_has_one_fixed_version():
     lines = [x.split("#")[0].strip() for x in (BACKEND / "requirements.txt").read_text().splitlines()]
     loose = [x for x in lines if x and not re.fullmatch(r"[A-Za-z0-9_.-]+(\[[a-z,]+\])?==[0-9][0-9A-Za-z.]*", x)]
     assert loose == [], "an open version changes by itself on the day of a deploy"
+
+
+def test_a_table_that_is_there_already_waits_for_nobody(tmp_path):
+    """Seen with the SQLite of the live image (3.4x): a waiting connection with the old list of tables wanted to write."""
+    from app.database import pool, sqlite_defaults
+
+    path = str(tmp_path / "a.db")
+    other = sqlite_defaults._original(path, isolation_level=None)
+    other.execute("PRAGMA journal_mode=WAL")
+    other.execute("CREATE TABLE a (x)")
+    books = pool._ConnectionPool(path)
+    lease = books.get(timeout=0.02)
+    assert lease.execute("SELECT COUNT(*) FROM a").fetchone()[0] == 0
+    lease.execute("CREATE TABLE IF NOT EXISTS mine (x)")  # made by this connection itself: its plan is kept
+    lease.close()
+    other.execute("CREATE TABLE b (x)")
+    other.execute("BEGIN IMMEDIATE")  # somebody else saves now
+    try:
+        for make in ("execute", "executescript"):
+            lease = books.get(timeout=0.02)
+            getattr(lease, make)("CREATE TABLE IF NOT EXISTS mine (x)")
+            getattr(lease, make)("CREATE TABLE IF NOT EXISTS b (x)")
+            lease.close()
+    finally:
+        other.execute("ROLLBACK")
+        other.close()
 
 
 def test_a_shoot_is_saved_on_a_thread_not_on_the_loop():
@@ -336,6 +410,81 @@ def test_a_plan_payment_seen_but_not_booked_is_booked_when_it_comes_again(gatewa
     event = _captured(order_id, "pay_CUT1", 49900)
     assert _webhook(client, event, "evt_cut").json()["status"] == "PAID", "the server stopped after the mark"
     assert _webhook(client, event, "evt_cut").json()["duplicate"] is True
+
+
+def _gateway(kind, tmp_path):
+    """The three doors a payment company speaks through, without the network: (repo, send(event id, rupees))."""
+    from app.repositories.platform_repository import PlatformRepository
+    from app.services.cashfree_gateway import CashfreeGateway
+    from app.services.commerce_finance import PaymentService
+    from app.services.razorpay_gateway import RazorpayGateway
+
+    repo = PlatformRepository(str(tmp_path / "pay.db"))
+    keys = SimpleNamespace(secret=lambda provider, name: "s-test")
+    payment, _ = repo.create_payment(idempotency_key="k", provider="razorpay" if kind == "signed" else kind, method="upi",
+                                     amount=100.0)
+    repo.transition_payment(payment["id"], "PAID", actor="t", provider_ref="pay_1")
+    sign = lambda body: hmac.new(b"s-test", body, hashlib.sha256).hexdigest()  # noqa: E731
+    if kind == "razorpay":
+        door = RazorpayGateway(repo, keys, None)
+
+        def send(event, rupees):
+            body = json.dumps({"event": "refund.processed", "payload": {"refund": {"entity": {
+                "id": "rfnd_" + event, "payment_id": "pay_1", "amount": rupees * 100}}}}).encode()
+            return door.webhook(body, sign(body), "evt_" + event)
+    elif kind == "cashfree":
+        door = CashfreeGateway(repo, keys, None)
+        with sqlite3.connect(repo.db_path) as conn:
+            conn.execute("INSERT INTO pf_gateway_orders VALUES ('cashfree', 'o1', ?, 'now')", (payment["id"],))
+
+        def send(event, rupees):
+            body, at = json.dumps({"type": "REFUND_STATUS_WEBHOOK", "data": {"refund": {
+                "order_id": "o1", "cf_refund_id": event, "refund_id": "r" + event, "refund_status": "SUCCESS",
+                "refund_amount": rupees}}}).encode(), str(int(time.time() * 1000))
+            return door.webhook(body, door.signature("s-test", at, body), at)
+    else:
+        door = PaymentService(repo, keys)
+
+        def send(event, rupees):
+            body = json.dumps({"event_id": event, "payment_id": payment["id"], "status": "PARTIALLY_REFUNDED",
+                               "refund_amount": rupees}).encode()
+            return door.webhook("razorpay", body, sign(body))
+    return repo, payment["id"], send
+
+
+@pytest.mark.parametrize("kind", ["razorpay", "cashfree", "signed"])
+def test_a_refund_seen_but_not_booked_is_booked_once_when_it_comes_again(kind, tmp_path, monkeypatch):
+    """Review: only "paid" was finished after a restart; a refund cut there never ended the plan it was paid for."""
+    repo, payment_id, send = _gateway(kind, tmp_path)
+    whole = repo.transition_payment
+
+    def stops(*a, **k):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(repo, "transition_payment", stops)
+    with pytest.raises(KeyboardInterrupt):
+        send("1", 30)
+    monkeypatch.setattr(repo, "transition_payment", whole)
+    assert send("1", 30)["duplicate"] is False and repo.payment(payment_id)["refunded_amount"] == 30.0
+    assert send("1", 30)["duplicate"] is True and repo.payment(payment_id)["refunded_amount"] == 30.0, "never twice"
+    assert send("2", 70)["payment"]["status"] == "REFUNDED"
+    assert send("2", 70)["duplicate"] is True and repo.payment(payment_id)["refunded_amount"] == 100.0
+
+
+def test_the_same_refund_brought_twice_at_once_counts_once(tmp_path, monkeypatch):
+    repo, payment_id, send = _gateway("razorpay", tmp_path)
+    monkeypatch.setattr(repo, "cut_in_the_middle", lambda *a, **k: True)  # both looked before one of them wrote
+    send("1", 30)
+    send("1", 30)
+    assert repo.payment(payment_id)["refunded_amount"] == 30.0
+
+
+def test_a_refund_already_read_back_from_the_company_is_not_added_again(tmp_path):
+    repo, payment_id, _ = _gateway("razorpay", tmp_path)
+    repo.transition_payment(payment_id, "PARTIALLY_REFUNDED", actor="reconcile:razorpay", refund_amount=30.0,
+                            note="refund read back from Razorpay")
+    assert not repo.cut_in_the_middle(payment_id, "REFUND", note="refund rfnd_1", amount=30.0)
+    assert not repo.cut_in_the_middle(payment_id, "FAILED", note="x")
 
 
 # --------------------------------------------------------------------------------------- work a restart cut in half --
@@ -547,6 +696,27 @@ def test_a_video_cut_in_the_middle_can_be_made_again(api, tmp_path, monkeypatch)
     assert not list(folder.glob(stem + "*")), "the half-made file does not fill the disk"
 
 
+def test_the_look_every_five_minutes_waits_for_nobody_and_reads_no_pictures(desk, cast, tmp_path):
+    """Review: it took the write lock although nothing was to be done, and read every picture ever sent to find "sending"."""
+    from app.services.studio_store import StudioStore
+
+    shoot = StudioStore(str(tmp_path / "studio.db"))
+    for path, look in ((desk.store.db_path, desk.agents.unfinished),
+                       (shoot.db_path, lambda: shoot.stop_old_edits("2099-01-01T00:00:00+00:00", "x"))):
+        saving = sqlite3.connect(path, isolation_level=None)
+        saving.execute("BEGIN IMMEDIATE")  # a cashier saves a bill right now
+        try:
+            began = time.monotonic()
+            assert look() == 0 and time.monotonic() - began < 1
+        finally:
+            saving.execute("ROLLBACK")
+            saving.close()
+    with sqlite3.connect(cast.path) as conn:
+        for asked in ("status = 'sending'", "status = 'sent' AND created_at BETWEEN 'a' AND 'b'"):
+            plan = " ".join(r[3] for r in conn.execute(f"EXPLAIN QUERY PLAN SELECT id, moved_at FROM notices WHERE {asked}"))
+            assert "SEARCH notices USING" in plan, plan
+
+
 def test_the_job_that_looks_after_it_runs_in_the_first_process():
     from app.services.periodic_jobs import default_jobs, own_memory_jobs
 
@@ -568,3 +738,82 @@ def test_what_is_given_back_goes_once_to_the_sender():
     credits = Credits()
     give_back(credits, "owner", "n1")(10)
     assert credits.back == {"notice:n1": 10}
+
+
+# ------------------------------------------------------------------------------------------- the app does not open (STAY-07)
+
+@pytest.fixture()
+def phones(fresh):
+    """Sends what lib/core/update/start_guard.dart sends."""
+    from app.services import ops_alerts, shared_memory
+    from server import app
+
+    shared_memory.shared().clear()
+    ops_alerts._errors.clear()
+
+    def tell(line, phone="203.0.113.1", screen="app-start"):
+        got = TestClient(app).post("/api/diagnostics/client-error", json={"screen": screen, "error": line},
+                                   headers={"x-real-ip": phone})
+        assert got.status_code == 200, got.text
+        return got
+
+    yield tell
+    shared_memory.shared().clear()
+
+
+def test_a_patch_that_does_not_open_on_several_phones_is_told_with_the_way_back(phones):
+    from app.services import app_starts, ops_alerts
+
+    for again in range(4):  # one phone that is in trouble by itself says nothing about the patch
+        phones("did not start, 3 in a row, patch 14: Null check")
+    assert app_starts.check()[0] == []
+    phones("no page after 40 s, 1 in a row, patch 14", "203.0.113.2")
+    phones("did not start, 3 in a row, patch 13: x", "203.0.113.3")  # another patch is counted by itself
+    assert app_starts.check()[0] == []
+    phones("did not start, 3 in a row, patch 14: Bad patch 99 of 9876543210", "203.0.113.3")
+    (found,), sure = app_starts.check()
+    assert (found.key, found.level) == ("start:app:14", "red") and "patch 14" in found.title and sure(found.key)
+    assert "rollback" in found.todo and found.link.endswith("/actions/workflows/shorebird.yml")
+    assert "9876543210" not in found.title + found.todo
+    assert not any("app-start" in key for key in ops_alerts._errors), "one alert, not two"
+
+
+def test_many_phones_behind_one_address_are_heard_too_and_the_store_app_has_no_rollback(phones):
+    from app.services import app_starts
+
+    for n in range(app_starts.TIMES):
+        phones(f"did not start, {3 + n} in a row, patch 0")
+        phones(f"did not start, {3 + n} in a row, patch 14: x", "203.0.113.9")
+    old, new = app_starts.check()[0]
+    assert old.key == "start:app:0" and "rollback" not in old.todo
+    # Review: one person who tries ten times must not make the owner take a patch away from everybody
+    assert (new.key, new.level) == ("start:app:14", "orange") and "rollback" not in new.todo
+    for phone in ("203.0.113.2", "203.0.113.3"):
+        phones("did not start, 3 in a row, patch 14: x", phone)
+    assert [f.level for f in app_starts.check()[0]] == ["orange", "red"]
+    for phone in ("203.0.113.2", "203.0.113.3"):
+        phones("did not start, 3 in a row, patch 0", phone)
+    assert all(f.level == "red" and "rollback" not in f.todo for f in app_starts.check()[0][:1])
+
+
+def test_the_owner_hears_of_a_new_version_that_is_not_whole(fresh, monkeypatch, tmp_path):
+    from app.services import ops_alerts
+
+    store = ops_alerts.OpsAlerts(str(tmp_path / "a.db"))
+
+    def open_now():
+        assert store.look("start", start_check.check)
+        with sqlite3.connect(tmp_path / "a.db") as conn:
+            return conn.execute("SELECT level, title FROM ops_alerts WHERE state = 'open'").fetchall()
+
+    assert open_now() == []
+    start_check._now.update(state="looking", failed=[], began=start_check._clock())
+    assert open_now() == [], "it still looks"
+    start_check._now.update(began=start_check._clock() - start_check.HOLD_S - 1)
+    assert [(level, "not-finished" in title) for level, title in open_now()] == [("red", True)], "a look that stands still"
+    start_check._now.update(state="failed", failed=["pos._store:OperationalError"])
+    assert [(level, "pos._store" in title) for level, title in open_now()] == [("red", True)]
+    start_check._now.update(state="passed", failed=[], corners=["pos_returns.PosReturns:OperationalError"])
+    assert [(level, "pos_returns" in title) for level, title in open_now()] == [("orange", True)]
+    start_check._now.update(corners=[])
+    assert open_now() == []

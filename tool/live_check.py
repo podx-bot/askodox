@@ -93,7 +93,16 @@ def look(base: str = SERVER, ask: Get = get, addresses: Sequence[Tuple[str, Page
             wrong.append(f"{page.what}: {page.path} answered {status or text or 'nothing'}, expected {page.status}")
         elif page.has and page.has not in text:
             wrong.append(f"{page.what}: {page.path} answered {status} without its usual content")
+        elif page.path == "/health" and _own_word(text):  # let in after its longest wait, though something is broken
+            wrong.append(f"{page.what}: the version says of itself: {_own_word(text)}")
     return wrong
+
+
+def _own_word(text: str) -> str:
+    try:
+        return ", ".join(map(str, json.loads(text).get("wrong") or []))
+    except (ValueError, AttributeError, TypeError):
+        return ""
 
 
 class Health(NamedTuple):

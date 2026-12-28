@@ -558,6 +558,9 @@ Future<int> askodoxSyncPaymentAlerts(AskodoxPosRepository repo, AskodoxPaymentAl
     if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null || e['archived'] == true) {
       continue;
     }
+    // What the phone keeps to itself on purpose (Kotlin never sends these): a likely fake SMS and a line out of an app's
+    // summary. The shop's other phones would say them as money that came.
+    if (e['status'] == 'suspect_sender' || e['from_summary'] == true) continue;
     final localId = '${e['local_id'] ?? ''}';
     if (localId.isEmpty) continue;
     final spoken = '${e['spoken'] ?? ''}';

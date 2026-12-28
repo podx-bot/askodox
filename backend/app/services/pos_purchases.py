@@ -84,15 +84,20 @@ class PosPurchases:
             state = check["state_code"]
         if state and state not in pos_tax.STATE_CODES:
             raise PosError(400, "state_code", "Unknown State code.")
+        from app.services import said_once
+
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "purchases")
-            supplier_id = _id("sup")
-            now = self.store.clock().isoformat()
-            conn.execute("INSERT INTO pos_suppliers (id, business_id, name, phone, gstin, address, state_code, created_at)"
-                         " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                         (supplier_id, business_id, name, _clean(data.get("phone"), 20), gstin,
-                          _clean(data.get("address"), 240), state, now))
-            self.store._audit(conn, business_id, user, "supplier.add", supplier_id, {"gstin": bool(gstin)}, now)
+            was = said_once.seen(conn, business_id, "supplier", "", data.get("client_txn_id"))
+            supplier_id = was["id"] if was is not None else _id("sup")
+            if was is None:
+                now = self.store.clock().isoformat()
+                conn.execute("INSERT INTO pos_suppliers (id, business_id, name, phone, gstin, address, state_code, created_at)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                             (supplier_id, business_id, name, _clean(data.get("phone"), 20), gstin,
+                              _clean(data.get("address"), 240), state, now))
+                self.store._audit(conn, business_id, user, "supplier.add", supplier_id, {"gstin": bool(gstin)}, now)
+                said_once.keep(conn, business_id, "supplier", "", data.get("client_txn_id"), {"id": supplier_id}, now)
         return self.supplier(business_id, user, supplier_id)
 
     def _owed(self, conn: sqlite3.Connection, business_id: str, supplier_id: str) -> int:

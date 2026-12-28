@@ -17,9 +17,9 @@ class Repo:
     def get(self, record_id):
         return self.record if record_id == "v1" else None
 
-    def update(self, record_id, *, actor, action, data):
+    def update(self, record_id, *, actor, action, changes):
         self.updates.append((actor, action))
-        self.record = {"id": record_id, "data": data}
+        self.record = {"id": record_id, "data": {**self.record["data"], **changes}}
         return self.record
 
 

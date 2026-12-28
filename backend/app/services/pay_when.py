@@ -270,15 +270,6 @@ def void_bill(desk: Any, row: Dict[str, Any], why: str) -> bool:
                                                  " AND kind = 'bill_settle'", (row["invoice_id"],))]
     try:
         desk.store.cancel_invoice(biz, owner, row["invoice_id"], why)
-        if settled:  # money taken after billing: cancel_invoice reverses only what was paid while billing
-            with desk.store._tx() as conn:
-                at = desk.store.clock()
-                for pay in settled:
-                    desk.store._insert_payment(conn, biz, row["invoice_id"], pay["customer_id"], pay["method"],
-                                               -int(pay["amount_paise"]), "order cancelled", "reversal", owner, at)
-                    if pay["customer_id"]:
-                        desk.store._ledger(conn, biz, pay["customer_id"], "cancel_payment", row["invoice_id"],
-                                           debit=int(pay["amount_paise"]), at=at, note="payment returned", user=owner)
         return True
     except PosError as error:
         if error.code == "status":

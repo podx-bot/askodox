@@ -304,7 +304,10 @@ def remember(container, trace_key: str, demand: Dict[str, Any], discovered: Dict
     import json
     import time
 
-    if not trace_key:
+    from app.services import volume
+
+    path = getattr(getattr(container, "settings", None), "database_path", "")
+    if not trace_key or (path and not volume.room_for_notes(path)):
         return
     db = container.database
     _table(db)

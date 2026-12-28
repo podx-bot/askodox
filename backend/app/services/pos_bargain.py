@@ -19,6 +19,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
 from app.services.pos_store import PosError, PosStore, _clean, tables_once
 
 SCHEMA = (
@@ -255,12 +256,12 @@ class PosBargain:
     # ------------------------------------------------------------------ helpers
     def _expire(self) -> None:
         now = self.clock().isoformat()
-        with self.store._tx() as conn:
-            conn.execute("UPDATE pos_bargains SET status = 'expired', updated_at = ? WHERE status = 'accepted'"
-                         " AND expires_at != '' AND expires_at < ?", (now, now))
+        with self.store._connect() as conn:
+            look_first.update(conn, "pos_bargains", "status = 'expired', updated_at = ?", (now,),
+                              "status = 'accepted' AND expires_at != '' AND expires_at < ?", (now,))
             stale = (self.clock() - timedelta(days=2)).isoformat()
-            conn.execute("UPDATE pos_bargains SET status = 'expired', updated_at = ? WHERE status IN ('asked','countered')"
-                         " AND created_at < ?", (now, stale))
+            look_first.update(conn, "pos_bargains", "status = 'expired', updated_at = ?", (now,),
+                              "status IN ('asked','countered') AND created_at < ?", (stale,))
 
     def _view(self, conn, row, shop: bool = False) -> Dict[str, Any]:
         biz = self.store._business_row(conn, row["business_id"])

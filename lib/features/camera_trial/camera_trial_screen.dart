@@ -14,6 +14,7 @@ import '../pos/data/pos_repository.dart';
 import 'camera_trial_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Camera trial page (boards 32-37, owner 2026-12-18): ask the shop's yes first, watch 2-3 days with the cameras the
 /// shop already has (this phone's camera is enough), then one report with graphs, findings and an estimate; the owner
@@ -510,7 +511,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా', 'Camera'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(14), children: body),

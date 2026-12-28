@@ -15,6 +15,7 @@ import '../../selling/data/catalogue_repository.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Pieces the stock book says are in the shop for [product]: only for tracked whole-piece stock (null otherwise).
 int? askodoxShelfExpect(Map<String, Object?>? product) {
@@ -991,7 +992,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
         }),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (p == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (p == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final visible = _specs.where(_visible).toList();
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final name = '${te && '${p['name_te'] ?? ''}'.isNotEmpty ? p['name_te'] : p['name']}';

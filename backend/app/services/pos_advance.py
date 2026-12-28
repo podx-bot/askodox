@@ -26,6 +26,7 @@ import sqlite3
 from datetime import timedelta
 from typing import Any, Dict, Optional
 
+from app.database import look_first
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, _id
 
@@ -83,8 +84,8 @@ class PosAdvances:
 
     def _expire(self, conn: sqlite3.Connection, where: str, args: tuple) -> None:
         now = self.store.clock().isoformat()
-        conn.execute(f"UPDATE pos_advance_entries SET status = 'expired', decided_at = ? WHERE status = 'pending'"
-                     f" AND expires_at < ? AND {where}", (now, now, *args))
+        look_first.update(conn, "pos_advance_entries", "status = 'expired', decided_at = ?", (now,),
+                          f"status = 'pending' AND expires_at < ? AND {where}", (now, *args))
 
     def _balance(self, conn: sqlite3.Connection, business_id: str, customer_id: str) -> int:
         row = conn.execute(
@@ -213,8 +214,8 @@ class PosAdvances:
         return self._entry(row)
 
     def customer_view(self, business_id: str, user: str, customer_id: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
-            self.store._require(conn, business_id, user, "view")
+        with self.store._connect() as conn:
+            self.store._require_see(conn, business_id, user, "customers")
             self._customer(conn, business_id, customer_id)
             self._expire(conn, "business_id = ? AND customer_id = ?", (business_id, customer_id))
             rows = conn.execute("SELECT * FROM pos_advance_entries WHERE business_id = ? AND customer_id = ?"
@@ -229,7 +230,7 @@ class PosAdvances:
         key = _verified_key(user)
         if not key:
             return {"shops": [], "terms": TERMS, "terms_version": TERMS_VERSION}
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             customers = [c for c in conn.execute(
                 "SELECT c.id, c.business_id, c.name, c.phone, b.name AS shop FROM pos_customers c JOIN pos_businesses b"
                 " ON b.id = c.business_id WHERE replace(replace(replace(c.phone, ' ', ''), '-', ''), '+', '') LIKE ?"

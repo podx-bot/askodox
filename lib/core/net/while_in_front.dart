@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 /// dispose:   _again.stop();
 /// _again.stop();                           // nothing more can change (delivered, cancelled)
 /// _again.every = const Duration(minutes: 5); // nothing is going on: slower, from now
+/// _again.now();                            // something just happened: out of turn
 /// ```
 ///
 /// - App left or phone locked: nothing is asked. Back again: asked once at once, then every [every].
@@ -52,12 +53,23 @@ class AskodoxWhileInFront with WidgetsBindingObserver {
   bool _on = false;
   bool _left = false;
   bool _missed = false;
+  bool _more = false;
   Timer? _timer;
   Object? _asking;
   Timer? _askingEnds;
   ValueListenable<TickerModeData>? _seen;
 
   bool get running => _on;
+
+  /// Is it asking now, or is the app / the page out of sight?
+  bool get inFront => _on && !_left && _pageSeen();
+
+  /// Something just happened (booked, paid, a message came): asked out of turn, never twice at the same time. The answer of
+  /// a question that is already on its way may be from before it happened: then it is asked once more right after that.
+  void now() {
+    if (_asking != null) _more = true;
+    unawaited(_ask());
+  }
 
   void start({bool now = false}) {
     if (_on) return;
@@ -77,6 +89,7 @@ class AskodoxWhileInFront with WidgetsBindingObserver {
     _askingEnds?.cancel();
     _askingEnds = null;
     _asking = null;
+    _more = false;
     _seen?.removeListener(_seenChanged);
     _seen = null;
   }
@@ -113,7 +126,7 @@ class AskodoxWhileInFront with WidgetsBindingObserver {
       _missed = true;
       return;
     }
-    _missed = false;
+    _missed = _more = false;
     final mine = _asking = Object();
     _askingEnds = Timer(_giveUp, () {
       if (identical(_asking, mine)) _asking = null;
@@ -127,6 +140,7 @@ class AskodoxWhileInFront with WidgetsBindingObserver {
     _asking = null;
     _askingEnds?.cancel();
     _askingEnds = null;
+    if (_more) unawaited(_ask());
   }
 
   @override

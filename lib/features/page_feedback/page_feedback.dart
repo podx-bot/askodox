@@ -11,7 +11,8 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/eye_bar.dart';
 import '../home/presentation/question_mic.dart';
 import '../../core/i18n/app_words.dart';
-import '../../core/share/own_copies.dart';
+import '../../core/share/small_photo.dart';
+import '../../services/media_picker.dart' show askodoxReadWithin, askodoxVideoMost;
 
 /// Page feedback (owner 2026-12-09, design `docs/designs/page-feedback/design_draft.md` section 10): after a page's
 /// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / సరిచెయ్యి / కాదు (owner
@@ -124,16 +125,15 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
         ? await picker.pickVideo(source: source, maxDuration: const Duration(seconds: 30))
         : await picker.pickImage(source: source, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
     if (file == null || !mounted) return;
-    final bytes = await askodoxReadPicked(file);
+    final bytes = await askodoxReadWithin(file.path, file.length, file.readAsBytes, video ? 8 << 20 : askodoxVideoMost,
+        (big) => mounted ? setState(() => _note = big.words(_te)) : null, video: video);
+    if (!mounted || bytes == null) return;
+    // A photo is never refused: it goes as small as the server wants it.
+    final light = video ? bytes : await askodoxLightPhoto(bytes, over: 700 * 1024, side: 1600, most: 700 * 1024);
     if (!mounted) return;
-    final limit = video ? 8 * 1024 * 1024 : 700 * 1024;
-    if (bytes.length > limit) {
-      setState(() => _note = askodoxWords(_te, 'ఇది చాలా పెద్దది. చిన్న వీడియో / ఫోటో పంపండి.', 'Too big. Send a shorter video / smaller photo.'));
-      return;
-    }
     setState(() {
       _note = '';
-      _media.add((file.name.isEmpty ? (video ? 'advice.mp4' : 'advice.jpg') : file.name, bytes));
+      _media.add((file.name.isEmpty ? (video ? 'advice.mp4' : 'advice.jpg') : file.name, light));
     });
   }
 

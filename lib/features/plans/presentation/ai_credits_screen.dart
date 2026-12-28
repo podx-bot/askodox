@@ -15,6 +15,7 @@ import 'plans_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// AI Credits (pay-as-you-go for the AI assistant). The SERVER keeps the balance: credits are added only after the
 /// payment gateway confirms a pack was paid, and each AI use is deducted on the server. This screen only shows them.
@@ -147,7 +148,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('AI Credits', 'AI క్రెడిట్స్'))),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, __) => Center(
             child: Padding(
           padding: const EdgeInsets.all(24),

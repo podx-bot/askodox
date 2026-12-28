@@ -114,6 +114,7 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
         data = base64.b64decode(payload.file_base64, validate=True)
     except (binascii.Error, ValueError) as error:
         raise HTTPException(status_code=400, detail="invalid file data") from error
+    payload.file_base64 = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     if not data:
         raise HTTPException(status_code=400, detail="empty file")
     if len(data) > LIMITS[kind]:
@@ -173,7 +174,7 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     # Owner 2026-12-11: what to do with the photo is the photo AI's own choice (image_request), never a word list.
     photo_intent = str((analysis or {}).get("image_request") or "").strip().upper() if isinstance(analysis, dict) else ""
     guide = _use_guide(container, request, kind, data, mime, caption, payload.language, wanted=photo_intent == "STEPS")
-    photo_token = _video_photo(container, kind, data, caption, wanted=photo_intent == "VIDEO")
+    photo_token = _video_photo(container, kind, data, caption, wanted=photo_intent == "VIDEO", request=request)
     if photo_intent in ("VIDEO", "STEPS") and isinstance(analysis, dict):
         analysis = {**analysis, "image_request": "NONE"}  # never the photo-edit studio
     if photo_token:
@@ -210,14 +211,24 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     return response
 
 
-def _video_photo(container: Any, kind: str, data: bytes, caption: str | None, *, wanted: bool = False) -> str | None:
+KEPT_PHOTOS_A_DAY = 40  # for a video, from one person or one address; all of them share one small folder (volume.py)
+
+
+def _video_photo(container: Any, kind: str, data: bytes, caption: str | None, *, wanted: bool = False,
+                 request: Request | None = None) -> str | None:
     """Owner 2026-12-05: a photo sent to be made into a video (the photo AI said VIDEO, or the words ask for one) is
     KEPT (24 h) for the photo video; else None. Storage only (design 2026-12-11 §9): nothing is made here -- the
     video is made only when the routing AI chose ``make = video``."""
-    from app.services import photo_video
+    from app.services import paid_guard, photo_video, rate_limit
 
     if kind != "image" or not caption or not (wanted or photo_video.asks_to_make(caption)):
         return None
+    try:
+        if request is not None:
+            who = paid_guard.person(request) or rate_limit.client_key(request)
+            rate_limit.check_key(who, "photo_for_video", limit=KEPT_PHOTOS_A_DAY, window_seconds=86400)
+    except HTTPException:
+        return None  # the photo is still read and answered, only not kept
     token = photo_video.save_photo(container.settings.database_path, data)
     print(f"ASKODOX PHOTO VIDEO: photo kept={token is not None}", flush=True)
     return token

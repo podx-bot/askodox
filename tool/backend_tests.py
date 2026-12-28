@@ -10,13 +10,15 @@ Nothing is listed by hand here: a new backend/tests/test_*.py runs from the day 
 
 One file = one process: many files share the server's one database when they run in one, and then about 27 of them fail
 only because of each other. A file that fails while others run beside it is run once more alone; only that answer counts,
-and it is named as shaky.
+and it is named as shaky. A file that skips everything, because a program it needs is not on this machine, is no fault, but
+it is named too: it proved nothing.
 """
 from __future__ import annotations
 
 import argparse
 import concurrent.futures
 import os
+import re
 import subprocess
 import sys
 import time
@@ -50,14 +52,23 @@ def split(found: Sequence[Path], part: int, parts: int) -> List[Path]:
     return heaps[part - 1]
 
 
+def _last(said: str) -> str:
+    return said.strip().splitlines()[-1] if said.strip() else ""
+
+
+def _only_skipped(said: str) -> bool:
+    return bool(re.match(r"\d+ skipped in ", _last(said)))
+
+
 def run(file: Path) -> Ran:
     env = {k: v for k, v in os.environ.items() if k != "PODX_DATABASE_PATH"}  # conftest.py makes a fresh one per process
     began = time.monotonic()
     try:
         done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-W", "ignore", "-p", "no:cacheprovider", str(file)],
                               cwd=file.parents[1], env=env, capture_output=True, text=True, timeout=MOST_SECONDS)
-        ok, said = done.returncode == 0, done.stdout + done.stderr
-        if done.returncode == 5:
+        said = done.stdout + done.stderr
+        ok = done.returncode == 0 or (done.returncode == 5 and _only_skipped(said))  # 5: a file that skips itself as a whole
+        if done.returncode == 5 and not ok:
             said += "\nno test was found in this file"
     except subprocess.TimeoutExpired as slow:
         ok, said = False, f"{slow.stdout or ''}\nstopped after {MOST_SECONDS} seconds"
@@ -71,6 +82,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--side-by-side", type=int, default=max(1, (os.cpu_count() or 2)))
     parser.add_argument("--only", nargs="*", default=[])
     parser.add_argument("--folder", default=str(BACKEND / "tests"))
+    parser.add_argument("--names", action="store_true", help="only say which files, run nothing")
     args = parser.parse_args(argv)
     if not 1 <= args.part <= args.parts:
         parser.error("--part is 1 .. --parts")
@@ -78,13 +90,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not todo:
         print("::error::no test file was found")
         return 1
+    if args.names:
+        print("\n".join(map(str, todo)))
+        return 0
     print(f"{len(todo)} files, {args.side_by_side} side by side", flush=True)
     first: List[Ran] = []
     with concurrent.futures.ThreadPoolExecutor(args.side_by_side) as hands:
         for ran in hands.map(run, todo):
             first.append(ran)
-            tail = ran.said.strip().splitlines()[-1] if ran.said.strip() else ""
-            print(f"{'ok  ' if ran.ok else 'FAIL'} {ran.seconds:6.1f}s {ran.name}  {tail}", flush=True)
+            print(f"{'ok  ' if ran.ok else 'FAIL'} {ran.seconds:6.1f}s {ran.name}  {_last(ran.said)}", flush=True)
     bad, shaky = [], []
     for ran in first:
         if ran.ok:
@@ -98,8 +112,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"\n::group::{ran.name}\n{ran.said[-20_000:]}\n::endgroup::\n::error::{ran.name} fails")
     for name in shaky:
         print(f"::warning::{name} failed beside other files and passes alone")
+    not_run = [ran.name for ran in first if ran.ok and _only_skipped(ran.said)]
+    for name in not_run:
+        print(f"::warning::{name} skipped everything: something it needs is not on this machine")
     lines = [f"{len(todo) - len(bad)} of {len(todo)} files pass", *(f"- FAILS: {ran.name}" for ran in bad),
-             *(f"- shaky: {name}" for name in shaky)]
+             *(f"- shaky: {name}" for name in shaky), *(f"- skipped everything here: {name}" for name in not_run)]
     print("\n" + "\n".join(lines))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:

@@ -16,6 +16,7 @@ import json
 import sqlite3
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
 from app.database.columns import add_column
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -360,8 +361,8 @@ class StudioStore:
     def stop_old_edits(self, before: str, reason: str) -> int:
         """Edits "being made" since before that moment were cut by a restart: failed, so that it can be made again."""
         with self._connect() as conn:
-            return conn.execute("UPDATE studio_purchases SET edit_status = 'FAILED', edit_reason = ?, updated_at = ?"
-                                " WHERE edit_status = 'MAKING' AND updated_at < ?", (reason, self.now(), before)).rowcount
+            return look_first.update(conn, "studio_purchases", "edit_status = 'FAILED', edit_reason = ?, updated_at = ?",
+                                     (reason, self.now()), "edit_status = 'MAKING' AND updated_at < ?", (before,))
 
     def set_checks(self, purchase_id: int, ticks: Dict[str, Any], show_price: Any = None) -> Dict[str, Any]:
         row = self._must(purchase_id)

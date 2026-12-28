@@ -34,6 +34,7 @@ QUOTE_STATUSES = ("draft", "sent", "accepted", "rejected", "expired", "billed")
 COMPLAINT_STATUSES = ("open", "in_progress", "resolved", "closed")
 PRIORITIES = ("low", "normal", "high", "urgent")
 FOLLOWUP_STATUSES = ("open", "done", "skipped")
+ROWS_MOST = 300  # rows in one list
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_crm_leads (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, kind TEXT NOT NULL,"
@@ -257,7 +258,10 @@ class PosCrm:
             if text:
                 sql += " AND (name LIKE ? OR phone LIKE ? OR need LIKE ?)"
                 args += [f"%{text}%"] * 3
-            rows = conn.execute(sql + " ORDER BY updated_at DESC LIMIT 300", args).fetchall()
+            # When there are too many, the ones still to be worked on come before the closed ones (full audit 2026-12-28).
+            rows = conn.execute(sql + f" ORDER BY stage IN ({','.join('?' * len(OPEN_STAGES))}) DESC, updated_at DESC LIMIT ?",
+                                (*args, *OPEN_STAGES, ROWS_MOST)).fetchall()
+            rows.sort(key=lambda r: r["updated_at"], reverse=True)
             return [self._lead_out(conn, r, me) for r in rows]
 
     def lead(self, business_id: str, user: str, lead_id: str) -> Dict[str, Any]:
@@ -436,7 +440,10 @@ class PosCrm:
             if mine:
                 sql += " AND f.assigned_to = ?"
                 args.append(me)
-            rows = conn.execute(sql + " ORDER BY f.due_utc LIMIT 300", args).fetchall()
+            # The oldest 300 of all time were read: after 300 finished calls the new ones never showed (full audit 2026-12-28).
+            newest = " DESC" if when not in ("due", "upcoming") else ""
+            rows = conn.execute(sql + f" ORDER BY f.status = 'open' DESC, f.due_utc{newest} LIMIT ?", (*args, ROWS_MOST)).fetchall()
+            rows.sort(key=lambda r: r["due_utc"])
         out = []
         for r in rows:
             item = dict(r)
@@ -620,8 +627,10 @@ class PosCrm:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
-            rows = conn.execute(sql + " ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2"
-                                " ELSE 3 END, created_at DESC LIMIT 300", args).fetchall()
+            urgent = "CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"
+            # Read open ones first (a closed urgent one took their place), shown in the order as before (full audit 2026-12-28).
+            rows = conn.execute(f"SELECT * FROM ({sql} ORDER BY status IN ('open', 'in_progress') DESC, {urgent}, created_at DESC"
+                                f" LIMIT ?) ORDER BY {urgent}, created_at DESC", (*args, ROWS_MOST)).fetchall()
         out = []
         for r in rows:
             item = dict(r)

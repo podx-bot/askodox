@@ -1256,7 +1256,7 @@ class PosPrint:
         billed_by = actor
         with closing(self.store._connect()) as conn:
             role = self.store.role_of(conn, business_id, actor)
-            if role is None or "sell" not in PERMISSIONS[role]:
+            if role is None or "sell" not in self.store.permissions_of(conn, business_id, actor, role):
                 billed_by = owner
         out = desk.bill(business_id, billed_by, order_id, client_txn_id=txn or f"print-{order_id}"[:64],
                         pay_full={"method": method, "reference": reference})

@@ -18,6 +18,7 @@ import os
 import sqlite3
 import threading
 import time
+from collections import Counter
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, NamedTuple, Tuple
@@ -57,6 +58,7 @@ CLEAN: Tuple[Rule, ...] = (
     Rule("outside_demand", "day", 400),
     Rule("product_page_clicks", "day", 400),
     Rule("shop_link_counts", "day", 400),
+    Rule("company_meeting_days", "day", 400),
     Rule("pf_record_history", "at", 365, "app_records"),
     Rule("affiliate_product_history", "at", 365),
     # Half a year.
@@ -120,6 +122,7 @@ CLEAN: Tuple[Rule, ...] = (
     Rule("pos_camera_work_reels", "made_at", camera_work.REEL_HOURS / 24, "camera_work"),
     Rule("pos_video_clip_drafts", "made_at", 3 / 24),
     Rule("shop_talks", "at", shop_talk.FRESH_S / 86400, "shop_talk"),
+    Rule("company_meetings_open", "until", 0),
     # No time of its own: the last 2,000 trips keep where they go; an older trip is long over.
     Rule("trip_targets", "", 0, "", "rowid < (SELECT MAX(rowid) FROM trip_targets) - 2000"),
 )
@@ -206,28 +209,46 @@ def clean_rows(db_path: str, *, now: datetime | None = None, rules: Tuple[Rule, 
                 values.append(_before(rule, columns[rule.column], now))
                 if columns[rule.column] not in ("INTEGER", "REAL", "NUMERIC"):
                     where.append(f'"{rule.column}" != \'\'')
+            still = "".join(f" AND {part}" for part in where)
             if rule.where:
                 where.append(f"({rule.where})")
-            sql = (f'DELETE FROM "{rule.table}" WHERE rowid IN (SELECT rowid FROM "{rule.table}" WHERE'
-                   f" {' AND '.join(where)} LIMIT {GROUP})")
+            old = " AND ".join(where)
             try:
                 for _step in range(STEPS):
-                    count = conn.execute(sql, values).rowcount
+                    # Looked for first, without holding the database: a table of a million rows takes a second to look
+                    # through, and a bill must not wait for that second. Then only the rows found, by their number, and only
+                    # the time is asked again: ``where`` looks into other tables, and asked for every row it held bills up
+                    # for 17 seconds.
+                    rows = conn.execute(f'SELECT rowid FROM "{rule.table}" WHERE {old} LIMIT {GROUP}', values).fetchall()
+                    if not rows:
+                        break
+                    count = conn.executemany(f'DELETE FROM "{rule.table}" WHERE rowid = ?{still}',
+                                             [(r[0], *values) for r in rows]).rowcount
                     conn.commit()
                     if count > 0:
                         gone[rule.table] = gone.get(rule.table, 0) + count
-                    if count < GROUP:
+                    if len(rows) < GROUP:
                         break
                     time.sleep(pause)
             except sqlite3.Error as error:  # one table must never stop the others
                 conn.rollback()
                 print(f"ASKODOX TIDY UP table={rule.table} error={type(error).__name__}", flush=True)
-        gone.update(_special_rows(conn, tables, now))
+        for table, count in _special_rows(conn, tables, now).items():
+            gone[table] = gone.get(table, 0) + count
     return gone
 
 
 def _special_rows(conn: sqlite3.Connection, tables: Dict[str, Any], now: datetime) -> Dict[str, int]:
     gone: Dict[str, int] = {}
+
+    def beyond(table: str, look: str, most: int) -> None:
+        """Rows past the newest ``most``: looked for first, like above, so no bill waits while pictures are looked through."""
+        rows = conn.execute(look, (most,)).fetchall()
+        if rows:
+            conn.executemany(f'DELETE FROM "{table}" WHERE rowid = ?', [(r[0],) for r in rows])
+            conn.commit()
+            gone[table] = len(rows)
+
     if "discovery_events" in tables:
         # The staff page asks "how often did each source answer" for up to a year: a number a day tells it as well.
         conn.execute("CREATE TABLE IF NOT EXISTS discovery_daily (day TEXT NOT NULL, source TEXT NOT NULL, status TEXT NOT NULL,"
@@ -238,11 +259,13 @@ def _special_rows(conn: sqlite3.Connection, tables: Dict[str, Any], now: datetim
             if not oldest or oldest[:10] >= cut:
                 break
             day = oldest[:10]
-            conn.execute("INSERT INTO discovery_daily (day, source, status, n) SELECT ?, source, status, COUNT(*) FROM"
-                         " discovery_events WHERE substr(created_at, 1, 10) = ? GROUP BY source, status"
-                         " ON CONFLICT (day, source, status) DO UPDATE SET n = n + excluded.n", (day, day))
-            gone["discovery_events"] = gone.get("discovery_events", 0) + conn.execute(
-                "DELETE FROM discovery_events WHERE substr(created_at, 1, 10) = ?", (day,)).rowcount
+            rows = conn.execute("SELECT rowid, source, status FROM discovery_events WHERE substr(created_at, 1, 10) = ? LIMIT ?",
+                                (day, GROUP)).fetchall()  # a busy day takes several steps
+            conn.executemany("INSERT INTO discovery_daily (day, source, status, n) VALUES (?,?,?,?)"
+                             " ON CONFLICT (day, source, status) DO UPDATE SET n = n + excluded.n",
+                             [(day, source, status, n) for (source, status), n in Counter((r[1], r[2]) for r in rows).items()])
+            conn.executemany("DELETE FROM discovery_events WHERE rowid = ?", [(r[0],) for r in rows])
+            gone["discovery_events"] = gone.get("discovery_events", 0) + len(rows)
             conn.commit()
     if "app_calls" in tables:
         # How the two phones found each other (their network addresses): of no use once the call is over.
@@ -252,17 +275,10 @@ def _special_rows(conn: sqlite3.Connection, tables: Dict[str, Any], now: datetim
     if "shop_posts" in tables:
         from app.services.shop_follows import POSTS_KEPT
 
-        count = conn.execute("DELETE FROM shop_posts WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY"
-                             " business_id ORDER BY created_at DESC) AS place FROM shop_posts) WHERE place > ?)", (POSTS_KEPT,)).rowcount
-        conn.commit()
-        if count > 0:
-            gone["shop_posts"] = count
+        beyond("shop_posts", "SELECT row FROM (SELECT rowid AS row, ROW_NUMBER() OVER (PARTITION BY business_id ORDER BY"
+                             " created_at DESC) AS place FROM shop_posts) WHERE place > ?", POSTS_KEPT)
     if "search_last_good" in tables:
-        count = conn.execute("DELETE FROM search_last_good WHERE cache_key NOT IN (SELECT cache_key FROM search_last_good"
-                             " ORDER BY fetched_at DESC LIMIT ?)", (STALE_MAX_ROWS,)).rowcount
-        conn.commit()
-        if count > 0:
-            gone["search_last_good"] = gone.get("search_last_good", 0) + count
+        beyond("search_last_good", "SELECT rowid FROM search_last_good ORDER BY fetched_at DESC LIMIT -1 OFFSET ?", STALE_MAX_ROWS)
     return gone
 
 
@@ -291,8 +307,9 @@ def clean_files(db_path: str, *, now: float | None = None) -> Dict[str, int]:
             pass
 
     for folder, seconds in _made_files(db_path):  # only the folder itself: answer_pictures/kept has its own ceiling
-        for entry in list(os.scandir(folder)):
-            drop(entry, seconds)
+        gone = volume.make_way(folder, seconds, now=now)
+        out["files"] += gone["files"]
+        out["bytes"] += gone["bytes"]
     base, name = os.path.split(os.path.abspath(db_path))
     for entry in list(os.scandir(base)):  # the database that a restored copy took the place of (auto_backup.restore_wished)
         if entry.name.startswith(f"{name}.before-restore-"):
@@ -325,9 +342,9 @@ def shrink_staff_photos(db_path: str, *, limit: int = 30) -> Dict[str, int]:
             if len(new) < len(old):
                 volume.save_whole(entry.path, new)
                 out["saved"] += len(old) - len(new)
-            else:
-                media_store.mark_once(conn, f"staff_photo:{entry.name}")
-                conn.commit()
+            # Once each, also one that is still big: made anew every two hours it would lose a little each time.
+            media_store.mark_once(conn, f"staff_photo:{entry.name}")
+            conn.commit()
             out["photos"] += 1
     return out
 
@@ -425,16 +442,17 @@ def run_soon(container: Any) -> Dict[str, Any]:
 
 def run(container: Any) -> Dict[str, Any]:
     db = container.settings.database_path
-    out: Dict[str, Any] = {"rows": clean_rows(db), "files": clean_files(db)}
-    for name, work in _own_purges(container):
+    out: Dict[str, Any] = {}
+    for name, work in [("rows", lambda: clean_rows(db)), ("files", lambda: clean_files(db)), *_own_purges(container),
+                       ("file", lambda: give_back(db))]:
         try:
             result = work()
             if result:
                 out[name] = result
         except Exception as error:  # noqa: BLE001 - one must never stop the others
             out[name] = {"error": type(error).__name__}
-    out["file"] = give_back(db)
-    print(f"ASKODOX TIDY UP rows={sum(out['rows'].values())} files={out['files']['files']}"
-          f" db_mb={out['file'].get('db', 0) // volume.MB} empty_mb={out['file'].get('empty', 0) // volume.MB}"
-          f" packed={bool(out['file'].get('packed'))}", flush=True)
+    rows, files, file = (out.get(name) or {} for name in ("rows", "files", "file"))
+    print(f"ASKODOX TIDY UP rows={sum(n for n in rows.values() if isinstance(n, int))} files={files.get('files', 0)}"
+          f" db_mb={file.get('db', 0) // volume.MB} empty_mb={file.get('empty', 0) // volume.MB}"
+          f" packed={bool(file.get('packed'))}", flush=True)
     return out

@@ -98,8 +98,12 @@ class AskodoxKeptFiles {
     }
   }
 
-  Future<void> write(String key, Uint8List bytes) async {
-    if (bytes.isEmpty || bytes.length > most ~/ 4) return;
+  /// Raised by [clear]: what was asked for before it is not kept any more.
+  int get time => _time;
+  int _time = 0;
+
+  Future<void> write(String key, Uint8List bytes, {int? asked}) async {
+    if (bytes.isEmpty || bytes.length > most ~/ 4 || (asked != null && asked != _time)) return;
     try {
       final dir = await _dir();
       if (dir == null) return;
@@ -148,14 +152,16 @@ class AskodoxKeptFiles {
   }
 
   Future<Uint8List?> _bring(String key, Future<Uint8List?> Function() fetch) async {
+    final asked = _time;
     final came = await fetch();
     if (came == null || came.isEmpty) return null;
-    unawaited(write(key, came));
+    unawaited(write(key, came, asked: asked));
     return came;
   }
 
   /// Sign-out, delete account.
   Future<void> clear() async {
+    _time++;
     _held = null;
     try {
       final dir = await _dir();

@@ -15,6 +15,8 @@ import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
 import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 22): a delivery person's own work `/me/deliveries`. Top = my colour (free / on a
 /// job / off), middle = ONE list (the job I am on, then the ones I am asked), bottom = ONE big button (open the first job).
@@ -30,7 +32,7 @@ class AskodoxMyDeliveriesStepsScreen extends ConsumerStatefulWidget {
 class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScreen> {
   AskodoxJson? _data;
   Object? _error;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -39,12 +41,12 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
   void initState() {
     super.initState();
     unawaited(_load());
-    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _load());
+    _poll = AskodoxWhileInFront(const Duration(seconds: 10), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
@@ -382,7 +384,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final data = _data;
-    if (data == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (data == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final colour = '${askodoxPosMap(data['status'])['colour'] ?? 'unknown'}';
     final offers = askodoxPosList(data['offers']);
     final running = askodoxPosList(data['running']);

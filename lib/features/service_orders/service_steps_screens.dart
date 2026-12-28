@@ -15,7 +15,9 @@ import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
-import '../../core/share/own_copies.dart';
+import '../../core/share/too_big.dart' show askodoxSayTooBig;
+import '../../services/media_picker.dart' show askodoxReadWithin;
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
 /// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
@@ -31,8 +33,8 @@ typedef AskodoxPrintFilePicker = Future<(String, String)?> Function();
 AskodoxPrintFilePicker askodoxPrintFilePicker = () async {
   final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png']);
   if (file == null) return null;
-  final bytes = await askodoxTakePicked(file.path, file.readAsBytes);
-  if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return null;
+  final bytes = await askodoxReadWithin(file.path, file.length, file.readAsBytes, 8 << 20, askodoxSayTooBig, video: false);
+  if (bytes == null || bytes.isEmpty) return null;
   return (file.name, base64Encode(bytes));
 };
 
@@ -424,7 +426,7 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
       body: _error != null && orders == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : orders == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -638,7 +640,7 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
     if (j == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'పని', 'Work'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final status = '${j['status']}';
@@ -876,7 +878,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
       body: _error != null && sets == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : sets == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                   if (_adding) ...[
                     TextField(

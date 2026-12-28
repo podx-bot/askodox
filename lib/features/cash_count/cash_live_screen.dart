@@ -13,6 +13,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import '../../core/i18n/app_words.dart';
 import '../../core/share/own_copies.dart';
+import '../../core/net/while_in_front.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -59,7 +60,9 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
       }
       _camera = controller;
       setState(() {});
-      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) => unawaited(_read()));
+      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+        if (AskodoxWhileInFront.appInFront) unawaited(_read()); // nothing is read behind another app
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }

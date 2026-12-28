@@ -40,6 +40,12 @@ class ShopChanges:
         self._waiters: Dict[str, Set[asyncio.Future]] = {}
         self._pending: Set[str] = set()
         self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._ending = False
+
+    @property
+    def together(self) -> bool:
+        """Other processes of the server listen too: a change is written into the shared file (shared_memory.py)."""
+        return self._shared is not None
 
     def version(self, business_id: str) -> int:
         if self._shared is not None:
@@ -100,7 +106,7 @@ class ShopChanges:
         with self._lock:
             self._loop = loop
             current = self._versions.get(business_id, self._floor) if self._shared is None else self.version(business_id)
-            if current > since or timeout <= 0:
+            if current > since or timeout <= 0 or self._ending:
                 return current
             fut: asyncio.Future = loop.create_future()
             self._waiters.setdefault(business_id, set()).add(fut)
@@ -122,8 +128,14 @@ class ShopChanges:
                         self._waiters.pop(business_id, None)
         return self.version(business_id)
 
+    def end(self) -> None:
+        """This process ends: every open wait is answered now and no new one begins (serve.py). One open shop page held
+        the old server for 24 s at each new version (full audit 2026-12-28); the page asks the new server by itself."""
+        self._ending = True
+        self.close()
+
     def close(self) -> None:
-        """Server shutting down: answer every open wait now, so a deploy is not held up by waiting pages."""
+        """Answer every open wait now."""
         with self._lock:
             waiters = [f for bucket in self._waiters.values() for f in bucket]
             self._waiters.clear()

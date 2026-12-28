@@ -8,6 +8,7 @@ import 'eyes_clips.dart';
 import 'eyes_recorder.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Plays back the main phone's own recording, like a DVR. Two views: EVENTS (owner 2026-12-22: each change saved as a
 /// short clip, 10 s before + 10 s after, with what happened) and HOURS (pick a camera and an hour, play 1x / 4x / 16x
@@ -305,7 +306,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(te ? 'Recording' : 'Recording')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : empty
               ? Padding(
                   padding: const EdgeInsets.all(24),

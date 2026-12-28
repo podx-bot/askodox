@@ -7,6 +7,7 @@ import '../../home/presentation/deal_lifecycle_panel.dart';
 import '../../mobility/presentation/order_fulfilment_panel.dart';
 import '../data/order_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 // Added 2026-09-15 (round 5) alongside the real order-placement backend --
 // see docs/ASKODOX_EXECUTION_TRACKER.md. Before this, an order was purely a
@@ -85,7 +86,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return _OrdersErrorState(
@@ -159,7 +160,7 @@ class _IncomingOrdersScreenState extends ConsumerState<IncomingOrdersScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return _OrdersErrorState(

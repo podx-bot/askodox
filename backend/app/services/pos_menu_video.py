@@ -117,6 +117,8 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float, bytes]:
                 video_turns.run(cmd, capture_output=True, timeout=150, check=False)
                 video_turns.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS), "-vn",
                                  "-ac", "1", "-ar", "16000", sound], capture_output=True, timeout=90, check=False)
+        except video_turns.Busy:  # nothing is wrong with the video: "try again", never "could not be read" (hands.py answers)
+            raise
         except Exception:
             pass
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))
@@ -312,7 +314,8 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
 
 def read_video(image_service: Any, data: bytes, mime: str,
                transcribe: Optional[Callable[[bytes], str]] = None) -> Dict[str, Any]:
-    """Video -> {"items": [...], "shop": {...}, "read", "seconds", "frames", "hints"}. Haiku only; never raises."""
+    """Video -> {"items": [...], "shop": {...}, "read", "seconds", "frames", "hints"}. Haiku only; raises only
+    ``video_turns.Busy``."""
     empty = combine([], [])
     empty["hints"] = []
     if not data or image_service is None or not getattr(image_service, "anthropic_api_key", ""):

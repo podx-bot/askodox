@@ -12,6 +12,7 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 20): how attendance works `/biz/:id/staff/setup`. Top = ONE question, middle =
 /// ONE list (tap a row = a small sheet with the big choices), bottom = ONE big button (the shop is here: sets the shop
@@ -270,7 +271,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final s = _s;
-    if (s == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (s == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final pinned = s['shop_pin'] == true;
     final at = askodoxPosMap(s['pin']), pin = askodoxPinOf(at['lat'], at['lng']);
     final methods = [if (s['own_phone'] == true) askodoxWords(te, 'ఫోన్', 'Phone'), if (s['kiosk'] == true) askodoxWords(te, 'షాప్ ట్యాబ్', 'Shop tablet')];

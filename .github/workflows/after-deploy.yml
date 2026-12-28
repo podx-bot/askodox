@@ -34,9 +34,9 @@ permissions:
   checks: read
   issues: write
 
-# a newer push takes over: only the newest version is judged
+# a newer push takes over: only the newest version is judged. Trying the token by hand never ends a watch that runs.
 concurrency:
-  group: after-deploy
+  group: after-deploy-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:

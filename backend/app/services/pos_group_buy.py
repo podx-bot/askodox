@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
 from app.services.pos_bargain import DEAL_HOURS, PosBargain, floor_price
 from app.services.pos_store import PosError, PosStore, _clean, tables_once
 
@@ -172,9 +173,9 @@ class PosGroupBuy:
 
     def _expire(self) -> None:
         now = self.clock().isoformat()
-        with self.store._tx() as conn:
-            conn.execute("UPDATE pos_group_buys SET status = 'expired', updated_at = ? WHERE status = 'open'"
-                         " AND closes_at < ?", (now, now))
+        with self.store._connect() as conn:
+            look_first.update(conn, "pos_group_buys", "status = 'expired', updated_at = ?", (now,),
+                              "status = 'open' AND closes_at < ?", (now,))
 
     def _view(self, conn, group, user: str) -> Dict[str, Any]:
         members = conn.execute("SELECT * FROM pos_group_buy_members WHERE group_id = ?", (group["id"],)).fetchall()

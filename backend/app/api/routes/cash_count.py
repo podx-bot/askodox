@@ -71,6 +71,7 @@ def cash_count_video(body: CashVideoIn, request: Request) -> dict:
         data = base64.b64decode(body.data, validate=False)
     except Exception:
         raise HTTPException(status_code=400, detail="Video could not be read.") from None
+    body.data = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     mime = str(body.mime or "video/mp4").lower()
     if mime not in cash_video.VIDEO_MIMES:
         mime = "video/mp4"
@@ -85,7 +86,11 @@ def cash_count_video(body: CashVideoIn, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    out = cash_video.count_video(getattr(container, "universal_image_service", None), data, mime)
+    try:
+        out = cash_video.count_video(getattr(container, "universal_image_service", None), data, mime)
+    except Exception:  # no turn for the video in time (video_turns.Busy): nothing was read, nothing is paid
+        credits.release(user, ref)
+        raise
     if not out["read"]:
         credits.release(user, ref)
     return out

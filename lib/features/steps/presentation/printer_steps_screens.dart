@@ -9,6 +9,7 @@ import '../../pos/domain/escpos.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 17): the bill printer `/pos/:id/printer`. Top = the printer in use (or none),
 /// bottom = ONE big button (Test print, or Find a printer when none). Finding one is 3 steps: how it connects (Bluetooth
@@ -267,7 +268,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
       title: title,
       more: _more(),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
               Icon(Icons.print, size: 72, color: p == null ? askodoxStepMuted : askodoxStepGreen),
               const SizedBox(height: 14),

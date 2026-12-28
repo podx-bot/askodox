@@ -21,7 +21,7 @@ env:
 jobs:
   askodox-ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # it takes 9 to 13; at 15 a slow machine would have stopped every patch (tool/checks_green.py)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 

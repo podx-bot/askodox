@@ -121,18 +121,30 @@ async def _tell_load(server: object) -> None:
         cpu_before, wall_before = cpu, wall
         hands = server_hands.share()
         try:
-            shared().put("load", str(os.getpid()), {
+            await asyncio.to_thread(shared().put, "load", str(os.getpid()), {  # a file: it can wait, the loop must not
                 "strain": round(strain(share, late, hands), 3), "cpu": round(share, 3), "late_ms": round(late * 1000),
                 "hands": round(hands, 3), "at": time.time()}, LOOK_EVERY * 4)
         except Exception:  # noqa: BLE001 - a missed report only means no decision this time
             pass
 
 
-def run_process(fd: int) -> int:
+def make_server(app: object = "server:app"):  # -> uvicorn.Server
     import uvicorn
 
-    config = uvicorn.Config("server:app", timeout_graceful_shutdown=15)
-    server = uvicorn.Server(config)
+    class Server(uvicorn.Server):
+        async def shutdown(self, sockets: Optional[List[socket.socket]] = None) -> None:
+            # First of all: uvicorn waits for every open request BEFORE it tells the app that it ends, and an open shop page
+            # is a request that waits for news (full audit 2026-12-28).
+            from app.services.shop_changes import shop_changes
+
+            shop_changes().end()
+            await super().shutdown(sockets=sockets)
+
+    return Server(uvicorn.Config(app, timeout_graceful_shutdown=15))  # type: ignore[arg-type]
+
+
+def run_process(fd: int) -> int:
+    server = make_server()
     sock = socket.socket(fileno=fd)
 
     async def main() -> None:
@@ -142,7 +154,7 @@ def run_process(fd: int) -> int:
         finally:
             teller.cancel()
 
-    config.setup_event_loop()
+    server.config.setup_event_loop()
     asyncio.run(main())
     return 0 if server.started else 3
 

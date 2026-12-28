@@ -19,6 +19,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -456,7 +457,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final title = askodoxWords(te, 'నేను పని చేస్తా', 'I want work');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final me = _me;
-    if (me == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (me == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     if (me['worker'] == null) return _setup(me, title);
     return _overview(me, title);
   }

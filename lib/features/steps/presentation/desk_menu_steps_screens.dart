@@ -26,6 +26,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
 /// (tap = out today / back, today only, change name and price, remove), bottom = ONE big button that adds items in 2 steps
@@ -1093,7 +1094,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     }
     final items = _items == null ? null : [for (final m in _items!) _shown(m)];
-    if (items == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (items == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final q = _search.text.trim().toLowerCase();
     final shown = [for (final m in items) if (q.isEmpty || '${m['name']}'.toLowerCase().contains(q) || '#${m['item_no']}' == q) m];
     final out = items.where((m) => m['available'] != true).length;

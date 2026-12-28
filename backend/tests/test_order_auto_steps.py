@@ -86,6 +86,7 @@ def test_takeaway_moves_by_itself_buyer_got_it_then_done_when_paid(tmp_path):
     desk.orders(biz, OWNER)
     assert _stage(desk, biz, o["id"]) == "ready"
     assert any(p[0] == BUYER and o["id"] in p[3] and ":ready" in p[3] for p in pushes), "the buyer hears Ready"
+    now[0] += timedelta(seconds=6)  # opening the page moves the steps at most every five seconds (STEPS_EVERY)
     desk.orders(biz, OWNER)
     assert _stage(desk, biz, o["id"]) == "packed"
     got = desk.received_mine(BUYER, o["id"])

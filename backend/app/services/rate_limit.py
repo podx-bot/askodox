@@ -84,6 +84,12 @@ def check(request: Request, bucket: str, *, limit: int, window_seconds: int = 60
     _check((bucket, client_key(request)), limit, window_seconds)
 
 
+def within(request: Request, bucket: str, *, limit: int, window_seconds: int = 86_400) -> bool:
+    """Counts one more and tells whether it is still inside ``limit``: for notes that are simply not written any more
+    (the caller is not refused, an app that only reports a tap has nothing to do with an error)."""
+    return not shared().count(f"rate:{bucket}", client_key(request), window_seconds, limit=limit)[1]
+
+
 def blocked(request: Request, bucket: str, *, limit: int, window_seconds: int = 60) -> bool:
     """True when the client already reached ``limit`` in the window (no hit recorded)."""
     return shared().count(f"rate:{bucket}", client_key(request), window_seconds, limit=limit, add=False)[1]

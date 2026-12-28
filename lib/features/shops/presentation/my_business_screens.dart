@@ -23,6 +23,7 @@ import '../domain/name_change_rule.dart';
 import '../domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 bool _bizTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -280,7 +281,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 TextButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించండి', 'Try again'))),
               ]),
             )
-          : const Center(child: CircularProgressIndicator());
+          : const AskodoxPageLoading();
     } else if (shops.isEmpty || _adding) {
       // Adding = only these boxes on screen; they used to sit far below the old shop's whole page.
       body = ListView(
@@ -994,7 +995,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిజినెస్ వివరాలు', 'Business details'))),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -1163,7 +1164,7 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కస్టమర్లు అడిగేవి', 'What customers ask'))),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [

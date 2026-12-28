@@ -21,6 +21,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import 'package:podx/features/camera_eyes/screen_rest.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -753,7 +754,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: camera == null || !camera.value.isInitialized
-                ? const Center(child: CircularProgressIndicator())
+                ? const AskodoxPageLoading()
                 : LayoutBuilder(builder: (context, box) {
                     final face = _face;
                     final size = camera.value.previewSize;

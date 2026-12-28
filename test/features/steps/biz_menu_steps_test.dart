@@ -79,9 +79,12 @@ void main() {
   });
 
   testWidgets('one section: veg / out today / most sold chips, the switch turns an item off today', (tester) async {
+    // The server keeps what was switched: the page shows what the menu read again says (audit 2026-12-28).
+    var biryani = true;
     final api = _Api((m, path, b) => {
+          if (path.endsWith('/i1/availability')) 'available': biryani = (b! as Map)['available'] == true,
           'items': [
-            {'id': 'i1', 'name': 'Chicken biryani', 'price_paise': 18000, 'available': true, 'menu_group': 'Rice', 'food_type': 'nonveg', 'sold_today': 3},
+            {'id': 'i1', 'name': 'Chicken biryani', 'price_paise': 18000, 'available': biryani, 'menu_group': 'Rice', 'food_type': 'nonveg', 'sold_today': 3},
             {'id': 'i2', 'name': 'Veg pulao', 'price_paise': 15000, 'available': false, 'menu_group': 'Rice', 'food_type': 'veg'},
             {'id': 'i4', 'name': 'Egg rice', 'price_paise': 12000, 'available': true, 'menu_group': 'Rice', 'food_type': 'egg', 'sold_today': 7},
           ]

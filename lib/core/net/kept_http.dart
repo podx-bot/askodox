@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show HttpClient;
+import 'dart:io' show File, HttpClient;
 import 'dart:typed_data' show BytesBuilder;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -48,9 +48,13 @@ class AskodoxKeptHttp {
 
   static DateTime? _warmed;
 
+  /// On in the real app only (main.dart).
+  static bool warms = false;
+
   /// The person is about to ask (the mic opened, a letter was typed): the connection is made now, while they speak or
   /// write. Nothing happens when one was used a moment ago. Never throws, never waited for.
   static void warm(Uri base) {
+    if (!warms || !base.hasScheme) return;
     final now = DateTime.now();
     bool fresh(DateTime? at) => at != null && now.difference(at) < const Duration(seconds: 10);
     if (fresh(_warmed) || (_pool != null && fresh(_used))) return;
@@ -142,4 +146,16 @@ Future<http.StreamedResponse> askodoxSend(http.Client client, http.BaseRequest r
     unawaited(sent.then((a) => a.stream.listen(null, onError: (Object _) {}).cancel(), onError: (Object _) {}));
     throw TimeoutException('No answer in time', limit);
   });
+}
+
+/// A file of the server (a reel, a shop video) straight onto the phone's disk [to], never the whole of it in memory: [quiet]
+/// without one new byte = [TimeoutException]; anything but the file itself (gone, refused) = [http.ClientException], so an
+/// error page is never handed on as a video.
+Future<void> askodoxFetchTo(File to, Uri from, {Duration quiet = const Duration(seconds: 30)}) async {
+  final answer = await askodoxSend(askodoxKeptHttp, http.Request('GET', from), quiet);
+  if (answer.statusCode != 200) {
+    unawaited(answer.stream.listen(null, onError: (Object _) {}).cancel());
+    throw http.ClientException('No file (${answer.statusCode})', from);
+  }
+  await answer.stream.timeout(quiet).pipe(to.openWrite()); // the file is closed also when it breaks off
 }

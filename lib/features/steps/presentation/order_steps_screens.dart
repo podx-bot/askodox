@@ -32,6 +32,8 @@ import '../../../core/net/shop_changes_watch.dart';
 import '../../../core/net/while_in_front.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../pos/data/seen_before.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 1): Live orders `/desk/:id`, Kitchen `/pos/:id/kitchen`,
 /// Tables `/pos/:id/tables`, Suppliers & purchases `/pos/:id/suppliers`. One number on top, one list / tiles in the
@@ -75,6 +77,7 @@ class AskodoxOrdersStepsScreen extends ConsumerStatefulWidget {
 
 class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   AskodoxJson? _data;
+  bool _old = false;
   Object? _error;
   late final AskodoxShopWatch _watch;
   late final _again = AskodoxWhileInFront(const Duration(seconds: 6), () => _watch.pollDue() ? _load() : null, page: this);
@@ -116,13 +119,15 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   Future<void> _load() async {
     final turn = _latest.next();
     try {
-      final d = await _repo.deskOrders(widget.businessId);
-      if (mounted && _latest.isNow(turn)) {
+      await askodoxSeenBefore<AskodoxJson>(_repo, widget.businessId, 'orders', () => _repo.deskOrders(widget.businessId),
+          empty: _data == null, show: (d, {required old}) {
+        if (!mounted || !_latest.isNow(turn)) return;
         setState(() {
           _data = d;
+          _old = old;
           _error = null;
         });
-      }
+      });
     } catch (e) {
       if (mounted && _data == null) setState(() => _error = e);
     }
@@ -405,6 +410,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   /// One thing at a time for one order. [shows] = the step it is on now, seen at once; it goes back when it was refused.
   Future<void> _run(AskodoxJson o, Future<Object?> Function() action, {String? shows}) async {
     final id = '${o['id']}';
+    if (_old) {
+      unawaited(_load());
+      return askodoxPosSnack(context, askodoxNotNowYet(_te));
+    }
     if (!_busyIds.add(id)) return;
     void refused(Object e) {
       if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
@@ -988,10 +997,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
           ? null
           : (te ? '${all.length - waiting} పనిలో ఉన్నాయి' : '${all.length - waiting} in progress'),
       more: _more(),
-      body: _error != null && _data == null
+      body: AskodoxSeenBefore(old: _old, child: _error != null && _data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -1042,7 +1051,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       _rowButtons(o),
                       ],
                   ]),
-                ),
+                )),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxOrdersStepsNew'),
         label: askodoxWords(te, 'కొత్త ఆర్డర్', 'New order'),
@@ -1206,7 +1215,7 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
       body: _error != null && kots == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : kots == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -1360,7 +1369,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
       body: _error != null && tables == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : tables == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -1497,7 +1506,7 @@ class _SuppliersStepsState extends ConsumerState<AskodoxSuppliersStepsScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

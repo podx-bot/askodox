@@ -410,7 +410,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
   bool _no = false;
   AskodoxJson? _job;
   String _line = '';
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   int _looks = 0;
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
@@ -424,7 +424,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     for (final c in [_words, _item, _from, _to, _fee, _collect]) {
       c.dispose();
     }
@@ -497,7 +497,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
         _line = '';
       });
       widget.onDone?.call(_state(job));
-      if (job['status'] == 'asking') _poll = Timer.periodic(const Duration(seconds: 5), (_) => unawaited(_look()));
+      if (job['status'] == 'asking') _poll = AskodoxWhileInFront(const Duration(seconds: 5), _look, page: this)..start();
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
@@ -513,14 +513,14 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
   /// Who said yes; looked at for 5 minutes only, the page shows the rest.
   Future<void> _look() async {
     if (++_looks > 60) {
-      _poll?.cancel();
+      _poll?.stop();
       return;
     }
     try {
       final job = (await _repo.deliveryJobs(widget.businessId)).where((j) => j['id'] == _job?['id']).firstOrNull;
       if (!mounted || job == null) return;
       setState(() => _job = job);
-      if (job['status'] != 'asking') _poll?.cancel();
+      if (job['status'] != 'asking') _poll?.stop();
     } on AskodoxPosException {
       // the next look tries again
     }

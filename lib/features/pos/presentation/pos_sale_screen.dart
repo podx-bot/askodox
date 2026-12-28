@@ -35,6 +35,7 @@ import '../domain/pos_pricing.dart';
 import '../domain/pos_scale.dart';
 import '../domain/pos_tax.dart';
 import 'ask_price_sheet.dart';
+import 'customer_picker.dart';
 import 'pos_common.dart';
 import 'pos_counter_orders.dart';
 import 'pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
@@ -45,6 +46,7 @@ import 'pos_tiles.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 class AskodoxCartLine {
   AskodoxCartLine({required this.product, required this.qtyMilli, required this.pricePaise, this.override = false,
@@ -619,14 +621,26 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   }
 
   Future<void> _load() async {
+    final repo = ref.read(askodoxPosRepositoryProvider);
     try {
-      final list = await ref.read(askodoxPosRepositoryProvider).sellableProducts(widget.businessId);
-      Object? shopDefault;
-      try {
-        shopDefault = (await ref.read(askodoxPosRepositoryProvider).business(widget.businessId))['online_default'];
-      } catch (_) {}
+      final shop = repo.keptBusiness(widget.businessId).then<Object?>((b) => b['online_default'], onError: (_) => null);
       // "Online only" items are offered in ASKODOX, not at the counter.
-      final counter = [for (final p in list) if (askodoxPosChannel(p, shopDefault) != 'online') p];
+      Future<List<AskodoxJson>> atCounter(List<AskodoxJson> all) async {
+        final shopDefault = await shop;
+        return [for (final p in all) if (askodoxPosChannel(p, shopDefault) != 'online') p];
+      }
+
+      var read = false;
+      final counter = await atCounter(await repo.keptItems(widget.businessId, meanwhile: (kept) async {
+        final was = await atCounter(kept); // the tiles of the last time, at once
+        if (mounted && !read) {
+          setState(() {
+            _products = was;
+            _loading = false;
+          });
+        }
+      }));
+      read = true;
       if (mounted) setState(() => _products = counter);
       final said = widget.say?.trim() ?? '';
       if (said.isNotEmpty && counter.isNotEmpty && _command.text.isEmpty) {
@@ -636,7 +650,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         });
       }
       try {
-        final combos = await ref.read(askodoxPosRepositoryProvider).combos(widget.businessId);
+        final combos = await repo.keptCombos(widget.businessId);
         if (mounted) {
           setState(() {
             _combos = combos;
@@ -648,7 +662,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       }
       final customerId = widget.customerId;
       if (customerId != null && customerId.isNotEmpty) {
-        final full = await ref.read(askodoxPosRepositoryProvider).customer(widget.businessId, customerId);
+        final full = await repo.customer(widget.businessId, customerId);
         if (mounted) {
           setState(() {
             _customer = full;
@@ -1310,27 +1324,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   Future<void> _chooseCustomer() async {
     final te = askodoxPosTe(context);
     final repo = ref.read(askodoxPosRepositoryProvider);
-    List<AskodoxJson> list;
-    try {
-      list = await repo.customers(widget.businessId);
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(te));
-      return;
-    }
-    if (!mounted) return;
-    final picked = await showModalBottomSheet<AskodoxJson?>(
-      context: context,
-      builder: (ctx) => ListView(children: [
-        ListTile(title: Text(askodoxWords(te, 'వాక్-ఇన్ కస్టమర్', 'Walk-in customer')), onTap: () => Navigator.pop(ctx, <String, Object?>{})),
-        for (final c in list)
-          ListTile(
-            title: Text('${c['name']}'),
-            subtitle: Text('${c['gstin'] ?? ''} ${te ? 'బాకీ' : 'due'} ${askodoxPaise(askodoxPosInt(c['balance_paise']))}'),
-            onTap: () => Navigator.pop(ctx, c),
-          ),
-      ]),
-    );
-    if (picked == null) return;
+    final picked = await askodoxPickCustomer(context, repo, widget.businessId, te: te);
+    if (picked == null || !mounted) return;
     if (picked.isEmpty) {
       setState(() {
         _customer = null;
@@ -1941,7 +1936,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             key: _counterKey, businessId: widget.businessId, askId: widget.ask, onOpenBill: _fromCounter),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : _products.isEmpty
                   ? Center(
                       child: TextButton(
@@ -2340,7 +2335,7 @@ class AskodoxPosPaymentSheetState extends State<AskodoxPosPaymentSheet> {
             future: _upi,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
-                return const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()));
+                return const Padding(padding: EdgeInsets.all(12), child: AskodoxPageLoading());
               }
               final upi = snap.data;
               if (upi == null) {

@@ -2618,7 +2618,12 @@ def transcribe_in_app_voice(
         raise HTTPException(status_code=400, detail="Empty audio upload")
     if len(audio_bytes) > MAX_VOICE_BYTES:
         raise HTTPException(status_code=413, detail="This recording is too long -- please say it in parts")
-    mime = _audio_mime_type(audio.content_type, audio.filename)
+    return hear_words(container, audio_bytes, audio.content_type, audio.filename, locale)
+
+
+def hear_words(container: Any, audio_bytes: bytes, content_type: str | None, filename: str | None, locale: str = "") -> dict[str, Any]:
+    """The one speech reader, for the app's mic and for the owner's AI team meeting (company_meeting.py). Never keeps the audio."""
+    mime = _audio_mime_type(content_type, filename)
     from app.services import elevenlabs_stt
 
     result = elevenlabs_stt.transcribe(audio_bytes, mime_type=mime, locale=locale)

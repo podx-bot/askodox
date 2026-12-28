@@ -11,6 +11,7 @@ import '../pos/data/pos_repository.dart';
 import 'morning_brief_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The chip above the Home chat. On only in `main()`; tests keep it off.
 bool askodoxMorningBriefChip = false;
@@ -75,7 +76,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు', 'Today'))),
       body: SafeArea(
         child: brief.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not show this now. Please try again.'),

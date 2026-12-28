@@ -13,6 +13,7 @@ import '../../pos/domain/marketplace_view.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-11: ONE cart from many shops `/cart`. Top = the total, middle = each shop's lines with its promise
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
@@ -285,7 +286,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       body: _error != null && cart == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : cart == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : shops.isEmpty
                   ? AskodoxLook.fresh
                       ? AskodoxStepEmpty(

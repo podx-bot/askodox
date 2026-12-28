@@ -140,12 +140,13 @@ class _Together:
     def __init__(self, folder: str) -> None:
         self.path = os.path.join(folder, "shared.db")
         self._local = threading.local()
+        self._turn = threading.RLock()  # this process's threads wait for each other here, see `_writing`
         self._swept = 0.0
         with contextlib.closing(self._open()) as conn:
             conn.executescript(_SCHEMA)
 
     def _open(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=5, isolation_level=None, check_same_thread=False)
+        conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False)
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=OFF")
         return conn
@@ -159,14 +160,19 @@ class _Together:
 
     @contextlib.contextmanager
     def _writing(self) -> Iterator[sqlite3.Connection]:
+        """SQLite lets whoever happens to look at the right moment go first, and the others sleep longer and longer: with 40
+        busy threads in two processes one in a hundred waited 0.7 s for a step of 0.05 ms, and one in ten thousand gave up after
+        5 s: a person's page failed (load test 2026-12-28). In one process they now wait in memory, so only the few processes meet
+        at the file."""
         conn = self.conn
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            yield conn
-        except BaseException:
-            conn.execute("ROLLBACK")
-            raise
-        conn.execute("COMMIT")
+        with self._turn:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield conn
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            conn.execute("COMMIT")
 
     def _sweep(self, conn: sqlite3.Connection, now: float) -> None:
         if now - self._swept < SWEEP_EVERY:

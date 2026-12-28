@@ -13,6 +13,7 @@ import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
 import '../../../core/auth/forget_account.dart';
 import '../../../core/auth/phone_auth.dart' show askodoxPhoneAuthProvider;
+import '../../../core/auth/sign_out.dart' show askodoxAccountGoingKey;
 import '../../../core/flags/early_access.dart' show askodoxResetEarlyAccess;
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/push_registration.dart';
@@ -205,6 +206,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          scrollable: true, // small phones, with the keyboard up
           title: Text(_t('Delete your account?', 'మీ ఖాతా తొలగించాలా?')),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_t(
@@ -222,7 +224,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
                   _t('$unsent bills made on this phone have not reached ASKODOX yet. They will be lost.',
                       'ఈ ఫోన్‌లో వేసిన $unsent బిల్లులు ఇంకా ASKODOX కి చేరలేదు. అవి పోతాయి.'),
                   key: const Key('askodoxDeleteUnsentBills'),
-                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFFCF2F17)))),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.bad)),
             ],
             const SizedBox(height: 12),
             TextField(
@@ -244,19 +246,12 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
         ),
       ),
     );
-    typed.dispose();
+    // The box is still on the screen while the question fades away.
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), typed.dispose));
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
-    final result = await ref
-        .read(apiClientProvider)
-        .delete<Map<String, Object?>>('/api/me?confirm=DELETE', options: _auth);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not delete the account right now. Please try again.', 'ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.'));
-      return;
-    }
-    // Everything asked for below is taken now: this page goes away as soon as nobody is signed in.
+    // Everything asked for after the server's answer is taken now: the person may have gone back meanwhile, and this page
+    // goes away as soon as nobody is signed in. An account that is gone on the server is forgotten here all the same.
     final account = ref.read(authSessionProvider).user?.id;
     final again = AskodoxAppRestart.of(context);
     final session = ref.read(authSessionProvider.notifier);
@@ -264,21 +259,31 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     final push = ref.read(askodoxPushRegistrationProvider);
     final phoneAuth = ref.read(askodoxPhoneAuthProvider);
     final said = _t('Your account was deleted.', 'మీ ఖాతా తొలగించబడింది.');
-    if (again != null) {
+    final api = ref.read(apiClientProvider);
+    final options = _auth;
+    if ((account ?? '').isNotEmpty) await prefs.setString(askodoxAccountGoingKey, account!);
+    final result = await api.delete<Map<String, Object?>>('/api/me?confirm=DELETE', options: options);
+    if (mounted) setState(() => _busy = false);
+    if (result is! ApiSuccess<Map<String, Object?>>) {
+      await prefs.remove(askodoxAccountGoingKey);
+      if (mounted) _say(_t('Could not delete the account right now. Please try again.', 'ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.'));
+      return;
+    }
+    if (again != null && mounted) {
       unawaited(showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (_) => PopScope(canPop: false, child: AlertDialog(key: const Key('askodoxAccountDeleted'), content: Text(said))),
       ));
     }
-    // This phone stops receiving pushes (the server already removed the tokens), and its own Google sign-in ends too:
-    // with it the deleted number could still ask for a new session.
-    try {
-      await push.unregister();
-      await phoneAuth.signOut();
-    } catch (_) {}
-    await places.clearSaved();
-    await session.logout();
+    // This phone stops receiving pushes (the server already removed the tokens; it is not asked again: this session is over,
+    // and its "no" would sign the phone out in the middle of this), and its own Google sign-in ends too: with it the deleted
+    // number could still ask for a new session.
+    for (final step in [push.signOutDevice, phoneAuth.signOut, places.clearSaved, session.logout]) {
+      try {
+        await step().timeout(const Duration(seconds: 8));
+      } catch (_) {} // one that fails or hangs never keeps the rest on the phone
+    }
     await askodoxForgetAccount(prefs, account);
     askodoxResetNewLook();
     askodoxResetEarlyAccess();

@@ -11,6 +11,8 @@ import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// How often the open page reads the tables again.
 const askodoxTableWatchRefresh = Duration(seconds: 30);
@@ -28,7 +30,7 @@ class AskodoxTableWatchScreen extends ConsumerStatefulWidget {
 class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScreen> {
   AskodoxJson? _data;
   Object? _error;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   /// Waiting parties the staff said "no" to for now (this page visit), and "stop" = no suggestions this visit.
   final Set<String> _skipped = {};
@@ -41,12 +43,12 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(askodoxTableWatchRefresh, (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(askodoxTableWatchRefresh, _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -288,7 +290,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         child: _error != null && data == null
             ? AskodoxPosError(error: _error!, onRetry: _load)
             : data == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const AskodoxPageLoading()
                 : RefreshIndicator(onRefresh: _load, child: _body(data, te)),
       ),
     );

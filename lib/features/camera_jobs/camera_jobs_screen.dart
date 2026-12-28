@@ -12,6 +12,7 @@ import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Camera jobs (boards 16, 17, 21-25, owner 2026-12-18; docs/designs/camera-jobs): the owner / a manager gives each
 /// person their camera jobs with one yes; then the cameras' work (people waiting at the counter, goods arrived, an
@@ -876,7 +877,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా పనులు', 'Camera jobs'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(14), children: body),

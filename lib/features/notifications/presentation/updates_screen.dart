@@ -13,6 +13,7 @@ import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The person's orders from shops (`/order-desk`): the button "My orders & updates" opens this page, and until 2026-12-26
 /// the page never read them. Any failure = none: the rest of the page stays as it is.
@@ -78,7 +79,7 @@ class UpdatesScreen extends ConsumerWidget {
             updates.when(
               loading: () => const Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+                child: AskodoxPageLoading(),
               ),
               error: (_, __) => ListTile(
                 title: Text(t('Could not load updates.', 'అప్‌డేట్స్ లోడ్ కాలేదు.')),

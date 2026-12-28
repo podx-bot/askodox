@@ -28,7 +28,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from contextlib import closing
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from app.database.columns import add_column
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
@@ -37,7 +37,7 @@ from app.services import fair_deal, food_gst, online_plans, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
-from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean, _id, in_setup
+from app.services.pos_store import FLOOR, PERMISSIONS, PosError, PosStore, _clean, _id, in_setup
 from app.services.shop_changes import bump as shop_changed
 
 logger = logging.getLogger(__name__)
@@ -86,6 +86,7 @@ LANES: Dict[str, tuple] = {
     "active": (("placed", "accepting", "accepted", "preparing", "ready", "packed", "served", "handed", "out_for_delivery", "delivered"), ""),
 }
 STEPS_EVERY = timedelta(seconds=5)
+LIST_ALL = -1  # SQLite's "no limit"
 ORDERS_MOST = 300  # orders in one answer; `more` says when there are others
 SOURCES = ("table_qr", "shop_qr", "counter", "reception", "shop_link",  # shop_link = the public askodox.com/s/<name> page
            "desk_phone",  # desk_phone = ASKODOX Desk: the shop's own phone / tablet at the entrance (owner 2026-12-04)
@@ -125,7 +126,6 @@ STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
 }
 _THANKS = ("served", "handed", "delivered", "done")
 KITCHEN_TEMPLATES = ("restaurant", "bakery")  # shop types whose accepted order is cooked (the rest are packed)
-_FLOOR = ("tables", "kitchen", "sell", "deliver")
 ROUTE_EVENTS = ("new", "kitchen", "ready", "delivery")
 
 
@@ -256,18 +256,31 @@ class PosFrontDesk:
     def _today(self) -> str:
         return self.store._local(self._now())
 
-    def _floor(self, conn: sqlite3.Connection, business_id: str, user: str, *, delivery_ok: bool = False) -> str:
-        """Anyone on the floor (waiter / kitchen / cashier / manager / owner) may work the desk. A delivery person only
-        sees and moves the delivery orders assigned to them (delivery_ok)."""
+    def _floor(self, conn: sqlite3.Connection, business_id: str, user: str, *, delivery_ok: bool = False,
+               pages: Sequence[str] = ()) -> str:
+        """Anyone on the floor (waiter / kitchen / cashier / manager / owner) to whom the owner gave the desk may work it. A delivery
+        person only sees and moves the delivery orders assigned to them (delivery_ok); so does a colleague without the desk who was
+        given such an order: his role is said as "delivery". ``pages`` = a tick of one of these is enough too."""
         self.store._business_row(conn, business_id)
         role = self.store.role_of(conn, business_id, user)
         if role is None:
             raise PosError(404, "business", "Business not found.")
-        if not (PERMISSIONS[role] & set(_FLOOR)):
+        if role != "delivery" and self.store.works_desk(conn, business_id, user, role):
+            return role
+        if delivery_ok and (role == "delivery" or self._carries(conn, business_id, user)):
+            return "delivery"
+        if not PERMISSIONS[role] & FLOOR:
             raise PosError(403, "permission", f"Your role ({role}) cannot work the order desk.", role=role)
-        if role == "delivery" and not delivery_ok:
+        if role == "delivery":
             raise PosError(403, "permission", "A delivery person can only take the delivery orders assigned to them.", role=role)
+        if not set(pages) & set(self.store._member_tools(conn, business_id, user, role) or ()):
+            raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.", role=role)
         return role
+
+    def _carries(self, conn: sqlite3.Connection, business_id: str, user: str) -> bool:
+        """The shop gave him a delivery today: he sees that one, whatever his role."""
+        return conn.execute("SELECT 1 FROM pos_desk_orders WHERE business_id = ? AND kind = 'delivery' AND assignee_user = ? AND"
+                            " updated_at >= ? LIMIT 1", (business_id, user, (self._now() - timedelta(days=1)).isoformat())).fetchone() is not None
 
     # ------------------------------------------------------------------ who is told (owner 2026-11-16)
     def _people(self, conn: sqlite3.Connection, business_id: str) -> List[Dict[str, Any]]:
@@ -320,9 +333,7 @@ class PosFrontDesk:
             return list(dict.fromkeys(chosen))
         if event == "new":  # the people who may accept it
             return list(dict.fromkeys(p["id"] for p in people if p.get("accepts_orders")))
-        roles = {"kitchen": ("owner", "kitchen", "manager"),
-                 "ready": ("owner", "waiter", "cashier"), "delivery": ("owner", "delivery")}[event]
-        return list(dict.fromkeys(p["id"] for p in people if p["role"] in roles))
+        return self._targets_default(conn, business_id, event)
 
     def people(self, business_id: str, user: str) -> Dict[str, Any]:
         """Who an order can be assigned to (the floor staff see it; a delivery person does not)."""
@@ -343,7 +354,11 @@ class PosFrontDesk:
             return [p["id"] for p in self._people(conn, business_id) if p.get("accepts_orders")]
         roles = {"new": ("owner", "manager", "cashier"), "kitchen": ("owner", "kitchen", "manager"),
                  "ready": ("owner", "waiter", "cashier"), "delivery": ("owner", "delivery")}[event]
-        return [p["id"] for p in self._people(conn, business_id) if p["role"] in roles]
+        return list(dict.fromkeys(p["id"] for p in self._people(conn, business_id)  # nobody whom the desk would then refuse
+                                  if p["role"] in roles and self._works(conn, business_id, p["id"], p["role"])))
+
+    def _works(self, conn: sqlite3.Connection, business_id: str, user: str, role: str) -> bool:
+        return role in ("owner", "delivery") or self.store.works_desk(conn, business_id, user, role)
 
     def set_desk_settings(self, business_id: str, user: str, routing: Optional[Dict[str, Any]],
                           auto_confirm: Optional[bool]) -> Dict[str, Any]:
@@ -372,7 +387,7 @@ class PosFrontDesk:
         users = [owner["owner_user_id"]] if owner else []
         for r in conn.execute("SELECT role, app_user_id FROM pos_members WHERE business_id = ? AND active = 1 AND"
                               " app_user_id IS NOT NULL AND app_user_id != ''", (business_id,)):
-            if PERMISSIONS.get(r["role"], frozenset()) & set(_FLOOR):
+            if self._works(conn, business_id, r["app_user_id"], r["role"]):
                 users.append(r["app_user_id"])
         return list(dict.fromkeys(users))
 
@@ -513,7 +528,9 @@ class PosFrontDesk:
 
     def menu_admin(self, business_id: str, user: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
-            self._floor(conn, business_id, user)
+            role = self.store._require(conn, business_id, user, "view")
+            if role == "delivery" or not PERMISSIONS[role] & FLOOR:
+                raise PosError(403, "permission", f"Your role ({role}) cannot work the order desk.", role=role)
             items = self._menu(conn, business_id, everything=True)
         # the shop's own staff: other names of each item ride along for the phone's matcher (design item-other-names)
         return {"items": self._named(business_id, items), "today": self._today()}
@@ -794,7 +811,7 @@ class PosFrontDesk:
 
     def set_availability(self, business_id: str, user: str, product_id: str, available: bool) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            self._floor(conn, business_id, user)
+            self._floor(conn, business_id, user, pages=("items", "stock"))
             if conn.execute("SELECT 1 FROM pos_products WHERE id = ? AND business_id = ?", (product_id, business_id)).fetchone() is None:
                 raise PosError(404, "product", "Item not found.")
             conn.execute("UPDATE pos_products SET sold_out_on = ? WHERE id = ?", (None if available else self._today(), product_id))
@@ -912,10 +929,11 @@ class PosFrontDesk:
 
     def receivers(self, business_id: str, user: str, phone: str = "") -> Dict[str, Any]:
         """Who this shop delivered to before + its customer list, newest first: one tap fills the delivery (owner
-        2026-12-16). Floor people only; ``phone`` = the digits typed so far."""
+        2026-12-16). Only who makes bills: it is old customers' numbers, addresses and pins, and a waiter or the kitchen has no
+        use for them (full audit 2026-12-28). ``phone`` = the digits typed so far."""
         digits = re.sub(r"\D", "", str(phone or ""))[-10:]
         with self.store._connect() as conn:
-            self._floor(conn, business_id, user)
+            self.store._require(conn, business_id, user, "sell")
             rows: Dict[str, Dict[str, Any]] = {}
 
             def add(number: Any, name: Any, address: Any, landmark: Any = "", lat: Any = None, lng: Any = None) -> None:
@@ -927,12 +945,15 @@ class PosFrontDesk:
                 if not row["address"] and row["lat"] is None and (address or lat is not None):
                     row.update(address=str(address or ""), landmark=str(landmark or ""), lat=lat, lng=lng)
 
+            # While a number is typed, every order and customer is looked through: behind the newest 500 / 1,000 a known customer "was
+            # not there" and the address was asked again (full audit 2026-12-28).
+            orders, people = (LIST_ALL, LIST_ALL) if digits else (500, 1000)
             for r in conn.execute("SELECT customer_phone, customer_name, address, landmark, lat, lng FROM pos_desk_orders"
                                   " WHERE business_id = ? AND customer_phone != '' AND kind = 'delivery' ORDER BY placed_at"
-                                  " DESC LIMIT 500", (business_id,)):
+                                  " DESC LIMIT ?", (business_id, orders)):
                 add(r["customer_phone"], r["customer_name"], r["address"], r["landmark"], *self._pin(r["lat"], r["lng"]))
             for r in conn.execute("SELECT phone, name, address FROM pos_customers WHERE business_id = ? ORDER BY updated_at"
-                                  " DESC LIMIT 1000", (business_id,)):
+                                  " DESC LIMIT ?", (business_id, people)):
                 add(r["phone"], r["name"], r["address"])
             pin = self.shop_pins([business_id]).get(business_id)
         out = list(rows.values())[:20]
@@ -3028,6 +3049,7 @@ class PosFrontDesk:
             role = self._floor(conn, business_id, user)
             if "sell" not in PERMISSIONS[role]:
                 raise PosError(403, "permission", f"Your role ({role}) cannot bill.", role=role)
+            self.store._require(conn, business_id, user, "sell")  # and the owner's ticks
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")

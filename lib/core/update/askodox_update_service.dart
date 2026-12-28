@@ -224,7 +224,7 @@ class AskodoxUpdateService {
       request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       final response = await request.close().timeout(const Duration(seconds: 12));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
-      final decoded = jsonDecode(await utf8.decoder.bind(response).join());
+      final decoded = jsonDecode(await utf8.decoder.bind(response.timeout(const Duration(seconds: 12))).join());
       if (decoded is! Map) return null;
       return Map<String, dynamic>.from(decoded);
     } catch (_) {
@@ -255,7 +255,7 @@ class AskodoxUpdateService {
       final sink = file.openWrite();
       final total = response.contentLength;
       var received = 0;
-      await for (final chunk in response) {
+      await for (final chunk in response.timeout(const Duration(seconds: 60))) { // a net that stopped: say so, never wait for ever
         sink.add(chunk);
         received += chunk.length;
         if (total > 0) {

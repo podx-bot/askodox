@@ -21,6 +21,7 @@ import '../../pos/presentation/pos_crm_screens.dart'
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// A yes / no / stop (or a pick) on a sheet: (value, label, key, main button).
 Future<String?> _crmAsk(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons,
@@ -344,7 +345,7 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxCrmLeadSteps'),
           title: askodoxWords(te, 'ఎంక్వైరీ', 'Enquiry'),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final stage = '${lead['stage']}';
     final closed = stage == 'won' || stage == 'lost';

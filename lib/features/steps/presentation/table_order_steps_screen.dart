@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPayResult, A
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../config/theme/askodox_look.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 33): one running table / parcel order `/pos/:id/order/:oid`.
 /// The job in 3 steps: 1 add items (menu sheet with search) -> 2 send to the kitchen -> 3 bill. Top = the estimate,
@@ -46,9 +47,11 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
   void initState() {
     super.initState();
     unawaited(_refresh());
-    unawaited(_repo.sellableProducts(widget.businessId).then((m) {
+    void show(List<AskodoxJson> m) {
       if (mounted) setState(() => _menu = m);
-    }, onError: (_) {}));
+    }
+
+    unawaited(_repo.keptItems(widget.businessId, meanwhile: show).then(show, onError: (_) {}));
   }
 
   @override
@@ -409,7 +412,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     final open = order != null && order['status'] == 'open';
     final title = order == null ? (askodoxWords(te, 'ఆర్డర్', 'Order')) : '${order['table_name'] ?? order['kind'] ?? ''}';
     if (_error != null) return AskodoxStepScaffold(title: title, more: const [], body: AskodoxPosError(error: _error!, onRetry: _refresh));
-    if (order == null) return AskodoxStepScaffold(title: title, more: const [], body: const Center(child: CircularProgressIndicator()));
+    if (order == null) return AskodoxStepScaffold(title: title, more: const [], body: const AskodoxPageLoading());
     final pending = askodoxPosInt(order['pending']);
     final count = askodoxPosInt(order['item_count']);
     final canSell = askodoxPosCan(business, 'sell');

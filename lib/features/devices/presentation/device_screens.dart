@@ -14,6 +14,7 @@ import '../domain/ble_standards.dart';
 import '../domain/pairing_flow.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 String _categoryLabel(String category, bool te) => switch (category) {
       'weighing_scale' => askodoxWords(te, 'తూకం యంత్రం', 'Weighing scale'),
@@ -89,7 +90,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
               ),
             );
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final devices = snap.data!;
           return ListView(
             key: const Key('askodoxDevices'),
@@ -425,7 +426,7 @@ class _AskodoxDeviceCompatibilityScreenState extends ConsumerState<AskodoxDevice
       body: FutureBuilder<ApiResult<Map<String, Object?>>>(
         future: _future,
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final result = snap.data!;
           if (result is! ApiSuccess<Map<String, Object?>>) {
             return Center(child: Text(askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు.', 'Could not load right now.')));

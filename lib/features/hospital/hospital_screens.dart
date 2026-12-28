@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import 'hospital_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Hospital Kit (owner 2026-12-01, design canvas 7GstVrCKoiX5eHPG39xk3L): OP -> doctor -> prescription -> pharmacy ->
 /// follow-up, for every clinic / hospital / dental / physio / vet (kit way 9). Every page works on a phone and opens
@@ -255,7 +256,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
     }
 
     final doctorPane = doctors.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, reload),
       data: (data) {
         final list = askodoxPosList(data['doctors']);
@@ -286,7 +287,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
       },
     );
     final queuePane = queue.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, reload),
       data: (data) {
         final tokens = askodoxPosList(data['tokens']);
@@ -541,7 +542,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
     final te = _te(context);
     final p = _patient;
     if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: _failed(_error!, te, _load));
-    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (p == null) return const Scaffold(body: AskodoxPageLoading());
     final token = askodoxPosMap(p['token']);
     final saved = _saved;
     final history = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -701,7 +702,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు', "Pharmacy -- today's prescriptions"))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (e, _) => _failed(e, te, () => ref.invalidate(askodoxOpPharmacyProvider(businessId))),
           data: (data) {
             final list = askodoxPosList(data['prescriptions']);
@@ -766,7 +767,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా ట్రీట్మెంట్ హిస్టరీ', 'My treatment history'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (e, _) => _failed(e, te, () => ref.invalidate(askodoxHealthHistoryProvider)),
           data: (data) {
             final visits = askodoxPosList(data['visits']);

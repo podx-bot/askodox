@@ -9,6 +9,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 27): the shop's ready list `/pos/:id/catalogue`.
 /// 1 which group (tiles with counts) -> 2 tick the items you sell (one list; ticks stay when you go back for another
@@ -186,7 +187,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final d = _data;
-    if (d == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (d == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final cats = askodoxPosList(d['categories']);
     return switch (_step) {
       2 => _items(title, more, cats),

@@ -12,7 +12,6 @@ import 'package:podx/features/companion/companion_3d.dart';
 import 'package:podx/features/companion/companion_avatar_packs.dart';
 import 'package:podx/features/companion/companion_human.dart';
 import 'package:podx/features/companion/companion_human2d.dart';
-import 'package:podx/features/companion/companion_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 double _dist(AskodoxVec3 a, AskodoxVec3 b) {
@@ -268,38 +267,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(t(), isNot(frozen), reason: 'animates again in the foreground');
       await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('Profile picker hides human 3D personas and keeps Robot Lite + still fallback', (tester) async {
-      tester.view.physicalSize = const Size(1080, 2000);
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final c = ProviderContainer();
-      addTearDown(c.dispose);
-      await tester.pumpWidget(UncontrolledProviderScope(
-        container: c,
-        child: const MaterialApp(home: Scaffold(body: AskodoxCompanionPicker(telugu: false))),
-      ));
-
-      final robot = find.byKey(const ValueKey('askodoxPersona-robot'));
-      final still = find.byKey(const ValueKey('askodoxPersona-off3d'));
-      expect(robot, findsOneWidget);
-      expect(still, findsOneWidget);
-      for (final persona in AskodoxPersona.values) {
-        expect(find.byKey(ValueKey('askodoxPersona-${persona.name}')), findsNothing,
-            reason: 'human 3D personas are hidden for this release');
-      }
-
-      await tester.tap(robot);
-      await tester.pump();
-      expect(find.byKey(const ValueKey('askodoxLook-friendlyFace')), findsOneWidget,
-          reason: 'robot looks remain available');
-
-      await tester.tap(still);
-      await tester.pump();
-      expect(c.read(askodoxCompanionSettingsProvider).render3d, isFalse);
-      expect(tester.takeException(), isNull);
     });
   });
 

@@ -62,11 +62,14 @@
 		respond "ok" 200
 	}
 
+	# Written last, over everything (-Server makes the whole block wait). `?` = only when a page did not say it itself:
+	# without it this line took the location from the tracking page ("I am here"), the mic from the ask links, and mic,
+	# camera and location from the web app (full audit 2026-12-28).
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
 		-Server
@@ -137,7 +140,7 @@
 	@askodox_track path /t/*
 	handle @askodox_track {
 		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-		header Permissions-Policy "geolocation=(self)"
+		header >Permissions-Policy "geolocation=(self)" # `>` = over the same line of the server, one is enough
 		import askodox_reverse_proxy
 	}
 
@@ -153,7 +156,7 @@
 	@askodox_ask path /c/*
 	handle @askodox_ask {
 		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-		header Permissions-Policy "microphone=(self)"
+		header >Permissions-Policy "microphone=(self)"
 		import askodox_reverse_proxy
 	}
 

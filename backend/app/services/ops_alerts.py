@@ -575,7 +575,7 @@ def _memory_left() -> Optional[int]:
 
 def look_at_machine(container: Any, store: OpsAlerts) -> None:
     """The server itself: disk, memory, slow pages, work that stopped, floods, and how many of it run."""
-    from app.services import paid_guard
+    from app.services import app_starts, paid_guard, start_check
 
     db = container.settings.database_path
 
@@ -588,6 +588,8 @@ def look_at_machine(container: Any, store: OpsAlerts) -> None:
     store.look("disk", disk)
     store.look("slow", lambda: check_slow(slow_now(store.clock())))
     store.look("jobs", lambda: check_jobs(dict(getattr(getattr(container, "periodic_jobs", None), "last_results", None) or {})))
+    store.look("start", start_check.check)
+    store.look("starts", app_starts.check)
     store.look("paid", lambda: check_paid(paid_guard.reached()))
     store.look("crowd", lambda: check_crowd(shared_memory.shared().get("processes", "now"),
                                             datetime.fromtimestamp(store.clock(), IST).date().isoformat()))
@@ -609,9 +611,12 @@ def run(container: Any) -> Dict[str, Any]:
         return {"skipped": "running"}
     try:
         db = container.settings.database_path
-        bills = own_bills(container)
-        bills.read_waiting()
-        catalog(container)  # makes its table on a new server
+        # A busy database here stopped every alert, also the one about the backup (full audit 2026-12-28).
+        for first in (lambda: own_bills(container).read_waiting(), lambda: catalog(container)):  # catalog: its table on a new server
+            try:
+                first()
+            except Exception as error:  # noqa: BLE001
+                print(f"ASKODOX OPS ALERTS: before the checks {type(error).__name__}", flush=True)
 
         def ask_elevenlabs() -> Tuple[List[Found], Callable[[str], bool]]:
             if not api_billing.refresh_elevenlabs():  # only fetches the number; "providers" below judges it
@@ -623,7 +628,7 @@ def run(container: Any) -> Dict[str, Any]:
         look_at_machine(container, store)
         store.look("providers", lambda: check_providers(api_billing.overview(container, db)["providers"]))
         store.look("errors", lambda: check_errors(store.clock()))
-        store.look("bills", lambda: check_bills(bills))
+        store.look("bills", lambda: check_bills(own_bills(container)))
         store.look("backup", lambda: check_backup(auto_backup.status(db), store.clock()))
         from app.services.trip_safety import check_trips
 

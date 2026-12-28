@@ -13,6 +13,7 @@ import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import 'pay_alert_phones_card.dart' show askodoxPhoneSoundReason;
 import 'pos_common.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-14 ("ON means ON, OFF means OFF; this person off, that person on; cashier or attendant must not
 /// matter"): ONE list for the shop's payment sound, shown on the Staff page and in Payment alerts → who hears.
@@ -386,7 +387,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                 Text(_error is AskodoxPosException ? (_error as AskodoxPosException).message(te) : (askodoxWords(te, 'లోడ్ కాలేదు.', 'Could not load.'))),
                 TextButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించు', 'Try again'))),
               ])
-            : const Center(child: CircularProgressIndicator()),
+            : const AskodoxPageLoading(),
       );
     }
     final people = askodoxPosList(data['people']);

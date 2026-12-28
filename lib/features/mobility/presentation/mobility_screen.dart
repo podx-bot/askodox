@@ -14,6 +14,8 @@ import '../../../shared/widgets/askodox_guided_field.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../steps/presentation/step_kit.dart' show AskodoxStepEmpty;
 
 /// Rides, parcels, carpool and the partner (driver / delivery) workspace --
 /// one screen on top of ONE backend (`/api/delivery`). Every status shown is
@@ -640,7 +642,7 @@ class _MyTripsTabState extends ConsumerState<_MyTripsTab> {
           future: _items,
           builder: (context, snap) {
             final items = snap.data ?? const <MobilityJob>[];
-            if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (snap.connectionState != ConnectionState.done) return const AskodoxPageLoading();
             if (items.isEmpty) {
               return ListView(children: [
                 Padding(
@@ -938,7 +940,7 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
   @override
   Widget build(BuildContext context) {
     final me = _me;
-    if (me == null) return const Center(child: CircularProgressIndicator());
+    if (me == null) return const AskodoxPageLoading();
     final p = me.data;
     final children = <Widget>[];
     if (!me.ok) {
@@ -980,7 +982,17 @@ class _PartnerTabState extends ConsumerState<_PartnerTab> {
           },
         ),
         Text(t('Requests for you', 'మీకోసం రిక్వెస్ట్‌లు'), style: Theme.of(context).textTheme.titleSmall),
-        if (_offers.isEmpty) Text(t('No requests right now.', 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.')),
+        // On a trip one line is enough: the trip itself stays in sight.
+        if (_offers.isEmpty && _trips.active.isNotEmpty)
+          Text(t('No requests right now.', 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.'))
+        else if (_offers.isEmpty)
+          AskodoxStepEmpty(
+            icon: Icons.history_rounded,
+            title: t('No requests right now.', 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.'),
+            why: p.available
+                ? t('You are online. A ride or a parcel near you comes here by itself.', 'మీరు ఆన్‌లైన్‌లో ఉన్నారు. దగ్గర్లో రైడ్ లేదా పార్సిల్ వస్తే ఇక్కడే కనపడుతుంది.')
+                : t('Switch on "Online" above. Then rides and parcels near you come here.', 'పైన ఆన్‌లైన్ బటన్ ఆన్ చేయండి. అప్పుడు దగ్గరి రైడ్‌లు, పార్సిళ్లు ఇక్కడ వస్తాయి.'),
+          ),
         for (final o in _offers)
           Card(
               child: Column(children: [

@@ -13,6 +13,7 @@ import 'native_video.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -583,7 +584,7 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
           child: Column(children: [
             Expanded(
               child: items == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AskodoxPageLoading()
                   : ListView(padding: const EdgeInsets.all(16), children: [
                       Text(t('Questions about this video', 'ఈ వీడియోపై ప్రశ్నలు'),
                           style: Theme.of(context).textTheme.titleMedium),
@@ -677,7 +678,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Video inbox', 'వీడియో ఇన్‌బాక్స్'))),
       body: _data == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [

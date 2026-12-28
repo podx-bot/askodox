@@ -42,6 +42,12 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends libraqm0 libfribidi0 libharfbuzz0b fonts-noto-color-emoji
       - name: Install backend
         run: python -m pip install -q -r backend/requirements.txt pytest
+      - name: A browser, only where a test of this part looks at a page in one
+        run: |
+          if python tool/backend_tests.py --part ${{ matrix.part }} --parts 6 --names | xargs grep -l 'playwright.sync_api'; then
+            { python -m pip install -q 'playwright==1.63.0' && python -m playwright install --with-deps --only-shell chromium; } \
+              || echo '::warning::No browser could be fetched: those tests skip themselves.'
+          fi
       - name: Every test file of this part, each in its own process
         run: python tool/backend_tests.py --part ${{ matrix.part }} --parts 6
 

@@ -12,6 +12,7 @@ import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 6): Customer account `/pos/:id/customers/:cid` and Supplier account
 /// `/pos/:id/suppliers/:sid`. The account on one screen (balance on top, the month's lines, ONE big button); the
@@ -60,8 +61,9 @@ class _AccountState extends ConsumerState<_AccountSteps> {
   String _reference = '';
   List<AskodoxJson>? _bills; // the supplier's purchase bills (supplier account only)
   bool _busy = false;
-  int _saved = 0;
-  final String _txn = askodoxNewTxnId();
+
+  /// One payment is written once, also when the answer was lost and he taps again; another amount is another payment.
+  final _once = AskodoxSaveOnce();
 
   bool get _te => askodoxPosTe(context);
   String get _ym => '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
@@ -112,13 +114,13 @@ class _AccountState extends ConsumerState<_AccountSteps> {
     if (paise <= 0) return;
     setState(() => _busy = true);
     try {
-      final body = {'client_txn_id': '$_txn-$_saved', 'method': _method, 'amount_paise': paise, 'reference': _reference.trim()};
-      if (widget.supplier) {
-        await _repo.paySupplier(widget.businessId, widget.otherId, body);
-      } else {
-        await _repo.collect(widget.businessId, widget.otherId, body);
-      }
-      _saved++;
+      final said = {'method': _method, 'amount_paise': paise, 'reference': _reference.trim()};
+      await _once.save(said, (id) {
+        final body = {...said, 'client_txn_id': id};
+        return widget.supplier
+            ? _repo.paySupplier(widget.businessId, widget.otherId, body)
+            : _repo.collect(widget.businessId, widget.otherId, body);
+      });
       await _load();
       if (mounted) setState(() => _step = 3);
     } on AskodoxPosException catch (e) {
@@ -284,7 +286,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
           body: _error != null && d == null
               ? AskodoxPosError(error: _error!, onRetry: _load)
               : d == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AskodoxPageLoading()
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -302,10 +304,13 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                             onTap: () {},
                           ),
                         if (entries.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(askodoxWords(te, 'ఈ నెల ఎంట్రీలు లేవు.', 'No entries this month.'),
-                                key: const Key('askodoxAccountStepsNone'), textAlign: TextAlign.center),
+                          AskodoxStepEmpty(
+                            titleKey: const Key('askodoxAccountStepsNone'),
+                            icon: Icons.receipt_long_rounded,
+                            title: askodoxWords(te, 'ఈ నెల ఎంట్రీలు లేవు.', 'No entries this month.'),
+                            why: sup
+                                ? askodoxWords(te, 'ఈ నెల వీరి దగ్గర కొన్నవి, కట్టిన డబ్బు ఇక్కడ వస్తాయి. పాతవి కావాలంటే వేరే నెల చూడండి.', 'What you buy from them and pay them this month comes here. For older ones look at another month.')
+                                : askodoxWords(te, 'ఈ నెల వీరి బిల్లులు, ఇచ్చిన డబ్బు ఇక్కడ వస్తాయి. పాతవి కావాలంటే వేరే నెల చూడండి.', 'Their bills and payments of this month come here. For older ones look at another month.'),
                           ),
                         for (var i = 0; i < entries.length; i++) _row(entries[i], i, te),
                         if (sup && (_bills ?? const []).isNotEmpty) ...[

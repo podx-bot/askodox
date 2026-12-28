@@ -7,6 +7,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-28 ("కట్టండి" on the agent team design): the three pages around the team map `/pos/:id/agents`.
 /// OK inbox `/pos/:id/agents/inbox` (what waits, yes / no, a push opens it), History `/pos/:id/agents/log` (read only),
@@ -109,7 +110,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
     final title = askodoxWords(te, 'మీ OK కోసం', 'Waiting for your OK');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final team = _team;
-    if (team == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (team == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final settings = askodoxPosMap(team['settings']);
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final role = '${business['my_role']}';
@@ -231,7 +232,7 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
     final title = askodoxWords(te, 'చరిత్ర', 'History');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final all = _rows;
-    if (all == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (all == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final rows = switch (_filter) {
       'ask' => [for (final a in all) if (a['risk'] == 'sensitive') a],
       'stopped' => [for (final a in all) if (a['status'] == 'REJECTED' || a['status'] == 'FAILED') a],
@@ -253,7 +254,14 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
               if (rows.isEmpty)
-                Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఇంకా ఏమీ లేదు.', 'Nothing yet.'), key: const Key('askodoxAgentLogEmpty'), textAlign: TextAlign.center)),
+                AskodoxStepEmpty(
+                  titleKey: const Key('askodoxAgentLogEmpty'),
+                  icon: Icons.history_rounded,
+                  title: askodoxWords(te, 'ఇంకా ఏమీ లేదు.', 'Nothing yet.'),
+                  why: _filter == 'all'
+                      ? askodoxWords(te, 'మీ టీమ్‌కి ఒక పని చెప్పండి. వాళ్లు చేసినవి, మీ OK అడిగినవి ఇక్కడ వస్తాయి.', 'Give your team a job. What they did and what they asked your OK for comes here.')
+                      : askodoxWords(te, 'ఈ రకం పనులు లేవు. పైన "అన్నీ" నొక్కండి.', 'Nothing of this kind. Tap "All" above.'),
+                ),
               for (final a in rows)
                 Padding(
                   key: ValueKey('askodoxAgentLogRow-${a['id']}'),
@@ -332,7 +340,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
     final title = askodoxWords(te, 'టీమ్ సెట్టింగ్స్', 'Team settings');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final settings = _settings;
-    if (settings == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (settings == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final owner = settings['is_owner'] == true;
     final off = <String>{for (final a in (settings['agents_off'] as List? ?? const [])) '$a'};
     return AskodoxStepScaffold(

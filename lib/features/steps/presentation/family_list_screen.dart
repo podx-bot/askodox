@@ -14,6 +14,7 @@ import '../domain/step_logic.dart' show askodoxTenDigits;
 import 'step_kit.dart';
 import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Family shopping list `/me/family-list` (owner 2026-11-25, "ఒక్క టచ్" buyer list): ONE list the whole home shares.
 /// Top = how many things are still needed + the people (add by number), middle = the list (tap = bought ✓; ⋮ on a row =
@@ -261,7 +262,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           () => unawaited(_run(() => _repo.familyClearDone(_id)))),
       AskodoxStepMore('askodoxFamilyRename', askodoxWords(te, 'లిస్ట్ పేరు మార్చు', 'Rename list'), Icons.edit_rounded, () => unawaited(_rename())),
     ];
-    if (!_loaded) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     if (_list == null) {
       return AskodoxStepScaffold(
         title: title,

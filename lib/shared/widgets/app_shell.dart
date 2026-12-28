@@ -130,10 +130,11 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   /// ASKODOX comes to the front. At an ordinary start the session is not back yet here (the saved person is, their token
   /// is not): everything that needs it is asked by the token listener in [build] the moment it is.
   Future<void> _onForeground({bool first = false}) async {
+    // Beside each other: push used to wait until four slow answers were there.
     unawaited(_who());
+    unawaited(_syncPush());
+    if (first) unawaited(_checkUpdates()); // later [_updates] looks by itself when the app comes back
     await _handleSharedText();
-    if (first) await _checkUpdates(); // later [_updates] looks by itself when the app comes back
-    await _syncPush();
   }
 
   /// The session is there (start, sign-in), was renewed, or is gone.
@@ -235,7 +236,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final shell = widget.shell;
     // The TOKEN, not the person: at an ordinary start the saved person is there from the first frame, their session comes
     // later (audit 2026-12-28).
-    ref.listen(askodoxSignedApiProvider.select((a) => a.token), _sessionChanged);
+    ref.listen<String?>(askodoxSignedApiProvider.select((a) => a.token), _sessionChanged);
     // Glasses Mode: a press brings the Home chat to the front (the chat itself starts listening).
     ref.listen<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) context.go('/');

@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../shopkeeper_talk/kept_paper.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 21): the customer's own bills `/me/bills`. Top = how much is left to pay, middle =
 /// ONE list of the bills (tap = pay by UPI / show the QR / "I have paid" / "I will pay on ..."), bottom = ONE big button
@@ -225,7 +226,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final bills = _bills;
-    if (bills == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (bills == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final due = [for (final b in bills) if ('${b['status']}' == 'due') b];
     final rest = [for (final b in bills) if ('${b['status']}' != 'due') b];
     final shown = _paidView ? rest : due;

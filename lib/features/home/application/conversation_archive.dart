@@ -277,34 +277,37 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
   /// in memory and is tried again with the next change.
   Future<void> _write() {
     if (!_files.used) return _persist();
-    return _writing ??= _writeAll().whenComplete(() {
-      _writing = null;
-    });
+    return _writing ??= _writeAll();
   }
 
   Future<void> _writeAll() async {
+    await null; // [_writing] is known from here on
     final refused = <String>{};
     var listRefused = false;
-    while (true) {
-      final next = _unwritten.values.where((c) => !refused.contains(c.id)).firstOrNull;
-      if (next != null) {
-        if (!await _files.write(_mine, next.id, next.toJson())) {
-          refused.add(next.id);
-        } else if (identical(_unwritten[next.id], next)) {
-          _unwritten.remove(next.id);
+    try {
+      while (true) {
+        final next = _unwritten.values.where((c) => !refused.contains(c.id)).firstOrNull;
+        if (next != null) {
+          if (!await _files.write(_mine, next.id, next.toJson())) {
+            refused.add(next.id);
+          } else if (identical(_unwritten[next.id], next)) {
+            _unwritten.remove(next.id);
+          }
+        } else if (_listChanged && mounted && !listRefused) {
+          _listChanged = false;
+          final lines = [for (final c in state) if (!refused.contains(c.id)) c.toJson()..remove('data')];
+          listRefused = !await _files.writeList(_mine, lines);
+          if (listRefused) _listChanged = true;
+        } else if (_toDelete.isNotEmpty) {
+          final id = _toDelete.first;
+          _toDelete.remove(id);
+          await _files.remove(_mine, id);
+        } else {
+          return;
         }
-      } else if (_listChanged && mounted && !listRefused) {
-        _listChanged = false;
-        final lines = [for (final c in state) if (!refused.contains(c.id)) c.toJson()..remove('data')];
-        listRefused = !await _files.writeList(_mine, lines);
-        if (listRefused) _listChanged = true;
-      } else if (_toDelete.isNotEmpty) {
-        final id = _toDelete.first;
-        _toDelete.remove(id);
-        await _files.remove(_mine, id);
-      } else {
-        return;
       }
+    } finally {
+      _writing = null; // together with the last look: a chat saved in between would have waited for the next change
     }
   }
 
@@ -324,10 +327,12 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
     });
   }
 
+  /// One after another, also what was said while an earlier one was still going up.
   Future<void> _send() async {
     final b = backup;
     if (b == null) return;
-    for (final id in _toSend.toList()) {
+    while (mounted && _toSend.isNotEmpty) {
+      final id = _toSend.first;
       final chat = await open(id);
       _toSend.remove(id);
       if (chat == null) continue;

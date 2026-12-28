@@ -94,6 +94,7 @@ def make_draft(body: DraftIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "auto-dub-draft", limit=8)
     video = _decode(body.data, 82_000_000)
+    body.data = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     mime = body.mime if body.mime in cash_video.VIDEO_MIMES else "video/mp4"
     container: Any = request.app.state.container
     out = auto_dub.draft(getattr(container, "universal_image_service", None), video, mime,

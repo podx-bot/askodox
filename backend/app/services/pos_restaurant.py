@@ -14,7 +14,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any, Dict, List, Optional
 
-from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean, _digest, _id
+from app.services.pos_store import PosError, PosStore, _clean, _digest, _id
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_tables (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, name TEXT NOT NULL,"
@@ -193,7 +193,7 @@ class PosRestaurant:
                 conn.execute("DELETE FROM pos_order_items WHERE id = ?", (item_id,))
                 action = "order.item_removed"
             elif item["status"] == "sent":
-                if "cancel" not in PERMISSIONS[role]:
+                if "cancel" not in self.store.permissions_of(conn, business_id, user, role):
                     raise PosError(403, "permission", "Only a manager / owner can void an item already sent to the kitchen.")
                 reason = _clean(reason, 120)
                 if not reason:

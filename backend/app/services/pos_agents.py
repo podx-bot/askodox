@@ -129,6 +129,11 @@ class PosAgents:
         with self.store._connect() as conn:
             return self.store._require(conn, business_id, user, "view")
 
+    def _perms(self, business_id: str, user: str) -> frozenset:
+        """What this person may do here: his role, less what the owner did not tick for him (full audit 2026-12-28)."""
+        with self.store._connect() as conn:
+            return self.store.permissions_of(conn, business_id, user, self.store._require(conn, business_id, user, "view"))
+
     # ------------------------------------------------------------ settings
     def _settings_row(self, business_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -190,10 +195,8 @@ class PosAgents:
 
     def agents(self, business_id: str, user: str) -> List[Dict[str, Any]]:
         """The agents this caller's role may use (an agent never adds a permission)."""
-        from app.services.pos_store import PERMISSIONS
-
         role = self._role(business_id, user)
-        perms = PERMISSIONS[role]
+        perms = self._perms(business_id, user)
         off = set(self._settings_row(business_id)["agents_off"])
         out = []
         for key, a in AGENTS.items():
@@ -208,14 +211,11 @@ class PosAgents:
         return out
 
     def _agent(self, business_id: str, user: str, agent: str) -> Dict[str, Any]:
-        from app.services.pos_store import PERMISSIONS
-
         spec = AGENTS.get(agent)
         if spec is None:
             raise PosError(404, "agent", "Unknown agent.")
-        role = self._role(business_id, user)
-        if spec["perm"] not in PERMISSIONS[role]:
-            raise PosError(403, "permission", f"Your role ({role}) cannot use the {agent} agent.", role=role)
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, spec["perm"])
         if agent in self._settings_row(business_id)["agents_off"]:
             raise PosError(409, "agent_off", "The owner switched this agent off.")
         return spec
@@ -456,15 +456,12 @@ class PosAgents:
         raise PosError(404, "action", "Unknown action.")
 
     def propose(self, business_id: str, user: str, agent: str, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        from app.services.pos_store import PERMISSIONS
-
         spec = self._agent(business_id, user, agent)
         if action not in spec["actions"] or action not in ACTIONS:
             raise PosError(400, "action", f"The {agent} agent does not do {action}.")
         rule = ACTIONS[action]
-        role = self._role(business_id, user)
-        if rule["perm"] not in PERMISSIONS[role]:
-            raise PosError(403, "permission", f"Your role ({role}) cannot propose this.", role=role)
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, rule["perm"])
         p = self._params(action, params)
         action_id = _id("agt")
         now = self.store.clock().isoformat()
@@ -503,9 +500,13 @@ class PosAgents:
         done, the rest is said to have failed and the person decides again."""
         now = now or self.store.clock()
         before = (now - timedelta(seconds=STOPPED_AFTER_S)).isoformat()
+        stopped = ("SELECT id, business_id, action FROM pos_agent_actions WHERE status IN ('RUNNING', 'APPROVED')"
+                   " AND COALESCE(decided_at, proposed_at) < ? LIMIT 200")
+        with self.store._connect() as conn:  # nearly always there is none: then no bill waits for this look
+            if conn.execute(stopped, (before,)).fetchone() is None:
+                return 0
         with self.store._tx() as conn:
-            rows = conn.execute("SELECT id, business_id, action FROM pos_agent_actions WHERE status IN ('RUNNING', 'APPROVED')"
-                                " AND COALESCE(decided_at, proposed_at) < ? LIMIT 200", (before,)).fetchall()
+            rows = conn.execute(stopped, (before,)).fetchall()
             for row in rows:
                 table, key = {"record_payment": ("pos_payments", "payment_id"),
                               "stock_adjust": ("pos_stock_moves", "move_id")}.get(row["action"], ("", ""))
@@ -558,17 +559,25 @@ class PosAgents:
         item["decided_by"] = "…" + _short(item["decided_by"])[-4:] if item.get("decided_by") else None
         return item
 
+    def _seen_by(self, business_id: str, user: str) -> Callable[[sqlite3.Row], bool]:
+        """Which work of the team this person is shown: who decides sees all of it, the others what their own agents did and what they
+        asked for. Every helper read who paid how much and whose role changes (full audit 2026-12-28)."""
+        perms, role = self._perms(business_id, user), self._role(business_id, user)
+        if role == "owner" or (role == "manager" and self._settings_row(business_id)["approvers"] != "owner"):
+            return lambda row: True
+        return lambda row: user in (row["proposed_by"], row["decided_by"]) or AGENTS.get(row["agent"], {}).get("perm") in perms
+
     def action(self, business_id: str, user: str, action_id: str) -> Dict[str, Any]:
-        self._role(business_id, user)
+        seen = self._seen_by(business_id, user)
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_agent_actions WHERE id = ? AND business_id = ?",
                                (action_id, business_id)).fetchone()
-        if row is None:
+        if row is None or not seen(row):
             raise PosError(404, "action", "Agent action not found.")
         return self._out(row, user)
 
     def actions(self, business_id: str, user: str, *, status: str = "") -> List[Dict[str, Any]]:
-        self._role(business_id, user)
+        seen = self._seen_by(business_id, user)
         with self.store._connect() as conn:
             sql = "SELECT * FROM pos_agent_actions WHERE business_id = ?"
             args: List[Any] = [business_id]
@@ -576,7 +585,7 @@ class PosAgents:
                 sql += " AND status = ?"
                 args.append(status)
             rows = conn.execute(sql + " ORDER BY proposed_at DESC LIMIT 100", args).fetchall()
-        return [self._out(r, user) for r in rows]
+        return [self._out(r, user) for r in rows if seen(r)]
 
 
 # ------------------------------------------------------------- buyer agent

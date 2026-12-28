@@ -90,6 +90,22 @@ def test_customer(shop):
     assert shop.go("POST", "/customers", {"name": "Raju"})["id"] not in no_phone, "two people may have one name"
 
 
+def test_item_supplier_and_delivery(shop):
+    item = {"name": "Butter", "unit": "pcs", "price_paise": 5000, "track_stock": True, "opening_stock_milli": 10000, "client_txn_id": _txn()}
+    one = shop.go("POST", "/products", item)
+    assert shop.go("POST", "/products", item)["id"] == one["id"]
+    stock = [p["stock_milli"] for p in shop.go("GET", "/products")["products"] if p["name"] == "Butter"]
+    assert stock == [10000], "one item, one opening stock"
+    assert shop.go("POST", "/products", {**item, "client_txn_id": _txn()})["id"] != one["id"], "really a second one"
+    seller = {"name": "Dairy", "client_txn_id": _txn()}
+    assert shop.go("POST", "/suppliers", seller)["id"] == shop.go("POST", "/suppliers", seller)["id"]
+    job = {"from": "Shop", "to": "Market", "item": "Cake", "ask": "none", "client_txn_id": _txn()}
+    first = shop.go("POST", "/delivery-jobs", job)
+    assert shop.go("POST", "/delivery-jobs", job)["id"] == first["id"]
+    assert shop.go("POST", "/delivery-jobs", {**job, "client_txn_id": ""})["id"] != first["id"], "an older phone: as before"
+    shop.go("POST", "/suppliers", {"name": "Dairy", "client_txn_id": job["client_txn_id"]}, ok=409)
+
+
 def test_quick_bill_with_a_new_name_and_a_changed_bill(shop):
     body = {"lines": [{"name": "Rice", "amount_paise": 30000}], "advance_paise": 10000, "name": "Kiran", "client_txn_id": _txn()}
     bill = shop.go("POST", "/quick-bill", body)
@@ -113,3 +129,39 @@ def test_part_payment_while_billing_an_order(shop):
     assert bill["invoice_number"]
     owes = {p["name"]: p["due_paise"] for p in shop.go("GET", "/dues")["people"]}
     assert owes["Bala"] == 30000, "20,000 was taken once"
+
+
+def test_older_bills_come_after_the_ones_the_phone_has(shop):
+    for n in range(5):
+        shop.go("POST", "/quick-bill", {"lines": [{"name": "", "amount_paise": 1000 + n}], "advance_paise": 1000 + n,
+                                        "method": "cash", "name": "", "phone": "", "rate_bp": 0, "client_txn_id": _txn()})
+    every = shop.go("GET", "/bills?limit=300")
+    assert every["more"] is False and every["skipped"] == 0
+    numbers, cash, skip = [], 0, 0
+    while True:
+        page = shop.go("GET", f"/bills?limit=2&skip={skip}")
+        assert page["skipped"] == skip
+        numbers += [b["number"] for b in page["bills"]]
+        cash += page["totals"].get("cash", 0)
+        skip += len(page["bills"])
+        if not page["more"]:
+            break
+    assert numbers == [b["number"] for b in every["bills"]] and len(numbers) >= 5
+    assert cash == every["totals"]["cash"]
+
+
+def test_an_older_phone_can_save_the_studio_photo(shop):
+    """The studio's photo went out as a big PNG and was refused after the free picture was used."""
+    import base64
+    import io
+    import os
+
+    from PIL import Image
+
+    item = shop.go("POST", "/products", {"name": "Rice", "unit": "kg", "price_paise": 5000, "client_txn_id": _txn()})
+    out, grain = io.BytesIO(), os.urandom(900 * 900 * 3)
+    Image.frombytes("RGB", (900, 900), bytes(120 + (b & 15) for b in grain)).save(out, "PNG")  # a photo's grain
+    assert 1_000_000 < len(out.getvalue()) < 2_000_000
+    shop.go("PUT", f"/products/{item['id']}/photo", {"image_base64": base64.b64encode(out.getvalue()).decode()})
+    kept = base64.b64decode(shop.go("GET", f"/products/{item['id']}/photo")["image_base64"])
+    assert kept[:3] == b"\xff\xd8\xff" and len(kept) < 300_000

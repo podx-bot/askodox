@@ -13,6 +13,7 @@ import 'step_kit.dart';
 import '../../../core/async/shown_at_once.dart';
 import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 7): one person's month `/biz/:id/staff/person/:ref` and the night report
 /// `/biz/:id/reports/settings`. Money is only recorded. Tester advice 25 (owner 2026-12-11): the old pages are gone;
@@ -508,7 +509,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -688,7 +689,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           key: const Key('askodoxNightSteps'), title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     }
     if (s == null) {
-      return AskodoxStepScaffold(key: const Key('askodoxNightSteps'), title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+      return AskodoxStepScaffold(key: const Key('askodoxNightSteps'), title: title, more: more, body: const AskodoxPageLoading());
     }
     final on = s['night_push'] == true;
     final time = '${s['send_time'] ?? ''}';

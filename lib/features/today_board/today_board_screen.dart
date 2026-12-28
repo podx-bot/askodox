@@ -10,9 +10,11 @@ import '../../config/theme/askodox_fonts.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../pos/data/pos_repository.dart';
+import '../pos/data/seen_before.dart';
 import 'today_board_logic.dart';
 import 'today_board_store.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Everything the board reads, each part on its own: a part the person may not see (a cashier and the month's money)
 /// or that failed is null and its card says so or stays away. Nothing here writes to the server.
@@ -25,6 +27,12 @@ class AskodoxTodayBoardData {
   /// staff ref -> date -> that day's attendance record.
   final Map<String, Map<String, Object?>> week;
 }
+
+/// The board as it was seen last today, for this sign-in only: it stands there (with its line) while the new one is read, which
+/// takes up to twenty requests in a shop with many people.
+final _seen = Expando<Map<String, AskodoxTodayBoardData>>();
+
+String _seenKey(String shop, DateTime now) => '$shop|${now.year}-${now.month}-${now.day}';
 
 final askodoxTodayBoardProvider = FutureProvider.autoDispose.family<AskodoxTodayBoardData, String>((ref, shop) async {
   final repo = ref.watch(askodoxPosRepositoryProvider);
@@ -54,7 +62,10 @@ final askodoxTodayBoardProvider = FutureProvider.autoDispose.family<AskodoxToday
     }
     week[refId] = days;
   }
-  return AskodoxTodayBoardData(hub: hub, attendance: att, month: month, week: week);
+  final board = AskodoxTodayBoardData(hub: hub, attendance: att, month: month, week: week);
+  // Without an answer (no net) the board seen before stays the better one for the next time.
+  if (hub != null) _seen[repo] = {_seenKey(shop, now): board};
+  return board;
 });
 
 /// The today board (owner 2026-12-19): shop time, today's numbers, the month's target mountain, the savings jar and the
@@ -69,32 +80,37 @@ class AskodoxTodayBoardScreen extends ConsumerWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     final data = ref.watch(askodoxTodayBoardProvider(businessId));
     final now = ref.watch(askodoxTodayBoardClockProvider)();
+    final before = _seen[ref.watch(askodoxPosRepositoryProvider)]?[_seenKey(businessId, now)];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు బోర్డు', 'Today board'))),
       body: SafeArea(
         child: data.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => before == null
+              ? const AskodoxPageLoading()
+              : AskodoxSeenBefore(old: true, child: _board(before, now, te)),
           error: (_, __) => Center(
               child: Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not show this now. Please try again.'))),
           data: (d) => RefreshIndicator(
             onRefresh: () => ref.refresh(askodoxTodayBoardProvider(businessId).future),
-            child: ListView(
-              key: const Key('askodoxTodayBoard'),
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
-              children: [
-                _SkyCard(hours: AskodoxShopHours.from(_settings(d)['start_time'], _settings(d)['end_time']), now: now, te: te),
-                _NumbersCard(shop: businessId, hub: d.hub, te: te),
-                if (d.month != null) _TargetCard(shop: businessId, month: d.month!, now: now, te: te),
-                _JarCard(shop: businessId, now: now, te: te),
-                _GardenCard(shop: businessId, attendance: d.attendance, week: d.week, now: now, te: te),
-              ],
-            ),
+            child: _board(d, now, te),
           ),
         ),
       ),
     );
   }
+
+  Widget _board(AskodoxTodayBoardData d, DateTime now, bool te) => ListView(
+        key: const Key('askodoxTodayBoard'),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 96),
+        children: [
+          _SkyCard(hours: AskodoxShopHours.from(_settings(d)['start_time'], _settings(d)['end_time']), now: now, te: te),
+          _NumbersCard(shop: businessId, hub: d.hub, te: te),
+          if (d.month != null) _TargetCard(shop: businessId, month: d.month!, now: now, te: te),
+          _JarCard(shop: businessId, now: now, te: te),
+          _GardenCard(shop: businessId, attendance: d.attendance, week: d.week, now: now, te: te),
+        ],
+      );
 
   static Map _settings(AskodoxTodayBoardData d) => d.attendance?['settings'] is Map ? d.attendance!['settings'] as Map : const {};
 }
@@ -294,11 +310,14 @@ class _NumbersCard extends StatelessWidget {
     final tiles = h == null
         ? const <(String, String, String, IconData, String)>[]
         : [
-            ('sales', askodoxWords(te, 'అమ్మకాలు', 'Sales'), askodoxBoardRupees(n(h['sales'], 'paise')), Icons.receipt_long_rounded,
-                '/pos/$shop/day'),
-            ('cash', askodoxWords(te, 'క్యాష్', 'Cash'), askodoxBoardRupees(n(h['split'], 'cash_paise')), Icons.payments_outlined,
-                '/pos/$shop/day'),
-            ('upi', 'UPI', askodoxBoardRupees(n(h['split'], 'online_paise')), Icons.qr_code_2_rounded, '/pos/$shop/day'),
+            if (askodoxHubShows(h, 'sales'))
+              ('sales', askodoxWords(te, 'అమ్మకాలు', 'Sales'), askodoxBoardRupees(n(h['sales'], 'paise')), Icons.receipt_long_rounded,
+                  '/pos/$shop/day'),
+            if (askodoxHubShows(h, 'split')) ...[
+              ('cash', askodoxWords(te, 'క్యాష్', 'Cash'), askodoxBoardRupees(n(h['split'], 'cash_paise')), Icons.payments_outlined,
+                  '/pos/$shop/day'),
+              ('upi', 'UPI', askodoxBoardRupees(n(h['split'], 'online_paise')), Icons.qr_code_2_rounded, '/pos/$shop/day'),
+            ],
             ('low', askodoxWords(te, 'తక్కువ స్టాక్', 'Low stock'), '${n(h['menu'], 'low_stock')}', Icons.inventory_2_outlined,
                 '/pos/$shop/items'),
           ];
@@ -346,12 +365,14 @@ class _NumbersCard extends StatelessWidget {
                     ),
                   ),
               ]),
-              const SizedBox(height: 8),
-              Text(
-                  te
-                      ? 'ఈ రోజు ${n(h['sales'], 'bills')} బిల్లులు. బిల్లులు, పేమెంట్ల నుండి తానే నిండుతుంది.'
-                      : '${n(h['sales'], 'bills')} bills today. Fills itself from bills and payments.',
-                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              if (askodoxHubShows(h, 'sales')) ...[
+                const SizedBox(height: 8),
+                Text(
+                    te
+                        ? 'ఈ రోజు ${n(h['sales'], 'bills')} బిల్లులు. బిల్లులు, పేమెంట్ల నుండి తానే నిండుతుంది.'
+                        : '${n(h['sales'], 'bills')} bills today. Fills itself from bills and payments.',
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              ],
             ]),
     );
   }

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "ASKODOX గమనించింది" for one shop (owner 2026-11-25, automations 3 + 4): items running low grouped by the supplier
 /// they were last bought from, and regular customers who have not come for a while. DRAFTS ONLY: a purchase order is
@@ -129,7 +130,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ASKODOX గమనించింది', 'ASKODOX noticed'))),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => Center(
             child: Padding(
           padding: const EdgeInsets.all(24),

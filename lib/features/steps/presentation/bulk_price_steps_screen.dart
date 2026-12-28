@@ -11,6 +11,7 @@ import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Bulk price change `/pos/:id/prices` (owner 2026-11-25, "ఒక్క టచ్" seller list): change many prices in 3 steps --
 /// (1) which items: all / sections / picked, (2) how: up or down by % or ₹, or one price, (3) old -> new list, then ✓.
@@ -122,7 +123,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       AskodoxStepMore('askodoxBulkPriceItems', askodoxWords(te, 'ఐటమ్స్ పేజీ', 'Items page'), Icons.inventory_2_rounded,
           () => context.push('/pos/${widget.businessId}/catalogue')),
     ];
-    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     if (_done != null) return _finished(title);
     return switch (_step) {
       1 => _which(title, more),

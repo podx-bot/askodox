@@ -596,7 +596,7 @@ class PosBills:
     def mark_printed(self, business_id: str, user: str, invoice_id: str) -> Dict[str, Any]:
         """The phone printed this bill (first print time is kept; reprints do not move it)."""
         with self.store._tx() as conn:
-            self.store._require(conn, business_id, user, "view")
+            self.store._require_see(conn, business_id, user, "bills")
             inv = self._invoice_row(conn, business_id, invoice_id)
             at = self.clock().isoformat()
             conn.execute("UPDATE pos_invoices SET printed_at = ? WHERE id = ? AND printed_at IS NULL", (at, inv["id"]))
@@ -604,13 +604,13 @@ class PosBills:
         return {"invoice_id": invoice_id, "printed": True, "printed_at": row["printed_at"]}
 
     def history(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "", only_due: bool = False,
-                query: str = "", limit: int = 300, customer_id: str = "") -> Dict[str, Any]:
+                query: str = "", limit: int = 300, customer_id: str = "", skip: int = 0) -> Dict[str, Any]:
         """Bills with how each was paid, what is still due, and whether it was sent; totals per way of paying. Newest first;
-        ``more`` = there are older ones that fit too."""
+        ``more`` = there are older ones that fit too: asked again with ``skip`` = how many the phone has."""
         q = re.sub(r"\s+", "", str(query or "")).lower()
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
-            sql = "SELECT * FROM pos_invoices WHERE business_id = ? AND doc_kind = 'invoice'"
+            self.store._require_see(conn, business_id, user, "bills")
+            sql = "SELECT id, number, customer_id, customer_snapshot FROM pos_invoices WHERE business_id = ? AND doc_kind = 'invoice'"
             args: List[Any] = [business_id]
             if only_due:  # asked in the question itself: the newest 5,000 bills of any kind left out every older due (full audit 2026-12-28)
                 sql += " AND status = 'issued' AND balance_paise > 0"
@@ -623,26 +623,33 @@ class PosBills:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
-            limit = max(1, min(limit, 1000))
+            limit, skipped = max(1, min(limit, 1000)), max(0, skip)
+            skip = skipped
             owed = self.open_dues(conn, business_id, [customer_id] if customer_id else None)
             # Read one by one from the newest, and stop as soon as the list is full: a looked-for number may be years old.
-            rows: List[sqlite3.Row] = []
+            ids: List[str] = []
             for inv in conn.execute(sql + " ORDER BY issued_at DESC, rowid DESC", args):
                 if only_due and inv["id"] not in owed:
                     continue
                 if q and not self._looked_for(conn, inv, q):
                     continue
-                rows.append(inv)
-                if len(rows) > limit:
+                if skip > 0:
+                    skip -= 1
+                    continue
+                ids.append(inv["id"])
+                if len(ids) > limit:
                     break
-            bills, totals = self._listed(conn, rows[:limit], owed)
-        return {"bills": bills, "totals": totals, "labels": APP_LABELS, "more": len(rows) > limit}
+            full: Dict[str, sqlite3.Row] = {}
+            for part in _parts(ids[:limit]):
+                full.update((r["id"], r) for r in conn.execute(f"SELECT * FROM pos_invoices WHERE id IN ({_marks(part)})", part))
+            bills, totals = self._listed(conn, [full[i] for i in ids[:limit] if i in full], owed)
+        return {"bills": bills, "totals": totals, "labels": APP_LABELS, "more": len(ids) > limit, "skipped": skipped}
 
     def due_bills(self, business_id: str, user: str) -> List[Dict[str, Any]]:
         """EVERY bill with money still to come, oldest first (the dues page, the talk about dues). No cut: a payment is spread
         over the oldest bills, and those were the ones that went missing (full audit 2026-12-28)."""
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
+            self.store._require_see(conn, business_id, user, "customers")
             owed = self.open_dues(conn, business_id)
             rows = [r for r in conn.execute("SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND"
                                             " balance_paise > 0 ORDER BY issued_at, rowid", (business_id,)) if r["id"] in owed]

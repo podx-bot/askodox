@@ -11,8 +11,10 @@ import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
 import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 import '../../../core/i18n/app_words.dart';
+import 'kept_lists.dart';
 import 'save_once.dart';
 
+export 'kept_lists.dart';
 export 'save_once.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
@@ -20,6 +22,13 @@ typedef AskodoxJson = Map<String, Object?>;
 AskodoxJson askodoxPosMap(Object? v) => v is Map ? Map<String, Object?>.from(v) : <String, Object?>{};
 List<AskodoxJson> askodoxPosList(Object? v) => v is List ? [for (final e in v) askodoxPosMap(e)] : const [];
 int askodoxPosInt(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+
+/// May this person see that money of the shop's hub answer (`sales`, `split`, `dues`)? What the owner did not allow comes as 0 and is
+/// named in `money_hidden` (full audit 2026-12-28): such a number is left out, never shown as "₹0". An older server names nothing.
+bool askodoxHubShows(Object? hub, String what) => switch (askodoxPosMap(hub)['money_hidden']) {
+      final List<Object?> hidden => !hidden.contains(what),
+      _ => true,
+    };
 
 class AskodoxPosException implements Exception, AskodoxSaveFailure {
   const AskodoxPosException(this.kind, [this.detail = '', this.code = '', this.extra = const {}]);
@@ -127,6 +136,7 @@ class AskodoxPosRepository {
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       result = await once();
     }
+    askodoxListsAfterSave(this, method, path);
     if (result is ApiError<Object?>) _fail(result);
     return askodoxPosMap((result as ApiSuccess<Object?>).data);
   }
@@ -261,7 +271,7 @@ class AskodoxPosRepository {
   // ---- Delivery jobs for the shop's own people (pos_delivery_jobs.py, owner plan 2026-11-24 step 1).
   Future<AskodoxJson> deliveryDraft(String id, String text) =>
       _send('POST', '${_b(id)}/delivery-jobs/draft', body: {'text': text});
-  Future<AskodoxJson> deliveryCreate(String id, AskodoxJson body) => _send('POST', '${_b(id)}/delivery-jobs', body: body);
+  Future<AskodoxJson> deliveryCreate(String id, AskodoxJson body) => _once('${_b(id)}/delivery-jobs', body);
   Future<List<AskodoxJson>> deliveryJobs(String id) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/delivery-jobs'))['jobs']);
   Future<List<AskodoxJson>> deliveryPeople(String id) async =>
@@ -836,7 +846,16 @@ class AskodoxPosRepository {
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
   Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) =>
+      _bills(biz, from: from, to: to, due: due, q: q, customer: customer);
+
+  /// The bills after the first [skip] ones (the answer before said `more`). An older server knows no `skip` and gives the first ones
+  /// again: then `skipped` is not in the answer.
+  Future<AskodoxJson> olderBills(String biz, {required int skip, String from = '', String to = '', bool due = false, String q = ''}) =>
+      _bills(biz, from: from, to: to, due: due, q: q, skip: skip);
+
+  Future<AskodoxJson> _bills(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = '', int skip = 0}) =>
       _send('GET', '${_b(biz)}/bills', query: {
+        if (skip > 0) 'skip': skip,
         'date_from': from,
         'date_to': to,
         'due': due ? 'true' : 'false',
@@ -1214,7 +1233,7 @@ class AskodoxPosRepository {
   /// The items that can go on a BILL: never a bought item with no selling price (`buy_only`, owner 2026-11-26).
   Future<List<AskodoxJson>> sellableProducts(String id) async =>
       [for (final p in await products(id)) if (p['buy_only'] != true) p];
-  Future<AskodoxJson> addProduct(String id, AskodoxJson body) => _send('POST', '${_b(id)}/products', body: body);
+  Future<AskodoxJson> addProduct(String id, AskodoxJson body) => _once('${_b(id)}/products', body);
   /// Combo offers of the shop (2-6 items for one price).
   Future<List<AskodoxJson>> combos(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/combos'))['combos']);
   Future<List<AskodoxJson>> saveCombos(String id, List<AskodoxJson> combos) async =>
@@ -1225,8 +1244,17 @@ class AskodoxPosRepository {
   Future<AskodoxJson> updateProduct(String id, String productId, AskodoxJson body) =>
       _send('PATCH', '${_b(id)}/products/$productId', body: body);
   Future<AskodoxJson> stock(String id, AskodoxJson body) => _once('${_b(id)}/stock', body);
-  Future<List<AskodoxJson>> customers(String id, {String q = ''}) async =>
-      askodoxPosList((await _send('GET', '${_b(id)}/customers', query: {if (q.isNotEmpty) 'q': q}))['customers']);
+  Future<List<AskodoxJson>> customers(String id, {String q = ''}) async {
+    final out = await _send('GET', '${_b(id)}/customers', query: {if (q.isNotEmpty) 'q': q});
+    final rows = askodoxPosList(out['customers']);
+    if (q.isEmpty) (out['more'] == true || (out['more'] == null && rows.length >= 500)) ? _cutCustomers.add(id) : _cutCustomers.remove(id);
+    return rows;
+  }
+
+  /// The list of all customers was longer than one answer (an older server stopped at 500 without a word): a name that is not in it
+  /// is looked for with `q`.
+  bool customersCut(String id) => _cutCustomers.contains(id);
+  final _cutCustomers = <String>{};
   Future<AskodoxJson> addCustomer(String id, AskodoxJson body) => _once('${_b(id)}/customers', body);
   /// People who ordered / got a bill but are not in the list (owner 2026-11-24); saved only on a tap.
   Future<List<AskodoxJson>> customerSuggestions(String id) async =>
@@ -1243,8 +1271,9 @@ class AskodoxPosRepository {
   /// [here] false (or a bill made with no net) = sent later, maybe from another place.
   Future<AskodoxJson> createInvoice(String id, AskodoxJson body, {bool here = true}) =>
       _made(id, _once('${_b(id)}/invoices', body), here: here && body['offline'] != true);
-  Future<List<AskodoxJson>> invoices(String id, {String dateFrom = '', String dateTo = ''}) async =>
+  Future<List<AskodoxJson>> invoices(String id, {String dateFrom = '', String dateTo = '', int limit = 200}) async =>
       askodoxPosList((await _send('GET', '${_b(id)}/invoices', query: {
+        if (limit != 200) 'limit': limit, // 200 = what the server gives when nothing is said
         if (dateFrom.isNotEmpty) 'date_from': dateFrom,
         if (dateTo.isNotEmpty) 'date_to': dateTo,
       }))['invoices']);
@@ -1423,7 +1452,7 @@ class AskodoxPosRepository {
 
   // suppliers / purchases / batches
   Future<List<AskodoxJson>> suppliers(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/suppliers'))['suppliers']);
-  Future<AskodoxJson> addSupplier(String id, AskodoxJson body) => _send('POST', '${_b(id)}/suppliers', body: body);
+  Future<AskodoxJson> addSupplier(String id, AskodoxJson body) => _once('${_b(id)}/suppliers', body);
   Future<AskodoxJson> supplier(String id, String supplierId) => _send('GET', '${_b(id)}/suppliers/$supplierId');
   Future<AskodoxJson> paySupplier(String id, String supplierId, AskodoxJson body) =>
       _once('${_b(id)}/suppliers/$supplierId/payments', body);

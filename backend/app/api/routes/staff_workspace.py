@@ -726,6 +726,34 @@ def my_tasks(request: Request) -> dict:
     return {"items": items}
 
 
+class ReviewDecision(BaseModel):
+    keep: bool
+
+
+@router.post("/admin/cc/workspace/shop-reviews/{task_id}")
+def shop_review_decision(task_id: str, body: ReviewDecision, request: Request) -> dict:
+    """A shop review that reports have hidden: shown again, or taken away (full audit 2026-12-28)."""
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.pos_store import PosError
+
+    principal = _workspace(request)
+    if not _can(principal, "tasks:view"):
+        raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} (needs tasks:view)")
+    task = next((t for t in _my_tasks(request, principal) if t["id"] == task_id), None)
+    review_id = str((((task or {}).get("data") or {}).get("evidence") or {}).get("review_id") or "")
+    if not review_id:
+        raise HTTPException(status_code=404, detail="task not found")
+    note = "shown again" if body.keep else "removed"
+    try:
+        _desk(request).ratings.decide(review_id, body.keep)
+    except PosError:  # the customer deleted it meanwhile: nothing left to decide
+        note = "the customer deleted it"
+    pf = _pf(request)
+    pf.resources.update("staff_tasks", task_id, {"result_note": note}, actor=principal["id"])
+    pf.resources.action("staff_tasks", task_id, "done", actor=principal["id"])
+    return {"ok": True, "review": note}
+
+
 class CallResultBody(BaseModel):
     place_id: str = Field(min_length=3, max_length=300)
     outcome: str = Field(pattern="^(joined|not_interested|no_answer|wrong_number)$")

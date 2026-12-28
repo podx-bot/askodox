@@ -66,7 +66,8 @@ its page afterwards; సరిచెయ్యి = the speak-or-type box, then t
 
 ## 7. Rights and privacy
 Owner only on every route (`governance.is_super`); the menu entry needs `staff:manage`. Audit: opened, question (length only), decision. His recording is not
-stored. `microphone=(self)` on the console page alone. A meeting's memory = plain JSON in `shared_memory`, two hours, facts and letters with it.
+stored. `microphone=(self)` on the console page alone. A meeting's memory = plain JSON in one row of `company_meetings_open`, two hours, facts and letters with it (letters and masked words, never a name or a number;
+deleted at the next opening and by `tidy_up`). Not `shared_memory`: that one is new at every start, and a new version must not end his meeting (found in the whole walk, 2026-12-28).
 
 ## 8. Where it lives
 `services/company_meeting.py`, `routes/company_meeting.py` (`/admin/cc/company-meeting/open|state|hear|ask|voice|reports`, `/admin/console/face/{seat}.webp`), `routes/admin_meeting_page.py` (JS + CSS, no
@@ -80,10 +81,14 @@ All under `/admin/cc/company-meeting`, owner only, JSON, Telugu ready to show.
 - `POST /voice {meeting, line}` -> MP3 bytes, or `409 {detail, code: "no_voice"|"day_limit"|"voice_off"}` (the page goes on in writing). Any line id not of this meeting = 404.
 - `POST /hear` (multipart `audio`, `meeting`) -> `{words}`; nothing heard = 422 with its line; over the day's money = 409 `day_limit`.
 - `POST /ask {meeting, question, seat: ""}` -> `{question, seat, lines: [{id, seat, text}], chart: null | {key, title, basis, unit, days: [{day, label, value: number|null}]}, which: [] | [{key, name}] ("ఏ షాపు?"), cost}`.
+  With `which` filled, `lines` is empty and nothing was paid; the page asks the same question again with `shop: <key>` (built 2026-12-28: `/ask {meeting, question, seat, shop: ""}`).
+  Over the day's money = 409 `day_limit`, like `/voice` and `/hear`.
 - `POST /reports {}` (his yes) -> `{state: "making"}`; `GET /state?meeting=` -> `{reports: {state, done: ["cfo", ...]}, cost}` every 2 s while making.
+  `fresh` also stands for "nothing to offer": between 00:00 and 03:30, or no AI key. `done` holds seat keys. `/reports` in those hours = 409 `hours`; all there already = `{state: "fresh"}`.
 - The decision goes to the existing `POST /admin/cc/company-agents/proposals/{id}` `{answer: yes|change|no, words}`.
 - `GET /admin/console/face/{seat}.webp` (six fixed names, a day in the browser's cache, no sign-in: they are drawn people).
-- Errors: `{detail}` in Telugu; 404 "ఈ మీటింగ్ అయిపోయింది. మళ్ళీ మొదలుపెట్టండి." when the two hours are over.
+- `spoken: false` = only written (the letters of the meeting are used up, that voice was refused today, or the voice is off): `/voice` answers 409 for it at once, unpaid.
+- Errors: `{detail, code}`, `detail` in Telugu; 404 "ఈ మీటింగ్ అయిపోయింది. మళ్ళీ మొదలుపెట్టండి." when the two hours are over.
 - Server functions: `company_meeting.open_meeting(container, now)`, `line_voice(container, meeting, line)`, `ask(container, meeting, question, seat, writer, model)`, `asked_reports(container)`, `Money(db, now)` with
   `allow(paise) -> bool`, `settle(set_aside, real)`, `spent()`.
 

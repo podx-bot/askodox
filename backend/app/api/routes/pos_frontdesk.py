@@ -943,9 +943,9 @@ def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/bills")
 def bill_history(business_id: str, request: Request, date_from: str = "", date_to: str = "", due: bool = False,
-                 q: str = "", customer: str = "") -> dict:
+                 q: str = "", customer: str = "", skip: int = 0) -> dict:
     return _call(_bills(request).history, business_id, _user(request, "bills", 300), date_from=date_from[:10],
-                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80])
+                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80], skip=skip)
 
 
 @router.get("/me/bills")
@@ -1571,7 +1571,34 @@ def reply_review(business_id: str, review_id: str, body: ReplyIn, request: Reque
 
 @router.post("/shops/reviews/{review_id}/report")
 def report_review(review_id: str, request: Request) -> dict:
-    return _call(_desk(request).ratings.report, _user(request, "review", 20), review_id)
+    ratings = _desk(request).ratings
+    out = _call(ratings.report, _user(request, "review", 20), review_id)
+    if out["hidden"]:
+        _ask_our_person(request, review_id, ratings.held(review_id))
+    return out
+
+
+def _ask_our_person(request: Request, review_id: str, review: Optional[dict]) -> None:
+    """A review hidden by reports waits for ONE person's yes / no on the staff page (full audit 2026-12-28)."""
+    if review is None:
+        return
+    from app.api.routes.platform import platform
+    from app.api.routes.staff_workspace import create_task_once
+    from app.services import call_back
+    from app.services.push_service import push_service
+
+    container = request.app.state.container
+    try:
+        _, new = create_task_once(platform(container), {
+            "title": f"రివ్యూ చూడండి: {review['shop']}"[:120], "kind": "support", "priority": "normal", "assignee_role": "any",
+            "dedupe_key": f"shop_review:{review_id}", "evidence": {"review_id": review_id},
+            "why": f"ఈ షాపు రివ్యూని కొందరు తప్పు అన్నారు, అందుకే ఇప్పుడు ఎవరికీ కనపడట్లేదు. {review['stars']} స్టార్లు: “{review['text'][:600]}”",
+            "expected_action": "నిజమైన కస్టమర్ మాటే అనిపిస్తే మళ్ళీ చూపించండి. తిట్లు, ఇతరుల వివరాలు ఉంటే తీసేయండి."}, actor="system:shop_review")
+        for who in (call_back.people(container) if new else ()):
+            push_service(container).notify_async(who, title="ఒక రివ్యూ చూడాలి · Look at a review", body=str(review["shop"])[:80], route="/profile",
+                                                 event_key=f"shop_review:{review_id}")
+    except Exception:  # noqa: BLE001 - the report itself is kept; the next report asks again
+        print(f"ASKODOX SHOP REVIEW task not made review={review_id}", flush=True)
 
 
 @router.get("/businesses/{business_id}/desk/menu/clip/{token}")
@@ -1666,7 +1693,7 @@ def business_hub(business_id: str, request: Request) -> dict:
     store = _store(request)
     with store._connect() as conn:
         role = _call(store._require, conn, business_id, user, "view")
-        out = pos_hub.summary(conn, business_id)
+        out = pos_hub.summary(conn, business_id, pos_hub.money_hidden(store, conn, business_id, user, role))
     out["role"] = role
     return out
 
@@ -1692,8 +1719,8 @@ def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
     user = _user(request, "ask", 60)
     store = _store(request)
     with store._connect() as conn:
-        _call(store._require, conn, business_id, user, "view")
-        numbers = pos_hub.summary(conn, business_id)
+        role = _call(store._require, conn, business_id, user, "view")
+        numbers = pos_hub.summary(conn, business_id, pos_hub.money_hidden(store, conn, business_id, user, role))
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
     if service is None or not hasattr(service, "write_text"):
         raise HTTPException(503, "The AI helper is not available right now.")

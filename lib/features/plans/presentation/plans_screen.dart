@@ -5,6 +5,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../data/plans_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Plans & subscription: Free / Plus / Pro from the server. Plans not yet on
 /// sale say so. A plan the server marks payable (TEST mode: billing testers
@@ -22,7 +23,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్'))),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(child: Text(t('Plans are not available right now.', 'ప్లాన్లు ఇప్పుడు అందుబాటులో లేవు.'))),
         data: (s) => ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           if (s.currentPlan != null)

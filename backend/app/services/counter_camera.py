@@ -504,7 +504,10 @@ class CounterCamera:
         from app.services import bill_goods
 
         now = self.clock()
-        with self.store._tx() as conn:
+        # Asked every 5 seconds by an open counter page, so only read (full audit 2026-12-28); each change below names the state it
+        # leaves, so an answer given at the same moment is never written over.
+        waits = " AND status IN ('pending', 'answering')"
+        with self.store._connect() as conn:
             role = self.store._require(conn, business_id, user, "sell")
             state = self._state(conn, business_id)
             products = {p["id"]: p for p in bill_goods.sellable(conn, business_id)}
@@ -518,7 +521,7 @@ class CounterCamera:
                 at = _parse(row["at"]) or now
                 if row["status"] in ("pending", "answering"):
                     if now - at > EXPIRE:
-                        conn.execute("UPDATE counter_camera_asks SET status = 'expired' WHERE id = ?", (row["id"],))
+                        conn.execute("UPDATE counter_camera_asks SET status = 'expired' WHERE id = ?" + waits, (row["id"],))
                         continue
                 total = None
                 if not json.loads(row["asks_json"]) and not row["open_bill"]:
@@ -529,7 +532,7 @@ class CounterCamera:
                         total = row["total_paise"]
                 if row["status"] in ("pending", "answering") and total is not None and self._by_hand(conn, business_id,
                                                                                                      at, total):
-                    conn.execute("UPDATE counter_camera_asks SET status = 'by_hand' WHERE id = ?", (row["id"],))
+                    conn.execute("UPDATE counter_camera_asks SET status = 'by_hand' WHERE id = ?" + waits, (row["id"],))
                     continue
                 upi = self._upi_candidate(conn, business_id, row["id"], at, total) if total else None
                 out.append((row, total, upi))

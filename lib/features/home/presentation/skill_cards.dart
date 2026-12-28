@@ -31,6 +31,7 @@ import '../../smart_tools/domain/photo_count.dart';
 import '../../shops/presentation/shop_post_screens.dart' show AskodoxBrandedPostCard, askodoxShopPostDesignPrompt;
 import '../../steps/domain/shop_link_logic.dart';
 import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
+import '../../pos/data/due_payment.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart' show askodoxPosToday;
 import '../../pos/domain/pos_name_sound.dart' show askodoxLatin, askodoxLatinDigits, askodoxSameSound, askodoxSound, askodoxSoundWords;
@@ -41,9 +42,10 @@ import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMas
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxDefaultUpi;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
 import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAttendanceCard;
-import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
+import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
+import '../../../core/net/while_in_front.dart';
 
 part 'skill_cards_bill.dart';
 part 'skill_cards_camera.dart';
@@ -221,7 +223,7 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     return _Note(askodoxWords(te, 'ఇది చేయడానికి మీ ఓనర్ అనుమతి కావాలి.', "This needs your owner's permission."),
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
   }
-  return switch (spec.key) {
+  return _KeptCard(child: switch (spec.key) {
     'shop_new_bill' =>
       AskodoxBillSkillCard(businessId: spec.businessId, said: spec.said, shops: spec.shops, sure: spec.sure, onDone: onDone),
     'shop_items' => AskodoxItemsSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
@@ -250,7 +252,26 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_gst' =>
       AskodoxGstSkillCard(businessId: spec.businessId, shopName: '${spec.business['name'] ?? ''}', said: spec.said, onSay: onSay),
     _ => const SizedBox.shrink(),
-  };
+  });
+}
+
+/// A card keeps what it did while it is scrolled away: built again from the words it was asked with, it offered the same stock, due,
+/// advance or delivery a second time, and a second అవును wrote it twice.
+class _KeptCard extends StatefulWidget {
+  const _KeptCard({required this.child});
+  final Widget child;
+  @override
+  State<_KeptCard> createState() => _KeptCardState();
+}
+
+class _KeptCardState extends State<_KeptCard> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
 
 class _Note extends StatelessWidget {
@@ -752,7 +773,10 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
   bool _loading = true, _busy = false, _editing = false, _done = false, _fromLow = false;
   String _line = '';
   final _words = TextEditingController();
-  final _stamp = 'chat-stock-${DateTime.now().millisecondsSinceEpoch}';
+  final _once = AskodoxSaveOnce();
+
+  /// Per item: what is in the books from this card, and what was sent and never answered (it may be in as well).
+  final Map<String, int> _in = {}, _sent = {};
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -812,16 +836,33 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
     return true;
   }
 
+  /// [qty] more (or less) of an item goes in; the same thing keeps its id until an answer came.
+  Future<void> _put(String item, int qty) async {
+    _sent[item] = qty;
+    try {
+      await _once.save([item, _in[item] ?? 0, qty], (id) => _repo.stock(widget.businessId, {
+            'product_id': item, 'kind': qty > 0 ? 'purchase' : 'adjustment', 'qty_milli': qty, 'client_txn_id': id,
+            if (qty < 0) 'reason': 'corrected in the chat',
+          }));
+    } on AskodoxPosException catch (e) {
+      if (!e.retryable) _sent.remove(item);
+      rethrow;
+    }
+    _sent.remove(item);
+    _in[item] = (_in[item] ?? 0) + qty;
+  }
+
+  /// Tapped again after half of them went, or after a count was changed: only what is missing goes, never the whole count again.
   Future<void> _save() async {
     setState(() => _busy = true);
     var n = 0;
     try {
-      for (final e in _qty.entries.toList()) {
-        if (e.value <= 0) continue;
-        // One id for this card, item and count: tapped again after a lost answer (or when half of them went), nothing goes twice.
-        await _repo.stock(widget.businessId,
-            {'product_id': e.key, 'kind': 'purchase', 'qty_milli': e.value, 'client_txn_id': '$_stamp-${e.key.hashCode.toRadixString(36)}-${e.value}'});
-        n++;
+      for (final item in {..._qty.keys, ..._in.keys, ..._sent.keys}) {
+        final want = _qty[item] ?? 0;
+        if (_sent[item] case final open? when open != want - (_in[item] ?? 0)) await _put(item, open);
+        final missing = want - (_in[item] ?? 0);
+        if (missing != 0) await _put(item, missing);
+        if (want > 0) n++;
       }
       if (!mounted) return;
       final said = askodoxWords(_te, '$n ఐటమ్స్ స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
@@ -900,7 +941,9 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _done = true;
-              _line = askodoxWords(te, 'సరే, స్టాక్ ఏమీ మారలేదు.', 'Okay, stock was not changed.');
+              _line = _in.isEmpty
+                  ? askodoxWords(te, 'సరే, స్టాక్ ఏమీ మారలేదు.', 'Okay, stock was not changed.')
+                  : askodoxWords(te, 'సరే, మిగతాది ఎక్కించలేదు.', 'Okay, the rest was not added.');
             }),
           ),
         if (_line.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_line, key: const Key('askodoxSkillStockLine'))),
@@ -1368,7 +1411,7 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
   int _left = 0;
   String _line = '';
   String _shop = '';
-  final String _txn = askodoxNewTxnId();
+  final _payment = AskodoxDuePayment();
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -1390,16 +1433,9 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
 
   Future<void> _load() async {
     try {
-      final d = await _repo.dues(widget.businessId);
+      await _read();
       if (!mounted) return;
-      final people = askodoxPosList(d['people']).toList()
-        ..sort((a, b) => askodoxPosInt(b['due_paise']).compareTo(askodoxPosInt(a['due_paise'])));
-      setState(() {
-        _people = people;
-        _total = askodoxPosInt(d['total_paise']);
-        _loaded = true;
-      });
-      final pick = askodoxDuePick(people, widget.said);
+      final pick = askodoxDuePick(_people, widget.said);
       if (pick != null) _open(pick.person, paise: pick.paise);
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -1411,9 +1447,24 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
     }
   }
 
+  /// The dues as they are written now.
+  Future<AskodoxJson> _read() async {
+    final d = await _repo.dues(widget.businessId);
+    if (mounted) {
+      setState(() {
+        _people = askodoxPosList(d['people']).toList()
+          ..sort((a, b) => askodoxPosInt(b['due_paise']).compareTo(askodoxPosInt(a['due_paise'])));
+        _total = askodoxPosInt(d['total_paise']);
+        _loaded = true;
+      });
+    }
+    return d;
+  }
+
   String _name(AskodoxJson p) => '${p['name']}'.trim().isEmpty ? askodoxWords(_te, 'పేరు లేదు', 'No name') : '${p['name']}';
 
   void _open(AskodoxJson p, {int? paise}) => setState(() {
+        _payment.fresh();
         _person = p;
         _amount.text = '${(paise ?? askodoxPosInt(p['due_paise'])) ~/ 100}';
         _pay = RegExp(r'upi|phonepe|gpay|ఫోన్‌పే|యూపీఐ', caseSensitive: false).hasMatch(widget.said) ? 'upi' : 'cash';
@@ -1438,38 +1489,38 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
       });
       return;
     }
-    final bills = askodoxPosList(person['bills']).toList()
-      ..sort((a, b) => '${a['local_date']} ${a['number']}'.compareTo('${b['local_date']} ${b['number']}'));
-    final parts = askodoxSplitDuePayment([for (final b in bills) ('${b['id']}', askodoxPosInt(b['due_paise']))], amount);
     setState(() => _busy = true);
-    var done = 0;
-    try {
-      for (var i = 0; i < parts.length; i++) {
-        final (id, paise) = parts[i];
-        await _repo.billSettle(widget.businessId, id, _pay, '$_txn-$i', amountPaise: paise);
-        done += paise;
+    final out = await _payment.take(_repo, widget.businessId, person, amount, _pay, again: () async {
+      try {
+        return await _read();
+      } catch (_) {
+        return null;
       }
-      if (!mounted) return;
-      ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? done : 0, online: _pay == 'cash' ? 0 : done);
-      final said = askodoxWords(te, '${_name(person)} నుండి ${askodoxStepRupees(done)} వచ్చింది. మిగిలిన బాకీ ${askodoxStepRupees(due - done)}.',
-          'Got ${askodoxStepRupees(done)} from ${_name(person)}. Due left ${askodoxStepRupees(due - done)}.');
+    });
+    if (!mounted) return;
+    if (out.failed case final e?) {
+      // What is written is read again: only the rest is asked, the part that went in is never typed a second time.
       setState(() {
         _busy = false;
-        _done = true;
-        _got = done;
-        _left = due - done;
-        _line = said;
-      });
-      widget.onDone?.call(said);
-    } on AskodoxPosException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _line = done > 0
-            ? askodoxWords(te, '${askodoxStepRupees(done)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}', 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
+        if (out.read) _person = out.now;
+        if (out.got > 0 && out.now != null) _amount.text = '${(amount - out.got) ~/ 100}';
+        _line = out.got > 0
+            ? askodoxWords(te, '${askodoxStepRupees(out.got)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}', 'Saved ${askodoxStepRupees(out.got)}; the rest failed: ${e.message(te)}')
             : e.message(te);
       });
+      return;
     }
+    ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? out.got : 0, online: _pay == 'cash' ? 0 : out.got);
+    final said = askodoxWords(te, '${_name(person)} నుండి ${askodoxStepRupees(out.got)} వచ్చింది. మిగిలిన బాకీ ${askodoxStepRupees(out.left)}.',
+        'Got ${askodoxStepRupees(out.got)} from ${_name(person)}. Due left ${askodoxStepRupees(out.left)}.');
+    setState(() {
+      _busy = false;
+      _done = true;
+      _got = out.got;
+      _left = out.left;
+      _line = said;
+    });
+    widget.onDone?.call(said);
   }
 
   Future<void> _whatsApp(String text) async {
@@ -1589,7 +1640,9 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _person = null;
-              _line = askodoxWords(te, 'సరే, ఏమీ రాయలేదు.', 'Okay, nothing was written.');
+              _line = _payment.begun
+                  ? askodoxWords(te, 'సరే, మిగతాది రాయలేదు.', 'Okay, the rest was not written.')
+                  : askodoxWords(te, 'సరే, ఏమీ రాయలేదు.', 'Okay, nothing was written.');
             }),
           ),
         ],

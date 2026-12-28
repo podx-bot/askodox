@@ -33,6 +33,7 @@ SLOW_JOB = 5.0
 LOG_AGAIN = 3600.0
 TRY_AGAIN = 600.0  # a failed job: after 10 minutes, then 20, 40 ... never later than its own next turn
 STUCK = 900.0
+PUSH_WAIT = 5.0
 
 Job = Tuple[str, float, Callable[[Any], Any]]
 
@@ -145,6 +146,28 @@ class PeriodicJobs:
             await asyncio.sleep(0.05)
 
 
+def _push_all(push: Any, messages: List[Tuple[str, Dict[str, str]]]) -> int:
+    """Side by side, and waited for only a moment: a push company that does not answer takes 10 seconds for each phone, and the
+    next order alarm must not wait behind that. The late ones still go out in their own threads."""
+    left, sent = list(messages), []
+
+    def work() -> None:
+        while left:
+            try:
+                user, words = left.pop(0)
+                sent.append(bool(push.notify(user, **words)))
+            except Exception:  # noqa: BLE001 - the next person is still told
+                pass
+
+    threads = [threading.Thread(target=work, name="job-push", daemon=True) for _ in range(min(8, len(left)))]
+    until = time.monotonic() + PUSH_WAIT
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(max(0.0, until - time.monotonic()))
+    return sum(sent)
+
+
 def _order_desk(container: Any) -> Any:
     """The shops' order desk. Made here when nobody opened an order page since the start: an order that waited while a new
     version started was otherwise told to nobody (full audit 2026-12-28)."""
@@ -248,18 +271,16 @@ def _payalert_missed(container: Any) -> Any:
         alerts = PosPaymentAlerts(store)
     push = push_service(container)
     items = alerts.missed_sounds()
-    sent = 0
+    messages: List[Tuple[str, Dict[str, str]]] = []
     for item in items:
         t = missed_texts(item)
         biz = item["business_id"]
-        sent += bool(push.notify(item["owner"], title=t["owner_title"], body=t["owner_body"],
-                                 route=f"/me/payment-alerts/{biz}/who",
-                                 event_key=f"payalert_missed:{item['event_id']}:{item['device_id']}"))
+        messages.append((item["owner"], {"title": t["owner_title"], "body": t["owner_body"], "route": f"/me/payment-alerts/{biz}/who",
+                                         "event_key": f"payalert_missed:{item['event_id']}:{item['device_id']}"}))
         if item["user_id"] != item["owner"]:
-            sent += bool(push.notify(item["user_id"], title=t["phone_title"], body=t["phone_body"],
-                                     route=f"/pos/{biz}/payment-alerts",
-                                     event_key=f"payalert_missed_me:{item['event_id']}:{item['device_id']}"))
-    return {"missed": len(items), "pushed": sent}
+            messages.append((item["user_id"], {"title": t["phone_title"], "body": t["phone_body"], "route": f"/pos/{biz}/payment-alerts",
+                                               "event_key": f"payalert_missed_me:{item['event_id']}:{item['device_id']}"}))
+    return {"missed": len(items), "pushed": _push_all(push, messages)}
 
 
 def _dues_followup(container: Any) -> Any:
@@ -370,19 +391,19 @@ def _table_watch(container: Any) -> Any:
         PosRestaurant(store)  # the tables themselves: on a new database nobody had made them yet
         watch = PosTableWatch(store)
     items = watch.due_alerts()
-    push = push_service(container)
-    sent = 0
+    messages: List[Tuple[str, Dict[str, str]]] = []
+
+    def say(item: Dict[str, Any], t: Dict[str, str]) -> None:
+        messages.extend((user, {"title": t["title"], "body": t["body"], "route": t["route"], "event_key": f"{t['key']}:{user}"})
+                        for user in item["users"])
+
     for item in items:
-        t = alert_text(item)
-        for user in item["users"]:
-            sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
+        say(item, alert_text(item))
     # Owner 2026-12-09: a finished table nobody cleaned -> ONE push to the waiters / manager (sooner when people wait)
     cleans = watch.due_clean_alerts()
     for item in cleans:
-        t = clean_text(item)
-        for user in item["users"]:
-            sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
-    return {"due": len(items), "clean": len(cleans), "pushed": sent}
+        say(item, clean_text(item))
+    return {"due": len(items), "clean": len(cleans), "pushed": _push_all(push_service(container), messages)}
 
 
 def _closing_reminder(container: Any) -> Any:

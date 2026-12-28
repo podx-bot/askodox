@@ -59,7 +59,7 @@ String askodoxTodaySpoken(AskodoxJson hub, bool te) {
   String rupees(int paise) => '${(paise / 100).round()}'; // whole rupees: the voice never says ".00"
   final sales = n('sales', 'paise'), dues = n('dues', 'paise'), fresh = n('orders', 'new');
   final out = <String>[
-    te ? 'ఈ రోజు అమ్మకం ${rupees(sales)} రూపాయలు.' : "Today's sales ${rupees(sales)} rupees.",
+    if (askodoxHubShows(hub, 'sales')) te ? 'ఈ రోజు అమ్మకం ${rupees(sales)} రూపాయలు.' : "Today's sales ${rupees(sales)} rupees.",
     if (dues > 0) te ? 'బాకీ ${rupees(dues)} రూపాయలు.' : 'Dues ${rupees(dues)} rupees.',
     if (fresh > 0) te ? 'కొత్త ఆర్డర్లు $fresh.' : '$fresh new orders.',
   ];
@@ -291,7 +291,7 @@ class _AskodoxSellerOneTouchState extends ConsumerState<AskodoxSellerOneTouch> {
             status == 'open' ? Icons.storefront_rounded : Icons.pause_circle_rounded, AskodoxLook.adapt(const Color(0xFF2B8262)),
             () => unawaited(_toggle(te)),
             on: status == 'open'),
-      if (hub != null && may('reports'))
+      if (hub != null && may('reports') && askodoxHubShows(hub, 'sales'))
         _Touch('askodoxOneTouch-today', askodoxWords(te, 'ఈ రోజు లెక్క వినండి', 'Hear today'), Icons.volume_up_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
             () => unawaited(ref.read(askodoxGuideSpeakerProvider)(askodoxTodaySpoken(hub, te), te ? 'te' : 'en'))),
       if (may('products') || may('stock'))

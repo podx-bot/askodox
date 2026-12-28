@@ -200,15 +200,18 @@ class PosCatalogue:
         return self.store.product(business_id, user, product_id)
 
     # ----------------------------------------------------------------- photos
-    MAX_PHOTO = 300 * 1024
+    # What may come in (a phone's PNG of 480 points is over 300 KB); what is kept is a small JPEG.
+    MAX_PHOTO = 2 * 1024 * 1024
 
     def set_photo(self, business_id: str, user: str, product_id: str, image: bytes) -> Dict[str, Any]:
         if not image or len(image) > self.MAX_PHOTO:
-            raise PosError(413 if image else 400, "photo", "The photo must be smaller than 300 KB.")
+            raise PosError(413 if image else 400, "photo", "The photo must be smaller than 2 MB.")
         if image[:8] != b"\x89PNG\r\n\x1a\n" and image[:3] != b"\xff\xd8\xff":
             raise PosError(400, "photo", "Send a JPEG or PNG photo.")
         # The phones send PNG, 6 to 8 times bigger than the same photo as JPEG (full audit 2026-12-28).
-        image, mime = small_picture.small(image)
+        image, mime = small_picture.small(image, side=800)
+        if len(image) > 300 * 1024:  # it could not be opened to make it small
+            raise PosError(413, "photo", "The photo must be smaller than 2 MB.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "products")
             if conn.execute("SELECT 1 FROM pos_products WHERE id = ? AND business_id = ?",

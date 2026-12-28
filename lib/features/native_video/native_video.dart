@@ -16,6 +16,7 @@ import '../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX-native videos: record or pick a video, add a title / caption /
 /// category / product, upload, and staff review it before anyone sees it.
@@ -834,7 +835,7 @@ class _VideoInboxState extends ConsumerState<_VideoInbox> {
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: d == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(padding: const EdgeInsets.all(16), children: [
                 Text(t('Questions about my videos', 'నా వీడియోలపై ప్రశ్నలు'), style: Theme.of(context).textTheme.titleMedium),
                 if (d.inbox.isEmpty) Text(t('No questions yet.', 'ఇంకా ప్రశ్నలు లేవు.')),

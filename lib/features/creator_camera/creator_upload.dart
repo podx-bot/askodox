@@ -13,6 +13,7 @@ import '../../core/providers/backend_providers.dart';
 import '../native_video/native_video.dart';
 import 'creator_library.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -184,7 +185,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
         const SizedBox(height: 8),
         Expanded(
           child: clips == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : clips.isEmpty
                   ? Center(
                       child: Text(te ? 'ఇంకా వీడియోలు లేవు' : 'No videos yet',

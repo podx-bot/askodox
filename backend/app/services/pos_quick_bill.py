@@ -19,7 +19,7 @@ from typing import Any, Dict, List
 
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills, mode_of, pay_choice
-from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean
+from app.services.pos_store import PosError, PosStore, _clean
 
 
 # An amount with no item ("55, cash"): one quiet item per GST rate carries all of them (price typed each time), so the
@@ -77,7 +77,7 @@ class PosQuickBill:
         rate_bp = int(data.get("rate_bp") or 0)
         with self.store._connect() as conn:
             role = self.store._require(conn, business_id, user, "sell")
-        can_override = "price_override" in PERMISSIONS[role]
+            can_override = "price_override" in self.store.permissions_of(conn, business_id, user, role)  # the owner's tick counts
         lines: List[Dict[str, Any]] = []
         total = 0
         for index, raw in enumerate(raw_lines, start=1):

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,10 +24,12 @@ class _Repo extends AskodoxPosRepository {
   _Repo({this.role = 'owner'}) : super(const _NoApi(), authToken: 't');
   final String role;
   final calls = <String>[];
+  Future<void>? hold;
 
   @override
   Future<AskodoxJson> hub(String biz) async {
     calls.add('hub');
+    await hold;
     return {
       'role': role,
       'sales': {'paise': 425000, 'bills': 23},
@@ -177,5 +181,37 @@ void main() {
     await _pump(tester, dark: true);
     expect(find.byKey(const Key('askodoxBoardSky')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the board seen before stands there with its line while the new one comes', (tester) async {
+    final repo = _Repo();
+    Widget page(Key key, {int day = 19}) => ProviderScope(
+        key: key,
+        overrides: [
+          askodoxPosRepositoryProvider.overrideWithValue(repo),
+          askodoxTodayBoardClockProvider.overrideWithValue(() => DateTime(2026, 12, day, 12, 13)),
+        ],
+        child: const MaterialApp(home: AskodoxTodayBoardScreen(businessId: 'b1')));
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(page(const ValueKey(1)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('askodoxTodayBoard')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSeenBefore')), findsNothing);
+
+    final net = Completer<void>();
+    repo.hold = net.future;
+    await tester.pumpWidget(page(const ValueKey(2)));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxTodayBoard')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSeenBefore')), findsOneWidget);
+
+    await tester.pumpWidget(page(const ValueKey(3), day: 20));
+    await tester.pump();
+    expect(find.byKey(const Key('askodoxTodayBoard')), findsNothing, reason: "yesterday's numbers are not today's");
+
+    net.complete();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('askodoxTodayBoard')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSeenBefore')), findsNothing);
   });
 }

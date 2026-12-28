@@ -24,6 +24,7 @@ import '../pos/data/pos_repository.dart';
 import '../yield/clip_story.dart';
 import '../yield/clip_watch.dart';
 import 'camera_one_logic.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "అవసరం లేదు" on step 1: folded on this phone.
 const askodoxCameraNoLookPrefs = 'askodox.camera.nolook.v1';
@@ -547,7 +548,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా', 'Camera'))),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(key: const ValueKey('askodoxCameraOne'), padding: const EdgeInsets.all(16), children: [

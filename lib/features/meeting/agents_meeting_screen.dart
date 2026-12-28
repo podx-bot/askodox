@@ -17,6 +17,7 @@ import '../pos/presentation/pos_common.dart';
 import 'meeting_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Agents Meeting (owner 2026-12-04, reference: a voice "team update meeting"; design canvas XihJBk8qG1vv3md6rwWirN).
 /// The person's OWN agents report what happened and each asks ONE yes / no. Nothing to set up: the agents come from
@@ -177,7 +178,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       );
     }
     final data = _data;
-    if (data == null) return const Center(child: CircularProgressIndicator());
+    if (data == null) return const AskodoxPageLoading();
     final agents = askodoxMeetingAgents(data, te: te, said: _no);
     if (agents.isEmpty) {
       return Center(

@@ -15,7 +15,7 @@ import json
 from datetime import date as Date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import IST, PERMISSIONS, PosError, PosStore
+from app.services.pos_store import IST, PosError, PosStore
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_report_settings (business_id TEXT PRIMARY KEY, night_push INTEGER NOT NULL DEFAULT 1,"
@@ -541,7 +541,7 @@ class PosReports:
                 users = [shop["owner_user_id"]]
                 for r in self._rows(conn, "SELECT role, app_user_id FROM pos_members WHERE business_id = ? AND active = 1"
                                           " AND app_user_id IS NOT NULL AND app_user_id != ''", (shop["id"],)):
-                    if "reports" in PERMISSIONS.get(r["role"], frozenset()):
+                    if "reports" in self.store.permissions_of(conn, shop["id"], r["app_user_id"], r["role"]):  # who may open it, by the ticks too
                         users.append(r["app_user_id"])
                 pushed = 0
                 if report["sales"]["bills"] or report["orders"]["count"] or report["staff"]["present"]:

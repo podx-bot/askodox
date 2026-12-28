@@ -747,6 +747,7 @@ def trim_kept(database_path: str, max_bytes: int | None = None) -> dict[str, int
             max_bytes = max(20, int(os.getenv("ASKODOX_STORY_CACHE_MB", "") or KEPT_MB)) * 1024 * 1024
         except ValueError:
             max_bytes = KEPT_MB * 1024 * 1024
+        max_bytes = volume.cache_end(_kept(database_path), max_bytes)
     base, now = _kept(database_path), time.time()
     files: dict[str, tuple[float, int]] = {}
     for entry in os.scandir(base):
@@ -968,18 +969,19 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
         # A sum of one kind (2 🍎 + 3 🍎 = "all together") stays whole: only mixed kinds are cut (real-model run).
         diagram["show"] = [s[:1] if len({g["icon"] for g in s}) > 1 else s for s in diagram["show"]]
     urls = []
+    keep = volume.room_for(_folder(database_path))  # a disk that runs low: this story lives a day, like other pictures
     for i, slide in enumerate(slides):
         slide = {**slide, "title": diagram_file.glyph_safe(slide["title"])}
         try:
             times = None if fractions_said(slide["caption"]) else product_said(slide["caption"])
             if times:
                 png = draw_times_scene(times[0], times[1], slide["title"])
-                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=keep)))
                 continue
             exact = counting and bool(diagram["show"][i])
             if real and not exact and scene_draw.worth_drawing(real[i][1]):
                 png = scene_draw.draw(real[i][1], real[i][0], slide["title"], _emoji_picture)
-                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=keep)))
                 continue
             focus, show, given = diagram["focus"][i], diagram["show"][i], diagram["fraction"][i]
             fraction = fraction_for(slide, given, show)
@@ -987,8 +989,8 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
                    else draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"]))
         except Exception:
             return None
-        urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
-    token = save_story(database_path, slides, urls, language, question)
+        urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=keep)))
+    token = save_story(database_path, slides, urls, language, question, keep=keep)
     return {"token": token, "pictures": [{"caption": s["caption"], "url": u} for s, u in zip(slides, urls)]}
 
 
@@ -1159,7 +1161,9 @@ def _make_video(container: Any, database_path: str, token: str) -> bytes | None:
             return None
         with open(out, "rb") as handle:
             data = handle.read()
-        if volume.room_for(cached, len(data)):
+        if not kept:
+            volume.save_for_a_day(_folder(database_path), os.path.basename(cached), data, KEEP_SECONDS)
+        elif volume.room_for(cached, len(data)):
             volume.save_whole(cached, data)
         return data
     except Exception:

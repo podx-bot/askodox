@@ -183,6 +183,31 @@ def test_a_failing_file_makes_the_run_red_and_a_shaky_one_is_named(tmp_path, cap
     assert backend_tests.main(["--folder", str(tests), "--only", "nothing-like-this"]) == 1
 
 
+def test_a_file_that_skips_itself_is_no_fault_but_is_named(tmp_path, capfd, monkeypatch):
+    """test_staff_page_browser.py skips itself where no browser program is: pytest ends with 5, as for an empty file, so the
+    whole check would have been red for ever, and with it every patch and release refused."""
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_browser.py").write_text(
+        "import pytest\npytest.importorskip('no_such_program')\ndef test_a():\n    pass\n")
+    (tmp_path / "tests" / "test_good.py").write_text("def test_a():\n    pass\n")
+    assert backend_tests.main(["--folder", str(tmp_path / "tests")]) == 0
+    said = capfd.readouterr().out
+    assert "2 of 2 files pass" in said and "skipped everything here: test_browser.py" in said
+    assert "skipped everything here: test_good.py" not in said
+
+
+def test_the_page_tests_get_their_browser(capfd):
+    text = (ROOT / ".github" / "workflows" / "backend-tests.yml").read_text(encoding="utf-8")
+    command = next(s["run"] for _, s in steps(workflow("backend-tests.yml")) if "playwright install" in s.get("run", ""))
+    word = re.search(r"grep -l '([^']+)'", command)[1]
+    with_page = [f for f in backend_tests.files() if f.name != "test_audit_release.py" and word in f.read_text(encoding="utf-8")]
+    assert with_page, "no test looks at a page any more: take the browser out of the workflow"
+    assert "importorskip" in with_page[0].read_text(encoding="utf-8") and text.index("playwright") < text.index("Every test file of")
+    assert backend_tests.main(["--part", "1", "--parts", "6", "--names"]) == 0
+    assert capfd.readouterr().out.split() == [str(f) for f in backend_tests.split(backend_tests.files(), 1, 6)]
+
+
 # --------------------------------------------------------------------------------------- a look at the live server --
 
 @pytest.fixture()
@@ -329,7 +354,7 @@ class GitHub:
         if path == "/issues":
             if "assignees" in body and not self.person:
                 raise urllib.error.HTTPError("u", 422, "no", {}, None)
-            self.issues.append({**body, "number": len(self.issues) + 1, "state": "open"})
+            self.issues.append({**body, "number": len(self.issues) + 1, "state": "open", "user": {"login": "github-actions[bot]"}})
         elif path.endswith("/comments"):
             self.comments.append(body["body"])
         else:
@@ -349,6 +374,17 @@ def test_one_issue_per_trouble_and_it_closes_by_itself(person, monkeypatch):
     assert tell_owner.over("server-down", "fine", github) == 1
     assert [i["state"] for i in github.issues] == ["closed", "open"] and github.comments == ["fine"]
     assert tell_owner.over("server-down", "fine", github) == 0
+
+
+def test_a_stranger_cannot_keep_a_dead_server_quiet(monkeypatch):
+    """The repository is public and our mark can be read in it."""
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/askodox")
+    github = GitHub()
+    github.issues.append({"title": "hi", "body": "<!-- askodox-watch: server-down -->", "number": 1, "state": "open",
+                          "user": {"login": "a-stranger"}})
+    assert tell_owner.start("server-down", "Down", "why", github) is True
+    assert tell_owner.over("server-down", "fine", github) == 1
+    assert [i["state"] for i in github.issues] == ["open", "closed"], "his own issue is left alone"
 
 
 # --------------------------------------------------------------------------------------- going back at Railway --
@@ -421,6 +457,7 @@ def test_after_deploy_runs_only_for_a_new_server_on_main():
     for body in said["jobs"].values():
         assert "github.ref == 'refs/heads/main'" in body["if"]
     assert "github.event_name == 'push'" in said["jobs"]["after-deploy"]["if"]
+    assert "github.event_name" in said["concurrency"]["group"], "trying the token by hand would end a watch that runs"
     back = next(s for _, s in steps(said) if "railway_back.py --bad" in s.get("run", ""))
     assert back["if"] == "steps.watch.outputs.verdict == 'bad'"
     verdict = next(s for _, s in steps(said) if s.get("name") == "The verdict on this commit")
@@ -444,8 +481,8 @@ def test_the_watch_never_ends_and_never_runs_twice():
 
 # ------------------------------------------------------------------------------------------- patches for the phones --
 
-def run_of(name, conclusion="success", status="completed"):
-    return {"name": name, "status": status, "conclusion": conclusion}
+def run_of(name, conclusion="success", status="completed", at=""):
+    return {"name": name, "status": status, "conclusion": conclusion, "started_at": at}
 
 
 ALL_GREEN = [run_of(name) for name in checks_green.NEEDED]
@@ -461,6 +498,13 @@ ALL_GREEN = [run_of(name) for name in checks_green.NEEDED]
     ([*ALL_GREEN[1:], run_of("askodox-ci", "skipped")], "wait"),
     (ALL_GREEN[1:], "wait"),
     ([], "wait"),
+    # the same commit tested twice: the newest answer counts, in whatever order GitHub lists them
+    ([run_of("registry", at="2026-12-28T11:00:00Z"), run_of("registry", "failure", at="2026-12-28T10:00:00Z"),
+      *(r for r in ALL_GREEN if r["name"] != "registry")], "green"),
+    ([run_of("registry", "failure", at="2026-12-28T11:00:00Z"), run_of("registry", at="2026-12-28T10:00:00Z"),
+      *(r for r in ALL_GREEN if r["name"] != "registry")], "red"),
+    # cancelled by the second run of the same commit: its last job says "failure", while the parts of the new one run
+    ([*ALL_GREEN[:-1], run_of("backend-tests", "failure"), run_of("part 2 of 6", None, "in_progress")], "wait"),
 ])
 def test_which_checks_let_a_patch_out(runs, state):
     assert checks_green.judge(runs)[0] == state
@@ -482,6 +526,24 @@ def test_a_patch_waits_for_running_tests_and_gives_up_on_missing_ones():
     assert ask(lambda commit: [run_of("registry", "failure")])[0] is False
 
 
+def test_a_patch_waits_for_a_job_that_github_does_not_show_yet():
+    """GitHub makes the last job of backend-tests.yml only when its six parts are done. The two other checks end after 20
+    minutes, the parts later: the patch was refused with "backend-tests: never ran on this commit"."""
+    clock, others = Clock(), [r for r in ALL_GREEN if r["name"] != "backend-tests"]
+    parts = [f"part {n} of 6" for n in range(1, 7)]
+
+    def runs(commit):
+        if clock.now < 1500:
+            return [*others, *(run_of(part, None, "queued" if part == parts[5] else "in_progress") for part in parts)]
+        # for a moment after the last part nothing of the last job is there
+        return [*others, *map(run_of, parts)] if clock.now < 1580 else [*ALL_GREEN, *map(run_of, parts)]
+
+    assert checks_green.wait_green(NEW, wait_minutes=75, runs=runs, sleep=clock.sleep, clock=clock) == (True, [])
+    said = workflow("backend-tests.yml")["jobs"]
+    for name, before in checks_green.BEFORE_IT.items():
+        assert said[said[name]["needs"]]["name"].startswith(before)
+
+
 def test_the_needed_checks_really_run_on_main_and_on_patch_branches():
     for name in checks_green.NEEDED:
         homes = [workflow(file.name) for file in WORKFLOWS if name in workflow(file.name)["jobs"]]
@@ -491,6 +553,7 @@ def test_the_needed_checks_really_run_on_main_and_on_patch_branches():
         assert push is None or "paths" not in push, name
         group = str((homes[0].get("concurrency") or {}).get("group") or "")
         assert not group or "github.sha" in group, f"{name}: the next merge would cancel the check of this one"
+        assert "workflow_dispatch" in homes[0]["on"], f"{name}: a merge message with [skip ci] could never be mended"
 
 
 def test_shorebird_sends_nothing_untested_and_can_take_it_back():
@@ -563,6 +626,11 @@ def test_the_registry_is_compared_with_what_was_there_before(tmp_path):
     second = commit(["a"])  # b was lost
     git("update-ref", "refs/remotes/origin/main", second)
     assert compared(GITHUB_REF="refs/heads/main", BEFORE=first) == ["a", "b"], "the lost one must be seen on main"
+    assert compared(GITHUB_REF="refs/heads/main", EVENT="workflow_dispatch") == ["a", "b"], "by hand it is seen too"
+    git("checkout", "-qb", "claude/patch-10")
+    assert compared(GITHUB_REF="refs/heads/claude/patch-10", BEFORE="0" * 40) == ["a", "b"], "a patch branch made from it"
+    git("checkout", "-qb", "work")
+    commit(["a", "new"])
     assert compared(BASE_REF="main", EVENT="pull_request") == ["a"]
     git("checkout", "-q", "claude/patch-9")
     assert compared(GITHUB_REF="refs/heads/claude/patch-9", BEFORE="0" * 40) == ["a", "b"]
@@ -646,6 +714,8 @@ class Behind:
                 else:
                     status, kind, body = 200, "text/html", b"<p>hello</p>"
                     own = {"Referrer-Policy": "x", "Cache-Control": "public, max-age=3600" if "/p/" in self.path else "no-store"}
+                    if self.path.startswith("/t/"):
+                        own["Permissions-Policy"] = "geolocation=(self)"  # as routes/pos_delivery.py
                 self.send_response(status)
                 for key, value in {**own, "Content-Type": kind, "Content-Length": str(len(body))}.items():
                     self.send_header(key, value)
@@ -719,6 +789,18 @@ def test_caddy_one_rule_for_keeping_and_the_servers_own(website):
         assert all_of(heads, "cache-control") == [expected], path
         assert len(all_of(heads, "content-security-policy")) == 1, path
         assert status == (404 if "none" in path else 200), path
+
+
+def test_caddy_a_page_may_use_what_it_needs_and_nothing_else(website, tmp_path):
+    """The line for all pages was written last, over the pages' own: no "I am here" on the tracking page, no mic on an ask
+    link, and no mic, camera or location in the web app of iPhones."""
+    ask, _ = website
+    (tmp_path / "site" / "app").mkdir(exist_ok=True)
+    (tmp_path / "site" / "app" / "index.html").write_text("<html>")
+    said = {path: all_of(ask(path, **PERSON)[1], "permissions-policy") for path in ("/t/a", "/c/a", "/app/", "/s/x", "/")}
+    assert said["/t/a"] == ["geolocation=(self)"] and said["/c/a"] == ["microphone=(self)"]
+    assert len(said["/app/"]) == 1 and "camera=(self), microphone=(self), geolocation=(self)" in said["/app/"][0]
+    assert said["/s/x"] == said["/"] == ["camera=(), microphone=(), geolocation=(), payment=(), usb=()"]
 
 
 def test_caddy_the_visitors_address_cannot_be_made_up(website):

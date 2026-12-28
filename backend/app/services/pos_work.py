@@ -24,6 +24,7 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
 from app.services import said_once
 from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError, tables_once
@@ -319,11 +320,11 @@ class PosBookings(_Base):
             raise PosError(400, "day", "day must be YYYY-MM-DD.")
         low = datetime.combine(on, time(0, 0), IST).astimezone(timezone.utc).isoformat()
         high = datetime.combine(on + timedelta(days=1), time(0, 0), IST).astimezone(timezone.utc).isoformat()
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             cut = (self.clock() - timedelta(minutes=30)).isoformat()
-            conn.execute("UPDATE pos_bookings SET status = 'no_show', updated_at = ? WHERE business_id = ? AND"
-                         " status = 'booked' AND end_utc < ?", (self._now(), business_id, cut))
+            look_first.update(conn, "pos_bookings", "status = 'no_show', updated_at = ?", (self._now(),),
+                              "business_id = ? AND status = 'booked' AND end_utc < ?", (business_id, cut))
             rows = conn.execute("SELECT * FROM pos_bookings WHERE business_id = ? AND start_utc < ? AND end_utc > ?"
                                 " ORDER BY start_utc", (business_id, high, low)).fetchall()
             upcoming = conn.execute("SELECT COUNT(*) AS n FROM pos_bookings WHERE business_id = ? AND status = 'booked'"
@@ -572,17 +573,17 @@ class PosMonthly(_Base):
 
     def _ensure_dues(self, conn: sqlite3.Connection, business_id: str, month: str) -> None:
         """This month's due for every active member who started by then (made when looked at, never twice)."""
-        now = self._now()
-        for m in conn.execute("SELECT m.id, p.amount_paise FROM pos_month_members m JOIN pos_month_plans p ON"
-                              " p.id = m.plan_id WHERE m.business_id = ? AND m.status = 'active' AND m.start_month <= ?",
-                              (business_id, month)).fetchall():
+        missing = ("FROM pos_month_members m JOIN pos_month_plans p ON p.id = m.plan_id WHERE m.business_id = ? AND m.status = 'active'"
+                   " AND m.start_month <= ? AND NOT EXISTS (SELECT 1 FROM pos_month_dues d WHERE d.member_id = m.id AND d.month = ?)")
+        args = (business_id, month, month)
+        if conn.execute(f"SELECT 1 {missing} LIMIT 1", args).fetchone():  # none missing = nothing is written (full audit 2026-12-28)
             conn.execute("INSERT OR IGNORE INTO pos_month_dues (member_id, business_id, month, amount_paise, updated_at)"
-                         " VALUES (?, ?, ?, ?, ?)", (m["id"], business_id, month, m["amount_paise"], now))
+                         f" SELECT m.id, m.business_id, ?, p.amount_paise, ? {missing}", (month, self._now(), *args))
 
     def month(self, business_id: str, user: str, month: str = "") -> Dict[str, Any]:
         month = month[:7] if re.fullmatch(r"\d{4}-\d{2}", month[:7] or "") else self._month()
         today = self.clock().astimezone(IST)
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             shop = self._shop(conn, business_id)["name"]
             self._ensure_dues(conn, business_id, month)
@@ -648,7 +649,7 @@ class PosMonthly(_Base):
     def mine(self, user: str) -> List[Dict[str, Any]]:
         key = indian_key(user)
         month = self._month()
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             rows = conn.execute("SELECT m.*, p.name AS plan, p.amount_paise, b.name AS shop FROM pos_month_members m JOIN"
                                 " pos_month_plans p ON p.id = m.plan_id JOIN pos_businesses b ON b.id = m.business_id WHERE"
                                 " m.status = 'active' AND (m.customer_user = ? OR (? != '' AND m.customer_phone = ?))",

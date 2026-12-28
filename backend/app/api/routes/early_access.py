@@ -172,9 +172,12 @@ def client_error(body: ClientErrorBody, request: Request) -> dict:
 
     logging.getLogger("askodox.client").warning(
         "client.build_error screen=%s error=%s", body.screen[:80], mask_sensitive(body.error.split("\n")[0])[:200])
-    from app.services import ops_alerts
+    from app.services import app_starts, ops_alerts
 
-    ops_alerts.note_error("app", body.screen)  # a count per screen in memory: no words, no person
+    if body.screen == app_starts.SCREEN:  # the app did not open at all: counted per patch, told much sooner
+        app_starts.note(body.error, rate_limit.visitor_tag(request))
+    else:
+        ops_alerts.note_error("app", body.screen)  # a count per screen in memory: no words, no person
     if not body.consent:
         return {"ok": False, "stored": False}
     signature = hashlib.sha256(body.error.split("\n")[0].encode()).hexdigest()[:12]

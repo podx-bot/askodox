@@ -15,6 +15,7 @@ import '../../pos/data/pos_repository.dart';
 import 'my_business_screens.dart' show askodoxBoxMic;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// What the AI designer is asked for a shop's daily post: the subject is the owner's own words; the picture carries a
 /// short greeting / offer line for the occasion in the owner's language; never phone numbers, links or real faces.
@@ -267,7 +268,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
         future: _feed,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return Center(

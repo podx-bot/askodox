@@ -9,7 +9,8 @@ import sys
 import threading
 
 
-# Railway gives a new version 100 seconds to answer (railway.json healthcheckTimeout).
+# Railway gives a new version 180 seconds to answer (railway.json healthcheckTimeout); the look at itself needs up to 75 of them
+# (start_check.HOLD_S), loading the program about ten.
 COPY_S, RESTORE_S = 45.0, 85.0
 
 

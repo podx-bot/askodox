@@ -9,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import 'memberships_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Term memberships + attendance (owner 2026-11-27, design canvas gym screens): for every business that sells time by
 /// the term -- a gym, a class, a pool, a library. Reminders and messages are DRAFTS the owner sends from his own
@@ -86,7 +87,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సభ్యులు & హాజరు', 'Members & attendance'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, reload),
           data: (data) {
             final counts = askodoxPosMap(data['counts']);
@@ -421,7 +422,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు హాజరు', 'Today\'s attendance'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, reload),
           data: (data) {
             final came = askodoxPosList(data['came']);
@@ -515,7 +516,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', 'This month report'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, () => ref.invalidate(askodoxMembersReportProvider(businessId))),
           data: (data) {
             final weeks = [for (final w in (data['weeks_paise'] is List ? data['weeks_paise'] as List : const [])) askodoxTermInt(w)];
@@ -626,7 +627,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా సభ్యత్వాలు', 'My memberships'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, () => ref.invalidate(askodoxMyMembershipsProvider)),
           data: (rows) {
             if (rows.isEmpty) {

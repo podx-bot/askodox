@@ -17,6 +17,7 @@ import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): a prescription photo goes to up to 3 nearby pharmacies. The shop's
 /// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / change / no
@@ -218,7 +219,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
         question: askodoxWords(te, 'ఏ షాపులకు పంపాలి? (3 వరకు)', 'Which shops? (up to 3)'),
         onBack: () => setState(() => _step = 1),
         body: _locating
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                 if (_at == null) ...[
                   Text(askodoxWords(te, 'ఫోన్ లొకేషన్ దొరకలేదు. లొకేషన్ ఆన్ చేయండి, లేదా చోటు మ్యాప్‌లో చూపించండి.', 'The phone gave no location. Turn it on, or show the place on the map.'),
@@ -490,7 +491,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -759,7 +760,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

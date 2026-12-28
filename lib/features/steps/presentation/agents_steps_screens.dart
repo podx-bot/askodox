@@ -9,6 +9,7 @@ import '../../pos/presentation/pos_agent_screens.dart' show askodoxAgentIcon;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-28 (agent team): the list is the team map (pending count, history, owner settings); OK inbox / History / Settings
 /// are in `agent_team_screens.dart`.
@@ -69,7 +70,7 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
       if (owner) AskodoxStepMore('askodoxAgentsStepsSettings', askodoxWords(te, 'టీమ్ సెట్టింగ్స్', 'Team settings'), Icons.tune_rounded, () => _open('settings')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (team == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (team == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final agents = askodoxPosList(team['agents']);
     final pending = (team['pending'] as num?)?.toInt() ?? 0;
     return AskodoxStepScaffold(

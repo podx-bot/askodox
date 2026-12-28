@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Canvas "Order" (owner 2026-11-29): a spoken order ("4 chicken biryani, 2 extra packets, 1 kilo mutton") -> ONE card
 /// with each part and the person it goes to -> "OK, send" gives each part as a TASK to that person (their phone rings,
@@ -242,7 +243,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
             () => context.push('/biz/${widget.businessId}/staff/tasks')),
       ],
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : _error != null && _people.isEmpty
               ? AskodoxPosError(error: _error!, onRetry: _load)
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [

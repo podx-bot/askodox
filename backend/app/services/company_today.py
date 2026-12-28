@@ -38,6 +38,7 @@ OTHER_SETTINGS = {
     "care.food_minutes": "ఫుడ్ ఆర్డర్ ఫిర్యాదు: షాపు ఇన్ని నిమిషాల్లో చెప్పాలి", "care.other_hours": "వేరే ఆర్డర్ ఫిర్యాదు: ఇన్ని గంటల్లో",
     "care.close_days": "జవాబు లేకపోతే ఇన్ని రోజులకి ఫిర్యాదు ముగుస్తుంది", "care.everybody": "కేర్ అందరికీ (0 = staff, testers మాత్రమే)",
     "company.on": "కంపెనీ ఏజెంట్లు (1 = on)", "company.rupees_a_night": "కంపెనీ ఏజెంట్లకి రాత్రికి ₹ హద్దు",
+    "company.meeting_rupees_a_day": "AI టీమ్ మీటింగ్‌కి రోజుకి ₹ హద్దు (వినడం, జవాబులు, వాయిస్)",
 }
 SCHEMA = "CREATE TABLE IF NOT EXISTS company_month_bills (month TEXT NOT NULL, service TEXT NOT NULL, paise INTEGER NOT NULL, by TEXT NOT NULL," \
          " at TEXT NOT NULL, PRIMARY KEY (month, service))"

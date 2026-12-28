@@ -13,6 +13,7 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
 /// `/biz/:id/staff/salary`. One number on top, one list in the middle, ONE big button at the bottom. The Tasks page
@@ -199,7 +200,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
             () => context.push('/biz/${widget.businessId}/staff/setup')),
       ],
       body: data.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxAttTodayProvider(widget.businessId))),
         data: (d) {
           final counts = askodoxPosMap(d['counts']);
@@ -464,7 +465,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

@@ -627,14 +627,14 @@ class PaymentService:
         payment = self.repo.payment(payment_id)
         if not payment or payment["provider"] != provider:
             raise KeyError(payment_id)
-        if self.repo.seen_webhook(provider, event_id, payment_id=payment_id, event=to_state) and not (
-                to_state == "PAID" and payment["status"] in ("CREATED", "PENDING")):  # still open = cut by a restart
+        refund, note = event.get("refund_amount"), f"event {event_id}"
+        if self.repo.seen_webhook(provider, event_id, payment_id=payment_id, event=to_state) and not \
+                self.repo.cut_in_the_middle(payment_id, to_state, note=note, amount=float(refund) if refund is not None else None):
             return {"duplicate": True, "payment": payment}
-        refund = event.get("refund_amount")
         updated = self.repo.transition_payment(payment_id, to_state, actor=f"webhook:{provider}",
                                                provider_ref=event.get("provider_ref"),
                                                refund_amount=float(refund) if refund is not None else None,
-                                               settlement_ref=event.get("settlement_ref"), note=f"event {event_id}")
+                                               settlement_ref=event.get("settlement_ref"), note=note, once=True)
         return {"duplicate": False, "payment": updated}
 
     def refund(self, payment_id: str, amount: float | None, *, actor: str, note: str = "") -> Dict[str, Any]:

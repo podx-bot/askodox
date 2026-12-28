@@ -10,6 +10,7 @@ import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Camera Study (owner 2026-11-30): ASKODOX watches the shop's real work once and proposes the setup.
 /// The owner allows it (a request from ASKODOX staff waits here), records with this phone or gives a spare phone the
@@ -83,7 +84,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
       });
 
   Future<void> _record() async {
-    final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
+    final picked = (await ref.read(askodoxMediaPickerProvider).pickWithin('video', video: 44 << 20)).where((a) => a.isVideo).toList();
     if (picked.isEmpty) return;
     await _run(() async {
       final out = await _repo.cameraStudyClip(widget.businessId, _id, base64Encode(picked.first.bytes));
@@ -112,7 +113,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కెమెరా సెటప్', 'Camera setup'))),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(key: const Key('askodoxCameraStudy'), padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
                 Text(
                     askodoxWords(te, 'మీ షాప్‌లో పని ఎలా జరుగుతుందో ఒక్కసారి వీడియో చూసి, ASKODOX మీ యాప్‌ని సెటప్ చేసి చూపిస్తుంది. '

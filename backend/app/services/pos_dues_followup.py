@@ -32,6 +32,7 @@ import json
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from itertools import groupby
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.database.columns import add_columns
@@ -351,10 +352,11 @@ class PosDuesFollowup:
                 " i.balance_paise > 0 AND COALESCE(NULLIF(f.promised_date, ''), date(i.local_date, ?)) BETWEEN ? AND ?"
                 " ORDER BY i.business_id, i.issued_at", (f"+{DEFAULT_DAYS} days", today, last)).fetchall()
             invoices = []
-            for business_id in dict.fromkeys(r["business_id"] for r in rows):
+            for business_id, of_shop in groupby(rows, key=lambda r: r["business_id"]):  # they come shop by shop
                 owed = self.bills.open_dues(conn, business_id)
-                skip = _never_chased(conn, [r["id"] for r in rows if r["business_id"] == business_id and r["id"] in owed])
-                invoices += [r for r in rows if r["business_id"] == business_id and r["id"] in owed and r["id"] not in skip]
+                unpaid = [r for r in of_shop if r["id"] in owed]
+                skip = _never_chased(conn, [r["id"] for r in unpaid])
+                invoices += [r for r in unpaid if r["id"] not in skip]
         to_send: Dict[str, int] = {}
         for inv in invoices:
             try:

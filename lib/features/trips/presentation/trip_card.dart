@@ -8,6 +8,7 @@ import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/net/outbound_clicks.dart';
+import '../../../core/net/while_in_front.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
@@ -60,7 +61,6 @@ class AskodoxTripCard extends ConsumerStatefulWidget {
 
 class _TripCardState extends ConsumerState<AskodoxTripCard> {
   late Map<String, Object?> _card = widget.card;
-  Timer? _poll;
   bool _busy = false;
   String? _pick;
   int _stars = 0;
@@ -71,29 +71,35 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   @override
   void initState() {
     super.initState();
-    _schedule();
+    if (_finished) return;
+    _pace();
+    _again.start();
+    askodoxTripBegan.value++;
   }
 
   @override
   void didUpdateWidget(covariant AskodoxTripCard old) {
     super.didUpdateWidget(old);
-    if (old.card != widget.card) _card = widget.card;
+    if (old.card == widget.card) return;
+    _card = widget.card;
+    _pace();
+    if (!_finished) _again.start(); // already running = nothing changes
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _again.stop();
     super.dispose();
   }
 
   bool get _finished =>
       _card['nobody'] == true || _card['cancelled'] == true || const {'CONFIRMED'}.contains(_card['status']);
 
-  void _schedule() {
-    _poll?.cancel();
-    if (_finished) return;
-    _poll = Timer.periodic(askodoxTripPollLive, (_) => _refresh());
-  }
+  late final _again = AskodoxWhileInFront(askodoxTripPollLive, _refresh, page: this);
+
+  /// The ride is over and only my "yes, it came" is missing: once a minute is enough (it asked every 4 seconds for as long as the
+  /// card stood in the chat, audit 2026-12-28).
+  void _pace() => _again.every = _card['status'] == 'DELIVERED' ? const Duration(minutes: 1) : askodoxTripPollLive;
 
   Future<void> _refresh() async {
     final id = '${_card['job_id'] ?? ''}';
@@ -108,7 +114,8 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   void _set(Map<String, Object?> fresh) {
     setState(() => _card = fresh);
     widget.onChanged?.call(fresh);
-    if (_finished) _poll?.cancel();
+    _pace();
+    if (_finished) _again.stop();
   }
 
   Future<void> _shareRide(AskodoxPosRepository repo, String id) async {
@@ -278,8 +285,8 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       out.add(Text(
           quotes.isEmpty
               ? (te
-                  ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని ఒక్కొక్కరిగా అడుగుతున్నాం${(d['seconds_left'] ?? 0) is num && (d['seconds_left'] as num) > 0 ? ' · ${d['seconds_left']} సె.' : ''}'
-                  : 'Asking free people nearby one by one${(d['seconds_left'] ?? 0) is num && (d['seconds_left'] as num) > 0 ? ' · ${d['seconds_left']} s' : ''}')
+                  ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని ఒక్కొక్కరిగా అడుగుతున్నాం${askodoxPosInt(d['seconds_left']) > 0 ? ' · ${d['seconds_left']} సె.' : ''}'
+                  : 'Asking free people nearby one by one${askodoxPosInt(d['seconds_left']) > 0 ? ' · ${d['seconds_left']} s' : ''}')
               : (askodoxWords(te, 'రేట్లు వచ్చాయి — తక్కువది ఎంచుకున్నాం, మీరు మార్చవచ్చు', 'Quotes in — the lowest is picked, you may change')),
           style: const TextStyle(fontWeight: FontWeight.w700)));
       if (prices != null && quotes.isEmpty) {

@@ -41,9 +41,16 @@ def _mark(topic: str) -> str:
     return f"<!-- askodox-watch: {topic} -->"
 
 
+def _owner() -> str:
+    return os.environ.get("GITHUB_REPOSITORY", "/").split("/")[0]
+
+
 def open_issues(topic: str, ask: Ask = github) -> List[dict]:
+    """Only those this program wrote (the robot of our workflows, or the owner by hand). The repository is public: anybody
+    can write an issue with our mark in it, and "one is open already" would then keep a dead server quiet."""
     found = ask("GET", "/issues?state=open&per_page=100", None) or []
-    return [issue for issue in found if "pull_request" not in issue and _mark(topic) in (issue.get("body") or "")]
+    return [issue for issue in found if "pull_request" not in issue and _mark(topic) in (issue.get("body") or "")
+            and (issue.get("user") or {}).get("login") in ("github-actions[bot]", _owner())]
 
 
 def start(topic: str, title: str, text: str, ask: Ask = github, again: bool = False) -> bool:
@@ -54,9 +61,8 @@ def start(topic: str, title: str, text: str, ask: Ask = github, again: bool = Fa
             ask("POST", f"/issues/{already[0]['number']}/comments", {"body": text})
         return False
     issue = {"title": title, "body": f"{text}\n\n{_mark(topic)}"}
-    owner = os.environ.get("GITHUB_REPOSITORY", "/").split("/")[0]
     try:
-        ask("POST", "/issues", {**issue, "assignees": [owner]})
+        ask("POST", "/issues", {**issue, "assignees": [_owner()]})
     except urllib.error.HTTPError as error:
         if error.code != 422:
             raise

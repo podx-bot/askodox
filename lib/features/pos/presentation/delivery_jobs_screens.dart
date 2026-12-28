@@ -11,6 +11,7 @@ import 'pos_common.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -68,7 +69,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   final Set<String> _chosen = {};
   AskodoxJson? _job;
   List<AskodoxJson> _today = const [];
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -80,7 +81,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     for (final c in [_line, _from, _to, _item, _fee, _collect]) {
       c.dispose();
     }
@@ -168,8 +169,8 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         _job = job;
         _step = 3;
       });
-      _poll?.cancel();
-      _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshJob());
+      _poll?.stop();
+      _poll = AskodoxWhileInFront(const Duration(seconds: 5), _refreshJob, page: this)..start();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
     } finally {
@@ -188,7 +189,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         _today = jobs;
         if (job != null) _job = job;
       });
-      if (job != null && job['status'] != 'asking') _poll?.cancel();
+      if (job != null && job['status'] != 'asking') _poll?.stop();
     } catch (_) {}
   }
 
@@ -198,7 +199,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     try {
       final job = await _repo.deliveryGive(widget.businessId, id, person);
       if (mounted) setState(() => _job = job);
-      _poll?.cancel();
+      _poll?.stop();
       unawaited(_loadToday());
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
@@ -206,7 +207,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   }
 
   void _restart() {
-    _poll?.cancel();
+    _poll?.stop();
     for (final c in [_line, _from, _to, _item, _fee, _collect]) {
       c.clear();
     }

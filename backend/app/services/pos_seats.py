@@ -352,7 +352,7 @@ class PosSeats:
         Each says where to go: the venue's name, address and place on the map."""
         from app.services.shop_follows import profile_place
 
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             rows = conn.execute("SELECT t.*, s.title, s.starts_at, b.name AS venue, b.address AS venue_address FROM"
                                 " pos_seat_tickets t JOIN pos_seat_shows s ON s.id = t.show_id LEFT JOIN pos_businesses b"
                                 " ON b.id = t.business_id WHERE t.customer_user = ? OR (? != '' AND t.phone = ?) ORDER BY"
@@ -370,8 +370,9 @@ class PosSeats:
                     token = r["entry_token"]
                     if not token:
                         token = _token()
-                        conn.execute("UPDATE pos_seat_tickets SET entry_token = ? WHERE id = ? AND entry_token = ''",
-                                     (token, r["id"]))
+                        if not conn.execute("UPDATE pos_seat_tickets SET entry_token = ? WHERE id = ? AND entry_token = ''",
+                                            (token, r["id"])).rowcount:  # another look at the same moment gave it one
+                            token = conn.execute("SELECT entry_token FROM pos_seat_tickets WHERE id = ?", (r["id"],)).fetchone()[0]
                     item["qr"] = entry_code(r["id"], token)
                 out.append(item)
             return out

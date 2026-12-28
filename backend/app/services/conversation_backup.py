@@ -17,7 +17,7 @@ import time
 from contextlib import closing
 from typing import Any, Dict, List
 
-from app.services.field_crypt import open_, seal
+from app.services.field_crypt import PREFIX, SMALL, open_, seal
 
 MAX_CONVERSATIONS = 60
 MAX_BYTES = 400_000
@@ -68,7 +68,10 @@ def save(db_path: str, user_id: str, conversation_id: str, snapshot: Dict[str, A
                      " FROM conversation_backups WHERE user_id=? ORDER BY updated_at DESC LIMIT ?)",
                      (user_id, user_id, MAX_CONVERSATIONS))
         room, gone = ACCOUNT_BYTES, []
-        for place, row in enumerate(conn.execute("SELECT conversation_id, length(snapshot) size FROM conversation_backups"
+        # A chat sealed before packing existed counts as small as it is going to be (field_crypt.pack_existing): on the day
+        # this came, a person with many long chats must not lose the older ones.
+        size = f"length(snapshot) / CASE WHEN snapshot LIKE '{PREFIX}%' AND snapshot NOT LIKE '{SMALL}%' THEN 5 ELSE 1 END"
+        for place, row in enumerate(conn.execute(f"SELECT conversation_id, {size} size FROM conversation_backups"
                                                  " WHERE user_id=? ORDER BY updated_at DESC", (user_id,)).fetchall()):
             room -= int(row["size"] or 0)
             if room < 0 and place:

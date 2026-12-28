@@ -7,6 +7,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/business_center_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Business Command Center for a seller / provider: their own counted facts
 /// and what to do next (same records staff see). Each insight says whether
@@ -54,7 +55,7 @@ class BusinessCenterScreen extends ConsumerWidget {
           : RefreshIndicator(
               onRefresh: () async => ref.invalidate(businessCenterProvider(language)),
               child: data.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const AskodoxPageLoading(),
                 error: (_, __) => ListView(children: [
                   ListTile(
                     key: const Key('askodoxBusinessError'),

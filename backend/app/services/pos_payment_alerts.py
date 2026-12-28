@@ -36,8 +36,8 @@ from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from app.database.columns import add_column
-from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, PosError, PosStore,
-                                    role_tools)
+from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, WELCOME_BACK, PosError,
+                                    PosStore, role_tools)
 from app.services.shop_changes import bump as shop_changed
 
 
@@ -171,6 +171,7 @@ SCHEMA = [
     " test INTEGER NOT NULL DEFAULT 0, duplicates INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL,"
     " UNIQUE (business_id, fingerprint))",
     "CREATE INDEX IF NOT EXISTS idx_pos_payment_events_biz ON pos_payment_events(business_id, received_at)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_payment_events_end ON pos_payment_events(expires_at)",
     "CREATE TABLE IF NOT EXISTS pos_collect_settings (business_id TEXT PRIMARY KEY, method_id TEXT NOT NULL,"
     " updated_by TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS pos_payment_requests (id TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
@@ -308,7 +309,8 @@ class PosPaymentAlerts:
                 add_column(conn, "ALTER TABLE pos_alert_settings ADD COLUMN say_name INTEGER NOT NULL DEFAULT 1")
             except sqlite3.OperationalError:
                 pass
-            for column in ("health TEXT NOT NULL DEFAULT ''", "health_at TEXT NOT NULL DEFAULT ''"):  # 2026-11-18
+            for column in ("health TEXT NOT NULL DEFAULT ''", "health_at TEXT NOT NULL DEFAULT ''",  # 2026-11-18
+                           "revoked_by TEXT NOT NULL DEFAULT ''"):  # 2026-12-28: who pressed Remove
                 try:
                     add_column(conn, f"ALTER TABLE pos_alert_devices ADD COLUMN {column}")
                 except sqlite3.OperationalError:
@@ -373,6 +375,8 @@ class PosPaymentAlerts:
             raise PosError(503, "feature_disabled", "Payment voice alerts are switched off by ASKODOX for now.")
 
     def _purge(self, conn: sqlite3.Connection) -> None:
+        if conn.execute("SELECT 1 FROM pos_payment_events WHERE expires_at < ? LIMIT 1", (self._now().isoformat(),)).fetchone() is None:
+            return
         conn.execute("DELETE FROM pos_alert_deliveries WHERE event_id IN (SELECT id FROM pos_payment_events WHERE expires_at < ?)",
                      (self._now().isoformat(),))
         conn.execute("DELETE FROM pos_payment_acks WHERE event_id IN (SELECT id FROM pos_payment_events WHERE expires_at < ?)",
@@ -651,6 +655,8 @@ class PosPaymentAlerts:
                              (json.dumps(list(dict.fromkeys(tools))), business_id, r["phone_key"]))
                 target = conn.execute("SELECT app_user_id FROM pos_members WHERE business_id = ? AND phone_key = ?",
                                       (business_id, r["phone_key"])).fetchone()["app_user_id"]
+                if on and target:  # the owner wants him to hear again: a phone he had removed may come back
+                    conn.execute(WELCOME_BACK, (business_id, target))
                 if on and target and conn.execute("SELECT 1 FROM pos_alert_devices WHERE business_id = ? AND user_id = ?"
                                                   " AND revoked = 0 AND alerts_on = 1", (business_id, target)).fetchone() is None:
                     wake = (target, str(biz["name"] or "ASKODOX"))
@@ -844,8 +850,12 @@ class PosPaymentAlerts:
         now = self._now().isoformat()
         with self.store._tx() as conn:
             self._member(conn, business_id, user)
-            row = conn.execute("SELECT id FROM pos_alert_devices WHERE business_id = ? AND user_id = ? AND device_key = ?",
+            row = conn.execute("SELECT id, revoked, revoked_by FROM pos_alert_devices WHERE business_id = ? AND user_id = ? AND device_key = ?",
                                (business_id, user, device_key)).fetchone()
+            if row is not None and row["revoked"] and row["revoked_by"] not in ("", user):
+                # The phone registers by itself at every start of the app, so "Remove" lasted until the next start (full audit
+                # 2026-12-28). The way back is the owner's: he turns that person's payment sound on again.
+                raise PosError(403, "device_revoked", "This device was removed from the shop's payment alerts.")
             fields = (str(data.get("label") or "")[:60], int(bool(data.get("listener_on"))),
                       int(data.get("speaks_remote", True) is not False), int(data.get("alerts_on", True) is not False))
             if row is None:
@@ -857,7 +867,7 @@ class PosPaymentAlerts:
             else:
                 device_id = row["id"]
                 conn.execute("UPDATE pos_alert_devices SET label = ?, listener_on = ?, speaks_remote = ?, alerts_on = ?,"
-                             " last_seen_at = ?, revoked = 0 WHERE id = ?", (*fields, now, device_id))
+                             " last_seen_at = ?, revoked = 0, revoked_by = '' WHERE id = ?", (*fields, now, device_id))
         return {"device_id": device_id, "devices": self.devices(business_id, user)}
 
     def devices(self, business_id: str, user: str) -> List[Dict[str, Any]]:
@@ -890,7 +900,7 @@ class PosPaymentAlerts:
             if role != "owner" and row["user_id"] != user:
                 raise PosError(403, "owner_only", "Only the owner can remove another person's device.")
             now = self._now().isoformat()
-            conn.execute("UPDATE pos_alert_devices SET revoked = 1, alerts_on = 0 WHERE id = ?", (device_id,))
+            conn.execute("UPDATE pos_alert_devices SET revoked = 1, alerts_on = 0, revoked_by = ? WHERE id = ?", (user, device_id))
             self.store._audit(conn, business_id, user, "payment_alerts.revoke", device_id, {}, now)
         return self.devices(business_id, user)
 
@@ -1221,8 +1231,13 @@ class PosPaymentAlerts:
 
     def events(self, business_id: str, user: str, *, status: str = "", q: str = "", since: str = "",
                include_test: bool = True, limit: int = 100) -> Dict[str, Any]:
-        with self.store._tx() as conn:
-            self._member(conn, business_id, user)
+        with self.store._connect() as conn:
+            role = self._member(conn, business_id, user)
+            # Who paid and how much: the owner's un-tick counts here too, not only for the voice (full audit 2026-12-28). Who works
+            # with the shop's money (bills, collecting, reports) reads it without hearing it.
+            if not self._may_hear(conn, business_id, user, role, self._settings_row(conn, business_id)) and not {
+                    "sell", "collect", "reports", "day_close"} & self.store.permissions_of(conn, business_id, user, role):
+                raise PosError(403, "payment_alerts", "The owner has not allowed your role to see payment alerts.")
             self._purge(conn)
             sql, args = "SELECT * FROM pos_payment_events WHERE business_id = ?", [business_id]
             if status:

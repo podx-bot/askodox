@@ -508,13 +508,16 @@ class Workforce:
 
     def authority(self, business_id: str, user: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
+            role = self.store._require(conn, business_id, user, "view")
             auth = self._authority_row(conn, business_id)
             prices = {r["work_type"]: r["price_paise"] for r in conn.execute(
                 "SELECT work_type, price_paise FROM wf_prices WHERE business_id = ?", (business_id,))}
             team = [self._team_row(conn, business_id, dict(r)) for r in conn.execute(
                 "SELECT * FROM wf_links WHERE business_id = ? AND status IN ('invited','joined') ORDER BY updated_at DESC",
                 (business_id,))]
+            if "sell" not in self.store.permissions_of(conn, business_id, user, role):  # who sends the workers calls them, not every helper
+                for one in team:
+                    one.pop("phone", None)
             wanted = self._wanted_types(conn, business_id)
         types = _types()
         return {"authority": dict(auth) if auth else None,

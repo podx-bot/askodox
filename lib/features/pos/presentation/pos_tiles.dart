@@ -1,12 +1,12 @@
 import '../../../config/theme/askodox_look.dart';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/backend_providers.dart' show appConfigProvider, authSessionProvider;
+import '../../../core/share/small_photo.dart';
 import '../../../services/image_studio_service.dart' show imageStudioServiceProvider;
 import '../../../services/media_picker.dart';
 import '../data/pos_repository.dart';
@@ -127,7 +127,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
   }
 }
 
-/// Picks one photo, shrinks it to at most 240 px wide (PNG stays under the 300 KB server cap) and returns PNG bytes as base64 (null when cancelled).
+/// Picks one photo and gives it small enough for an item tile, as base64 (null when cancelled).
 Future<String?> askodoxPosPickPhoto(WidgetRef ref, String source) async {
   final picked = await ref.read(askodoxMediaPickerProvider).pick(source);
   final photo = picked.where((p) => p.isImage).firstOrNull;
@@ -135,21 +135,11 @@ Future<String?> askodoxPosPickPhoto(WidgetRef ref, String source) async {
   return askodoxPosShrinkPhoto(photo.bytes);
 }
 
-Future<String?> askodoxPosShrinkPhoto(Uint8List bytes, {int width = 240}) async {
-  try {
-    final probe = await ui.instantiateImageCodec(bytes);
-    final first = await probe.getNextFrame();
-    final w = first.image.width;
-    first.image.dispose();
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: w > width ? width : null);
-    final frame = await codec.getNextFrame();
-    final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-    frame.image.dispose();
-    if (data == null) return null;
-    return base64Encode(data.buffer.asUint8List());
-  } catch (_) {
-    return null;
-  }
+/// A JPEG of at most [side] points (it was a PNG, 6 to 8 times bigger: the studio's photo went over the server's limit and was
+/// lost after the free picture was used).
+Future<String?> askodoxPosShrinkPhoto(Uint8List bytes, {int side = 480}) async {
+  final small = await askodoxSmallPhoto(bytes, side: side, quality: 82, most: 290 * 1024);
+  return small == null ? null : base64Encode(small);
 }
 
 /// Photo + "rate by quantity" + least quantity for one item (item details page).
@@ -338,7 +328,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         ),
       );
       if (keep != true || !mounted) return;
-      final data = await askodoxPosShrinkPhoto(bytes, width: 480);
+      final data = await askodoxPosShrinkPhoto(bytes, side: 640);
       if (data == null || !mounted) return;
       await ref.read(askodoxPosRepositoryProvider).setPhoto(widget.businessId, '${widget.product['id']}', data);
       if (!mounted) return;

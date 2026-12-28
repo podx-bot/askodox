@@ -15,6 +15,7 @@ import 'report_details.dart' show AskodoxReportBars, AskodoxReportDays;
 import 'step_kit.dart';
 import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 5): GST summary `/pos/:id/gst`, Purchase orders `/pos/:id/purchase-orders`,
 /// Bill history `/biz/:id/money/history` + `/bills/:id`, Sales `/desk/:id/sales`. One number on top, one list in the
@@ -162,7 +163,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
       body: _error != null && r == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : r == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -282,7 +283,7 @@ class _PoState extends ConsumerState<AskodoxPurchaseOrdersStepsScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -371,16 +372,49 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
   final _latest = AskodoxLatest();
   String _shownFor = ''; // the words the bills on the screen were asked with
 
-  Future<void> _load() async {
+  /// One answer holds 300 bills at most. The sum over them was shown as if it were the whole month (audit 2026-12-28): now the
+  /// page says "the last 300" and a tap adds the ones before, bills and sums alike.
+  int _pages = 1;
+  bool _asking = false;
+
+  Future<AskodoxJson> _before(AskodoxJson d, {required String from, required String to, required bool due, required String q}) async {
+    final bills = askodoxPosList(d['bills']);
+    final o = await ref.read(askodoxPosRepositoryProvider)
+        .olderBills(widget.businessId, skip: bills.length, from: from, to: to, due: due, q: q);
+    if (o['skipped'] == null) return {...d, 'more': false}; // an older server gave the first ones again
+    final ids = {for (final b in bills) b['id']};
+    final (sums, more) = (askodoxPosMap(d['totals']), askodoxPosMap(o['totals']));
+    return {
+      ...o,
+      'bills': [...bills, for (final b in askodoxPosList(o['bills'])) if (!ids.contains(b['id'])) b],
+      'totals': {for (final k in {...sums.keys, ...more.keys}) k: askodoxPosInt(sums[k]) + askodoxPosInt(more[k])},
+    };
+  }
+
+  Future<void> _older() async {
+    if (_asking) return;
+    setState(() => _asking = true);
+    await _load(pages: _pages + 1, all: false);
+    if (mounted) setState(() => _asking = false);
+  }
+
+  /// [pages] of 300 bills; [all] false = only the last one is new, the ones on the screen stay.
+  Future<void> _load({int pages = 1, bool all = true}) async {
     final turn = _latest.next();
     final q = _q;
     final due = _kind == 'due';
     final (from, to) = due ? ('', '') : _dates();
     try {
-      final d = await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: q);
+      var d = all || _data == null
+          ? await ref.read(askodoxPosRepositoryProvider).billHistory(widget.businessId, from: from, to: to, due: due, q: q)
+          : _data!;
+      for (var page = all ? 1 : pages - 1; page < pages && d['more'] == true && _latest.isNow(turn); page++) {
+        d = await _before(d, from: from, to: to, due: due, q: q);
+      }
       if (!mounted || !_latest.isNow(turn)) return;
       setState(() {
         _data = d;
+        _pages = pages;
         _shownFor = q;
         _error = null;
       });
@@ -392,6 +426,8 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
           _data = null;
           _error = e;
         });
+      } else if (!all) {
+        askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
       }
     }
   }
@@ -483,13 +519,14 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
 
   Future<void> _open(AskodoxJson b) async {
     await context.push('/pos/${widget.businessId}/invoice/${b['id']}');
-    if (mounted) unawaited(_load());
+    if (mounted) unawaited(_load(pages: _pages));
   }
 
   @override
   Widget build(BuildContext context) {
     final te = _te;
     final d = _data;
+    final more = d?['more'] == true;
     final bills = askodoxPosList(d?['bills']).where(_shows).toList();
     final total = switch (_kind) {
       'due' => bills.fold<int>(0, (s, b) => s + askodoxPosInt(b['due_paise'])),
@@ -505,8 +542,8 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               AskodoxStepBigNumber(d == null ? '…' : askodoxStepRupees(total),
                   label: _kind == 'due'
-                      ? (te ? '${bills.length} బిల్లుల బాకీ' : 'baaki on ${bills.length} bills')
-                      : (te ? '${bills.length} బిల్లులు' : '${bills.length} bills'),
+                      ? (te ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లుల బాకీ' : 'baaki on ${more ? 'the last ' : ''}${bills.length} bills')
+                      : (te ? '${more ? 'చివరి ' : ''}${bills.length} బిల్లులు' : '${more ? 'the last ' : ''}${bills.length} bills'),
                   color: _kind == 'due' && total > 0 ? askodoxStepWarn : askodoxStepInk,
                   size: 40),
               if (d != null && _kind != 'due') _totals(askodoxPosMap(d['totals']), te),
@@ -531,11 +568,19 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
                   _debounce = Timer(const Duration(milliseconds: 400), _load);
                 },
               ),
-              if (d == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              if (d == null) const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading()),
               if (d != null && bills.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(askodoxWords(te, 'బిల్లులు లేవు.', 'No bills.'), key: const Key('askodoxBillHistoryStepsNone'), textAlign: TextAlign.center),
+                AskodoxStepEmpty(
+                  titleKey: const Key('askodoxBillHistoryStepsNone'),
+                  icon: Icons.receipt_long_rounded,
+                  title: askodoxWords(te, 'బిల్లులు లేవు.', 'No bills.'),
+                  why: _q.isNotEmpty
+                      ? askodoxWords(te, 'ఈ మాటతో బిల్లు దొరకలేదు. పేరు, ఫోన్ నంబర్ లేదా బిల్ నంబర్‌తో వెతకండి.', 'Nothing fits these words. Try the name, the phone number or the bill number.')
+                      : _kind == 'due'
+                          ? askodoxWords(te, 'ఎవరూ బాకీ లేరు. బాకీ పెట్టిన బిల్లులు ఇక్కడ కనపడతాయి.', 'Nobody owes you. Bills left as due show here.')
+                          : _kind != 'all'
+                              ? askodoxWords(te, 'ఈ రకం బిల్లులు ఈ రోజుల్లో లేవు. పైన "అన్నీ" నొక్కండి.', 'None of this kind in these days. Tap "All" above.')
+                              : askodoxWords(te, 'ఈ రోజుల్లో బిల్లు వేయలేదు. వేరే రోజులు చూడండి.', 'No bill was made in these days. Look at other days.'),
                 ),
               for (final b in bills)
                 AskodoxStepPersonRow(
@@ -546,6 +591,12 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
                   amountColor: b['status'] == 'cancelled' ? askodoxStepMuted : (askodoxPosInt(b['due_paise']) > 0 ? askodoxStepWarn : askodoxStepInk),
                   onTap: () => _open(b),
                 ),
+              if (more)
+                AskodoxStepOlder(
+                    key: const Key('askodoxBillHistoryStepsOlder'),
+                    label: askodoxWords(te, 'ఇంకా పాత బిల్లులు', 'Older bills'),
+                    busy: _asking,
+                    onTap: _older),
             ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBillHistoryStepsChange'),
@@ -704,7 +755,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

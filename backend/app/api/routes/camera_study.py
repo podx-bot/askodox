@@ -120,6 +120,7 @@ def owner_clip64(business_id: str, study_id: str, body: ClipIn, request: Request
         raw = base64.b64decode(body.data, validate=False)
     except Exception:
         raise HTTPException(status_code=400, detail={"code": "bad_file", "message": "Could not read this file."})
+    body.data = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     fd, path = tempfile.mkstemp(suffix=".mp4")
     with os.fdopen(fd, "wb") as out:
         out.write(raw)

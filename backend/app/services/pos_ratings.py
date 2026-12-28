@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 from app.services import business_kit
 from app.services.shop_follows import PROFILE_PRIVATE, category_labels
 from app.services.account_identity import indian_key
-from app.services.pos_store import PosError, PosStore, schema_once
+from app.services.pos_store import PosError, PosStore, tables_once
 
 # Stars of the shop's own people do not count, also those given before the rule.
 NOT_OWN = ("user_id NOT IN (SELECT app_user_id FROM pos_members WHERE business_id = ?1 AND active = 1 AND app_user_id IS NOT NULL)"
@@ -44,6 +44,7 @@ SCHEMA = (
     " hello TEXT NOT NULL DEFAULT '', again TEXT NOT NULL DEFAULT '', thanks TEXT NOT NULL DEFAULT '',"
     " updated_at TEXT NOT NULL)",
 )
+COLUMNS = (("pos_reviews", "checked_at", "TEXT NOT NULL DEFAULT ''"),)  # when our person looked at these words and decided
 
 FINISHED = ("served", "handed", "delivered", "done")
 MAX_PHOTO = 400_000
@@ -68,7 +69,7 @@ class PosRatings:
     def __init__(self, store: PosStore, clock=None) -> None:
         self.store = store
         self.clock = clock or _now
-        schema_once(self.store, "pos_ratings", lambda conn: [conn.execute(sql) for sql in SCHEMA])
+        tables_once(self.store, "pos_ratings", SCHEMA, COLUMNS)
 
     # ------------------------------------------------------------------ who may rate
     def _name(self, conn: sqlite3.Connection, user: str) -> str:
@@ -227,15 +228,34 @@ class PosRatings:
 
     def report(self, user: str, review_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT business_id, reports, status FROM pos_reviews WHERE id = ?", (review_id,)).fetchone()
+            row = conn.execute("SELECT business_id, reports, status, updated_at, checked_at FROM pos_reviews WHERE id = ?", (review_id,)).fetchone()
             if row is None:
                 raise PosError(404, "review", "Review not found.")
             if self.store.role_of(conn, row["business_id"], user) is not None:
                 return {"reported": True, "hidden": False}  # a shop cannot hide what a customer wrote about it (full audit 2026-12-28)
             who = set(json.loads(row["reports"] or "[]")) | {user}
-            status = "held" if len(who) >= REPORTS_TO_HIDE else row["status"]
+            # Words our person looked at and let stand are not hidden again by more reports, only when they are changed.
+            decided = row["checked_at"] and row["updated_at"] <= row["checked_at"]
+            status = "held" if row["status"] == "shown" and len(who) >= REPORTS_TO_HIDE and not decided else row["status"]
             conn.execute("UPDATE pos_reviews SET reports = ?, status = ? WHERE id = ?", (json.dumps(sorted(who)), status, review_id))
-        return {"reported": True, "hidden": status == "held"}
+        return {"reported": True, "hidden": status != "shown"}
+
+    def held(self, review_id: str) -> Optional[Dict[str, Any]]:
+        """A review that waits for our person's decision: shop, stars, words (never who wrote it or who reported it). Else None."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT r.stars, r.text, b.name AS shop FROM pos_reviews r JOIN pos_businesses b ON b.id = r.business_id"
+                               " WHERE r.id = ? AND r.status = 'held'", (review_id,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def decide(self, review_id: str, keep: bool) -> Dict[str, Any]:
+        """Our person's word on a reported review: shown again, or gone for others. Three friends of a shop hid a true review for ever,
+        because nobody was ever asked (full audit 2026-12-28)."""
+        status = "shown" if keep else "removed"
+        with self.store._tx() as conn:
+            if not conn.execute("UPDATE pos_reviews SET status = ?, checked_at = ? WHERE id = ?",
+                                (status, self.clock().isoformat(), review_id)).rowcount:
+                raise PosError(404, "review", "Review not found.")
+        return {"id": review_id, "status": status}
 
     def photo(self, photo_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:

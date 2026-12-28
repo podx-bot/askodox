@@ -365,7 +365,16 @@ def refresh(container: Any, purchase_id: str, *, actor: str = "system") -> Dict[
 
 
 def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Gateway-confirmed state -> plan / pass state (idempotent)."""
+    """Gateway-confirmed state -> plan / pass state (idempotent). One at a time in all processes: the payment company's two
+    messages and the person's own way back from the pay page come at the same moment, and a plan or pass begins once
+    (full audit 2026-12-28)."""
+    from app.services.shared_memory import one_at_a_time
+
+    with one_at_a_time("billing"):
+        return _on_payment(container, payment)
+
+
+def _on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     from app.api.routes.growth import growth
     from app.api.routes.radio import radio
 

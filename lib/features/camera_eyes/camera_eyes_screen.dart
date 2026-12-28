@@ -22,6 +22,7 @@ import 'eyes_sync.dart';
 import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The yield page item an eyes item is written under (country chicken is a chicken lot).
 String askodoxEyesYieldItem(String eyesItem) => switch (eyesItem) {
@@ -1059,7 +1060,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _sync,
               child: ListView(padding: const EdgeInsets.all(16), children: body),

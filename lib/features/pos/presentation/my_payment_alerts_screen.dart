@@ -7,6 +7,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Payment sound alerts without the POS (Phase 1, owner 2026-11-10): the owner names the shop;
 /// staff, who hears it, voice and history all live on the shop's ONE alert page
@@ -121,7 +122,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'పేమెంట్ సౌండ్ అలర్ట్', 'Payment sound alerts'))),
       body: shops == null
-          ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+          ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading())
           : ListView(key: const Key('askodoxMyPaymentAlerts'), padding: const EdgeInsets.all(12), children: [
               Text(
                   askodoxWords(te, 'డబ్బు మీ అకౌంట్‌లో పడగానే ఫోన్ గట్టిగా చెబుతుంది. మీరు ఎంచుకున్న సిబ్బంది ఫోన్‌లలో కూడా వినిపిస్తుంది. ASKODOX డబ్బు పట్టుకోదు.', 'The phone speaks when money reaches your account. The staff you choose hear it on their phones too. ASKODOX never holds money.'),

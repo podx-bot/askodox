@@ -102,6 +102,7 @@ class ProductIn(BaseModel):
     menu_group: Optional[str] = Field(default=None, max_length=40)
     food_type: Optional[str] = Field(default=None, pattern="^(|veg|nonveg|egg)$")
     offer: Optional[Dict[str, Any]] = None  # {} / null clears it
+    client_txn_id: Optional[str] = Field(default=None, max_length=64)  # a new item: the same tap sent twice is one item
 
 
 class StockIn(BaseModel):
@@ -396,8 +397,8 @@ def names_meaning(business_id: str, body: NamesMeaningIn, request: Request) -> d
         with store._connect() as conn:
             store._require(conn, business_id, user, "sell")
             menu = [dict(r) for r in conn.execute(
-                "SELECT id, name, name_te FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY name LIMIT 500",
-                (business_id,))]
+                "SELECT id, name, name_te FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY name LIMIT ?",
+                (business_id, LIST_MOST))]
         phrases = [str(p)[:60] for p in body.phrases if str(p).strip()]
         return {"phrases": _item_names(request).meaning(business_id, phrases, menu)}
 
@@ -1115,6 +1116,7 @@ class SupplierIn(BaseModel):
     gstin: Optional[str] = Field(default=None, max_length=15)
     address: str = Field(default="", max_length=240)
     state_code: Optional[str] = Field(default=None, max_length=2)
+    client_txn_id: Optional[str] = Field(default=None, max_length=64)
 
 
 class PurchaseLineIn(BaseModel):
@@ -1271,7 +1273,9 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
     from app.services import pos_bill_photo
 
     user = _user(request, "product-photo", 40)
-    _call(_store(request).products, business_id, user)  # members only (404 for anyone else)
+    store = _store(request)
+    with store._connect() as conn:  # who may add the item: the reader is paid for (404 for anyone else)
+        _call(store._require, conn, business_id, user, "products")
     photos = []
     for entry in body.images[:2]:
         raw = str(entry.get("data") or "")
@@ -1630,7 +1634,7 @@ class PricingIn(BaseModel):
 
 
 class PhotoIn(BaseModel):
-    image_base64: str = Field(min_length=10, max_length=420_000)
+    image_base64: str = Field(min_length=10, max_length=2_900_000)  # 2 MB; older phones send PNG
 
 
 @router.put("/businesses/{business_id}/products/{product_id}/pricing")

@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.database.columns import add_column
+from app.services import volume
 from app.services.governance import all_permissions, redact
 
 # ------------------------------------------------------------ permissions --
@@ -838,6 +839,8 @@ class CommandCenterRepository:
         now = _now()
         with self._connect() as conn:
             row = conn.execute("SELECT data_json FROM flow_traces WHERE trace_key=?", (trace_key,)).fetchone()
+            if row is None and not volume.room_for_notes(self.db_path):
+                return
             data = json.loads(row["data_json"]) if row else {}
             stage = fields.pop("stage", None)
             deal_id = fields.pop("deal_id", None)

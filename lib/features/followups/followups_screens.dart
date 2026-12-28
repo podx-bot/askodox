@@ -9,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import 'followups_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Follow-up plans (owner 2026-12-01, design canvas 5E4FtB1dRehbMJ8nAFRGa8): after a sale or a treatment the shop
 /// keeps asking. The customer sees ONE today list from every shop; the shop sees who follows and who slipped.
@@ -95,7 +96,7 @@ class _TodayTab extends ConsumerWidget {
     void reload() => ref.invalidate(askodoxMyFollowUpsProvider(te));
     final repo = ref.read(askodoxPosRepositoryProvider);
     return state.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, reload),
       data: (data) {
         final items = askodoxPosList(data['items']);
@@ -323,7 +324,7 @@ class _ProgressTab extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxMyFollowUpProgressProvider);
     return state.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, () => ref.invalidate(askodoxMyFollowUpProgressProvider)),
       data: (data) {
         final plans = askodoxPosList(data['plans']);
@@ -402,7 +403,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (e, _) => _failed(e, te, reload),
           data: (data) {
             final counts = askodoxPosMap(data['counts']);
@@ -605,7 +606,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
             Text(picked == null ? (askodoxWords(te, 'ఏ ప్లాన్?', 'Which plan?')) : '${picked['title']}',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
-            if (templates == null && _error.isEmpty) const Center(child: CircularProgressIndicator()),
+            if (templates == null && _error.isEmpty) const AskodoxPageLoading(),
             if (picked == null && templates != null)
               for (final t in templates)
                 Card(

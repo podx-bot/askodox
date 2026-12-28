@@ -17,6 +17,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List
 
+from app.services.account_identity import phone_key
 from app.services.pii_mask import mask_sensitive
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -76,6 +77,27 @@ class Night:
     def desk_orders(self) -> str:
         """The front desk's orders without the test ones (the mark comes with part A)."""
         return "pos_desk_orders WHERE " + ("COALESCE(is_test, 0) = 0" if "is_test" in self.columns("pos_desk_orders") else "1 = 1")
+
+    def orders_by_day(self) -> Dict[str, Dict[str, int]]:
+        """India day -> {"all", "lost"}: the last seven whole days and today so far, without test orders and without orders our own staff or
+        a tester made. Online orders are desk orders too, so they are in it once. A sentence and a chart both read this."""
+        since = (self.now.astimezone(IST).date() - timedelta(days=7)).isoformat()
+        rows = self.rows("SELECT date(placed_at, '+330 minutes') AS day, stage, customer_user, customer_phone FROM "
+                         f"{self.desk_orders()} AND placed_at >= ?", (self.ago(8.1),))
+        ours = self._ours() if rows else set()
+        out: Dict[str, Dict[str, int]] = {}
+        for r in rows:
+            if (r["day"] or "") >= since and not {phone_key(r["customer_user"]), phone_key(r["customer_phone"])} & ours:
+                day = out.setdefault(r["day"], {"all": 0, "lost": 0})
+                day["all"] += 1
+                day["lost"] += r["stage"] in ("rejected", "cancelled")
+        return out
+
+    def _ours(self) -> set:
+        from app.api.routes.usage_report import _team
+
+        staff, testers = _team(self.container)
+        return staff | testers
 
 
 class Sheet:
@@ -179,7 +201,7 @@ def _shops(n: Night, s: Sheet) -> None:
     for key, word in (("quiet", "నెమ్మదించింది"), ("never_used", "చేరింది కానీ ఇంకా వాడలేదు"), ("stopped", "వాడడం ఆపేసింది")):
         rows = report["lists"][key]
         if rows:
-            s.add(f"{word}: {len(rows)} షాపులు")
+            s.add(f"{word}: {len(rows)} {'షాపు' if len(rows) == 1 else 'షాపులు'}")
         for r in rows[:SHOPS_A_LIST]:
             days = f", {r['silent_days']} రోజులుగా పని లేదు" if r["silent_days"] else ""
             s.add(f"{n.shop(r['id'])} ({short(r['kind'], 20)}): {word}{days}")
@@ -199,9 +221,9 @@ def _joining(n: Night, s: Sheet) -> None:
 
 
 def _orders(n: Night, s: Sheet) -> None:
-    rows = n.rows(f"SELECT stage, COUNT(*) AS n FROM {n.desk_orders()} AND placed_at >= ? GROUP BY stage", (n.ago(7),))
-    total = sum(r["n"] for r in rows)
-    lost = sum(r["n"] for r in rows if r["stage"] in ("rejected", "cancelled"))
+    week = (n.now.astimezone(IST).date() - timedelta(days=6)).isoformat()
+    days = [d for day, d in n.orders_by_day().items() if day >= week]
+    total, lost = sum(d["all"] for d in days), sum(d["lost"] for d in days)
     if total:
         s.add(f"7 రోజుల్లో ఆర్డర్లు {total}, రద్దు / కాదన్నవి {lost}")
         if lost:

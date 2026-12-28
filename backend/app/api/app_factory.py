@@ -106,6 +106,10 @@ def create_app() -> FastAPI:
         error_words.install(app)
     except Exception:
         pass
+    from app.api.hands import video_busy
+    from app.services.video_turns import Busy
+
+    app.add_exception_handler(Busy, video_busy)
 
     container = UniversalCommerceAppContainer()
     from app.database.sqlite_defaults import pool_file
@@ -339,7 +343,7 @@ def create_app() -> FastAPI:
     from app.api.hands import HandsMiddleware
     from app.api.safe_headers import SafeHeadersMiddleware
 
-    app.add_middleware(HandsMiddleware)  # quick work always finds a free hand (full audit 2026-12-28)
+    app.add_middleware(HandsMiddleware, signed_in=lambda headers: _known_sender(container, headers))  # quick work always finds a free hand (full audit 2026-12-28)
     app.add_middleware(BodyLimitMiddleware, signed_in=lambda headers: _known_sender(container, headers))
     app.add_middleware(SafeHeadersMiddleware)
     # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).
@@ -618,6 +622,10 @@ def create_app() -> FastAPI:
     from app.api.routes.company_agents import router as company_agents_router
 
     app.include_router(company_agents_router)
+    from app.api.routes.company_meeting import faces as company_meeting_faces, router as company_meeting_router
+
+    app.include_router(company_meeting_router)
+    app.include_router(company_meeting_faces)
     # ONDC buyer app (owner 2026-12-19; design docs/designs/ondc-buyer/): off until ASKODOX_ONDC_MODE says otherwise.
     from app.api.routes.ondc import admin_router as ondc_admin_router, protocol_router as ondc_protocol_router
     from app.api.routes.ondc import router as ondc_router

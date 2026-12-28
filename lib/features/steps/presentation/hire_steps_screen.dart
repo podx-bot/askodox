@@ -13,6 +13,7 @@ import '../../guide/box_kinds.dart' show askodoxTimeChoices;
 import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// How far, never exact: it is about where somebody lives.
 String askodoxAboutKm(Object? km, bool te) {
@@ -248,7 +249,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     final title = askodoxWords(te, 'పని వాళ్ళు కావాలి', 'Hire a worker');
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     return switch (_step) {
       1 => _whatWork(title, more),
       2 => _whereWhen(title, more),
@@ -430,7 +431,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       onBack: () => setState(() => _step = 2),
       more: more,
       body: options == null || _booking
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               if (options.isEmpty)
                 Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'మీ దగ్గర ఇంకా ఎవరూ లేరు', 'No one near you yet'))),

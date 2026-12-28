@@ -38,6 +38,8 @@ SCHEMA = (
     " cost_paise INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, client_txn_id TEXT NOT NULL,"
     " created_at TEXT NOT NULL, UNIQUE (sender, client_txn_id))",
     "CREATE INDEX IF NOT EXISTS notices_sender ON notices (sender, created_at)",
+    # The jobs look for the few of today every few minutes; without this each look read every picture ever sent.
+    "CREATE INDEX IF NOT EXISTS notices_state ON notices (status, created_at)",
     "CREATE TABLE IF NOT EXISTS notice_deliveries (notice_id TEXT NOT NULL, user_id TEXT NOT NULL, sender TEXT NOT NULL,"
     " day TEXT NOT NULL, opened_at TEXT, PRIMARY KEY (notice_id, user_id))",
     "CREATE INDEX IF NOT EXISTS notice_deliveries_user_day ON notice_deliveries (user_id, day)",

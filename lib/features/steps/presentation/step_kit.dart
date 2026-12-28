@@ -916,6 +916,26 @@ class AskodoxStepPersonRow extends StatelessWidget {
 }
 
 /// A rounded search box ("say / type a name").
+/// Under a list that does not hold everything: a tap brings the next ones (never the whole past at once, never a silent cut).
+class AskodoxStepOlder extends StatelessWidget {
+  const AskodoxStepOlder({super.key, required this.label, required this.busy, required this.onTap});
+  final String label;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: OutlinedButton(
+          onPressed: busy ? null : onTap,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: askodoxStepInk),
+          child: busy
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      );
+}
+
 class AskodoxStepSearch extends StatelessWidget {
   const AskodoxStepSearch({super.key, required this.controller, required this.hint, required this.onChanged, this.fieldKey});
   final TextEditingController controller;

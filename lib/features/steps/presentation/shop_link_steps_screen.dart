@@ -14,6 +14,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../domain/shop_link_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// `/pos/:id/link` (owner 2026-11-22, design artifact GyGuSkNsVrf6cxXQBZk7h4): the shop's ONE free public page,
 /// `askodox.com/s/<name>`, in 3 steps -- ① what to show (menu + prices, call, map, own UPI, an offer line, the WhatsApp
@@ -238,7 +239,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       return AskodoxStepScaffold(
         key: const Key('askodoxShopLink0'),
         title: title,
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     if (!_made && !_owner) {

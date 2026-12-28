@@ -114,8 +114,9 @@ def _save(request: Request, data: bytes, ext: str) -> str:
     path = os.path.join(_folder(request), name)
     if not os.path.exists(path):
         volume.need_room(path, len(data))
+    media_store.wanted(request.app.state.container.settings.database_path, path)  # before it is written: see there
+    if not os.path.exists(path):
         volume.save_whole(path, data)
-    media_store.wanted(request.app.state.container.settings.database_path, path)
     return name
 
 
@@ -182,7 +183,9 @@ def upload_video(request: Request, file: UploadFile = File(...), title: str = Fo
     limit = _max_bytes(request)
     from app.services import volume
 
-    volume.need_room(_folder(request), 2 * limit)  # before it is read: the upload and its copy with the ASKODOX mark
+    # Before it is read: the upload and its copy with the ASKODOX mark, by its own size (a small clip still fits when a
+    # 60 MB one does not).
+    volume.need_room(_folder(request), 2 * min(limit, file.size or limit))
     data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(status_code=413, detail=f"Videos up to {limit // (1024 * 1024)} MB")

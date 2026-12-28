@@ -18,6 +18,7 @@ import 'pay_alert_disclaimer.dart';
 import '../../steps/presentation/step_kit.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ONE money history (owner 2026-11-17, design "ASKODOX డబ్బు హిస్టరీ — అన్నీ ఒకే చోట"): the phone's payments, the bills
 /// the person got, a shop's bills and Razorpay alerts, upcoming dues -- one list, with "which bill did this pay", "what
@@ -1626,7 +1627,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
     final m = _mine;
     final title = askodoxWords(te, 'కట్టాల్సినవి', 'Coming up');
     const more = <AskodoxStepMore>[];
-    if (m == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (m == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final rows = <(AskodoxDue, DateTime?)>[for (final d in m.dues) (d, askodoxNextDue(d, now))]

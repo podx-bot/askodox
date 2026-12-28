@@ -9,6 +9,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// My Business -> My Creations: posts, descriptions, offer / catalogue /
 /// poster text and reel scripts -- written by the owner or drafted by AI from
@@ -115,7 +116,7 @@ class _BusinessCreationsScreenState extends ConsumerState<BusinessCreationsScree
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(_t('My creations', 'నా సృష్టి'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : _error
               ? Center(
                   child: TextButton(

@@ -9,7 +9,7 @@ import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
-import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
+import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxListsAfterTalk, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
@@ -704,6 +704,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     if (_voicePhase != _VoicePhase.idle || _sending) return;
     _usedThisRun = true;
+    InAppAssistantService.warmUp(); // the connection is made while the person speaks
     final te = _te;
     setState(() {
       _voicePhase = _VoicePhase.recording;
@@ -1279,7 +1280,8 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _pickAttachment(String choice) async {
     _picking++;
     try {
-      final picked = await ref.read(askodoxMediaPickerProvider).pick(choice);
+      final picked = await ref.read(askodoxMediaPickerProvider).pickWithin(choice,
+          video: 50 << 20, tooBig: (big) => _attachmentNotice(big.video ? 'attach_video_too_large' : 'attach_too_large'));
       for (final attachment in picked) {
         if (!mounted || !_addAttachment(attachment)) break;
       }
@@ -1384,6 +1386,9 @@ class _AskodoxPrimaryHomeScreenState
       if (previous != null && next > previous) unawaited(_glassesPress());
     });
     AskodoxStartupHint.homeBusy = _inUse;
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) InAppAssistantService.warmUp(); // ... and while they type
+    });
     _restoring = _restore();
     // Lite step 3: questions kept while there was no net are asked by themselves when it is back.
     AskodoxNetQuality.instance.state.addListener(_onNetChanged);
@@ -3221,6 +3226,7 @@ class _AskodoxPrimaryHomeScreenState
     if (chips.isNotEmpty) _suggestionsByTurn[userTurnIndex] = chips;
     // A bill was just made by talk, on this phone: where the shop stands is learned from it (owner 2026-12-27).
     unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${decision?.entities['billed_shop'] ?? ''}'));
+    askodoxListsAfterTalk(ref.read(askodoxPosRepositoryProvider), decision?.action);
     // APK 1305: the deterministic conversation-relation layer (backend)
     // classifies this turn against the ACTIVE need. A replaced subject or a
     // genuine new topic retires the previous active result deck NOW: those

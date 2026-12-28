@@ -12,6 +12,7 @@ import '../../core/providers/backend_providers.dart';
 import 'test_guide_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// `/test-guide` (owner 2026-12-05): start a voice test run, see its results, and -- for staff -- add tester numbers
 /// (people of every education level the owner appoints). The run itself happens on the real screens with the
@@ -134,7 +135,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వాయిస్ టెస్ట్ గైడ్', 'Voice test guide'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(key: const Key('askodoxTestGuidePage'), padding: const EdgeInsets.all(16), children: [
               Text(
                   askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ తనంతట తానే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),

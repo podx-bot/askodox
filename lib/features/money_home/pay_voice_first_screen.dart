@@ -16,6 +16,7 @@ import '../pos/domain/voice_language.dart';
 import 'pay_voice_first_logic.dart';
 import 'pay_voice_memory.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// PAYMENT VOICE FIRST (owner 2026-12-13): the guided payment voice setup that opens right after sign-in, before the
 /// introduction. ONE step on the screen, spoken; the taps numbered with the exact button words; three answers only
@@ -321,7 +322,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         backgroundColor: AskodoxLook.bg,
         body: SafeArea(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : Padding(
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                   child: _body(te),

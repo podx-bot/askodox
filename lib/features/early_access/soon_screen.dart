@@ -18,6 +18,8 @@ import '../page_feedback/page_feedback.dart';
 import 'ready_for_you.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/share/own_copies.dart';
+import '../../core/share/too_big.dart' show askodoxSayTooBig;
+import '../../services/media_picker.dart' show askodoxReadWithin;
 
 /// The route pattern of a real path from the screen-help table (`/pos/b1/dues` -> `/pos/:id/dues`); the path itself
 /// when no help entry matches.
@@ -197,8 +199,8 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
           ? await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 30))
           : await picker.pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
       if (file == null) return;
-      final bytes = await askodoxReadPicked(file);
-      if (!mounted) return;
+      final bytes = video ? await askodoxReadWithin(file.path, file.length, file.readAsBytes, 8 << 20, askodoxSayTooBig) : await askodoxReadPicked(file);
+      if (!mounted || bytes == null) return;
       setState(() => _media.add((file.name.isEmpty ? (video ? 'wish.mp4' : 'wish.jpg') : file.name, bytes)));
     } catch (_) {}
   }

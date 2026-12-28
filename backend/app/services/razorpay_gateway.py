@@ -124,9 +124,8 @@ class RazorpayGateway:
         dedupe = event_id or f"{name}:{pay.get('id') or refund.get('id') or order_id}"
         seen = self.repo.seen_webhook("razorpay", dedupe, payment_id=payment_id, event=name)
         current = self.repo.payment(payment_id)
-        # Marked as seen but the payment is still open: the server stopped in between, so this time it is finished
-        # (full audit 2026-12-28).
-        if seen and not (target == "PAID" and current["status"] in ("CREATED", "PENDING")):
+        note, amount = f"refund {refund.get('id')}", float(refund.get("amount") or 0) / 100
+        if seen and not self.repo.cut_in_the_middle(payment_id, target, note=note, amount=amount):
             return {"duplicate": True, "payment": current}
         if target == "PAID":
             if current["status"] not in ("CREATED", "PENDING"):
@@ -143,11 +142,10 @@ class RazorpayGateway:
             return {"attempt_failed": True, "event": name, "payment": current,
                     "reason": str(pay.get("error_description") or pay.get("error_reason") or "")[:200]}
         else:
-            amount = float(refund.get("amount") or 0) / 100
             remaining = float(current["amount"]) - float(current.get("refunded_amount") or 0)
             updated = self.repo.transition_payment(
                 payment_id, "REFUNDED" if abs(amount - remaining) < 1e-9 else "PARTIALLY_REFUNDED",
-                actor="webhook:razorpay", refund_amount=amount, note=f"refund {refund.get('id')}")
+                actor="webhook:razorpay", refund_amount=amount, note=note, once=bool(refund.get("id")))
         return {"duplicate": False, "payment": updated}
 
     @staticmethod

@@ -11,6 +11,7 @@ import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-09 ("123 do", after an AI restaurant camera reel): the day's table report -- how many times the tables
 /// filled, how long people sat, how fast tables were cleaned, the busiest hour, each table, the waiting list.
@@ -88,7 +89,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
           if (_error != null && data == null)
             AskodoxPosError(error: _error!, onRetry: _load)
           else if (data == null)
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(32), child: AskodoxPageLoading())
           else
             ..._body(data, te),
         ]),

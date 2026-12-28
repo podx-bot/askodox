@@ -106,10 +106,13 @@ def _ensure_external_tracking_table(container) -> None:
 
 @router.post("/external/click")
 def record_external_click(payload: ExternalClickRequest, request: Request) -> dict:
-    from app.services import rate_limit
+    from app.services import rate_limit, volume
 
     rate_limit.check(request, "external_click", limit=60)  # public, write-only log
     container = request.app.state.container
+    if not (rate_limit.within(request, "external_click_day", limit=2000)
+            and volume.room_for_notes(container.settings.database_path)):
+        return {"recorded": False, "event": "click"}
     _ensure_external_tracking_table(container)
     user_ref = mask_user_id(payload.user_id) if payload.user_id else ""
     container.database.execute(

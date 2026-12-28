@@ -15,6 +15,7 @@ import 'shared/widgets/askodox_inner_theme.dart';
 import 'config/theme/askodox_design_tokens.dart';
 import 'core/providers/app_settings_provider.dart';
 import 'core/offline/offline_models.dart';
+import 'core/share/too_big.dart' show askodoxMessengerProvider;
 import 'core/providers/offline_providers.dart';
 import 'l10n_generated/app_localizations.dart';
 import 'shared/widgets/connectivity_banner.dart';
@@ -80,6 +81,7 @@ class PodxApp extends ConsumerWidget {
       ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
     });
     return MaterialApp.router(
+      scaffoldMessengerKey: ref.watch(askodoxMessengerProvider),
       debugShowCheckedModeBanner: false,
       title: BrandConfig.displayName,
       onGenerateTitle: (_) => BrandConfig.displayName,

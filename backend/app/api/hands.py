@@ -10,6 +10,9 @@ bill, a new order and the Home page of everybody stood still for up to ten secon
 * anything else that still runs after `LONG` seconds brings its own hand from then on, so a new slow page needs no row here;
 * a chat answer being written holds no hand at all (its words come over the loop), an open shop page waiting for news neither.
 
+One address without a sign-in gets at most half of a line (a mobile company can put a whole town behind one address, so not less):
+somebody who floods the open doors never takes all the places from everybody else.
+
 A line is joined only when the whole request has arrived: a slow phone sending a photo keeps nobody waiting. Pure ASGI, one loop,
 no lock. Change a number without a new build: env ``ASKODOX_HANDS=60``, ``ASKODOX_LANES={"voice": 90}``.
 """
@@ -24,6 +27,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, Tuple
 
 import anyio.to_thread
+from starlette.responses import JSONResponse
 
 HANDS = 40
 MORE = 200  # never more own hands than this, whatever runs
@@ -90,6 +94,7 @@ class _Loop:
         self.limiter = anyio.to_thread.current_default_thread_limiter()
         self.line = {name: asyncio.Semaphore(n) for name, n in self.most.items()}
         self.running = {name: 0 for name in self.most}
+        self.guests: Dict[Tuple[str, str], int] = {}  # (line, address) -> how many of its guests stand or run there
         self.own = 0  # requests that brought their own hand
         self.fit()
 
@@ -124,8 +129,19 @@ class _Full(ValueError):
 
 
 class HandsMiddleware:
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, signed_in: Optional[Callable[[Dict[bytes, bytes]], bool]] = None) -> None:
         self.app = app
+        self.signed_in = signed_in
+
+    def _guest(self, scope: Any, headers: Dict[bytes, bytes]) -> str:
+        """The address of somebody who has not signed in, "" = signed in (or nobody told how to know)."""
+        if self.signed_in is None or self.signed_in(headers):
+            return ""
+        from starlette.requests import Request
+
+        from app.services.rate_limit import client_key
+
+        return client_key(Request(scope))
 
     async def __call__(self, scope: Any, receive: Callable[..., Any], send: Callable[..., Any]) -> None:
         if scope.get("type") != "http":
@@ -137,9 +153,19 @@ class HandsMiddleware:
                 return await self.app(scope, receive, send)
             return await self._unknown(here, scope, receive, send)
         in_line = refused = answered = False
+        headers = dict(scope.get("headers") or ())
+        guest: Optional[Tuple[str, str]] = None
 
         async def join() -> None:
-            nonlocal in_line, refused
+            nonlocal in_line, refused, guest
+            address = self._guest(scope, headers)
+            if address:
+                mine = (lane.name, address)
+                if here.guests.get(mine, 0) >= max(1, here.most[lane.name] // 2):
+                    refused = True
+                    raise _Full()
+                guest = mine
+                here.guests[mine] = here.guests.get(mine, 0) + 1
             try:
                 await asyncio.wait_for(here.line[lane.name].acquire(), lane.wait)
             except asyncio.TimeoutError:
@@ -166,7 +192,6 @@ class HandsMiddleware:
             answered = True
             await send(message)
 
-        headers = dict(scope.get("headers") or ())
         try:
             if headers.get(b"content-length", b"0") == b"0" and b"transfer-encoding" not in headers:
                 await join()  # nothing more to come
@@ -177,6 +202,10 @@ class HandsMiddleware:
             if not answered:
                 await _say_busy(send)
         finally:
+            if guest is not None:
+                here.guests[guest] -= 1
+                if here.guests[guest] <= 0:
+                    del here.guests[guest]
             if in_line:
                 here.running[lane.name] -= 1
                 here.line[lane.name].release()
@@ -198,6 +227,11 @@ class HandsMiddleware:
             clock.cancel()
             if brought:
                 here.bring(-1)
+
+
+async def video_busy(request: Any, error: Exception) -> JSONResponse:
+    """A person's video found no turn in time (services/video_turns.py): the same "try again"."""
+    return JSONResponse(BUSY, status_code=503, headers={"Retry-After": "30"})
 
 
 async def _say_busy(send: Callable[..., Any]) -> None:

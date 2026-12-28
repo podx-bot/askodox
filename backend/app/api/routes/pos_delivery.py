@@ -53,6 +53,7 @@ class JobIn(BaseModel):
     note: str = Field(default="", max_length=200)
     # Owner 2026-12-11: the buyer's order this delivery is for -> the buyer's order page shows the live tracking
     desk_order_id: str = Field(default="", max_length=64)
+    client_txn_id: str = Field(default="", max_length=64)  # the same tap sent twice asks for one person, not two
 
     model_config = {"populate_by_name": True}
 

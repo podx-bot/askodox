@@ -251,7 +251,10 @@ class PlatformRepository:
 
     def update(self, record_id: str, *, actor: str, action: str, name: str | None = None,
                status: str | None = None, data: Dict[str, Any] | None = None, archived: bool | None = None,
-               expected_version: int | None = None) -> Dict[str, Any]:
+               expected_version: int | None = None, changes: Dict[str, Any] | None = None) -> Dict[str, Any]:
+        """``data`` writes the whole record's data; ``changes`` only these keys, into the data as it is at this moment. Two
+        people (or a person and a background maker) who change different things then never undo each other (full audit
+        2026-12-28: the ASKODOX mark, ready a minute after the upload, put the video's words back as they were before)."""
         with self._connect() as conn:
             # Read-modify-write under the write lock: a background writer (e.g. the video watermark thread) must not
             # write back a status it read before a concurrent approve committed (lost update, seen as a flaky test).
@@ -265,7 +268,7 @@ class PlatformRepository:
             after = {
                 "name": name if name is not None else before["name"],
                 "status": status if status is not None else before["status"],
-                "data": data if data is not None else before["data"],
+                "data": {**(data if data is not None else before["data"] or {}), **(changes or {})},
                 "archived": archived if archived is not None else before["archived"],
             }
             conn.execute(
@@ -420,12 +423,21 @@ class PlatformRepository:
 
     def transition_payment(self, payment_id: str, to_state: str, *, actor: str, note: str = "",
                            provider_ref: str | None = None, refund_amount: float | None = None,
-                           settlement_ref: str | None = None) -> Dict[str, Any]:
+                           settlement_ref: str | None = None, once: bool = False) -> Dict[str, Any]:
+        """``once``: a change with this same ``note`` is made one time only, whoever brings it again."""
         with self._connect() as conn:
+            # Looked at and changed in one step: a payment company sends two messages at the same moment, each is worked on in
+            # its own thread, and the second one must see what the first wrote (a refund got lost; full audit 2026-12-28).
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute("SELECT * FROM pf_payments WHERE id=?", (payment_id,)).fetchone()
             if not row:
                 raise KeyError(payment_id)
             current = row["status"]
+            if current == to_state == "PAID":  # two said "paid" at once: it is paid, once
+                return self._payment(dict(row))
+            if once and conn.execute("SELECT 1 FROM pf_state_history WHERE entity='payment' AND entity_id=? AND note=?",
+                                     (payment_id, note[:300])).fetchone():
+                return self._payment(dict(row))
             if to_state not in PAYMENT_TRANSITIONS.get(current, ()):
                 raise PlatformConflict(f"payment {current} cannot become {to_state}")
             refunded = float(row["refunded_amount"] or 0)
@@ -454,6 +466,22 @@ class PlatformRepository:
             except sqlite3.IntegrityError:
                 return True
         return False
+
+    def cut_in_the_middle(self, payment_id: str, to_state: str, *, note: str, amount: float | None = None) -> bool:
+        """An event marked as seen whose change never came into the books: the server stopped in between, so it is finished when
+        the payment company sends it again (full audit 2026-12-28). A refund is known by its ``note``; one that was read
+        back from the company, or does not fit into what is left, is not made a second time."""
+        payment = self.payment(payment_id) or {}
+        if to_state == "PAID":
+            return payment.get("status") in ("CREATED", "PENDING")
+        if to_state not in ("REFUND", "REFUNDED", "PARTIALLY_REFUNDED") \
+                or "REFUNDED" not in PAYMENT_TRANSITIONS.get(payment.get("status") or "", ()):
+            return False
+        left = float(payment["amount"]) - float(payment.get("refunded_amount") or 0)
+        if not 0 < (left if amount is None else amount) <= left + 1e-9:
+            return False
+        return not any(row["note"] == note[:300] or row["note"].startswith("refund read back")
+                       for row in self.state_history("payment", payment_id))
 
     # ledger
     def ledger_add(self, *, idempotency_key: str, kind: str, amount: float, state: str = "EXPECTED",

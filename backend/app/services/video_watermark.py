@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import os
 import shutil
+import sqlite3
 import subprocess
 import threading
+from contextlib import closing
 from typing import Any, Callable, Optional
 
-from app.services import video_turns
+from app.services import media_store, video_turns
 
 LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "askodox_watermark.png")
 MARGIN_FRACTION = 0.03   # gap from the edges, share of the shorter side
@@ -107,25 +109,42 @@ def marked_name(name: str) -> str:
     return hashlib.sha256(f"askodox-mark:{name}".encode()).hexdigest()[:32] + ".mp4"
 
 
+def _somebody_elses(repo: Any, name: str) -> bool:
+    from app.services import video_files
+
+    path = getattr(repo, "db_path", "")
+    if not path:
+        return False
+    with closing(sqlite3.connect(path, timeout=10)) as conn:
+        return bool(video_files.in_use(conn, {name}))
+
+
 def apply_to_record(repo: Any, record_id: str, folder: str, name: str, base_url: str, *,
                     marker: Callable[..., dict[str, Any]] = mark_file) -> dict[str, Any]:
     """Mark the uploaded file and point the video record at the marked copy.
     The record keeps ``original_url``; on failure only ``watermark`` changes."""
     out_name = marked_name(name)
-    outcome = marker(os.path.join(folder, name), os.path.join(folder, out_name))
+    try:
+        with video_turns.turn(behind=True):
+            # The turn may come after half an hour; on a disk that runs low the video went to the bucket meanwhile.
+            media_store.ensure_local(getattr(repo, "db_path", ""), os.path.join(folder, name))
+            outcome = marker(os.path.join(folder, name), os.path.join(folder, out_name))
+    except video_turns.Busy:
+        outcome = {"ok": False, "reason": "timeout"}
     record = repo.get(record_id)
     if not record or record.get("archived"):  # taken off while the mark was being made: no copy stays behind
-        _remove(os.path.join(folder, out_name))
+        if not _somebody_elses(repo, out_name):  # two people who sent the same clip share the marked file as well
+            _remove(os.path.join(folder, out_name))
         return {"ok": False, "reason": "record_missing"}
     data = dict(record.get("data") or {})
     if data.get("platform") != "askodox":
         return {"ok": False, "reason": "not_native"}
     if outcome.get("ok"):
-        data.update({"original_url": data.get("url"), "url": f"{base_url}/media/videos/{out_name}",
-                     "watermark": "applied"})
+        changes = {"original_url": data.get("url"), "url": f"{base_url}/media/videos/{out_name}", "watermark": "applied"}
     else:
-        data.update({"watermark": "failed", "watermark_reason": str(outcome.get("reason") or "error")[:40]})
-    repo.update(record_id, actor="system:watermark", action="watermark", data=data)
+        changes = {"watermark": "failed", "watermark_reason": str(outcome.get("reason") or "error")[:40]}
+    # Only these words: the person may be writing the title or the pre-order at this very moment.
+    repo.update(record_id, actor="system:watermark", action="watermark", changes=changes)
     return outcome
 
 

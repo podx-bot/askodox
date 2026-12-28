@@ -16,6 +16,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Yield & rates (owner 2026-11-27, design canvas buy / dressing / rate board / day end): what a lot cost, what came
 /// out of it, the real cost of a sellable kg, the profit at the owner's selling rate, and the day's stock against
@@ -194,7 +195,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         appBar: AskodoxAppBar(title: Text(title)),
         body: SafeArea(
           child: !state.loaded
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                   ...switch (_step) {
                     1 => _bought(te),

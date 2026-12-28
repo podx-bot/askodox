@@ -15,6 +15,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/share/own_copies.dart';
+import '../../core/net/while_in_front.dart';
 
 /// The person's OWN pet in real-looking videos (owner 2026-12-17, docs/designs/own-pet-videos): photos -> ASKODOX picks the
 /// best one and cuts people out -> yes / no -> tap what it should do -> the video comes in a minute or two and stays.
@@ -140,7 +141,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
 
   /// The question on the page: photo / here / `make:` + action id / delete; '' = none.
   String _ask = '';
-  Timer? _poll;
+  late final _poll = AskodoxWhileInFront(const Duration(seconds: 8), () => _load(quiet: true), page: this);
   VideoPlayerController? _player;
   File? _clip;
   String _playing = '';
@@ -158,7 +159,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
   @override
   void dispose() {
     _turn++;
-    _poll?.cancel();
+    _poll.stop();
     final player = _player;
     final clip = _clip;
     unawaited(() async {
@@ -199,8 +200,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         _note = note;
         if (!now.asked && _ask.isEmpty) _ask = 'here';
       });
-      _poll?.cancel();
-      if (now.making) _poll = Timer(const Duration(seconds: 8), () => unawaited(_load(quiet: true)));
+      now.making ? _poll.start() : _poll.stop();
       return now;
     }
     final code = _codeOf((out as ApiError<Map<String, Object?>>).failure);
@@ -212,7 +212,6 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         _recharge = code == 'AI_CREDITS_LOW';
       }
     });
-    if (quiet && (_pet?.making ?? false)) _poll = Timer(const Duration(seconds: 15), () => unawaited(_load(quiet: true)));
     return null;
   }
 

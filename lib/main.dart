@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/api/api_client.dart' show askodoxSessionRenewer;
 import 'core/auth/app_restart.dart';
+import 'core/auth/forget_account.dart';
 import 'core/auth/phone_auth.dart' show askodoxPhoneAuthProvider;
 import 'core/auth/session_renew.dart';
 import 'core/auth/session_token.dart';
@@ -24,6 +25,7 @@ import 'features/companion/companion_performance_panel.dart';
 import 'features/analytics/application/analytics_providers.dart';
 import 'features/analytics/domain/analytics_models.dart';
 import 'core/startup/startup_hint.dart';
+import 'core/net/kept_http.dart';
 import 'core/net/net_quality.dart';
 import 'core/net/shop_changes_watch.dart';
 import 'features/guide_session/guide_reminders.dart';
@@ -51,13 +53,21 @@ import 'features/vault/vault_screen.dart';
 import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
 import 'core/update/patch_status.dart';
+import 'core/update/start_guard.dart';
 import 'config/theme/askodox_font_loader.dart';
 import 'config/theme/askodox_new_look.dart';
 import 'core/i18n/app_words.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // A start that never gets to its first page is noticed, told to the server, and after three in a row a plain page opens.
+  AskodoxStartGuard(report: AskodoxStartGuard.reportTo(Uri.tryParse(const String.fromEnvironment('API_BASE_URL').trim())))
+      .run(_startApp);
+}
+
+void _startApp() {
   AskodoxStartupMetrics.markMain();
+  AskodoxKeptHttp.warms = true; // the mic or the box opens: the connection for the question is made meanwhile
   askodoxAppWordsOn = true; // 2026-12-22: Hindi / Tamil ... screens get their own words from the server
   askodoxLiveOrderChip = true; // running orders sit above the chat by themselves
   askodoxSpeakTypedReplies = true; // owner 2026-11-19: text + voice on every reply
@@ -257,15 +267,18 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     // Owner 2026-12-27 ("no payment sound on the outside phone"): EVERY ordinary start comes through here (the stored
     // session has no token), and it never asked Home to look -- a phone whose setup was missed was never asked again.
     _askOnHome();
-    await ref.read(authSessionProvider.notifier).completeOnboarding(
+    final written = ref.read(authSessionProvider.notifier).completeOnboarding(
           mobile: mobile,
           displayName: name,
           token: (token == null || token.isEmpty) ? null : token,
           atOnce: true,
         );
+    // A shop's staff phone joins its shop NOW: Home was built from the saved person, before the token was back. Begun
+    // before the session is written down: Home asks about this phone's own payment voice as soon as the session is there,
+    // and waits for this joining; begun later, a staff phone was asked to switch on what it does not need.
+    _joinShops(token ?? '');
+    await written;
     _sessionTimer?.cancel();
-    // A shop's staff phone joins its shop NOW: Home was built from the saved person, before the token was back.
-    if (mounted) _joinShops(token ?? '');
     await _verifySession(token);
   }
 
@@ -286,6 +299,9 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     if (check == AskodoxSessionCheck.valid) {
       // An active phone never reaches the 30-day end: a session older than a week gets a new token.
       if (issuedAt != null) unawaited(_renewal.renewIfOld(token, issuedAt: issuedAt).then((_) {}, onError: (Object _) {}));
+      // The account is there: a deletion that was asked for here, never reached the server.
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(askodoxAccountGoingKey)) await prefs.remove(askodoxAccountGoingKey);
       return;
     }
     if (check != AskodoxSessionCheck.invalid || !mounted) return;
@@ -318,9 +334,15 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     } on AskodoxStorageUnavailable {
       return;
     }
-    await askodoxPayAlertsSessionOver(prefs, account);
-    await askodoxStashAccountData(prefs, account);
+    if (askodoxAccountIsGoing(prefs, account)) {
+      await askodoxForgetAccount(prefs, account); // deleted from this phone, and the app was closed before it was finished
+    } else {
+      await askodoxPayAlertsSessionOver(prefs, account);
+      await askodoxStashAccountData(prefs, account);
+    }
     askodoxResetNewLook();
+    askodoxResetEarlyAccess(); // as at a sign-out: the next number starts with no staff view
+    unawaited(askodoxCleanPassingCopies(olderThan: Duration.zero));
     await ref.read(authSessionProvider.notifier).logout();
     if (mounted) AskodoxAppRestart.restart(context);
   }

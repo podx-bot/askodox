@@ -7,6 +7,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// New purchase order dialog (the 3-step purchase orders page). True when an order was saved.
 Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, String businessId) async {
@@ -186,7 +187,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
         future: _po,
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final po = snap.data!;
           final status = '${po['status']}';
           return ListView(key: const Key('askodoxPosPurchaseOrder'), padding: const EdgeInsets.all(12), children: [

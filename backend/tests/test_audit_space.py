@@ -822,3 +822,361 @@ def test_every_look_has_its_name_on_the_alerts_page():
     looks = set(re.findall(r'store\.look\("(\w+)"', (APP / "services/ops_alerts.py").read_text(encoding="utf-8")))
     names = re.search(r"const N=\{(providers:.*?)\}", (APP / "api/routes/admin_console.py").read_text(encoding="utf-8")).group(1)
     assert {"disk", "slow", "jobs", "paid", "crowd"} <= looks and looks - set(re.findall(r"(\w+):\"", names)) == set()
+
+
+# --------------------------------------------------------------------------- folders of files that live a day --
+
+def test_photos_and_papers_of_a_day_never_fill_the_disk(tmp_path, monkeypatch):
+    """A stranger sent 20 photos "for a video" in a minute, 31 MB: in an hour the disk was full."""
+    from app.services import diagram_file, document_file, photo_video, presentation_file, sheet_file
+
+    db = str(tmp_path / "x.db")
+    monkeypatch.setattr(volume, "room_for", lambda path, size=0, **_: True)
+    monkeypatch.setattr(volume, "DAY_FOLDERS", dict.fromkeys(volume.DAY_FOLDERS, 10_000))
+    photo = picture((120, 90), "JPEG")
+    saves = {photo_video: lambda: photo_video.save_photo(db, photo), diagram_file: lambda: diagram_file.store(db, b"x" * 3000),
+             document_file: lambda: document_file.store(db, b"x" * 3000, "pdf"), sheet_file: lambda: sheet_file.store(db, b"x" * 3000),
+             presentation_file: lambda: presentation_file.store(db, b"x" * 3000)}
+    for module, save in saves.items():
+        folder = module.folder(db)
+        first = save()
+        assert first and len(os.listdir(folder)) == 1
+        for name in os.listdir(folder):
+            os.utime(os.path.join(folder, name), (time.time() - 600,) * 2)
+        for _ in range(12):
+            last = save()
+        names = os.listdir(folder)
+        assert sum(os.path.getsize(os.path.join(folder, n)) for n in names) <= 10_000, module.__name__
+        assert not any(first in n for n in names) and any(last in n for n in names), "the oldest went, not the newest"
+
+
+def test_files_of_a_day_give_way_when_the_disk_runs_low(tmp_path, monkeypatch):
+    from app.services import explainer, photo_video
+
+    db = str(tmp_path / "x.db")
+    folder = photo_video.folder(db)
+    for i in range(20):
+        path = os.path.join(folder, f"photo_{i:032x}.jpg")
+        with open(path, "wb") as handle:
+            handle.write(b"x" * 1000)
+        os.utime(path, (time.time() - 100 + i,) * 2)
+    monkeypatch.setattr(volume, "DAY_FOLDERS", {**volume.DAY_FOLDERS, "photo_videos": 50_000})
+    assert volume.make_way(folder, photo_video.KEEP_SECONDS)["files"] == 0
+    monkeypatch.setattr(volume, "room_for", lambda path, size=0, **_: False)
+    assert volume.make_way(folder, photo_video.KEEP_SECONDS)["files"] == 15, "a tenth of the usual stays"
+    assert photo_video.save_photo(db, picture((60, 40), "JPEG", noise=False)), "the person's own photo is still taken"
+    # and a picture story made now lives a day instead of for ever
+    made = explainer.pictures_for_story(None, db, "http://x", "@@ 1 | One | 2 + 3 = 5\n@@ 2 | Two | 3 x 2 = 6", "en",
+                                        question="how do sums work")
+    if made:
+        assert not [n for n in os.listdir(explainer.diagram_file.kept_folder(db)) if n.startswith("ask_")]
+
+
+def test_a_guest_keeps_a_few_photos_a_day_and_the_answer_still_comes(tmp_path, monkeypatch):
+    from app.api.routes import attachments
+    from app.services import paid_guard
+
+    monkeypatch.setattr(paid_guard, "person", lambda request: f"guest-{tmp_path.name}")
+    box = SimpleNamespace(settings=SimpleNamespace(database_path=str(tmp_path / "x.db")))
+    kept = [attachments._video_photo(box, "image", picture((30, 20), "JPEG", noise=False), "a video from this", wanted=True, request=object())
+            for _ in range(attachments.KEPT_PHOTOS_A_DAY + 3)]
+    assert all(kept[:attachments.KEPT_PHOTOS_A_DAY]) and kept[-3:] == [None] * 3
+
+
+def test_a_made_up_message_of_megabytes_is_kept_short(tmp_path):
+    from app.database.database import Database
+    from app.repositories.inbound_message_repository import InboundMessageRepository
+
+    db = Database(str(tmp_path / "x.db"))
+    db.create_tables()
+    keep = InboundMessageRepository(db)
+    keep.save("m1", "910000000000", "x" * 3_000_000)
+    assert keep.claim("m2", "910000000000", "y" * 3_000_000) and not keep.claim("m2", "910000000000", "again")
+    with sqlite3.connect(str(tmp_path / "x.db")) as conn:
+        assert [r[0] for r in conn.execute("SELECT length(message_text) FROM inbound_messages")] == [4096, 4096]
+
+
+def test_notes_for_ourselves_stop_before_a_bill_does(server_env, monkeypatch):
+    client, container, db = server_env
+    from app.repositories.command_center_repository import CommandCenterRepository
+
+    note = {"event": "click", "detail": {}}
+    assert client.post("/api/track", json=note).json()["recorded"] is True
+    repo = CommandCenterRepository(db)
+    repo.trace_upsert("one", stage="start")
+    full_disk(monkeypatch, free=150 * volume.MB)
+    assert client.post("/api/track", json=note).json() == {"recorded": False}
+    repo.trace_upsert("two", stage="start")
+    repo.trace_upsert("one", stage="end")  # what is there already goes on
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT trace_key, stage FROM flow_traces").fetchall() == [("one", "end")]
+
+
+def test_one_address_does_not_fill_the_disk_with_taps(server_env, monkeypatch):
+    client, _container, _db = server_env
+    from app.api.routes import platform as routes
+    from app.services import rate_limit
+
+    rate_limit.reset_for_tests()
+    monkeypatch.setattr(routes, "TRACK_A_DAY", 3)
+    said = [client.post("/api/track", json={"event": "click"}) for _ in range(5)]
+    assert [r.status_code for r in said] == [200] * 5, "an app that reports a tap has nothing to do with an error"
+    assert [r.json()["recorded"] for r in said] == [True, True, True, False, False]
+    rate_limit.reset_for_tests()
+
+
+def test_every_way_to_forget_a_person_is_part_of_deleting_the_account():
+    """Auto reels had a ``forget`` that nobody called: a deleted person's plan went on making videos from their photos."""
+    called = (APP / "api/routes/account_privacy.py").read_text(encoding="utf-8")
+    left = {}
+    for file in (APP / "services").glob("*.py"):
+        text = file.read_text(encoding="utf-8")
+        found = re.search(r"\n    def (?:forget|delete_user\w*|erase\w*)\(self, (?:user|user_id|owner|app_user)\b.*?(?=\n    def |\n\S|\Z)", text, re.S)
+        if not found or f"services.{file.stem} import" in called:
+            continue
+        tables = set(re.findall(r"(?:FROM|UPDATE)\s+([a-z_]{4,})", found.group(0)))
+        quoted = set(re.findall(r'"([a-z]+_[a-z_]+)"', found.group(0)))
+        missing = {t for t in tables or quoted if not re.search(rf"\b{t}\b", called)}
+        if missing:
+            left[file.stem] = missing
+    assert left == {}
+
+
+def test_a_deleted_person_gets_no_more_auto_reels_and_no_more_watches(all_tables):
+    from app.api.routes.account_privacy import erase_account
+
+    me, other = "app-phone-910000000001", "app-phone-910000000002"
+    with sqlite3.connect(all_tables) as conn:
+        for who in (me, other):
+            for table in ("reel_plans", "reel_plan_photos", "reel_drafts", "reel_switch"):
+                fill(conn, table, user_id=who)
+            fill(conn, "availability_watches", app_user_id=who)
+    erase_account(all_tables, me)
+    with sqlite3.connect(all_tables) as conn:
+        for table in ("reel_plans", "reel_plan_photos", "reel_drafts", "reel_switch"):
+            assert conn.execute(f"SELECT user_id FROM {table}").fetchall() == [(other,)], table
+        assert conn.execute("SELECT app_user_id FROM availability_watches").fetchall() == [(other,)]
+
+
+def test_what_can_be_made_again_gives_way_first(tmp_path, monkeypatch):
+    from app.services import elevenlabs_tts
+
+    db, voices = str(tmp_path / "x.db"), tmp_path / "tts_cache"
+    voices.mkdir()
+    usual = elevenlabs_tts.trim_disk_cache(str(voices))["limit"]
+    stories = explainer.trim_kept(db)["limit"]
+    full_disk(monkeypatch)
+    assert elevenlabs_tts.trim_disk_cache(str(voices))["limit"] < usual
+    assert explainer.trim_kept(db)["limit"] < stories
+
+
+def test_looking_for_old_rows_never_holds_up_a_bill(tmp_path, capsys):
+    """The look through a big table held the database for all writers; a bill had to wait for it."""
+    db = str(tmp_path / "x.db")
+    with sqlite3.connect(db) as conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE pf_events (id INTEGER PRIMARY KEY, at TEXT)")
+        conn.executemany("INSERT INTO pf_events (at) VALUES (?)", [(NOW.isoformat(),)] * 50)
+    bill = sqlite3.connect(db, isolation_level=None)
+    bill.execute("BEGIN IMMEDIATE")  # somebody is saving a bill right now
+    started = time.monotonic()
+    assert tidy_up.clean_rows(db, now=NOW, pause=0) == {}
+    assert time.monotonic() - started < 5 and "error=" not in capsys.readouterr().out
+    bill.execute("COMMIT")
+    bill.close()
+
+
+def test_a_busy_day_of_searches_is_counted_once(all_tables, monkeypatch):
+    monkeypatch.setattr(tidy_up, "GROUP", 7)
+    with sqlite3.connect(all_tables) as conn:
+        for i in range(30):
+            fill(conn, "discovery_events", source="maps" if i % 3 else "web", status="ok", created_at="2026-06-01T05:00:00+00:00")
+    assert tidy_up.clean_rows(all_tables, now=NOW, pause=0)["discovery_events"] == 30
+    with sqlite3.connect(all_tables) as conn:
+        assert sorted(conn.execute("SELECT source, n FROM discovery_daily")) == [("maps", 20), ("web", 10)]
+
+
+# ------------------------------------------------------------- what a second reader found in the repairs themselves --
+
+def test_removing_old_rows_never_holds_up_a_bill_either(all_tables, monkeypatch):
+    """The conditions that look into other tables were asked again for each of 5,000 rows while the database was held: with
+    60,000 old talk messages a bill waited 17 seconds."""
+    said = []
+
+    class Listening(sqlite3.Connection):
+        def executemany(self, sql, rows):
+            said.append(sql)
+            return super().executemany(sql, rows)
+
+    with sqlite3.connect(all_tables) as conn:
+        for seq in range(4):
+            fill(conn, "talk_messages", id=f"m{seq}", room_id="r", seq=seq, created_at="2026-01-01T00:00:00+00:00")
+        fill(conn, "ask_link_turns", token="gone")
+        for day in range(12):
+            fill(conn, "shop_posts", id=f"p{day}", business_id="b", day=str(day), created_at=f"2026-12-{day + 10}T00:00:00+00:00")
+    monkeypatch.setattr(tidy_up.sqlite3, "connect", lambda path, **kw: Listening(path, **kw))
+    gone = tidy_up.clean_rows(all_tables, now=NOW, pause=0)
+    assert gone["talk_messages"] == 3 and gone["ask_link_turns"] == 1 and gone["shop_posts"] == 2
+    deletes = [sql for sql in said if sql.startswith("DELETE")]
+    assert len(deletes) >= 3 and not any("SELECT" in sql for sql in deletes)
+
+
+def test_one_part_of_the_clean_up_that_fails_does_not_stop_the_others(all_tables, monkeypatch):
+    def broken(*_a, **_k):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(tidy_up, "clean_rows", broken)
+    monkeypatch.setattr(tidy_up, "_own_purges", lambda container: [])
+    out = tidy_up.run(SimpleNamespace(settings=SimpleNamespace(database_path=all_tables)))
+    assert out["rows"] == {"error": "OperationalError"} and out["files"]["files"] == 0 and out["file"]["db"] > 0
+
+
+def test_a_video_sent_again_while_the_old_one_is_being_removed_stays(tmp_path):
+    """Taken off by mistake and sent once more: the clean-up, still busy with its older list, took the new file away."""
+    db, folder = str(tmp_path / "live.db"), tmp_path / "video_uploads"
+    folder.mkdir()
+    first, again = ("a" * 32 + ".mp4", "b" * 32 + ".mp4")
+    with sqlite3.connect(db) as conn:
+        for name in (first, again):
+            media_store.mark_forgotten(conn, "video_uploads", name)
+
+    class Slow:
+        def delete(self, key):
+            if first in key:  # at this moment the person sends the second one again
+                media_store.wanted(db, str(folder / again))
+                (folder / again).write_bytes(b"new")
+
+    media_store.forget_marked(db, bucket=Slow())
+    assert (folder / again).read_bytes() == b"new"
+
+
+def test_the_same_clip_of_two_people_shares_its_marked_copy(tmp_path):
+    """One of them takes it off while the ASKODOX mark is being made: the other one's video lost its file."""
+    from app.repositories.platform_repository import PlatformRepository
+    from app.services import video_watermark
+
+    repo, name = PlatformRepository(str(tmp_path / "live.db")), "c" * 32 + ".mp4"
+    marked = tmp_path / video_watermark.marked_name(name)
+
+    def mark(_src, out):
+        Path(out).write_bytes(b"marked")
+        return {"ok": True}
+
+    ids = [repo.create("videos", "v", name="Clip", status="DRAFT", owner_ref=who, actor="t",
+                       data={"platform": "askodox", "url": f"https://x/media/videos/{name}"})["id"] for who in ("one", "two")]
+    assert video_watermark.apply_to_record(repo, ids[1], str(tmp_path), name, "https://x", marker=mark)["ok"]
+    repo.update(ids[0], actor="t", action="archive", archived=True)
+    assert video_watermark.apply_to_record(repo, ids[0], str(tmp_path), name, "https://x", marker=mark)["ok"] is False
+    assert marked.exists()
+    repo.update(ids[1], actor="t", action="archive", archived=True)
+    video_watermark.apply_to_record(repo, ids[1], str(tmp_path), name, "https://x", marker=mark)
+    assert not marked.exists()
+
+
+def test_an_item_photo_is_made_small_once_not_every_two_hours(tmp_path, monkeypatch):
+    db, folder = str(tmp_path / "x.db"), tmp_path / "staff_uploads"
+    folder.mkdir()
+    photo = folder / ("d" * 32 + ".jpg")
+    photo.write_bytes(picture((900, 700), "PNG"))  # the reader looks at what is inside, not at the name
+    monkeypatch.setattr(tidy_up, "BIG_STAFF_PHOTO", 1000)  # still "big" after it was made small
+    assert tidy_up.shrink_staff_photos(db)["saved"] > 0
+    kept = photo.read_bytes()
+    assert tidy_up.shrink_staff_photos(db)["photos"] == 0 and photo.read_bytes() == kept
+
+
+def test_old_chats_not_packed_yet_do_not_push_others_out(tmp_path, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    monkeypatch.setenv("ASKODOX_FIELD_KEY", Fernet.generate_key().decode())
+    db = str(tmp_path / "x.db")
+    monkeypatch.setattr(conversation_backup, "ACCOUNT_BYTES", 3000)
+    conversation_backup.save(db, "p", "old", {"title": "t", "updatedAt": "2026-01-01"})
+    with sqlite3.connect(db) as conn:  # as the version before wrote it: sealed, not packed
+        conn.execute("UPDATE conversation_backups SET snapshot = ?", (field_crypt.PREFIX + "g" * 10000,))
+    conversation_backup.save(db, "p", "new", {"title": "t", "updatedAt": "2026-01-02"})
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM conversation_backups").fetchone()[0] == 2
+
+
+def test_the_owner_hears_when_no_video_reaches_the_bucket(tmp_path, monkeypatch):
+    for name in ("ASKODOX_BACKUP_BUCKET", "ASKODOX_BACKUP_ENDPOINT", "ASKODOX_BACKUP_ACCESS_KEY_ID", "ASKODOX_BACKUP_SECRET_ACCESS_KEY"):
+        monkeypatch.setenv(name, "x")
+    db, folder = str(tmp_path / "live.db"), tmp_path / "video_uploads"
+    folder.mkdir()
+    (folder / ("e" * 32 + ".mp4")).write_bytes(MP4)
+
+    class Refuses:
+        def put(self, *_a):
+            raise PermissionError
+
+        def size(self, _key):
+            return None
+
+    out = media_store.run(db, bucket_factory=Refuses, clock=lambda: time.time() + 7200)
+    assert out["stopped"] == "PermissionError"
+    monkeypatch.setattr(media_store, "_trouble", out["stopped"])
+    monkeypatch.setattr(media_store, "run", lambda _db: {"stopped": ""})
+    said = media_store.run_soon(db)
+    found, _closes = ops_alerts.check_jobs({"media_store": said})
+    assert [f.key for f in found] == ["job:media_store"]
+    for thread in [t for t in threading.enumerate() if t.name == "media-store"]:
+        thread.join(5)
+    assert media_store._trouble == ""
+
+
+def test_a_small_clip_still_fits_when_a_big_one_does_not(server_env, monkeypatch):
+    client, container, _db = server_env
+    _, head = person(container)
+    full_disk(monkeypatch, free=volume.RESERVE + 10 * volume.MB)
+    sent = client.post("/api/videos/upload", headers=head, data={"title": "Rice cooker", "submit": "false"},
+                       files={"file": ("v.mp4", MP4 + b"\x00" * 64 + uuid.uuid4().bytes, "video/mp4")})
+    assert sent.status_code == 200, sent.text
+
+
+def test_a_made_up_range_is_answered_whole():
+    app = FastAPI()
+
+    @app.get("/v")
+    def video(request: Request):
+        return ranged(request, b"12345", "video/mp4")
+
+    assert TestClient(app).get("/v", headers={"Range": "bytes=" + "9" * 5000 + "-"}).content == b"12345"
+
+
+def test_a_video_that_moved_away_before_its_turn_still_gets_the_mark(tmp_path, monkeypatch):
+    """On a disk that runs low a video goes to the bucket after five minutes; its turn for the mark may come later."""
+    from app.repositories.platform_repository import PlatformRepository
+    from app.services import video_watermark
+
+    repo, name, seen = PlatformRepository(str(tmp_path / "live.db")), "f" * 32 + ".mp4", []
+    monkeypatch.setattr(media_store, "ensure_local", lambda _db, path: Path(path).write_bytes(b"back") > 0)
+    made = repo.create("videos", "v", name="Clip", status="DRAFT", owner_ref="one", actor="t",
+                       data={"platform": "askodox", "url": f"https://x/media/videos/{name}"})["id"]
+
+    def mark(src, _out):
+        seen.append(Path(src).read_bytes())
+        return {"ok": True}
+
+    assert video_watermark.apply_to_record(repo, made, str(tmp_path), name, "https://x", marker=mark)["ok"] and seen == [b"back"]
+
+
+def test_ten_copies_that_failed_do_not_hide_the_good_one(tmp_path):
+    db = str(tmp_path / "x.db")
+    auto_backup._record(db, {"day": "2026-12-28", "at": "2026-12-28T02:00:00+05:30", "status": "ok"})
+    for minute in range(12):
+        auto_backup._record(db, {"day": "2026-12-28", "at": f"2026-12-28T09:{minute:02d}:00+05:30", "status": "failed"})
+    said = auto_backup.status(db)
+    assert said["last_ok"]["at"].startswith("2026-12-28T02")
+    assert ops_alerts.check_backup(said, datetime.fromisoformat("2026-12-28T09:30:00+05:30").timestamp())[0] == []
+
+
+def test_photos_looked_through_once_are_not_read_again_every_round(tmp_path):
+    db = str(tmp_path / "x.db")
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE shop_posts (id TEXT PRIMARY KEY, image BLOB)")
+        conn.executemany("INSERT INTO shop_posts VALUES (?, ?)", [(str(i), b"\xff\xd8\xffjpeg") for i in range(5)])
+    small_picture.shrink_kept(db)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT value FROM tidy_marks WHERE name = 'small:shop_posts'").fetchone()[0] == "5"
+        conn.execute("INSERT INTO shop_posts VALUES ('new', ?)", (picture((300, 200)),))
+    assert small_picture.shrink_kept(db)["shop_posts"] == 1

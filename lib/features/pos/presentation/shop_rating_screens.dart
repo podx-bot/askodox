@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/share/small_photo.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../../../services/media_picker.dart';
@@ -18,6 +19,7 @@ import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Ratings, reviews and the shop page (owner 2026-11-17).
 /// - After an order ends: stars for the shop + each item (no writing), asked once (+ once more the next day).
@@ -245,7 +247,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     final te = askodoxPosTe(context);
     final p = _page;
     if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (p == null) return Scaffold(appBar: AskodoxAppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (p == null) return Scaffold(appBar: AskodoxAppBar(), body: const AskodoxPageLoading());
     final b = askodoxPosMap(p['business']);
     final prof = askodoxPosMap(p['profile']);
     final rating = askodoxPosMap(p['rating']);
@@ -566,11 +568,14 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
     final te = askodoxPosTe(context);
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('photos')).where((a) => a.isImage).toList();
     for (final a in picked.take(3 - _photos.length)) {
-      if (a.bytes.length > 400000) {
-        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో 400 KB కంటే చిన్నది కావాలి.', 'Photos must be under 400 KB.'));
+      // The server keeps review photos up to 400 KB: made smaller here, never refused for it.
+      final fits = a.bytes.length <= 400000 && const {'image/jpeg', 'image/png'}.contains(a.mimeType);
+      final small = fits ? a.bytes : await askodoxSmallPhoto(a.bytes, side: 1280, quality: 75, most: 400000);
+      if (small == null) {
+        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోటో తెరవలేకపోయాను. ఇంకొకటి పెట్టండి.', 'That photo could not be opened. Pick another.'));
         continue;
       }
-      _photos.add({'data': base64Encode(a.bytes), 'mime': a.mimeType});
+      _photos.add({'data': base64Encode(small), 'mime': fits ? a.mimeType : 'image/jpeg'});
     }
     if (mounted) setState(() {});
   }

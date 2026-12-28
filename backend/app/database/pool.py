@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 IDLE_MOST = 32  # connections waiting for work; more are closed when they come back
 IDLE_FOR = 300.0  # seconds: one that nobody needed this long is closed
 FILES_MOST = 64  # production has one file; a test run makes hundreds
+WRITE_TURN = 10.0  # seconds one waits in memory for his turn to save, before he waits at the file itself
 
 # Asking (table_info ...) or changing the FILE (journal_mode ...) leaves nothing behind in the connection.
 _HARMLESS = re.compile(r"\s*PRAGMA\s+(?:\w+\.)?(table_info|table_xinfo|table_list|index_list|index_info|index_xinfo|"
@@ -49,6 +50,9 @@ class _Cursor(sqlite3.Cursor):
         if head.startswith(("PRAGMA", "ATTACH", "DETACH", "CREATE TEMP")):
             self.lease._changed(sql)  # type: ignore[union-attr]
         try:
+            if head.startswith("CREATE") and "IF NOT EXISTS" in sql.upper():
+                self._know_the_tables()
+                super().execute(sql, *args)  # this one may really make it; the one below keeps the plan "it is there"
             return super().execute(sql, *args)
         except sqlite3.DatabaseError as error:
             if (getattr(error, "sqlite_errorcode", 0) & 0xFF) in _BROKEN:
@@ -59,7 +63,16 @@ class _Cursor(sqlite3.Cursor):
         words = script.upper()
         if "PRAGMA" in words or "ATTACH" in words or "CREATE TEMP" in words:
             self.lease._keep(False)  # type: ignore[union-attr]
+        if "CREATE" in words:
+            self._know_the_tables()
         return super().executescript(script)
+
+    def _know_the_tables(self) -> None:
+        """A connection that waited in the pool still has the list of tables from before. ``CREATE TABLE IF NOT EXISTS`` then
+        takes the table for new and waits for somebody else's save, on a page that only shows something. Any reading (2
+        millionths of a second) brings the list up to date. The same with the plan Python keeps for a statement that once
+        made a table: older SQLite (the live image has one) takes the write lock before it sees that the plan is old."""
+        super().execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
 
 
 class _Lease:
@@ -164,6 +177,10 @@ class _ConnectionPool:
         self.out: Dict[int, sqlite3.Connection] = {}
         self.waits: Dict[int, float] = {}  # how long each connection waits for a busy database now
         self.lock = threading.RLock()  # a lease let go by the garbage collector may come back while this thread is in here
+        # Whose turn it is to save, among the threads of this process (`PosStore._tx`). The file gives the turn to whoever looks at
+        # the right moment and lets the others sleep longer and longer: with 45 people saving at once one bill in a hundred waited
+        # 0.23 s and the slowest 1.5 s for a step of 1 ms; waiting in memory 0.05 s and 0.12 s (measured 2026-12-28).
+        self.writing = threading.RLock()
         self.made = self.reused = 0  # for the measurements and the tests
         self.over = False  # nobody asks for this file any more: what comes back is closed
 

@@ -44,6 +44,8 @@ jobs:
           else
             base=$(git merge-base HEAD origin/main)
           fi
+          # started by hand on main, or a patch branch just made from it: with itself nothing is ever missing
+          if [ "$(git rev-parse "$base")" = "$(git rev-parse HEAD)" ]; then base='HEAD^1'; fi
           echo "compared with $base"
           git show "$base:docs/approved_features.json" > /tmp/base_features.json 2>/dev/null \
             || echo '{"features": []}' > /tmp/base_features.json

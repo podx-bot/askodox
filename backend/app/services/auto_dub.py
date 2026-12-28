@@ -91,7 +91,8 @@ def _frame_times(count: int, seconds: float) -> List[float]:
 
 
 def draft(image_service: Any, data: bytes, mime: str, language: str = "Telugu") -> Dict[str, Any]:
-    """Video -> {ok, seconds, title, lines}. Haiku only; ``ok`` False = nothing could be written. Never raises."""
+    """Video -> {ok, seconds, title, lines}. Haiku only; ``ok`` False = nothing could be written. Raises only
+    ``video_turns.Busy``."""
     fail = {"ok": False, "seconds": 0.0, "title": "", "lines": []}
     if not data or image_service is None or not getattr(image_service, "anthropic_api_key", ""):
         return fail

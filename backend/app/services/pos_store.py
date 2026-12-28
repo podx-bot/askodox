@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.database.columns import build
-from app.database.pool import _POOLS, _ConnectionPool, _Lease, pool_for as _pool_for  # noqa: F401 - one pool for all
+from app.database.pool import _POOLS, WRITE_TURN, _ConnectionPool, _Lease, pool_for as _pool_for  # noqa: F401 - one pool for all
 from app.services import food_gst, name_change_policy, pos_tax
 from app.services.account_identity import phone_key
 
@@ -88,6 +88,15 @@ TOOL_PERMISSIONS: Dict[str, frozenset] = {
 TOOLS = tuple(TOOL_PERMISSIONS)
 # Pages anyone in the shop may LOOK at (view): the tick shows the page; changing still needs the role.
 VIEW_TOOLS = frozenset({"items", "bills", "day"})
+FLOOR = frozenset({"tables", "kitchen", "sell", "deliver"})  # who works the live orders, see works_desk
+# Who may READ the shop's people and money. These lists asked only for "view", which every role has: a delivery person or a helper
+# read all customers with their numbers, who owes how much, every bill and the day's sales (full audit 2026-12-28).
+# what -> (one of these permissions, or one of these pages the owner ticked for this person himself).
+SEE: Dict[str, tuple] = {
+    "customers": (frozenset({"customers", "sell", "collect", "crm", "reports"}), frozenset()),
+    "bills": (frozenset({"sell", "collect", "return", "cancel", "reports", "day_close"}), frozenset({"bills"})),
+    "day": (frozenset({"day_close", "reports", "sell"}), frozenset({"day"})),
+}
 
 
 def role_tools(role: str) -> List[str]:
@@ -102,6 +111,11 @@ ROLE_START_TOOLS: Dict[str, tuple] = {
 
 # The payment alert roles a shop has before its owner changes them (== pos_payment_alerts.DEFAULT_ROLES).
 ALERT_DEFAULT_ROLES = ("owner", "manager", "cashier")
+
+
+# The owner turned a person's payment sound on again: a phone of his that the owner had removed may register itself once more
+# (pos_payment_alerts.register_device).
+WELCOME_BACK = "UPDATE pos_alert_devices SET revoked_by = '' WHERE business_id = ? AND user_id = ? AND revoked = 1"
 
 
 def start_tools(role: str) -> List[str]:
@@ -318,13 +332,16 @@ INDEXES = [
     "CREATE INDEX IF NOT EXISTS idx_pos_payments_bill ON pos_payments(invoice_id)",
     "CREATE INDEX IF NOT EXISTS idx_pos_invoices_original ON pos_invoices(original_invoice_id) WHERE original_invoice_id IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS idx_pos_invoices_customer ON pos_invoices(business_id, customer_id, local_date)",
+    # The newest bills first (every open of the bill list): without it all bills the shop ever made were read and sorted for the first 300.
+    "CREATE INDEX IF NOT EXISTS idx_pos_invoices_newest ON pos_invoices(business_id, issued_at)",
     # Only the bills that were not fully paid when they were made: few, whatever the shop sells.
     "CREATE INDEX IF NOT EXISTS idx_pos_invoices_unpaid ON pos_invoices(business_id, issued_at) WHERE balance_paise > 0",
     "CREATE INDEX IF NOT EXISTS idx_pos_members_user ON pos_members(app_user_id)",
     "CREATE INDEX IF NOT EXISTS idx_pos_members_phone ON pos_members(phone_key)",
     "CREATE INDEX IF NOT EXISTS idx_pos_businesses_owner ON pos_businesses(owner_user_id)",
-    # The sums are read from the index alone: a stock or an account is added up without opening each row.
-    "CREATE INDEX IF NOT EXISTS idx_pos_stock_sum ON pos_stock_moves(business_id, product_id, qty_milli)",
+    # The sums are read from the index alone: a stock, an item's sales of the last days or an account is added up without opening
+    # each row (the day is in it for the running-out list, which is asked at every Home open of an owner).
+    "CREATE INDEX IF NOT EXISTS idx_pos_stock_item ON pos_stock_moves(business_id, product_id, at, kind, qty_milli)",
     "DROP INDEX IF EXISTS idx_pos_stock_prod",
     "CREATE INDEX IF NOT EXISTS idx_pos_ledger_sum ON pos_ledger(business_id, customer_id, debit_paise, credit_paise)",
     "DROP INDEX IF EXISTS idx_pos_ledger_cust",
@@ -420,16 +437,31 @@ class PosStore:
     class _Tx:
         def __init__(self, store: "PosStore") -> None:
             self.conn = store._connect()
+            self.turn = _pool_for(store.db_path).writing  # who saves next in this process, see pool.py
+            self.mine = False
 
         def __enter__(self) -> sqlite3.Connection:
-            self.conn.execute("BEGIN IMMEDIATE")
+            self.mine = self.turn.acquire(timeout=WRITE_TURN)  # no turn in time: ask the file itself, as before
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+            except BaseException:
+                self._leave()
+                raise
             return self.conn
 
         def __exit__(self, exc_type, exc, tb) -> None:
             try:
                 self.conn.execute("ROLLBACK" if exc_type else "COMMIT")
             finally:
+                self._leave()
+
+        def _leave(self) -> None:
+            try:
                 self.conn.close()
+            finally:
+                if self.mine:
+                    self.mine = False
+                    self.turn.release()
 
     def _tx(self) -> "PosStore._Tx":
         return PosStore._Tx(self)
@@ -544,6 +576,37 @@ class PosStore:
         if permission != "view" and permission not in self.permissions_of(conn, business_id, user, role):
             raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.",
                            role=role)
+        return role
+
+    def may_see(self, conn: sqlite3.Connection, business_id: str, user: str, role: str, what: str) -> bool:
+        """May this member of the shop read ``what`` (a key of ``SEE``)? A role with no ticks yet has its permissions only: "no list"
+        is not a tick."""
+        perms, pages = SEE[what]
+        return bool(perms & self.permissions_of(conn, business_id, user, role)
+                    or pages & set(self._member_tools(conn, business_id, user, role) or ()))
+
+    def works_desk(self, conn: sqlite3.Connection, business_id: str, user: str, role: str) -> bool:
+        """May this member work the live orders? His role is one of the floor's AND the owner gave it to him: a tick of a desk, table,
+        kitchen or billing page, "accepts orders", or his name on a step of the desk's own settings. Only the role was looked at, so
+        what the owner had taken off the staff member still opened every customer's number and address (full audit 2026-12-28)."""
+        if not PERMISSIONS.get(role, frozenset()) & FLOOR:
+            return False
+        if self.permissions_of(conn, business_id, user, role) & FLOOR:
+            return True
+        row = conn.execute("SELECT accepts_orders FROM pos_members WHERE business_id = ? AND active = 1 AND (app_user_id = ? OR phone_key = ?)",
+                           (business_id, user, phone_key(user))).fetchone()
+        if row is not None and row["accepts_orders"]:
+            return True
+        try:
+            told = conn.execute("SELECT routing_json FROM pos_desk_settings WHERE business_id = ?", (business_id,)).fetchone()
+            return told is not None and any(user in (people or []) for people in json.loads(told["routing_json"] or "{}").values())
+        except (sqlite3.OperationalError, ValueError, AttributeError, TypeError):  # no order desk in this shop yet
+            return False
+
+    def _require_see(self, conn: sqlite3.Connection, business_id: str, user: str, what: str) -> str:
+        role = self._require(conn, business_id, user, "view")
+        if not self.may_see(conn, business_id, user, role, what):
+            raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.", role=role)
         return role
 
     def business(self, business_id: str, user: str) -> Dict[str, Any]:
@@ -680,7 +743,7 @@ class PosStore:
             raise PosError(400, "role", "Ownership cannot be transferred here.")
         with self._tx() as conn:
             self._require(conn, business_id, user, "members")
-            current = conn.execute("SELECT role FROM pos_members WHERE business_id = ? AND phone_key = ?",
+            current = conn.execute("SELECT role, tools, app_user_id FROM pos_members WHERE business_id = ? AND phone_key = ?",
                                    (business_id, key)).fetchone()
             if current and current["role"] == "owner":
                 raise PosError(400, "role", "The owner's role cannot be changed.")
@@ -708,6 +771,11 @@ class PosStore:
                         raise PosError(400, "tools", f"Unknown tool: {unknown[0]}")
                     conn.execute("UPDATE pos_members SET tools = ? WHERE business_id = ? AND phone_key = ?",
                                  (json.dumps(list(dict.fromkeys(tools))), business_id, key))
+                    if "payalerts" in tools and current and current["app_user_id"] and '"payalerts"' not in str(current["tools"] or '"payalerts"'):
+                        try:
+                            conn.execute(WELCOME_BACK, (business_id, current["app_user_id"]))
+                        except sqlite3.OperationalError:  # no payment alerts in this shop yet
+                            pass
             self._audit(conn, business_id, user, "member.set", key[-4:],
                         {"role": role, "accepts_orders": accepts_orders, "paused": paused, "tools": tools}, now)
             row = conn.execute("SELECT label, accepts_orders, paused, tools FROM pos_members WHERE business_id = ?"
@@ -839,24 +907,34 @@ class PosStore:
         return out
 
     def add_product(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        from app.services import said_once
+
         with self._tx() as conn:
             self._require(conn, business_id, user, "products")
-            business = self._business_row(conn, business_id)
-            fields = self._product_fields(data, business, partial=False)
-            now = self.clock().isoformat()
-            product_id = _id("prd")
-            cols = ["id", "business_id", *fields.keys(), "created_at", "updated_at"]
-            conn.execute(f"INSERT INTO pos_products ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
-                         (product_id, business_id, *fields.values(), now, now))
-            conn.execute("INSERT INTO pos_product_history (product_id, business_id, version, changes, changed_by, at)"
-                         " VALUES (?, ?, 1, ?, ?, ?)", (product_id, business_id, json.dumps(fields), user, now))
-            self._audit(conn, business_id, user, "product.add", product_id, fields, now)
-            opening = int(data.get("opening_stock_milli") or 0)
-            if opening and fields.get("track_stock"):
-                conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, reason, at,"
-                             " created_by) VALUES (?, ?, ?, 'opening', 'opening stock', ?, ?)",
-                             (business_id, product_id, opening, now, user))
+            was = said_once.seen(conn, business_id, "product", "", data.get("client_txn_id"))
+            # The same yes after a lost answer: never a second item with a second opening stock.
+            product_id = was["id"] if was is not None else self._new_product(conn, business_id, user, data)
+            if was is None:
+                said_once.keep(conn, business_id, "product", "", data.get("client_txn_id"), {"id": product_id}, self.clock().isoformat())
         return self.product(business_id, user, product_id)
+
+    def _new_product(self, conn: sqlite3.Connection, business_id: str, user: str, data: Dict[str, Any]) -> str:
+        business = self._business_row(conn, business_id)
+        fields = self._product_fields(data, business, partial=False)
+        now = self.clock().isoformat()
+        product_id = _id("prd")
+        cols = ["id", "business_id", *fields.keys(), "created_at", "updated_at"]
+        conn.execute(f"INSERT INTO pos_products ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+                     (product_id, business_id, *fields.values(), now, now))
+        conn.execute("INSERT INTO pos_product_history (product_id, business_id, version, changes, changed_by, at)"
+                     " VALUES (?, ?, 1, ?, ?, ?)", (product_id, business_id, json.dumps(fields), user, now))
+        self._audit(conn, business_id, user, "product.add", product_id, fields, now)
+        opening = int(data.get("opening_stock_milli") or 0)
+        if opening and fields.get("track_stock"):
+            conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, reason, at,"
+                         " created_by) VALUES (?, ?, ?, 'opening', 'opening stock', ?, ?)",
+                         (business_id, product_id, opening, now, user))
+        return product_id
 
     def update_product(self, business_id: str, user: str, product_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """Edits apply to FUTURE invoices only (issued lines keep their snapshot)."""
@@ -1336,7 +1414,7 @@ class PosStore:
 
     def customer(self, business_id: str, user: str, customer_id: str) -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             row = conn.execute("SELECT * FROM pos_customers WHERE id = ? AND business_id = ?",
                                (customer_id, business_id)).fetchone()
             if row is None:
@@ -1364,7 +1442,7 @@ class PosStore:
 
     def customers(self, business_id: str, user: str, query: str = "") -> List[Dict[str, Any]]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             q = _clean(query, 60)
             rows = conn.execute(
                 "SELECT c.*, COALESCE((SELECT SUM(debit_paise - credit_paise) FROM pos_ledger l WHERE l.business_id ="
@@ -1399,7 +1477,7 @@ class PosStore:
 
     def customer_prices(self, business_id: str, user: str, customer_id: str) -> Dict[str, int]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             rows = conn.execute("SELECT product_id, price_paise FROM pos_price_lists WHERE business_id = ? AND"
                                 " customer_id = ?", (business_id, customer_id)).fetchall()
         return {r["product_id"]: r["price_paise"] for r in rows}
@@ -1551,7 +1629,7 @@ class PosStore:
 
     def bill_speed(self, business_id: str, user: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             return self._bill_speed(conn, business_id, days=days, local_date=local_date)
 
     def _bill_speed(self, conn: sqlite3.Connection, business_id: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
@@ -1654,7 +1732,7 @@ class PosStore:
             if asks_price and pack is None:
                 source = "asked_price"  # no fixed price (owner 2026-12-04): the price typed for this sale IS the price
             elif price != listed:
-                if "price_override" not in PERMISSIONS[role]:
+                if "price_override" not in self.permissions_of(conn, business_id, user, role):
                     raise PosError(403, "price_override", f"Line {index}: only a manager / owner can change the price.")
                 source = "manual_override"
             if product["min_qty_milli"] and base_qty < product["min_qty_milli"]:
@@ -1909,7 +1987,7 @@ class PosStore:
         from app.services.pos_bills import PosBills
 
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             row = conn.execute("SELECT * FROM pos_invoices WHERE id = ? AND business_id = ?",
                                (invoice_id, business_id)).fetchone()
             if row is None:
@@ -1954,7 +2032,7 @@ class PosStore:
         from app.services.pos_bills import PosBills
 
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             sql = ("SELECT id, doc_kind, document_type, number, issued_at, local_date, customer_id, customer_snapshot,"
                    " totals, status, paid_paise, balance_paise, offline FROM pos_invoices WHERE business_id = ?")
             args: List[Any] = [business_id]
@@ -2179,17 +2257,21 @@ class PosStore:
                               move["batch_no"], move["expiry_date"]))
             conn.execute("UPDATE pos_serials SET status = 'in_stock', invoice_id = NULL, updated_at = ? WHERE business_id = ?"
                          " AND invoice_id = ? AND status = 'sold'", (now, business_id, invoice_id))
-            for pay in conn.execute("SELECT method, amount_paise, customer_id FROM pos_payments WHERE invoice_id = ? AND"
-                                    " kind = 'sale'", (invoice_id,)).fetchall():
+            # Also money taken for this bill later the same day: left out, the customer's account kept a credit he does not have, and
+            # that credit then wiped his next unpaid bill off the dues (full audit 2026-12-28).
+            taken = conn.execute("SELECT method, amount_paise, customer_id FROM pos_payments WHERE invoice_id = ? AND"
+                                 " kind IN ('sale', 'bill_settle')", (invoice_id,)).fetchall()
+            for pay in taken:
                 self._insert_payment(conn, business_id, invoice_id, pay["customer_id"], pay["method"],
                                      -pay["amount_paise"], "cancelled", "reversal", user, at)
+            back = sum(int(pay["amount_paise"]) for pay in taken)
             if row["customer_id"]:
                 totals = json.loads(row["totals"])
                 self._ledger(conn, business_id, row["customer_id"], "cancel", invoice_id,
                              credit=totals["grand_total_paise"], at=at, note=f"cancelled {row['number']}", user=user)
-                if row["paid_paise"]:
+                if back:
                     self._ledger(conn, business_id, row["customer_id"], "cancel_payment", invoice_id,
-                                 debit=row["paid_paise"], at=at, note=f"payment returned {row['number']}", user=user)
+                                 debit=back, at=at, note=f"payment returned {row['number']}", user=user)
             from app.services import fair_deal
 
             fair_deal.on_cancel(self, conn, business_id, row, user, at)
@@ -2237,7 +2319,7 @@ class PosStore:
         year, mon = int(month[:4]), int(month[5:])
         end = f"{year + (mon // 12)}-{(mon % 12) + 1:02d}-01"
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             customer = conn.execute("SELECT name, gstin, address FROM pos_customers WHERE id = ? AND business_id = ?",
                                     (customer_id, business_id)).fetchone()
             if customer is None:
@@ -2260,7 +2342,7 @@ class PosStore:
     # ------------------------------------------------------------- day close
     def day_summary(self, business_id: str, user: str, local_date: str) -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "day")
             return self._day(conn, business_id, local_date)
 
     def _day(self, conn: sqlite3.Connection, business_id: str, local_date: str) -> Dict[str, Any]:
@@ -2423,6 +2505,8 @@ class PosStore:
                 conn.execute("UPDATE pos_drafts SET title = ?, payload = ?, updated_at = ? WHERE id = ?",
                              (_clean(data.get("title"), 80) or kind, json.dumps(payload), now, draft_id))
             else:
+                if conn.execute("SELECT 1 FROM pos_drafts WHERE id = ?", (draft_id,)).fetchone():
+                    draft_id = _id("drf")  # taken by another shop's draft: saved under a new id, the answer says which (full audit 2026-12-28)
                 conn.execute("INSERT INTO pos_drafts (id, business_id, kind, title, payload, created_by, created_at,"
                              " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                              (draft_id, business_id, kind, _clean(data.get("title"), 80) or kind, json.dumps(payload),

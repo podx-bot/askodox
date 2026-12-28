@@ -13,6 +13,8 @@ import secrets
 import time
 from typing import Any
 
+from app.services import volume
+
 # The person asked for a FILE (pdf / word / document / print) ...
 _FILE = re.compile(
     r"\b(pdf|word|docx|document|print|printout)\b|పీడీఎఫ్|పిడిఎఫ్|వర్డ్|డాక్యుమెంట్|ప్రింట్|"
@@ -284,17 +286,8 @@ def folder(database_path: str) -> str:
 
 def store(database_path: str, data: bytes, ext: str) -> str:
     base = folder(database_path)
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
     token = secrets.token_hex(16)
-    with open(os.path.join(base, f"{token}.{ext}"), "wb") as handle:
-        handle.write(data)
+    volume.save_for_a_day(base, f"{token}.{ext}", data, KEEP_SECONDS)
     return token
 
 

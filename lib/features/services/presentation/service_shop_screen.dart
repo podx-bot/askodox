@@ -14,6 +14,8 @@ import 'service_shop_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import '../../steps/presentation/step_kit.dart' show AskodoxStepEmpty;
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -32,7 +34,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
   Map<String, Object?>? _data;
   final Map<String, Map<String, Object?>> _summaries = {};
   final Set<String> _spoken = {};
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
   String _error = '';
 
   bool get te => Localizations.localeOf(context).languageCode == 'te';
@@ -41,12 +43,12 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_load()));
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(const Duration(seconds: 10), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -263,9 +265,11 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               ),
             ),
           if (_data != null && shops.isNotEmpty && requests.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(askodoxWords(te, 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.', 'No requests right now.')),
+            AskodoxStepEmpty(
+              icon: Icons.phone_android_rounded,
+              title: askodoxWords(te, 'ఇప్పుడు రిక్వెస్ట్‌లు లేవు.', 'No requests right now.'),
+              why: askodoxWords(te, 'దగ్గర్లో ఎవరైనా రీఛార్జ్ లేదా బిల్లు అడిగితే ఇక్కడ వస్తుంది, ఫోన్ చెబుతుంది. షాప్ ఆన్‌లో ఉంచండి.',
+                  'When somebody near asks for a recharge or a bill it comes here and the phone tells you. Keep the shop on.'),
             ),
           for (final r in requests)
             AskodoxServiceShopCard(

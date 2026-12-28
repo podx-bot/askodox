@@ -12,8 +12,13 @@ What fails is tried again and again, so a database that was only busy heals by i
 can be made: it holds /health back. ``ALSO`` = everything else that adds tables or columns: only told in the log, one
 broken corner never keeps the whole server away from everybody.
 
+/health is held back for ``HOLD_S`` at most. The disk belongs to one version at a time, so Railway stops the old version
+BEFORE this one is well: a new one that never says "healthy" would leave nothing at all, no chat and no sign-in either. So
+when it still fails after that, people are let in, /health names under "wrong" what is broken, and the watch after a
+deploy (tool/live_check.py) brings the last good version back.
+
 Runs only under serve.py (its first process) or with ASKODOX_START_CHECK=yes. ASKODOX_START_CHECK=no = never;
-=tell = look and write it in the log, but never hold /health back.
+=tell = look and write it in the log, but never hold /health back; =hold = never let people in before it passed.
 """
 from __future__ import annotations
 
@@ -27,6 +32,7 @@ from typing import Any, Callable, Dict, List, Tuple
 LOOKS = 60  # how often it is tried before it only tries slowly
 AGAIN_AFTER_S = 2.0
 SLOWLY_S = 20.0
+HOLD_S = 75.0  # with the copy of the database before it (before_start.py) it still fits into Railway's healthcheckTimeout
 READ_WITHIN_S = 15.0
 NOBODY = "app-start-check"  # signs in for one read of an empty shop list; no account, nothing is written
 
@@ -56,7 +62,8 @@ ALSO: Tuple[Part, ...] = (
 READS: Tuple[Tuple[str, bool], ...] = (("/api/flags", False), ("/api/app-files/camera-ai-models-NOTICE.txt", False),
                                        ("/api/pos/businesses", True))
 
-_now: Dict[str, Any] = {"state": "", "failed": []}  # "" = no look is made in this process
+_clock: Callable[[], float] = time.monotonic
+_now: Dict[str, Any] = {"state": "", "failed": [], "began": 0.0, "corners": []}  # state "" = no look is made in this process
 
 
 def state() -> str:
@@ -64,12 +71,35 @@ def state() -> str:
 
 
 def failed() -> List[str]:
+    if _now["state"] == "looking" and not _now["failed"] and _held_long():
+        return ["start-check:not-finished"]
     return list(_now["failed"])
+
+
+def check() -> Any:
+    """For ops_alerts.py: the owner hears of a new version that is not whole, not only the log."""
+    from app.services.ops_alerts import Found
+
+    wrong, corners = failed(), list(_now["corners"])
+    found = []
+    if wrong:
+        found.append(Found("start:server", "red", "కొత్త server version లో తప్పు ఉంది: " + ", ".join(wrong),
+                           "Railway -> Deployments -> ముందున్న మంచి version -> Rollback. Claude కి ఈ పేరు చెప్పండి."))
+    elif corners:
+        found.append(Found("start:server", "orange", "కొత్త server version లో ఒక భాగం పని చేయట్లేదు: " + ", ".join(corners),
+                           "మిగతావన్నీ పని చేస్తున్నాయి. Claude కి ఈ పేరు చెప్పండి, సరిచేస్తుంది."))
+    return found, lambda key: _now["state"] != "looking" or bool(wrong)
+
+
+def _held_long() -> bool:
+    return _clock() - _now["began"] >= HOLD_S
 
 
 def ready() -> bool:
     """What /health says. From memory, always at once."""
-    return _now["state"] in ("", "passed") or _wish() == "tell"
+    if _now["state"] in ("", "passed") or _wish() == "tell":
+        return True
+    return _wish() != "hold" and _held_long()
 
 
 def _wish() -> str:
@@ -81,7 +111,7 @@ def wanted() -> bool:
 
     if _wish() in ("no", "off", "0"):
         return False
-    return first_process() and (_wish() in ("yes", "tell", "1") or bool(os.getenv(ENV_ROLE)))
+    return first_process() and (_wish() in ("yes", "tell", "hold", "1") or bool(os.getenv(ENV_ROLE)))
 
 
 def _make(container: Any, app: Any, part: Part) -> None:
@@ -146,22 +176,26 @@ async def look(app: Any) -> List[str]:
 
 async def run(app: Any, *, sleep: Callable[[float], Any] = asyncio.sleep, looks: int = 0) -> bool:
     """Looks until it is good (``looks`` > 0: at most so often, for tests)."""
-    began, tried = time.monotonic(), 0
-    _now.update(state="looking", failed=[])
+    began, tried, let_in = _clock(), 0, False
+    _now.update(state="looking", failed=[], began=began)
     while True:
         tried += 1
         wrong = await look(app)
         if not wrong:
             _now.update(state="passed", failed=[])
-            print(f"ASKODOX START CHECK ok seconds={time.monotonic() - began:.1f} looks={tried}", flush=True)
+            print(f"ASKODOX START CHECK ok seconds={_clock() - began:.1f} looks={tried}", flush=True)
             break
         if wrong != _now["failed"]:  # said once per kind of trouble, not every two seconds
             print(f"ASKODOX START CHECK FAILED what={','.join(wrong)}", flush=True)
         _now.update(state="failed", failed=wrong)
+        if ready() and not let_in:
+            let_in = True
+            print("ASKODOX START CHECK still wrong, people are let in all the same", flush=True)
         if looks and tried >= looks:
             return False
         await sleep(AGAIN_AFTER_S if tried < LOOKS else SLOWLY_S)
     also = await asyncio.to_thread(_make_all, app, ALSO)
+    _now["corners"] = also
     if also:
         print(f"ASKODOX START CHECK also wrong (told only) what={','.join(also)}", flush=True)
     return True
@@ -171,10 +205,10 @@ def begin(app: Any) -> Any:
     """Called at the start of the server: from this moment /health waits for the look. None = no look is made here."""
     if not wanted():
         return None
-    _now.update(state="looking", failed=[])
+    _now.update(state="looking", failed=[], began=_clock())
     return asyncio.get_running_loop().create_task(run(app), name="askodox-start-check")
 
 
 def forget() -> None:
     """Tests only."""
-    _now.update(state="", failed=[])
+    _now.update(state="", failed=[], began=0.0, corners=[])

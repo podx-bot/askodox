@@ -215,7 +215,8 @@ def mark_forgotten(conn: sqlite3.Connection, folder: str, name: str) -> None:
 
 
 def wanted(database_path: str, path: str) -> None:
-    """The same file is saved again (somebody uploads the video once more): it stays."""
+    """The same file is sent again (somebody uploads the video once more): it stays. Said BEFORE it is written, so a clean-up
+    at that very moment cannot take the new file away."""
     folder, name = os.path.basename(os.path.dirname(os.path.abspath(path))), os.path.basename(path)
     with closing(_connect(database_path)) as conn:
         conn.execute("DELETE FROM media_offload WHERE folder = ? AND name = ? AND forget_at IS NOT NULL AND checked_at IS NULL",
@@ -240,9 +241,15 @@ def forget_marked(database_path: str, *, bucket: Any = None) -> Dict[str, int]:
     with closing(_connect(database_path)) as conn:
         for row in conn.execute("SELECT * FROM media_offload WHERE forget_at IS NOT NULL LIMIT 500").fetchall():
             path = os.path.join(_base(database_path), row["folder"], os.path.basename(row["name"]))
-            if os.path.exists(path):
+            conn.execute("BEGIN IMMEDIATE")  # the list may be a minute old: somebody may have sent the same file again (``wanted``)
+            still = conn.execute("SELECT 1 FROM media_offload WHERE folder = ? AND name = ? AND forget_at IS NOT NULL",
+                                 (row["folder"], row["name"])).fetchone()
+            if still and os.path.exists(path):
                 _remove(path)
                 disk += 1
+            conn.commit()
+            if not still:
+                continue
             video = row["name"].lower().endswith(VIDEO_EXTS)  # pictures never went to the bucket
             if bucket is not None and video:
                 try:
@@ -346,6 +353,7 @@ def run(database_path: str, *, bucket_factory: Callable[[], Any] = _default_buck
     forgotten = forget_marked(database_path, bucket=bucket)
     moved = removed = failed = sent = 0
     errors: List[str] = []
+    kinds: List[str] = []
     started = time.monotonic()
     with closing(_connect(database_path)) as conn:
         for folder in FOLDERS:
@@ -387,12 +395,14 @@ def run(database_path: str, *, bucket_factory: Callable[[], Any] = _default_buck
                     removed += 1
                 except Exception as error:
                     failed += 1
+                    kinds.append(type(error).__name__)
                     errors.append(f"{name[:12]}:{str(error)[:60] if isinstance(error, OSError) else type(error).__name__}")
         sent += _copy_photos(conn, database_path, bucket, budget - sent)
         left = local_bytes(database_path)
         stored = conn.execute("SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM media_offload"
                               " WHERE checked_at IS NOT NULL").fetchone()
     result = {"moved": moved, "removed": removed, "failed": failed, "sent_bytes": sent, "errors": errors[:5],
+              "stopped": kinds[0] if failed and not removed else "",
               "forgotten": forgotten["disk"] + forgotten["bucket"],
               "in_bucket": int(stored[0]), "in_bucket_bytes": int(stored[1]), "left_on_disk": left}
     global _reported
@@ -405,25 +415,29 @@ def run(database_path: str, *, bucket_factory: Callable[[], Any] = _default_buck
 
 
 _running = threading.Lock()
+_trouble = ""  # why the last run got no video away, until one goes well: the owner's alerts read it (ops_alerts.check_jobs)
 
 
 def run_soon(database_path: str) -> Dict[str, Any]:
     """From the periodic runner: uploads take time, so the work has its own thread (never two at once)."""
+    said = {"error": _trouble} if _trouble else {}
     if _running.locked():
-        return {"skipped": "running"}
+        return {"skipped": "running", **said}
 
     def work() -> None:
+        global _trouble
         if not _running.acquire(blocking=False):
             return
         try:
-            run(database_path)
+            _trouble = str(run(database_path).get("stopped") or "")
         except Exception as error:  # noqa: BLE001
+            _trouble = type(error).__name__
             print(f"ASKODOX MEDIA STORE error={type(error).__name__}", flush=True)
         finally:
             _running.release()
 
     threading.Thread(target=work, name="media-store", daemon=True).start()
-    return {"started": True}
+    return {"started": True, **said}
 
 
 def _folder_bytes(path: str, video_only: bool) -> Dict[str, int]:

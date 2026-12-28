@@ -10,7 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/net/kept_http.dart' show askodoxSendTime;
 import '../../core/providers/backend_providers.dart';
+import '../../services/media_picker.dart' show askodoxVideoMost;
 import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -39,6 +41,8 @@ String askodoxDubProblem(String code, bool te) {
   switch (code) {
     case 'AI_CREDITS_LOW':
       return askodoxWords(te, 'AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ "డబ్ చేయి" నొక్కండి.', 'AI Credits are used up. Recharge and tap Dub again.');
+    case 'too_big':
+      return askodoxWords(te, 'ఈ వీడియో చాలా పెద్దది. ఇంకా చిన్న వీడియో పంపండి.', 'This video is too big. Send a shorter one.');
     case 'too_long':
       return askodoxWords(te, 'వీడియో 3 నిమిషాల కంటే చిన్నదిగా ఉండాలి.', 'The video must be under 3 minutes.');
     case 'too_short':
@@ -135,7 +139,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       return;
     }
     try {
-      final r = await http.get(Uri.parse('$_base/api/me/auto-dub/status'), headers: _headers);
+      final r = await http.get(Uri.parse('$_base/api/me/auto-dub/status'), headers: _headers).timeout(const Duration(seconds: 20));
       final has = r.statusCode == 200 && (jsonDecode(r.body) as Map)['has_voice'] == true;
       if (!mounted) return;
       if (has) {
@@ -205,12 +209,14 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   Future<void> _draft() async {
     if (mounted) setState(() => _step = _Step.working);
     try {
-      final bytes = await File(widget.videoPath).readAsBytes();
+      final file = File(widget.videoPath);
+      if (await file.length() > askodoxVideoMost) return _back(_Step.voice, 'too_big'); // the server would refuse it after minutes of sending
+      final bytes = await file.readAsBytes();
       final r = await http
           .post(Uri.parse('$_base/api/me/auto-dub/draft'),
               headers: _headers,
               body: jsonEncode({'data': base64Encode(bytes), 'mime': 'video/mp4', 'language': _te ? 'te' : 'en'}))
-          .timeout(const Duration(minutes: 4));
+          .timeout(askodoxSendTime(const Duration(minutes: 4), bytes.length * 4 ~/ 3));
       if (r.statusCode != 200) {
         final code = await _code(r);
         _back(_Step.voice, code);

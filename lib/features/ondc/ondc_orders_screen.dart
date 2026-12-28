@@ -9,6 +9,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'ondc_order_sheet.dart' show askodoxOndcStateWords, askodoxRupees;
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "నా ONDC ఆర్డర్లు" (owner 2026-12-19; backend /api/ondc/orders). Each order: the shop, the items, the total paid
 /// on delivery, where it is now. Refresh asks the shop afresh; cancel (while the shop allows it) asks for one reason
@@ -95,7 +96,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
       body: _error != null && orders == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : orders == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

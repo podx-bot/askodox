@@ -14,7 +14,7 @@ import '../../features/pos/data/pos_payment_alerts.dart' show AskodoxPaymentAler
 import '../../features/pos/data/pos_repository.dart' show askodoxPosQueueKey;
 import '../share/own_copies.dart';
 import '../storage/own_files.dart';
-import 'sign_out.dart' show askodoxIsPhoneSetting, askodoxStashAccountsKey;
+import 'sign_out.dart' show askodoxAccountGoingKey, askodoxForgetKept, askodoxIsPhoneSetting, askodoxStashAccountsKey;
 
 /// DELETE ACCOUNT ON THIS PHONE: the ONE place that forgets everything of an account (full audit 2026-12-28: chats, vault
 /// papers, cameras' passwords, unsent bills and recordings stayed on the phone after "Your account was deleted").
@@ -31,12 +31,13 @@ const askodoxPersonFolders = <String>[
   'askodox_eyes_rec', // camera recordings
   'askodox_eyes_clips',
   'askodox_pictures', // pictures that came from the net
+  'askodox_guide_voice', // spoken lines, some with a name in them
   'payvoice', // spoken payment parts, with the payers' names
   'payalert',
 ];
 
 /// Camera recordings and spoken parts belong to nobody by name: they go whole.
-const _whole = {'askodox_eyes_rec', 'askodox_eyes_clips', 'askodox_pictures', 'payvoice', 'payalert'};
+const _whole = {'askodox_eyes_rec', 'askodox_eyes_clips', 'askodox_pictures', 'askodox_guide_voice', 'payvoice', 'payalert'};
 
 String _name(FileSystemEntity e) => e.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
 
@@ -57,6 +58,73 @@ Future<List<Directory>> _roots() async {
   return out;
 }
 
+/// Camera recordings are found by looking into their folders, no setting names them: the next number on this phone would see
+/// the shop of the last one. At a sign-out they are laid aside under the number's own mark and come back with it.
+const _recordings = ['askodox_eyes_rec', 'askodox_eyes_clips'];
+
+String _aside(String name, String account) => '$name.${askodoxFileName('recordings:$account')}';
+
+Future<Directory?> _recordRoot() async {
+  if (!askodoxKeepsFiles) return null;
+  try {
+    return (await askodoxEyesRecordDir()).parent;
+  } catch (_) {
+    return (await askodoxOwnFolder('x'))?.parent;
+  }
+}
+
+Future<void> _moveInto(Directory from, Directory to) async {
+  if (await to.exists()) {
+    if (!await to.list().isEmpty) {
+      for (final e in await from.list(followLinks: false).toList()) {
+        final there = '${to.path}/${_name(e)}';
+        if (e is Directory) await _moveInto(e, Directory(there));
+        if (e is File && !await File(there).exists()) await e.rename(there);
+      }
+      await from.delete(recursive: true);
+      return;
+    }
+    await to.delete(); // an empty one, made only by asking where the recordings are
+  }
+  await from.rename(to.path);
+}
+
+/// Sign-out of [account]; what numbers left that are not in [keep] any more goes for good.
+Future<void> askodoxLayRecordingsAside(String account, {required Iterable<String> keep}) async {
+  final root = await _recordRoot();
+  if (root == null) return;
+  for (final name in _recordings) {
+    try {
+      final now = Directory('${root.path}/$name');
+      if (await now.exists()) await _moveInto(now, Directory('${root.path}/${_aside(name, account)}'));
+    } catch (_) {}
+  }
+  await _dropAside(root, {...keep, account});
+}
+
+Future<void> _dropAside(Directory root, Iterable<String> keep) async {
+  final stay = {for (final name in _recordings) for (final k in keep) _aside(name, k)};
+  try {
+    for (final e in await root.list(followLinks: false).toList()) {
+      final name = _name(e);
+      if (e is! Directory || stay.contains(name) || !_recordings.any((r) => name.startsWith('$r.'))) continue;
+      await e.delete(recursive: true);
+    }
+  } catch (_) {}
+}
+
+/// Sign-in of [account].
+Future<void> askodoxBringRecordingsBack(String account) async {
+  final root = await _recordRoot();
+  if (root == null) return;
+  for (final name in _recordings) {
+    try {
+      final kept = Directory('${root.path}/${_aside(name, account)}');
+      if (await kept.exists()) await _moveInto(kept, Directory('${root.path}/$name'));
+    } catch (_) {}
+  }
+}
+
 /// Bills made on this phone that the server does not have yet: asked before the account is deleted, they go with it.
 int askodoxUnsentBills(SharedPreferences prefs) {
   var n = 0;
@@ -69,19 +137,28 @@ int askodoxUnsentBills(SharedPreferences prefs) {
   return n;
 }
 
+/// What the next start needs to find out that it was not finished: gone last of all, the mark at the very end.
+const _untilTheEnd = [
+  'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name', 'askodox.auth.token', askodoxAccountGoingKey, //
+];
+
 /// The settings part; also run once more just before the app starts anew (a page that was still open may have written).
 Future<void> askodoxForgetAccountKeys(SharedPreferences prefs, String? account) async {
   final id = (account ?? '').trim();
   final others = [...(prefs.getStringList(askodoxStashAccountsKey) ?? const <String>[])]..remove(id);
   bool another(String key) => others.any((o) => key.startsWith('askodox.stash.$o.'));
   for (final key in prefs.getKeys().where((k) => k.startsWith('askodox.')).toList()) {
-    if (askodoxIsPhoneSetting(key) || another(key)) continue;
+    if (askodoxIsPhoneSetting(key) || another(key) || key == askodoxStashAccountsKey || _untilTheEnd.contains(key)) continue;
     await prefs.remove(key);
   }
-  if (others.isNotEmpty) await prefs.setStringList(askodoxStashAccountsKey, others);
+  others.isEmpty ? await prefs.remove(askodoxStashAccountsKey) : await prefs.setStringList(askodoxStashAccountsKey, others);
+  for (final key in _untilTheEnd) {
+    await prefs.remove(key);
+  }
 }
 
-/// Everything of [account] on this phone. Called only after the server said that the account is deleted.
+/// Everything of [account] on this phone. Called only after the server said that the account is deleted. The settings go last:
+/// closed in the middle, the next start begins it again ([askodoxAccountGoingKey]).
 Future<void> askodoxForgetAccount(SharedPreferences prefs, String? account, {AskodoxPaymentAlertsBridge? bridge}) async {
   final id = (account ?? '').trim();
   try {
@@ -91,16 +168,17 @@ Future<void> askodoxForgetAccount(SharedPreferences prefs, String? account, {Ask
   final others = [...(prefs.getStringList(askodoxStashAccountsKey) ?? const <String>[])]..remove(id);
   // The chats: this number's go, the ones laid aside for another number stay.
   await AskodoxHistoryFiles.instance.putAway(null, keep: others);
-  await askodoxForgetAccountKeys(prefs, id);
+  askodoxForgetKept();
   await _forgetFiles(prefs, others);
   await askodoxCleanPassingCopies(olderThan: Duration.zero);
+  await askodoxForgetAccountKeys(prefs, id);
 }
 
 Future<void> _forgetFiles(SharedPreferences prefs, List<String> others) async {
   // What the numbers that signed out here still point at.
   final theirs = [
     for (final key in prefs.getKeys())
-      if (key.startsWith('askodox.stash.'))
+      if (others.any((o) => key.startsWith('askodox.stash.$o.')))
         if (prefs.get(key) case final String text) text
   ];
   final owners = {for (final o in others) askodoxCreatorOwner(o)};
@@ -119,6 +197,7 @@ Future<void> _forgetFiles(SharedPreferences prefs, List<String> others) async {
   }
 
   for (final root in await _roots()) {
+    await _dropAside(root, others);
     for (final folder in askodoxPersonFolders) {
       final dir = Directory('${root.path}/$folder');
       try {

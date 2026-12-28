@@ -189,18 +189,6 @@ class AskodoxHistoryFiles {
 
   static String _at(Object? chat) => chat is Map ? '${chat['updatedAt'] ?? ''}' : '';
 
-  /// The account was deleted: nothing of it stays on this phone.
-  Future<void> forget() async {
-    if (!used) return;
-    time++;
-    await _alone(() async {
-      try {
-        final root = await _root();
-        if (root != null && await root.exists()) await root.delete(recursive: true);
-      } catch (_) {}
-    });
-  }
-
   /// The chats of numbers that signed out under an older version still lie in the settings: each becomes a file of its own.
   /// A text is taken out of the settings only when all of its chats are written.
   Future<void> moveOldKept(SharedPreferences prefs) async {
@@ -217,7 +205,9 @@ class AskodoxHistoryFiles {
           for (final chat in chats is List ? chats : const []) {
             final id = chat is Map ? '${chat['id'] ?? ''}' : '';
             if (id.isEmpty) continue;
-            await askodoxWriteWhole(File('${dir.path}/${_file(id)}'), utf8.encode(jsonEncode(chat)));
+            final file = File('${dir.path}/${_file(id)}');
+            if (_at(await _read(file)).compareTo(_at(chat)) > 0) continue; // laid aside since, with newer words
+            await askodoxWriteWhole(file, utf8.encode(jsonEncode(chat)));
           }
           return true;
         } on FormatException {

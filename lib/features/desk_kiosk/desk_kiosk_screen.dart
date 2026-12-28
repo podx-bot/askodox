@@ -24,6 +24,8 @@ import 'desk_kiosk_logic.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../shared/widgets/icon_tips.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX Desk (owner 2026-12-04, design canvas XihJBk8qG1vv3md6rwWirN): the shop's own phone or tablet on the
 /// entrance desk. A customer walks up -> reads / talks -> the order fills itself -> one "Confirm" -> the OWNER's UPI QR
@@ -58,7 +60,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   bool _locked = false;
   String? _pinHash;
   Timer? _idle;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   // Speed fix 5: the money's notice answers at once; the 3 s check stays for a customer standing at the desk.
   late final AskodoxShopWatch _watch;
 
@@ -92,7 +94,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   void dispose() {
     AskodoxEyeBarWords.releaseQuick(_barPattern, _fromBar);
     _idle?.cancel();
-    _poll?.cancel();
+    _poll?.stop();
     _watch.stop();
     unawaited(_screenOn(false));
     super.dispose();
@@ -105,14 +107,11 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       _pinHash = prefs.getString(_pinKey);
-      final results = await Future.wait([_repo.business(widget.businessId), _repo.deskMenu(widget.businessId)]);
+      final got = await Future.wait<Object?>([_repo.business(widget.businessId), _repo.keptMenu(widget.businessId)]);
       if (!mounted) return;
       setState(() {
-        _shop = '${results[0]['name'] ?? ''}';
-        _menu = [
-          for (final m in askodoxPosList(results[1]['items']))
-            if (m['buy_only'] != true) m,
-        ];
+        _shop = '${askodoxPosMap(got[0])['name'] ?? ''}';
+        _menu = [for (final m in askodoxPosList(got[1])) if (m['buy_only'] != true) m];
         _loading = false;
         _error = null;
       });
@@ -167,7 +166,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   }
 
   void _startOver() {
-    _poll?.cancel();
+    _poll?.stop();
     if (!mounted) return;
     setState(() {
       _cart.clear();
@@ -290,8 +289,8 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
       final req = await _repo.collectFor(widget.businessId, 'desk', '${order['id']}');
       if (!mounted) return;
       setState(() => _pay = req);
-      _poll?.cancel();
-      _poll = Timer.periodic(const Duration(seconds: 3), (_) => unawaited(_check()));
+      _poll?.stop();
+      _poll = AskodoxWhileInFront(const Duration(seconds: 3), _check, page: this)..start();
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
       // No UPI set by the owner yet: cash still works.
@@ -313,7 +312,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   }
 
   void _finish({required bool cash}) {
-    _poll?.cancel();
+    _poll?.stop();
     setState(() => _cash = cash);
     _go(AskodoxDeskStage.done);
     final token = '${_order?['token'] ?? ''}';
@@ -416,7 +415,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
           backgroundColor: AskodoxLook.bg,
           body: SafeArea(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const AskodoxPageLoading()
                 : _error != null
                     ? _errorView()
                     : LayoutBuilder(builder: (context, box) {

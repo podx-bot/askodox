@@ -349,7 +349,10 @@ class CameraWork:
         if not images:
             raise PosError(400, "images", "Show something to the camera first.")
         with self.store._tx() as conn:
-            self._role_perms(conn, business_id, user)  # members only, BEFORE any AI call
+            role, perms = self._role_perms(conn, business_id, user)  # members only, BEFORE any AI call
+            if not perms & {"sell", "products", "purchases"}:  # who can use what is read: a waiter's photos used up the shop's reads and
+                # our money, and saving was refused after it (full audit 2026-12-28)
+                raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.", role=role)
             self._count_read(conn, business_id)
             business = self._business(conn, business_id)
         allowed = kinds_for(business.get("template", ""))

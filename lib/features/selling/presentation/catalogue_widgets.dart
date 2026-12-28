@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/share/small_photo.dart';
 import '../../../services/media_picker.dart';
 import '../data/catalogue_repository.dart';
 
@@ -161,7 +162,9 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
   Future<void> _photo(AskodoxCatalogueEntry entry) async {
     final picked = await ref.read(askodoxMediaPickerProvider).pick('camera');
     if (picked.isEmpty || !mounted) return;
-    final bytes = picked.first.bytes;
+    // The server keeps 600 KB of a listing photo: made smaller here, the seller cannot do that himself.
+    final bytes = await askodoxLightPhoto(picked.first.bytes, over: 600 * 1024, side: 1600, most: 600 * 1024);
+    if (!mounted) return;
     if (bytes.length > 600 * 1024) {
       setState(() => _message = _l('photo_too_large'));
       return;

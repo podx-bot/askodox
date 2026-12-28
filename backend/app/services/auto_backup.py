@@ -131,8 +131,9 @@ def _record(db_path: str, row: Dict[str, Any]) -> None:
 def status(db_path: str, *, limit: int = 10) -> Dict[str, Any]:
     with _table(db_path) as conn:
         rows = [dict(r) for r in conn.execute("SELECT * FROM db_auto_backups ORDER BY at DESC LIMIT ?", (limit,))]
-    last_ok = next((r for r in rows if r["status"] == "ok"), None)
-    return {"config": config(), "last_ok": last_ok, "recent": rows, "keep_days": KEEP_DAYS,
+        # Asked for itself: after ten failures (five hours) it was not among the newest rows, and the owner read "not one copy".
+        good = conn.execute("SELECT * FROM db_auto_backups WHERE status = 'ok' ORDER BY at DESC LIMIT 1").fetchone()
+    return {"config": config(), "last_ok": dict(good) if good else None, "recent": rows, "keep_days": KEEP_DAYS,
             "opened_again_at": _opened_again(db_path)}
 
 

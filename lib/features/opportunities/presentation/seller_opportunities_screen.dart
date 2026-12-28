@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/opportunities_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Seller Opportunities: customer demand matched to what this seller /
 /// provider offers. Accept (I can serve this) or decline (with a reason),
@@ -25,7 +26,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
           : RefreshIndicator(
               onRefresh: () async => ref.invalidate(sellerOpportunitiesProvider(language)),
               child: data.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const AskodoxPageLoading(),
                 error: (_, __) => ListView(children: [
                   ListTile(
                     title: Text(t('Could not load opportunities.', 'అవకాశాలు లోడ్ కాలేదు.')),

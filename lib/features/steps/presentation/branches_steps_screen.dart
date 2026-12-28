@@ -8,6 +8,7 @@ import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 23): all my branches `/me/branches`. Top = today's sales of every linked branch
 /// together, middle = ONE list of the branches (tap = take it out of the link), bottom = ONE big button (link shops).
@@ -117,7 +118,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
     final te = _te;
     final title = askodoxWords(te, 'నా అన్ని శాఖలు', 'All my branches');
     const more = <AskodoxStepMore>[];
-    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     var sales = 0;
     var bills = 0;
     final rows = <AskodoxJson>[];

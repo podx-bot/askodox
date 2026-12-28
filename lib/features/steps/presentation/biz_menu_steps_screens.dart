@@ -12,6 +12,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 String _sectionLabel(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
 
@@ -59,7 +60,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
           title: title, more: more, body: AskodoxPosError(error: menu.error!, onRetry: () => ref.invalidate(askodoxBizMenuProvider(id))));
     }
     final items = menu.valueOrNull;
-    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final q = _search.text.trim().toLowerCase();
     final found = q.isEmpty
         ? const <AskodoxJson>[]
@@ -179,7 +180,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
           title: title, more: more, body: AskodoxPosError(error: menu.error!, onRetry: () => ref.invalidate(askodoxBizMenuProvider(id))));
     }
     final items = menu.valueOrNull;
-    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final all = [for (final it in items) if (askodoxSectionOf(it) == section) it];
     // Veg / non-veg chips only where the shop marks food (a food shop).
     final food = all.any((it) => '${it['food_type'] ?? ''}'.isNotEmpty);

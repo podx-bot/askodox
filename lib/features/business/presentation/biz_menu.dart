@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,9 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/presentation/pos_tiles.dart' show askodoxPosPhotoUrl;
+import '../../../shared/widgets/net_picture.dart';
 import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -59,53 +60,29 @@ class AskodoxFoodMark extends StatelessWidget {
   }
 }
 
-/// The item's photo (fetched only when it has one), else a plain square.
-class AskodoxProductThumb extends ConsumerStatefulWidget {
+/// The item's photo (the shared one, net_picture.dart), else a plain square.
+class AskodoxProductThumb extends ConsumerWidget {
   const AskodoxProductThumb(
-      {super.key, required this.businessId, required this.productId, required this.hasPhoto, this.size = 52});
+      {super.key, required this.businessId, required this.product, this.size = 52});
   final String businessId;
-  final String productId;
-  final bool hasPhoto;
+  final AskodoxJson product;
   final double size;
 
   @override
-  ConsumerState<AskodoxProductThumb> createState() => _AskodoxProductThumbState();
-}
-
-final _thumbCache = <String, Uint8List>{};
-
-class _AskodoxProductThumbState extends ConsumerState<AskodoxProductThumb> {
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _bytes = _thumbCache[widget.productId];
-    if (_bytes == null && widget.hasPhoto) unawaited(_load());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final has = product['has_photo'] == true;
+    final photo = has ? askodoxPosPhotoUrl(ref, businessId, {...product, 'photo_at': product['photo_at'] ?? '1'}) : '';
+    final none = Icon(Icons.image_outlined, color: AskodoxLook.adapt(const Color(0xFFC15315)));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: size,
+        height: size,
+        color: AskodoxLook.adapt(const Color(0xFFF7EADA)),
+        child: photo.isEmpty ? none : AskodoxNetPicture(photo, width: size, height: size, fallback: none, waiting: none),
+      ),
+    );
   }
-
-  Future<void> _load() async {
-    try {
-      final out = await ref.read(askodoxPosRepositoryProvider).photo(widget.businessId, widget.productId);
-      final bytes = base64Decode('${out['image_base64'] ?? ''}');
-      if (bytes.isEmpty) return;
-      _thumbCache[widget.productId] = bytes;
-      if (mounted) setState(() => _bytes = bytes);
-    } catch (_) {}
-  }
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: widget.size,
-          height: widget.size,
-          color: AskodoxLook.adapt(const Color(0xFFF7EADA)),
-          child: _bytes == null
-              ? Icon(Icons.image_outlined, color: AskodoxLook.adapt(const Color(0xFFC15315)))
-              : Image.memory(_bytes!, fit: BoxFit.cover),
-        ),
-      );
 }
 
 /// `/biz/:id/menu/item/:pid` -- one item as buttons: price, on / off, veg mark, section, GST & details.
@@ -223,11 +200,10 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
       page: 'menu',
       askHint: askodoxWords(te, '"హాఫ్ ప్లేట్ 130 పెట్టు" "ఫోటో మార్చు"', '"Make it 130"'),
       children: it == null
-          ? [if (menu.isLoading) const Center(child: CircularProgressIndicator()) else Text(askodoxWords(te, 'ఐటమ్ దొరకలేదు.', 'Item not found.'))]
+          ? [if (menu.isLoading) const AskodoxPageLoading() else Text(askodoxWords(te, 'ఐటమ్ దొరకలేదు.', 'Item not found.'))]
           : [
               Center(
-                child: AskodoxProductThumb(
-                    businessId: id, productId: widget.productId, hasPhoto: it['has_photo'] == true, size: 140),
+                child: AskodoxProductThumb(businessId: id, product: it, size: 140),
               ),
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [

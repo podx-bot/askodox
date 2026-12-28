@@ -10,7 +10,7 @@ from typing import Dict, Optional
 
 from fastapi import Request, Response
 
-_ONE = re.compile(r"^bytes=(\d*)-(\d*)$")
+_ONE = re.compile(r"^bytes=(\d{0,18})-(\d{0,18})$")  # a number of thousands of digits cannot be read as one
 
 
 def ranged(request: Request, data: bytes, media_type: str, headers: Optional[Dict[str, str]] = None) -> Response:

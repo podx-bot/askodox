@@ -49,7 +49,8 @@ async def health() -> dict | JSONResponse:
 
     Answered from memory, on the event loop: never the database, never an outside service, never one of the 40 worker
     threads (forty people waiting for an AI answer made it silent, and Railway restarts a silent server; full audit
-    2026-12-28). Right after a start it says 503 until the new version has looked at itself once (start_check.py).
+    2026-12-28). Right after a start it says 503 until the new version has looked at itself once (start_check.py); "wrong"
+    is there only while that look finds something.
     Dependency readiness is reported by /readiness instead.
     """
     from app.services import start_check
@@ -61,9 +62,10 @@ async def health() -> dict | JSONResponse:
         # until an environment serves exactly the pushed code.
         "commit": os.getenv("RAILWAY_GIT_COMMIT_SHA", "")[:12],
     }
+    wrong = start_check.failed()
     if start_check.ready():
-        return said
-    return JSONResponse({**said, "status": "starting", "wrong": start_check.failed()}, status_code=503,
+        return {**said, "wrong": wrong} if wrong else said
+    return JSONResponse({**said, "status": "starting", "wrong": wrong}, status_code=503,
                         headers={"Retry-After": "3", "Cache-Control": "no-store"})
 
 

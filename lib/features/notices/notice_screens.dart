@@ -22,6 +22,7 @@ import '../../core/i18n/app_words.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../home/domain/shopping_mode.dart';
 import 'offer_home_card.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -662,7 +663,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
       body: answer.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(child: Text(askodoxNoticeReason('failed', te))),
         data: (a) {
           if (!a.ok) return Center(child: Text(askodoxNoticeReason(a.code, te)));

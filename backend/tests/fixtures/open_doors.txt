@@ -11,6 +11,7 @@ GET /admin
 GET /admin/
 GET /admin/backup
 GET /admin/console
+GET /admin/console/face/{seat}.webp
 GET /body-view
 GET /chat
 GET /content

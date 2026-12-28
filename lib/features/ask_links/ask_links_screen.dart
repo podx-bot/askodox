@@ -11,6 +11,7 @@ import '../../core/providers/backend_providers.dart';
 import '../home/presentation/question_mic.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
 String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
@@ -290,7 +291,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
         label: Text(_t('కొత్త లింక్', 'New link')),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [

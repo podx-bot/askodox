@@ -1,7 +1,7 @@
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/header_menu.dart' show askodoxRestoreChatPrefix;
 import '../home/application/conversation_archive.dart' show AskodoxConversationSnapshot;
-import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosList, askodoxPosMap;
+import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxHubShows, askodoxPosInt, askodoxPosList, askodoxPosMap;
 import '../pos/domain/money_ledger.dart' show AskodoxMoneyItem, askodoxDay;
 import '../pos/domain/pos_money.dart' show askodoxShortPaise;
 
@@ -208,6 +208,6 @@ Map<String, int> askodoxHistorySales(Object? hub, Object? month) {
   }
   final h = askodoxPosMap(hub);
   final sales = askodoxPosMap(h['sales']);
-  if ('${h['date'] ?? ''}'.isNotEmpty && sales['paise'] is num) out['${h['date']}'] = askodoxPosInt(sales['paise']);
+  if ('${h['date'] ?? ''}'.isNotEmpty && sales['paise'] is num && askodoxHubShows(h, 'sales')) out['${h['date']}'] = askodoxPosInt(sales['paise']);
   return out;
 }

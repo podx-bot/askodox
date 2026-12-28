@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../fast_bill/money_said.dart';
+import '../../pos/data/due_payment.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
@@ -15,6 +16,8 @@ import '../../../config/theme/askodox_look.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../pos/data/seen_before.dart';
 
 /// `/biz/:id/money/dues` (owner 2026-11-22, "3 steps"): ① who paid? (the total owed on top, contacts-style list)
 /// ② how much? (dialer keypad, "all" suggested, cash | online) ③ ✓ with a WhatsApp receipt. One payment is spread
@@ -31,6 +34,9 @@ class AskodoxDuesStepsScreen extends ConsumerStatefulWidget {
 class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen> {
   int _step = 1;
   AskodoxJson? _data;
+
+  /// The list of the last time stands here while the new one comes: nothing is collected on it.
+  bool _old = false;
   Object? _error;
   final _search = TextEditingController();
   String _q = '';
@@ -41,7 +47,8 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   bool _suggested = false;
   String _pay = 'cash';
   bool _busy = false;
-  String _txn = askodoxNewTxnId();
+
+  final _payment = AskodoxDuePayment();
   int _received = 0;
   int _left = 0;
   String _shopName = '';
@@ -63,19 +70,28 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// True = the page shows what is written now.
+  Future<bool> _load() async {
     try {
-      final d = await ref.read(askodoxPosRepositoryProvider).dues(widget.businessId);
-      if (mounted) {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      final now = await askodoxSeenBefore<AskodoxJson>(repo, widget.businessId, 'dues', () => repo.dues(widget.businessId),
+          empty: _data == null, show: (d, {required old}) {
+        if (!mounted) return;
         setState(() {
           _data = d;
+          _old = old;
           _error = null;
         });
-      }
+      });
+      return now && mounted;
     } catch (e) {
       if (mounted) setState(() => _error = e);
+      return false;
     }
   }
+
+  /// This person as the freshly read list has them; null = nothing is owed any more.
+  AskodoxJson? _now(AskodoxJson person) => AskodoxDuePayment.personIn(_data, person);
 
   String _nameOf(AskodoxJson p) => '${p['name']}'.trim().isEmpty ? (askodoxWords(_te, 'పేరు లేదు', 'No name')) : '${p['name']}';
 
@@ -87,17 +103,21 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   }
 
   void _open(AskodoxJson p) {
+    if (_old) {
+      unawaited(_load());
+      return askodoxPosSnack(context, askodoxNotNowYet(_te));
+    }
+    _payment.fresh();
     setState(() {
       _person = p;
       _typed = '${askodoxPosInt(p['due_paise']) ~/ 100}';
       _suggested = true;
       _pay = 'cash';
-      _txn = askodoxNewTxnId();
       _step = 2;
     });
   }
 
-  /// The money in: spread over the bills oldest first (each settle is idempotent on its own txn id).
+  /// The money in: spread over the bills oldest first ([AskodoxDuePayment]); when a part fails, only what is left is asked.
   Future<void> _collect() async {
     final te = _te;
     final person = _person;
@@ -112,34 +132,42 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       askodoxPosSnack(context, te ? 'బాకీ ${askodoxStepRupees(due)} కంటే ఎక్కువ రాయలేం.' : 'Cannot be more than the due ${askodoxStepRupees(due)}.');
       return;
     }
-    final bills = askodoxPosList(person['bills'])
-      ..sort((a, b) => '${a['local_date']} ${a['number']}'.compareTo('${b['local_date']} ${b['number']}'));
-    final parts = askodoxSplitDuePayment([for (final b in bills) ('${b['id']}', askodoxPosInt(b['due_paise']))], amount);
     setState(() => _busy = true);
-    var done = 0;
     try {
-      final repo = ref.read(askodoxPosRepositoryProvider);
-      for (var i = 0; i < parts.length; i++) {
-        final (id, paise) = parts[i];
-        await repo.billSettle(widget.businessId, id, _pay, '$_txn-$i', amountPaise: paise);
-        done += paise;
+      final out = await _payment.take(ref.read(askodoxPosRepositoryProvider), widget.businessId, person, amount, _pay,
+          again: () async => await _load() ? _data : null);
+      if (!mounted) return;
+      final failed = out.failed;
+      if (failed == null) {
+        setState(() {
+          _received = out.got;
+          _left = out.left;
+          _step = 3;
+          _old = true; // this list still has what was just paid: nobody pays it twice when the new one does not come
+        });
+        ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? out.got : 0, online: _pay == 'cash' ? 0 : out.got);
+        unawaited(_load());
+        return;
       }
-      if (!mounted) return;
-      setState(() {
-        _received = done;
-        _left = due - done;
-        _step = 3;
-      });
-      ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? done : 0, online: _pay == 'cash' ? 0 : done);
-      unawaited(_load());
-    } on AskodoxPosException catch (e) {
-      if (!mounted) return;
+      if (out.read) {
+        setState(() {
+          _person = out.now;
+          if (out.now == null) {
+            _typed = '';
+            _step = 1;
+          } else if (out.got > 0) {
+            _typed = '${(amount - out.got) ~/ 100}';
+            _suggested = true;
+          }
+        });
+      }
       askodoxPosSnack(
           context,
-          done > 0
-              ? (te ? '${askodoxStepRupees(done)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}' : 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
-              : e.message(te));
-      unawaited(_load());
+          out.got > 0
+              ? (te
+                  ? '${askodoxStepRupees(out.got)} రాశాం, మిగతాది రాలేదు: ${failed.message(te)}'
+                  : 'Saved ${askodoxStepRupees(out.got)}; the rest failed: ${failed.message(te)}')
+              : failed.message(te));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -192,11 +220,9 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     if (bill == null || !mounted) return;
     final ok = await askodoxSettleBill(context, ref, widget.businessId, bill, askodoxPosInt(bill['due_paise']));
     if (!ok || !mounted) return;
-    await _load();
+    _old = true;
+    final again = await _load() ? _now(person) : null; // not read = back to the list, which says that it is an old one
     if (!mounted) return;
-    final again = askodoxPosList(_data?['people'])
-        .where((p) => '${p['name']}' == '${person['name']}' && '${p['last4']}' == '${person['last4']}')
-        .firstOrNull;
     setState(() {
       if (again == null) {
         _person = null;
@@ -220,6 +246,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     }).toList();
     if (hit.length == 1) {
       _open(hit.single);
+      if (_old) return;
       final paise = askodoxSpokenRupees(w);
       if (paise != null && paise > 0 && paise <= askodoxPosInt(hit.single['due_paise'])) setState(() => _typed = '${paise ~/ 100}');
       return;
@@ -303,7 +330,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           step: 1,
           question: askodoxWords(te, 'ఎవరు కట్టారు?', 'Who paid?'),
           // "Send reminders" is this step's big button; it stands under the title only on the later steps.
-          body: _peopleStep(te),
+          body: AskodoxSeenBefore(old: _old, child: _peopleStep(te)),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDuesStepsRemindAll'),
             label: askodoxWords(te, 'గుర్తులు పంపు', 'Send reminders'),
@@ -318,7 +345,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
 
   Widget _peopleStep(bool te) {
     if (_error != null && _data == null) return AskodoxPosError(error: _error!, onRetry: _load);
-    if (_data == null) return const Center(child: CircularProgressIndicator());
+    if (_data == null) return const AskodoxPageLoading();
     final all = askodoxPosList(_data?['people']);
     final people = _people;
     return RefreshIndicator(

@@ -15,6 +15,7 @@ import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
 import '../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -310,7 +311,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_note, key: const Key('askodoxReturnNote'), style: TextStyle(color: AskodoxLook.warnText))),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'ఇంకా రిటర్న్స్ లేవు.', 'No returns yet.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
@@ -692,7 +693,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
           ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'రిటర్న్స్ ఏవీ లేవు.', 'No returns.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)

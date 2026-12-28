@@ -16,6 +16,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
+
 MAX_ITEMS = 200
 MAX_MEMBERS = 12
 MAX_LISTS = 5
@@ -96,7 +98,7 @@ class FamilyLists:
             row = conn.execute("SELECT phone_key FROM auth_accounts WHERE user_id = ?", (user,)).fetchone()
             key = row["phone_key"] if row else key
         if key:
-            conn.execute("UPDATE family_list_members SET user_id = ? WHERE phone_key = ? AND user_id = ''", (user, key))
+            look_first.update(conn, "family_list_members", "user_id = ?", (user,), "phone_key = ? AND user_id = ''", (key,))
 
     def _member(self, conn: sqlite3.Connection, list_id: str, user: str) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM family_list_members WHERE list_id = ? AND user_id = ?", (list_id, user)).fetchone()

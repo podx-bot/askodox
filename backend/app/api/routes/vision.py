@@ -80,6 +80,7 @@ def analyze_video(payload: VideoAnalyzeRequest, request: Request) -> dict:
         video_bytes = base64.b64decode(payload.video_base64, validate=True)
     except (binascii.Error, ValueError):
         raise HTTPException(status_code=400, detail="invalid video_base64")
+    payload.video_base64 = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     if not video_bytes:
         raise HTTPException(status_code=400, detail="empty video")
     if len(video_bytes) > 50 * 1024 * 1024:

@@ -16,7 +16,9 @@ it live again. Railway brings back that version's old variables too: set again w
 ## What happens by itself
 - **Before a merge**: `askodox-ci` (Flutter), `registry` (no approved feature lost), `backend-tests` (every server test file).
 - **After a push to main**: Railway builds and starts the new server at once, 12 to 30 minutes before the tests of that push
-  end. The server looks at itself first (`backend/app/services/start_check.py`) and "After deploy" watches from outside
+  end. The server looks at itself first (`backend/app/services/start_check.py`: until the shop's books and three pages are
+  good `/health` says 503, for 75 seconds at most; then people are let in and `/health` names what is `wrong`, because the
+  old version is already stopped and a closed door would leave nothing) and "After deploy" watches from outside
   (`tool/live_check.py`): it waits for the new version, reads 9 pages five times in two minutes and, when the last three
   looks are bad, or nothing healthy answers for five minutes, goes back to the last version whose own watch was good
   (`tool/railway_back.py`). The run stays red and an issue tells the owner.
@@ -39,6 +41,9 @@ it live again. Railway brings back that version's old variables too: set again w
 2. Tables and columns are only added (`CREATE TABLE IF NOT EXISTS`, new columns with defaults), never changed or dropped.
    Then the old version keeps working on the new database and going back needs no data restore. A copy of the database is
    made by itself before a new version changes a table (docs/DATABASE_BACKUP.md).
+3. The merge message holds no `[skip ci]` (a squash merge copies the words of every commit into it): GitHub then starts none of
+   the checks and no "After deploy" on `main`, and no patch goes out from it. If it happened: Actions -> "Flutter CI",
+   "Feature Registry gate" and "Backend tests" -> Run workflow on `main`.
 
 ## App: patches (Dart only)
 - `mode: patch` waits until the three checks of exactly that commit are green (up to 75 minutes) and refuses a red or

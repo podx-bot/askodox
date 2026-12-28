@@ -126,6 +126,36 @@ def test_goods_brought_back_off_the_dues_lower_that_bill(shop):
     assert shop.dues() == {"paise": 30000, "people": 1}
 
 
+def test_a_cancelled_bill_leaves_no_credit_that_wipes_another_due(shop):
+    """Paid the same day after it was made, then cancelled: only money taken WITH the bill was given back, so the account kept a credit."""
+    ravi = shop.person("Ravi", "9100000002")
+    owes, wrong = shop.credit(ravi), shop.credit(ravi, 3, paid=5000)
+    shop.settle(wrong["id"], 20000)
+    shop.settle(wrong["id"])
+    shop.store.cancel_invoice(shop.biz, OWNER, wrong["id"], "made by mistake")
+    assert shop.store.customer(shop.biz, OWNER, ravi)["balance_paise"] == 10000
+    _all_say(shop, ravi, 10000)
+    with shop.store._connect() as conn:
+        assert PosBills.open_dues(conn, shop.biz) == {owes["id"]: 10000}
+    assert shop.store.day_summary(shop.biz, OWNER, "2026-12-01")["payments"]["cash"]["net_paise"] == 0
+
+
+def test_an_order_paid_first_and_turned_down_gives_the_money_back_once(shop):
+    """Its bill is cancelled by the code: the money goes back with the bill, in one step, and not a second time beside it."""
+    from types import SimpleNamespace
+
+    from app.services import pay_when
+
+    ravi = shop.person("Ravi", "9100000002")
+    owes, order = shop.credit(ravi), shop.credit(ravi, 3)
+    shop.settle(order["id"])
+    row = {"id": "do_1", "business_id": shop.biz, "invoice_id": order["id"]}
+    for _ in range(2):  # said twice: the second time changes nothing
+        assert pay_when.void_bill(SimpleNamespace(store=shop.store), row, "order turned down")
+        assert shop.store.customer(shop.biz, OWNER, ravi)["balance_paise"] == owes["balance_paise"] == 10000
+        assert shop.store.day_summary(shop.biz, OWNER, "2026-12-01")["payments"]["cash"]["net_paise"] == 0
+
+
 def test_one_customers_account_never_touches_another_or_a_walk_in(shop):
     ravi, sita = shop.person("Ravi", "9100000002"), shop.person("Sita", "9100000003")
     shop.credit(ravi)
@@ -277,6 +307,48 @@ def test_reminders_reach_the_oldest_unpaid_bill(shop):
     assert follow.run()["bills"] == 1
 
 
+def test_every_stage_of_an_order_has_its_place_on_the_live_orders_page():
+    from app.services import pos_frontdesk as desk
+
+    # "accepting" = the yes is being written; "awaiting_pay" is not the shop's yet. A new stage in FLOWS needs its row in LANES too.
+    known = {"accepting", *(stage for flow in desk.FLOWS.values() for stage in flow)}
+    assert set(desk.LANES["active"][0]) == known - set(desk.CLOSED)
+    assert set(desk.LANES["done"][0]) == {*desk.CLOSED, "delivered"}
+
+
+def test_open_enquiries_and_new_calls_are_not_hidden_behind_old_ones(shop):
+    from app.services.pos_crm import PosCrm
+
+    crm = PosCrm(shop.store)
+    lead = crm.add_lead(shop.biz, OWNER, {"name": "Wedding order", "phone": "9100000009", "need": "100 plates"})["id"]
+    bad = crm.add_complaint(shop.biz, OWNER, {"name": "Ravi", "subject": "Came cold", "priority": "low"})["id"]
+    call = crm.add_followup(shop.biz, OWNER, {"lead_id": lead, "due_at": (NOW + timedelta(days=9)).isoformat(), "note": "Ask the date"})["id"]
+    crm.close_followup(shop.biz, OWNER, call, {"status": "done", "outcome": "said yes"})
+    with shop.store._tx() as conn:  # 320 older things that are over
+        for table, key, over in (("pos_crm_leads", lead, {"stage": "won", "updated_at": "2027-01-01T00:00:00+00:00"}),
+                                 ("pos_crm_complaints", bad, {"status": "closed", "priority": "urgent"}),
+                                 ("pos_crm_followups", call, {"status": "done", "due_utc": "2026-01-01T00:00:00+00:00"})):
+            row = {**dict(conn.execute(f"SELECT * FROM {table} WHERE id = ?", (key,)).fetchone()), **over}
+            for i in range(320):
+                row["id"] = f"old_{table}_{i}"
+                conn.execute(f"INSERT INTO {table} ({','.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
+    leads = crm.leads(shop.biz, OWNER)
+    assert lead in [r["id"] for r in leads] and len(leads) == 300 and leads[-1]["id"] == lead, "newest change first, as before"
+    assert bad in [r["id"] for r in crm.complaints(shop.biz, OWNER)]
+    assert crm.followups(shop.biz, OWNER, when="done")[-1]["id"] == call
+
+
+def test_a_customer_is_found_by_his_number_however_many_came_after_him(shop):
+    from app.services.pos_restaurant import PosRestaurant
+
+    shop.person("Ravi", "9100000002")
+    with shop.store._tx() as conn:
+        conn.executemany("INSERT INTO pos_customers (id, business_id, name, phone, created_at, updated_at) VALUES (?, ?, 'Someone', ?, ?, ?)",
+                         [(f"cus_{i}", shop.biz, f"92000{i:05d}", "2027-01-01", "2027-01-01") for i in range(1200)])
+    desk = PosFrontDesk(shop.store, PosRestaurant(shop.store))
+    assert [r["name"] for r in desk.receivers(shop.biz, OWNER, "910000")["receivers"]] == ["Ravi"]
+
+
 # ------------------------------------------------------------------------------------------ reminders really go out (speed-1)
 class _Fcm:
     def __init__(self) -> None:
@@ -382,15 +454,60 @@ def test_the_order_behind_a_bill_and_the_open_bills_are_found_by_an_index(shop):
     assert "SCAN" not in _plan(shop, "SELECT MAX(local_date) FROM pos_invoices WHERE business_id = ? AND customer_id = ?", "x", "y")
 
 
+def test_the_newest_bills_are_read_from_the_end_not_sorted_out_of_all(shop, monkeypatch):
+    """Every open of the bill list read and sorted all bills ever made for its first 300: 217 ms with 100,000 bills, 17 with the index."""
+    ravi = shop.person("Ravi", "9100000002")
+    made = [shop.credit(ravi, paid=10000)["number"] for _ in range(5)]
+    asked = []
+    connect = shop.store._connect
+
+    def listening():
+        conn = connect()
+        conn.set_trace_callback(asked.append)
+        return conn
+
+    monkeypatch.setattr(shop.store, "_connect", listening)
+    assert [b["number"] for b in shop.bills.history(shop.biz, OWNER, limit=2, skip=1)["bills"]] == made[::-1][1:3]
+    shop.store.invoices(shop.biz, OWNER)
+    monkeypatch.undo()
+    lists = [sql for sql in list(asked) if "FROM pos_invoices WHERE business_id" in sql and "ORDER BY issued_at DESC" in sql]
+    assert len(lists) == 2
+    for sql in lists:
+        plan = _plan(shop, sql)
+        assert "idx_pos_invoices_newest" in plan and "TEMP B-TREE" not in plan, plan
+
+
 def test_stock_and_balances_are_added_up_from_the_index_alone(shop):
     stock = _plan(shop, "SELECT product_id, SUM(qty_milli) FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id", "x")
-    assert "COVERING INDEX idx_pos_stock_sum" in stock, stock
+    assert "COVERING INDEX idx_pos_stock_item" in stock, stock
     owed = _plan(shop, "SELECT SUM(debit_paise - credit_paise) FROM pos_ledger WHERE business_id = ? AND customer_id = ?", "x", "y")
     assert "COVERING INDEX" in owed, owed
     with shop.store._connect() as conn:
         assert not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'idx_pos_stock_prod'").fetchone(), "two indexes for one job"
         shop.store.stock_move(shop.biz, OWNER, {"client_txn_id": "audit-stock-1", "product_id": shop.item, "kind": "purchase", "qty_milli": 7000})
         assert shop.store._stock_of(conn, shop.biz, shop.item) == shop.store._stock_map(conn, shop.biz)[shop.item] == 97000
+
+
+def test_what_runs_out_soon_is_worked_out_without_reading_every_movement_ever_made(shop):
+    """The morning brief asks it at every Home open of an owner."""
+    from app.services.automations import Automations
+
+    sold = Automations(shop.store.db_path, clock=lambda: NOW + timedelta(days=10))
+    with shop.store._tx() as conn:
+        for day, kind, qty in ((-90, "sale", -50000), (1, "sale", -12000), (2, "cancel", 2000), (3, "adjust", -9000)):
+            conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, at, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+                         (shop.biz, shop.item, qty, kind, (NOW + timedelta(days=day)).isoformat(), OWNER))
+    asked = []
+    with shop.store._connect() as conn:
+        conn.set_trace_callback(asked.append)
+        try:
+            row = sold._speed(conn, shop.biz)[shop.item]
+        finally:
+            conn.set_trace_callback(None)
+        plans = {sql: " | ".join(r["detail"] for r in conn.execute("EXPLAIN QUERY PLAN " + sql)) for sql in asked if "pos_stock_moves" in sql}
+    assert row["stock_milli"] == 90000 - 50000 - 12000 + 2000 - 9000 and row["known_days"] == row["window"]
+    assert row["used_milli"] == 10000, "sold less what was cancelled, in the days looked at; a correction of the count is no sale"
+    assert plans and all("idx_pos_stock_item" in p and "SCAN m" not in p for p in plans.values()), plans
 
 
 def test_pages_that_only_read_do_not_wait_for_somebody_elses_save(shop):
@@ -428,7 +545,7 @@ def test_many_people_at_once_right_after_a_new_version(shop):
     for round_ in range(6):
         with sqlite3.connect(shop.store.db_path) as conn:
             conn.execute("ALTER TABLE pos_members DROP COLUMN tools")
-            conn.execute("DROP INDEX idx_pos_stock_sum")
+            conn.execute("DROP INDEX idx_pos_stock_item")
         wrong: list = []
         gate = threading.Barrier(8)
 
@@ -572,3 +689,64 @@ def test_the_shop_pages_over_http(monkeypatch):
     assert ask("GET", f"/{biz}/customers")["more"] is False and ask("GET", f"/{biz}/products")["more"] is False
     ask("POST", f"/{biz}/members", phone="9100000005", role="delivery")
     ask("POST", f"/{biz}/dues/{bills[2]}/call", 403, who="app-phone-9100000005")  # "not allowed", not a server error
+
+
+def test_a_review_hidden_by_reports_waits_for_our_person_and_can_come_back(monkeypatch, tmp_path):
+    """Three friends of a shop hid a true review for ever: nobody was ever asked."""
+    import dataclasses
+
+    from fastapi.testclient import TestClient
+
+    from app.repositories.command_center_repository import CommandCenterRepository
+    from app.services import rate_limit
+    from app.services.session_tokens import issue_token
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "review.db"))
+    from app.api.app_factory import create_app
+
+    rate_limit.reset_for_tests()
+    app = create_app()
+    client, container = TestClient(app), app.state.container
+    container.settings = dataclasses.replace(container.settings, admin_seed_key="owner-audit-review")
+    container.command_center_repository, container.platform = CommandCenterRepository(str(tmp_path / "cc.db")), None
+    boss = {"X-ASKODOX-Admin-Key": "owner-audit-review"}
+
+    def signed(who: str) -> dict:
+        return {"Authorization": "Bearer " + issue_token(who, container.settings.session_token_secret)}
+
+    biz = client.post("/api/pos/businesses", headers=signed(OWNER), json={"name": "Review Shop", "state_code": "37", "template": "kirana"}).json()["id"]
+    base = f"/api/pos/businesses/{biz}"
+    item = client.post(f"{base}/products", headers=signed(OWNER), json={"name": "Rice", "unit": "pcs", "price_paise": 10000}).json()["id"]
+    ravi = client.post(f"{base}/customers", headers=signed(OWNER), json={"name": "Ravi", "phone": CUSTOMER[-10:]}).json()["id"]
+    assert client.post(f"{base}/invoices", headers=signed(OWNER), json={
+        "client_txn_id": "audit-review-1", "customer_id": ravi, "payments": [], "lines": [{"product_id": item, "qty_milli": 1000}]}).status_code == 200
+    rid = client.post(f"/api/pos/shops/{biz}/review", headers=signed(CUSTOMER), json={"stars": 1, "text": "Short weight"}).json()["id"]
+
+    def report(*tails: int) -> list:
+        return [client.post(f"/api/pos/shops/reviews/{rid}/report", headers=signed(f"app-phone-92000000{t:02d}")).json()["hidden"] for t in tails]
+
+    def seen() -> list:
+        ratings = container.pos_frontdesk.ratings
+        with ratings.store._connect() as conn:
+            return [r["text"] for r in ratings._reviews(conn, biz, "app-phone-9300000001")]
+
+    assert report(1, 2, 3, 4) == [False, False, True, True] and seen() == []
+    staff = client.post("/admin/cc/staff", headers=boss, json={"name": "Helper", "role": "customer_support"}).json()
+    client.patch(f"/admin/cc/staff/{staff['id']}", headers=boss, json={"phone": "919100000099"})
+    desk = {"X-ASKODOX-Staff-Session": client.post("/api/staff/session", headers=signed("app-phone-9100000099")).json()["session"]}
+    tasks = [t for t in client.get("/admin/cc/workspace/tasks", headers=desk).json()["items"] if t["data"].get("evidence", {}).get("review_id") == rid]
+    assert len(tasks) == 1 and "Short weight" in tasks[0]["data"]["why"], "one task, however many reports"
+    assert CUSTOMER[-10:] not in str(tasks[0]) and "9200000001" not in str(tasks[0]), "never who wrote it or who reported it"
+    url = f"/admin/cc/workspace/shop-reviews/{tasks[0]['id']}"
+    assert client.post(url, headers=signed(OWNER), json={"keep": False}).status_code in (401, 403), "not the shop's to decide"
+    assert client.post(url, headers=desk, json={"keep": True}).json() == {"ok": True, "review": "shown again"}
+    assert seen() == ["Short weight"] and report(5, 6) == [False, False], "decided once: the same words are not hidden again"
+    assert client.post(url, headers=desk, json={"keep": False}).status_code == 404, "the task is done"
+
+    container.pos_frontdesk.ratings.clock = lambda: datetime.now(timezone.utc) + timedelta(minutes=1)
+    client.post(f"/api/pos/shops/{biz}/review", headers=signed(CUSTOMER), json={"stars": 1, "text": "Bad words now"})
+    assert report(7) == [True], "changed words are looked at again"
+    again = next(t for t in client.get("/admin/cc/workspace/tasks", headers=desk).json()["items"] if t["data"].get("evidence", {}).get("review_id") == rid)
+    client.post(f"/admin/cc/workspace/shop-reviews/{again['id']}", headers=desk, json={"keep": False})
+    assert seen() == [] and report(8) == [True]
+    assert not client.get("/admin/cc/workspace/tasks", headers=desk).json()["items"], "a review that was taken away makes no new task"

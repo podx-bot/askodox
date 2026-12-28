@@ -100,6 +100,8 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float]:
                "-frames:v", str(PART_FRAMES * MAX_PARTS), os.path.join(work, "f_%04d.jpg")]
         try:
             video_turns.run(cmd, capture_output=True, timeout=120, check=False)
+        except video_turns.Busy:  # nothing is wrong with the video: "try again", never "could not be read" (hands.py answers)
+            raise
         except Exception:
             return [], seconds
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))
@@ -195,7 +197,7 @@ def _ask(image_service: Any, part: List[bytes], index: int) -> Dict[str, Any]:
 
 
 def count_video(image_service: Any, data: bytes, mime: str) -> Dict[str, Any]:
-    """Video -> approximate count. Haiku only; never raises."""
+    """Video -> approximate count. Haiku only; raises only ``video_turns.Busy``."""
     if not data or image_service is None or not getattr(image_service, "anthropic_api_key", ""):
         return combine([])
     frames, seconds = video_frames(data, mime)

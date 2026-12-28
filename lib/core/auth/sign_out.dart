@@ -6,17 +6,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../flags/early_access.dart';
 
+import '../../features/camera_eyes/eyes_session.dart' show AskodoxEyesSession;
 import '../../features/home/application/history_files.dart';
 import '../../features/pos/data/payment_history_keep.dart';
 import '../../features/pos/data/pos_payment_alerts.dart';
 import '../../features/shop_cameras/cam_sign_in.dart' show askodoxCamAuthKey;
 import '../../services/push_registration.dart';
+import '../../services/reply_speech_service.dart' show AskodoxKeptLines;
+import '../../shared/widgets/net_picture.dart' show AskodoxPictures;
 import '../api/api_client.dart';
 import '../api/api_models.dart';
 import '../navigation/said_words.dart' show askodoxMessageKeyPref;
 import '../providers/backend_providers.dart';
 import '../share/own_copies.dart';
 import 'app_restart.dart';
+import 'forget_account.dart' show askodoxBringRecordingsBack, askodoxLayRecordingsAside;
 import 'pending_code.dart';
 import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
@@ -209,10 +213,21 @@ const askodoxPhonePersonalKeys = <String>[
   AskodoxPendingCode.key,
   askodoxPayAlertOwnerKey,
   askodoxPayAlertAwayKey,
+  askodoxAccountGoingKey,
   // an old phone that is a shop's camera goes on being one when somebody signs out on it
   'askodox.eyes.helper.v1',
   'askodox.shoplink.open.v1',
 ];
+
+/// The account whose deletion was asked for on this phone, from the question to the server until everything of it is gone
+/// (forget_account.dart). An app that was closed in between finds a session that is over at its next start: without this mark
+/// it laid everything aside for a return, instead of forgetting it.
+const askodoxAccountGoingKey = 'askodox.account.going.v1';
+
+bool askodoxAccountIsGoing(SharedPreferences prefs, String? account) {
+  final id = (account ?? '').trim();
+  return id.isNotEmpty && prefs.getString(askodoxAccountGoingKey) == id;
+}
 
 bool _in(String key, List<String> list) => list.any((k) => k.endsWith('.') ? key.startsWith(k) : key == k);
 
@@ -235,6 +250,11 @@ String _stashKey(String account, String key) => 'askodox.stash.$account.$key';
 /// for at most [_maxStashedAccounts] accounts) and clears it.
 Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) async {
   final id = (account ?? '').trim();
+  // The shop's camera phone stops first: at its end it writes its cameras down once more, with their passwords. Stopped
+  // after this, it left them for the next number.
+  try {
+    await AskodoxEyesSession.instance.stop();
+  } catch (_) {}
   if (id.isNotEmpty) {
     for (final key in prefs.getKeys().where(askodoxIsAccountKey).toList()) {
       if (_sessionOnlyKeys.contains(key)) continue;
@@ -264,11 +284,19 @@ Future<void> askodoxStashAccountData(SharedPreferences prefs, String? account) a
   }
   // The chats are files (history_files.dart): laid aside for this number, or deleted when there is no number.
   await AskodoxHistoryFiles.instance.putAway(id, keep: prefs.getStringList(askodoxStashAccountsKey) ?? const []);
+  if (id.isNotEmpty) await askodoxLayRecordingsAside(id, keep: prefs.getStringList(askodoxStashAccountsKey) ?? const []);
+  askodoxForgetKept();
   for (final key in prefs.getKeys().where(askodoxIsAccountKey).toList()) {
     await prefs.remove(key);
   }
   AskodoxStartupHint.onboardingComplete = false;
   AskodoxStartupHint.checkPayVoice = false;
+}
+
+/// Pictures and spoken lines that were kept to save the net: some show or name this person. They come again when needed.
+void askodoxForgetKept() {
+  unawaited(AskodoxPictures.forget());
+  unawaited(AskodoxKeptLines.forget());
 }
 
 /// Brings back what [askodoxStashAccountData] put away for this account.
@@ -279,6 +307,7 @@ Future<bool> askodoxRestoreAccountData(SharedPreferences prefs, String? account)
   if (id.isEmpty) return false;
   final prefix = 'askodox.stash.$id.';
   final chats = await AskodoxHistoryFiles.instance.bringBack(id);
+  await askodoxBringRecordingsBack(id);
   final keys = prefs.getKeys().where((k) => k.startsWith(prefix)).toList();
   for (final stashed in keys) {
     final key = stashed.substring(prefix.length);

@@ -89,17 +89,6 @@ def folder(database_path: str) -> str:
     return base
 
 
-def _purge(base: str) -> None:
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if os.path.isfile(full) and now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
-
-
 def _fresh(path: str) -> bool:
     try:
         return time.time() - os.path.getmtime(path) <= KEEP_SECONDS
@@ -118,11 +107,8 @@ def save_photo(database_path: str, data: bytes) -> str | None:
         image.save(out, format="JPEG", quality=85)
     except Exception:
         return None
-    base = folder(database_path)
-    _purge(base)
     token = secrets.token_hex(16)
-    with open(os.path.join(base, f"photo_{token}.jpg"), "wb") as handle:
-        handle.write(out.getvalue())
+    volume.save_for_a_day(folder(database_path), f"photo_{token}.jpg", out.getvalue(), KEEP_SECONDS)
     return token
 
 
@@ -436,7 +422,7 @@ def _make(container: Any, database_path: str, token: str) -> bytes | None:
             return None
         with open(out, "rb") as handle:
             data = handle.read()
-        volume.save_whole(cached, data)
+        volume.save_for_a_day(os.path.dirname(cached), os.path.basename(cached), data, KEEP_SECONDS)
         return data
     except Exception:
         return None

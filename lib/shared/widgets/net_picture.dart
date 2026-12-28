@@ -96,10 +96,20 @@ class AskodoxPictures {
   AskodoxPictures._();
 
   static final kept = AskodoxKeptFiles('askodox_pictures', most: 60 << 20);
-  static const _fresh = Duration(days: 1);
   static const _most = 15 << 20;
 
+  /// How long a kept picture is taken for the one of now. Ours with a number of its own (`?v=`) never change; ours without one
+  /// can (a photo that was taken again): the hour our server says; a store's page: a day.
+  @visibleForTesting
+  static Duration? fresh(String url) {
+    final at = Uri.tryParse(url);
+    if (at == null || !_ourPictures.hasMatch(at.path)) return const Duration(days: 1);
+    return (at.queryParameters['v'] ?? '').isEmpty ? const Duration(hours: 1) : null;
+  }
+
   static http.Client? _client;
+  @visibleForTesting
+  static set client(http.Client? client) => _client = client;
 
   /// Tests answer here.
   @visibleForTesting
@@ -111,18 +121,23 @@ class AskodoxPictures {
       ..connectionTimeout = const Duration(seconds: 15));
     final out = await client.get(at, headers: headers).timeout(const Duration(seconds: 60));
     if (out.statusCode != 200 || out.bodyBytes.length > _most) return null;
+    // A page of words instead of the picture (a store that wants no apps, a Wi-Fi that asks for a sign-in): never kept as one.
+    final kind = (out.headers['content-type'] ?? '').toLowerCase();
+    if (kind.startsWith('text/') || kind.contains('json')) return null;
     return out.bodyBytes;
   }
 
   static Future<Uint8List> bytes(String url, {Map<String, String>? headers}) async {
-    final came = await kept.get(url, () => fetch(Uri.parse(url), headers), fresh: _fresh);
+    final came = await kept.get(url, () => fetch(Uri.parse(url), headers), fresh: fresh(url));
     if (came == null) throw StateError('no picture');
     return came;
   }
 
   /// Sign-out, delete account: a person's own photo must not wait for the next one.
   static Future<void> forget() async {
-    PaintingBinding.instance.imageCache.clear();
+    try {
+      PaintingBinding.instance.imageCache.clear();
+    } catch (_) {} // no screen yet
     await kept.clear();
   }
 }

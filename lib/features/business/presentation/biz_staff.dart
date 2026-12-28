@@ -12,7 +12,9 @@ import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
 import 'biz_hub.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Staff & attendance (owner 2026-11-18): the staff group page, the shop phone attendance (kiosk) and tasks. Today's
 /// attendance, one person's month, salary and the staff list are 3-step pages (steps/presentation); their old pages here
@@ -74,7 +76,7 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(askodoxAttTodayProvider(businessId)),
       askHint: askodoxWords(te, '"చింతయ్యకి 500 అడ్వాన్స్ రాయి"', '"Advance 500 to Chintayya"'),
       children: today.when(
-        loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+        loading: () => [const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())],
         error: (e, _) => [AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxAttTodayProvider(businessId)))],
         data: (d) {
           final boss = d['boss'] == true;
@@ -365,6 +367,22 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
     unawaited(_load());
   }
 
+  /// A tick is seen at once and saved behind it; back again with a word when it was not saved.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  void _tick(String task, bool done) {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    unawaited(_now.tap(task, done, () async {
+      await repo.taskDone(widget.businessId, task, undo: !done);
+      if (mounted) await _load();
+    }, refused: (e) {
+      if (!mounted) return;
+      askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(askodoxPosTe(context)));
+    }));
+  }
+
   Future<void> _load() async {
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).tasks(widget.businessId);
@@ -527,11 +545,8 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
               for (final t in tasks)
                 CheckboxListTile(
                   key: Key('askodoxTask-${t['id']}'),
-                  value: t['status'] == 'done',
-                  onChanged: (v) async {
-                    await ref.read(askodoxPosRepositoryProvider).taskDone(widget.businessId, '${t['id']}', undo: v != true);
-                    await _load();
-                  },
+                  value: _now.of('${t['id']}') ?? t['status'] == 'done',
+                  onChanged: (v) => _tick('${t['id']}', v == true),
                   title: Text('${t['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text([
                     '${t['assignee_name']}'.isEmpty ? '••${t['assignee']}' : '${t['assignee_name']}',

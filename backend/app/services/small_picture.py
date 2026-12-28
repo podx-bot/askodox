@@ -89,6 +89,7 @@ def shrink_kept(db_path: str, *, limit: int = 40) -> Dict[str, Any]:
                 continue
             mark = conn.execute("SELECT value FROM tidy_marks WHERE name=?", (f"small:{table}",)).fetchone()
             after = int(mark[0]) if mark else 0
+            last = conn.execute(f'SELECT MAX(rowid) FROM "{table}"').fetchone()[0] or 0
             rows: List[Any] = conn.execute(f'SELECT rowid, "{key}", "{column}" FROM "{table}" WHERE rowid > ? AND'
                                            f' substr("{column}",1,4) = ? ORDER BY rowid LIMIT ?', (after, PNG[:4], limit)).fetchall()
             for rowid, name, picture in rows:
@@ -101,6 +102,9 @@ def shrink_kept(db_path: str, *, limit: int = 40) -> Dict[str, Any]:
                     done[table] = done.get(table, 0) + 1
                     done["saved_bytes"] = done.get("saved_bytes", 0) + len(old) - len(new)
                 conn.execute("INSERT OR REPLACE INTO tidy_marks VALUES(?,?)", (f"small:{table}", str(rowid)))
+                conn.commit()
+            if len(rows) < limit and last > after:  # looked through to the end: the next round starts there, not at the first photo
+                conn.execute("INSERT OR REPLACE INTO tidy_marks VALUES(?,?)", (f"small:{table}", str(last)))
                 conn.commit()
     return done
 

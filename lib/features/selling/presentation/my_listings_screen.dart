@@ -13,6 +13,7 @@ import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -257,7 +258,7 @@ class MyListingsScreen extends ConsumerWidget {
         label: Text(t('Sell something', 'ఏదైనా అమ్మండి')),
       ),
       body: listings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

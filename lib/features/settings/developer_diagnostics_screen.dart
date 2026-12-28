@@ -8,6 +8,7 @@ import '../../core/providers/backend_providers.dart';
 import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Developer Diagnostics exists only in development builds: debug builds, or
 /// a build made with --dart-define=ASKODOX_DEV_DIAGNOSTICS=true. Production
@@ -86,7 +87,7 @@ class _AskodoxDeveloperDiagnosticsScreenState extends ConsumerState<AskodoxDevel
     return Scaffold(
       appBar: AskodoxAppBar(title: const Text('Developer Diagnostics')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(padding: const EdgeInsets.all(12), children: [
               Card(
                 color: AskodoxLook.adapt(const Color(0xFFF7ECDA)),

@@ -24,6 +24,7 @@ import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/filled_address_ask.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
 /// 1 what would you like (ONE list of the shop's menu: tap = one more, hold = less / note; the mic is the same
@@ -1039,7 +1040,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         body: _error != null
             ? AskodoxPosError(error: _error!, onRetry: _load)
             : d == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const AskodoxPageLoading()
                 : Center(
                     child: Padding(
                         padding: const EdgeInsets.all(24),

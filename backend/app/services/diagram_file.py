@@ -432,16 +432,11 @@ def kept_folder(database_path: str) -> str:
 
 def store(database_path: str, data: bytes, *, keep: bool = False) -> str:
     base = folder(database_path)
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if os.path.isfile(full) and now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
     token = secrets.token_hex(16)
-    volume.save_whole(os.path.join(kept_folder(database_path) if keep else base, token + ".png"), data)
+    if keep:
+        volume.save_whole(os.path.join(kept_folder(database_path), token + ".png"), data)  # its end: explainer.trim_kept
+    else:
+        volume.save_for_a_day(base, token + ".png", data, KEEP_SECONDS)
     return token
 
 
