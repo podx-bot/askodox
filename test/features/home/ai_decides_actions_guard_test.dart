@@ -19,6 +19,7 @@ const _beforeTheAi = <String, String>{
   'askodoxLooksLikeBusinessTalk': 'the seller side only (askodoxSellerMode) = shop free core',
   'askodoxLooksLikeFare': 'ONLY the answer to the fare card\'s own question (_farePending, pending: true)',
   'askodoxBareConfirmAnswer': 'a bare yes / no / stop answers the confirm row ASKODOX itself showed',
+  '_openCardHears': 'the whole message is what a button of the card ASKODOX itself shows says (owner 2026-12-28)',
   // Inputs the AI reads (they change no action by themselves).
   'askodoxWantsCustomerCare': 'adds app-care facts for the AI to read',
   'askodoxAppCareGuidance': 'the app-care facts the AI reads',

@@ -27,3 +27,15 @@ Ready questions of a page exist (`page_questions.dart`) but show only while the 
 
 **Every business, every language.** The words are neutral (item, customer, order), other languages come from `askodoxWords`.
 **Cost.** A `say` tap is one ordinary chat turn. `open` and the ready questions cost nothing.
+
+## After the fresh review (2026-12-28): what changed before it was built
+
+- A tap never writes and never leaves the page: `say` chips only ASK; what gets work done is a SAMPLE that only fills the bar's box.
+  An answer that only the chat can draw asks first ("shall we go to the chat?").
+- `say` chips carry the permission of their answer, show only where the shop talk is on for this person, and only on pages of one shop.
+- Pages that take the bar's words themselves (bill, counter bill, menu, mentor, reels, camera work) get only `open` chips and questions.
+- Not on the desk phone, the attendance tab and the token tab (customers and staff stand before them).
+- No row under 640 high, bill pages 720. Its room stays while an answer lies over it, so the page's own buttons never jump.
+- The page in front reads its records again after something said was written (`entities.wrote`).
+- The hint is only "మాట చెప్పినా చాలు"; the shop list is read once per shop.
+- Left out: no paid run of the sentences against the real model yet (costs money: his yes first).
