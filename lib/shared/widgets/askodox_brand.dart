@@ -91,26 +91,23 @@ class AskodoxBrand extends StatelessWidget {
             word,
             SizedBox(height: size * 0.08),
             // Centred under the letters (owner 2026-12-28) and never wider than them: a longer line takes smaller letters.
-            // The name carries an empty letter gap after its X, so that gap is left out.
-            Padding(
-              padding: EdgeInsets.only(right: fontSize * 0.12),
-              child: SizedBox(
-                width: _letters(context, word) - fontSize * 0.12,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    tagline,
-                    key: const Key('askodoxBrandTagline'),
-                    maxLines: 1,
-                    softWrap: false,
-                    textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
-                    style: TextStyle(
-                        fontSize: size < 34 ? 11.5 : size * 0.34,
-                        height: 1.05,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
-                        color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
-                  ),
+            // Half of a letter gap stands before the A and half after the X, so the line leaves out one gap in all.
+            SizedBox(
+              width: _letters(context, word) - fontSize * 0.12,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  tagline,
+                  key: const Key('askodoxBrandTagline'),
+                  maxLines: 1,
+                  softWrap: false,
+                  textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
+                  style: TextStyle(
+                      fontSize: size < 34 ? 11.5 : size * 0.34,
+                      height: 1.05,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0,
+                      color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
                 ),
               ),
             ),
