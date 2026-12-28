@@ -11,7 +11,7 @@ Agreed order: home, chat and menu FIRST, on HIS phone only; the rest after he ha
 | Header | teal bar 74, white square ☰ / + | page colour, 64 high: two-line ☰, teal logo tile + ASKODOX, new-chat pen |
 | Logo | png, black tile + violet | the same shape DRAWN in Dart (`AskodoxLogoPainter`): teal tile, cream brain, gold arrow |
 | Chat box | grey box on a white strip | teal "counter" (radius 30 on top), gold round Talk button; the same bar on every page |
-| Home | bubble + 4 chips | the friend (104), greeting for the time of day + first name, today's sales big, yesterday beside it, ONE ask with అవును / సరిచెయ్యి / కాదు; no ask due = the chips |
+| Home | bubble + 4 chips | greeting for the time of day + first name, today's sales big, yesterday beside it, ONE ask with అవును / సరిచెయ్యి / కాదు; no ask due = the chips |
 | Chat | teal / white bubbles | his words in a soft tint on the right; ASKODOX's words plain on the page, 18 px |
 | ☰ | box from the top | drawer from the left: side, shop, 5 chats, "చరిత్ర అంతా" (search, stars, saved open under it), name + settings |
 | Letters | Noto Sans Telugu | Anek Telugu, fetched once (about 620 KB) and kept; Noto until then |
@@ -44,7 +44,7 @@ Not changed: what any button does, routes, the brain, voice, ONE SETUP rules (no
 - A number that did not load is not drawn; never ₹0 for an error.
 
 ## 5. Sizes
-320 to 1280 wide, letter size 1.3: Home scrolls, the amount shrinks to fit, the pill shrinks, buttons stay 48. Under 350 wide or 640 high: friend 72, amount 52.
+320 to 1280 wide, letter size 1.3: Home scrolls, the amount shrinks to fit, the pill shrinks, buttons stay 48. Under 350 wide or 640 high: amount 52.
 Big tablets keep the docked menu (same drawer content).
 
 ## 6. Next parts (after his OK on the phone)
@@ -56,3 +56,7 @@ How every page and the chat talk: `talk_guide.md`.
 sign-out paths, his old-look choice after signing in again, sign-in inside a running app, tall box on a small phone, saved items
 with no chats, typed words kept on సరిచెయ్యి). Not changed: the friend's face is not in the header while a chat is open (the picture he
 approved has none); his money cheer shows on Home only, the payment voice speaks everywhere as before.
+
+## After he looked at the new Home (2026-12-28)
+"Take it off": no friend's photo on Home. The friend's page (`/me/buddy`), the pick and the old look's header face stay. With the
+corner gone the new look shows no money cheer and no morning feeding question; the payment voice is untouched.

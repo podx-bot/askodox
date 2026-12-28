@@ -9,8 +9,6 @@ import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
-import '../../buddy/buddy_corner.dart';
-import '../../buddy/buddy_store.dart' show askodoxBuddyProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
@@ -20,7 +18,7 @@ import '../../profile/data/user_profile_repository.dart' show askodoxUserProfile
 import '../domain/shopping_mode.dart';
 import 'chat_confirm_row.dart' show askodoxConfirmWords;
 
-/// HOME OF THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): the friend, a greeting for the time of day, today's
+/// HOME OF THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): a greeting for the time of day, today's
 /// number in big figures and ONE thing ASKODOX offers to do, answered అవును / సరిచెయ్యి / కాదు. Nothing here is a second
 /// copy of a page: the number opens the talk about today, the ask goes to the chat or to its own page.
 
@@ -267,7 +265,6 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
     final screen = MediaQuery.sizeOf(context);
     final small = screen.width < 350 || screen.height < 640;
     final seller = ref.watch(askodoxSellerModeProvider);
-    final buddy = ref.watch(askodoxBuddyProvider);
     final name = ref.watch(askodoxUserProfileProvider).valueOrNull?.name ??
         ref.watch(authSessionProvider).user?.displayName ??
         '';
@@ -288,24 +285,15 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
         ? null
         : askodoxHomeOffers(hub, shop, lang, money: money).where((o) => !quiet.contains(o.id)).firstOrNull;
 
-    final friend = askodoxBuddyCornerShown(buddy) ? AskodoxBuddyCorner(lang: lang, big: small ? 56 : 104) : null;
-    final greeting = Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
-        key: const Key('askodoxHomeGreeting'),
-        style: TextStyle(
-            fontSize: widget.guidance != null ? 21 : (small ? 22 : 27),
-            height: 1.45,
-            fontWeight: FontWeight.w700,
-            color: AskodoxLook.text));
     return Column(key: const Key('askodoxFreshHome'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (friend != null && !small) ...[
-        Align(alignment: AlignmentDirectional.centerStart, child: friend),
-        const SizedBox(height: 12),
-      ],
-      // A small phone: the friend stands beside the greeting, so the offer's answers stay above the counter.
-      if (friend != null && small)
-        Row(children: [friend, const SizedBox(width: 12), Expanded(child: greeting)])
-      else
-        greeting,
+      // No friend's face here (owner 2026-12-28, "take it off"): he lives on /me/buddy.
+      Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
+          key: const Key('askodoxHomeGreeting'),
+          style: TextStyle(
+              fontSize: widget.guidance != null ? 21 : (small ? 23 : 27),
+              height: 1.45,
+              fontWeight: FontWeight.w700,
+              color: AskodoxLook.text)),
       if (sales != null)
         _number(
           key: const Key('askodoxHomeToday'),
