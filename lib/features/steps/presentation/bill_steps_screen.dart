@@ -28,6 +28,8 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_dues_screen.dart' show askodoxDueDateChoices, askodoxIsoDay;
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import '../domain/step_logic.dart';
+import '../../history/calm_words.dart';
+import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -2121,18 +2123,44 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       _ => te ? 'క్యాష్' : 'cash',
     };
     final number = '${saved['number'] ?? ''}';
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 16), children: [
-      const Center(child: AskodoxStepDoneMark()),
-      const SizedBox(height: 26),
-      AskodoxStepBigNumber(askodoxStepRupees(shown),
-          label: [if (number.isNotEmpty) (te ? 'బిల్లు నం. $number' : 'Bill $number'), how].join(' · '), size: 40),
-      const SizedBox(height: 8),
+    final calm = AskodoxLook.fresh;
+    // The new look: money to come on UPI = the teal "scan and pay" card; anything else = the gold "bill made" card.
+    final scan = calm && (_paidHow == 'online' || _paidHow == 'split') && _upi.isNotEmpty;
+    final due = _onlinePart > 0 ? _onlinePart : shown;
+    final link = 'upi://pay?pa=${Uri.encodeComponent(_upi)}${_payee.isEmpty ? '' : '&pn=${Uri.encodeComponent(_payee)}'}'
+        '&am=${(due / 100).toStringAsFixed(2)}&cu=INR';
+    return ListView(padding: EdgeInsets.fromLTRB(16, calm ? 8 : 24, 16, 16), children: [
+      if (scan)
+        AskodoxStepScanFace(
+          qrKey: const Key('askodoxBillStepsQr'),
+          data: link,
+          who: [
+            if (number.isNotEmpty) askodoxCalmWords(number, te),
+            '${askodoxPosMap(saved['customer_snapshot'])['name'] ?? ''}',
+          ].where((p) => p.trim().isNotEmpty).join(' · '),
+          amount: askodoxStepRupees(due),
+          shop: _payee,
+          note: askodoxWords(te, 'డబ్బు రాగానే నేనే పైకి చెబుతాను', 'I say it aloud the moment the money comes'),
+        )
+      else if (calm)
+        AskodoxStepMoneyFace(
+          amount: askodoxStepRupees(shown),
+          word: _paidHow == 'due' ? askodoxWords(te, 'బాకీగా రాశాను', 'Written as a due') : askodoxWords(te, 'బిల్లు అయింది', 'Bill made'),
+          sub: [if (number.isNotEmpty) askodoxCalmWords(number, te), how].join(' · '),
+        )
+      else ...[
+        const Center(child: AskodoxStepDoneMark()),
+        const SizedBox(height: 26),
+        AskodoxStepBigNumber(askodoxStepRupees(shown),
+            label: [if (number.isNotEmpty) (te ? 'బిల్లు నం. $number' : 'Bill $number'), how].join(' · '), size: 40),
+      ],
+      SizedBox(height: calm ? 14 : 8),
       if ('${saved['revised_from'] ?? ''}'.isNotEmpty)
         Center(
           child: AskodoxStepPill(te ? '${saved['revised_from']} బదులు — పాతది రద్దు' : 'Replaces ${saved['revised_from']} — old one cancelled',
               key: const Key('askodoxBillStepsRevised')),
         ),
-      if (_paidHow == 'online' || _paidHow == 'split')
+      if (!scan && (_paidHow == 'online' || _paidHow == 'split'))
         Center(
           child: AskodoxStepPill(askodoxWords(te, 'డబ్బు వచ్చినప్పుడు ఫోన్ చెప్తుంది', 'The phone speaks when the money lands')),
         ),
@@ -2144,13 +2172,12 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                   : 'Due ${askodoxStepRupees(pending)}${_dueOn.isEmpty ? '' : ' · reminder for ${_dueOn.substring(8)}/${_dueOn.substring(5, 7)}'}',
               kind: 'warn'),
         ),
-      if ((_paidHow == 'online' || _paidHow == 'split') && _upi.isNotEmpty) ...[
+      if (!scan && (_paidHow == 'online' || _paidHow == 'split') && _upi.isNotEmpty) ...[
         const SizedBox(height: 14),
         Center(
           child: AskodoxQrPoster(
             qrKey: const Key('askodoxBillStepsQr'),
-            data: 'upi://pay?pa=${Uri.encodeComponent(_upi)}${_payee.isEmpty ? '' : '&pn=${Uri.encodeComponent(_payee)}'}'
-                '&am=${((_onlinePart > 0 ? _onlinePart : shown) / 100).toStringAsFixed(2)}&cu=INR',
+            data: link,
             te: te,
             title: _payee,
             size: 170,

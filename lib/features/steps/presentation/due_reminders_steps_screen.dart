@@ -151,11 +151,12 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
   /// కట్టాను / ఇక గుర్తు చేయొద్దు -> అవును / సరిచెయ్యి / కాదు. సరిచెయ్యి = photograph the new paper (new date / amount).
   Future<void> _act(AskodoxJson r, String what) async {
     final id = '${r['id']}';
+    final name = '${r['title'] ?? r['kind_te'] ?? ''}';
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxDueAct',
         text: what == 'paid'
-            ? '${r['title'] ?? r['kind_te'] ?? 'askodoxBoth(_te, '}: కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I move it to the next date.')
-            : '${r['title'] ?? r['kind_te'] ?? 'askodoxBoth(_te, '}: ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?'));
+            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I move it to the next date.')}'
+            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?')}');
     if (sure == 'edit' && mounted) {
       await _photo();
       return;

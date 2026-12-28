@@ -12,6 +12,7 @@ import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/day_steps_screen.dart';
 import 'package:podx/features/steps/presentation/dues_steps_screen.dart';
 import 'package:podx/features/steps/presentation/invoice_steps_screens.dart';
+import 'package:podx/features/steps/presentation/money_faces.dart';
 import 'package:podx/features/steps/presentation/report_steps_screens.dart';
 import 'package:podx/features/steps/presentation/step_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -165,6 +166,35 @@ void main() {
     final close = tester.widget<FilledButton>(find.byKey(const Key('askodoxDayStepsClose')));
     expect(close.style?.backgroundColor?.resolve({}), AskodoxLook.accent);
     expect(tester.widget<AskodoxStepBar>(find.byType(AskodoxStepBar)).color, AskodoxLook.accent);
+  });
+
+  testWidgets('dues: the money that came is one gold card', (tester) async {
+    await _pump(tester, const AskodoxDuesStepsScreen(businessId: 'b1'));
+    await tester.tap(find.text('రవి'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('askodoxDuesStepsGot')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(AskodoxStepMoneyFace), findsOneWidget);
+    expect(find.text('₹100'), findsOneWidget);
+    expect(find.text('వచ్చింది'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scan and pay: whose bill, how much, the QR; fits the smallest phone', (tester) async {
+    for (final width in [320.0, 390.0, 800.0]) {
+      await _pump(
+          tester,
+          const Scaffold(
+              body: SingleChildScrollView(
+                  child: AskodoxStepScanFace(
+                      data: 'upi://pay?pa=shop@upi&am=1280.00&cu=INR', who: 'బిల్లు 48 · సుబ్బారావు', amount: '₹1,280', shop: 'డెమో చికెన్', note: 'డబ్బు రాగానే నేనే పైకి చెబుతాను'))),
+          width: width,
+          scale: 1.3);
+      expect(find.text('₹1,280'), findsOneWidget);
+      expect(find.text('ఏ UPI యాప్‌తో అయినా స్కాన్ చేయండి'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '$width');
+    }
   });
 
   testWidgets('small phone with big letters: nothing runs off', (tester) async {

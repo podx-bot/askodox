@@ -145,6 +145,8 @@ abstract final class AskodoxLook {
 
   /// Picture guides draw OTHER apps' plain pages (phone settings, Gmail in Chrome): their own neutral colours,
   /// so the picture looks like what the person will see.
+  /// The small tag on a printed QR poster (paper: the same in both looks).
+  static const posterTint = Color(0xFFE2EFED);
   static const mockPage = Color(0xFFFFFFFF);
   static const mockInk = Color(0xFF1F1F1F);
   static const mockSub = Color(0xFF5F6368);
