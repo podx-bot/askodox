@@ -1196,7 +1196,7 @@ class CameraEyes:
         return plan
 
     def live_order(self, business_id: str, user: str, words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]],
-                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "") -> Dict[str, Any]:
+                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "", prices: bool = False) -> Dict[str, Any]:
         """What he said to the live camera -> names put right, orders for it, or an answer. No picture; the words are not kept."""
         from app.services import camera_live_look, camera_live_order as lo
 
@@ -1214,7 +1214,8 @@ class CameraEyes:
             except Exception:
                 raw = ""
         camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
-        out = lo.clean_order(raw, marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things])
+        out = lo.clean_order(raw, marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
+                             [int(o.get("rate_paise") or 0) for o in orders], prices)
         if not out["read"]:
             self._unuse(business_id, "orders")
         print("ASKODOX LIVE ORDER: read=%s yes=%s names=%d orders=%s stop=%d look=%s other=%s" % (
@@ -1223,9 +1224,10 @@ class CameraEyes:
         return out
 
     def live_watch(self, business_id: str, user: str, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]],
-                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any) -> Dict[str, Any]:
+                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any, people: Sequence[int] = (),
+                   hand: bool = False, wrong: Sequence[str] = ()) -> Dict[str, Any]:
         """Up to three pictures of the ordered spot, in time order (faces blurred on the phone) -> what happened there, what goes
-        on now. Pictures dropped."""
+        on now. Whatever is claimed is looked at a second time before he hears it. Pictures dropped."""
         from app.services import camera_live_order as lo
 
         self._open_shop(business_id, user)
@@ -1238,12 +1240,12 @@ class CameraEyes:
         if images is None:
             return lo.clean_watch(None, ids)
         self._use(business_id, user, "watches")
-        out = lo.clean_watch(self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in pictures],
-                                       lo.watch_prompt(ago, orders, marks, told), think=False), ids, len(pictures))
+        out = lo.watch(lambda some, prompt: self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in some], prompt, think=False),
+                       pictures, ago, orders, marks, told, people, hand, wrong)
         if not out["read"]:
             self._unuse(business_id, "watches")
-        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s events=%s" % (
-            len(pictures), len(orders), out["read"], ",".join("sure" if e["sure"] else "maybe" for e in out["events"]) or "-"), flush=True)
+        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s hand=%s people=%s claimed=%d told=%d" % (
+            len(pictures), len(orders), out["read"], hand, "/".join(str(n) for n in people) or "-", out.pop("claimed", 0), len(out["events"])), flush=True)
         return out
 
     def live_read(self, business_id: str, user: str, picture: bytes, mime: str, name: str, images: Any) -> Dict[str, str]:

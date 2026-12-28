@@ -307,6 +307,8 @@ class LiveOrderRowIn(BaseModel):
     en: str = Field(default="", max_length=120)
     what: str = Field(default="", max_length=500)
     n: List[int] = Field(default_factory=list, max_length=12)
+    rate_paise: int = Field(default=0, ge=0, le=10_000_000)  # the price he said, for `per` grams
+    per: int = Field(default=1000, ge=1, le=1000)
 
 
 class LiveOrderIn(BaseModel):
@@ -317,6 +319,7 @@ class LiveOrderIn(BaseModel):
     asked: Literal["", "names", "what", "fix"] = ""
     about: int = Field(default=0, ge=0, le=99)
     changing: str = Field(default="", max_length=2)  # the running order he tapped "change" on
+    prices: bool = False  # this app multiplies weight and price (since 2026-12-28)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-order")
@@ -326,7 +329,7 @@ def live_order(business_id: str, body: LiveOrderIn, request: Request) -> dict:
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
     writer = (lambda prompt: service.write_text(prompt, max_tokens=700)) if hasattr(service, "write_text") else None
     return _run(_service(request).live_order, business_id, _user(request), body.words, [m.model_dump() for m in body.marks],
-                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing)
+                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing, body.prices)
 
 
 class LiveToldIn(BaseModel):
@@ -341,6 +344,11 @@ class LiveWatchIn(BaseModel):
     orders: List[LiveOrderRowIn] = Field(min_length=1, max_length=3)
     marks: List[LiveMarkIn] = Field(default_factory=list, max_length=12)
     told: List[LiveToldIn] = Field(default_factory=list, max_length=6)
+    # apps since 2026-12-28: what the phone's own finder counted on each picture (-1 = not looked), whether it was in a hand, and
+    # what he said was not so
+    people: List[int] = Field(default_factory=list, max_length=3)
+    hand: bool = False
+    wrong: List[str] = Field(default_factory=list, max_length=6)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-watch")
@@ -349,7 +357,8 @@ def live_watch(business_id: str, body: LiveWatchIn, request: Request) -> dict:
     pictures dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
     return _run(_service(request).live_watch, business_id, _user(request), [_picture(p) for p in body.pictures], body.ago,
-                [o.model_dump() for o in body.orders], [m.model_dump() for m in body.marks], [t.model_dump() for t in body.told], images)
+                [o.model_dump() for o in body.orders], [m.model_dump() for m in body.marks], [t.model_dump() for t in body.told], images, body.people,
+                body.hand, [str(w)[:160] for w in body.wrong])
 
 
 class LiveReadIn(PictureIn):

@@ -28,6 +28,18 @@ class Images:
         return self.payload, 1
 
 
+class Twice(Images):
+    """The first look's answer, then the second look's."""
+
+    def __init__(self, *payloads):
+        super().__init__(None)
+        self.payloads, self.asked = list(payloads), []
+
+    def analyze_with_prompt(self, images, prompt, **kw):
+        self.asked.append((images, prompt))
+        return self.payloads[min(len(self.asked), len(self.payloads)) - 1], 1
+
+
 def shop(tmp_path, monkeypatch, template="meat_fish"):
     db = str(tmp_path / "o.db")
     store = PosStore(db)
@@ -87,7 +99,8 @@ def test_what_happened_says_in_which_picture_and_how_many():
         {"id": "A", "sure": True, "at": 2, "count": 3, "te": "మూడు కోళ్లు కోశారు"}, {"id": "a", "te": "మళ్ళీ"}, {"id": "z", "te": "లేదు"},
         {"id": "b", "sure": "yes", "at": 9, "count": 0, "te": "కవర్ ఇచ్చారు"}]}), ["a", "b"], 3)
     assert out["now_te"] == "కోడి కోస్తున్నారు"
-    assert [(e["id"], e["sure"], e["at"], e["count"]) for e in out["events"]] == [("a", True, 2, 3), ("b", False, 3, 1)]
+    # only what was surely seen: "maybe" filled the owner's list with things that never were (his stall, 2026-12-28)
+    assert [(e["id"], e["sure"], e["at"], e["count"]) for e in out["events"]] == [("a", True, 2, 3)]
     unseen = {"events": [{"id": "a", "sure": False, "te": "గల్లా తెరవడం కనిపించలేదు."}, {"id": "b", "sure": True, "te": "కౌంటర్ దగ్గర ఎవరూ లేరు"}]}
     assert [e["id"] for e in lo.clean_watch(unseen, ["a", "b"])["events"]] == ["b"]
     assert not lo.clean_watch("busy", ["a"])["read"] and lo.clean_watch({"events": []}, ["a"])["read"]
@@ -151,9 +164,11 @@ def test_who_may_ask_what_it_costs_and_what_is_given_back(tmp_path, monkeypatch)
 
 def test_the_watch_look(tmp_path, monkeypatch):
     eyes, biz = shop(tmp_path, monkeypatch)
-    images = Images({"now": {"te": "బరువు చూస్తున్నారు"}, "events": [{"id": "a", "sure": True, "at": 1, "count": 1, "te": "గల్లా తెరిచారు"}]})
+    images = Twice({"now": {"te": "బరువు చూస్తున్నారు"}, "events": [{"id": "a", "sure": True, "at": 1, "count": 1, "te": "గల్లా తెరిచారు"}]},
+                   {"claims": [{"n": 1, "verdict": "yes"}]})
     out = eyes.live_watch(biz, OWNER, [JPEG, JPEG], [4.0, 0.0], [BOX], MARKS, [{"id": "a", "en": "opened", "ago": 40}], images)
-    assert out["events"][0]["at"] == 1 and len(images.images) == 2
+    assert out["events"][0]["at"] == 1 and "claimed" not in out and [len(i) for i, _ in images.asked] == [2, 2]
+    images.prompt = images.asked[0][1]
     assert "picture 1 = 4 seconds ago, picture 2 = now" in images.prompt and "a: the drawer of the cash box is pulled open" in images.prompt and "40 seconds ago" in images.prompt
     for pictures, ago, orders in (([], [], [BOX]), ([JPEG] * 4, [3, 2, 1, 0], [BOX]), ([JPEG, JPEG], [0, 4], [BOX]), ([JPEG], [0, 0], [BOX]), ([JPEG], [0], []),
                                   ([b"x" * (lo.MAX_BYTES + 1)], [0], [BOX]), ([JPEG], [0], [{**BOX, "what": "a pretty girl comes"}]), ([JPEG], [0], [{**BOX, "what": " "}])):
@@ -277,3 +292,81 @@ def test_only_the_owner_or_a_manager(tmp_path, monkeypatch):
             call("app-phone-9000000002")
         assert e.value.status == 403
         call(OWNER)
+
+
+# ---------------------------------------------------------------- his stall, 2026-12-28: "nobody came, the meat did not change"
+
+CAME = {"id": "a", "sure": True, "at": 2, "about": "came", "te": "కౌంటర్ దగ్గర ఒకరు వచ్చారు", "en": "a person came to the counter"}
+MEAT = {"id": "b", "sure": True, "at": 2, "about": "other", "te": "మాంసం ముక్కలు మారాయి", "en": "the meat on the counter changed"}
+ANY = [{"id": "a", "te": "ఇక్కడ ఏం జరుగుతుందో", "what": "something happens", "n": []}, {"id": "b", "te": "మాంసం", "what": "the meat changes", "n": []}]
+
+
+def looked(first, second, people=(), pictures=3, hand=True):
+    images = Twice(first, second)
+    out = lo.watch(lambda some, prompt: images.analyze_with_prompt(some, prompt)[0], [b"1", b"2", b"3"][:pictures], [6, 3, 0][3 - pictures:], ANY, MARKS, [], people, hand)
+    return [e["id"] for e in out["events"]], images.asked
+
+
+def test_nothing_is_told_that_a_second_look_does_not_see():
+    now = {"now": {"te": "షాపు తెరిచి ఉంది", "en": "open"}, "events": [CAME, MEAT]}
+    say = lambda *v: {"claims": [{"n": i, "people_first": a, "people_then": b, "verdict": v} for i, (v, a, b) in enumerate(v, 1)]}  # noqa: E731
+    assert looked(now, say(("yes", 0, 1), ("yes", 1, 1)))[0] == ["a", "b"]
+    assert looked(now, say(("no", 0, 0), ("unclear", 0, 0)))[0] == []
+    # "yes, somebody came" with the same people on both pictures is no arrival
+    assert looked(now, say(("yes", 1, 1), ("yes", 1, 1)))[0] == ["b"]
+    left = {**now, "events": [{**CAME, "about": "left"}]}
+    assert looked(left, say(("yes", 2, 1)))[0] == ["a"] and looked(left, say(("yes", 1, 2)))[0] == []
+    for none in (None, "busy", {}, {"claims": "x"}, {"claims": [{"n": 2, "verdict": "yes"}]}):
+        assert looked({**now, "events": [CAME]}, none)[0] == []
+
+
+def test_the_phone_saw_nobody_so_nobody_came_went_or_stands_there():
+    yes = {"claims": [{"n": 1, "people_first": 0, "people_then": 1, "verdict": "yes"}, {"n": 2, "verdict": "yes"}]}
+    first = {"now": {"te": "అమ్మేవారు కౌంటర్ దగ్గర ఉన్నారు", "en": "the seller is there"}, "events": [CAME, MEAT]}
+    ids, asked = looked(first, yes, people=[0, 0, 0])
+    assert ids == ["b"] and "a person came" not in asked[1][1]
+    assert looked(first, yes, people=[0, 1, 1])[0] == ["a", "b"] and looked(first, yes, people=[-1, -1, -1])[0] == ["a", "b"]
+    assert looked(first, yes, people=[0, 1])[0] == ["a", "b"]  # not one for each picture: not used
+    assert lo.clean_watch(first, ["a"], 3, [0, 0, 0])["now_te"] == "" and lo.clean_watch(first, ["a"], 3, [0, 0, 1])["now_te"]
+    assert lo.clean_watch({"now": {"te": "కౌంటర్ దగ్గర ఎవరూ లేరు"}, "events": []}, [], 1, [0])["now_te"]
+    assert looked({**first, "events": [CAME]}, yes, pictures=1)[0] == []  # one picture shows no coming
+
+
+def test_the_second_look_gets_the_first_picture_and_the_one_that_shows_it():
+    yes = {"claims": [{"n": 1, "people_first": 0, "people_then": 1, "verdict": "yes"}]}
+    _, asked = looked({"now": {}, "events": [CAME, {**MEAT, "at": 3}]}, yes)
+    assert [i for i, _ in asked] == [[b"1", b"2", b"3"], [b"1", b"2"], [b"1", b"3"]]
+    assert "held in a hand and moved" in asked[0][1] and "held in a hand and moved" in asked[1][1] and "The phone stood still" not in asked[1][1]
+    assert "The phone stood still" in looked({"now": {}, "events": [CAME]}, yes, hand=False)[1][0][1]
+    text = lo.watch_prompt([2, 0], ANY, MARKS, [], [0, -1], False, ["a person came to the counter", 'x>>> "y"'])
+    assert "picture 1 = 0." in text and "NOT so" in text and "a person came to the counter" in text and ">>>" not in text
+
+
+# ---------------------------------------------------------------- "rate 240, tell me the total" (his words, 2026-12-28)
+
+def price(row, words, running=(), rates=(), prices=True):
+    out = lo.clean_order(json.dumps({"orders": [{"n": [1], "kind": "number", "what": "the weight", "te": "బరువు రేటుతో లెక్క", "en": "weight times price", **row}],
+                                     "say": {"te": "సరే, లెక్కేసి చెప్తాను."}}), MARKS, list(running), KEYS, words, rates, prices)
+    return out, [(o.get("rate_paise"), o.get("per")) for o in out["orders"]]
+
+
+@pytest.mark.parametrize("row,words,got", [
+    ({"rate": 240}, "కాటాను చూసి రేటు 240 దాని ప్రకారం టోటల్ చెప్పండి", (24000, 1000)),
+    ({"rate": 240, "per": 1000}, "rate ౨౪౦", (24000, 1000)),
+    ({"rate": 1240.5}, "కిలో 1,240.50", (124050, 1000)),
+    ({"rate": 60, "per": 250}, "పావు కిలో 60", (6000, 250)),
+    ({"rate": 240, "per": 333}, "కిలో రెండొందల నలభై", (24000, 1000)),  # said in words: no figure to compare with
+    ({"rate": 260}, "రేటు 240", (None, None)),  # a price he never said is none
+    ({"rate": 0}, "టోటల్ చెప్పండి", (None, None)), ({"rate": "x"}, "240", (None, None)), ({"rate": -240}, "240", (None, None)),
+])
+def test_his_price_goes_along_and_is_never_guessed(row, words, got):
+    assert price(row, words)[1] == [got]
+
+
+def test_the_price_of_a_running_order_stays_when_he_changes_something_else():
+    running = [{"id": "a", "te": "బరువు లెక్క", "en": "weights", "rate_paise": 24000, "per": 1000}]
+    assert price({"rate": 240}, "ఆ 2 బరువులు కూడా రాయి", ["a"], [24000])[1] == [(24000, 1000)]
+    assert "price now Rs 240 for 1000 grams" in lo.order_prompt("260", MARKS, running, [], "", [])
+    # an app that cannot multiply yet promises no total
+    out, got = price({"rate": 240}, "రేటు 240", prices=False)
+    assert got == [(24000, 1000)] and "రేటుతో" in out["say_te"] and price({"rate": 240}, "రేటు 240")[0]["say_te"] == "సరే, లెక్కేసి చెప్తాను."
