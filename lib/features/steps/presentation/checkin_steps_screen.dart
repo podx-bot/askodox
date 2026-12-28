@@ -380,6 +380,9 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
     final leave = '${att['status'] ?? ''}' == 'leave';
     final finished = leave || (inAt != null && outAt != null);
     final action = inAt != null && outAt == null ? 'out' : 'in';
+    // The new look's one gold button; leaving stays red. The letters are whatever can be read on it.
+    final face = action == 'out' ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : (AskodoxLook.fresh ? AskodoxLook.accent : _purple);
+    final ink = AskodoxLook.fresh ? AskodoxLook.inkOn(face) : AskodoxLook.sheet;
     final dayName = te
         ? const ['సోమవారం', 'మంగళవారం', 'బుధవారం', 'గురువారం', 'శుక్రవారం', 'శనివారం', 'ఆదివారం'][_now.weekday - 1]
         : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][_now.weekday - 1];
@@ -409,7 +412,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
               boxShadow: [BoxShadow(color: const Color(0xFF000000), spreadRadius: 16), BoxShadow(color: const Color(0xFF000000), spreadRadius: 32)],
             ),
             child: Material(
-              color: action == 'out' ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : _purple,
+              color: face,
               shape: const CircleBorder(),
               child: InkWell(
                 key: Key('askodoxCheckInStepsGo-$action'),
@@ -420,13 +423,13 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                   height: 220,
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     // owner 2026-11-23: not a fingerprint any more -- the live face + location decide
-                    Icon(action == 'out' ? Icons.logout_rounded : Icons.face_retouching_natural_rounded, size: 76, color: AskodoxLook.sheet),
+                    Icon(action == 'out' ? Icons.logout_rounded : Icons.face_retouching_natural_rounded, size: 76, color: ink),
                     const SizedBox(height: 6),
                     Text(action == 'out' ? (askodoxWords(te, 'వెళ్తున్నా', "I'm leaving")) : (askodoxWords(te, 'వచ్చాను', "I'm in")),
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.sheet)),
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)),
                     if (inAt != null)
                       Text(te ? '${_clockOf(inAt, te)} కి వచ్చారు' : 'In at ${_clockOf(inAt, te)}',
-                          style: TextStyle(fontSize: 13, color: AskodoxLook.sheet.withValues(alpha: .8))),
+                          style: TextStyle(fontSize: 13, color: ink.withValues(alpha: .85))),
                   ]),
                 ),
               ),
