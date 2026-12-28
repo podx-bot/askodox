@@ -16,6 +16,7 @@ import '../native_video/native_video.dart';
 import 'auto_dub_screen.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
+import 'camera_frames.dart';
 import 'frame_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
@@ -264,12 +265,12 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
   Future<void> _read(CameraImage image) async {
     final camera = _camera;
     if (camera == null || !mounted) return;
-    final nv21 = _nv21(image);
+    final nv21 = askodoxNv21(image);
     if (nv21 == null) return;
     // The face is read in the upright picture whichever way the phone is held (owner 2026-12-04).
     final turn = askodoxFrameRotation(
         sensor: camera.description.sensorOrientation,
-        deviceTurn: _deviceTurn(camera.value.lockedCaptureOrientation ?? camera.value.deviceOrientation),
+        deviceTurn: askodoxDeviceTurn(camera.value.lockedCaptureOrientation ?? camera.value.deviceOrientation),
         front: camera.description.lensDirection == CameraLensDirection.front);
     final rotation = InputImageRotationValue.fromRawValue(turn) ?? InputImageRotation.rotation0deg;
     final List<Face> faces;
@@ -311,31 +312,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     _afterReading(hint, light);
   }
 
-  /// NV21 bytes of a frame (the camera gives NV21 when asked; some phones still give YUV 420 planes).
-  Uint8List? _nv21(CameraImage image) {
-    if (image.planes.length == 1) return image.planes.first.bytes;
-    if (image.planes.length != 3) return null;
-    final w = image.width, h = image.height;
-    final out = Uint8List(w * h + 2 * (w ~/ 2) * (h ~/ 2));
-    final y = image.planes[0];
-    var o = 0;
-    for (var row = 0; row < h; row++) {
-      out.setRange(o, o + w, y.bytes, row * y.bytesPerRow);
-      o += w;
-    }
-    final u = image.planes[1], v = image.planes[2];
-    final px = u.bytesPerPixel ?? 1;
-    for (var row = 0; row < h ~/ 2; row++) {
-      for (var col = 0; col < w ~/ 2; col++) {
-        final i = row * u.bytesPerRow + col * px;
-        if (i >= v.bytes.length || i >= u.bytes.length) return out;
-        out[o++] = v.bytes[i];
-        out[o++] = u.bytes[i];
-      }
-    }
-    return out;
-  }
-
   void _afterReading(AskodoxFrameHint hint, AskodoxLight light) {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (_stage == _Stage.check) {
@@ -367,13 +343,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final clear = askodoxClarityLine(_clarity, _lang);
     return clear.isNotEmpty ? clear : askodoxFrameLine(hint, _lang);
   }
-
-  static int _deviceTurn(DeviceOrientation o) => switch (o) {
-        DeviceOrientation.portraitUp => 0,
-        DeviceOrientation.landscapeLeft => 90,
-        DeviceOrientation.portraitDown => 180,
-        DeviceOrientation.landscapeRight => 270,
-      };
 
   bool get _sideways {
     final o = _camera?.value.lockedCaptureOrientation ?? _camera?.value.deviceOrientation;

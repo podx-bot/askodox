@@ -156,6 +156,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   List<List<AskodoxHeardLine>> _readings = const [];
   (String, String)? _upiId;
   bool _busy = false;
+  bool _failed = false; // the shop's items did not come: never "add your items first"
   String _error = '';
   String _dueId = ''; // the due's bill: however often it is sent, it is one bill
   final _dueName = TextEditingController();
@@ -194,7 +195,12 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       _hear(widget.said);
       _sure = true; // from here the person has seen the shop's name
     } catch (_) {
-      if (mounted) setState(() => _stage = _Stage.open);
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _stage = _Stage.open;
+        });
+      }
     }
   }
 
@@ -496,6 +502,15 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
         );
       case _Stage.open:
         break;
+    }
+    if (_failed) {
+      return _notCome(te, const AskodoxPosException('network').message(te), () {
+        setState(() {
+          _failed = false;
+          _stage = _Stage.loading;
+        });
+        unawaited(_load());
+      });
     }
     if (_menu.isEmpty) {
       return _Note(

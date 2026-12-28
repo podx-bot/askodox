@@ -124,6 +124,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
   Map<String, String> _marks = {};
   String _date = '';
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _editing = false;
   bool _adding = false;
   bool _busy = false;
@@ -147,6 +148,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
         _people = askodoxPosList(d['people']);
         _date = '${d['date'] ?? ''}'.isEmpty ? askodoxPosToday() : '${d['date']}';
         _loaded = true;
+        _failed = null;
         if (first) {
           _marks = askodoxSaidAttendance(_people, widget.said);
           _editing = _marks.isEmpty;
@@ -155,7 +157,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
+          if (!_loaded) _failed = e;
           _line = e.message(_te);
         });
       }
@@ -218,6 +220,15 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load(first: true));
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillAttendance'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -362,6 +373,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
   bool _advance = false;
   final _amount = TextEditingController();
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _editing = false;
   bool _busy = false;
   String _line = '';
@@ -397,6 +409,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
       setState(() {
         _people = askodoxPosList(d['people']);
         _loaded = true;
+        _failed = null;
         if (id != null) _person = _people.where((p) => p['ref'] == id).firstOrNull;
         if (first) {
           final said = askodoxSaidPay(_people, widget.said);
@@ -411,7 +424,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
+          if (!_loaded) _failed = e;
           _line = e.message(_te);
         });
       }
@@ -473,6 +486,15 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
     final te = _te;
     final p = _person;
     final due = _people.where((x) => x['paid'] == null && _set(x));
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load(first: true));
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillSalary'),
       margin: const EdgeInsets.symmetric(vertical: 6),

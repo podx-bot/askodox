@@ -276,6 +276,7 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
   final _slug = TextEditingController();
   AskodoxJson _data = const {};
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _editing = false;
   bool _busy = false;
   bool _closed = false;
@@ -316,8 +317,7 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
-          _line = e.message(_te);
+          _failed = e;
         });
       }
     }
@@ -376,6 +376,12 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
   Widget build(BuildContext context) {
     super.build(context);
     final te = _te;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() => _failed = null);
+        unawaited(_load());
+      }, retry: e.retryable);
+    }
     if (!_loaded) return _marketingBox('askodoxSkillLink', [const LinearProgressIndicator()]);
     final owner = _data['can_change'] == true;
     final ask = _data.isEmpty || (!owner && (!_isMade || _isOff))
@@ -659,6 +665,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
   List<AskodoxJson> _waiting = const [];
   List<AskodoxJson> _found = const [];
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _asking = false;
   bool _suggested = false;
   bool _editing = false;
@@ -726,8 +733,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
-          _line = e.message(_te);
+          _failed = e;
         });
       }
     }
@@ -808,6 +814,12 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
   Widget build(BuildContext context) {
     super.build(context);
     final te = _te;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() => _failed = null);
+        unawaited(_load());
+      }, retry: e.retryable);
+    }
     if (!_loaded) return _marketingBox('askodoxSkillCustomers', [const LinearProgressIndicator()]);
     final times = _suggested && _waiting.isNotEmpty ? askodoxPosInt(_waiting.first['times']) : 0;
     return _marketingBox('askodoxSkillCustomers', [
