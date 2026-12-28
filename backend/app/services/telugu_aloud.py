@@ -162,6 +162,51 @@ _HELP = re.compile(r"(?<![\w.,:/\-₹])(100|101|104|108|112|181|1091|1098|1906|1
 _PERCENT = re.compile(rf"{_LEFT}({_NUM})(?:\.(\d))?\s?%")
 _COUNT = re.compile(rf"{_LEFT}({_NUM}){_RIGHT}( ?)(?=[ఀ-౿])(?:(మంది)(కి|కు|(?= దగ్గర| నుంచి| పేర్ల))?(?![ఀ-౿])|(వ)(?![ఀ-౿]))?")
 _RANGE = re.compile(rf"(?<![\w.,:/\-₹])(₹\s?)?({_NUM})\s?-\s?₹?({_NUM})(?![\d:/\-]|[.,]\d)(?=(\s?)([ఀ-౿])?)")
+# Our own bill numbers: "INV/2627/000010" is said "బిల్లు నంబర్ పది", never letter by letter. The word before it, when the
+# line already has it, is taken along so it is not said twice.
+_BILL = re.compile(r"(?<![\w/])(?:(బిల్లు|బిల్|వాపసు నోట్|డెబిట్ నోట్)\s(?:నంబర్\s)?|నంబర్\s)?(INV|CN|DN)/\d{2,8}/0*(\d{1,8})(?![\w/])")
+_BILL_KIND = {"INV": "బిల్లు", "CN": "వాపసు నోట్", "DN": "డెబిట్ నోట్"}
+# "బిల్లు నంబర్ 104." at the end of a line, "ఆర్డర్ #1042": a number that names something. "104-2" is not ours: it stays.
+_NAMED = re.compile(rf"((?:బిల్లు|బిల్|ఆర్డర్|టోకెన్|టేబుల్|రూమ్|సీటు|సీట్)\s)(?:(నంబర్)\s?[:#]?\s?|#\s?)?({_NUM})(?![\d:/\-]|[.,]\d|\s?[A-Za-zఀ-౿%])")
+_HASH = re.compile(rf"(?<=\s)#\s?(?={_NUM}(?![\d:/\-]|[.,]\d))")
+# A number plate: letters as letters, the last figures one by one.
+_PLATE = re.compile(r"(?<![\w/])([A-Z]{2})[ -]?(\d{1,2})[ -]?([A-Z]{1,3})[ -]?(\d{4})(?![\w/])")
+
+# How a person's name is written -> how it is said. A name in capitals is spelled out by the voice, so it becomes a name.
+_TITLES = [(re.compile(pattern), said) for pattern, said in (
+    (r"(?<![A-Za-z])(?:Dr|DR)\.?\s(?=[A-Zఀ-౿])", "డాక్టర్ "), (r"(?<![ఀ-౿])(?:డా|డా౹౹)\.\s?(?=[A-Zఀ-౿])", "డాక్టర్ "),
+    (r"(?<![A-Za-z])(?:Smt|SMT)\.?\s(?=[A-Zఀ-౿])", "శ్రీమతి "), (r"(?<![A-Za-z])(?:Sri|Shri|SRI|SHRI)\.?\s(?=[A-Zఀ-౿])", "శ్రీ "),
+    (r"(?<![A-Za-z])(?:Mr|MR)\.?\s(?=[A-Zఀ-౿])", ""), (r"(?<![A-Za-z])(?:Mrs|MRS|Ms|MS)\.?\s(?=[A-Zఀ-౿])", ""),
+)]
+_NOT_A_NAME = {"ASKODOX", "GSTIN", "GST", "UPI", "UPIID", "OTP", "PIN", "SMS", "QR", "PDF", "EMI", "ATM", "IFSC", "NEFT", "IMPS",
+               "RTGS", "HDFC", "ICICI", "SBI", "IDBI", "IDFC", "RBL", "BHIM", "LIC", "AADHAAR", "WIFI", "CCTV", "ONVIF", "RTSP",
+               "START", "MRP", "FSSAI", "UDYAM", "KYC", "ONDC"}
+_CAPITALS = re.compile(r"(?<![\w/.@-])[A-Z]{3,}(?:\s[A-Z]+)*(?![\w/@-])")
+_VOWEL = re.compile(r"[AEIOUY]")
+_AFTER_A_NAME = re.compile(r"\s?(?:గారు|గారి|గారికి|నుంచి|నుండి|కి|కు|పేరు)(?![ఀ-౿])")
+
+
+def _name(m: Match[str]) -> str:
+    """RAVI KUMAR -> Ravi Kumar: two words in capitals, or one with గారు / నుంచి after it. A short form (HDFC) stays."""
+    words = m[0].split()
+    if any(w in _NOT_A_NAME for w in words) or not any(len(w) > 2 and _VOWEL.search(w) for w in words):
+        return m[0]
+    if len(words) == 1 and not _AFTER_A_NAME.match(m.string, m.end()):
+        return m[0]
+    return " ".join(w if len(w) == 1 or not _VOWEL.search(w) else w.capitalize() for w in words)
+
+
+def names(text: str) -> str:
+    for pattern, said in _TITLES:
+        text = pattern.sub(said, text)
+    text = _CAPITALS.sub(_name, text)
+    return re.sub(r"గారు\s+గారు", "గారు", text)
+
+
+def _plate(m: Match[str]) -> str:
+    return f"{' '.join(m[1])} {number(int(m[2]))} {' '.join(m[3])} {digits(m[4])}"
+
+
 _LINK = re.compile(r"(\S*(?:://|www\.)\S*)")
 _TELUGU = re.compile(r"[ఀ-౿]")
 
@@ -191,6 +236,10 @@ def _range(m: Match[str]) -> str:
 
 
 def _spoken(text: str) -> str:
+    text = _PLATE.sub(_plate, text)
+    text = _BILL.sub(lambda m: f"{m[1] or _BILL_KIND[m[2]]} నంబర్ {number(int(m[3]))}", text)
+    text = _NAMED.sub(lambda m: f"{m[1]}{'నంబర్ ' if m[2] else ''}{number(_int(m[3]))}", text)
+    text = _HASH.sub("", text)
     text = _PHONE.sub(lambda m: digits(m[1]), text)
     text = _HELP.sub(lambda m: digits(m[1]), text)
     text = _CODE.sub(lambda m: m[1] + digits(m[2]), text)
@@ -207,6 +256,9 @@ def _spoken(text: str) -> str:
 
 def aloud(text: Optional[str]) -> str:
     """The Telugu line as the voice should say it. Anything else comes back untouched."""
-    if not text or not _TELUGU.search(text) or not re.search(r"\d", text):
+    if not text or not _TELUGU.search(text):
         return text or ""
-    return "".join(part if _LINK.fullmatch(part) else _spoken(part) for part in _LINK.split(text))
+    parts = [part if _LINK.fullmatch(part) else names(part) for part in _LINK.split(text)]
+    if not re.search(r"\d", text):
+        return "".join(parts)
+    return "".join(part if _LINK.fullmatch(part) else _spoken(part) for part in parts)

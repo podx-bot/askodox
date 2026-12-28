@@ -169,9 +169,34 @@ void main() {
               File('build/all_pages/${size == 'dark' ? 'd' : 'p'}$name.png').writeAsBytesSync(data!.buffer.asUint8List());
             });
           }
+          // What the page SAYS first, and which boxes stand empty on its first screen (talk_guide.md: a page opens with a
+          // line, not with an empty box).
+          final says = <String>[], empty = <String>[];
+          if (size == 'phone') {
+            bool seen(Element e) {
+              final box = e.renderObject;
+              if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+              final y = box.localToGlobal(Offset.zero).dy;
+              return y >= 0 && y < 780;
+            }
+            for (final e in find.byType(RichText).evaluate()) {
+              final words = (e.widget as RichText).text.toPlainText().trim();
+              if (RegExp(r'[\u0C00-\u0C7Fa-zA-Z]{2}').hasMatch(words) && seen(e)) says.add(words);
+            }
+            for (final e in find.byType(TextField).evaluate()) {
+              final f = e.widget as TextField;
+              final inside = find.descendant(of: find.byWidget(f), matching: find.byType(EditableText)).evaluate();
+              final text = inside.isEmpty ? '' : (inside.first.widget as EditableText).controller.text;
+              if (text.isEmpty && seen(e)) {
+                final y = (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy.round();
+                empty.add('$y ${f.key ?? ''} ${f.decoration?.labelText ?? ''} | ${f.decoration?.hintText ?? ''}');
+              }
+            }
+          }
           final landed = router.routerDelegate.currentConfiguration.uri.path;
           report.add({
-            'page': pattern, 'size': size, if (landed != place) 'went': landed, 'errors': errors.toList(),
+            'page': pattern, 'size': size, if (landed != place) 'went': landed,
+            if (says.isNotEmpty) 'says': says, if (empty.isNotEmpty) 'empty': empty, 'errors': errors.toList(),
           });
         } catch (e) {
           report.add({'page': pattern, 'size': size, 'errors': [...errors, 'shots: ${'$e'.split('\n').first}']});
