@@ -3,6 +3,8 @@
 /// through a double) so ₹0.10 + ₹0.20 is exactly ₹0.30.
 library;
 
+import '../../../config/theme/askodox_look.dart';
+
 /// Half-up integer division for non-negative numerators (matches Python's
 /// Decimal ROUND_HALF_UP used by the server).
 int askodoxRoundDiv(int numerator, int denominator) {
@@ -34,7 +36,8 @@ String askodoxShortPaise(int paise) {
   return text.endsWith('.00') ? text.substring(0, text.length - 3) : text;
 }
 
-/// Indian digit grouping: 1234567 paise -> "₹12,345.67".
+/// Indian digit grouping: 1234567 paise -> "₹12,345.67". The new look leaves a whole rupee's ".00" out wherever money
+/// is shown with its ₹; figures without the sign (bill papers, the printer) always keep their paise.
 String askodoxPaise(int paise, {bool symbol = true}) {
   final negative = paise < 0;
   final abs = paise.abs();
@@ -54,7 +57,8 @@ String askodoxPaise(int paise, {bool symbol = true}) {
     if (head.isNotEmpty) parts.insert(0, head);
     grouped = '${parts.join(',')},$last3';
   }
-  return '${negative ? '-' : ''}${symbol ? '₹' : ''}$grouped.$paisePart';
+  final whole = symbol && paisePart == '00' && AskodoxLook.fresh;
+  return '${negative ? '-' : ''}${symbol ? '₹' : ''}$grouped${whole ? '' : '.$paisePart'}';
 }
 
 /// 1235 milli + "kg" -> "1.235 kg"; whole numbers drop the decimals.

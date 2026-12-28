@@ -281,8 +281,10 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     final id = '${r['order_id']}';
     final state = '${r['state']}';
     final done = state == 'done', nobody = state == 'nobody';
-    final back = nobody ? AskodoxLook.warnBg : (done ? AskodoxLook.good : AskodoxLook.accentText);
-    final ink = nobody ? AskodoxLook.warnText : AskodoxLook.sheet;
+    // The new look: a calm card (teal for "on the way", amber only when nobody took it), never a loud green or teal block.
+    final calm = AskodoxLook.fresh && !nobody;
+    final back = nobody ? AskodoxLook.warnBg : (calm ? AskodoxLook.saidTint : (done ? AskodoxLook.good : AskodoxLook.accentText));
+    final ink = nobody ? AskodoxLook.warnText : (calm ? AskodoxLook.text : AskodoxLook.sheet);
     final token = askodoxPosInt(r['token']);
     final phone = '${r['rider_phone'] ?? ''}';
     final place = '${r['place'] ?? ''}';
@@ -366,7 +368,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
               tween: Tween(begin: (left / 20).clamp(0.0, 1.0), end: 0),
               duration: Duration(seconds: left),
               builder: (_, v, __) => LinearProgressIndicator(
-                  value: v, minHeight: 5, color: AskodoxLook.sheet, backgroundColor: AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
+                  value: v, minHeight: 5, color: calm ? AskodoxLook.accent : AskodoxLook.sheet, backgroundColor: calm ? AskodoxLook.line : AskodoxLook.sheet54, borderRadius: BorderRadius.circular(3)),
             ),
           ),
         if (open && !done)

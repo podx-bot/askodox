@@ -446,19 +446,8 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
         ),
       );
 
-  Widget _topBar() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_shop, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text),
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: AskodoxBrand(size: 16, suffix: 'DESK'),
-              ),
-            ]),
-          ),
+  Widget _topBar() => LayoutBuilder(builder: (context, box) {
+        final languages = [
           for (final l in const [('te', 'తెలుగు'), ('hi', 'हिंदी'), ('en', 'English')])
             Padding(
               padding: const EdgeInsets.only(left: 4),
@@ -469,6 +458,21 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
                 onSelected: (_) => setState(() => _lang = l.$1),
               ),
             ),
+        ];
+        // A phone: the languages go under the shop's name, so the name is never squeezed out.
+        final narrow = AskodoxLook.fresh && box.maxWidth < 560;
+        final top = Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_shop, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: AskodoxBrand(size: 16, suffix: 'DESK'),
+              ),
+            ]),
+          ),
+          if (!narrow) ...languages,
           IconButton(
             key: const Key('askodoxDeskLock'),
             tooltip: _locked ? (askodoxWords(_te, 'ఓనర్ మాత్రమే', 'Owner only')) : (askodoxWords(_te, 'డెస్క్ లాక్ చేయి', 'Lock the desk')),
@@ -490,8 +494,14 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
               onPressed: () => context.canPop() ? context.pop() : context.go('/'),
               icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),
-        ]),
-      );
+        ]);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+          child: narrow
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [top, const SizedBox(height: 6), Wrap(runSpacing: 6, children: languages)])
+              : top,
+        );
+      });
 
   Widget _body(bool wide, double width) => switch (_stage) {
         AskodoxDeskStage.welcome => _welcome(),

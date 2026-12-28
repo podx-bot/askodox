@@ -542,7 +542,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             ListTile(
               key: const Key('askodoxMineAccess'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.warning_amber_rounded, color: Color(0xFFC15315)),
+              leading: Icon(Icons.warning_amber_rounded, color: AskodoxLook.adapt(const Color(0xFFC15315))),
               title: Text(askodoxWords(te, 'నోటిఫికేషన్ యాక్సెస్ ఇవ్వండి', 'Allow notification access')),
               subtitle: Text(askodoxWords(te, 'ASKODOX ని ఆన్ చేయండి.', 'Switch ASKODOX on in the list.')),
               trailing: FilledButton(onPressed: _bridge.openListenerSettings, child: Text(askodoxWords(te, 'తెరవండి', 'Open'))),
@@ -679,10 +679,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       final on = _section == id;
       return Expanded(
         child: Material(
-          color: on ? const Color(0xFFEBD9BF) : AskodoxLook.sheet,
+          color: on ? AskodoxLook.adapt(const Color(0xFFEBD9BF)) : AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: on ? const Color(0xFF0F5E63) : const Color(0xFFEBD9BF))),
+              side: BorderSide(color: on ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: Key('askodoxMineTile-$id'),
@@ -690,11 +690,11 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(icon, size: 22, color: const Color(0xFF2B1A0B)),
+                Icon(icon, size: 22, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))),
                 const SizedBox(height: 4),
                 Text(te ? tel : en, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text(te ? subTe : subEn,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
               ]),
             ),
           ),
@@ -734,7 +734,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         dense: true,
         contentPadding: EdgeInsets.zero,
         leading: Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-            color: done ? const Color(0xFF2B8251) : const Color(0xFFC15315)),
+            color: done ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFC15315))),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: done ? null : Text(how, style: const TextStyle(fontSize: 12)),
         trailing: done
@@ -1252,7 +1252,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               key: const Key('askodoxAccountsShopOff'),
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFF1E9E0), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF1E9E0)), borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 Expanded(
                     child: Text(
@@ -1269,7 +1269,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               key: ValueKey('askodoxAccountWhose-$tail'),
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(te ? 'కొత్త ఖాతా ••$tail కనిపించింది — ఇది ఎవరిది?' : 'New account ••$tail seen -- whose is it?',
                     style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -1458,7 +1458,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             if (askodoxRowDoubt(e) case final d?)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(te ? d.$2 : d.$1, style: const TextStyle(color: Color(0xFFC15315), fontWeight: FontWeight.w600)),
+                child: Text(te ? d.$2 : d.$1, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w600)),
               ),
             const SizedBox(height: 12),
             Text(askodoxWords(te, 'ఈ message నుంచి చదివాం', 'Read from this message'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -1466,7 +1466,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             Container(
               key: const Key('askodoxMineRowRaw'),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(10)),
               child: SelectableText(
                 raw.isEmpty
                     ? (askodoxWords(te, 'ఈ వరుస పాత build లో వచ్చింది — అప్పుడు message దాచలేదు.', 'This row came on an older build — the message was not kept then.'))
@@ -1476,20 +1476,20 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             ),
             const SizedBox(height: 4),
             Text(askodoxWords(te, 'ఇది ఈ ఫోన్‌లోనే ఉంటుంది, ఎక్కడికీ పంపము.', 'This stays on this phone; it is never sent anywhere.'),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF5A4530))),
+                style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF5A4530)))),
             const SizedBox(height: 14),
             Text(askodoxWords(te, 'తప్పుగా చదివిందా?', 'Read wrongly?'), style: const TextStyle(fontWeight: FontWeight.w700)),
             if (out || e['excluded'] == true)
               ListTile(
                 key: const Key('askodoxMineRowCorrect-in'),
-                leading: const Icon(Icons.call_received_rounded, color: Color(0xFF2B8251)),
+                leading: Icon(Icons.call_received_rounded, color: AskodoxLook.adapt(const Color(0xFF2B8251))),
                 title: Text(askodoxWords(te, 'తప్పు: ఇది వచ్చిన డబ్బు', 'Wrong: this money came in')),
                 onTap: () => Navigator.pop(ctx, 'in'),
               ),
             if (!out || e['excluded'] == true)
               ListTile(
                 key: const Key('askodoxMineRowCorrect-out'),
-                leading: const Icon(Icons.call_made_rounded, color: Color(0xFFCF2C17)),
+                leading: Icon(Icons.call_made_rounded, color: AskodoxLook.adapt(const Color(0xFFCF2C17))),
                 title: Text(askodoxWords(te, 'తప్పు: ఇది వెళ్ళిన డబ్బు', 'Wrong: this money went out')),
                 onTap: () => Navigator.pop(ctx, 'out'),
               ),
@@ -1574,7 +1574,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Material(
-                color: const Color(0xFFF7ECDA),
+                color: AskodoxLook.adapt(const Color(0xFFF7ECDA)),
                 borderRadius: BorderRadius.circular(10),
                 child: ListTile(
                   key: ValueKey('askodoxMineNameAccount-$tail'),
@@ -1645,14 +1645,14 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               leading: AskodoxPaymentSourceIcon(
                   event: e,
                   fallback: Icon(e['direction'] == 'out' ? Icons.call_made_rounded : Icons.call_received_rounded,
-                      color: e['direction'] == 'out' ? const Color(0xFFCF2C17) : const Color(0xFF2B8251))),
+                      color: e['direction'] == 'out' ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : AskodoxLook.adapt(const Color(0xFF2B8251)))),
               title: Text(
                   '${e['direction'] == 'info' ? (e['info'] == 'suspect' ? '⚠️ ' : e['info'] == 'ask' ? '❓ ' : 'ℹ️ ') : e['doubt'] != null ? '❓ ' : ''}'
                   '${e['direction'] == 'info' ? '' : e['direction'] == 'out' ? '−' : '+'}${e['amount_paise'] is num ? askodoxRupees(e['amount_paise']) : '—'}'
                   '${'${e['party'] ?? ''}'.isEmpty ? '' : ' · ${e['party']}'}',
                   style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: e['excluded'] == true ? const Color(0xFF7A5E42) : null,
+                      color: e['excluded'] == true ? AskodoxLook.adapt(const Color(0xFF7A5E42)) : null,
                       decoration: e['excluded'] == true ? TextDecoration.lineThrough : null)),
               subtitle: _withBillAsk(m, e, te, Text([
                 if (askodoxRowDoubt(e) case final d?) te ? d.$2 : d.$1,
@@ -1678,7 +1678,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           if (shown.isNotEmpty)
             Text(
                 askodoxWords(te, 'ఏ వరుసనైనా నొక్కితే: చదివిన అసలు message, "తప్పు" సరిచేయడం, ఖాతా మార్చడం.', 'Tap any row: the message it was read from, "wrong" corrections, change its account.'),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF5A4530))),
+                style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF5A4530)))),
         ]),
       ),
     );
@@ -1850,7 +1850,7 @@ class _PlaceSheetState extends ConsumerState<_PlaceSheet> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!, style: const TextStyle(color: Color(0xFFCF2C17))),
+              child: Text(_error!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF2C17)))),
             ),
           const SizedBox(height: 12),
           FilledButton(key: const Key('askodoxPlaceSave'), onPressed: _save, child: Text(askodoxWords(te, 'సేవ్', 'Save'))),

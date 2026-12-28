@@ -184,7 +184,8 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               child: OutlinedButton(
                 key: const Key('askodoxBriefTipNo'),
                 onPressed: () => answer('no'),
-                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'), maxLines: 1)),
               ),
             ),
             const SizedBox(width: 8),

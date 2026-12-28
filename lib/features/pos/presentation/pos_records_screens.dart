@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../services/media_picker.dart';
 import '../data/pos_hardware.dart';
 import '../data/pos_repository.dart';
@@ -211,7 +212,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
                     ? 'ప్యాకెట్ మీద ఎక్స్‌పైరీ: $_photoExpiry. స్టాక్ (కొనుగోలు బిల్లు) చేర్చేటప్పుడు ఈ తేదీ పెట్టండి; దగ్గరపడితే ASKODOX చెబుతుంది.'
                     : 'Expiry on the pack: $_photoExpiry. Enter it when you add the stock (purchase bill); ASKODOX warns you before it expires.',
                 key: const Key('askodoxPosItemPhotoExpiry'),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315))),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
           ),
         const SizedBox(height: 12),
         AskodoxPosField(controller: _name, label: askodoxWords(te, 'పేరు (ఇంగ్లీష్)', 'Name'), maxLength: 80,
@@ -440,7 +441,7 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
                         key: ValueKey('askodoxCustomerSuggestionSave-$phone'),
                         tooltip: askodoxWords(te, 'చేర్చు', 'Save'),
                         onPressed: () => _save(r),
-                        icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF29843E))),
+                        icon: Icon(Icons.check_circle_rounded, color: AskodoxLook.adapt(const Color(0xFF29843E)))),
                     IconButton(
                         key: ValueKey('askodoxCustomerSuggestionSkip-$phone'),
                         tooltip: askodoxWords(te, 'వద్దు', 'No'),

@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/share/askodox_image_share.dart';
 import 'askodox_brand.dart';
+import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 
 /// The ONE branded QR poster (owner 2026-11-19): every QR the app shows or saves carries the ASKODOX logo,
@@ -110,13 +111,13 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF6C4DFF), width: 3),
+            border: AskodoxLook.fresh ? Border.all(color: AskodoxLook.mockInk, width: 2) : Border.all(color: const Color(0xFF6C4DFF), width: 3),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // Shrinks on a small poster (a counter pay sheet) instead of overflowing.
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: const AskodoxBrand(key: Key('askodoxQrPosterBrand'), size: 30),
+              child: const AskodoxBrand(key: Key('askodoxQrPosterBrand'), size: 30, onPaper: true),
             ),
             if (widget.title.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -128,8 +129,8 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
               Container(
                 margin: const EdgeInsets.only(top: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                decoration: BoxDecoration(color: const Color(0xFFEDE9FF), borderRadius: BorderRadius.circular(20)),
-                child: Text(widget.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFF4A32C8))),
+                decoration: BoxDecoration(color: AskodoxLook.fresh ? AskodoxLook.posterTint : const Color(0xFFEDE9FF), borderRadius: BorderRadius.circular(20)),
+                child: Text(widget.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AskodoxLook.fresh ? AskodoxLook.mockInk : const Color(0xFF4A32C8))),
               ),
             const SizedBox(height: 10),
             Container(
@@ -154,7 +155,8 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
               Text(footnote, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: Color(0xFF5A6078))),
             ],
             const SizedBox(height: 6),
-            const Text('askodox.com', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6C4DFF))),
+            Text('askodox.com',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AskodoxLook.fresh ? AskodoxLook.mockSub : const Color(0xFF6C4DFF))),
           ]),
         ),
       ),

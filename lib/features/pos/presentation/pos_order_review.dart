@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_commands.dart';
 import '../domain/pos_money.dart';
@@ -235,7 +236,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
       return ListTile(
         key: ValueKey('askodoxPosMultiLine-$i'),
         dense: true,
-        leading: const Icon(Icons.help_outline, color: Color(0xFFC15315)),
+        leading: Icon(Icons.help_outline, color: AskodoxLook.adapt(const Color(0xFFC15315))),
         title: Text('"${r.phrase}" — $problem'),
         trailing: PopupMenuButton<AskodoxPosItemRef>(
           key: ValueKey('askodoxPosMultiChoose-$i'),
@@ -260,9 +261,9 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
       return ListTile(
         key: ValueKey('askodoxPosMultiLine-$i'),
         dense: true,
-        leading: const Icon(Icons.error_outline, color: Color(0xFFCF2C17)),
+        leading: Icon(Icons.error_outline, color: AskodoxLook.adapt(const Color(0xFFCF2C17))),
         title: Text('"${r.phrase}"'),
-        subtitle: Text(problem, style: const TextStyle(color: Color(0xFFCF2C17))),
+        subtitle: Text(problem, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF2C17)))),
         trailing: c.item == null
             ? PopupMenuButton<AskodoxPosItemRef>(
                 key: ValueKey('askodoxPosMultiChoose-$i'),

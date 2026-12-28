@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 
 /// Front desk, shop side (owner 2026-11-15): the shared pack photo thumb. The orders desk is the 3-step `/desk/:id`
@@ -40,7 +41,7 @@ class _AskodoxMasterThumbState extends ConsumerState<AskodoxMasterThumb> {
         child: FutureBuilder<Uint8List?>(
           future: _bytes,
           builder: (context, snap) => snap.data == null
-              ? const Icon(Icons.inventory_2_outlined, color: Color(0xFFFBEAD2))
+              ? Icon(Icons.inventory_2_outlined, color: AskodoxLook.adapt(const Color(0xFFFBEAD2)))
               : ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.memory(snap.data!, width: 44, height: 44, fit: BoxFit.cover)),

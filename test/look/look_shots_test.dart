@@ -36,7 +36,7 @@ import 'order_demo.dart';
 final _now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // the shop's day is India's
 String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
-class _ShopApi implements ApiClient {
+class LookShopApi implements ApiClient {
   final asked = <String>[];
 
   Object? _answer(String path) {
@@ -143,7 +143,7 @@ class _ShopApi implements ApiClient {
       ApiSuccess(Uri.parse('https://example.invalid/$fileName'));
 }
 
-Future<void> _font(String family, List<String> files) async {
+Future<void> lookFont(String family, List<String> files) async {
   final loader = FontLoader(family);
   var any = false;
   for (final path in files) {
@@ -191,12 +191,12 @@ AskodoxConversationSnapshot _chat(String id, String title, int minutes, [List<(b
 void main() {
   final errors = <String>[];
   setUpAll(() async {
-    await _font('NotoSansTelugu', ['assets/fonts/noto/NotoSansTelugu-Regular.ttf', 'assets/fonts/noto/NotoSansTelugu-Bold.ttf']);
-    await _font('AnekTelugu', ['$_files/AnekTelugu-Regular.ttf', '$_files/AnekTelugu-Bold.ttf']);
-    await _font('AskodoxBrand', ['assets/fonts/brand/AskodoxBrand-Black.otf']);
+    await lookFont('NotoSansTelugu', ['assets/fonts/noto/NotoSansTelugu-Regular.ttf', 'assets/fonts/noto/NotoSansTelugu-Bold.ttf']);
+    await lookFont('AnekTelugu', ['$_files/AnekTelugu-Regular.ttf', '$_files/AnekTelugu-Bold.ttf']);
+    await lookFont('AskodoxBrand', ['assets/fonts/brand/AskodoxBrand-Black.otf']);
     final material = '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
-    await _font('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
-    await _font('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
+    await lookFont('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
+    await lookFont('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
     askodoxApplyOwnerUi();
     askodoxNewLookAsked = false; // the pictures choose the look themselves
     AskodoxBuddyPictures.instance.fetch = (name) async {
@@ -246,7 +246,7 @@ void main() {
           await tester.pumpWidget(RepaintBoundary(
             key: _shot,
             child: ProviderScope(overrides: [
-              apiClientProvider.overrideWithValue(_ShopApi()),
+              apiClientProvider.overrideWithValue(LookShopApi()),
               localStoreProvider.overrideWithValue(MemoryLocalStore()),
               connectivityStatusProvider.overrideWith((ref) => Stream.value(ConnectivityStatus.online)),
             ], child: const PodxApp()),

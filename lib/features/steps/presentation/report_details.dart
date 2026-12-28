@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../history/calm_words.dart';
 import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../business/presentation/biz_hub.dart' show askodoxBizRoute;
 import '../../pos/data/pos_repository.dart';
@@ -59,13 +60,13 @@ class AskodoxReportFace extends StatelessWidget {
       key: const Key('askodoxReportFace'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: color.withValues(alpha: .08),
+          color: AskodoxLook.fresh ? AskodoxLook.sheet : color.withValues(alpha: .08),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withValues(alpha: .35), width: 1.5)),
+          border: AskodoxLook.fresh ? Border.all(color: AskodoxLook.line) : Border.all(color: color.withValues(alpha: .35), width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text(face, style: const TextStyle(fontSize: 40)),
-          const SizedBox(width: 10),
+          // The new look: the word says how the day was, no face beside it.
+          if (!AskodoxLook.fresh) ...[Text(face, style: const TextStyle(fontSize: 40)), const SizedBox(width: 10)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(moodText, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: color)),
@@ -78,7 +79,10 @@ class AskodoxReportFace extends StatelessWidget {
           ),
           FilledButton.icon(
             key: const Key('askodoxReportListen'),
-            style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(48, 48)),
+            style: AskodoxLook.fresh
+                ? FilledButton.styleFrom(
+                    backgroundColor: AskodoxLook.saidTint, foregroundColor: AskodoxLook.text, minimumSize: const Size(48, 48))
+                : FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(48, 48)),
             onPressed: onListen,
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(askodoxWords(te, 'వినండి', 'Listen'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -121,7 +125,12 @@ class AskodoxReportRangeLine extends StatelessWidget {
         Text(te ? 'రోజుకు సగటు ${_rs(r['avg_day_paise'])}' : 'Per day ${_rs(r['avg_day_paise'])}',
             style: const TextStyle(fontWeight: FontWeight.w800)),
         if (best.isNotEmpty && bestDate.isNotEmpty)
-          Text(te ? '🏆 ఎక్కువ అమ్మిన రోజు $bestDate — ${_rs(best['paise'])}' : '🏆 Best day $bestDate — ${_rs(best['paise'])}',
+          Text(
+              AskodoxLook.fresh
+                  ? '${askodoxWords(te, 'ఎక్కువ అమ్మిన రోజు', 'Best day')}: ${askodoxCalmWords(bestDate, te)}, ${_rs(best['paise'])}'
+                  : te
+                      ? '🏆 ఎక్కువ అమ్మిన రోజు $bestDate — ${_rs(best['paise'])}'
+                      : '🏆 Best day $bestDate — ${_rs(best['paise'])}',
               style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone)),
       ]),
     );
@@ -148,8 +157,8 @@ class AskodoxReportProblem extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
           color: AskodoxLook.sheet,
-          borderRadius: BorderRadius.circular(14),
-          border: Border(left: BorderSide(color: color, width: 6))),
+          borderRadius: BorderRadius.circular(AskodoxLook.fresh ? 18 : 14),
+          border: AskodoxLook.fresh ? Border.all(color: AskodoxLook.line) : Border(left: BorderSide(color: color, width: 6))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(high ? Icons.error_rounded : Icons.warning_amber_rounded, color: color),
@@ -161,7 +170,7 @@ class AskodoxReportProblem extends StatelessWidget {
           Text('${askodoxWords(te, 'కారణం', 'Why')}: $why', style: TextStyle(color: askodoxStepMuted)),
         ],
         const SizedBox(height: 4),
-        Text('💡 ${te ? p['do_te'] : p['do_en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${AskodoxLook.fresh ? '' : '💡 '}${te ? p['do_te'] : p['do_en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
         if (route.isNotEmpty && askodoxRouteShownNow(route))
           Align(
             alignment: Alignment.centerRight,

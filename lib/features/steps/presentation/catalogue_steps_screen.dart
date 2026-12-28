@@ -179,7 +179,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');
     final more = [
-      AskodoxStepMore('askodoxCatalogueStepsListingFill', 'ఫోటోల నుంచి ఐటమ్ (Item from photos)', Icons.add_a_photo_outlined,
+      AskodoxStepMore('askodoxCatalogueStepsListingFill', askodoxBoth(te, 'ఫోటోల నుంచి ఐటమ్', 'Item from photos'), Icons.add_a_photo_outlined,
           () => context.push('/pos/${widget.businessId}/listing-fill')),
       if (canSettings)
         AskodoxStepMore('askodoxCatalogueStepsKind', askodoxWords(te, 'వ్యాపార రకం మార్చు', 'Change kind of business'), Icons.storefront_rounded, _kindSheet),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillModeLabel, askodoxBillSettleWays;
@@ -205,7 +206,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}',
-                            key: const Key('askodoxGstStepsDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+                            key: const Key('askodoxGstStepsDisclaimer'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                       ),
                   ]),
                 ),

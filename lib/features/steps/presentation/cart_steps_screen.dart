@@ -259,7 +259,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
               TextButton(
                 key: Key('askodoxCartRemove_${l['product_id']}'),
                 onPressed: () => _remove(bid, '${l['product_id']}'),
-                child: const Text('తీసేయి (Remove)'),
+                child: Text(askodoxBoth(askodoxPosTe(context), 'తీసేయి', 'Remove')),
               ),
             ]),
           for (final p in askodoxPosList(s['problems']))

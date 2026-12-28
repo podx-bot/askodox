@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -179,7 +180,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${shop['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           Text('${askodoxWords(te, 'మీ పాత్ర', 'Your role')}: ${askodoxStaffRoleLabel('${shop['role']}', te)}',
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           const SizedBox(height: 8),
           FilledButton.icon(
             key: ValueKey('askodoxMyPaymentAlertsOpen-$id'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/askodox_fill_bar.dart';
 import '../../../shared/widgets/askodox_tile_grid.dart';
 import '../data/pos_repository.dart';
@@ -262,7 +263,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                 style: const TextStyle(fontSize: 12.5),
               ),
               if ('${askodoxPosMap(b['rules'])['einvoice_note'] ?? ''}'.isNotEmpty)
-                Text('${askodoxPosMap(b['rules'])['einvoice_note']}', style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+                Text('${askodoxPosMap(b['rules'])['einvoice_note']}', style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
               AskodoxPosQueueCard(key: ValueKey('askodoxPosQueue-$id'), businessId: id),
               AskodoxPosPaymentAlertStrip(businessId: id),
               const SizedBox(height: 8),

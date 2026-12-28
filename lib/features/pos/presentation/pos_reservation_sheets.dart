@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
@@ -173,7 +174,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                       },
                 icon: const Icon(Icons.add_circle)),
           ]),
-          if (_error != null) Text(_error!, style: const TextStyle(color: Color(0xFFCF3117))),
+          if (_error != null) Text(_error!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117)))),
           const SizedBox(height: 4),
           if (tables == null)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
@@ -296,7 +297,7 @@ class _ShopReservationsState extends ConsumerState<_ShopReservations> {
                             IconButton(
                                 tooltip: askodoxWords(te, 'రద్దు', 'Cancel'),
                                 onPressed: () => _set('${r['id']}', 'cancelled'),
-                                icon: const Icon(Icons.close_rounded, color: Color(0xFFCF3117))),
+                                icon: Icon(Icons.close_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117)))),
                           ]),
                   ),
               ]),

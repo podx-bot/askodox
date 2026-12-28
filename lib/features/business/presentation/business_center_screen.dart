@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/navigator_section.dart';
 
 import '../../../core/providers/backend_providers.dart';
@@ -146,9 +147,9 @@ class _Stat extends StatelessWidget {
 }
 
 Color askodoxSeverityColor(String severity) => switch (severity) {
-      'red' => const Color(0xFFCF2817),
-      'green' => const Color(0xFF2D862D),
-      _ => const Color(0xFFC15215),
+      'red' => AskodoxLook.adapt(const Color(0xFFCF2817)),
+      'green' => AskodoxLook.adapt(const Color(0xFF2D862D)),
+      _ => AskodoxLook.adapt(const Color(0xFFC15215)),
     };
 
 class _InsightCard extends StatelessWidget {

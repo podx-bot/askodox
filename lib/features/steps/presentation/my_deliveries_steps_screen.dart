@@ -353,8 +353,8 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 key: ValueKey('askodoxMyDeliveriesStepsAnswer-$id-$a'),
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
-                    backgroundColor: mine == a ? askodoxStepGreen : const Color(0xFFFFF6E8),
-                    foregroundColor: mine == a ? AskodoxLook.sheet : const Color(0xFF463626)),
+                    backgroundColor: mine == a ? askodoxStepGreen : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+                    foregroundColor: mine == a ? AskodoxLook.sheet : AskodoxLook.adapt(const Color(0xFF463626))),
                 onPressed: () => Navigator.pop(ctx, a),
                 child: Text(_answerWords(a), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),

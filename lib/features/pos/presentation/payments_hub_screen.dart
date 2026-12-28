@@ -29,11 +29,11 @@ class AskodoxPaymentsHubScreen extends ConsumerStatefulWidget {
   ConsumerState<AskodoxPaymentsHubScreen> createState() => _AskodoxPaymentsHubScreenState();
 }
 
-const _ink = Color(0xFF2B1A0B);
-const _muted = Color(0xFF523F2C);
-const _line = Color(0xFFEBD9BF);
-const _blue = Color(0xFF0F5E63);
-const _green = Color(0xFF2B8251);
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+Color get _muted => AskodoxLook.adapt(const Color(0xFF523F2C));
+Color get _line => AskodoxLook.adapt(const Color(0xFFEBD9BF));
+Color get _blue => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _green => AskodoxLook.adapt(const Color(0xFF2B8251));
 
 /// "₹2,450" with Indian digit grouping (paise -> whole rupees).
 String askodoxRupees(int paise) {
@@ -187,8 +187,8 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
     final te = askodoxPosTe(context);
     final shops = _shops;
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AskodoxAppBar(backgroundColor: const Color(0xFFFFF6E8), elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
+      backgroundColor: AskodoxLook.page,
+      appBar: AskodoxAppBar(backgroundColor: AskodoxLook.page, elevation: 0, scrolledUnderElevation: 0, toolbarHeight: 44),
       body: SafeArea(
         top: false,
         child: shops == null
@@ -200,14 +200,14 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
                     Text(askodoxWords(te, 'మనీ', 'Money'),
-                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: _ink)),
+                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: _ink)),
                     const SizedBox(height: 2),
                     Text(
                         widget.mineOnly
                             ? (askodoxWords(te, 'మీ సొంత చెల్లింపులు మాత్రమే. షాప్ లెక్కలు సెల్లర్ మోడ్‌లో.', 'Your own money only. Shop accounts are in Seller mode.'))
                             : (askodoxWords(te, 'డబ్బు నేరుగా మీ ఖాతాకే వస్తుంది', 'Money comes straight to your account')),
                         key: const Key('askodoxPaymentsHubSubtitle'),
-                        style: const TextStyle(fontSize: 13, color: _muted)),
+                        style: TextStyle(fontSize: 13, color: _muted)),
                     const SizedBox(height: 14),
                     if (shops.isNotEmpty && !widget.mineOnly) ...[_sources(te, shops), const SizedBox(height: 12)],
                     _qrCard(te),
@@ -221,7 +221,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                       child: Text(
                           askodoxWords(te, 'ఫోన్ నోటిఫికేషన్ / బ్యాంక్ SMS లో "అందింది" అన్న లెక్క. ఖాతాలో పడిందో మీ బ్యాంక్ యాప్‌లో చూసుకోండి.', 'Counted from "received" phone notifications / bank SMS. Check your bank app for the money in your account.'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11.5, color: _muted)),
+                          style: TextStyle(fontSize: 11.5, color: _muted)),
                     ),
                     if (!_mine) ...[
                       const SizedBox(height: 14),
@@ -246,11 +246,11 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(askodoxWords(te, 'మీ ఫోన్‌కి డబ్బు వచ్చిన వెంటనే చెబుతుంది', 'Your phone says it when money reaches it'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
           const SizedBox(height: 6),
           Text(
               askodoxWords(te, 'ఫోన్‌పే, గూగుల్ పే, సూపర్ మనీ, బ్యాంక్ SMS — మీకు కావలసిన యాప్‌లు ఎంచుకోండి. హిస్టరీ మీ ఫోన్‌లోనే.', 'PhonePe, Google Pay, super.money, bank SMS — choose the apps you want read. Your history stays on your phone.'),
-              style: const TextStyle(fontSize: 13, color: _muted, height: 1.4)),
+              style: TextStyle(fontSize: 13, color: _muted, height: 1.4)),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('askodoxPaymentsHubStartButton'),
@@ -289,7 +289,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                   // Owner 2026-11-17: ONE place for the QR and the accounts (no separate "My accounts" button).
                   Text(askodoxWords(te, 'QR చూపించు · UPI / బ్యాంక్ చేర్చు, మార్చు', 'Show the QR · add / change UPI and bank'),
                       key: const Key('askodoxPaymentsHubAccounts'),
-                      style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12.5)),
+                      style: TextStyle(color: AskodoxLook.sheet.withValues(alpha: .8), fontSize: 12.5)),
                 ]),
               ),
               Icon(Icons.chevron_right, color: AskodoxLook.sheet),
@@ -324,9 +324,9 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                 child: Icon(icon, color: fg, size: 21),
               ),
               const SizedBox(height: 8),
-              Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: _ink)),
+              Text(title, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 2),
-              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
+              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
             ]),
           ),
         ),
@@ -396,46 +396,46 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(askodoxWords(te, 'ఇప్పుడే వచ్చినవి', 'Just came in'),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted, letterSpacing: .4)),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _muted, letterSpacing: .4)),
       const SizedBox(height: 8),
       Material(
         key: const Key('askodoxPaymentsHubRecent'),
         color: AskodoxLook.sheet,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: _line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: _line)),
         child: Column(children: [
           if (latest.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(askodoxWords(te, 'ఈ వారం ఇంకా పేమెంట్ అలర్ట్ రాలేదు.', 'No payment alerts this week yet.'),
-                  style: const TextStyle(fontSize: 13, color: _muted)),
+                  style: TextStyle(fontSize: 13, color: _muted)),
             ),
           for (var i = 0; i < latest.length; i++)
             Container(
               key: ValueKey('askodoxPaymentsHubEvent-${latest[i]['id']}'),
-              decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+              decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
                 CircleAvatar(
                   radius: 19,
-                  backgroundColor: const Color(0xFFEBD9BF),
+                  backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
                   child: Text(initials('${latest[i]['source_label'] ?? ''}'),
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _blue)),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _blue)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${latest[i]['source_label'] ?? ''}',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
-                    Text(time(latest[i]['received_at']), style: const TextStyle(fontSize: 12, color: _muted)),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _ink)),
+                    Text(time(latest[i]['received_at']), style: TextStyle(fontSize: 12, color: _muted)),
                   ]),
                 ),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(latest[i]['amount_paise'] is int ? '${latest[i]['direction'] == 'out' ? '−' : ''}${askodoxRupees(latest[i]['amount_paise'] as int)}' : '—',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _ink)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _ink)),
                   if (askodoxPaymentWasSpoken(latest[i]))
                     Text(askodoxWords(te, '✓ మాట్లాడింది', '✓ Spoke'),
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _green)),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _green)),
                 ]),
               ]),
             ),
@@ -444,11 +444,11 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
             onTap: () => context.push(shopId == 'me' ? '/me/payments/phone' : '/me/payment-alerts/$shopId/history'),
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
               padding: const EdgeInsets.all(14),
               child: Text(askodoxWords(te, 'అన్నీ చూడండి', 'See all'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _blue)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _blue)),
             ),
           ),
         ]),
@@ -465,7 +465,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           child: Text(
             askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్, సిబ్బంది ఫోన్లు — అధునాతనం ›', 'ASKODOX payment profile, staff phones — Advanced ›'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _muted),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _muted),
           ),
         ),
       );
