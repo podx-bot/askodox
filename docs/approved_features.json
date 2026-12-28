@@ -28304,7 +28304,7 @@
    "id": "new_look_part1",
    "name": "New look, part 1: logo, header, counter, Home, chat, menu",
    "purpose": "The whole app gets one calm, bold look he approved in pictures; first on his phone only.",
-   "expected_behavior": "AskodoxLook.fresh (off for everyone the server does not name): GET /api/me/tester new_look = the owner's number, ASKODOX_NEW_LOOK_PHONES or `all`; kept per account, his own choice new / old in Theme, off at sign-out. On: the logo is drawn in teal / cream / gold (no asset), two-line menu and new-chat pen on the page colour, the teal counter with one gold talk button on every page, Home = friend, greeting for the time of day, today's sales (only with the reports tick and only when the answer is today's) beside yesterday, ONE offer answered yes / change / no, else the ask chips; menu = drawer from the left with five chats and all history under one button. Letters Anek Telugu come from /api/app-files. The voice says Telugu money, weights, times and numbers as words (telugu_aloud.py). Off: every widget as before.",
+   "expected_behavior": "AskodoxLook.fresh (off for everyone the server does not name): GET /api/me/tester new_look = the owner's number, ASKODOX_NEW_LOOK_PHONES or `all`; kept per account, his own choice new / old in Theme, off at sign-out. On: the logo is drawn in teal / cream / gold (no asset), two-line menu and new-chat pen on the page colour, the teal counter with one gold talk button on every page, Home = greeting for the time of day, today's sales (only with the reports tick and only when the answer is today's) beside yesterday, ONE offer answered yes / change / no, else the ask chips; menu = drawer from the left with five chats and all history under one button. Letters Anek Telugu come from /api/app-files. The voice says Telugu money, weights, times and numbers as words (telugu_aloud.py). Off: every widget as before.",
    "roles": [
     "buyer",
     "seller"
@@ -28353,7 +28353,61 @@
    },
    "status": "approved",
    "history": [
-    "2026-12-27 owner, after the design pictures: put the logo and the icon next to it like this everywhere, and start"
+    "2026-12-27 owner, after the design pictures: put the logo and the icon next to it like this everywhere, and start",
+    "2026-12-28 owner, looking at the new Home: take Brownie's photo off Home (the friend, its page and the pick stay; the money cheer and the morning hello lived in that corner, so they are not shown in the new look)"
+   ]
+  },
+  {
+   "id": "new_look_part2",
+   "name": "New look, part 2: history, settings, modes",
+   "purpose": "One page for everything that happened, calm settings and a clear choice of work, as in the pictures he approved.",
+   "expected_behavior": "Only while AskodoxLook.fresh is on; off = the old menu list, settings lines and agents list as before. /me/history (menu, All history): chats, bills, payments and orders of the side in view by day, one kind at a time with a pill, chats can be starred, search (the shop's bills also on the server), older days on a tap; a day's sales only from hub / hub/month and only with the reports tick; a part that did not come is said, a part the role may not see is not there; a tap opens the row's own page. Settings: the person on top, three cards, the theme chosen on small pictures. Modes: Auto wide, the rest two in a row, the chosen one gold.",
+   "roles": [
+    "buyer",
+    "seller"
+   ],
+   "domains": [
+    "navigation",
+    "settings"
+   ],
+   "api": [
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/bills"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/payment-alerts/events"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/desk/orders"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxHistory",
+     "askodoxHistoryKind-all",
+     "askodoxHistoryFind",
+     "askodoxHistoryOlder",
+     "askodoxAgentsClose"
+    ],
+    "symbols": [
+     "AskodoxHistoryScreen",
+     "AskodoxSetupCard"
+    ]
+   },
+   "flags": {},
+   "dependencies": [],
+   "tests": {
+    "backend": [],
+    "flutter": [
+     "test/look/fresh_history_settings_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-28 owner, asked whether history, settings and modes should be changed the same way as Home: yes, change them"
    ]
   }
  ]

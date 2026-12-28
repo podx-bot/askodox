@@ -77,6 +77,7 @@ import '../../features/services/presentation/service_shop_screen.dart';
 import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
 import '../../features/agents/agent_picker.dart' show AskodoxOneSetupHop;
+import '../../features/history/history_screen.dart';
 import '../../features/home/presentation/saved_screen.dart';
 import '../../features/settings/one_settings_screen.dart';
 import '../../features/trips/presentation/join_partner_screen.dart';
@@ -224,6 +225,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               title: state.uri.queryParameters['title'] ?? '', body: state.uri.queryParameters['body'] ?? '')),
       GoRoute(path: '/me/account', builder: (context, state) => const ProfileScreen(view: 'settings', alone: true)),
       GoRoute(path: '/me/saved', builder: (context, state) => const AskodoxSavedScreen()),
+      GoRoute(path: '/me/history', builder: (context, state) => const AskodoxHistoryScreen()),
       GoRoute(path: '/me/join-partner', builder: (context, state) => const AskodoxJoinPartnerScreen()),
       GoRoute(path: '/watchlist', builder: (context, state) => const WatchlistScreen()),
       GoRoute(path: '/alerts', redirect: (context, state) => '/updates'),

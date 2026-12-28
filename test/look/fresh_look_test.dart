@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,8 @@ import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/core/auth/sign_out.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/agents/agent_picker.dart';
+import 'package:podx/features/buddy/buddy_corner.dart';
+import 'package:podx/features/buddy/buddy_widgets.dart';
 import 'package:podx/features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
@@ -15,6 +19,7 @@ import 'package:podx/features/home/presentation/fresh_home.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_chat_bar.dart';
 import 'package:podx/shared/widgets/header_menu.dart';
+import 'package:podx/shared/widgets/one_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The new look (owner 2026-12-27, docs/designs/new-look).
@@ -170,6 +175,20 @@ void main() {
       expect(find.text('chips'), findsOneWidget);
     });
 
+    testWidgets("the friend's photo is not on Home, picked or not; the greeting comes first (owner 2026-12-28)", (tester) async {
+      for (final picked in [true, false]) {
+        SharedPreferences.setMockInitialValues({if (picked) 'askodox.buddy.v1': jsonEncode({'animal': 'puppy'})});
+        await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop());
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump();
+        expect(find.byType(AskodoxBuddyCorner), findsNothing);
+        expect(find.byType(AskodoxBuddyFace), findsNothing);
+        final home = tester.getTopLeft(find.byKey(const Key('askodoxFreshHome')));
+        expect(tester.getTopLeft(find.byKey(const Key('askodoxHomeGreeting'))), home);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('numbers that did not come are not drawn (never a false ₹0)', (tester) async {
       await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop(hub: const {'role': 'owner', 'date': '2026-12-27'}));
       await tester.pump();
@@ -204,8 +223,9 @@ void main() {
   });
 
   group('menu drawer', () {
-    testWidgets('five chats, then all history with search and stars; settings at the bottom', (tester) async {
-      final box = await _pump(tester, const AskodoxMenuBox(te: false));
+    testWidgets('five chats, then the history page; settings at the bottom', (tester) async {
+      final picked = <String>[];
+      final box = await _pump(tester, AskodoxOneMenu(te: false, pick: picked.add, docked: false));
       final archive = box.read(askodoxConversationArchiveProvider.notifier);
       for (var i = 0; i < 12; i++) {
         await tester.runAsync(() => archive.save(AskodoxConversationSnapshot(
@@ -224,9 +244,7 @@ void main() {
       expect(find.byKey(const ValueKey('askodoxMenu-settings')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('askodoxMenuAllChats')));
       await tester.tap(find.byKey(const Key('askodoxMenuAllChats')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('askodoxMenuFindChat')), findsOneWidget);
-      expect(find.byKey(const ValueKey('askodoxMenuStar-0')), findsOneWidget);
+      expect(picked, [askodoxHistoryRoute]);
       expect(tester.takeException(), isNull);
     });
 

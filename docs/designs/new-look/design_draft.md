@@ -11,7 +11,7 @@ Agreed order: home, chat and menu FIRST, on HIS phone only; the rest after he ha
 | Header | teal bar 74, white square ☰ / + | page colour, 64 high: two-line ☰, teal logo tile + ASKODOX, new-chat pen |
 | Logo | png, black tile + violet | the same shape DRAWN in Dart (`AskodoxLogoPainter`): teal tile, cream brain, gold arrow |
 | Chat box | grey box on a white strip | teal "counter" (radius 30 on top), gold round Talk button; the same bar on every page |
-| Home | bubble + 4 chips | the friend (104), greeting for the time of day + first name, today's sales big, yesterday beside it, ONE ask with అవును / సరిచెయ్యి / కాదు; no ask due = the chips |
+| Home | bubble + 4 chips | greeting for the time of day + first name, today's sales big, yesterday beside it, ONE ask with అవును / సరిచెయ్యి / కాదు; no ask due = the chips |
 | Chat | teal / white bubbles | his words in a soft tint on the right; ASKODOX's words plain on the page, 18 px |
 | ☰ | box from the top | drawer from the left: side, shop, 5 chats, "చరిత్ర అంతా" (search, stars, saved open under it), name + settings |
 | Letters | Noto Sans Telugu | Anek Telugu, fetched once (about 620 KB) and kept; Noto until then |
@@ -44,7 +44,7 @@ Not changed: what any button does, routes, the brain, voice, ONE SETUP rules (no
 - A number that did not load is not drawn; never ₹0 for an error.
 
 ## 5. Sizes
-320 to 1280 wide, letter size 1.3: Home scrolls, the amount shrinks to fit, the pill shrinks, buttons stay 48. Under 350 wide or 640 high: friend 72, amount 52.
+320 to 1280 wide, letter size 1.3: Home scrolls, the amount shrinks to fit, the pill shrinks, buttons stay 48. Under 350 wide or 640 high: amount 52.
 Big tablets keep the docked menu (same drawer content).
 
 ## 6. Next parts (after his OK on the phone)
@@ -56,3 +56,37 @@ How every page and the chat talk: `talk_guide.md`.
 sign-out paths, his old-look choice after signing in again, sign-in inside a running app, tall box on a small phone, saved items
 with no chats, typed words kept on సరిచెయ్యి). Not changed: the friend's face is not in the header while a chat is open (the picture he
 approved has none); his money cheer shows on Home only, the payment voice speaks everywhere as before.
+
+## After he looked at the new Home (2026-12-28)
+"Take it off": no friend's photo on Home. The friend's page (`/me/buddy`), the pick and the old look's header face stay. With the
+corner gone the new look shows no money cheer and no morning feeding question; the payment voice is untouched.
+
+# Part 2: history, settings, modes (2026-12-28, his "yes, change them")
+Same flag, same people (his account). Old look = exactly as before. Dart only: a Shorebird patch on 1.0.0+2018.
+
+## History (`/me/history`, `lib/features/history/`)
+- One page behind "చరిత్ర అంతా" in the menu: chats, bills, payments, orders of the side in view, by day, newest first. Pills: all, chats, bills,
+  payments, orders (and saved things, when there are any). It stores nothing: every row is read from where it lives and a tap opens that page.
+- Shop side: `bills`, `payment-alerts/events`, `desk/orders` (running + done, once each, test orders never). Me side: this phone's own
+  payments, `me/bills`, `order-desk/mine`.
+- A day's sales come from `hub` (today) and `hub/month` (this month), the numbers Home shows, only with the reports tick; a day nobody
+  knows has no number. Never added up from the rows.
+- First 7 days, then "ఇంకా పాతవి చూపించు" 30, 90 ... a year. Chats have no window (they are on the phone). Search looks in what is shown and,
+  for the shop's bills, asks the server (any date).
+- A part shows only when the owner's ticks give the person that page (bill history, orders, payment sound); what the server leaves out by its
+  own limits (500 payments / 90 days, 300 shop orders, 20 own orders, 60 own bills) is said in a line. A search shows a spinner until the server
+  answered. A row this phone heard for a shop is never the person's own money.
+- One part that did not come is said with its own "మళ్లీ చూడు"; what the person's role may not see is just not there.
+- The drawer keeps the newest five chats; its search, stars and saved moved to this page (not in two places).
+
+## Settings (`/me/setup`)
+The person big on top (tap = change details / sign in), then three white cards: shop + payment voice + notifications; look + language +
+location + credits; help + account + logout. Same rows, same keys. The look is chosen on three small pictures of a page.
+The picture he approved also shows "ఆన్" beside payment voice and notifications: left out, the page does not know those for sure.
+
+## Modes (the list behind the pill)
+Auto wide on top, the other work two in a row as white cards; the chosen one is gold with a tick; an odd last one is wide. What a tap does is unchanged.
+
+## Review of part 2 (one fresh reviewer, 2026-12-28)
+11 findings, all fixed (search hid what was on the page, "nothing here" with no net or signed out, silent cut-offs, order amount next to
+its bill's, ticks of staff, shop money under Me, stars pushing out the newest chats, old rows on a shop change, tests, word list).

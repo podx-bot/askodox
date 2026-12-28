@@ -44,6 +44,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Take the pictures
+        env:
+          TZ: Asia/Kolkata # the greeting is the one a phone in India says at this hour
         run: |
           export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           flutter precache --no-android --no-ios >/dev/null 2>&1 || true

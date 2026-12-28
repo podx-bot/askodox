@@ -23,11 +23,8 @@ bool askodoxBuddyCornerShown(AskodoxBuddyState state) =>
 /// when money comes in on this phone it shows the cheer picture and the amount for 4 s, with NO voice (the payment
 /// voice already spoke).
 class AskodoxBuddyCorner extends ConsumerStatefulWidget {
-  const AskodoxBuddyCorner({super.key, this.lang = 'te', this.big});
+  const AskodoxBuddyCorner({super.key, this.lang = 'te'});
   final String lang;
-
-  /// New look (owner 2026-12-27): the same friend standing on Home, this tall, with no round frame. Null = the header corner.
-  final double? big;
 
   @override
   ConsumerState<AskodoxBuddyCorner> createState() => _AskodoxBuddyCornerState();
@@ -148,23 +145,18 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
     final hello = me.picked && askodoxBuddyHelloDue(DateTime.now(), picked: true, off: me.helloOff, lastDay: me.helloDay);
     final face = me.picked
         ? AskodoxBuddyFace(animal: me.animal, pose: _cheer.isNotEmpty ? 'cheer' : 'idle')
-        : (widget.big != null
-            // Not picked yet: the puppy stands there; a tap opens the picker.
-            ? const AskodoxBuddyFace(animal: 'puppy')
-            : const FittedBox(child: Text('🐣', style: TextStyle(fontSize: 26))));
-    final side = widget.big ?? askodoxBuddyCornerSize;
-    final onHome = widget.big != null;
+        : const FittedBox(child: Text('🐣', style: TextStyle(fontSize: 26)));
     return CompositedTransformTarget(
       link: _link,
       child: OverlayPortal(
         controller: _label,
         overlayChildBuilder: (_) => CompositedTransformFollower(
           link: _link,
-          targetAnchor: onHome ? Alignment.centerRight : Alignment.bottomRight,
-          followerAnchor: onHome ? Alignment.centerLeft : Alignment.topRight,
-          offset: Offset(0, onHome ? 0 : 6),
+          targetAnchor: Alignment.bottomRight,
+          followerAnchor: Alignment.topRight,
+          offset: const Offset(0, 6),
           child: Align(
-            alignment: onHome ? Alignment.centerLeft : Alignment.topRight,
+            alignment: Alignment.topRight,
             child: Material(
               color: AskodoxLook.cardA,
               elevation: 3,
@@ -182,15 +174,14 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           message: me.picked ? me.nameIn(widget.lang) : _t('Pick your friend', 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो'),
           child: InkWell(
             key: const Key('askodoxBuddyCorner'),
-            customBorder: onHome ? null : const CircleBorder(),
-            borderRadius: onHome ? BorderRadius.circular(24) : null,
+            customBorder: const CircleBorder(),
             onTap: () => unawaited(_open(me)),
             child: SizedBox(
-              width: side,
-              height: side,
+              width: askodoxBuddyCornerSize,
+              height: askodoxBuddyCornerSize,
               child: Stack(children: [
                 Positioned.fill(
-                  child: onHome ? face : Container(
+                  child: Container(
                     decoration: BoxDecoration(color: AskodoxLook.bgTop, shape: BoxShape.circle),
                     padding: const EdgeInsets.all(3),
                     child: ClipOval(child: face),

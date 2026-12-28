@@ -282,7 +282,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               ),
             ),
           // Owner 2026-12-12: the talking friend's small face, on the chat tab only.
-          // New look: the friend stands on Home itself (fresh_home.dart), not in the header.
+          // New look: no face in the header and none on Home (owner 2026-12-28); the friend's page is /me/buddy.
           if (buddyCorner && !AskodoxLook.fresh)
             Padding(
               padding: const EdgeInsets.only(right: 4),
