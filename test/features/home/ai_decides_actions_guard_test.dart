@@ -19,7 +19,6 @@ const _beforeTheAi = <String, String>{
   'askodoxLooksLikeBusinessTalk': 'the seller side only (askodoxSellerMode) = shop free core',
   'askodoxLooksLikeFare': 'ONLY the answer to the fare card\'s own question (_farePending, pending: true)',
   'askodoxBareConfirmAnswer': 'a bare yes / no / stop answers the confirm row ASKODOX itself showed',
-  '_openCardHears': 'the whole message is what a button of the card ASKODOX itself shows says (owner 2026-12-28)',
   // Inputs the AI reads (they change no action by themselves).
   'askodoxWantsCustomerCare': 'adds app-care facts for the AI to read',
   'askodoxAppCareGuidance': 'the app-care facts the AI reads',
@@ -40,6 +39,7 @@ const _beforeTheAi = <String, String>{
 /// Private helpers `_sendTurn` may call before the AI (each answers something ASKODOX itself asked, or is plumbing).
 const _helpersBeforeTheAi = <String>{
   '_answerOpenConfirm', // the open confirm row (yes / no / stop)
+  '_openCardHears', // the open card's own button words said aloud (yes / its middle answer / no)
   '_cardFare', // the fare card's own question (A2)
   '_cardBusiness', // seller side free core
   '_shopIsTalked', // the server's own mark: this person's shop is talked about, so no bill card before the AI (2026-12-25)
