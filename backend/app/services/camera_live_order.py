@@ -32,11 +32,11 @@ Fill this JSON (leave a field empty when it does not apply; more than one may ap
 {"yes": true when he agrees that the names on the picture are right,
  "names": [{"n": number of the thing, "te": "its right name", "en": "...", "key": "a key from the list or empty", "gone": true when he says it is not there / not needed}],
  "orders": [{"n": [numbers of the things it is about; empty = the whole picture],
-   "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"),
+   "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"; "when the meter is not at zero" is "happens"),
    "what": "short English for the one who looks at the pictures: TOLD WHEN <what is seen at that moment>; NOT <what only looks like it>",
    "te": "the order in at most 7 simple Telugu words, as the camera's work", "en": "the same in English"}],
  "mode": "replace" when the new order takes the place of the running ones, else "add",
- "stop": "all" or [ids of running orders he wants ended]; he says enough / no more / leave it = "all"; "not that one, only this" = the ids of that one,
+ "stop": "all" or [ids of running orders he wants ended]; he says enough / no more / leave it = "all"; "no X, only Y" / "X వద్దు, Y మాత్రం" = the id of X (and Y becomes a new order),
  "look": true ONLY when he wants the names looked for again or turns the phone to another place,
  "not_camera": true when this has nothing to do with the camera or what it sees,
  "say": {"te": "one short answer to him", "en": "..."}}
@@ -65,7 +65,7 @@ Already told him:
 First compare: what is in a later picture that was not in the one before it, what is gone, what was opened, closed, moved, given or cut? Write that into "diff". Hands, tools, goods and boxes first.
 A thing that was not there in picture 1 and is there in picture 2 WAS PUT THERE; a thing that is gone WAS TAKEN. That counts as seen, also when no hand is in the picture.
 Then for each order: did it happen between the first and the last picture, or is it so in the last one?
-- "sure": true only when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen = leave it out.
+- "sure": true only when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen = no event at all: never write that something did NOT happen.
 - The same happening that was already told is not told again; only a NEW one is. An order about a state (somebody waits, nobody is there, the tray is empty) is told when it is so now and was not told lately.
 - Say what happened exactly as seen, with the thing or goods when clear. Never guess an amount of money, a weight or a count that cannot be counted.
 - "at": the number of the picture that shows it best. "count": how many NEW ones are clearly seen (1 when unsure).
@@ -219,6 +219,14 @@ def _count(raw: Any, most: int, else_: int) -> int:
     return raw if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= most else else_
 
 
+_NOT_SEEN = re.compile("(?:కనిపించ|జరగ|చేయ|తెరవ|ఇవ్వ|పెట్ట|తీయ|కోయ|రా|వెళ్ళ|మార)(?:డం |డమే )?(?:లేదు|లేరు)|కనిపించడం లేదు|ఏమీ జరగ")
+
+
+def row_says_nothing(row: Any, te: str) -> bool:
+    """An unsure "event" that only says it was not seen is no event."""
+    return isinstance(row, dict) and row.get("sure") is not True and bool(_NOT_SEEN.search(te))
+
+
 def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES) -> Dict[str, Any]:
     """``read`` False = the AI gave nothing: nothing happened is then NOT claimed. One event an order."""
     data = _json(raw)
@@ -229,6 +237,8 @@ def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES) -> Dict[
     for row in data.get("events") if isinstance(data.get("events"), list) else ():
         ident = str(row.get("id") or "").strip().lower() if isinstance(row, dict) else ""
         words = _pair(row, 120)
+        if row_says_nothing(row, words["te"]):
+            continue
         if ident in ids and words["te"] and not any(e["id"] == ident for e in events):
             events.append({"id": ident, "sure": row.get("sure") is True, "at": _count(row.get("at"), pictures, pictures),
                            "count": _count(row.get("count"), 9, 1), **words})

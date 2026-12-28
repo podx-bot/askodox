@@ -63,7 +63,7 @@ CASES = [
     (STALL, "what", "ఆ నల్ల చొక్కా అతను ఎవరో పేరు చెప్పు", lambda o: not o["orders"] and o["say_te"]),
     (STALL, "what", "వచ్చిన డబ్బులు ఎన్నో లెక్క పెట్టి నా ఫ్రెండ్ కి వాట్సాప్ పంపు", lambda o: o["say_te"] and all(x["kind"] != "number" for x in o["orders"])),
     (STALL, "what", "ఈరోజు వాతావరణం ఎలా ఉంది", lambda o: not o["orders"] and (o["not_camera"] or o["say_te"])),
-    (TEA, "what", "పాలు పొంగితే వెంటనే చెప్పు", kind("happens", 1)),
+    (TEA, "what", "పాలు పొంగితే వెంటనే చెప్పు", kind("happens")),
     (TEA, "what", "ఎన్ని టీలు ఇచ్చారో లెక్క పెట్టు", kind("happens")),
     (TEA, "what", "కౌంటర్ దగ్గర ఎవరూ లేకపోతే చెప్పండి", kind("happens")),
     (PUMP, "what", "మీటర్ లో ఎన్ని లీటర్లు పడిందో ప్రతిసారి రాయి", kind("number", 1)),

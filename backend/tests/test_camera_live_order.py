@@ -88,6 +88,8 @@ def test_what_happened_says_in_which_picture_and_how_many():
         {"id": "b", "sure": "yes", "at": 9, "count": 0, "te": "కవర్ ఇచ్చారు"}]}), ["a", "b"], 3)
     assert out["now_te"] == "కోడి కోస్తున్నారు"
     assert [(e["id"], e["sure"], e["at"], e["count"]) for e in out["events"]] == [("a", True, 2, 3), ("b", False, 3, 1)]
+    unseen = {"events": [{"id": "a", "sure": False, "te": "గల్లా తెరవడం కనిపించలేదు."}, {"id": "b", "sure": True, "te": "కౌంటర్ దగ్గర ఎవరూ లేరు"}]}
+    assert [e["id"] for e in lo.clean_watch(unseen, ["a", "b"])["events"]] == ["b"]
     assert not lo.clean_watch("busy", ["a"])["read"] and lo.clean_watch({"events": []}, ["a"])["read"]
 
 
@@ -104,6 +106,24 @@ def test_the_look_finds_his_own_things_again_by_number():
                       "others": [{"te": "పుస్తకం", "en": "book", "box": [0.1, 0.1, 0.3, 0.3], "sure": True}]}, rows, [4])
     assert out["again"] == [{"n": 4, "box": [0.1, 0.1, 0.3, 0.3]}] and out["things"] == []
     assert live.clean({}, rows)["again"] == []
+
+
+def test_each_picture_has_its_number_only_where_pictures_are_compared():
+    from app.services.universal_image_service import UniversalImageService
+
+    sent = []
+
+    class Http:
+        def post(self, _url, **kw):
+            sent.append(kw["json"]["messages"][0]["content"])
+            raise RuntimeError("no net here")
+
+    service = UniversalImageService("", "", None, None, client=None, anthropic_api_key="k")
+    service.http = Http()
+    for pictures, think in ((2, False), (1, False), (2, True)):
+        with pytest.raises(RuntimeError):
+            service._analyze_claude_many("p", [(JPEG, "image/jpeg")] * pictures, think=think)
+    assert [[b.get("text", "")[:10] for b in c] for c in sent] == [["Picture 1:", "", "Picture 2:", "", "p\nReturn O"], ["", "p\nReturn O"], ["", "", "p\nReturn O"]]
 
 
 def test_who_may_ask_what_it_costs_and_what_is_given_back(tmp_path, monkeypatch):
