@@ -24,6 +24,7 @@ class AskodoxEyesAsk extends StatelessWidget {
     this.chips = const [],
     this.child,
     this.yesLabel,
+    this.editLabel,
     this.noLabel,
     this.busy = false,
     this.big = false,
@@ -40,9 +41,9 @@ class AskodoxEyesAsk extends StatelessWidget {
   final VoidCallback? edit;
   final List<Widget> chips;
   final Widget? child;
-  final String? yesLabel;
+  final String? yesLabel, editLabel;
 
-  /// Only for a control that ends a RUNNING thing (e.g. 'ముగించు' while the camera watches); a choice stays కాదు.
+  /// A question of fact or a choice says its own answers (owner 2026-12-28); అవును / సరిచెయ్యి / కాదు = something to approve.
   final String? noLabel;
 
   @override
@@ -80,7 +81,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: OutlinedButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-edit'),
                           onPressed: edit,
-                          child: FittedBox(child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
+                          child: FittedBox(child: Text(editLabel ?? askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
                     ),
                   ),
                 ],

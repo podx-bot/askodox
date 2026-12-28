@@ -233,7 +233,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// "ఈ పేజీ గురించి అడగండి": the page's ready questions (page_help_sheet.dart). Opens only when the person asks.
-  Future<void> _pageHelp([AskodoxPageQuestion? first]) async {
+  /// [unclear] = asked from "అర్థం కాలేదు": the sheet also offers to say what is still not clear.
+  Future<void> _pageHelp([AskodoxPageQuestion? first, bool unclear = false]) async {
     final nav = _navContext;
     final (pattern, path) = _where();
     if (nav == null || _open) return;
@@ -242,7 +243,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final boxes = askodoxWalkBoxes().any((b) => (b.controller?.text.trim() ?? '').isEmpty);
     setState(() => _open = true);
     final next = await askodoxOpenPageHelp(nav,
-        pattern: pattern, lang: _lang(), canShow: boxes || flows.isNotEmpty, first: first);
+        pattern: pattern, lang: _lang(), canShow: boxes || flows.isNotEmpty, canTell: unclear, first: first);
     if (!mounted) return;
     setState(() => _open = false);
     switch (next) {
@@ -250,6 +251,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         if (!_startWalk() && flows.isNotEmpty) ref.read(askodoxGuideProvider.notifier).start(flows.first);
       case AskodoxPageHelpNext.type:
         _barFocus.requestFocus();
+      case AskodoxPageHelpNext.tell:
+        await _advice(pattern, _lang());
       case null:
     }
   }
@@ -708,6 +711,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// "ఈ పేజీ మీకు అర్థమైందా?" -- once per page, never on Home / private / camera pages, never over another line.
   Future<void> _askFeedback(String pattern) async {
     if (!mounted || !askodoxPageFeedbackOn || !askodoxEyeWatchOn || _where().$1 != pattern) return;
+    if (await askodoxPageFeedbackIsOff() || !mounted) return;
     final api = ref.read(askodoxPageFeedbackApiProvider);
     try {
       _feedbackAsked ??= await api.asked().timeout(const Duration(seconds: 6));
@@ -737,28 +741,37 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final te = lang == 'te';
     await _sayIn(askodoxPageFeedbackQuestion(false), askodoxPageFeedbackQuestion(true),
         always: true,
+        speak: false, // no page speaks by itself
         stays: askodoxPageFeedbackStays,
         buttons: askodoxPageFeedbackButtons(te, onYes: () {
           _clearLine();
           unawaited(api.send(pattern, understood: true, lang: lang).catchError((_) => null));
-          unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
-        }, onEdit: () {
+          unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true, speak: false));
+        }, onNotClear: () {
           _clearLine();
-          unawaited(_adviceAfterNo(pattern, lang));
-        }, onNo: () {
+          unawaited(_explainAfterNo(pattern, lang));
+        }, onNever: () {
           _clearLine();
-          unawaited(api.markAsked(pattern, never: true).catchError((_) => null));
+          asked.add(askodoxPageFeedbackEverywhere);
+          unawaited(askodoxPageFeedbackTurnOff());
+          unawaited(api.markAsked(askodoxPageFeedbackEverywhere, never: true).catchError((_) => null));
+          unawaited(_sayIn(askodoxPageFeedbackGone(false), askodoxPageFeedbackGone(true),
+              always: true, speak: false, stays: const Duration(seconds: 4)));
         }));
   }
 
-  Future<void> _adviceAfterNo(String pattern, String lang) async {
+  /// "అర్థం కాలేదు": the page is explained at once, step by step; a page with no help of its own asks what is unclear.
+  int? _unclearRow;
+  Future<void> _explainAfterNo(String pattern, String lang) async {
     final api = ref.read(askodoxPageFeedbackApiProvider);
-    int? id;
-    try {
-      id = await api.send(pattern, understood: false, lang: lang);
-    } catch (_) {
-      id = null;
-    }
+    _unclearRow = null;
+    final explain = askodoxExplainPage(pattern);
+    unawaited(api.send(pattern, understood: false, lang: lang).then((id) => _unclearRow = id).catchError((_) => null));
+    if (explain == null) return _advice(pattern, lang);
+    await _pageHelp(explain, true);
+  }
+
+  Future<void> _advice(String pattern, String lang) async {
     final nav = _navContext;
     if (nav == null || !nav.mounted) return;
     if (!mounted || _open) return;
@@ -767,12 +780,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       context: nav,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (_) => AskodoxPageAdviceSheet(page: pattern, lang: lang, feedbackId: id),
+      builder: (_) => AskodoxPageAdviceSheet(page: pattern, lang: lang, feedbackId: _unclearRow),
     );
     if (!mounted) return;
     setState(() => _open = false);
     if (sent == true) {
-      unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
+      unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true, speak: false));
     }
   }
 

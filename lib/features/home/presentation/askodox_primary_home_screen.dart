@@ -2711,7 +2711,7 @@ class _AskodoxPrimaryHomeScreenState
     _turnAiDecided = false;
     // A bare yes / change / no answers the open confirm row (the shop cart's "send it?" first).
     if (attachments.isEmpty && typed.isNotEmpty) {
-      final bare = askodoxBareConfirmAnswer(typed);
+      final bare = _openCardHears(typed) ?? askodoxBareConfirmAnswer(typed);
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
     }
 
@@ -4091,6 +4091,14 @@ class _AskodoxPrimaryHomeScreenState
           ? 'Okay, tell me what to change.'
           : 'Okay, your words are back in the box below. Change them and send, or tell me what to change.',
     };
+  }
+
+  /// The card on the last message has buttons with their own words, and one of them was said.
+  AskodoxConfirmAnswer? _openCardHears(String typed) {
+    final open = _turns.length - 1;
+    final skill = _skillCardByTurn[open] ?? (_saidCard?.turn == open ? _saidCard!.skill : null);
+    final which = skill == null ? null : _saidBySkill[skill]?.hears(typed);
+    return which == null ? null : AskodoxConfirmAnswer.values.byName(which);
   }
 
   /// A bare yes / change / no typed or said while ASKODOX's own row waits on the LAST message: it answers that row.

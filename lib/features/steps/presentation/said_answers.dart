@@ -10,12 +10,14 @@ class AskodoxSaidAnswers {
   VoidCallback? _yes, _edit, _no;
   bool _busy = false, _editing = false;
   String _line = '';
+  ({String yes, String edit, String no})? _words;
 
   /// The three answers are on the screen now.
   bool get open => _owner != null;
 
-  void attach(Object owner, {VoidCallback? yes, VoidCallback? edit, VoidCallback? no, bool busy = false, bool editing = false}) {
+  void attach(Object owner, {VoidCallback? yes, VoidCallback? edit, VoidCallback? no, bool busy = false, bool editing = false, ({String yes, String edit, String no})? words}) {
     _owner = owner;
+    _words = words;
     _yes = yes;
     _edit = edit;
     _no = no;
@@ -27,8 +29,22 @@ class AskodoxSaidAnswers {
     if (!identical(_owner, owner)) return;
     _owner = null;
     _yes = _edit = _no = null;
+    _words = null;
     _busy = false;
   }
+
+  /// Buttons with their own words ("వచ్చింది" / "ఇంకా రాలేదు", owner 2026-12-28): saying what a button says is pressing it.
+  String? hears(String typed) {
+    final w = _words;
+    final said = _bare(typed);
+    if (w == null || !open || said.isEmpty) return null;
+    if (said == _bare(w.yes) && _yes != null) return 'yes';
+    if (said == _bare(w.edit) && _edit != null) return 'edit';
+    return said == _bare(w.no) && _no != null ? 'no' : null;
+  }
+
+  static String _bare(String text) =>
+      text.toLowerCase().replaceAll(RegExp(r'[.,!?।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 
   /// The card's own result line ("3 items added").
   void done(String line) => _line = line.trim();
@@ -67,9 +83,12 @@ class AskodoxSaidScope extends InheritedWidget {
 
 /// Around an answer row: outside a chat card it does nothing.
 class AskodoxSaidLink extends StatefulWidget {
-  const AskodoxSaidLink({super.key, this.yes, this.edit, this.no, this.busy = false, this.editing = false, required this.child});
+  const AskodoxSaidLink({super.key, this.yes, this.edit, this.no, this.busy = false, this.editing = false, this.words, required this.child});
   final VoidCallback? yes, edit, no;
   final bool busy, editing;
+
+  /// The buttons' own words, when they are not అవును / సరిచెయ్యి / కాదు.
+  final ({String yes, String edit, String no})? words;
   final Widget child;
 
   @override
@@ -80,7 +99,8 @@ class _AskodoxSaidLinkState extends State<AskodoxSaidLink> {
   AskodoxSaidAnswers? _answers;
 
   void _attach() =>
-      _answers?.attach(this, yes: widget.yes, edit: widget.edit, no: widget.no, busy: widget.busy, editing: widget.editing);
+      _answers?.attach(this,
+          yes: widget.yes, edit: widget.edit, no: widget.no, busy: widget.busy, editing: widget.editing, words: widget.words);
 
   @override
   void didChangeDependencies() {
