@@ -19,6 +19,7 @@ import 'package:podx/features/home/presentation/fresh_home.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_chat_bar.dart';
 import 'package:podx/shared/widgets/header_menu.dart';
+import 'package:podx/shared/widgets/one_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The new look (owner 2026-12-27, docs/designs/new-look).
@@ -222,8 +223,9 @@ void main() {
   });
 
   group('menu drawer', () {
-    testWidgets('five chats, then all history with search and stars; settings at the bottom', (tester) async {
-      final box = await _pump(tester, const AskodoxMenuBox(te: false));
+    testWidgets('five chats, then the history page; settings at the bottom', (tester) async {
+      final picked = <String>[];
+      final box = await _pump(tester, AskodoxOneMenu(te: false, pick: picked.add, docked: false));
       final archive = box.read(askodoxConversationArchiveProvider.notifier);
       for (var i = 0; i < 12; i++) {
         await tester.runAsync(() => archive.save(AskodoxConversationSnapshot(
@@ -242,9 +244,7 @@ void main() {
       expect(find.byKey(const ValueKey('askodoxMenu-settings')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('askodoxMenuAllChats')));
       await tester.tap(find.byKey(const Key('askodoxMenuAllChats')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('askodoxMenuFindChat')), findsOneWidget);
-      expect(find.byKey(const ValueKey('askodoxMenuStar-0')), findsOneWidget);
+      expect(picked, [askodoxHistoryRoute]);
       expect(tester.takeException(), isNull);
     });
 

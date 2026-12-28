@@ -1437,6 +1437,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'జవాబుల నుంచి మీరు దాచుకున్నవి. నొక్కితే తెరుచుకుంటుంది, డబ్బా గుర్తు నొక్కితే పోతుంది.',
   ]),
+  '/me/history': _H('History', 'చరిత్ర', [
+    'Your chats, bills, payments and orders, day by day. Tap Chats, Bills, Payments or Orders to see only those.',
+    'Tap a line to open it. The search button finds a name, a bill number or an amount; "Show older" brings earlier days.',
+  ], [
+    'మీ చాట్లు, బిల్లులు, పేమెంట్లు, ఆర్డర్లు రోజు వారీగా. ఒక్క రకమే కావాలంటే పైన చాట్లు, బిల్లులు, పేమెంట్లు, ఆర్డర్లు నొక్కండి.',
+    'వరుస నొక్కితే తెరుచుకుంటుంది. వెతకండి బటన్‌తో పేరు, బిల్లు నంబర్, మొత్తం వెతకవచ్చు; "ఇంకా పాతవి చూపించు" తో పాత రోజులు వస్తాయి.',
+  ]),
   '/me/join-partner': _H('Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి', [
     'Your name and town are filled in. Choose your vehicle and the work you take, agree to share location during trips only, then tap Send application.',
     'ASKODOX staff check your papers. The answer shows on this page.',

@@ -12,7 +12,7 @@ import '../ui/ui_switches.dart';
 const askodoxEarlyAccessOpen = <String>[
   '/onboarding', '/auth', '/account-status', '/forbidden', '/soon',
   // the chat + the side pages (their tiles carry the 🚧 badge)
-  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/me/setup', '/me/account', '/me/join-partner', '/me/saved',
+  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/me/setup', '/me/account', '/me/join-partner', '/me/saved', '/me/history',
   '/notification-preferences',
   // what a tapped notification opens: its own words, and an offer sent to this person (never the sending page)
   '/message', '/notice',

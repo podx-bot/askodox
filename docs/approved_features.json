@@ -28356,6 +28356,59 @@
     "2026-12-27 owner, after the design pictures: put the logo and the icon next to it like this everywhere, and start",
     "2026-12-28 owner, looking at the new Home: take Brownie's photo off Home (the friend, its page and the pick stay; the money cheer and the morning hello lived in that corner, so they are not shown in the new look)"
    ]
+  },
+  {
+   "id": "new_look_part2",
+   "name": "New look, part 2: history, settings, modes",
+   "purpose": "One page for everything that happened, calm settings and a clear choice of work, as in the pictures he approved.",
+   "expected_behavior": "Only while AskodoxLook.fresh is on; off = the old menu list, settings lines and agents list as before. /me/history (menu, All history): chats, bills, payments and orders of the side in view by day, one kind at a time with a pill, chats can be starred, search (the shop's bills also on the server), older days on a tap; a day's sales only from hub / hub/month and only with the reports tick; a part that did not come is said, a part the role may not see is not there; a tap opens the row's own page. Settings: the person on top, three cards, the theme chosen on small pictures. Modes: Auto wide, the rest two in a row, the chosen one gold.",
+   "roles": [
+    "buyer",
+    "seller"
+   ],
+   "domains": [
+    "navigation",
+    "settings"
+   ],
+   "api": [
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/bills"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/payment-alerts/events"
+    },
+    {
+     "method": "GET",
+     "path": "/api/pos/businesses/{business_id}/desk/orders"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxHistory",
+     "askodoxHistoryKind-all",
+     "askodoxHistoryFind",
+     "askodoxHistoryOlder",
+     "askodoxAgentsClose"
+    ],
+    "symbols": [
+     "AskodoxHistoryScreen",
+     "AskodoxSetupCard"
+    ]
+   },
+   "flags": {},
+   "dependencies": [],
+   "tests": {
+    "backend": [],
+    "flutter": [
+     "test/look/fresh_history_settings_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-28 owner, asked whether history, settings and modes should be changed the same way as Home: yes, change them"
+   ]
   }
  ]
 }
