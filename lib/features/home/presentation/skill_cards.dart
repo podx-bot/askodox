@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:go_router/go_router.dart';
@@ -20,8 +18,7 @@ import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, 
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
-import '../../../core/providers/backend_providers.dart' show authSessionProvider;
-import '../../../services/image_studio_service.dart';
+import '../../../services/in_app_assistant_service.dart' show askodoxWorkNow;
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/qr_poster.dart' show AskodoxQrPoster;
 import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
@@ -29,7 +26,6 @@ import '../../notices/notice_repository.dart';
 import '../../notices/offer_home_card.dart' show askodoxOfferHomeProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../smart_tools/domain/photo_count.dart';
-import '../../shops/presentation/shop_post_screens.dart' show AskodoxBrandedPostCard, askodoxShopPostDesignPrompt;
 import '../../steps/domain/shop_link_logic.dart';
 import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import '../../pos/data/due_payment.dart';
@@ -205,6 +201,51 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       _ => '',
     };
 
+/// What a job needs to hear before it has anything to show: ONE line in the chat, answered by voice or typing there (owner
+/// phone test 2026-12-28: "why these empty boxes?"). '' = the card has something to show by itself. The server's
+/// `work_now.ASKED` holds the same keys.
+String askodoxSkillQuestion(String key, {required bool te}) => switch (key) {
+      'shop_items' => askodoxWords(te, 'కొత్త ఐటమ్స్, రేట్లు చెప్పండి. ఉదా: "టీ 15, కాఫీ 20".', 'Say the items and rates. Example: "tea 15, coffee 20".'),
+      'shop_prices' =>
+        askodoxWords(te, 'ఏ ఐటమ్ ధర ఎంత? ఉదా: "టీ 15" లేదా "అన్నీ 10% పెంచు".', 'Which item, what price? Example: "tea 15" or "all up 10%".'),
+      'shop_send' => askodoxWords(te, 'ఏం, ఎక్కడికి పంపాలి? ఉదా: "ఉయ్యూరుకి కేక్ పంపు".', 'What goes where? Example: "send a cake to Uyyuru".'),
+      'shop_find' => askodoxWords(te, 'ఏ సరుకు గురించి? పేరు చెప్పండి.', 'Which item? Say its name.'),
+      _ => '',
+    };
+
+bool askodoxSkillAllowed(String key, AskodoxJson shop) =>
+    (_permOf[key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, shop));
+
+/// A card with nothing to approve yet: only the question (and what went wrong before it). The answer is said in the chat;
+/// the next words go to this job.
+class _AskInChat extends StatefulWidget {
+  const _AskInChat(this.skill, this.question, {this.line = ''});
+  final String skill;
+  final String question;
+  final String line;
+
+  @override
+  State<_AskInChat> createState() => _AskInChatState();
+}
+
+class _AskInChatState extends State<_AskInChat> {
+  @override
+  void initState() {
+    super.initState();
+    askodoxWorkNow.ask(widget.skill);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          if (widget.line.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(widget.line, key: Key('askodoxAskLine-${widget.skill}'), style: const TextStyle(fontSize: 15))),
+          Text(widget.question, key: Key('askodoxAsk-${widget.skill}'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.35)),
+        ]),
+      );
+}
+
 /// The card for [spec]; a person without the permission gets one honest line.
 Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChanged<String>? onDone, ValueChanged<String>? onSay}) {
   // A worker marks only their own day, and that needs the live face + place check of the check-in page.
@@ -221,7 +262,7 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
       ),
     );
   }
-  if (!(_permOf[spec.key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, spec.business))) {
+  if (!askodoxSkillAllowed(spec.key, spec.business)) {
     return _Note(askodoxWords(te, 'ఇది చేయడానికి మీ ఓనర్ అనుమతి కావాలి.', "This needs your owner's permission."),
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
   }
@@ -318,7 +359,6 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
   bool _editing = false;
   String _line = '';
   bool _done = false;
-  final _words = TextEditingController();
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -331,7 +371,6 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
 
   @override
   void dispose() {
-    _words.dispose();
     for (final c in _price.values) {
       c.dispose();
     }
@@ -361,7 +400,8 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
         _busy = false;
         _editing = rows.any((r) => askodoxPosInt(r['price_paise']) <= 0); // a missing rate is asked in the card
         if (rows.isEmpty) {
-          _line = askodoxWords(_te, 'ఐటమ్స్ అర్థం కాలేదు. ఉదా: "టీ 15, కాఫీ 20".', 'Could not read the items. Example: "tea 15, coffee 20".');
+          // "ఐటమ్స్ పెట్టు" named none: the question alone. A list that was said and not read is told.
+          _line = RegExp(r'\d').hasMatch(askodoxLatinDigits(words)) ? askodoxWords(_te, 'ఐటమ్స్ అర్థం కాలేదు.', 'Could not read the items.') : '';
         }
       });
     } on AskodoxPosException catch (e) {
@@ -414,30 +454,14 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
   Widget build(BuildContext context) {
     final te = _te;
     if (_done) return _Note(_line, key: const Key('askodoxSkillItemsDone'));
+    if (_rows.isEmpty && !_busy) return _AskInChat('shop_items', askodoxSkillQuestion('shop_items', te: te), line: _line);
     return Container(
       key: const Key('askodoxSkillItems'),
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: _box,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        if (_rows.isEmpty) ...[
-          Text(askodoxWords(te, 'కొత్త ఐటమ్స్, రేట్లు చెప్పండి. ఉదా: "టీ 15, కాఫీ 20".', 'Say the items and rates. Example: "tea 15, coffee 20".'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('askodoxSkillItemsWords'),
-            controller: _words,
-            minLines: 1,
-            maxLines: 4,
-            decoration: InputDecoration(hintText: askodoxWords(te, 'టీ 15, కాఫీ 20', 'tea 15, coffee 20')),
-            onSubmitted: (w) => unawaited(_read(w)),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-              key: const Key('askodoxSkillItemsRead'),
-              onPressed: _busy ? null : () => unawaited(_read(_words.text)),
-              child: Text(askodoxWords(te, 'చూపించు', 'Show'))),
-        ] else ...[
+        if (_rows.isNotEmpty) ...[
           for (var i = 0; i < _rows.length; i++) _row(i, te),
           const SizedBox(height: 10),
           AskodoxYesNoStop(
@@ -534,7 +558,6 @@ class AskodoxPricesSkillCard extends ConsumerStatefulWidget {
 }
 
 class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
-  final _words = TextEditingController();
   List<AskodoxJson> _rows = const []; // {id, name, old_paise, new_paise}
   List<String> _unknown = const [];
   AskodoxJson? _bulkBody;
@@ -553,7 +576,6 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
 
   @override
   void dispose() {
-    _words.dispose();
     for (final c in _price.values) {
       c.dispose();
     }
@@ -686,28 +708,18 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
   Widget build(BuildContext context) {
     final te = _te;
     if (_done) return _Note(_line, key: const Key('askodoxSkillPricesDone'));
+    if (_rows.isEmpty && !_busy) {
+      final missing = _unknown.isEmpty ? '' : '${askodoxWords(te, 'మీ ఐటమ్స్‌లో లేవు', 'Not your items')}: ${_unknown.join(', ')}';
+      return _AskInChat('shop_prices', askodoxSkillQuestion('shop_prices', te: te),
+          line: [_line, missing].where((s) => s.isNotEmpty).join('\n'));
+    }
     return Container(
       key: const Key('askodoxSkillPrices'),
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: _box,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        if (_rows.isEmpty) ...[
-          Text(askodoxWords(te, 'ఏ ఐటమ్ ధర ఎంత? ఉదా: "టీ 15" లేదా "అన్నీ 10% పెంచు".', 'Which item, what price? Example: "tea 15" or "all up 10%".'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('askodoxSkillPricesWords'),
-            controller: _words,
-            decoration: InputDecoration(hintText: askodoxWords(te, 'టీ 15', 'tea 15')),
-            onSubmitted: (w) => unawaited(_read(w)),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-              key: const Key('askodoxSkillPricesRead'),
-              onPressed: _busy ? null : () => unawaited(_read(_words.text)),
-              child: Text(askodoxWords(te, 'చూపించు', 'Show'))),
-        ] else ...[
+        if (_rows.isNotEmpty) ...[
           for (var i = 0; i < _rows.length && i < 40; i++)
             Padding(
               key: Key('askodoxSkillPricesRow-$i'),
@@ -902,6 +914,11 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
       return _Note(askodoxWords(te, 'ముందు షాప్ ఐటమ్స్ పెట్టాలి. "ఐటమ్స్ పెట్టు" అని చెప్పండి.', 'Add your shop items first. Say "add items".'),
           key: const Key('askodoxSkillStockNoItems'));
     }
+    if (_qty.isEmpty) {
+      return _AskInChat('shop_stock_in',
+          askodoxWords(te, 'ఏ ఐటమ్స్ ఎన్ని వచ్చాయి? ఉదా: "పాలు 20, బ్రెడ్ 10".', 'What came in, how many? Example: "milk 20, bread 10".'),
+          line: widget.said.trim().isEmpty ? '' : askodoxWords(te, 'ఈ పేర్లు మీ ఐటమ్స్‌లో లేవు.', 'These names are not your items.'));
+    }
     return Container(
       key: const Key('askodoxSkillStock'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -909,11 +926,9 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
       decoration: _box,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Text(
-          _qty.isEmpty
-              ? askodoxWords(te, 'ఏ ఐటమ్స్ ఎన్ని వచ్చాయి? ఉదా: "పాలు 20, బ్రెడ్ 10".', 'What came in, how many? Example: "milk 20, bread 10".')
-              : (_fromLow
-                  ? askodoxWords(te, 'ఇవి తక్కువగా ఉన్నాయి. ఎన్ని వచ్చాయో సరిచూడండి.', 'These are running low. Check how many came.')
-                  : askodoxWords(te, 'ఈ స్టాక్ ఎక్కించనా?', 'Add this stock?')),
+          _fromLow
+              ? askodoxWords(te, 'ఇవి తక్కువగా ఉన్నాయి. ఎన్ని వచ్చాయో సరిచూడండి.', 'These are running low. Check how many came.')
+              : askodoxWords(te, 'ఈ స్టాక్ ఎక్కించనా?', 'Add this stock?'),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
@@ -932,7 +947,7 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
                   onPressed: () => setState(() => _qty[e.key] = e.value + 1000),
                   child: const Text('+', style: TextStyle(fontSize: 20))),
           ]),
-        if (_qty.isEmpty || _editing) ...[
+        if (_editing) ...[
           TextField(
             key: const Key('askodoxSkillStockWords'),
             controller: _words,

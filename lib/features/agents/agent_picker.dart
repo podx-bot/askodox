@@ -20,8 +20,8 @@ import '../pos/presentation/pos_queue_card.dart';
 import 'agent_pages.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
 
-/// The agent chosen on the chat box's button. Never saved: the app opens on Auto. It only decides what the person SEES;
-/// it is never sent to the brain and never limits a question (rule ai-decides-actions).
+/// The agent chosen on the chat box's button. Never saved: the app opens on Auto. It decides what the person SEES, and it
+/// goes to the AI with their words as context (`askodoxWorkNow`): never a limit, never an action by itself.
 final askodoxAgentProvider = StateProvider<String>((ref) => askodoxAutoAgent);
 
 /// An old link chose an agent while a chat is on the screen: Home opens the list on that agent (the number only grows).

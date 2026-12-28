@@ -396,7 +396,6 @@ class AskodoxSendSkillCard extends ConsumerStatefulWidget {
 }
 
 class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
-  final _words = TextEditingController();
   final _item = TextEditingController();
   final _from = TextEditingController();
   final _to = TextEditingController();
@@ -425,7 +424,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
   @override
   void dispose() {
     _poll?.stop();
-    for (final c in [_words, _item, _from, _to, _fee, _collect]) {
+    for (final c in [_item, _from, _to, _fee, _collect]) {
       c.dispose();
     }
     super.dispose();
@@ -457,7 +456,6 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
         _km = d['km'] as num?;
         _minutes = d['minutes'] as num?;
         _read = _to.text.trim().isNotEmpty;
-        if (!_read) _line = askodoxWords(_te, 'ఎక్కడికి పంపాలో చెప్పండి. ఉదా: "ఉయ్యూరుకి కేక్ పంపు".', 'Say where it goes. Example: "send a cake to Uyyuru".');
       });
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -568,6 +566,9 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
     final te = _te;
     if (_no) return _Note(askodoxWords(te, 'సరే, ఏమీ పంపలేదు.', 'Okay, nothing was sent.'), key: const Key('askodoxSkillSendNo-done'));
     final job = _job;
+    if (job == null && !_read && !_busy) {
+      return _AskInChat('shop_send', askodoxSkillQuestion('shop_send', te: te), line: _line);
+    }
     String rs(TextEditingController c) => _paise(c) > 0 ? askodoxStepRupees(_paise(c)) : '';
     return Container(
       key: const Key('askodoxSkillSend'),
@@ -577,23 +578,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (job != null)
           Text(_state(job), key: const Key('askodoxSkillSendState'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))
-        else if (!_read) ...[
-          Text(askodoxWords(te, 'ఏం, ఎక్కడికి పంపాలి?', 'What goes where?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('askodoxSkillSendWords'),
-            controller: _words,
-            minLines: 1,
-            maxLines: 3,
-            decoration: InputDecoration(hintText: askodoxWords(te, 'ఉయ్యూరుకి కేక్ పంపు, 250 రూపాయలు', 'cake to Uyyuru, 250 rupees')),
-            onSubmitted: (w) => unawaited(_readLine(w)),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-              key: const Key('askodoxSkillSendRead'),
-              onPressed: _busy ? null : () => unawaited(_readLine(_words.text)),
-              child: Text(askodoxWords(te, 'చూపించు', 'Show'))),
-        ] else ...[
+        else if (_read) ...[
           Text(askodoxWords(te, 'ఇలా పంపనా?', 'Send it like this?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (_editing) ...[

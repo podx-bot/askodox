@@ -1741,6 +1741,17 @@ class _AskodoxPrimaryHomeScreenState
   final Map<AskodoxSkillCardSpec, AskodoxSaidAnswers> _saidBySkill = {};
   ({int turn, AskodoxSkillCardSpec skill})? _saidCard;
   bool _farePending = false;
+
+  /// The shop their words are about. At work, a person with several shops and none chosen stands in the same one the shop
+  /// cards open with; on the Me side only a shop they chose.
+  String _workShop() {
+    final chosen = ref.read(askodoxMoneyShopProvider);
+    if (!askodoxSellerMode && ref.read(askodoxAgentProvider) == askodoxAutoAgent) return chosen ?? '';
+    return '${askodoxPickShop(ref.read(askodoxMyShopsProvider).valueOrNull ?? const [], chosen)?['id'] ?? chosen ?? ''}';
+  }
+
+  /// The job whose one-line question the words of this turn answer ('' = no question of the app is open).
+  String _askedJob = '';
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
   final Map<int, Map<String, Object?>> _shopMenuByTurn = {};
@@ -2799,7 +2810,9 @@ class _AskodoxPrimaryHomeScreenState
     // On the seller side "2 coffee, 3 tea" alone is a sale too (phone test 2026-12-24), but never while ASKODOX's own
     // question is open: "tea 15" may be the answer to it.
     final asked = _turns.isNotEmpty && !_turns.last.isUser && _turns.last.text.trimRight().endsWith('?');
-    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+    // The app's own one-line question ("which items, what rates?") is open: "tea 15" answers it, so no word rule takes it.
+    _askedJob = askodoxWorkNow.asked;
+    if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && ref.read(authSessionProvider).user != null &&
         askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
       setState(() => _sending = true);
       final spec = await _shopIsTalked() ? null : await _clearBill(typed);
@@ -2817,7 +2830,7 @@ class _AskodoxPrimaryHomeScreenState
     // A shop's own staff billing by item NUMBERS ("బిల్ 1 2, 3 1", owner 2026-11-19): the bill is made right here from
     // the shop's own numbered items -- no AI call, no guessed items, no name questions. Not a seller / not a number
     // bill -> the server says "no card" and the chat carries on below.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxLooksLikeNumberBill(typed) &&
+    if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && askodoxLooksLikeNumberBill(typed) &&
         ref.read(authSessionProvider).user != null) {
       setState(() => _sending = true);
       AskodoxJson? bill;
@@ -2862,7 +2875,7 @@ class _AskodoxPrimaryHomeScreenState
 
     // A spoken sum or bill by anyone (owner 2026-11-30): "310, 410, 513 ఎంత?" -> the answer AND the bill, saved in the
     // person's name; only the one missing rate is asked. Ordinary talk -> no card, the chat carries on below.
-    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+    if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && ref.read(authSessionProvider).user != null &&
         askodoxLooksLikeCalc(typed, pending: _calcPending)) {
       setState(() => _sending = true);
       AskodoxJson? calc;
@@ -2897,7 +2910,7 @@ class _AskodoxPrimaryHomeScreenState
     askodoxSellerMode = ref.read(askodoxSellerModeProvider);
     // A person who runs a business (seller side, free core): "ఈ రోజు ఎంత అమ్మాం?" / "చికెన్ 65 ఆఫ్ చెయ్యి" (owner
     // 2026-11-18) -- the answer appears in the chat, a page opens, or ONE change waits for ✓. Anything else -> the AI.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
+    if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
       setState(() => _sending = true);
       final bizReply = await _cardBusiness(typed, user: typed, clearComposer: preset == null);
       if (!mounted) return;
@@ -3162,6 +3175,9 @@ class _AskodoxPrimaryHomeScreenState
     _liveReset(userText: text);
     askodoxTalkBrief = _talkMode;
     askodoxLanguageLocked = (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty;
+    askodoxWorkNow
+      ..agent = ref.read(askodoxAgentProvider)
+      ..shop = _workShop();
     final decision = await ref.read(askodoxAssistantServiceProvider).decideStreaming(
       message: aiMessage,
       locale: _lang,
@@ -3175,6 +3191,7 @@ class _AskodoxPrimaryHomeScreenState
       onHold: _liveOnHold,
       onStage: _onServerStage,
     );
+    askodoxWorkNow.ask(''); // answered: a card that still needs words asks again by itself
     if (mounted && _streamingReply != null) setState(() => _streamingReply = null);
     // The server's steps end with its answer.
     if (mounted && _serverSteps.contains(_statusStep)) setState(() => _statusStep = null);
@@ -3278,7 +3295,7 @@ class _AskodoxPrimaryHomeScreenState
       if (attachments.isEmpty && !decision.transactional && decision.shopMenu == null &&
           (chosenCard.isEmpty || '${decision.entities['skill'] ?? ''}' == 'shop_orders') &&
           (ref.read(askodoxSellerModeProvider) || !decision.reply.trimRight().endsWith('?')) &&
-          askodoxMayBeBill(typed, counted: true)) {
+          _askedJob.isEmpty && askodoxMayBeBill(typed, counted: true)) {
         final spec = await _clearBill(typed);
         if (!mounted) return;
         if (spec != null) {
@@ -3830,7 +3847,9 @@ class _AskodoxPrimaryHomeScreenState
       // demand-side intent guess from a keyword like "repair", and a guessed
       // supply intent never flips a Buyer (role scoped to this request).
       final current = ref.read(askodoxRoleProvider).active;
-      final detected = askodoxContextRole(spoken: detection, fromIntent: dealRole, current: current);
+      final detected = askodoxContextRole(
+          spoken: detection, fromIntent: dealRole, current: current,
+          atWork: askodoxSellerMode || ref.read(askodoxAgentProvider) != askodoxAutoAgent);
       // A general (non-commerce) "I need ..." is not a buying intent.
       final generalBuyerHint = !transactional && detected == AskodoxUserRole.buyer;
       if (detected != null && detected != current && !generalBuyerHint) {
@@ -4309,6 +4328,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     final signedIn = ref.read(authSessionProvider).user != null;
     if (!hasAttachments && typed.isNotEmpty) {
+      // They are answering the app's own question: the card of that job reads the words.
+      if (signedIn && askodoxSkillCardKeys.contains(_askedJob)) return done(_skillCardTurn(_askedJob, said: typed, alreadyShown: true));
       if (askodoxLooksLikeJoinAsk(typed)) return done(_cardJoin());
       if (askodoxSellerMode && signedIn && askodoxLooksLikeOrderRule(typed)) {
         final rule = await _cardOrderRule(typed, dryRun: false);
@@ -4503,6 +4524,17 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return null;
     final shop = named ?? bill?.business ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
     if (shop == null) return null;
+    // Nothing said yet and nothing to show: one question in the chat, never an empty box (owner phone test 2026-12-28).
+    final question = said.trim().isEmpty && askodoxSkillAllowed(key, shop) ? askodoxSkillQuestion(key, te: _te) : '';
+    if (question.isNotEmpty) {
+      askodoxWorkNow.ask(key);
+      _addCardTurns(null, question);
+      if (!alreadyShown) {
+        await _store.save(_turns);
+        _scrollBottom();
+      }
+      return question;
+    }
     // What the AI answered beside the card is kept (it may be the answer to a question).
     final ownLine = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
     // Several shops: say which one this is for (the bill card shows it itself).

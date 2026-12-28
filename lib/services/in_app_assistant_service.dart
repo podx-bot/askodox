@@ -24,6 +24,27 @@ bool askodoxShoppingMode = false;
 /// The buy / sell switch (owner 2026-11-21): true while the person is on the Seller side of the app.
 bool askodoxSellerMode = false;
 
+/// Where the person stands (owner phone test 2026-12-28): the work chosen on the chat box's button, the shop in view and
+/// the job the app itself has just asked about in one line. It goes with their words as context for the AI, which still
+/// chooses every action (rule ai-decides-actions). Set by the chat before each question.
+class AskodoxWorkNow {
+  String agent = '';
+  String shop = '';
+  String _asked = '';
+  DateTime _askedAt = DateTime(0);
+
+  /// The skill key of the question on the screen; '' when none, or when it was asked long ago.
+  String get asked => DateTime.now().difference(_askedAt).inMinutes < 15 ? _asked : '';
+  void ask(String key) {
+    _asked = key;
+    _askedAt = DateTime.now();
+  }
+
+  Map<String, Object?> toJson() => {'agent': agent, 'shop': shop, 'asked': asked};
+}
+
+final askodoxWorkNow = AskodoxWorkNow();
+
 /// The person chose a reply language themselves (header / "reply in English"): the server then never switches the
 /// reply language from how the message is written. Set by the chat before each question.
 bool askodoxLanguageLocked = false;
@@ -452,6 +473,7 @@ class InAppAssistantService {
         if (cleanLocation != null && cleanLocation.isNotEmpty) 'location': cleanLocation,
         if (searchedFor != null && searchedFor.isNotEmpty) 'searched_for': searchedFor,
         if (adviceGiven != null && adviceGiven.isNotEmpty) 'advice_given': adviceGiven,
+        'work': askodoxWorkNow.toJson(),
         // This build renders [ok] / [caution] / [risk] meaning tags and
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.

@@ -29,7 +29,6 @@ class AskodoxFindSkillCard extends ConsumerStatefulWidget {
 }
 
 class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticKeepAliveClientMixin {
-  final _words = TextEditingController();
   List<AskodoxJson> _menu = const [];
   List<String> _found = const [];
   String _name = '';
@@ -50,12 +49,6 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
     });
   }
 
-  @override
-  void dispose() {
-    _words.dispose();
-    super.dispose();
-  }
-
   Future<void> _open() async {
     try {
       _menu = [for (final m in askodoxPosList((await _repo.deskMenu(widget.businessId))['items'])) m];
@@ -63,15 +56,18 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
       _menu = const [];
     }
     if (!mounted) return;
-    await _ask(widget.said, first: true);
+    await _ask(widget.said);
   }
 
-  Future<void> _ask(String words, {bool first = false}) async {
+  Future<void> _ask(String words) async {
     final te = _te;
     final items = askodoxItemsNamed(_menu, words);
-    // The first words may name nothing ("స్టాక్ చూడు"): then the card asks which item.
-    if (words.trim().isEmpty || (first && items.isEmpty)) {
-      setState(() => _busy = false);
+    // The words name none of the shop's items ("స్టాక్ చూడు"): the card asks which one.
+    if (items.isEmpty) {
+      setState(() {
+        _busy = false;
+        if (words.trim().isNotEmpty && _menu.isNotEmpty) _line = askodoxWords(te, 'మీ ఐటమ్స్‌లో ఆ పేరు కనిపించలేదు.', 'I did not find that name in your items.');
+      });
       return;
     }
     setState(() {
@@ -80,14 +76,13 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
       _found = const [];
     });
     try {
-      final asked = items.isEmpty ? [words.trim()] : [for (final i in items) '${i['name']}'];
+      final asked = [for (final i in items) '${i['name']}'];
       final lines = <String>[];
       var none = '';
       for (final name in asked) {
         final out = await _repo.cameraJobsWhere(widget.businessId, name.length > 60 ? name.substring(0, 60) : name);
         final rows = askodoxPosList(out['found']);
-        // An item the menu names is read alone; free words show every fit.
-        final mine = items.isEmpty ? rows : rows.where((r) => '${r['name']}' == name).toList();
+        final mine = rows.where((r) => '${r['name']}' == name).toList(); // an item the menu names is read alone
         for (final r in mine.isEmpty ? rows.take(1) : mine) {
           final line = '${te ? r['te'] : askodoxInWords(r['en'])}';
           if (!lines.contains(line)) lines.add(line);
@@ -115,20 +110,13 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
   Widget build(BuildContext context) {
     super.build(context);
     final te = _te;
+    if (!_busy && _found.isEmpty) {
+      return _AskInChat('shop_find', askodoxSkillQuestion('shop_find', te: te), line: _line);
+    }
     return _marketingBox('askodoxSkillFind', [
       if (_busy) const LinearProgressIndicator(),
       for (final f in _found)
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Semantics(container: true, child: Text(f, style: _askStyle))),
-      if (!_busy && _found.isEmpty && _line.isEmpty)
-        Text(askodoxWords(te, 'ఏ సరుకు గురించి? పేరు చెప్పండి.', 'Which item? Say its name.'), style: _askStyle),
-      _lineText('askodoxSkillFindLine', _line),
-      TextField(
-        key: const Key('askodoxSkillFindWords'),
-        controller: _words,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: సన్‌ఫ్లవర్ ఆయిల్', 'e.g. sunflower oil')),
-        onSubmitted: (w) => unawaited(_ask(w)),
-      ),
       if (_name.isNotEmpty && widget.canCount)
         Padding(
           padding: const EdgeInsets.only(top: 10),
@@ -361,7 +349,8 @@ class _CountCardState extends ConsumerState<AskodoxCountSkillCard> with Automati
               },
             ),
         ]),
-        TextField(
+        // A photo is counted and only its name is missing: written here, or the count would be lost.
+        if (_photos.isNotEmpty) TextField(
           key: const Key('askodoxSkillCountWords'),
           controller: _words,
           decoration: InputDecoration(hintText: askodoxWords(te, 'వస్తువు పేరు', 'Name of the item')),
