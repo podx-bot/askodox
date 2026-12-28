@@ -155,7 +155,7 @@ AskodoxJson _boss({bool on = false}) => {
     };
 
 Future<_Repo> _pump(WidgetTester tester, _Repo repo) async {
-  tester.view.physicalSize = const Size(360, 3800);
+  tester.view.physicalSize = const Size(360, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Shall I give these jobs?'), findsOneWidget);
     expect(find.textContaining('Has not opened ASKODOX yet'), findsOneWidget);
     expect(find.textContaining('Coming (not built yet): Gate'), findsOneWidget);
-    expect(find.textContaining('it goes to the manager'), findsOneWidget);
+    expect(find.textContaining('· to the manager'), findsOneWidget);
     expect(find.textContaining('never recognises a face'), findsOneWidget);
     // the chips show the suggestion; సరిచెయ్యి (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు) opens them for change
     await tester.tap(find.byKey(const ValueKey('askodoxJobsChip-m2-bill')));
@@ -377,7 +377,7 @@ void main() {
       'not_yet': <Object>[], 'gate_ok': true, 'totals': {'made': 0, 'camera': 0, 'hand': 0, 'time': 0, 'open': 0},
     };
     final repo = _Repo(guard);
-    tester.view.physicalSize = const Size(360, 3800);
+    tester.view.physicalSize = const Size(360, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(overrides: [
