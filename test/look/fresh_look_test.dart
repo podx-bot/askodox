@@ -122,6 +122,7 @@ void main() {
     final name = tester.getRect(find.byKey(const Key('askodoxBrandWord')).first);
     final line = tester.getRect(find.byKey(const Key('askodoxBrandTagline')));
     expect(line.center.dx, closeTo(name.center.dx - 32 * 0.6 * 0.12 / 2, 0.6));
+    expect(line.width, lessThanOrEqualTo(name.width));
     AskodoxLook.setFresh(false);
     await _pump(tester, const Column(children: [AskodoxBrand(size: 33)]));
     expect(find.text(AskodoxBrand.tagline), findsNothing);

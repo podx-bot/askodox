@@ -51,6 +51,19 @@ class AskodoxBrand extends StatelessWidget {
   static const Color brandViolet = AskodoxLook.brandViolet;
   static const Color brandLight = AskodoxLook.brandLight;
 
+  /// How wide the name is drawn.
+  static double _letters(BuildContext context, Text word) {
+    final painter = TextPainter(
+      text: TextSpan(style: DefaultTextStyle.of(context).style.merge(word.style), children: [word.textSpan!]),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
   @override
   Widget build(BuildContext context) {
     // In the dark look the violet name cannot be read on the dark page: it takes its light shades (paper, which is
@@ -77,21 +90,28 @@ class AskodoxBrand extends StatelessWidget {
         ? Column(mainAxisSize: MainAxisSize.min, children: [
             word,
             SizedBox(height: size * 0.08),
-            // Centred under the letters (owner 2026-12-28): the name carries an empty letter gap after its X, so it is left out.
+            // Centred under the letters (owner 2026-12-28) and never wider than them: a longer line takes smaller letters.
+            // The name carries an empty letter gap after its X, so that gap is left out.
             Padding(
               padding: EdgeInsets.only(right: fontSize * 0.12),
-              child: Text(
-                tagline,
-                key: const Key('askodoxBrandTagline'),
-                maxLines: 1,
-                softWrap: false,
-                textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
-                style: TextStyle(
-                    fontSize: size < 34 ? 11.5 : size * 0.34,
-                    height: 1.05,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
+              child: SizedBox(
+                width: _letters(context, word) - fontSize * 0.12,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    tagline,
+                    key: const Key('askodoxBrandTagline'),
+                    maxLines: 1,
+                    softWrap: false,
+                    textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
+                    style: TextStyle(
+                        fontSize: size < 34 ? 11.5 : size * 0.34,
+                        height: 1.05,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: tagline.length > 20 ? 0 : 0.4,
+                        color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
+                  ),
+                ),
               ),
             ),
           ])
