@@ -63,11 +63,14 @@ Future<void> _pump(WidgetTester tester, _Api api, Widget page, {double width = 3
     GoRoute(path: '/order-desk/enter', builder: (_, __) => const Text('ENTER')),
   ]);
   addTearDown(router.dispose);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
-      apiClientProvider.overrideWithValue(api),
-    ],
+  // The providers outlive the page, as in the app (the chat card tidies up after it is gone).
+  final container = ProviderContainer(overrides: [
+    askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
+    apiClientProvider.overrideWithValue(api),
+  ]);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
     child: MaterialApp.router(
       theme: AppTheme.light,
       locale: Locale(lang),
