@@ -32,17 +32,21 @@ Fill this JSON (leave a field empty when it does not apply; more than one may ap
 {"yes": true when he agrees that the names on the picture are right,
  "names": [{"n": number of the thing, "te": "its right name", "en": "...", "key": "a key from the list or empty", "gone": true when he says it is not there / not needed}],
  "orders": [{"n": [numbers of the things it is about; empty = the whole picture],
-   "kind": "number" when he wants what a DISPLAY shows (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured,
-   "what": "one exact English sentence for the one who looks at the pictures: what must be SEEN to say it happened now, and what is not it",
+   "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"),
+   "what": "short English for the one who looks at the pictures: TOLD WHEN <what is seen at that moment>; NOT <what only looks like it>",
    "te": "the order in at most 7 simple Telugu words, as the camera's work", "en": "the same in English"}],
  "mode": "replace" when the new order takes the place of the running ones, else "add",
- "stop": "all" or [ids of running orders he wants ended],
- "look": true when he wants the picture looked at again or shows another place,
+ "stop": "all" or [ids of running orders he wants ended]; he says enough / no more / leave it = "all"; "not that one, only this" = the ids of that one,
+ "look": true ONLY when he wants the names looked for again or turns the phone to another place,
  "not_camera": true when this has nothing to do with the camera or what it sees,
  "say": {"te": "one short answer to him", "en": "..."}}
 Rules:
+- "names" only when he CORRECTS a name or takes a thing away; never repeat a name that is right.
+- "watch / see / look after <a thing>" ("చూడు", "చూస్తూ ఉండు", also "... కూడా చూడు") is an ORDER about that thing, never "look".
+- "what" examples: he says "tell me when nobody is at the counter" -> "TOLD WHEN no person at all is at the counter; NOT when somebody is there". "tell me when the box is opened" -> "TOLD WHEN
+  the drawer or lid of the cash box is open or being opened; NOT when it is closed or a hand only rests on it". "how many teas go out" -> "TOLD WHEN a glass of tea is given or carried to somebody; NOT glasses standing there".
 - An order is anything he wants the camera to do from now on. Do it as he means it: "write the weights" = number on the scale; "tell me when he opens the box", "how many birds do they cut",
-  "catch it when a bag is handed over", "is anybody waiting", "just tell me what goes on" = happens. Never ask back when the meaning is clear enough.
+  "catch it when a bag is handed over", "is anybody waiting", "just tell me what goes on" = happens. Clear enough = put it into "orders" now. Never ask "shall I?" or "do you want me to?": his words are already the yes.
 - When he answers "what shall I watch?" with only a thing's name, take the most useful work for that thing in a shop.
 - "say" for an order: what you do from now on ("సరే, కాటా మీద ప్రతి బరువు రాస్తాను."). When the thing it needs is not on the picture, say which way to help ("కాటా కనిపించేలా పెట్టండి").
 - A question about what was seen is answered in "say" from the facts only, no order. Not in the facts = say that you did not see it. Never work out a sum yourself.
@@ -58,14 +62,17 @@ The owner gave the camera these orders:
 %(orders)s
 Already told him:
 %(told)s
-Compare the pictures one by one, hands, tools, goods and boxes first. For each order: did it happen in these pictures, up to the last one?
+First compare: what is in a later picture that was not in the one before it, what is gone, what was opened, closed, moved, given or cut? Write that into "diff". Hands, tools, goods and boxes first.
+A thing that was not there in picture 1 and is there in picture 2 WAS PUT THERE; a thing that is gone WAS TAKEN. That counts as seen, also when no hand is in the picture.
+Then for each order: did it happen between the first and the last picture, or is it so in the last one?
 - "sure": true only when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen = leave it out.
 - The same happening that was already told is not told again; only a NEW one is. An order about a state (somebody waits, nobody is there, the tray is empty) is told when it is so now and was not told lately.
 - Say what happened exactly as seen, with the thing or goods when clear. Never guess an amount of money, a weight or a count that cannot be counted.
 - "at": the number of the picture that shows it best. "count": how many NEW ones are clearly seen (1 when unsure).
 - People are only "అమ్మేవారు / కస్టమర్ / పనివారు / ఒకరు" ("the seller", "a customer", "a worker", "a person"): never gender, age, clothes, looks or a name; in Telugu always the respectful -రు / -న్నారు.
 Reply ONLY with JSON:
-{"now": {"te": "what is going on right now in front, at most 7 simple spoken Telugu words", "en": "..."},
+{"diff": "what changed from picture to picture, in at most 25 English words; or same",
+ "now": {"te": "what is going on right now in front, at most 7 simple spoken Telugu words", "en": "..."},
  "events": [{"id": "the order's letter", "sure": true or false, "at": 1, "count": 1, "te": "what happened, at most 9 simple spoken Telugu words", "en": "..."}]}"""
 
 READ_PROMPT = """This is a part of a camera picture with a display (%(name)s). It may be tilted, dim, or have glare or dirt on it.

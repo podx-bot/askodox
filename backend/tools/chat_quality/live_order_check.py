@@ -3,6 +3,7 @@ camera understand what he says (Telugu, English letters, Hindi, a mechanic, a pe
 happened? By hand or when a prompt changes; the pictures are public ones, fetched for the run. Prints counts; the numbers decide."""
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import sys
@@ -72,6 +73,12 @@ CASES = [
 ]
 
 
+def _counted(fn):
+    """A pool starts with an empty context: the cost collector goes along."""
+    here = contextvars.copy_context()
+    return lambda x: here.copy().run(fn, x)
+
+
 def words_check(brain) -> None:
     def one(case):
         marks, asked, words, right = case
@@ -85,7 +92,7 @@ def words_check(brain) -> None:
         return ok, time.monotonic() - t, words, out
 
     with ThreadPoolExecutor(4) as pool:
-        done = list(pool.map(one, CASES))
+        done = list(pool.map(_counted(one), CASES))
     for ok, s, words, out in done:
         print("OK  " if ok else "MISS", f"{s:.1f}s", words, "->", json.dumps({k: v for k, v in out.items() if v and k != "say_en"}, ensure_ascii=False))
     print(f"WORDS right {sum(d[0] for d in done)} of {len(done)}, slowest {max(d[1] for d in done):.1f}s, middle {sorted(d[1] for d in done)[len(done) // 2]:.1f}s")
@@ -98,12 +105,16 @@ def watch_check(eyes) -> None:
 
     box = {"id": "a", "te": "గల్లా తెరిస్తే చెప్పు", "what": "the drawer or lid of the cash box is opened", "n": []}
     give = {"id": "b", "te": "కవర్ ఇస్తే చెప్పు", "what": "a bag or packet is handed over from one person to another", "n": []}
-    put = {"id": "c", "te": "ఏదైనా పెడితే చెప్పు", "what": "a thing that was not there is put on the table", "n": []}
+    put = {"id": "c", "te": "ఏదైనా పెడితే చెప్పు", "what": "TOLD WHEN a thing that was not there is put down; NOT when nothing new is there", "n": []}
+    take = {"id": "d", "te": "ఏదైనా తీస్తే చెప్పు", "what": "TOLD WHEN a thing is taken away; NOT when everything is still there", "n": []}
+
+    diff: list = []
 
     def ask(frames, orders):
         t = time.monotonic()
         raw, _ = eyes.analyze_with_prompt([(f, "image/jpeg") for f in frames], lo.watch_prompt([6.0, 3.0, 0.0], orders, [], []), max_models=1,
                                           allow_second_provider=False, fast=True, think=False)
+        diff.append((orders[-1]["id"], (raw or {}).get("diff") if isinstance(raw, dict) else str(raw)[:80]))
         return lo.clean_watch(raw, [o["id"] for o in orders]), time.monotonic() - t
 
     def quiet(key):
@@ -111,22 +122,36 @@ def watch_check(eyes) -> None:
         w, h = im.size
         return key, [], ask([pics.jpeg(im.crop((d, d, w - 12 + d, h - 12 + d))) for d in (0, 7, 3)], [box, give])
 
-    def comes(key):
-        page, _ = pics.small(pics.picture(key), 0.4)
-        empty = page.copy()
-        empty.paste((118, 86, 58), (0, 560, 720, 1280))
-        empty.paste((176, 168, 150), (0, 0, 720, 560))
-        return key, ["c"], ask([pics.jpeg(empty), pics.jpeg(page), pics.jpeg(page)], [box, put])
+    def comes(pair):
+        key, room = pair
+        before = pics.picture(room)
+        thing = pics.picture(key)
+        thing.thumbnail((before.width // 4, before.height // 3))
+        after = before.copy()
+        after.paste(thing, (before.width // 2, before.height // 2))
+        steps = [before, after, after] if key[-1] in "01234567" else [before, before, after]
+        return key, ["c"], ask([pics.jpeg(p) for p in steps], [box, put])
 
-    jobs = [(quiet, k) for k in pics.OTHERS[6:14]] + [(comes, k) for k in list(pics.SCALES)[:5]]
+    def goes(pair):
+        key, room = pair
+        after = pics.picture(room)
+        thing = pics.picture(key)
+        thing.thumbnail((after.width // 4, after.height // 3))
+        before = after.copy()
+        before.paste(thing, (after.width // 2, after.height // 2))
+        return key + " taken", ["d"], ask([pics.jpeg(p) for p in (before, after, after)], [box, take])
+
+    pairs = list(zip(list(pics.SCALES)[:6], pics.OTHERS[6:12]))
+    jobs = [(quiet, k) for k in pics.OTHERS[6:14]] + [(comes, p) for p in pairs] + [(goes, p) for p in pairs[:4]]
     with ThreadPoolExecutor(6) as pool:
-        done = list(pool.map(lambda j: j[0](j[1]), jobs))
+        done = list(pool.map(_counted(lambda j: j[0](j[1])), jobs))
     good = 0
     for key, want, (out, s) in done:
         got = [e["id"] for e in out["events"] if e["sure"]]
         good += out["read"] and got == want
         print("OK  " if out["read"] and got == want else "MISS", key, f"{s:.1f}s", "now:", out["now_te"], "| want", want, "| got",
               [(e["id"], e["sure"], e["at"], e["count"], e["te"]) for e in out["events"]])
+    print("DIFF", *diff, sep="\n     ")
     print(f"WATCH right {good} of {len(done)}")
 
 
