@@ -35,6 +35,9 @@ def telugu(text: Any) -> bool:
     return any(ord(c) in TELUGU for c in str(text or ""))
 
 
+SHOPS: Dict[str, Dict[str, str]] = {}  # kind -> its demo shop, for the phone pages (test/look/kit_pages_test.dart)
+
+
 def run(w: World, n: int, cat: Dict[str, Any], sub: Dict[str, Any]) -> None:
     w.kit = f"{cat['key']}/{sub['key']}"
     owner, rider, buyer = (phone_for(5_000_000 + n * 10 + i) for i in (1, 3, 4))
@@ -78,6 +81,8 @@ def run(w: World, n: int, cat: Dict[str, Any], sub: Dict[str, Any]) -> None:
         return p
     item = w.step("new item: starts with this shop's unit", no_unit, need=True)
     pid, unit = item["id"], item["unit"]
+    SHOPS[sub["key"]] = {"shop": biz, "item": (items[0] if items else item)["id"], "en": sub["en"], "te": sub["te"],
+                         "token": w.h(owner)["Authorization"].split()[1]}
     if goods:
         w.step("stock: 5000 in", lambda: ok(w.call("POST", f"{B}/stock", owner, json={
             "product_id": pid, "kind": "purchase", "qty_milli": 5_000_000, "reason": "demo"})))
@@ -279,6 +284,7 @@ def main() -> None:
     ap.add_argument("--secret", required=True)
     ap.add_argument("--out", default="inner_pages.json")
     ap.add_argument("--only", default="")
+    ap.add_argument("--shops", default="", help="where to write each kind's demo shop")
     a = ap.parse_args()
     w = World(a.base, a.secret)
     only = {x.strip() for x in a.only.split(",") if x.strip()}
@@ -293,6 +299,9 @@ def main() -> None:
             pass
         except Exception as error:  # noqa: BLE001 - recorded, the next shop goes on
             w.results.append({"kit": w.kit, "step": "stopped", "ok": False, "error": repr(error)[:400]})
+    if a.shops:
+        with open(a.shops, "w", encoding="utf-8") as f:
+            json.dump(SHOPS, f, ensure_ascii=False)
     bad = [r for r in w.results if not r["ok"]]
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump({"kits": kits, "steps": len(w.results), "failed": len(bad), "seconds": int(time.time() - t0), "results": w.results}, f,
