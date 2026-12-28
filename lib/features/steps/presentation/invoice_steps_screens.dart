@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../config/theme/askodox_look.dart';
+import '../../history/calm_words.dart';
 import '../../pos/data/pos_invoice_pdf.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/escpos.dart';
@@ -159,6 +161,73 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     }
   }
 
+  /// "రవి · ఈ రోజు ఉదయం 9:24": whose bill and when, above the amount (the new look).
+  String _whoWhen(AskodoxJson inv, bool te) => [
+        '${askodoxPosMap(inv['customer_snapshot'])['name'] ?? ''}',
+        askodoxCalmWords('${inv['issued_at'] ?? inv['local_date'] ?? ''}', te),
+      ].where((p) => p.trim().isNotEmpty).join(' · ');
+
+  /// The bill to READ (the new look): items, tax, total and how it was paid, in the page's own letters. The paper itself is
+  /// one tap away (print / PDF / text) and is not changed.
+  Widget _calmBill(AskodoxJson inv, bool te) {
+    final totals = askodoxPosMap(inv['totals']);
+    Widget row(String left, String right, {String sub = '', bool big = false, Color? color}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(left,
+                    style: TextStyle(
+                        fontSize: big ? 18 : 16, height: 1.35, fontWeight: big ? FontWeight.w700 : FontWeight.w400, color: color ?? AskodoxLook.text)),
+                if (sub.isNotEmpty) Text(sub, style: TextStyle(fontSize: 14.5, height: 1.35, color: AskodoxLook.muted)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Text(right,
+                style: TextStyle(
+                    fontSize: big ? 19 : 16,
+                    height: 1.35,
+                    fontWeight: big ? FontWeight.w700 : FontWeight.w400,
+                    color: color ?? AskodoxLook.text,
+                    fontFeatures: AskodoxLook.figures)),
+          ]),
+        );
+    String way(Object? m) => switch ('$m') {
+          'cash' => askodoxWords(te, 'క్యాష్', 'Cash'),
+          'upi' => 'UPI',
+          'card' => askodoxWords(te, 'కార్డ్', 'Card'),
+          'bank_transfer' => askodoxWords(te, 'బ్యాంక్', 'Bank'),
+          'cheque' => askodoxWords(te, 'చెక్', 'Cheque'),
+          _ => '$m',
+        };
+    final due = _dueOf(inv);
+    final taxes = [
+      for (final (key, name) in [
+        ('cgst_paise', 'CGST'),
+        ('sgst_paise', '${totals['state_tax_label'] ?? 'sgst'}'.toUpperCase()),
+        ('igst_paise', 'IGST'),
+        ('cess_paise', 'Cess'),
+        ('round_off_paise', askodoxWords(te, 'రౌండ్ ఆఫ్', 'Round off')),
+      ])
+        if (askodoxPosInt(totals[key]) != 0) (name, askodoxPosInt(totals[key])),
+    ];
+    return AskodoxStepCard(
+      key: const Key('askodoxInvoiceStepsCalm'),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final l in askodoxPosList(inv['lines']))
+          row(te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}', askodoxPaise(askodoxPosInt(l['total_paise'])),
+              sub: '${askodoxQty(askodoxPosInt(l['qty_milli']), '${l['unit'] ?? ''}')} × ${askodoxPaise(askodoxPosInt(l['unit_price_paise']))}'),
+        Divider(height: 18, color: AskodoxLook.line),
+        for (final (name, paise) in taxes) row(name, askodoxPaise(paise), color: AskodoxLook.muted),
+        row(askodoxWords(te, 'మొత్తం', 'Total'), askodoxPaise(askodoxPosInt(totals['grand_total_paise'])), big: true),
+        for (final p in askodoxPosList(inv['payments']))
+          row('${way(p['method'])} ${askodoxWords(te, 'వచ్చింది', 'received')}', askodoxPaise(askodoxPosInt(p['amount_paise'])),
+              sub: p['verification'] == 'cashier_confirmed' ? askodoxWords(te, 'క్యాషియర్ రాశారు', 'Entered by the cashier') : '', color: AskodoxLook.good),
+        if (due > 0) row(askodoxWords(te, 'ఇంకా రావాల్సింది', 'Still to come'), askodoxPaise(due), color: AskodoxLook.warnStrong),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -200,7 +269,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(askodoxPaise(total),
-            label: cancelled ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'మొత్తం', 'Total')), color: cancelled ? askodoxStepBad : askodoxStepInk, size: 44),
+            label: cancelled ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : AskodoxLook.fresh ? _whoWhen(inv, te) : (askodoxWords(te, 'మొత్తం', 'Total')), color: cancelled ? askodoxStepBad : askodoxStepInk, size: 44),
         if (cancelled)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -223,7 +292,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
                   key: const Key('askodoxInvoiceStepsNotPrinted'),
                   onPressed: () => _print(inv),
                   icon: const Icon(Icons.print_outlined, size: 18),
-                  label: Text(askodoxWords(te, 'ప్రింట్ కాలేదు — ప్రింట్ చేయి', 'Not printed yet — print')),
+                  label: Text(AskodoxLook.fresh ? askodoxWords(te, 'ప్రింట్ కాలేదు, ప్రింట్ చేయి', 'Not printed yet, print') : askodoxWords(te, 'ప్రింట్ కాలేదు — ప్రింట్ చేయి', 'Not printed yet — print')),
                 ),
               if (canSend)
                 OutlinedButton.icon(
@@ -235,14 +304,14 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             ]),
           ),
         const SizedBox(height: 12),
-        Card(
+        if (AskodoxLook.fresh) _calmBill(inv, te) else Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Text(receipt.join('\n'), key: const Key('askodoxInvoiceStepsReceipt'), style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
           ),
         ),
         for (final p in askodoxPosList(inv['payments']))
-          if (p['verification'] == 'cashier_confirmed')
+          if (!AskodoxLook.fresh && p['verification'] == 'cashier_confirmed')
             Text(te ? '${p['method']}: క్యాషియర్ నమోదు చేశారు' : '${p['method']}: entered by the cashier', style: const TextStyle(fontSize: 11.5)),
       ]),
       bottom: widget.fresh && issued

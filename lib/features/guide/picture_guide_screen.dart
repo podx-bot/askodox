@@ -331,12 +331,11 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: Row(children: [
+        child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           OutlinedButton(
               key: const Key('askodoxPicGuideBack'),
               onPressed: _at == 0 ? null : () => _go(_at - 1),
               child: Text(askodoxWords(_te, '‹ వెనక్కి', '‹ Back'))),
-          const SizedBox(width: 8),
           TextButton(
               key: const Key('askodoxPicGuideStop'),
               onPressed: () {
@@ -344,7 +343,6 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                 setState(() => _stopped = true);
               },
               child: Text(askodoxWords(_te, 'ముగించు', 'Finish'))),
-          const Spacer(),
           FilledButton(
               key: const Key('askodoxPicGuideNext'),
               onPressed: () => _go(_at + 1),

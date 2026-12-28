@@ -29,8 +29,9 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Row(
-                  children: [
+                // A narrow phone or big letters: the words on one line, the buttons under them (nothing runs off the side).
+                child: Builder(builder: (context) {
+                  final words = Row(children: [
                     Icon(status == ConnectivityStatus.offline ? Icons.cloud_off : Icons.sync, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
@@ -40,6 +41,8 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                  ]);
+                  final buttons = <Widget>[
                     TextButton(
                       style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       onPressed: () => ref.read(connectivityServiceProvider).setStatus(ConnectivityStatus.reconnecting),
@@ -62,8 +65,16 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ];
+                  final media = MediaQuery.of(context);
+                  final narrow = media.size.width / media.textScaler.scale(14) * 14 < 340;
+                  return narrow
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          words,
+                          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: buttons),
+                        ])
+                      : Row(children: [Expanded(child: words), ...buttons]);
+                }),
               ),
             ),
           ),

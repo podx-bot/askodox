@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/ui/ui_switches.dart';
 import '../../home/presentation/question_mic.dart';
 import '../domain/step_logic.dart';
+import '../../history/calm_words.dart';
 import '../../page_feedback/page_feedback.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
@@ -28,6 +29,10 @@ Color get askodoxStepInfo => AskodoxLook.adapt(const Color(0xFF0F5E63));
 /// THE NEW LOOK (part 3, docs/designs/new-look): every 3-step page gets it from this kit, only while
 /// [AskodoxLook.fresh] is on; off = every widget here draws exactly as before.
 bool get _fresh => AskodoxLook.fresh;
+
+/// The new look says dates and bill numbers in words ([askodoxCalmWords]); off = the words as they came.
+String _calm(BuildContext context, String text, {bool bills = true}) =>
+    _fresh ? askodoxCalmWords(text, Localizations.localeOf(context).languageCode == 'te', bills: bills) : text;
 
 /// "తెలుగు (English)" of the older pages; the new look says it once, in the person's own language.
 String askodoxBoth(bool te, String teText, String en) =>
@@ -209,7 +214,7 @@ class AskodoxStepScaffold extends StatelessWidget {
                             ? TextStyle(fontSize: 19, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)
                             : TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                     if (sub.isNotEmpty)
-                      Text(sub,
+                      Text(_calm(context, sub, bills: false),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: _fresh ? 14.5 : 12, color: _fresh ? AskodoxLook.muted : askodoxStepMuted)),
@@ -282,7 +287,8 @@ class AskodoxStepBar extends StatelessWidget {
   final int step;
   final int total;
   final Color? _color;
-  Color get color => _color ?? AskodoxLook.accent;
+  // The new look: one gold line on every job, whatever colour the older page had.
+  Color get color => (_fresh ? null : _color) ?? AskodoxLook.accent;
 
   @override
   Widget build(BuildContext context) {
@@ -362,7 +368,8 @@ class AskodoxStepBottom extends StatelessWidget {
   /// The mic's words; null = no mic on this step.
   final ValueChanged<String>? onSpoken;
   final Color? _color;
-  Color get color => _color ?? AskodoxLook.accent;
+  // The new look: the one thing to press is always the gold one.
+  Color get color => (_fresh ? null : _color) ?? AskodoxLook.accent;
   final bool busy;
 
   @override
@@ -449,7 +456,7 @@ class AskodoxStepBigNumber extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
         if (label != null && label!.isNotEmpty)
-          Text(label!,
+          Text(_calm(context, label!),
               textAlign: TextAlign.center,
               style: _fresh
                   ? TextStyle(fontSize: 15, color: AskodoxLook.muted)
@@ -878,12 +885,12 @@ class AskodoxStepPersonRow extends StatelessWidget {
           SizedBox(width: _fresh && photoUrl.isEmpty ? 4 : 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,
+              Text(_calm(context, name), maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,
                   style: _fresh
                       ? TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)
                       : TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
               if (sub.isNotEmpty)
-                Text(sub, maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,
+                Text(_fresh ? askodoxNoPictures(_calm(context, sub)) : sub, maxLines: _fresh ? 2 : 1, overflow: TextOverflow.ellipsis,
                     style: _fresh
                         ? TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.muted)
                         : TextStyle(fontSize: 12.5, color: askodoxStepMuted)),

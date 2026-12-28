@@ -528,7 +528,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   /// Hold to talk, beside the page's own button.
   Widget _voiceRow(bool te, Widget button) => Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+        // The new look: no white strip, the mic stands on the page itself.
+        decoration: AskodoxLook.fresh ? null : BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
         child: Row(children: [
           SizedBox(
             width: 84,

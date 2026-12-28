@@ -428,6 +428,46 @@ ThemeData askodoxLookTheme() {
         borderSide: BorderSide(color: AskodoxLook.accentText, width: 2),
       ),
     ),
+    // The new look: a short word from the app rises from the counter, in the counter's colours.
+    snackBarTheme: fresh
+        ? SnackBarThemeData(
+            backgroundColor: AskodoxLook.dockRaised,
+            contentTextStyle: TextStyle(
+                fontFamily: AskodoxLook.letters,
+                fontFamilyFallback: askodoxFontFallback,
+                fontSize: 16,
+                height: 1.4,
+                color: AskodoxLook.dockInk),
+            actionTextColor: AskodoxLook.accent,
+            behavior: SnackBarBehavior.floating,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          )
+        : null,
+    tabBarTheme: fresh
+        ? TabBarThemeData(
+            labelColor: AskodoxLook.accentText,
+            unselectedLabelColor: AskodoxLook.muted,
+            indicatorColor: AskodoxLook.accentText,
+            dividerColor: AskodoxLook.line,
+            labelStyle: label,
+            unselectedLabelStyle: label.copyWith(fontWeight: FontWeight.w400),
+          )
+        : null,
+    floatingActionButtonTheme: fresh
+        ? FloatingActionButtonThemeData(
+            backgroundColor: AskodoxLook.accent,
+            foregroundColor: AskodoxLook.onAccent,
+            elevation: 0,
+            focusElevation: 0,
+            hoverElevation: 0,
+            highlightElevation: 0,
+            extendedTextStyle: label,
+            shape: const StadiumBorder(),
+          )
+        : null,
+    progressIndicatorTheme:
+        fresh ? ProgressIndicatorThemeData(color: AskodoxLook.accentText, linearTrackColor: AskodoxLook.line) : null,
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(

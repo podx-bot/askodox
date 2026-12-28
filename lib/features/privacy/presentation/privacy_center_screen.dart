@@ -81,8 +81,9 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           child: Text(_t('What we take and why', 'మేము ఏ డేటా ఎందుకు తీసుకుంటాం'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         ),
-        for (final row in rows)
-          ExpansionTile(
+        // One line for each thing, even when the server says one twice.
+        for (final (i, row) in rows.indexed)
+          if (rows.indexWhere((r) => r['id'] == row['id']) == i) ExpansionTile(
             key: Key('askodoxPrivacyData-${row['id']}'),
             initiallyExpanded: widget.item == row['id'],
             tilePadding: const EdgeInsets.symmetric(horizontal: 4),

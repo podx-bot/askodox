@@ -154,7 +154,7 @@ void main() {
           await _frames(tester, 4);
           if (!me) box.read(askodoxSellerModeProvider.notifier).state = true;
           final router = box.read(appRouterProvider);
-          router.go(place);
+          if (place != '/') unawaited(router.push(place)); // as on a phone: over Home, with its back arrow
           await _frames(tester, 24);
           if (size == 'phone') {
             await tester.runAsync(() async {

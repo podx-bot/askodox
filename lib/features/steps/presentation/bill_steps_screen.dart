@@ -1631,7 +1631,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      // The new look: no white strip, the mic stands on the page itself.
+        decoration: AskodoxLook.fresh ? null : BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_items.isNotEmpty && !asking) _padPart(te),
         if (_listening && live != null && live.understood)

@@ -1683,7 +1683,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-                color: on ? AskodoxLook.accent : (inCart > 0 ? AskodoxLook.good : AskodoxLook.line), width: on || inCart > 0 ? 2.5 : 1.5),
+                color: on ? AskodoxLook.accent : (inCart > 0 ? AskodoxLook.good : AskodoxLook.line), width: on || inCart > 0 ? (AskodoxLook.fresh ? 2 : 2.5) : (AskodoxLook.fresh ? 1 : 1.5)),
           ),
           child: Row(children: [
             Text(askodoxItemIcon('${p['name'] ?? ''}', nameTe: '${p['name_te'] ?? ''}', category: '${p['category'] ?? ''}'),
@@ -1747,8 +1747,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
             style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 52),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                backgroundColor: color,
-                foregroundColor: AskodoxLook.inkOn(color)),
+                // The new look: cash is the one gold button, the others are calm beside it.
+                backgroundColor: AskodoxLook.fresh && color != AskodoxLook.accent ? AskodoxLook.saidTint : color,
+                foregroundColor: AskodoxLook.fresh && color != AskodoxLook.accent ? AskodoxLook.text : AskodoxLook.inkOn(color)),
             onPressed: onTap,
             child: FittedBox(child: Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
           ),
@@ -1895,7 +1896,9 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                     style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w900)),
               ]),
         actions: [
-          IconButton(
+          // The new look keeps only what can be pressed now, so the page's name has its room
+          // (the bills put aside have their own row lower down).
+          if (!AskodoxLook.fresh || _cart.isNotEmpty) IconButton(
             key: const Key('askodoxPosHold'),
             tooltip: _cart.isEmpty && _held.isNotEmpty ? (askodoxWords(te, 'పక్కన పెట్టిన బిల్లు తెరువు', 'Open the held bill')) : (askodoxWords(te, 'బిల్లు పక్కన పెట్టు', 'Hold bill')),
             // Nothing on the bill and one put aside: the same button brings it back.
@@ -1906,13 +1909,13 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                     : () => unawaited(_held.length == 1 ? _openHeld(_held.first) : _resume()),
             icon: const Icon(Icons.pause_circle_outline),
           ),
-          IconButton(
+          if (!AskodoxLook.fresh || _cart.isNotEmpty) IconButton(
             key: const Key('askodoxPosQuote'),
             tooltip: askodoxWords(te, 'కొటేషన్', 'Quotation'),
             onPressed: _cart.isEmpty ? null : () => unawaited(_saveDraft('quotation')),
             icon: const Icon(Icons.request_quote_outlined),
           ),
-          IconButton(
+          if (!AskodoxLook.fresh || _cart.isEmpty) IconButton(
             key: const Key('askodoxPosHeld'),
             tooltip: askodoxWords(te, 'పక్కన పెట్టిన బిల్లులు', 'Held bills'),
             onPressed: _resume,
