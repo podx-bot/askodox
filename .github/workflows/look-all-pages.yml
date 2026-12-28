@@ -80,7 +80,8 @@ jobs:
           timeout -k 10 1500 flutter test test/look/all_pages_test.dart --run-skipped --reporter compact > pages.log 2>&1
           echo "exit=$?" >> pages.log
           tail -c 1500 pages.log
-          exit 0
+          # No pictures at all = the app did not even compile: say so, never show the old pictures as new ones.
+          test -d build/all_pages
       - name: Keep the pictures on their own branch
         if: always()
         run: |
