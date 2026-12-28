@@ -116,7 +116,7 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     try {
       await widget.onChanged();
@@ -359,7 +359,7 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
       await _load();
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -504,7 +504,7 @@ class _FairRuleCardState extends ConsumerState<AskodoxFairRuleCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -581,7 +581,7 @@ class _RiderRefusedState extends ConsumerState<AskodoxRiderRefused> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     if (mounted) setState(() => _busy = false);
   }

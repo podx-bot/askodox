@@ -107,7 +107,7 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     try {
       await widget.onChanged();
@@ -252,7 +252,7 @@ class _ShopCareStripState extends ConsumerState<AskodoxShopCareStrip> {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
       await _load();
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     if (mounted) setState(() => _busy = false);
   }

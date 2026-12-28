@@ -987,13 +987,13 @@ class AskodoxLiveLook extends ChangeNotifier {
       if (late()) return;
       thinking = false;
       if (e.code == 'daily_cap') {
-        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in words today. Tell me again tomorrow.');
+        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in today. Tell me again tomorrow.');
       } else if (e.code == 'no_guess' || e.kind == 'permission') {
         _nothingCame(AskodoxLiveQuiet.notHere);
       } else if (e.kind == 'network' || (e.kind == 'failed' && tries < 2)) {
         _keepWords(text, tries + (e.kind == 'network' ? 0 : 1));
       } else {
-        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not take that. Please say it once more.');
+        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not get that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
       }
     } catch (_) {

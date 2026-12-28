@@ -559,7 +559,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final value = askodoxYieldDiffValue(d.diff, d.costPaise);
     final money = askodoxYieldDayProfit(d.soldGrams, d.sellPaise, d.costPaise, d.otherPaise);
     final weighed = _actual.text.trim().isNotEmpty;
-    const reasons = [('weight', 'Weight went down', 'తూకం తగ్గింది'), ('free', 'Given free', 'ఉచితంగా ఇచ్చాం'), ('unknown', 'To be found', 'తెలుసుకోవాలి')];
+    const reasons = [('weight', 'Weight went down', 'తూకం తగ్గింది'), ('free', 'Given free', 'ఉచితంగా ఇచ్చాం'), ('unknown', 'Not known yet', 'తెలుసుకోవాలి')];
     return [
       Text('${askodoxYieldItemName(_item, te)} · ${askodoxWords(te, 'స్టాక్ లెక్క (kg)', 'stock (kg)')}',
           style: TextStyle(color: AskodoxLook.muted)),

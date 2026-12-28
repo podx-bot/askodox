@@ -555,7 +555,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 guide: 'screen_notifications', words: ['notification', 'alerts', 'నోటిఫికేషన్']),
             if (signedIn)
               row('askodoxProfileMemoryEntry', 'settings', Icons.psychology_alt_outlined, 'Memory & personalization',
-                  'మెమరీ & వ్యక్తిగతీకరణ', 'Private; correct, delete or switch off.', 'ప్రైవేట్; సరిచేయండి, తొలగించండి లేదా ఆఫ్ చేయండి.',
+                  'మెమరీ & వ్యక్తిగతీకరణ', 'Private; you can correct, delete or switch it off.', 'ప్రైవేట్; సరిచేయండి, తొలగించండి లేదా ఆఫ్ చేయండి.',
                   () => context.push('/profile/memory'), route: '/profile/memory',
                   guide: 'screen_memory', key: const Key('askodoxProfileMemoryEntry'), words: ['memory', 'history', 'మెమరీ', 'చరిత్ర']),
             row('profile-privacy', 'settings', Icons.privacy_tip_outlined, 'Privacy & data', 'గోప్యత & డేటా',

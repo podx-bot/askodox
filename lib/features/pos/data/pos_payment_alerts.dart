@@ -994,7 +994,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       // Owner 2026-11-25 (the ❓ net): a bank SMS with an amount the phone could not read -- asked, never guessed.
       'ask' => (
-          '❓ Not understood — did this money come in or go out? Tap and say it once; the phone reads this kind by itself after that.',
+          '❓ Not understood — did this money come in or go out? Tap and say it once; after that the phone reads messages like this by itself.',
           '❓ ఈ బ్యాంక్ మెసేజ్ అర్థం కాలేదు — డబ్బు వచ్చిందా, వెళ్ళిందా? నొక్కి ఒకసారి చెప్పండి; తర్వాత నుంచి ఫోనే చదువుతుంది.'
         ),
       'bill' => askodoxBillNote(e),
@@ -1041,15 +1041,15 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 /// The ❓ note of a doubtful row (en, te), or null.
 (String, String)? askodoxRowDoubt(Map<String, Object?> e) => askodoxNoticeNote(e) ?? switch ('${e['doubt'] ?? ''}') {
       'bank_opposite' => (
-          '❓ The bank SMS says the opposite — this app message was read wrongly; not counted',
+          '❓ The bank SMS says the opposite — this app message was read wrongly, so it is not counted',
           '❓ బ్యాంక్ SMS వేరేగా చెప్పింది. ఈ యాప్ మెసేజ్ తప్పుగా చదివాను; లెక్కలో వేయలేదు'
         ),
       'not_payment' => ('❓ Marked "not a payment" — not counted', '❓ "పేమెంట్ కాదు" అన్నారు, లెక్కలో వేయలేదు'),
       'mail_sender' => (
-          '❓ A bank mail from a sender name without the bank in it — say if the money came',
+          "❓ A bank mail, but the sender's name does not show the bank — tell us if the money came",
           '❓ బ్యాంక్ పేరు లేని చిరునామా నుంచి వచ్చిన బ్యాంక్ మెయిల్ — డబ్బు వచ్చిందో లేదో చెప్పండి'
         ),
-      'wording' => ('❓ Not sure it went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా తెలియదు. తప్పైతే సరిచేయండి'),
+      'wording' => ('❓ Not sure the money went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా తెలియదు. తప్పైతే సరిచేయండి'),
       _ => null,
     };
 

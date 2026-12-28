@@ -343,7 +343,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
           decoration: BoxDecoration(
               border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(16), color: AskodoxLook.sheet),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t('Shall our executive call you and tell you?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
+            Text(_t('Shall our executive call you and explain?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
             const SizedBox(height: 6),
             Text(

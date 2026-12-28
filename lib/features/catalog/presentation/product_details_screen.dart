@@ -322,12 +322,12 @@ class _SellerCard extends ConsumerWidget {
               spacing: 4,
               children: [
                 TextButton.icon(
-                  onPressed: () => _snack(context, _t(context, 'Calling is a placeholder', 'కాల్ ఇంకా పని చేయదు')),
+                  onPressed: () => _snack(context, _t(context, 'Calling from here does not work yet', 'కాల్ ఇంకా పని చేయదు')),
                   icon: const Icon(Icons.call_outlined),
                   label: Text(_t(context, 'Call', 'కాల్')),
                 ),
                 TextButton.icon(
-                  onPressed: () => _snack(context, _t(context, 'Navigation is a placeholder', 'నావిగేషన్ ఇంకా పని చేయదు')),
+                  onPressed: () => _snack(context, _t(context, 'Navigation does not work yet', 'నావిగేషన్ ఇంకా పని చేయదు')),
                   icon: const Icon(Icons.directions_outlined),
                   label: Text(_t(context, 'Navigate', 'దారి')),
                 ),

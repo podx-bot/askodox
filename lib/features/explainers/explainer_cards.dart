@@ -89,7 +89,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     id: 'money_stuck',
     titleEn: 'Money is stuck with customers',
     titleTe: 'కస్టమర్ల దగ్గర డబ్బు ఆగిపోతే',
-    problemEn: 'Customers owe you, and following up every one takes your time.',
+    problemEn: 'Customers owe you, and following up with every one takes your time.',
     problemTe: 'కస్టమర్లు ఇవ్వాల్సిన బాకీ ఉంది, ప్రతి ఒక్కరినీ అడగడానికి మీ సమయం పోతుంది.',
     steps: [
       AskodoxExplainerStep('Open the dues list and set a pay-by day for each.', 'బాకీల జాబితా తెరిచి ప్రతి ఒక్కరికి చెల్లించే రోజు పెట్టండి.', '/pos/:id/dues'),
@@ -106,7 +106,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     problemTe: 'మూసేటప్పుడు అలసట, స్టాక్ లెక్క, క్యాష్ చెక్ మిస్ అవుతాయి.',
     steps: [
       AskodoxExplainerStep('Set your own closing time. It asks you once at that time.', 'మీ సొంత మూసే సమయం పెట్టండి. ఆ సమయానికి ఒక్కసారి గుర్తు చేస్తుంది.', '/pos/:id/yield'),
-      AskodoxExplainerStep('Save the day end with a photo of the stock.', 'స్టాక్ ఫోటోతో డే ఎండ్ సేవ్ చేయండి.', '/pos/:id/yield'),
+      AskodoxExplainerStep('Save the day-end entry with a photo of the stock.', 'స్టాక్ ఫోటోతో డే ఎండ్ సేవ్ చేయండి.', '/pos/:id/yield'),
     ],
     words: ['close', 'closing', 'forget', 'night', 'మర్చిపో', 'మూసే', 'క్లోజ్', 'రాత్రి'],
   ),
@@ -114,7 +114,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     id: 'prices_change',
     titleEn: 'Rates change and prices are slow to follow',
     titleTe: 'రేట్లు మారుతాయి, ధరలు వెంటనే మారవు',
-    problemEn: 'Your buying rate moves, and updating item prices one by one is slow.',
+    problemEn: 'Your buying rate keeps changing, and updating item prices one by one is slow.',
     problemTe: 'కొనే రేటు మారుతుంది, ఒక్కో వస్తువు ధర మార్చడం నెమ్మది.',
     steps: [
       AskodoxExplainerStep('Change many prices together and check the preview first.', 'చాలా ధరలు కలిపి మార్చండి, ముందు ప్రివ్యూ చూడండి.', '/pos/:id/prices'),

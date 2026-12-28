@@ -244,7 +244,7 @@ class _BookTabState extends ConsumerState<_BookTab> {
     final pickup = _from != null ? askodoxMobilityPoint(_from!) : _point(ref, '');
     final drop = _to == null ? null : askodoxMobilityPoint(_to!);
     if (pickup == null || drop == null) {
-      _say(context, t('Enter where from (or allow location) and where to.', 'ఎక్కడి నుంచి, ఎక్కడికో రాయండి.'));
+      _say(context, t('Enter where you start from (or allow location) and where you are going.', 'ఎక్కడి నుంచి, ఎక్కడికో రాయండి.'));
       return;
     }
     final stops = [for (final p in _stops) if (p != null) askodoxMobilityPoint(p)];

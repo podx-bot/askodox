@@ -71,7 +71,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
           const SizedBox(height: 6),
           Text(
             t(
-              'Every ask, clarification, result and deal stays together as one ASKODOX timeline.',
+              'Every request, question, result and deal stays together in one ASKODOX timeline.',
               'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం, డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో ఉంటాయి.',
             ),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F)), height: 1.4),
@@ -134,7 +134,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         foregroundColor: AskodoxLook.fresh ? AskodoxLook.onAccent : AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),
-        label: Text(t('New ask', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(t('New request', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
   }

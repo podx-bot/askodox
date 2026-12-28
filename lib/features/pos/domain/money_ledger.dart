@@ -108,7 +108,7 @@ const askodoxMoneyCategories = <(String, String, String, List<String>)>[
   ('grocery', 'Grocery', 'కిరాణా', ['kirana', 'grocery', 'mart', 'stores', 'provision', 'supermarket', 'dmart', 'కిరాణా']),
   ('food', 'Food & hotel', 'భోజనం / హోటల్', ['hotel', 'restaurant', 'tiffin', 'cafe', 'bakery', 'swiggy', 'zomato', 'mess', 'హోటల్']),
   ('fuel', 'Petrol / fuel', 'పెట్రోల్', ['petrol', 'fuel', 'diesel', 'indian oil', 'iocl', 'bharat petroleum', 'bpcl', 'hpcl', 'hp petrol', 'పెట్రోల్']),
-  ('power', 'Current / water / gas', 'కరెంట్ / నీళ్లు / గ్యాస్', ['power', 'electricity', 'electric', 'elec', 'ele', 'current bill', 'discom', 'vidyut', 'bijli', 'spdcl', 'npdcl', 'apspdcl', 'tsspdcl', 'bescom', 'tneb', 'tangedco', 'kseb', 'bses', 'water', 'gas', 'lpg', 'indane', 'కరెంట్']),
+  ('power', 'Electricity / water / gas', 'కరెంట్ / నీళ్లు / గ్యాస్', ['power', 'electricity', 'electric', 'elec', 'ele', 'current bill', 'discom', 'vidyut', 'bijli', 'spdcl', 'npdcl', 'apspdcl', 'tsspdcl', 'bescom', 'tneb', 'tangedco', 'kseb', 'bses', 'water', 'gas', 'lpg', 'indane', 'కరెంట్']),
   ('phone', 'Phone / internet / DTH', 'ఫోన్ / ఇంటర్నెట్', ['jio', 'airtel', 'vodafone', 'vi ', 'bsnl', 'recharge', 'broadband', 'dth', 'tata play', 'రీఛార్జ్']),
   ('emi', 'EMI / loan', 'EMI / లోన్', ['emi', 'loan', 'nach', 'finance', 'bajaj', 'mandate', 'లోన్']),
   ('rent', 'Rent', 'అద్దె', ['rent', 'అద్దె']),

@@ -121,7 +121,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
         final text = '${r.data['text'] ?? ''}';
         _preview = switch ('${r.data['status']}') {
           'answered' => '${_t('Auto-reply', 'ఆటో-రిప్లై')}: $text',
-          'handoff' => _t('Handed over to you (handover word).', 'మీకు వచ్చింది (హ్యాండోవర్ పదం).'),
+          'handoff' => _t('Handed over to you (a handover word was used).', 'మీకు వచ్చింది (హ్యాండోవర్ పదం).'),
           'out_of_hours' => text.isEmpty
               ? _t('Outside business hours -- it waits for you.', 'వ్యాపార సమయం కాదు, మీ కోసం ఆగి ఉంటుంది.')
               : '${_t('Outside hours', 'సమయం కాదు')}: $text',

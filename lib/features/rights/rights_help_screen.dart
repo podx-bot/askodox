@@ -168,7 +168,7 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
             ],
             if (_noMatch) ...[
               const SizedBox(height: 10),
-              Text(_t('ఏ సందర్భమో తెలియలేదు. పైన ఒకటి ఎంచుకోండి.', 'Could not tell which case. Pick one above.'),
+              Text(_t('ఏ సందర్భమో తెలియలేదు. పైన ఒకటి ఎంచుకోండి.', 'Could not tell which case this is. Pick one above.'),
                   style: TextStyle(color: AskodoxLook.muted)),
             ],
           ],

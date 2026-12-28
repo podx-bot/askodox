@@ -38,13 +38,13 @@ const askodoxPostFields = <String, List<(String, String, String)>>{
     ('age_years', 'Years used', 'ఎన్నేళ్ళు వాడారు')],
   'rent': [('property_type', 'House / shop / room', 'ఇల్లు / షాప్ / రూమ్'), ('bhk', 'BHK', 'BHK'),
     ('deposit_rupees', 'Deposit ₹', 'అడ్వాన్స్ ₹'), ('area_sqft', 'Area (sq ft)', 'విస్తీర్ణం (sq ft)'),
-    ('furnishing', 'Furnishing', 'ఫర్నిచర్'), ('floor', 'Floor', 'అంతస్తు'), ('available_from', 'Free from', 'ఎప్పటి నుండి'),
+    ('furnishing', 'Furnishing', 'ఫర్నిచర్'), ('floor', 'Floor', 'అంతస్తు'), ('available_from', 'Available from', 'ఎప్పటి నుండి'),
     ('for_whom', 'For whom', 'ఎవరికి')],
   'sale': [('property_type', 'House / plot / flat', 'ఇల్లు / స్థలం / ఫ్లాట్'), ('bhk', 'BHK', 'BHK'),
     ('area_sqft', 'Area (sq ft)', 'విస్తీర్ణం (sq ft)'), ('facing', 'Facing', 'ఫేసింగ్'), ('age_years', 'Age (years)', 'ఎన్నేళ్ళ నాటిది'),
     ('approval', 'Approval', 'అనుమతి')],
   'vehicle': [('vehicle_type', 'Bike / car / auto…', 'బైక్ / కార్ / ఆటో…'), ('brand', 'Brand', 'బ్రాండ్'), ('model', 'Model', 'మోడల్'),
-    ('year', 'Year', 'సంవత్సరం'), ('km', 'Km run', 'తిరిగిన km'), ('fuel', 'Fuel', 'ఫ్యూయల్'), ('owners', 'Owners', 'ఓనర్లు')],
+    ('year', 'Year', 'సంవత్సరం'), ('km', 'Km driven', 'తిరిగిన km'), ('fuel', 'Fuel', 'ఫ్యూయల్'), ('owners', 'Number of owners', 'ఓనర్లు')],
 };
 
 String askodoxPostKindName(String k, bool te) {

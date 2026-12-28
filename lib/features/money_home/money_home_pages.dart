@@ -448,7 +448,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
-  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
+  _SellerSpec('s.bargains', 'pos.bargains', 'Bargain requests', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
       who: 'owner'),

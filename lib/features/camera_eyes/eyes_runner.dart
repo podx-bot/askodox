@@ -617,7 +617,7 @@ class AskodoxEyesRunner {
       if (out == 'stopped') _counterStopped = _day(ist);
       if (out == 'seen') {
         counterAsks++;
-        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked to bill');
+        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked whether to make the bill');
       }
     }());
   }

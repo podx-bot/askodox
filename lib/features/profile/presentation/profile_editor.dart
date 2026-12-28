@@ -214,7 +214,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
         title: _t('Numbers & hours', 'నంబర్లు & టైమింగ్స్'),
         status: phonesDone
             ? _t('✓ ${_phones.length} number(s)', '✓ ${_phones.length} నంబర్(లు)')
-            : _t('Add reachable hours', 'టైమింగ్స్ ఇవ్వండి'),
+            : _t('Add the hours you can be reached', 'టైమింగ్స్ ఇవ్వండి'),
         done: phonesDone
       ),
       (

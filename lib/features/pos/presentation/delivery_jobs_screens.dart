@@ -129,7 +129,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     if (AskodoxLook.fresh && _to.text.trim().isEmpty && _line.text.trim().isNotEmpty) await _read(_line.text);
     if (!mounted) return;
     if (_to.text.trim().isEmpty) {
-      askodoxPosSnack(context, askodoxPosT(context, 'Say where it goes', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
+      askodoxPosSnack(context, askodoxPosT(context, 'Say where it should go', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
       return;
     }
     setState(() => _busy = true);

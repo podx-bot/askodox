@@ -386,7 +386,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       Expanded(
         child: ListView(children: [
           if (_title.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-          Text(_t('ఈ మాటలు మీరు చెప్పినట్టు వస్తాయి. మార్చండి.', 'These will be said as if you spoke. Edit them.'), style: const TextStyle(fontSize: 14)),
+          Text(_t('ఈ మాటలు మీరు చెప్పినట్టు వస్తాయి. మార్చండి.', 'These will be spoken as if you said them. Edit them.'), style: const TextStyle(fontSize: 14)),
           const SizedBox(height: 10),
           for (final l in _lines)
             Container(

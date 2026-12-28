@@ -231,7 +231,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
   List<Widget> _list(bool te, List<AskodoxVaultPaper> papers) {
     final today = _today;
     final shown = askodoxVaultShow(papers, today, query: _search.text, filter: _filter);
-    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending', 'ముగుస్తున్నవి')];
+    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending soon', 'ముగుస్తున్నవి')];
     return [
       AskodoxDataNote('photos', telugu: te),
       TextField(

@@ -129,7 +129,7 @@ String askodoxCredits(int paise) {
 
 const _features = {
   'chat': ('AI chat', 'AI చాట్'),
-  'reasoning': ('Bigger job, in full', 'పెద్ద పని, పూర్తి వివరంగా'),
+  'reasoning': ('Bigger job, with a full answer', 'పెద్ద పని, పూర్తి వివరంగా'),
   'voice': ('Voice', 'వాయిస్'),
   'web_search': ('Web search', 'వెబ్ సెర్చ్'),
   'image': ('Making a picture', 'ఫోటో తయారీ'),
@@ -276,7 +276,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
     final f = _features[feature];
     return switch (kind) {
       'topup' => t('Recharge', 'రీఛార్జ్'),
-      'bonus' => t('Extra with the recharge', 'రీఛార్జ్‌తో అదనం'),
+      'bonus' => t('Extra credits with the recharge', 'రీఛార్జ్‌తో అదనం'),
       'usage' => f == null ? t('AI use', 'AI వాడకం') : t(f.$1, f.$2),
       'release' => t('Returned (AI gave no answer)', 'తిరిగి వచ్చింది (AI జవాబు ఇవ్వలేదు)'),
       'refund' => t('Recharge refunded', 'రీఛార్జ్ రీఫండ్'),

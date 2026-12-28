@@ -283,7 +283,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
                 'Milk, tuition, gym, PG', 'పాలు, ట్యూషన్, జిమ్, PG', tone: 'purple', perm: 'customers'),
           if (flows.contains('5'))
             const AskodoxBizTileSpec('money.members', Icons.badge_outlined, 'Members & attendance', 'సభ్యులు & హాజరు',
-                'Term fee, end day, who came', 'ఫీజు, ముగింపు తేదీ, ఎవరు వచ్చారు', tone: 'teal', perm: 'customers'),
+                'Fee, end date, who came', 'ఫీజు, ముగింపు తేదీ, ఎవరు వచ్చారు', tone: 'teal', perm: 'customers'),
           if (flows.contains('7'))
             const AskodoxBizTileSpec('money.school', Icons.school_outlined, 'Classes & attendance', 'క్లాసులు & హాజరు',
                 'Register, gate, health room', 'హాజరు, గేట్, హెల్త్ రూమ్', tone: 'teal', perm: 'customers'),
@@ -299,7 +299,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
           const AskodoxBizTileSpec('money.gst', Icons.description_outlined, 'GST report', 'GST రిపోర్ట్', 'For monthly filing',
               'నెలవారీ ఫైలింగ్‌కి', tone: 'gray', setup: true, perm: 'reports'),
           const AskodoxBizTileSpec('money.yield', Icons.balance_outlined, 'Yield & rates', 'యీల్డ్ & రేట్లు',
-              'Real cost of a kg, profit, day stock', 'కిలో అసలు ఖర్చు, లాభం, రోజు స్టాక్', tone: 'teal', perm: 'purchases'),
+              'Real cost per kg, profit, day stock', 'కిలో అసలు ఖర్చు, లాభం, రోజు స్టాక్', tone: 'teal', perm: 'purchases'),
           const AskodoxBizTileSpec('money.purchases', Icons.local_shipping_outlined, 'Purchases',
               'కొనుగోళ్లు', 'Purchase bills, stock in', 'కొనుగోలు బిల్లులు, స్టాక్', tone: 'gray', setup: true,
               perm: 'purchases'),

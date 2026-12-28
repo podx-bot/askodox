@@ -132,12 +132,12 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
     _Q('What do I do with a new order?', 'కొత్త ఆర్డర్ వస్తే ఏం చేయాలి?', 'Tap how many minutes it takes. That accepts it.',
         'ఎన్ని నిమిషాలు పడుతుందో నొక్కండి. ఒప్పుకున్నట్టే.', [
       'One button on the same row is the next step: Ready, Given, Delivered. The customer is told.',
-      'Given + cash makes the bill too. To reject, tap the order itself.',
+      'Tapping "Given" with cash also makes the bill. To reject, tap the order itself.',
     ], [
       'అదే వరుసలో ఒక్క బటన్ తర్వాతి పని: రెడీ, ఇచ్చాను, డెలివరీ అయింది. కస్టమర్‌కి తెలుస్తుంది.',
       'ఇచ్చాను · క్యాష్ నొక్కితే బిల్లు కూడా అవుతుంది. వద్దు అనడానికి ఆర్డర్ మీద నొక్కండి.',
     ]),
-    _Q('Some items are not there', 'కొన్ని ఐటమ్స్ లేవు', 'Tap "Some are not there" on the order. They are removed and the customer is told.',
+    _Q('Some items are not available', 'కొన్ని ఐటమ్స్ లేవు', 'Tap "Some are not there" on the order. They are removed and the customer is told.',
         'ఆర్డర్‌లో "కొన్ని లేవు" నొక్కండి. వాటిని తీసేసి కస్టమర్‌కి చెప్తాం.'),
   ],
   '/pos/:id/day': [
@@ -145,7 +145,7 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
         'ఆన్‌లైన్ డబ్బు సరిచూసి, డ్రాయర్‌లో ఉన్న క్యాష్ రాయండి.', [
       'Compare today\'s online money with your bank app.',
       'Type the cash in the drawer. The difference shows at once.',
-      'Close, and send today\'s sales on WhatsApp.',
+      "Close the day, and send today's sales on WhatsApp.",
     ], [
       'ఈ రోజు ఆన్‌లైన్ డబ్బు బ్యాంక్ యాప్‌తో పోల్చండి.',
       'డ్రాయర్‌లో క్యాష్ రాయండి. తేడా వెంటనే కనిపిస్తుంది.',

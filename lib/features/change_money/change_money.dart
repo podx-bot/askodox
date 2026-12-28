@@ -124,7 +124,7 @@ class _ChangeCardState extends ConsumerState<AskodoxChangeCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     try {
       await widget.onChanged();

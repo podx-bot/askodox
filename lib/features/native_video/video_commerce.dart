@@ -321,7 +321,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
                 controller: _listings,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                    labelText: t('My listing numbers shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
+                    labelText: t('Numbers of my listings shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
                     helperText: t('Links the video to your product, price and stock.',
                         'వీడియోను మీ ప్రొడక్ట్, ధర, స్టాక్‌కి లింక్ చేస్తుంది.'))),
             SwitchListTile(

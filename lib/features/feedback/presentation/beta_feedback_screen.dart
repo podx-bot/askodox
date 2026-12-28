@@ -50,7 +50,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
         FeedbackSeverity.low => _t('Low', 'తక్కువ'),
         FeedbackSeverity.medium => _t('Medium', 'మధ్యస్థ'),
         FeedbackSeverity.high => _t('High', 'ఎక్కువ'),
-        FeedbackSeverity.blocking => _t('Blocking', 'పూర్తిగా అడ్డుకుంటోంది'),
+        FeedbackSeverity.blocking => _t('Blocks my work', 'పూర్తిగా అడ్డుకుంటోంది'),
       };
 
   @override

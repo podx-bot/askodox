@@ -640,7 +640,7 @@ const _trickFields = <String, List<_TrickField>>{
   ],
   'repair_vs_replace': [
     _TrickField('repair_cost', 'Repair cost', 'రిపేర్ ఖర్చు', suffix: '₹'),
-    _TrickField('replacement_price', 'New one price', 'కొత్తదాని ధర', suffix: '₹'),
+    _TrickField('replacement_price', 'Price of a new one', 'కొత్తదాని ధర', suffix: '₹'),
     _TrickField('age_years', 'Age (years)', 'వయసు (సంవత్సరాలు)'),
     _TrickField('expected_life_years', 'Expected life (years)', 'అంచనా జీవితకాలం (సంవత్సరాలు)'),
   ],

@@ -160,7 +160,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
     final (en, te) = switch (_l.pay) {
       AskodoxPracticePay.cash => ('Notes in hand = tap Cash.', 'చేతికి నోట్లు ఇస్తే "క్యాష్" నొక్కాలి.'),
       AskodoxPracticePay.online => ('PhonePe, GPay or any app = tap Online.', 'PhonePe, GPay, ఏ యాప్ అయినా "ఆన్‌లైన్" నొక్కాలి.'),
-      AskodoxPracticePay.due => ('Paying later = tap Due.', 'తర్వాత ఇస్తే "బాకీ" నొక్కాలి.'),
+      AskodoxPracticePay.due => ('If they will pay later, tap Due.', 'తర్వాత ఇస్తే "బాకీ" నొక్కాలి.'),
     };
     _tell('Not that one. $en', 'అది కాదు. $te', wrong: true);
   }
