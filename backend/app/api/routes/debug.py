@@ -61,6 +61,12 @@ def _prepare_askodox_app_identity(container, sender_mobile: str) -> None:
         container.session_registry.save(sender_mobile)
 
 
+def _staff_only(request: Request) -> None:
+    from app.api.routes.command_center import _principal
+
+    _principal(request)
+
+
 @router.get("/whatsapp-diagnostics")
 def whatsapp_diagnostics(request: Request) -> dict:
     """Expose non-secret checkpoints for live WhatsApp delivery diagnosis.
@@ -69,6 +75,7 @@ def whatsapp_diagnostics(request: Request) -> dict:
     phone numbers, message text, access tokens, provider IDs, or conversation
     contents, so production reachability can be diagnosed safely.
     """
+    _staff_only(request)
     container = request.app.state.container
     db = container.database
 
@@ -124,6 +131,7 @@ def whatsapp_diagnostics(request: Request) -> dict:
 @router.get("/voice-readiness")
 def voice_readiness(request: Request) -> dict:
     """Return non-secret runtime readiness for the Voice V2 outbound pipeline."""
+    _staff_only(request)
     container = request.app.state.container
     settings = container.settings
 

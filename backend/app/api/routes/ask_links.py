@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import rate_limit
+from app.services import paid_guard, rate_limit
 from app.services.ask_link_page import SCRIPT, render
 from app.services.ask_links import AskLinkError, AskLinks
 
@@ -162,9 +162,12 @@ async def ask_page_voice(token: str, request: Request, audio: UploadFile = File(
     links = _links(request)
     if links.view(token) is None:
         raise HTTPException(status_code=404, detail="gone")
-    data = await audio.read()
+    data = await audio.read(4_000_001)
     if not data or len(data) > 4_000_000:
         raise HTTPException(status_code=400, detail="audio")
+    if not links.open_for_words(token):  # closed, or enough was said: nothing is paid for a talk that cannot go on
+        raise HTTPException(status_code=409, detail="closed")
+    await run_in_threadpool(paid_guard.allow, request, "listen")
     container: Any = request.app.state.container
     mime = str(audio.content_type or "audio/webm").split(";")[0]
     result = await run_in_threadpool(container.voice_assistant_service.transcribe, audio_bytes=data, mime_type=mime)

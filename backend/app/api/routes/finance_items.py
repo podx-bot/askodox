@@ -29,7 +29,7 @@ from app.api.routes.affiliate_catalog import _audit, catalog
 from app.api.routes.staff_workspace import _types, _workspace
 from app.services import finance_items as fi
 from app.services import governance as gov
-from app.services import rate_limit
+from app.services import paid_guard, rate_limit
 
 router = APIRouter(tags=["finance-items"])
 
@@ -195,7 +195,7 @@ def public_view(item_id: str, request: Request) -> dict:
 
 @router.post("/api/finance/items/{item_id}/ask")
 def ask(item_id: str, body: AskBody, request: Request) -> dict:
-    rate_limit.check(request, "finance_ask", limit=30)
+    paid_guard.allow(request, "ask")
     out = _call(_service(request).ask, item_id, body.question, body.language)
     print(f"ASKODOX FINANCE ASK item={item_id} found={out['found']} source={out['source'] or '-'} page={out['page']}",
           flush=True)

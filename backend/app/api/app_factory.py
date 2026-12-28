@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -68,8 +69,31 @@ from app.database.sqlite_defaults import install as _install_sqlite_wait
 _install_sqlite_wait()
 
 
+def on_real_server() -> bool:
+    return os.getenv("APP_ENV", "").strip().lower() == "production" or bool(os.getenv("RAILWAY_ENVIRONMENT"))
+
+
+def _known_sender(container: Any, headers: dict[bytes, bytes]) -> bool:
+    """Asked only for a request bigger than a guest may send. Signature and age of the sign-in, or our own staff's file
+    form (their right is checked by the page itself; a form goes to the disk)."""
+    raw = (headers.get(b"authorization") or b"").decode("latin-1").strip()
+    if raw.lower().startswith("bearer "):
+        from app.services.session_tokens import verify_token
+
+        try:
+            if verify_token(raw[7:].strip(), container.settings.session_token_secret, check_revoked=False):
+                return True
+        except Exception:
+            pass
+    return b"multipart/" in (headers.get(b"content-type") or b"") and any(
+        headers.get(name) for name in (b"x-askodox-staff-session", b"x-askodox-staff-token", b"x-askodox-admin-key"))
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="ASKODOX", version="2.0.0")
+    # On the real server the list of every address is nobody's business (full audit 2026-12-28); tests still read
+    # `app.openapi()` directly.
+    shut = {"docs_url": None, "redoc_url": None, "openapi_url": None} if on_real_server() else {}
+    app = FastAPI(title="ASKODOX", version="2.0.0", **shut)
     try:  # Telugu next to the server's English error sentences (owner 2026-12-04); never blocks start-up
         from app.services import error_words
 
@@ -298,6 +322,12 @@ def create_app() -> FastAPI:
     from app.api.ai_usage_user_middleware import AiUsageUserMiddleware
 
     app.add_middleware(AiUsageUserMiddleware, container=container)
+    # In front of everything: how big a request may be, and the words that keep a browser careful (full audit 2026-12-28).
+    from app.api.body_limit import BodyLimitMiddleware
+    from app.api.safe_headers import SafeHeadersMiddleware
+
+    app.add_middleware(BodyLimitMiddleware, signed_in=lambda headers: _known_sender(container, headers))
+    app.add_middleware(SafeHeadersMiddleware)
     # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).
     from app.services.usage_report import usage_report
 

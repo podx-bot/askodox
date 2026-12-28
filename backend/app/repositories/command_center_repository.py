@@ -295,6 +295,29 @@ def mask_user_id(user_id: Any) -> str:
 
 
 TRACE_KEEP = 5000  # newest flow traces kept
+TRACE_ROOM = 24_000  # letters of one trace: 5,000 of the biggest are about 120 MB, usual ones about 5 MB
+
+
+def small_json(data: dict[str, Any], *, each: int = 300, room: int = TRACE_ROOM) -> str:
+    """What a page sent, kept short: a stranger's 8 MB "extra detail" used to be stored whole (full audit 2026-12-28)."""
+
+    def cut(value: Any, depth: int = 0) -> Any:
+        if isinstance(value, str):
+            return value[:each]
+        if isinstance(value, dict) and depth < 5:
+            return {str(k)[:60]: cut(v, depth + 1) for k, v in list(value.items())[:60]}
+        if isinstance(value, (list, tuple)) and depth < 5:
+            return [cut(v, depth + 1) for v in value[:60]]
+        return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:each]
+
+    text = json.dumps(cut(data), ensure_ascii=False, default=str)
+    if len(text) <= room:
+        return text
+    kept: dict[str, Any] = {"too_long": True}
+    for key, value in cut(data).items():
+        if len(json.dumps({**kept, key: value}, ensure_ascii=False, default=str)) <= room:
+            kept[key] = value
+    return json.dumps(kept, ensure_ascii=False, default=str)
 
 
 
@@ -816,12 +839,12 @@ class CommandCenterRepository:
             if row:
                 conn.execute(
                     "UPDATE flow_traces SET data_json=?, stage=COALESCE(?, stage), deal_id=COALESCE(?, deal_id), updated_at=? WHERE trace_key=?",
-                    (json.dumps(data, ensure_ascii=False), stage, deal_id, now, trace_key),
+                    (small_json(data), stage, deal_id, now, trace_key),
                 )
             else:
                 conn.execute(
                     "INSERT INTO flow_traces(trace_key,deal_id,data_json,stage,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (trace_key, deal_id, json.dumps(data, ensure_ascii=False), stage, now, now),
+                    (trace_key, deal_id, small_json(data), stage, now, now),
                 )
                 # Guest browsing is public: keep the trace table bounded.
                 conn.execute(
@@ -842,7 +865,7 @@ class CommandCenterRepository:
             events.append({**event, "at": now})
             del events[:-limit]
             conn.execute("UPDATE flow_traces SET data_json=?, updated_at=? WHERE trace_key=?",
-                         (json.dumps(data, ensure_ascii=False), now, trace_key))
+                         (small_json(data), now, trace_key))
             return True
 
     def trace_stage_for_deal(self, deal_id: Any, stage: str, **fields: Any) -> None:

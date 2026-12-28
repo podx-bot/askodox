@@ -27,12 +27,14 @@ with fallbacks where ElevenLabs has no voice.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import os
 import threading
 import hashlib
 import time
 from collections import OrderedDict
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Iterator, Optional
 
 import httpx
 
@@ -54,6 +56,8 @@ DISK_MAX_CHARS = 160
 # Owner 2026-12-19 (yes to "a limit on the voice cache"): the MP3s kept on the volume had no ceiling. Above this many MB the
 # least recently heard ones are removed (down to 80 %), so the disk never fills; a removed line is simply made again.
 DISK_CACHE_MB_DEFAULT = 250
+KEEP_MAX_CHARS = 900  # a page-guide line is short; a longer text is never kept for ever whatever the caller calls it
+TRIM_EVERY_BYTES = 20 * 1024 * 1024  # new voice written since the last clean-up: the limit holds between the hourly runs
 DISK_TOUCH_SECONDS = 86400  # a hit marks the file "heard now" at most once a day (no disk write on every play)
 PART_MAX_AGE_SECONDS = 3600  # a half-written file this old was left by a crash
 
@@ -89,6 +93,20 @@ VOICE_CHOICES = ("female", "male", "female2", "male2")
 # Owner 2026-11-23 ("this female voice for all languages, remove the Automatic / Male / Female options"): the ONE
 # voice the app speaks with, every language. ElevenLabs library voice "Chaitra G - Expressive & Lively Girl".
 APP_VOICE = "oyjIr5XAhIyRjfNq6spl"
+
+
+# Asked just before a line that must be PAID for is made (letters); it raises to refuse. A kept line never asks.
+_BEFORE_PAYING: contextvars.ContextVar[Optional[Callable[[int], None]]] = contextvars.ContextVar(
+    "askodox_voice_before_paying", default=None)
+
+
+@contextlib.contextmanager
+def before_paying(ask: Callable[[int], None]) -> Iterator[None]:
+    token = _BEFORE_PAYING.set(ask)
+    try:
+        yield
+    finally:
+        _BEFORE_PAYING.reset(token)
 
 
 def app_voice_for(language: str) -> Optional[str]:
@@ -176,6 +194,7 @@ class ElevenLabsTTS:
         self.cache_dir = cache_dir
         self._lock = threading.Lock()
         self._shared: Optional[httpx.Client] = None
+        self._written = 0  # bytes kept on the disk since the last clean-up
         self._model_rest_until = 0.0  # monotonic time until which the configured model is skipped (it was refused)
 
     def _http(self) -> httpx.Client:
@@ -236,7 +255,14 @@ class ElevenLabsTTS:
                 handle.write(audio)
             os.replace(tmp, path)
         except OSError:
-            pass
+            return
+        with self._lock:
+            self._written += len(audio)
+            full = self._written >= TRIM_EVERY_BYTES
+            if full:
+                self._written = 0
+        if full:
+            threading.Thread(target=trim_disk_cache, args=(self.cache_dir,), daemon=True).start()
 
     def synthesize(self, text: str, voice: str = "automatic", locale: str = "",
                    timeout_seconds: Optional[float] = None, keep: bool = False,
@@ -290,6 +316,9 @@ class ElevenLabsTTS:
                         self._cache.popitem(last=False)
         if cached is not None:
             return self._ok(cached, language, voice_id, cache_hit=True, elapsed_ms=0, model=model)
+        ask = _BEFORE_PAYING.get()
+        if ask is not None:
+            ask(len(spoken))
         started = time.perf_counter()
         client = self._http()
         wait = timeout_seconds or self.timeout_seconds
@@ -331,7 +360,7 @@ class ElevenLabsTTS:
                 self._cache[cache_key] = audio
                 while len(self._cache) > CACHE_SIZE:
                     self._cache.popitem(last=False)
-        if store and (keep or len(spoken) <= DISK_MAX_CHARS):  # short lines repeat (payment names / amounts, guides); replies rarely do
+        if store and len(spoken) <= (KEEP_MAX_CHARS if keep else DISK_MAX_CHARS):  # short lines repeat (payment names / amounts, guides); replies rarely do
             self._disk_put(cache_key, audio)
         return self._ok(audio, language, voice_id, cache_hit=False,
                         elapsed_ms=round((time.perf_counter() - started) * 1000), model=model)

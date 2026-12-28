@@ -2270,9 +2270,9 @@ class UniversalAIAssistantService:
         deep_question = (deep_think.previous_question(history)
                          if deep_think.chip_or_yes(self.own_words(clean), history) else "")
         if deep_question:
-            _REQUEST.deep = True
+            _REQUEST.deep = deep_think.may_go()
             redone = True
-            clean = askodox_self.fix_spoken_name(deep_question)
+            clean = askodox_self.fix_spoken_name(deep_question[:16_000])
         clean_location = str(location or "").strip()[:300]
         ledger = advice_memory.sanitize_ledger(advice_given)
 

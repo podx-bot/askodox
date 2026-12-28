@@ -102,9 +102,9 @@ def analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
 
 
 def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "attachments", limit=20)
+    paid_guard.allow(request, "read")  # signed in = by the person, a guest = by the address, with a daily limit
     container = request.app.state.container
     kind, mime = resolve_kind(payload.filename, payload.mime_type)
     if kind == "unsupported":

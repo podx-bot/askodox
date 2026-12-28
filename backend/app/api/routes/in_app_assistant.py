@@ -316,6 +316,14 @@ def _for_the_chat_room(decision: dict, user_words: str) -> bool:
 
 
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
+    from app.services import deep_think, paid_guard
+
+    # The talk so far comes from the phone: only its last part, each turn no longer than a message may be. Cut, never
+    # refused: older phones send long talks.
+    payload = payload.model_copy(update={"history": [
+        turn if len(turn.text) <= MAX_CHAT_MESSAGE else turn.model_copy(update={"text": turn.text[:MAX_CHAT_MESSAGE]})
+        for turn in payload.history[-40:]]})
+    deep_think.ask_first(lambda: paid_guard.allowed(request, "deep"))
     page = payload.page
     if page is not None:
         payload = payload.model_copy(update={"message": payload.message + _page_words(page, payload.message)})
@@ -2252,9 +2260,9 @@ def guide_feedback(payload: GuideFeedbackIn, request: Request) -> dict:
 def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     """The on-screen guide answers a question about using the app, grounded on the screen's own help text
     and the list of guides. Plain text; "" when no model answered (the app says so honestly)."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "guide_ask", limit=20)
+    paid_guard.allow(request, "ask")
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
     # Owner 2026-11-24 ("I did not understand" -- no sales executive should have to explain): say it again in the
@@ -2400,6 +2408,18 @@ class SpeakRequest(BaseModel):
 LOCKED_ELEVENLABS_TIMEOUT_S = 20.0
 
 
+def _voice_letters(request: Request) -> Any:
+    """Counts the letters the voice company is paid for (full audit 2026-12-28). A kept line costs nothing and is never
+    counted, so a new phone may still fetch its whole pack of payment sounds. Every phone in use asks without its
+    sign-in, so the count is by address until it sends one."""
+    from app.services import paid_guard
+
+    def ask(letters: int) -> None:
+        paid_guard.allow(request, "say_short" if letters <= paid_guard.SHORT_LINE else "say", letters)
+
+    return ask
+
+
 @router.post("/voice/speak")
 def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
     """Main Chat reply voice through the existing Sarvam Bulbul v3 pipeline
@@ -2423,6 +2443,7 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
             # apps still send Profile / payment-alert choices (male, female2 ...): ignored, the header below echoes them
             # so those apps keep accepting the audio.
             try:
+                from app.services import elevenlabs_tts
                 from app.services.elevenlabs_tts import KEEP_MODEL
                 extra = {"keep": True, "model_override": KEEP_MODEL} if payload.purpose == "guide" else {}
                 from app.services import voice_tags
@@ -2440,8 +2461,9 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                     said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
-                spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
-                                           timeout_seconds=wait, **extra)
+                with elevenlabs_tts.before_paying(_voice_letters(request)):
+                    spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
+                                               timeout_seconds=wait, **extra)
             except TypeError:  # a test double without the timeout argument
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale)
             _observe_elevenlabs(spoken)
@@ -2558,6 +2580,9 @@ def _audio_mime_type(content_type: str | None, filename: str | None) -> str:
     return "audio/mp4"
 
 
+MAX_VOICE_BYTES = 10 * 1024 * 1024  # about ten minutes of a phone's recording
+
+
 @router.post("/voice/transcribe")
 async def transcribe_in_app_voice(
     request: Request,
@@ -2566,12 +2591,18 @@ async def transcribe_in_app_voice(
 ) -> dict[str, Any]:
     """Transcribe the app mic. Owner 2026-12-09: ElevenLabs (Scribe) only -- Sarvam is stopped; it listens again only
     when ASKODOX_SARVAM_STT=yes (emergency switch)."""
+    from starlette.concurrency import run_in_threadpool
+
+    from app.services import paid_guard
+
     container: Any = request.app.state.container
-    audio_bytes = await audio.read()
+    await run_in_threadpool(paid_guard.allow, request, "listen")
+    audio_bytes = await audio.read(MAX_VOICE_BYTES + 1)
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio upload")
+    if len(audio_bytes) > MAX_VOICE_BYTES:
+        raise HTTPException(status_code=413, detail="This recording is too long -- please say it in parts")
     mime = _audio_mime_type(audio.content_type, audio.filename)
-    from starlette.concurrency import run_in_threadpool
     from app.services import elevenlabs_stt
 
     result = await run_in_threadpool(elevenlabs_stt.transcribe, audio_bytes, mime_type=mime, locale=locale)
@@ -2620,7 +2651,7 @@ class SupportTurn(BaseModel):
 
 class SupportEscalationRequest(BaseModel):
     issue: str = Field(min_length=1, max_length=2000)
-    category: str = "GENERAL"
+    category: str = "GENERAL"  # every text here is cut to a size in the route, never refused: old phones send long ones
     critical: bool = False
     conversation: list[SupportTurn] = Field(default_factory=list)
     requirement: dict[str, Any] = Field(default_factory=dict)
@@ -2676,20 +2707,52 @@ def support_channels(case_id: Any = None) -> dict[str, Any]:
     }
 
 
+def _cut_text(value: Any, size: int) -> str:
+    return str(value or "")[:size]
+
+
+def _small_json(value: dict[str, Any], size: int) -> dict[str, Any]:
+    """The person's need as sent, unless it is far bigger than any real one: then its short values only."""
+    import json
+
+    if len(json.dumps(value, default=str)) <= size:
+        return value
+    short = {_cut_text(k, 60): _cut_text(v, 200) for k, v in list(value.items())[:40]}
+    return {**short, "cut": True}
+
+
+def _support_guard(request: Request) -> None:
+    """Each ticket is an e-mail and a notification to our team (full audit 2026-12-28): a script must not bury the real
+    ones. A person who really writes stays far below."""
+    from app.services import paid_guard, rate_limit
+
+    user = paid_guard.person(request)
+    if user:
+        rate_limit.check_key(user, "support_escalate", limit=6, window_seconds=600)
+        rate_limit.check_key(user, "support_escalate_day", limit=30, window_seconds=86_400)
+        return
+    rate_limit.check(request, "support_escalate", limit=6, window_seconds=600)
+    rate_limit.check(request, "support_escalate_day", limit=30, window_seconds=86_400)
+    rate_limit.check_key("*", "support_escalate_all", limit=60, window_seconds=3600)
+
+
 @router.post("/support/escalate")
 def escalate_to_support(payload: SupportEscalationRequest, request: Request) -> dict[str, Any]:
     container: Any = request.app.state.container
     if not _feature_enabled(container, "support.escalation"):
         raise HTTPException(status_code=503, detail="SUPPORT_ESCALATION_DISABLED")
+    _support_guard(request)
+    cut = _cut_text
+    payload.category = cut(payload.category, 80)
     context = {
-        "conversation": [turn.model_dump() for turn in payload.conversation[-30:]],
-        "requirement": payload.requirement,
-        "deal_id": payload.deal_id,
-        "counterpart": payload.counterpart,
-        "actions_tried": payload.actions_tried[-20:],
-        "status": payload.status,
-        "active_role": payload.active_role,
-        "locale": payload.locale,
+        "conversation": [{"role": cut(turn.role, 20), "text": cut(turn.text, 2000)} for turn in payload.conversation[-30:]],
+        "requirement": _small_json(payload.requirement, 20_000),
+        "deal_id": cut(payload.deal_id, 80) or None,
+        "counterpart": cut(payload.counterpart, 80) or None,
+        "actions_tried": [cut(a, 200) for a in payload.actions_tried[-20:]],
+        "status": cut(payload.status, 80),
+        "active_role": cut(payload.active_role, 80),
+        "locale": cut(payload.locale, 20),
         # The in-app AI answered first; the ticket records that it tried.
         "ai_attempted": any(turn.role != "user" for turn in payload.conversation),
     }
@@ -2849,9 +2912,9 @@ def _localizer(container: Any):
 @router.post("/assistant/localize")
 def localize_question(payload: LocalizeRequest, request: Request) -> dict:
     """One short customer-facing question in the conversation language."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "localize", limit=60)
+    paid_guard.allow(request, "ask")
     language = payload.language.strip()
     text = " ".join(payload.text.split())
     if language.lower().split("-")[0] == "en":

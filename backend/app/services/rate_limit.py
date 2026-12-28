@@ -12,6 +12,7 @@ processes of the server count together (owner 2026-12-28).
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import os
 
 from fastapi import HTTPException, Request
@@ -20,6 +21,23 @@ from app.services.shared_memory import shared
 
 
 def client_key(request: Request) -> str:
+    return _one_line(_address(request))
+
+
+def _one_line(address: str) -> str:
+    """One home or phone line on IPv6 owns billions of addresses (a /64): all of them are one caller."""
+    if ":" not in address:
+        return address
+    try:
+        full = ipaddress.ip_address(address.split("%", 1)[0])
+    except ValueError:
+        return address
+    if full.ipv4_mapped is not None:
+        return str(full.ipv4_mapped)
+    return str(ipaddress.ip_network((full, 64), strict=False))
+
+
+def _address(request: Request) -> str:
     proxy_key = os.getenv("ASKODOX_PROXY_KEY", "").strip()
     if proxy_key:
         sent = (request.headers.get("x-askodox-proxy-key") or "").strip()

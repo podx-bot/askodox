@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import secrets
 import shutil
 import signal
 import socket
@@ -265,6 +266,7 @@ def main() -> int:
     sock.set_inheritable(True)
     folder = tempfile.mkdtemp(prefix="askodox-shared-", dir="/dev/shm" if os.access("/dev/shm", os.W_OK) else None)
     os.environ["ASKODOX_SHARED_DIR"] = folder
+    os.environ.setdefault("ASKODOX_START_SECRET", secrets.token_hex(32))  # used only when no session secret is set
     try:
         return Top(sock, folder).run()
     finally:

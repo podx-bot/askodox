@@ -40,6 +40,19 @@ def first_process() -> bool:
     return os.getenv(ENV_ROLE, "first") != "more"
 
 
+def _add_up(store: Any, bucket: str, who: str, amount: int, window: float, limit: int) -> bool:
+    over = [False]
+
+    def more(sofar: Any) -> int:
+        sofar = int(sofar or 0)
+        over[0] = sofar + amount > limit
+        return sofar if over[0] else sofar + amount
+
+    turn = int(time.time() // window)  # one number for each window: a big day limit never keeps a row for every call
+    store.change(f"sum:{bucket}", f"{who}|{turn}", more, window)
+    return over[0]
+
+
 class _Here:
     """One process: plain memory."""
 
@@ -72,6 +85,10 @@ class _Here:
                 hits.append(now)
                 self._until[(bucket, who)] = max(self._until.get((bucket, who), 0.0), now + window)
             return len(hits), over
+
+    def add_up(self, bucket: str, who: str, amount: int, window: float, *, limit: int) -> bool:
+        """Adds an amount (letters, rupees) to this window's sum. True = it would pass `limit`: nothing is added."""
+        return _add_up(self, bucket, who, amount, window, limit)
 
     def counts(self, bucket: str, window: float) -> Dict[str, int]:
         now = time.time()
@@ -171,6 +188,9 @@ class _Together:
                 conn.execute("INSERT INTO hits VALUES (?, ?, ?, ?)", (bucket, who, now, now + window))
                 n += 1
             return n, over
+
+    def add_up(self, bucket: str, who: str, amount: int, window: float, *, limit: int) -> bool:
+        return _add_up(self, bucket, who, amount, window, limit)
 
     def counts(self, bucket: str, window: float) -> Dict[str, int]:
         return dict(self.conn.execute("SELECT who, COUNT(*) FROM hits WHERE bucket = ? AND at > ? GROUP BY who",

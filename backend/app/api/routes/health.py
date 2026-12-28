@@ -62,6 +62,9 @@ def health() -> dict:
 @router.get("/readiness")
 def readiness(request: Request) -> dict:
     """Safe pre-live-test readiness summary. Never returns API keys or tokens."""
+    from app.services import rate_limit
+
+    rate_limit.check(request, "readiness", limit=20)
     container = request.app.state.container
     try:
         database_ok = bool(container.database.health_check())
@@ -120,6 +123,9 @@ def _search_health(container) -> dict:
 
 @router.get("/health/search")
 def search_health(request: Request) -> dict:
+    from app.services import rate_limit
+
+    rate_limit.check(request, "search_health", limit=20)
     return _search_health(request.app.state.container)
 
 

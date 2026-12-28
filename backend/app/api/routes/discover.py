@@ -66,9 +66,12 @@ def explore_feed(
     limit: int = 20,
 ) -> ExploreResponse:
     """Real Explore discovery (2026-09-26): newest registered ASKODOX listings,
-    classified into registered / individual / used / surplus / deals, plus
-    nearby offline businesses when Maps is configured. Every item carries a
-    chat ``prompt`` -- selecting it continues in the same ASKODOX chat."""
+    classified into registered / individual / used / surplus / deals. Every item carries a chat ``prompt`` -- selecting it
+    continues in the same ASKODOX chat. Open to everybody and free: the paid map search that stood here was asked by no
+    page of the app (full audit 2026-12-28)."""
+    from app.services import rate_limit
+
+    rate_limit.check(request, "explore", limit=30)
     from app.api.routes.product_search import _subtitle, _title
     from app.services.universal_multi_source_result_service import listing_segment
 
@@ -94,18 +97,6 @@ def explore_feed(
             source="local",
             prompt=f"I want to buy {title}{near}",
         ))
-    maps = getattr(container, "google_maps_service", None)
-    if maps is not None and getattr(maps, "enabled", False) and latitude is not None and longitude is not None:
-        for index, place in enumerate(maps.search_places("shops", latitude=latitude, longitude=longitude, limit=6)):
-            items.append(ExploreItem(
-                id=f"external-{place.get('place_id') or index}",
-                title=str(place.get("name")),
-                subtitle=str(place.get("address") or ""),
-                segment="nearby_external",
-                source="external",
-                prompt=f"What can I get at {place.get('name')}{near}?",
-                destination_url=place.get("maps_url") or None,
-            ))
     return ExploreResponse(items=items)
 
 
@@ -117,9 +108,9 @@ def resolve_place(request: Request, latitude: float, longitude: float) -> dict[s
     ``resolved`` is False when Maps is not configured or fails -- the app
     then keeps "Current location" and never claims a confirmed place.
     """
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "place", limit=30)
+    paid_guard.allow(request, "map")
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         return {"resolved": False, "reason": "invalid_coordinates"}
     container: Any = request.app.state.container
@@ -138,9 +129,9 @@ def resolve_place(request: Request, latitude: float, longitude: float) -> dict[s
 def search_places(request: Request, q: str, latitude: float | None = None, longitude: float | None = None) -> dict:
     """Address / place search for the location and pickup/drop pickers
     (India region). Real Places results only; empty when Maps is off."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "places", limit=30)
+    paid_guard.allow(request, "map")
     query = " ".join(str(q or "").split())[:120]
     if len(query) < 2:
         return {"items": [], "status": "query_too_short"}
@@ -216,9 +207,9 @@ def nearest_junction(request: Request, latitude: float, longitude: float, radius
     people in India give as a pickup or meeting landmark ("Benz Circle").
     Real Places results only; ``status`` says honestly when Maps is off or
     nothing named is close enough. Never invents a landmark."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "junction", limit=30)
+    paid_guard.allow(request, "map")
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         return {"status": "invalid_coordinates", "junction": None}
     return find_junction(getattr(request.app.state.container, "google_maps_service", None), latitude, longitude,
@@ -259,9 +250,9 @@ def resolve_typed_place(request: Request, q: str, junction: bool = False) -> dic
     """A TYPED place ("Benz Circle", "from Governorpet") -> one real map
     point (Geocoding), optionally with its nearest junction -- so typed
     places get the same route / nearby / junction support as map pins."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "resolve", limit=30)
+    paid_guard.allow(request, "map")
     return geocode_text(getattr(request.app.state.container, "google_maps_service", None), q, junction=junction)
 
 
@@ -302,10 +293,10 @@ def route_quote(payload: RouteRequest, request: Request) -> dict:
     """Pickup -> drop: real road distance/time (Routes API) and quotes from
     registered ASKODOX delivery partners' own listed rates. A quote is only
     shown when a partner listed a rate -- never estimated by ASKODOX."""
-    from app.services import rate_limit
+    from app.services import paid_guard
     from app.services.universal_multi_source_result_service import distance_km
 
-    rate_limit.check(request, "route", limit=20)
+    paid_guard.allow(request, "map")
     container: Any = request.app.state.container
     for point in (payload.pickup, payload.drop):
         if not (-90 <= point.latitude <= 90 and -180 <= point.longitude <= 180):

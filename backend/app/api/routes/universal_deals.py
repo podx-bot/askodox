@@ -902,9 +902,9 @@ def discover_results(payload: UniversalDealCreateRequest, request: Request) -> d
     Identity is required only to act (send a request/order, contact a
     seller) -- never to view results, photos, prices or links."""
     container = request.app.state.container
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "discover", limit=40)
+    paid_guard.allow(request, "search")
     _fill_subject(payload)
     if not _present(payload.subject):
         import uuid as _uuid
@@ -1941,6 +1941,7 @@ def _trace_request(container, trace_key: str, payload, user_id: str, *, deal_id=
             "location": (payload.location or {}).get("label") if isinstance(payload.location, dict) else None,
             **dict(payload.dynamic_fields or {}),
         }.items() if _present(v)}
+        slots = {k: _redact_pii(v) if isinstance(v, str) else v for k, v in slots.items()}  # numbers are not kept here
         command_center(container).trace_upsert(
             trace_key,
             deal_id=deal_id,

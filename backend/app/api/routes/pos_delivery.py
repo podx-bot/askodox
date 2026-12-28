@@ -329,9 +329,9 @@ def _near_them(request: Request, start: str, body: "FareIn") -> str:
 @router.post("/api/mobility/estimate")
 def fare_estimate(body: FareIn, request: Request) -> dict:
     from app.services import fare_estimate as fares
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "fare_estimate", limit=30)
+    paid_guard.allow(request, "map")
     text = body.text.strip()
     a, b = fares.places(text)
     km = body.km if body.km is not None else fares.km_said(text)

@@ -250,9 +250,9 @@ def verify_webhook(
 
 def _signature_ok(container: Any, body: bytes, header: str) -> bool:
     """Meta signs every webhook: X-Hub-Signature-256 = sha256=HMAC_SHA256(app secret, raw body).
-    Enforced once the WhatsApp app secret is configured (Command Center or
-    WHATSAPP_APP_SECRET); without it the endpoint behaves exactly as before and
-    the Command Center shows inbound messages as unverified."""
+    On the real server a message without a right signature is refused, also when no app secret is set: anybody could
+    write as any number before (full audit 2026-12-28; the GET check already refuses without its word). ASKODOX does
+    not use WhatsApp now; to listen again put WHATSAPP_APP_SECRET (or the Command Center field)."""
     import hashlib
     import hmac
 
@@ -263,7 +263,9 @@ def _signature_ok(container: Any, body: bytes, header: str) -> bool:
     except Exception:
         secret = ""
     if not secret:
-        return True
+        from app.api.app_factory import on_real_server
+
+        return not on_real_server()
     expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return bool(header) and hmac.compare_digest(expected, header.strip())
 
@@ -304,7 +306,10 @@ async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -
         visible_log(f"WHATSAPP FAST PARSER ERROR: {type(error).__name__}: {error}")
         return await legacy_receive_webhook(request)
 
-    has_fast_media = bool(audio_messages or image_messages or document_messages)
+    from app.api.routes.webhook import auto_reply_on
+
+    # Photos and voice were answered even when answering is switched off; now one switch for all.
+    has_fast_media = bool(audio_messages or image_messages or document_messages) and auto_reply_on()
     if not has_fast_media:
         return await legacy_receive_webhook(request)
 
