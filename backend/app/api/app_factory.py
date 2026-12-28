@@ -828,22 +828,8 @@ def create_app() -> FastAPI:
 
 
 def _redact_access_log_tokens() -> None:
-    """Partner postback URLs carry ?token=..., hosted payment links ?t=...;
-    access logs never show either."""
-    import logging
-    import re
+    """Partner postback URLs carry ?token=..., hosted payment links ?t=..., older apps a whole phone number: the access
+    log never shows any of them (log_safety.py is the one place)."""
+    from app.services import log_safety
 
-    pattern = re.compile(r"((?:token|api_key|apikey|key|secret|(?<=[?&])t)=)[^&\s\"]+", re.IGNORECASE)
-
-    class _Redact(logging.Filter):
-        def filter(self, record: logging.LogRecord) -> bool:
-            if record.args:
-                record.args = tuple(pattern.sub(r"\1[redacted]", a) if isinstance(a, str) else a
-                                    for a in record.args)
-            if isinstance(record.msg, str):
-                record.msg = pattern.sub(r"\1[redacted]", record.msg)
-            return True
-
-    logger = logging.getLogger("uvicorn.access")
-    if not any(isinstance(f, _Redact) or type(f).__name__ == "_Redact" for f in logger.filters):
-        logger.addFilter(_Redact())
+    log_safety.install()
