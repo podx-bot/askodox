@@ -1543,7 +1543,7 @@ class AskodoxPosRepository {
 
   /// Did what he ordered happen? Up to three small pictures, faces already blurred on this phone.
   Future<AskodoxJson> eyesLiveWatch(String id, Map<String, Object?> body) =>
-      _send('POST', '${_b(id)}/camera-eyes/live-watch', body: body, timeout: const Duration(seconds: 25));
+      _send('POST', '${_b(id)}/camera-eyes/live-watch', body: body, timeout: const Duration(seconds: 40)); // it looks twice
 
   /// The digits of one display ('' = not sure).
   Future<String> eyesLiveRead(String id, String base64Jpeg, String name) async =>

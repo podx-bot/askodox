@@ -69,16 +69,26 @@ class AskodoxLiveServer {
   final Future<String> Function(String picture, String name) read;
 
   /// ASKODOX's one brain, for what the camera does not know (his sales, dues, the market): (his words, what was said before) -> the
-  /// answer, spoken and shown right here; null = only the chat can show it.
-  final Future<String?> Function(String words, List<(String, String)> before)? chat;
+  /// answer, spoken and shown right here; null = it did not answer.
+  final Future<AskodoxLiveTold?> Function(String words, List<(String, String)> before)? chat;
 }
 
-/// One question and its answer. [books] = the one brain gave it, not the camera's.
+/// The one brain's answer. Nothing said and nothing to open = results or a card: only the chat shows those.
+class AskodoxLiveTold {
+  const AskodoxLiveTold(this.said, {this.open, this.chips = const []});
+  final String said;
+
+  /// Opens the page (or the link) the answer is about.
+  final void Function()? open;
+  final List<String> chips;
+}
+
+/// One question and its answer. [books] = the one brain gave it, not the camera's; [asks] = it asked something back.
 class AskodoxLiveSaid {
-  const AskodoxLiveSaid(this.he, this.you, this.at, {this.books = false});
+  const AskodoxLiveSaid(this.he, this.you, this.at, {this.books = false, this.asks = false});
   final String he, you;
   final DateTime at;
-  final bool books;
+  final bool books, asks;
 }
 
 class AskodoxLiveLook extends ChangeNotifier {
@@ -160,7 +170,20 @@ class AskodoxLiveLook extends ChangeNotifier {
 
   /// What was heard, the answer to it, and whether it is being worked out.
   String heard = '';
-  (String, String) answer = ('', '');
+  (String, String) _answer = ('', '');
+  (String, String) get answer => _answer;
+  set answer((String, String) v) {
+    _answer = v;
+    answerOpens = null;
+    answerChips = const [];
+  }
+
+  /// What the one brain offers with its answer: a page, or things to say next.
+  void Function()? answerOpens;
+  List<String> answerChips = const [];
+
+  /// He asked and an answer stands there (or is coming).
+  bool get answered => heard.isNotEmpty && (thinking || answer.$1.isNotEmpty);
   bool thinking = false, notCamera = false;
 
   /// He holds the button (or types): nothing is said, no card changes.
@@ -225,7 +248,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   double? _darkAt; // how bright the picture was when the server found it too dark
   int _darkLooks = 0;
   DateTime _seeAfter = DateTime(2000), _silentTill = DateTime(2000), _voiceTill = DateTime(2000);
-  (String, DateTime)? _waiting;
+  (String, DateTime, bool)? _waiting;
   List<int>? _grid, _lookedGrid;
   List<AskodoxEyesBox> _rings = const [];
   final List<Map<String, Object?>> _toldEvents = [];
@@ -238,7 +261,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   DateTime? _heldAt;
 
   /// What he said was not so (the newest four).
-  final List<String> _wrong = [];
+  final List<(String, DateTime)> _wrong = [];
 
   bool get allowed => consent == 'yes';
   static int _day(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
@@ -504,6 +527,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     _dueAt = null;
     _looks++;
     final turned = motion.moved || _old;
+    if (motion.moved) _watch.clear();
     if (motion.moved) {
       _old = true;
     } else if (!_old) {
@@ -608,7 +632,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       marks.agree();
       recall = last;
       stage = AskodoxLiveStage.what;
-      _ask('${marks.seen(te())} ${recallLine(te())}'.trim());
+      _ask('${marks.seen(te())} ${recallLine(te(), aloud: true)}'.trim());
       return;
     }
     stage = AskodoxLiveStage.names;
@@ -758,6 +782,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     _words++;
     thinking = false;
     _first = unsent = heard = '';
+    _sight = _unsentSight = null;
     answer = ('', '');
     cutOff = notCamera = false;
   }
@@ -776,9 +801,13 @@ class AskodoxLiveLook extends ChangeNotifier {
 
   static String whatLine(bool te) => askodoxWords(te, 'ఇప్పుడు ఏం చూడమంటారు?', 'What shall I watch now?');
 
-  String recallLine(bool te) {
+  /// With how he wanted it worked out: yesterday's price is never taken without his seeing and hearing it.
+  String recallLine(bool te, {bool aloud = false}) {
     final o = recall;
-    return o == null ? '' : (te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : 'Shall I do the same as last time? ${o.en}');
+    if (o == null) return '';
+    var how = o.calc?.plain(te, scale: _markOf(o)?.key == 'scale' || o.calc!.show.contains('₹')) ?? '';
+    if (aloud) how = how.replaceAll('×', te ? 'ఇంటూ' : 'times').replaceAll('÷', te ? 'బై' : 'by').replaceAll('−', te ? 'మైనస్' : 'minus');
+    return '${te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : 'Shall I do the same as last time? ${o.en}'}${how.isEmpty ? '' : aloud ? ', $how' : ' ($how)'}';
   }
 
   void _what({bool said = true}) {
@@ -826,9 +855,10 @@ class AskodoxLiveLook extends ChangeNotifier {
     _ended = false;
     final own = more.where((o) => !o.auto).lastOrNull;
     bool goes(AskodoxLiveOrder o) => replace || (own != null && o.auto) || instead.contains(o.id);
-    for (final o in more.where((o) => o.number)) {
-      // the same display goes on being read: its list goes with it, nothing is counted twice
-      final was = orders.where((w) => goes(w) && w.number && w.marks.any(o.marks.contains)).firstOrNull;
+    _tie(more);
+    for (final o in more) {
+      // the same work, changed: what it wrote and counted goes with it, nothing is counted twice and nothing is lost
+      final was = orders.where((w) => goes(w) && w.number == o.number && (w.id == o.was || (o.number && w.marks.any(o.marks.contains)))).firstOrNull;
       if (was != null) o.takeBook(was);
     }
     _drop((o) => goes(o) && !more.any((n) => identical(n.weighs, o.weighs)));
@@ -862,8 +892,8 @@ class AskodoxLiveLook extends ChangeNotifier {
   }
 
   /// A display's order belongs to the thing with the digits, also when that is seen only later.
-  void _tie() {
-    for (final o in orders) {
+  void _tie([List<AskodoxLiveOrder>? some]) {
+    for (final o in some ?? orders) {
       if (!o.number || o.marks.any((n) => marks.at(n) != null)) continue;
       final d = marks.display;
       if (d == null) continue;
@@ -879,6 +909,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (changing == id) changing = '';
     if (_next1()) return;
     if (orders.isEmpty) return endAll();
+    if (_happens.isEmpty) now = ('', ''); // nobody looks any more
     _watch.clear();
     _draw();
     _changed();
@@ -942,12 +973,19 @@ class AskodoxLiveLook extends ChangeNotifier {
     listening = on;
     touched();
     if (on) {
+      _sight = null;
       hush();
-    } else if (allowed) {
-      _sightAt = _touched;
-      _sight = _seen();
+    } else if (_sight == null) {
+      letGo();
     }
     _changed();
+  }
+
+  /// He lets the button go: the picture that goes with his words is of now, not of when they have been written down.
+  void letGo() {
+    if (!allowed) return;
+    _sightAt = _clock();
+    _sight = _seen();
   }
 
   /// The picture of this moment, faces blurred on this phone; null = there is none that may go.
@@ -972,25 +1010,26 @@ class AskodoxLiveLook extends ChangeNotifier {
     touched();
     if (text.isEmpty || !allowed) return;
     hush();
+    final again = text == unsent ? _unsentSight : null; // "send it now": with the picture he said it about
     heard = text;
     answer = ('', '');
     unsent = '';
     cutOff = false;
     notCamera = false;
     // "yes" just after the one brain asked him something is for that
-    final books = _talk.isNotEmpty && _talk.last.books && _touched.difference(_talk.last.at) < const Duration(minutes: 1);
+    final books = _talk.isNotEmpty && _talk.last.asks && _touched.difference(_talk.last.at) < const Duration(minutes: 1);
     final bare = asks && !fixing && !books ? askodoxBareConfirmAnswer(text) : null;
     if (bare != null && (stage == AskodoxLiveStage.names || recall != null)) {
       heard = '';
       return bare == AskodoxConfirmAnswer.yes ? yes() : fix();
     }
     if (stage == AskodoxLiveStage.looking && marks.rows.isEmpty && quiet == AskodoxLiveQuiet.none) {
-      _first = text; // "one moment, first I look"
+      _first = _first.isEmpty ? text : '$_first. $text'; // "one moment, first I look"
       _saidAt = _touched;
       _changed();
       return;
     }
-    await _send(text);
+    await _send(text, kept: again);
   }
 
   Future<void> _sendFirst() async {
@@ -1003,6 +1042,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   void heardOnly(String words) {
     if (words.trim().isEmpty || !allowed) return;
     heard = unsent = words.trim();
+    _unsentSight = _sight;
     answer = ('', '');
     cutOff = true;
     _changed();
@@ -1017,9 +1057,9 @@ class AskodoxLiveLook extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> _send(String text, {int tries = 0}) async {
+  Future<void> _send(String text, {int tries = 0, Future<Uint8List?>? kept}) async {
     if (thinking) {
-      _first = text; // one after the other
+      _first = _first.isEmpty ? text : '$_first. $text'; // one after the other, none is lost
       return;
     }
     final round = _words;
@@ -1027,16 +1067,17 @@ class AskodoxLiveLook extends ChangeNotifier {
     final about = fixing ? picked : null;
     final altered = changing;
     final asked = about != null ? 'fix' : (stage == AskodoxLiveStage.names || fixing ? 'names' : (asksWhat ? 'what' : ''));
-    final sight = _sight != null && _clock().difference(_sightAt) < const Duration(seconds: 8) ? _sight! : _seen();
+    // [kept] = words sent once more, with the picture they were said about
+    final sight = kept ?? (_sight != null && _clock().difference(_sightAt) < const Duration(seconds: 30) ? _sight! : _seen());
     _sight = null;
     thinking = true;
     _saidAt = _clock();
     _changed();
     _talk.removeWhere((t) => _saidAt.difference(t.at) > const Duration(minutes: 5));
     try {
-      final picture = await sight.timeout(const Duration(seconds: 2), onTimeout: () => null);
+      final picture = await sight.timeout(const Duration(seconds: 4), onTimeout: () => null);
       if (late()) return;
-      var out = await server.order({
+      final out = await server.order({
         'words': text,
         'marks': [for (final m in marks.rows) if (m.te.isNotEmpty) m.toJson()],
         'orders': [for (final o in orders) {'id': o.id, 'te': o.te, 'en': o.en, 'what': o.what, 'n': o.marks, if (o.calc case final c?) 'calc': c.toJson()}],
@@ -1051,23 +1092,36 @@ class AskodoxLiveLook extends ChangeNotifier {
       if (late()) return;
       if (out['read'] == true && out['not_camera'] == true) {
         if (server.chat case final chat?) {
-          final said = await chat(text, [for (final t in _talk) (t.he, t.you)]);
+          final told = await chat(text, [for (final t in _talk) (t.he, t.you)]);
           if (late()) return;
-          if (said != null && said.isNotEmpty) {
-            thinking = false;
-            _touched = _saidAt = _clock();
-            unsent = '';
+          thinking = false;
+          _touched = _saidAt = _clock();
+          unsent = '';
+          heard = text;
+          if (told == null) {
+            answer = ('దీనికి ఇప్పుడు జవాబు అందలేదు. ఇంకోసారి అడగండి.', 'No answer came for this just now. Please ask it once more.');
+            _waitFor(answer.$1);
+            return _voice(te() ? answer.$1 : answer.$2, fixed: true);
+          }
+          if (told.said.isNotEmpty || told.open != null) {
+            final said = told.said.isNotEmpty ? told.said : askodoxWords(te(), 'అది ఈ పేజీలో ఉంది.', 'That is on this page.');
             answer = (said, said);
-            _keepTalk(text, said, books: true);
-            if (_askedAt != null) _askedAt = _touched;
+            answerOpens = told.open;
+            answerChips = told.chips;
+            _keepTalk(text, said, books: true, asks: said.contains('?') || told.chips.isNotEmpty);
+            _waitFor(said);
             return _voice(said);
           }
-          out = {...out, 'say_te': '', 'say_en': ''};
+          notCamera = true;
+          answer = ('ఇది చాట్‌లో చూపిస్తాను. కింద నొక్కండి.', 'I will show this in the chat. Tap below.');
+          _waitFor(answer.$1);
+          return _voice(te() ? answer.$1 : answer.$2, fixed: true);
         }
       }
       thinking = false;
       _touched = _saidAt = _clock();
       unsent = '';
+      heard = text; // the answer stands under its own question, also when he asked the next one meanwhile
       if (out['read'] != true) {
         answer = ('అర్థం చేసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not understand that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
@@ -1083,7 +1137,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       } else if (e.code == 'no_guess' || e.kind == 'permission') {
         _nothingCame(AskodoxLiveQuiet.notHere);
       } else if (e.kind == 'network' || (e.kind == 'failed' && tries < 2)) {
-        _keepWords(text, tries + (e.kind == 'network' ? 0 : 1));
+        _keepWords(text, tries + (e.kind == 'network' ? 0 : 1), sight);
       } else {
         answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not take that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
@@ -1091,7 +1145,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     } catch (_) {
       if (late()) return;
       thinking = false;
-      _keepWords(text, tries);
+      _keepWords(text, tries, sight);
     } finally {
       if (round == _words) {
         thinking = false;
@@ -1101,24 +1155,32 @@ class AskodoxLiveLook extends ChangeNotifier {
     }
   }
 
-  void _keepTalk(String he, String you, {bool books = false}) {
+  void _keepTalk(String he, String you, {bool books = false, bool asks = false}) {
     if (you.isEmpty) return;
     String most(String t, int n) => t.length > n ? t.substring(0, n) : t;
-    _talk.add(AskodoxLiveSaid(most(he, 400), most(you, 800), _clock(), books: books));
+    _talk.add(AskodoxLiveSaid(most(he, 400), most(you, 800), _clock(), books: books, asks: asks));
     if (_talk.length > 3) _talk.removeAt(0);
   }
 
   /// Not sent (no net): kept for later.
-  void _keepWords(String text, int tries) {
+  void _keepWords(String text, int tries, Future<Uint8List?> sight) {
     if (_first.isNotEmpty) {
       _first = '$text. $_first'; // he said more meanwhile: both together, in his order, so that the newer word counts
       return;
     }
-    unsent = text;
+    heard = unsent = text;
+    _saidAt = _clock();
+    _unsentSight = sight;
     _tries = tries;
   }
 
   int _tries = 0;
+  Future<Uint8List?>? _unsentSight;
+
+  /// A question that waits for him waits until the answer has been said.
+  void _waitFor(String said) {
+    if (_askedAt != null) _askedAt = _touched.add(_long2(said));
+  }
 
   void _apply(AskodoxJson out, String altered) {
     List<Object?> rows(String key) => out[key] is List ? out[key] as List : const [];
@@ -1153,8 +1215,9 @@ class AskodoxLiveLook extends ChangeNotifier {
           AskodoxLiveOrder(_id(),
               kind: r['kind'] == 'number' ? 'number' : 'happens', te: '${r['te']}', en: '${r['en'] ?? r['te']}', what: '${r['what'] ?? ''}',
               marks: [if (r['n'] is List) for (final n in r['n'] as List) if (n is int && marks.at(n) != null) n],
-              calc: AskodoxLiveCalc.from(r['calc']), since: _clock()),
+              calc: AskodoxLiveCalc.from(r['calc']), since: _clock(), was: '${r['was'] ?? ''}'),
     ];
+    if (altered.isNotEmpty && more.length == 1 && more.single.was.isEmpty) more.single.was = altered;
     final said = te() ? answer.$1 : answer.$2;
     if (more.isNotEmpty) {
       _begin(more, replace: altered.isEmpty && out['mode'] == 'replace', instead: {...stop, if (altered.isNotEmpty) altered});
@@ -1186,7 +1249,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       return;
     }
     if (marks.rows.isEmpty && before == AskodoxLiveStage.names) return again();
-    if (_askedAt != null) _askedAt = _clock();
+    _waitFor(said);
     _draw();
     _voice(said);
   }
@@ -1196,7 +1259,8 @@ class AskodoxLiveLook extends ChangeNotifier {
   void _began(List<AskodoxLiveOrder> more, String said) {
     for (final o in more) {
       final row = o.calc == null ? null : o.weighs.last;
-      if (row == null || row.calc == null || row.said || (!o.weighs.open && _clock().difference(row.at) > const Duration(minutes: 2))) continue;
+      // asked once more, it is said once more
+      if (row == null || row.calc == null || (!o.weighs.open && _clock().difference(row.at) > const Duration(minutes: 2))) continue;
       row.said = true;
       final line = _saidOf(o, row);
       if (line.isEmpty) continue;
@@ -1256,7 +1320,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   }
 
   /// The results of his weighings together, as he wants them written ("₹771.60").
-  static String _shownSum(AskodoxLiveOrder o) => (o.weighs.rows.map((r) => r.calc).whereType<AskodoxLiveCalc>().lastOrNull ?? o.calc!).shown(o.sum!);
+  static String _shownSum(AskodoxLiveOrder o) => (o.calc!.each ? o.weighs.adding ?? o.calc! : o.calc!).shown(o.sum!);
 
   /// Weighings of today whose order is over.
   List<AskodoxLiveMoment> get _weighedToday => [for (final m in moments) if (m.grams > 0 && _day(m.at) == _day(_clock()) && !stillListed(m)) m];
@@ -1305,10 +1369,10 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (allowed && unsent.isNotEmpty && !cutOff && !thinking && !listening && t.difference(_saidAt) >= const Duration(seconds: 10)) {
       final text = unsent;
       unsent = '';
-      unawaited(_send(text, tries: _tries));
+      unawaited(_send(text, tries: _tries, kept: _unsentSight));
     }
     // it works: his words and the answer make room for what happens
-    if (watching && (heard.isNotEmpty || answer.$1.isNotEmpty) && !thinking && !listening && !notCamera && unsent.isEmpty && _first.isEmpty && t.difference(_saidAt) >= const Duration(seconds: 20)) {
+    if (watching && (heard.isNotEmpty || answer.$1.isNotEmpty) && !thinking && !listening && !notCamera && unsent.isEmpty && _first.isEmpty && t.difference(_saidAt) >= const Duration(seconds: 12) + _long2(answer.$1)) {
       heard = '';
       answer = ('', '');
       _changed();
@@ -1318,7 +1382,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       final row = o.number ? o.weighs.toSay(t) : null;
       if (row == null) continue;
       row.said = true;
-      _later(_saidOf(o, row));
+      _later(_saidOf(o, row), wanted: o.calc != null);
     }
     _speakWaiting(t);
   }
@@ -1330,23 +1394,27 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// An answer or a question: said at once.
   void _voice(String line, {bool fixed = false}) {
     if (line.isEmpty || recording || silent || listening) return;
-    _waiting = null;
+    if (_waiting?.$3 != true) _waiting = null; // a total he asked for is still said, after this
     if (say(line, fixed: fixed)) _voiceTill = _clock().add(_long2(line));
   }
 
   /// A moment or a weight: after the line that is being said, the newest one only; nothing when nobody was here for a while.
-  void _later(String line) {
+  /// [wanted] = "work it out and tell me": his hands are in the work, he does not touch the phone; it waits its turn up to a minute.
+  void _later(String line, {bool wanted = false}) {
     final t = _clock();
-    if (line.isEmpty || recording || t.difference(_touched) >= const Duration(minutes: 2)) return;
-    _waiting = (line, t);
+    if (line.isEmpty || (!wanted && (recording || t.difference(_touched) >= const Duration(minutes: 2)))) return;
+    if (!wanted && _waiting?.$3 == true) return; // it stands in the list
+    _waiting = (line, t, wanted);
     _speakWaiting(t);
   }
 
   void _speakWaiting(DateTime t) {
     final w = _waiting;
     if (w == null || t.isBefore(_voiceTill)) return;
+    final not = silent || listening || recording;
+    if (w.$3 && not && t.difference(w.$2) <= const Duration(minutes: 1)) return;
     _waiting = null;
-    if (t.difference(w.$2) > const Duration(seconds: 8) || silent || listening || recording) return;
+    if (t.difference(w.$2) > (w.$3 ? const Duration(minutes: 1) : const Duration(seconds: 8)) || not) return;
     if (say(w.$1, fixed: false)) _voiceTill = t.add(_long2(w.$1));
   }
 
@@ -1501,7 +1569,9 @@ class AskodoxLiveLook extends ChangeNotifier {
     final copy = f.copy, places = _places();
     if (copy == null || places == null) return;
     final mine = _happens, seen = visible;
-    final frames = _watch.take(now, copy);
+    // what was seen before he turned the phone is another place, not "before"
+    final turned = motion.turnedAt;
+    final frames = [for (final p in _watch.take(now, copy)) if (identical(p.$1, copy) || turned == null || p.$2.isAfter(turned)) p];
     _watch.busy = true;
     _watched++;
     try {
@@ -1523,7 +1593,9 @@ class AskodoxLiveLook extends ChangeNotifier {
         ],
         'people': askodoxLiveCrowd(_seenAt == null || now.difference(_seenAt!) > const Duration(seconds: 8) ? const [] : _crowd, [for (final p in frames) p.$2]),
         'hand': _heldAt != null && !_heldAt!.isBefore(frames.first.$2),
-        if (_wrong.isNotEmpty) 'wrong': _wrong,
+        // for ten minutes: later somebody may really come
+        if (_wrong.any((w) => now.difference(w.$2) < const Duration(minutes: 10)))
+          'wrong': [for (final w in _wrong) if (now.difference(w.$2) < const Duration(minutes: 10)) w.$1],
       });
       if (_gone || !allowed || orders.isEmpty) return;
       if (out['read'] != true) {
@@ -1533,7 +1605,8 @@ class AskodoxLiveLook extends ChangeNotifier {
       }
       _watchFailed = 0;
       if (_quiet != AskodoxLiveQuiet.dark) _quiet = AskodoxLiveQuiet.none;
-      if ('${out['now_te'] ?? ''}'.isNotEmpty) this.now = ('${out['now_te']}', '${out['now_en'] ?? out['now_te']}');
+      this.now = ('${out['now_te'] ?? ''}', '${out['now_en'] ?? out['now_te'] ?? ''}'); // also when it is empty: the old one is over
+      out['settled'] == false ? _watch.unsettled(frames.first, now) : _watch.settled();
       for (final e in out['events'] is List ? out['events'] as List : const []) {
         if (e is! Map || e['sure'] != true) continue; // "maybe" is not told, not even in the list
         final o = orders.where((o) => o.id == '${e['id']}').firstOrNull;
@@ -1570,7 +1643,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     _toldEvents.add({'id': o.id, 'en': enLine, 'at': at});
     if (_toldEvents.length > 6) _toldEvents.removeAt(0);
     final v = o.result(), line = te() ? teLine : enLine;
-    if (_speaks(o, o.names())) _later(v == null ? line : '$line, ${o.calc!.said(v, te())}');
+    if (_speaks(o, o.names())) _later(v == null ? line : '$line, ${o.calc!.said(v, te())}', wanted: o.calc != null);
     _store(m, frame);
   }
 
@@ -1590,7 +1663,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       }
     }
     _toldEvents.removeWhere((e) => e['en'] == m.en && e['at'] == m.at);
-    _wrong.add(m.en);
+    _wrong.add((m.en, _clock()));
     if (_wrong.length > 4) _wrong.removeAt(0);
     final away = unkeep;
     if (away != null) _keeping = _keeping.then((_) => away(m.at, m.te)).catchError((_) {});

@@ -430,7 +430,8 @@ def test_a_promise_without_work_is_never_given_to_him():
     out, _ = run({**promise, "stop": ["a"]})  # "now 260": it ended the work and promised a new one that was not there
     assert out["stop"] == [] and "అర్థం కాలేదు" in out["say_te"]
     assert run({**done, "orders": [{**done["orders"][0], "id": "A"}]})[0]["stop"] == ["a"]  # the running one it changes
-    for fine in (done, {"does": "answer", "say": {"te": "240 బోర్డు మీద ఉంది."}}, {"does": "ask", "say": {"te": "240 కిలోకా, పావుకా?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}}):
+    for fine in (done, {"does": "answer", "say": {"te": "240 బోర్డు మీద ఉంది."}}, {"does": "ask", "say": {"te": "240 కిలోకా, పావుకా?"}}, {"does": "end", "stop": "all", "say": {"te": "సరే."}},
+                 {"does": "work", "stop": "all", "will": True, "say": {"te": "సరే, బరువులు రాయను."}}):  # "enough": the real model called it work (2026-12-28)
         out, asked = run(fine)
         assert len(asked) == 1 and out["read"] and "promised" not in out
     out, asked = run({"does": "answer", "will": True, "say": {"te": "చూసి చెప్తాను."}}, done)
@@ -508,6 +509,21 @@ def test_his_own_figure_is_never_asked_again_and_no_other_is_taken(row, words, t
 def test_a_price_read_off_the_board_is_told_to_him():
     out = said({"f": "x*180", "from": "picture"}, "బోర్డు మీద రేటు చూసి లెక్కేయి", pictured=True)[0]
     assert out["orders"][0]["calc"]["f"] == "x*180" and "180 అని చదివాను" in out["say_te"]
+
+
+def test_no_price_is_no_price_and_its_own_question_stands():
+    out, got = said({"f": "x*0", "only_if": "x>0"}, "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు")
+    assert got == [(None, None)] and "ఇంకోసారి" in out["say_te"]
+    raw = {"orders": [{"n": [1], "kind": "number", "what": "w", "te": "బరువు", "calc": {"f": "x*0"}}], "will": False, "say": {"te": "కిలో ధర ఎంత? చెప్తే లెక్కిస్తాను."}}
+    assert lo.clean_order(json.dumps(raw), MARKS, [], KEYS, "ఎంత అవుతుందో చెప్పు")["say_te"] == "కిలో ధర ఎంత? చెప్తే లెక్కిస్తాను."
+
+
+def test_the_total_is_no_second_work():
+    row = lambda f, adds: {"n": [1], "kind": "number", "what": "w", "te": "బరువు లెక్క", "calc": {"f": f, "adds": adds, "show": "₹{v}"}}  # noqa: E731
+    out = lo.clean_order(json.dumps({"orders": [row("x*240", False), row("total*240", True)], "say": {"te": "సరే"}}), MARKS, [], KEYS, "240 టోటల్ చెప్పు")
+    assert [(o["calc"]["f"], o["calc"]["adds"]) for o in out["orders"]] == [("x*240", True)]
+    apart = lo.clean_order(json.dumps({"orders": [row("x*240", False), row("total", True)], "say": {"te": "సరే"}}), MARKS, [], KEYS, "240")
+    assert len(apart["orders"]) == 2
 
 
 def test_an_answer_may_work_with_what_is_seen_on_the_picture():

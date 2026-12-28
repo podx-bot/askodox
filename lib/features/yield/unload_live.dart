@@ -13,6 +13,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
+import '../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../camera_ai/ai_frames.dart' show AskodoxAiYuv, askodoxAiYuvSquare;
 import '../camera_ai/ai_vision.dart' show AskodoxAiKind, AskodoxAiVision;
 import '../camera_eyes/eyes_logic.dart' show askodoxEyesGridH, askodoxEyesGridW;
@@ -28,12 +30,14 @@ import '../camera_live/live_pictures.dart' show askodoxLiveClockProvider, askodo
 import 'clip_story.dart';
 import 'clip_watch.dart';
 import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
+import '../../shared/widgets/chat_pins.dart' show askodoxShellTabRoutes;
 import '../../shared/widgets/rich_reply.dart' show askodoxPlainReply;
 import '../guide/eye_bar.dart' show AskodoxEyeBarAway;
 import '../../shared/widgets/askodox_page_chat_bar.dart' show AskodoxPageChatBar;
 import '../guide/guide_help.dart' show askodoxGuideHelpProvider;
 import '../guide/page_brain.dart' show AskodoxPageAsk, askodoxPageBrainProvider;
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../home/presentation/askodox_primary_home_screen.dart' show askodoxAppActionRoute;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../phone_os/phone_os.dart' show askodoxPhoneOsChannel;
 import '../pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge, askodoxPaymentAlertsBridgeProvider;
@@ -256,14 +260,31 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     unawaited(_loadLive(live, store));
   }
 
-  /// What the camera does not know (his sales, dues, the market): ASKODOX's one brain answers right here. A page to open, results
-  /// or a card = null: those the chat shows.
-  Future<String?> _oneBrain(String words, List<(String, String)> before) async {
+  /// What the camera does not know (his sales, dues, the market, a reminder): ASKODOX's one brain answers right here, its page or link
+  /// behind one button. Null = it did not answer.
+  Future<AskodoxLiveTold?> _oneBrain(String words, List<(String, String)> before) async {
     final said = await ref.read(askodoxPageBrainProvider)(AskodoxPageAsk(
         words: words, lang: _te ? 'te' : 'en', title: askodoxWords(_te, 'లైవ్ కెమెరా', 'Live camera'), shop: widget.businessId, //
         history: [for (final (he, you) in before) ...[('user', he), ('assistant', you)]]));
-    if (said == null || said.toChat || said.action != null || said.openPage.isNotEmpty) return null;
-    return askodoxPlainReply(said.reply).trim();
+    if (said == null || !mounted) return null;
+    final link = RegExp(r'\[([^\]]*)\]\((https?://[^)\s]+)\)');
+    final uri = Uri.tryParse(link.firstMatch(said.reply)?.group(2) ?? '');
+    final action = said.action;
+    return AskodoxLiveTold(
+      said.toChat ? '' : askodoxPlainReply(said.reply.replaceAllMapped(link, (m) => m.group(1)!)).trim(),
+      open: action != null && askodoxRouteShownNow(action.route)
+          ? () => _toPage(askodoxAppActionRoute(action.route, words))
+          : uri != null && uri.hasScheme
+              ? () => unawaited(askodoxOpenOutside(null, uri, source: 'live_camera'))
+              : null,
+      chips: said.chips,
+    );
+  }
+
+  /// On top of the camera: Back comes back to it.
+  void _toPage(String route) {
+    if (!mounted) return;
+    askodoxShellTabRoutes.contains(route.split('?').first) ? context.go(route) : unawaited(context.push<Object?>(route));
   }
 
   Future<void> _loadLive(AskodoxLiveLook live, AskodoxLiveMomentStore store) async {

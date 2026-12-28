@@ -274,6 +274,8 @@ def _strange(f: str, known: Sequence[float], amounts: bool = False, money: bool 
     also an amount said in words ("రెండున్నర కిలోలకి"): quarters up to twenty. ``money`` False = grams may be wanted (x*1000)."""
     for m in re.finditer(r"\d+(?:\.\d+)?|\.\d+", f):
         n, before = float(m.group()), f[:m.start()].rstrip()[-1:]
+        if n == 0 and before in ("*", "/"):
+            return True  # "x*0": the model had no price
         if any(abs(n - k) < 1e-6 for k in known) or n in _SMALL or (n in _UNITS and before == "/") or (n in (100, 1000) and before == "*" and "/" in f):
             continue
         if n == 1000 and not money:
@@ -379,6 +381,12 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         if was:
             changed.append(was)
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name, **({"calc": calc} if calc else {}), **({"was": was} if was else {})})
+    # "this one and the total" are one work: the page adds the money up by itself
+    for one in [o for o in orders if o.get("calc")]:
+        both = [o for o in orders if o is not one and o["n"] == one["n"] and (o.get("calc") or {}).get("f", "").replace("total", "x") == one["calc"]["f"] and "total" in o["calc"]["f"]]
+        if both and "x" in spoken_sum.names_in(one["calc"]["f"]):
+            one["calc"]["adds"] = True
+            orders = [o for o in orders if o not in both]
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
     stop = [c for c in stop if c not in kept] + [c for c in changed if c not in stop]
@@ -391,7 +399,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
                if orders else {"te": "అది నేను చూడలేను. ఇంకోలా చెప్పండి.", "en": "I cannot watch for that. Please say it another way."})
     elif wrong == "when":
         say = {"te": "ఎప్పుడు చెప్పాలో ఇంకోసారి చెప్పండి.", "en": "Please say once more when I should tell you."}
-    elif wrong:  # it promised a sum with a figure he never said
+    elif wrong and not (data.get("will") is not True and re.search("ఎంత|\\?", say["te"])):  # (it asks for the price itself: that stands)
+        # it promised a sum with a figure he never said
         say = {"te": "ఏ అంకెతో లెక్కేయాలో ఇంకోసారి చెప్పండి.", "en": "Please say once more which figure to work it out with."}
     elif guessed:
         say = {"te": "ధర ఎంతో చెప్పండి, లెక్కేసి చెప్తాను.", "en": "Tell me the price and I will work it out."}
@@ -404,7 +413,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}
-    if (data.get("does") == "work" or data.get("will") is True) and not orders and not left and not wrong and not out["look"]:
+    ended = data.get("stop") == "all"  # "enough": nothing more is promised, whatever it calls it
+    if (data.get("does") == "work" or data.get("will") is True) and not ended and not orders and not left and not wrong and not out["look"]:
         out["promised"] = True  # "yes, I will work it out", and no work with it
     # an answer that says and does nothing is no answer
     return out if say["te"] or out["yes"] or names or orders or stop or out["look"] or out["not_camera"] else dict(NO_ORDER, names=[], orders=[], stop=[])

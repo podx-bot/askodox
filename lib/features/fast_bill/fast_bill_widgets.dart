@@ -236,7 +236,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
 /// Press, say the bill, let go (owner's canvas, screens 1-2). A short tap keeps listening until the next tap, for a
 /// person who cannot hold it. The words come out of the same mic as the bottom bar's.
 class AskodoxHoldMic extends ConsumerStatefulWidget {
-  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.size = 84, this.businessId = '', this.label = ''});
+  const AskodoxHoldMic({super.key, required this.onWords, this.onLive, this.onListening, this.onLetGo, this.size = 84, this.businessId = '', this.label = ''});
 
   /// What the button is for ('' = the bill), read by a screen reader.
   final String label;
@@ -250,6 +250,9 @@ class AskodoxHoldMic extends ConsumerStatefulWidget {
 
   /// true once the mic is really open ("speak now"), false when it is over.
   final ValueChanged<bool>? onListening;
+
+  /// The moment he lets go, before the words are written down.
+  final VoidCallback? onLetGo;
   final double size;
 
   @override
@@ -316,6 +319,7 @@ class _AskodoxHoldMicState extends ConsumerState<AskodoxHoldMic> {
   }
 
   Future<void> _finish() async {
+    widget.onLetGo?.call();
     await _starting; // let go before the mic had opened
     _ours = true;
     await _mic.currentState?.finish(send: true);

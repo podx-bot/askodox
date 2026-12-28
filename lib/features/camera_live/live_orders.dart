@@ -10,7 +10,7 @@ import 'live_talk.dart' show AskodoxLiveScale, askodoxLiveNumber;
 /// One thing the camera does until he ends it.
 class AskodoxLiveOrder {
   AskodoxLiveOrder(this.id,
-      {required this.kind, required this.te, required this.en, this.what = '', this.marks = const [], this.auto = false, this.calc, DateTime? since})
+      {required this.kind, required this.te, required this.en, this.what = '', this.marks = const [], this.auto = false, this.calc, this.was = '', DateTime? since})
       : since = since ?? DateTime(2000);
 
   /// 'a', 'b' ...: never used twice in an opening.
@@ -21,9 +21,12 @@ class AskodoxLiveOrder {
   final String te, en, what;
   List<int> marks;
 
+  /// The running work this one is a change of ('' = a new one).
+  String was;
+
   /// Started because he did not say anything: his first own order takes its place.
   final bool auto;
-  final DateTime since;
+  DateTime since;
 
   /// What he wants worked out from the number, and when he wants to hear it: a price, a discount, "only above two kilos". The brain
   /// wrote it, this phone does it (owner 2026-12-28: no fixed card, nobody knows who will ask what).
@@ -42,11 +45,15 @@ class AskodoxLiveOrder {
   List<AskodoxLiveReading> readings = [];
   AskodoxLiveDigits digits = AskodoxLiveDigits();
 
-  /// The same display goes on being read under his new words.
-  void takeBook(AskodoxLiveOrder was) {
-    weighs = was.weighs;
-    readings = was.readings;
-    digits = was.digits;
+  /// The same work under his new words: "14 teas so far" stays 14 when he adds a price.
+  void takeBook(AskodoxLiveOrder old) {
+    weighs = old.weighs;
+    readings = old.readings;
+    digits = old.digits;
+    count = old.count;
+    last = old.last;
+    told = old.told;
+    if (!number) since = old.since;
   }
 
   /// The names in his sum: x = [shown] (the number on the display), total and n = all that was read or seen so far.
@@ -123,9 +130,13 @@ class AskodoxLiveWeighs {
   /// This weighing's own result (its money, its weight without the bowl).
   double? result(AskodoxLiveWeigh r) => r.calc?.each == true ? r.calc!.of(names(r)) : null;
 
-  /// The results together, where they make one (money does).
+  /// The way of the newest results that make one total (money does).
+  AskodoxLiveCalc? get adding => rows.map((r) => r.calc).where((c) => c?.adds == true).lastOrNull;
+
+  /// The results together, where they make one: rupees never with kilos.
   double? get sum {
-    final all = [for (final r in rows) if (r.calc?.adds == true) result(r)].whereType<double>();
+    final way = adding;
+    final all = [for (final r in rows) if (r.calc?.adds == true && r.calc!.show == way!.show) result(r)].whereType<double>();
     return all.isEmpty ? null : all.fold<double>(0, (s, v) => s + v);
   }
 
@@ -371,8 +382,24 @@ class AskodoxLiveWatch<T> {
     _quiet = _most = null;
     _change = 0;
     _began = _moved = null;
+    _again = 0;
     fresh = true;
   }
+
+  int _again = 0;
+
+  /// Neither yes nor no came for the last look: its first picture stays the "before", and it is looked at again soon (twice, no more).
+  void unsettled((T, DateTime) before, DateTime now) {
+    if (fresh || ++_again > 2) {
+      _again = 0;
+      return;
+    }
+    _quiet = before;
+    _began ??= now;
+    _moved ??= now;
+  }
+
+  void settled() => _again = 0;
 
   bool get moving => _began != null;
 

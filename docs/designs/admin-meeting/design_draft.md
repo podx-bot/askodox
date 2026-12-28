@@ -73,6 +73,20 @@ stored. `microphone=(self)` on the console page alone. A meeting's memory = plai
 `<script>` tag, names begin with `mt`), nav: `_v("meeting", ...)`, `_HEADINGS`, the console's view map, SEARCH_WORDS; registry entry `admin_ai_team_meeting`. The day's money row is on
 `tidy_up`'s list. No app change, no Play file, no patch.
 
+### 8.1 The routes' answers (server and page are built from this)
+All under `/admin/cc/company-meeting`, owner only, JSON, Telugu ready to show.
+- `POST /open {}` -> `{id, day, title, ai_note, seats: [{key, name, title, face, state: "speaks"|"quiet"}], lines: [{id, seat, text, spoken: bool}], questions: ["..."], decision: null | {id, role, text, words, state}, reports:
+  {state: "fresh"|"offer"|"making", offer_text}, voice: {on: bool, why}, cost: {rupees, text}}`. `lines` stand in speaking order, the CEO first and last. No model call, no payment, under a second.
+- `POST /voice {meeting, line}` -> MP3 bytes, or `409 {detail, code: "no_voice"|"day_limit"|"voice_off"}` (the page goes on in writing). Any line id not of this meeting = 404.
+- `POST /hear` (multipart `audio`, `meeting`) -> `{words}`; nothing heard = 422 with its line; over the day's money = 409 `day_limit`.
+- `POST /ask {meeting, question, seat: ""}` -> `{question, seat, lines: [{id, seat, text}], chart: null | {key, title, basis, unit, days: [{day, label, value: number|null}]}, which: [] | [{key, name}] ("ఏ షాపు?"), cost}`.
+- `POST /reports {}` (his yes) -> `{state: "making"}`; `GET /state?meeting=` -> `{reports: {state, done: ["cfo", ...]}, cost}` every 2 s while making.
+- The decision goes to the existing `POST /admin/cc/company-agents/proposals/{id}` `{answer: yes|change|no, words}`.
+- `GET /admin/console/face/{seat}.webp` (six fixed names, a day in the browser's cache, no sign-in: they are drawn people).
+- Errors: `{detail}` in Telugu; 404 "ఈ మీటింగ్ అయిపోయింది. మళ్ళీ మొదలుపెట్టండి." when the two hours are over.
+- Server functions: `company_meeting.open_meeting(container, now)`, `line_voice(container, meeting, line)`, `ask(container, meeting, question, seat, writer, model)`, `asked_reports(container)`, `Money(db, now)` with
+  `allow(paise) -> bool`, `settle(set_aside, real)`, `spent()`.
+
 ## 9. Tests
 Staff = 403 on each route; another meeting's line = 404; free text is never spoken; a refused voice leaves the app's voice on the fast model; over the limit = words go on; no
 report = facts are said and nothing was paid; two taps = one run; "why did it rise" with the picture's own words passes the check, a made-up number does not; spoken yesterday = yesterday's bar at

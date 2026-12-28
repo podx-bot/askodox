@@ -185,8 +185,9 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
       if (!live.fixing && live.recall != null) Text(live.recallLine(te), key: const Key('askodoxLiveRecall'), style: _big),
       if (q != null && !live.fixing) Text(q.$1, key: Key('askodoxLiveQuiet-${live.quiet.name}'), style: q.$2 ? _warn : _muted),
       // it watches by itself while he says nothing: what it watches comes first, the question after it
-      if (live.watching && !live.ordered) ..._watching(),
+      if (live.watching && !live.ordered && !live.answered) ..._watching(),
       ..._heard(),
+      if (live.watching && !live.ordered && live.answered) ..._watching(), // he asked: the answer first
       if (!live.fixing && live.recall == null && live.asksWhat) ..._what(),
       if (live.watching && live.ordered) ..._watching(),
       if (widget.noAi && off)
@@ -260,6 +261,12 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
         if (live.heard.isNotEmpty) Text(te ? 'మీరు చెప్పింది: ${live.heard}' : 'You said: ${live.heard}', key: const Key('askodoxLiveHeard'), style: _muted),
         if (live.thinking) Text(askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Working out what you mean…'), key: const Key('askodoxLiveThinking'), style: _line),
         if (live.answer.$1.isNotEmpty) Text(te ? live.answer.$1 : live.answer.$2, key: const Key('askodoxLiveAnswer'), style: _line.copyWith(color: AskodoxLook.accentText)),
+        if (live.answerChips.isNotEmpty || live.answerOpens != null)
+          Wrap(spacing: 8, children: [
+            if (live.answerOpens case final open?)
+              FilledButton(key: const Key('askodoxLiveOpens'), onPressed: open, child: Text(askodoxWords(te, 'ఆ పేజీ తెరువు', 'Open that page'))),
+            for (final (i, c) in live.answerChips.take(4).indexed) ActionChip(key: ValueKey('askodoxLiveChip-$i'), label: Text(c), onPressed: () => live.hear(c)),
+          ]),
         if (live.notCamera)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -508,6 +515,7 @@ class _AskodoxLivePanelState extends State<AskodoxLivePanel> {
           size: 64,
           label: askodoxWords(te, 'పట్టుకుని కెమెరాకి చెప్పండి', 'Hold and tell the camera'),
           onListening: live.listen,
+          onLetGo: live.letGo,
           onWords: (words, complete) => complete ? live.hear(words) : live.heardOnly(words),
         ),
       );
