@@ -40,7 +40,7 @@ Rules:
 - When he answers "what shall I watch?" with only a thing's name, take the most useful work for that thing in a shop.
 - "say" for an order: what you do from now on ("సరే, కాటా మీద ప్రతి బరువు రాస్తాను."). When the thing it needs is not on the picture, say which way to help ("కాటా కనిపించేలా పెట్టండి").
 - A question about what was seen is answered in "say" from the facts only, no order. Not in the facts = say that you did not see it. Never work out a sum yourself.
-- A camera cannot know WHO a person is (nor man or woman, age, looks), look into a closed box, count notes in a hand, measure how many minutes something lasts (it sees moments, not durations), watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
+- A camera cannot know WHO a person is (nor man or woman, age, looks), look into a closed box, count notes in a hand, watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
 - At most %(most)s orders run together. One order for one wish; two wishes = two orders.
 - "say" is one plain spoken sentence of at most 14 words, respectful (-ండి), no technical words, never the Telugu word "aapu" (stop). Telugu script in "te" always; everyday English words are fine.
 - Running "a: write every weight" and he says "no weights, only count the cutting" -> "stop": ["a"] and one new order for the cutting.
@@ -110,6 +110,20 @@ def _worker(row: Dict[str, Any]) -> Dict[str, Any]:
     """"డెలివరీ అబ్బాయి" in his own order is a shop word for a worker: the order stands. (What was SEEN is never put that way.)"""
     te = re.sub("(?:అమ్మాయి|అబ్బాయి)లు", "మనుషులు", str(row.get("te") or ""))
     return {**row, "te": re.sub("అమ్మాయి|అబ్బాయి", "మనిషి", te)}
+
+
+# "tell me when it stays open for five minutes": pictures a few seconds apart show no minutes (the real model promised it all the
+# same, 2026-12-28). The thing itself is watched, and he is told that the minutes are not counted.
+_MINUTES = re.compile(r",?\s*(?:\b(?:every|for|after|within|at least|more than|longer than|over|about|than)\s+)*(?:\b(?:a few|half an|an?|\d+|one|two|three|four|five|six|"
+                      r"seven|eight|nine|ten|fifteen|twenty|thirty|several|some)\s+)?\b(?:minute|min|hour)s?\b(?:\s+or\s+(?:more|longer))?", re.I)
+_MINUTES_TE = re.compile(r"(?:ప్రతి\s+)?(?:\S+\s+)?(?:నిమిష|గంట(?=ల|\s+(?:సేపు|పాటు)))\S*(?:\s+(?:పాటు|పైన|కంటే|ఎక్కువ(?:గా|సేపు)?|దాటి\S*))*\s*")
+
+
+def _no_minutes(row: Dict[str, Any]) -> Dict[str, Any]:
+    te, en, what = str(row.get("te") or ""), str(row.get("en") or ""), str(row.get("what") or "")
+    if not (_MINUTES.search(what) or _MINUTES.search(en) or _MINUTES_TE.search(te)):
+        return row
+    return {**row, "te": _MINUTES_TE.sub("", te).strip() or te, "en": _MINUTES.sub("", en).strip() or en, "what": _MINUTES.sub("", what).strip(), "minutes": True}
 
 
 def _text(raw: Any, most: int) -> str:
@@ -193,16 +207,18 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         key = str(row.get("key") or "").strip().lower()
         names.append({"n": n[0], "gone": gone, "key": key if key in keys and not gone else "", **name})
     orders: List[Dict[str, Any]] = []
-    left = 0
+    left, minutes = 0, False
     for row in data.get("orders") if isinstance(data.get("orders"), list) else ():
         if not isinstance(row, dict) or len(orders) >= ORDERS:
             left += 1
             continue
+        row = _no_minutes(row)
         kind, name = str(row.get("kind") or "").strip().lower(), _pair(_worker(row), 90)
         what = plain_people(_plain(row.get("what"), 400))
         if kind not in KINDS or not name["te"] or (kind == "happens" and not what) or about_looks(what):
             left += 1
             continue
+        minutes = minutes or row.get("minutes") is True
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name})
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
@@ -210,6 +226,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
     if left:  # a promise for something nobody will watch is worse than none
         say = ({"te": "ఇది చూస్తాను: %s. మిగతాది చూడలేను." % ", ".join(o["te"] for o in orders), "en": "I watch this: %s. The rest I cannot see." % ", ".join(o["en"] for o in orders)}
                if orders else {"te": "అది నేను చూడలేను. ఇంకోలా చెప్పండి.", "en": "I cannot watch for that. Please say it another way."})
+    elif minutes:
+        say = {"te": "సరే, అది కనిపించగానే చెప్తాను. ఎన్ని నిమిషాలైందో లెక్కపెట్టలేను.", "en": "Yes, I tell you as soon as I see it. How many minutes it lasts I cannot count."}
     out = {"read": True, "say_te": say["te"], "say_en": say["en"], "yes": data.get("yes") is True, "names": names, "orders": orders,
            "mode": "replace" if data.get("mode") == "replace" else "add", "stop": stop, "look": data.get("look") is True,
            "not_camera": data.get("not_camera") is True and not names and not orders and not stop}

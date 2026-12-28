@@ -181,6 +181,7 @@ Second round, after four fresh readers of the finished code (2026-12-28, each po
 - "No pictures" and Finish also stop what is on its way. No net = tried every half minute without an end. Refused words are never sent again.
 - The touch that wakes the dim screen does nothing else. The camera that fails is opened again by itself, every half minute while work is given.
 - An order that cannot be watched is never promised: the server answers with a plain line. "Delivery boy" is a worker, not a description. Owner and manager only.
+- "When it stays open for five minutes": the thing is watched, the minutes are taken out of the order and he is told that they are not counted (`_no_minutes`; the real model promised them all the same).
 - Several pages may need the screen at once (`AskodoxScreenRest.watch(who)`): each takes back only its own.
 
 ### 8.10 Not taken, with the reason

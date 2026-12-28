@@ -214,6 +214,20 @@ def test_shop_words_for_a_worker_are_no_description_and_no_empty_promise():
     assert len(out["orders"]) == 1 and "గల్లా తెరిస్తే చెప్పు" in out["say_te"] and "చూడలేను" in out["say_te"]
 
 
+def test_minutes_are_never_promised():
+    def one(te, en, what):
+        out = order({"orders": [{"n": [2], "kind": "happens", "what": what, "te": te, "en": en}], "say": {"te": "సరే, పది నిమిషాలైతే చెప్తాను.", "en": "Yes."}})
+        return out["orders"][0]["te"], out["orders"][0]["en"], out["orders"][0]["what"], "లెక్కపెట్టలేను" in out["say_te"]
+
+    assert one("కస్టమర్ పది నిమిషాలు నిలబడితే చెప్పు", "tell me when a customer stands for ten minutes", "TOLD WHEN a customer has been standing at the counter for ten minutes; NOT when people pass by") == (
+        "కస్టమర్ నిలబడితే చెప్పు", "tell me when a customer stands", "TOLD WHEN a customer has been standing at the counter; NOT when people pass by", True)
+    assert one("గల్లా ఐదు నిమిషాల పాటు తెరిచి ఉంటే చెప్పు", "box open for more than 5 minutes", "TOLD WHEN the lid stays open for more than 5 minutes") == (
+        "గల్లా తెరిచి ఉంటే చెప్పు", "box open", "TOLD WHEN the lid stays open", True)
+    # words that only look like it
+    assert one("గంట కొడితే చెప్పు", "tell me when the bell is rung", "TOLD WHEN somebody rings the bell") == ("గంట కొడితే చెప్పు", "tell me when the bell is rung", "TOLD WHEN somebody rings the bell", False)
+    assert one("మటన్ కొలిస్తే చెప్పు", "when minced meat is weighed", "TOLD WHEN minced meat lies on the scale")[3] is False
+
+
 def test_the_order_he_is_changing_is_named_to_the_ai():
     text = lo.order_prompt("ఐదు నిమిషాలు దాటితేనే", MARKS, [BOX, {**BOX, "id": "b"}], [], "", [], 0, "b")
     assert "how shall I change order b?" in text and "order a?" not in text
