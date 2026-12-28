@@ -2437,8 +2437,8 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 # Guide lines are recorded once: their words must not change. ASKODOX_NUMBERS_ALOUD=all = every phone.
                 everyone = (os.getenv("ASKODOX_NUMBERS_ALOUD") or "").strip().lower() == "all"
                 if payload.purpose != "guide" and (payload.words or everyone):
-                    from app.services.telugu_aloud import aloud
-                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
+                    from app.services.voice_numbers import aloud
+                    said = aloud(said, payload.locale)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,

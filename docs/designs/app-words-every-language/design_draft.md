@@ -51,8 +51,12 @@ gets the English side. The owner's rule: every Indian language on screen and in 
   asset.
 - Telugu and English screens behave exactly as today; `askodoxWords(true, ...)` is the same expression.
 
-## 3. Not in v1
-- Lines with `$` (1,278 of them). Next step: a template form that keeps the `$name` holes.
+## 3. Added 2026-12-28 (PR #1211)
+- Lines with `$`: `askodoxFill('Bill {0}', [n])`; chat lines: `askodoxSaid`; tables and helpers: `askodoxInWords`.
+- `assets/app_words/<lang>.json`: lines read one by one, they win over the model's (Hindi so far).
+- The phone sends the `mark` of its words, so a corrected line arrives even when the count is the same.
+
+## 3b. Not yet
 - Hard-coded English with no Telugu side.
 - Hindi lines that already have their own `'hi'` branch are kept untouched.
 
