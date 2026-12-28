@@ -18,7 +18,8 @@ bool askodoxLooksLikeCalc(String text, {bool pending = false}) {
   if (t.isEmpty || t.length > 600) return false;
   // "పోస్టర్ / ఫోటో / design / price list తయారు చేయి" (owner 2026-12-03): never a bill -- the assistant answers.
   if (askodoxWantsCreation(t)) return false;
-  final numbers = RegExp(r'\d+').allMatches(t).length;
+  // "10,000" / "1,50,000" = ONE number.
+  final numbers = RegExp(r'\d+(?:,\d{2,3})*').allMatches(t).length;
   if (pending && numbers >= 1) return true;
   // The answer to "బిల్లు save చేయనా?": yes / no words go back to the waiting bill.
   if (pending && askodoxCalcYesNo.hasMatch(t)) return true;
@@ -26,6 +27,12 @@ bool askodoxLooksLikeCalc(String text, {bool pending = false}) {
   // Standard measures (owner 2026-11-30): "బిర్యానీ 3 ప్లేట్లకి కొలతలు" / "recipe for 10 plates: ...".
   if (numbers >= 1 && RegExp(r'రెసిపీ|recipe|\bsop\b|కొలతలు|కొలత|measures?', caseSensitive: false).hasMatch(t)) return true;
   return numbers >= 2;
+}
+
+/// The chat's last words end in a question (an example may follow it): what is said next answers that.
+bool askodoxAsksBack(String reply) {
+  final t = reply.trimRight();
+  return t.substring(t.length > 160 ? t.length - 160 : 0).contains(RegExp(r'[?？]'));
 }
 
 /// Short yes / no answers to "save చేయనా?" (same words as `_YES` / `_NO` in `chat_calc.py`).

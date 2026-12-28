@@ -1053,7 +1053,7 @@ class Desk:
 
     def _make_bill(self, c: dict[str, Any], txn: str) -> None:
         with self.store._connect() as conn:  # the same yes twice: the bill is there already
-            row = conn.execute("SELECT number FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?", (c["business"], txn)).fetchone()
+            row = conn.execute("SELECT id, number FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?", (c["business"], txn)).fetchone()
         if row is None:
             if self.store.price_preview(c["business"], self.user, {"lines": c["lines"]})["grand_total_paise"] != c["total"]:
                 raise PosError(409, "price_changed", "The prices changed meanwhile.")
@@ -1062,11 +1062,11 @@ class Desk:
                 who = self.store.add_customer(c["business"], self.user, {"name": c["who"], "phone": c["phone"]})["id"]
             pay = {"pay_full_method": c["how"]} if c["how"] != "due" else {"payments": [{"method": "cash", "amount_paise": c["paid"]}] if c["paid"] else []}
             made = self.store.create_invoice(c["business"], self.user, {"client_txn_id": txn, "lines": c["lines"], "customer_id": who or None, **pay})
-            row = {"number": made["number"]}
+            row = {"id": made["id"], "number": made["number"]}
             if c["date"]:
                 self.followup.set_date(c["business"], self.user, made["id"], c["date"])
             self.after(c["business"], [x["product_id"] for x in c["lines"]])
-        c["number"] = row["number"]
+        c["number"], c["invoice"] = row["number"], row["id"]
 
     def _check_day(self, ref: str, change: dict[str, Any], today: Any) -> dict[str, Any]:
         shop = self.shop_ids.get(ref)
@@ -1495,7 +1495,8 @@ def _foreign(reply: str, language: str) -> bool:
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
-    """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for};
+    """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for,
+    "bills" = the bills made now, drawn under the answer as the shop's own paper};
     None = not for this talk (nothing changed).
     ``ask(system=, tools=, messages=)`` = one model call."""
     words = str(words or "").strip()[:1500]
@@ -1511,9 +1512,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     calls = 0
     written = list(state.get("wrote") or [])[-3:]  # what ASKODOX itself wrote in this talk, for the words that follow
 
-    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "") -> dict[str, Any]:
+    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "", bills: tuple[dict[str, str], ...] = ()) -> dict[str, Any]:
         kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
-        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed,
+        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed, "bills": list(bills),
                 "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
 
     def write() -> dict[str, Any]:
@@ -1553,7 +1554,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             why = "\n".join(f"{c['name']}: {(telugu(e.message) or e.message) if language == 'te' else e.message}" for c, e in bad)
             reply += ("\n" if reply else "") + ("ఇది కాలేదు: ", "यह नहीं हुआ: ", "This could not be done: ")[at] + why
         return done(reply, wrote=len(good), chips=(BOUGHT_CHIP[at],) if bought else (),
-                    billed=next((c["business"] for c in good if c["kind"] == "bill"), ""))
+                    billed=next((c["business"] for c in good if c["kind"] == "bill"), ""),
+                    bills=tuple({"business": c["business"], "invoice": c["invoice"]} for c in good if c["kind"] == "bill")[:3])
 
     if asked and (said in _YES or said in _SAVE and all(c["kind"] == "purchase" for c in waiting["changes"])):
         return write()

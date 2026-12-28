@@ -72,7 +72,6 @@
  "lib/features/pos/presentation/my_payment_alerts_screen.dart": 1,
  "lib/features/pos/presentation/my_phone_payments_screen.dart": 23,
  "lib/features/pos/presentation/offline_voice_card.dart": 4,
- "lib/features/pos/presentation/paper_bill.dart": 6,
  "lib/features/pos/presentation/pay_alert_disclaimer.dart": 2,
  "lib/features/pos/presentation/pay_alert_phones_card.dart": 8,
  "lib/features/pos/presentation/payment_alert_banner.dart": 5,
