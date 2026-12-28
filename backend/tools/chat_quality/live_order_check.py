@@ -1,7 +1,7 @@
 """Real model check for ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md): does the mind behind the live
 camera understand what he says (Telugu, English letters, Hindi, a mechanic, a petrol pump), does the watcher tell only what
 happened, are a display's digits copied? By hand or when a prompt changes. With LIVE_OWN_DIR set, the same looks over stills
-of a real stall that are never in this repo (see the workflow). Prints words and counts only; the numbers decide."""
+of a real stall that are never in this repo (they come sealed, see the workflow). Prints words and counts only; the numbers decide."""
 from __future__ import annotations
 
 import json
