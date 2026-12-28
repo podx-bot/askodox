@@ -1,0 +1,64 @@
+name: Look all pages (every page in the new look)
+
+# docs/designs/new-look (part 4 on): one small picture of EVERY page with demo data, and what does not fit on a small phone
+# with big letters. No device, no server. Runs when a commit on a new-look branch says [pages], or by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only pages starting with (e.g. /pos); empty = all"
+        required: false
+        default: ""
+  push:
+    branches: ["claude/new-look**"]
+
+permissions:
+  contents: write # the pictures (demo names only) go to the branches look-all-pages-0 .. 5
+
+concurrency:
+  group: look-all-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  pages:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pages]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Open the pages
+        env:
+          TZ: Asia/Kolkata
+          SHARD: ${{ matrix.shard }}
+          SHARDS: 6
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          timeout -k 10 1500 flutter test test/look/all_pages_test.dart --run-skipped --reporter compact > pages.log 2>&1
+          echo "exit=$?" >> pages.log
+          tail -c 1500 pages.log
+          exit 0
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/all_pages || exit 0
+          tail -c 20000 pages.log > build/all_pages/log-${{ matrix.shard }}.txt || true
+          cd build/all_pages && git init -q -b "look-all-pages-${{ matrix.shard }}"
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pages of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:look-all-pages-${{ matrix.shard }}"
