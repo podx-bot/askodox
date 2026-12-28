@@ -57,7 +57,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         elevation: 0,
         title: Text(
           t('History', 'చరిత్ర'),
-          style: const TextStyle(color: Color(0xFF2B1A0B), fontWeight: FontWeight.w900),
+          style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)), fontWeight: FontWeight.w900),
         ),
       ),
       body: ListView(
@@ -65,7 +65,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         children: [
           Text(
             t('Continue where you left off', 'మీరు ఆపిన చోటు నుంచే కొనసాగించండి'),
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF2B1A0B)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))),
           ),
           const SizedBox(height: 6),
           Text(
@@ -73,7 +73,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               'Every ask, clarification, result and deal stays together as one ASKODOX timeline.',
               'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం మరియు డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో కలిసి ఉంటాయి.',
             ),
-            style: const TextStyle(color: Color(0xFF57432F), height: 1.4),
+            style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F)), height: 1.4),
           ),
           const SizedBox(height: 18),
           Wrap(
@@ -104,7 +104,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
                         'ఇంకా సంభాషణలు లేవు. ASKODOXని ఏదైనా అడగండి.')
                     : t('Nothing here for this filter.', 'ఈ ఫిల్టర్‌లో ఏమీ లేవు.'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF57432F)),
+                style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F))),
               ),
             ),
           for (final item in visible)
@@ -119,9 +119,9 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               status: statusLabel(item.status),
               time: _relativeTime(item.updatedAt, isTelugu),
               accent: switch (item.status) {
-                AskodoxConversationStatus.active => const Color(0xFF0F5E63),
-                AskodoxConversationStatus.matched => const Color(0xFF2B8234),
-                AskodoxConversationStatus.completed => const Color(0xFF0F5E63),
+                AskodoxConversationStatus.active => AskodoxLook.adapt(const Color(0xFF0F5E63)),
+                AskodoxConversationStatus.matched => AskodoxLook.adapt(const Color(0xFF2B8234)),
+                AskodoxConversationStatus.completed => AskodoxLook.adapt(const Color(0xFF0F5E63)),
               },
               onTap: () => _open(item),
             ),
@@ -129,7 +129,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('historyNewAsk'),
-        backgroundColor: const Color(0xFF0F5E63),
+        backgroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)),
         foregroundColor: AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),
@@ -174,7 +174,7 @@ class _HistoryCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFEBD9BF)),
+          side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
         ),
         child: InkWell(
           onTap: onTap,
@@ -196,19 +196,19 @@ class _HistoryCard extends StatelessWidget {
                       Text(title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF2B1A0B))),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
                       const SizedBox(height: 5),
                       Row(children: [
                         Container(width: 7, height: 7, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
                         const SizedBox(width: 6),
-                        Expanded(child: Text(status, style: const TextStyle(color: Color(0xFF57432F)))),
+                        Expanded(child: Text(status, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F))))),
                       ]),
                       const SizedBox(height: 4),
-                      Text(time, style: const TextStyle(color: Color(0xFF795D41), fontSize: 12)),
+                      Text(time, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF795D41)), fontSize: 12)),
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFF795D41)),
+                Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AskodoxLook.adapt(const Color(0xFF795D41))),
               ],
             ),
           ),

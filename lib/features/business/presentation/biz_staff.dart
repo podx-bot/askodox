@@ -18,14 +18,14 @@ import '../../../core/i18n/app_words.dart';
 /// attendance, one person's month, salary and the staff list are 3-step pages (steps/presentation); their old pages here
 /// were removed 2026-12-11 (tester advice 25).
 
-const _purple = Color(0xFF0F5E63);
+Color get _purple => AskodoxLook.adapt(const Color(0xFF0F5E63));
 
 Color get _face => AskodoxLook.fresh ? AskodoxLook.dock : const Color(0xFF2B1A0B);
 
-const _green = Color(0xFF2B8251);
-const _red = Color(0xFFCF2C17);
-const _orange = Color(0xFFC15315);
-const _muted = Color(0xFF4F3D2B);
+Color get _green => AskodoxLook.adapt(const Color(0xFF2B8251));
+Color get _red => AskodoxLook.adapt(const Color(0xFFCF2C17));
+Color get _orange => AskodoxLook.adapt(const Color(0xFFC15315));
+Color get _muted => AskodoxLook.adapt(const Color(0xFF4F3D2B));
 
 final askodoxAttTodayProvider = FutureProvider.autoDispose.family<AskodoxJson, String>(
     (ref, id) => ref.watch(askodoxPosRepositoryProvider).attendanceToday(id));
@@ -44,7 +44,7 @@ String _clock(Object? iso) {
       'A' => (askodoxWords(te, 'రాలేదు', 'Absent'), _red),
       'leave' => (askodoxWords(te, 'సెలవు', 'Leave'), _purple),
       'half' => (askodoxWords(te, 'సగం రోజు', 'Half day'), _orange),
-      _ => (askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet'), const Color(0xFF5A4530)),
+      _ => (askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet'), AskodoxLook.adapt(const Color(0xFF5A4530))),
     };
 
 Widget _pill(String text, Color color) => Container(
@@ -170,7 +170,7 @@ class _PersonTile extends StatelessWidget {
               CircleAvatar(
                   radius: 18,
                   backgroundColor: AskodoxLook.sheet,
-                  child: Text(name.characters.first, style: const TextStyle(color: _purple, fontWeight: FontWeight.w900))),
+                  child: Text(name.characters.first, style: TextStyle(color: _purple, fontWeight: FontWeight.w900))),
               const Spacer(),
               _pill(label, color),
             ]),
@@ -182,7 +182,7 @@ class _PersonTile extends StatelessWidget {
                   if (today['in_at'] != null) '${te ? 'వచ్చింది' : 'in'} ${_clock(today['in_at'])}',
                   if (today['far'] == true) askodoxWords(te, 'షాప్‌కి దూరం', 'far from shop'),
                 ].join(' · '),
-                style: const TextStyle(fontSize: 11.5, color: _muted)),
+                style: TextStyle(fontSize: 11.5, color: _muted)),
           ]),
         ),
       ),
@@ -488,7 +488,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           OutlinedButton.icon(
             key: const Key('askodoxTaskAdd'),
             style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48), foregroundColor: _purple, side: const BorderSide(color: _purple, width: 1.5)),
+                minimumSize: const Size.fromHeight(48), foregroundColor: _purple, side: BorderSide(color: _purple, width: 1.5)),
             onPressed: () => _add(people),
             icon: const Icon(Icons.add),
             label: Text(askodoxWords(te, 'పని కేటాయించు', 'Give a task')),
@@ -496,7 +496,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
         if (boss && _chips.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(askodoxWords(te, 'ఒక్క టచ్‌తో (మీరు ఎక్కువగా ఇచ్చే పనులు)', 'One tap (the tasks you give most)'),
-              style: const TextStyle(fontSize: 12.5, color: _muted)),
+              style: TextStyle(fontSize: 12.5, color: _muted)),
           const SizedBox(height: 4),
           SizedBox(
             key: const Key('askodoxTaskChips'),
@@ -594,19 +594,19 @@ class _AskodoxStaffFaceState extends ConsumerState<AskodoxStaffFace> {
   Widget build(BuildContext context) {
     final name = '${widget.person['name'] ?? ''}'.trim();
     final present = askodoxPosMap(widget.person['today'])['status'] != null;
-    final ring = widget.selected ? _purple : (present ? _green : const Color(0xFFEBD9BF));
+    final ring = widget.selected ? _purple : (present ? _green : AskodoxLook.adapt(const Color(0xFFEBD9BF)));
     return Container(
       width: widget.size,
       height: widget.size,
       padding: const EdgeInsets.all(2.5),
       decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ring, width: widget.selected ? 3 : 2)),
       child: CircleAvatar(
-        backgroundColor: const Color(0xFFFCEDD7),
+        backgroundColor: AskodoxLook.adapt(const Color(0xFFFCEDD7)),
         backgroundImage: _photo == null ? null : MemoryImage(_photo!),
         child: _photo != null
             ? null
             : Text(name.isEmpty ? '••' : name.characters.first.toUpperCase(),
-                style: const TextStyle(fontWeight: FontWeight.w900, color: _purple, fontSize: 20)),
+                style: TextStyle(fontWeight: FontWeight.w900, color: _purple, fontSize: 20)),
       ),
     );
   }

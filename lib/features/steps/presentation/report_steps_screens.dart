@@ -205,7 +205,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Text('${(te ? r['disclaimer_te'] : null) ?? r['disclaimer']}',
-                            key: const Key('askodoxGstStepsDisclaimer'), style: const TextStyle(fontSize: 12, color: Color(0xFFC15315))),
+                            key: const Key('askodoxGstStepsDisclaimer'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
                       ),
                   ]),
                 ),

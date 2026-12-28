@@ -470,6 +470,16 @@ ThemeData askodoxLookTheme() {
             shape: const StadiumBorder(),
           )
         : null,
+    segmentedButtonTheme: fresh
+        ? SegmentedButtonThemeData(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith(
+                  (s) => s.contains(WidgetState.selected) ? AskodoxLook.saidTint : AskodoxLook.sheet),
+              foregroundColor: WidgetStateProperty.all(AskodoxLook.text),
+              side: WidgetStateProperty.all(BorderSide(color: AskodoxLook.line)),
+            ),
+          )
+        : null,
     progressIndicatorTheme:
         fresh ? ProgressIndicatorThemeData(color: AskodoxLook.accentText, linearTrackColor: AskodoxLook.line) : null,
     switchTheme: SwitchThemeData(

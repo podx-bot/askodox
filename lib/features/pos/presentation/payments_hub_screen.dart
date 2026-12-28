@@ -326,7 +326,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
               const SizedBox(height: 8),
               Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: _ink)),
               const SizedBox(height: 2),
-              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
+              Text(sub, key: subKey, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
             ]),
           ),
         ),
@@ -413,12 +413,12 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           for (var i = 0; i < latest.length; i++)
             Container(
               key: ValueKey('askodoxPaymentsHubEvent-${latest[i]['id']}'),
-              decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+              decoration: i == 0 ? null : BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
                 CircleAvatar(
                   radius: 19,
-                  backgroundColor: const Color(0xFFEBD9BF),
+                  backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
                   child: Text(initials('${latest[i]['source_label'] ?? ''}'),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _blue)),
                 ),
@@ -444,7 +444,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
             onTap: () => context.push(shopId == 'me' ? '/me/payments/phone' : '/me/payment-alerts/$shopId/history'),
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
               padding: const EdgeInsets.all(14),
               child: Text(askodoxWords(te, 'అన్నీ చూడండి', 'See all'),
                   textAlign: TextAlign.center,
