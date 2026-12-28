@@ -54,3 +54,42 @@ def test_model_down_marks_nothing_failed(tmp_path, monkeypatch):
     w = AppWords(str(tmp_path / "w.db"), write_text=lambda p: "")
     assert w.fill("hi") == {"done": 0, "failed": 0}
     assert w.words("hi", start=False)["done"] == 0
+
+
+def test_a_line_with_places_keeps_each_place():
+    assert ok("Bill {0} is ready", "बिल {0} तैयार है")
+    assert not ok("Bill {0} is ready", "बिल तैयार है")
+    assert not ok("Found {n} options", "विकल्प मिले")
+
+
+def test_read_lines_win_and_cost_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_words, "english", lambda: ["Yes", "Close"])
+    monkeypatch.setattr(app_words, "checked", lambda lang: {"Yes": "हाँ", "Close": "बंद करें", "Gone": "x"})
+    asked = []
+    w = AppWords(str(tmp_path / "w.db"), write_text=lambda p: asked.append(p) or "")
+    body = w.words("hi")
+    assert body["words"] == {"Yes": "हाँ", "Close": "बंद करें"} and body["done"] == body["total"] == 2
+    assert not asked and w.fill("hi") == {"done": 0, "failed": 0} and not asked
+
+
+def test_a_corrected_line_reaches_a_phone_with_the_same_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(app_words, "english", lambda: ["Yes"])
+    said = {"Yes": "हां"}
+    monkeypatch.setattr(app_words, "checked", lambda lang: said)
+    w = AppWords(str(tmp_path / "w.db"))
+    mark = w.words("hi")["mark"]
+    assert w.words("hi", have=1, mark=mark)["same"] is True
+    said["Yes"] = "हाँ"
+    assert w.words("hi", have=1, mark=mark)["words"] == {"Yes": "हाँ"}
+    assert w.words("hi", have=1, mark="-")["words"] == {"Yes": "हाँ"}
+    assert w.words("hi", have=1)["same"] is True  # an older app sends only the count
+
+
+def test_every_read_list_covers_the_app_and_keeps_numbers_and_brands():
+    lists = sorted(app_words.CHECKED.glob("*.json"))
+    assert lists
+    everything = app_words.english()
+    for path in lists:
+        said = json.loads(path.read_text(encoding="utf-8"))
+        bad = [e for e, t in said.items() if e in everything and not ok(e, t)]
+        assert not bad, (path.name, bad[:5])
