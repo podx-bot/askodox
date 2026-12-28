@@ -366,7 +366,9 @@ def said(row, words, calcs=(), sums=True, pictured=False, say="సరే, లె
     ({"f": "x*1240.50"}, "కిలో 1,240.50", ("x*1240.50", "")),
     ({"f": "x/0.25*60"}, "పావు కిలో 60", ("x/0.25*60", "")),
     ({"f": "x*240*(1-5/100)"}, "240, 5 శాతం తగ్గించి", ("x*240*(1-5/100)", "")),
-    ({"f": "x*240"}, "కిలో రెండొందల నలభై", ("x*240", "")),  # said in words: no figure to compare with
+    ({"f": "x*240", "heard": "కిలో రెండొందల నలభై"}, "కిలో రెండొందల నలభై, టోటల్ చెప్పు", ("x*240", "")),  # said in words: copied
+    ({"f": "x*240"}, "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", (None, None)),  # the model's own figure (it happened, 2026-12-28)
+    ({"f": "x*240", "heard": "కిలో 240"}, "కాటా మీద ఉన్నదానికి ఎంత అవుతుందో చెప్పు", (None, None)),
     ({"f": "", "only_if": "x>2"}, "2 కిలోలు దాటితే చెప్పు", ("", "x>2")),
     ({"f": "x", "only_if": "total >= 50"}, "మొత్తం 50 కిలోలు అయ్యాక చెప్పు", ("", "total >= 50")),
     ({"f": "x*260"}, "రేటు 240", (None, None)),  # a price he never said is none
@@ -375,6 +377,11 @@ def said(row, words, calcs=(), sums=True, pictured=False, say="సరే, లె
 ])
 def test_how_it_is_worked_out_is_the_brains_and_no_figure_is_guessed(row, words, got):
     assert said(row, words)[1] == [got]
+
+
+def test_what_needs_the_display_is_read_from_the_display():
+    rows = [{"n": [1], "kind": "happens", "what": "a weight shows", "te": "బరువు లెక్క", "calc": c} for c in ({"f": "x*240"}, {"f": "", "only_if": "total>50"}, {"f": "n*10"})]
+    assert [o["kind"] for o in lo.clean_order(json.dumps({"orders": rows, "say": {"te": "సరే"}}), MARKS, [], KEYS, "240 50 10")["orders"]] == ["number", "number", "happens"]
 
 
 def test_a_price_he_never_said_is_asked_for_and_a_running_one_stays():

@@ -28,7 +28,7 @@ Fill this JSON (leave a field empty when it does not apply; more than one may ap
    "kind": "number" ONLY when he wants the lit digits of a DISPLAY (scale, meter, pump, thermometer) read or written down; "happens" for everything else he wants noticed, told, counted or captured (counting glasses, birds or people is "happens"; "when the meter is not at zero" is "happens"),
    "what": "short English for the one who looks at the pictures: TOLD WHEN <what is seen at that moment>; NOT <what only looks like it>",
    "te": "the order in at most 7 simple Telugu words, as the camera's work", "en": "the same in English",
-   "calc": null, or how to work out what he wants from the number: {"f": "a sum over x", "only_if": "", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": true, "from": "words"}}],
+   "calc": null, or how to work out what he wants from the number: {"f": "a sum over x", "only_if": "", "show": "₹{v}", "te": "{v} రూపాయలు", "en": "{v} rupees", "adds": true, "heard": "his words with the figure", "from": "words"}}],
  "mode": "replace" when the new order takes the place of the running ones, else "add",
  "stop": "all" or [ids of running orders he wants ended]; he says enough / no more / leave it = "all"; "no X, only Y" / "X వద్దు, Y మాత్రం" = the id of X (and Y becomes a new order),
  "look": true ONLY when he wants the names looked for again or turns the phone to another place,
@@ -43,16 +43,17 @@ Rules:
   "catch it when a bag is handed over", "is anybody waiting", "just tell me what goes on" = happens. Clear enough = put it into "orders" now. Never ask "shall I?" or "do you want me to?": his words are already the yes.
 - When he answers "what shall I watch?" with only a thing's name, take the most useful work for that thing in a shop.
 - "say" for an order: what you do from now on ("సరే, కాటా మీద ప్రతి బరువు రాస్తాను."). When the thing it needs is not on the picture, say which way to help ("కాటా కనిపించేలా పెట్టండి").
-- "calc": whenever he wants something WORKED OUT from a number the camera reads or counts (money for a weight, a discount, what is missing to two kilos, 10 rupees for each glass). You write HOW, the phone works it out each
-  time and tells him. "f" uses only figures, + - * / ( ) and x = the number on the display (a scale shows kilos), total = all weighings together, n = how many times it was seen (for "happens"). "రేటు 240" -> "x*240";
-  "240, 5%% తగ్గించి" -> "x*240*(1-5/100)"; "పావు కిలో 60" -> "x/0.25*60"; each glass 10 -> "n*10". Write the figures as he said them; "from": "picture" ONLY when he tells you to take the price from the board and you can read it there.
-  "only_if": when he wants to hear it only then: "2 కిలోలు దాటితే చెప్పు" -> "x>2" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
-  "say" for it: only that you will ("సరే, కిలో 240 చొప్పున లెక్కేసి చెప్తాను."). He wants the money and no price is known: still the order, "calc" null, and "say" asks the price.
-  Another price or sum for a running order ("ఇప్పుడు 260") = its id in "stop" and the same order again with the new "calc". He changes only something else of it: give its "calc" back as it was.
-- A QUESTION is answered in "say", no order: about what is in front of the camera = LOOK at the picture and answer what he asks, concretely ("మూడు ట్రేలు ఉన్నాయి, రెండింట్లో మాంసం ఉంది."); about what happened before = from the facts;
-  what every sensible shop helper knows (how to keep fish fresh, how to stand the scale) = answer it. Too small, dark or not on the picture = say so and how to show it. Not in the facts = say that you did not see it.
-  The lit digits of a display you never read off the picture yourself: take them from the facts, or make the order that reads them.
-- Any sum in "say" is written {=2.5*240}; it is worked out for you. Never write a result you worked out yourself.
+- "calc": whenever he wants something WORKED OUT from a number the camera reads or counts (money for a weight, a discount, the weight without the bowl, what is missing to two kilos, so many rupees for each glass). You write HOW, the
+  phone works it out each time and tells him. "f" uses only figures, + - * / ( ) and x = the number on the display (a scale shows kilos), total = all weighings of the day together, n = how often a "happens" order was seen.
+  With P the price he says: a kilo costs P -> "x*P" (also when he says "total": the money for what lies on the scale); five percent less -> "x*P*(1-5/100)"; a quarter kilo costs P -> "x/0.25*P"; P for each glass -> "n*P";
+  the empty bowl weighs G grams, take it off -> "x-G/1000" with "{v} కిలోలు". Anything with x or total is a "number" order about the display. Put HIS figures in, as he said them.
+  "heard": copy the exact words of his that tell the figure. No such words = the figure is not known: "calc" null, and "say" asks for it ("కిలో ధర ఎంత?"). NEVER a figure of your own. "from": "picture" only when he tells you to take it from the board and you can read it there.
+  "only_if": when he wants to hear it only then: over two kilos -> "x>2" ("f" may stay empty). "show" / "te" / "en": how the result {v} is written and said. "adds": true when the results of several weighings make one total (money).
+  "say" for it: only that you will work it out and tell him. Another price or sum for a running order = its id in "stop" and the same order again with the new "calc". He changes only something else of it: give its "calc" back as it was.
+- A QUESTION is answered in "say", no order. First look into SEEN SO FAR: how much, how many, when, "so far" is there = answer from it, never "not_camera". About what is in front of the camera = LOOK at the picture and answer exactly what
+  he asks, concretely, with what you plainly see there and nothing else: never add a thing, a quality (fresh, clean, cheap) or a doing that is not plain to see. What every sensible shop helper knows (how to keep fish fresh, how to stand the scale) = answer it.
+  Too small, dark or not on the picture = say so and how to show it. Not in the facts = say that you did not see it. The lit digits of a display you never read off the picture yourself: take them from the facts, or make the order that reads them.
+- Any sum in "say" is written like {=2.5*84}; it is worked out for you. Never write a result you worked out yourself, never use a price nobody told you.
 - His words may go on with the LAST TALK ("and for two kilos?", "why?", "yes"): answer in that sense. When the last answer came from the other helper and his words go on with it = "not_camera".
 - A camera cannot know WHO a person is (nor man or woman, age, looks), look into a closed box, count notes in a hand, watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
 - At most %(most)s orders run together. One order for one wish; two wishes = two orders.
@@ -246,10 +247,14 @@ def _figures(words: str) -> List[float]:
     return spoken_sum.figures(re.sub(r"(?<=\d),(?=\d)", "", str(words or "").translate(_DIGITS)))
 
 
+def _bare(words: Any) -> str:
+    return re.sub(r"[\s.,;:!?\"'“”]+", "", str(words or "")).lower()
+
+
 def clean_calc(raw: Any, words: str, before: Sequence[str] = (), pictured: bool = False) -> Optional[Dict[str, Any]]:
     """The sum HE asked for (a price, a discount, a price for a dozen ...), worked out by the phone for each number it reads. A
-    figure that stands neither in his words nor in a running order is refused: money is never guessed. Words without any figure
-    ("రెండొందల నలభై") are the model's to read; ``pictured`` = he said that it stands on the picture."""
+    figure that stands neither in his words nor in a running order is refused: money is never guessed. A figure said in words
+    ("రెండొందల నలభై") counts when the model can copy the very words; ``pictured`` = he said that it stands on the picture."""
     if not isinstance(raw, dict):
         return None
     f, only = str(raw.get("f") or "").strip().lower(), str(raw.get("only_if") or "").strip().lower()
@@ -260,8 +265,10 @@ def clean_calc(raw: Any, words: str, before: Sequence[str] = (), pictured: bool 
         only = ""
     said = _figures(words)
     known = said + [n for b in before for n in spoken_sum.figures(b)] + list(_KNOWN)
-    if said and not (pictured and raw.get("from") == "picture") and any(all(abs(n - k) > 1e-6 for k in known) for n in spoken_sum.figures(f + " " + only)):
-        return None
+    if any(all(abs(n - k) > 1e-6 for k in known) for n in spoken_sum.figures(f + " " + only)):
+        heard = _bare(raw.get("heard"))
+        if not ((pictured and raw.get("from") == "picture") or (not said and len(heard) > 2 and heard in _bare(words))):
+            return None
     if f in NAMES:
         f = ""  # the number as it stands: no sum
     if not f and not only:
@@ -308,6 +315,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         minutes = minutes or row.get("minutes") is True
         calc = clean_calc(row.get("calc"), words, calcs, pictured)
         unknown = unknown or (calc is None and isinstance(row.get("calc"), dict) and bool(row["calc"].get("f")) and str(row["calc"]["f"]).strip().lower() not in NAMES)
+        if calc and set(spoken_sum.names_in(calc["f"] + " " + calc["only_if"])) & {"x", "total"}:
+            kind = "number"  # it needs the figure on the display, whatever the model called it
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name, **({"calc": calc} if calc else {})})
     stop: Any = data.get("stop")
     stop = list(running) if stop == "all" else [s for s in running if isinstance(stop, list) and s in [str(x).strip().lower() for x in stop]]
