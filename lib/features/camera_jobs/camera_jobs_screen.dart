@@ -88,7 +88,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       _note = '';
     } catch (_) {
       _view = const {};
-      if (mounted) _note = askodoxWords(_te, 'తెరవలేకపోయాను. నెట్ చూడండి.', 'Could not open. Check the net.');
+      if (mounted) _note = askodoxWords(_te, 'తెరవలేకపోయాను. నెట్ చూడండి.', 'Could not open. Check the internet.');
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -114,7 +114,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     try {
       _show(await call());
     } catch (_) {
-      _note = askodoxWords(_te, 'చేయలేకపోయాను. నెట్ చూడండి.', 'Could not do it. Check the net.');
+      _note = askodoxWords(_te, 'చేయలేకపోయాను. నెట్ చూడండి.', 'Could not do it. Check the internet.');
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -127,14 +127,14 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
 
   String _jobName(String key) {
     for (final j in _list(_view['jobs'])) {
-      if ('${j['key']}' == key) return '${_te ? j['te'] : j['en']}';
+      if ('${j['key']}' == key) return '${_te ? j['te'] : askodoxInWords(j['en'])}';
     }
     return key;
   }
 
   String _jobDo(String key) {
     for (final j in _list(_view['jobs'])) {
-      if ('${j['key']}' == key) return '${_te ? j['do_te'] : j['do_en']}';
+      if ('${j['key']}' == key) return '${_te ? j['do_te'] : askodoxInWords(j['do_en'])}';
     }
     return '';
   }
@@ -187,8 +187,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   String _jobLine(Map<String, Object?> j) => _te
       ? 'కెమెరా చూసింది ${_n(j['spotted'])} · కెమెరా చూసి అయింది ${_n(j['camera'])} · చేత్తో ${_n(j['hand'])}'
           '${_n(j['open']) > 0 ? ' · ఇంకా ${_n(j['open'])}' : ''}'
-      : 'Camera spotted ${_n(j['spotted'])} · seen done by the camera ${_n(j['camera'])} · by hand ${_n(j['hand'])}'
-          '${_n(j['open']) > 0 ? ' · ${_n(j['open'])} open' : ''}';
+      : askodoxFill('Camera spotted {0} · seen done by the camera {1} · by hand {2}{3}', [_n(j['spotted']), _n(j['camera']), _n(j['hand']), _n(j['open']) > 0 ? askodoxFill(' · {0} open', [_n(j['open'])]) : '']);
 
   Widget _teamRow(Map<String, Object?> r) {
     final key = '${r['key']}';
@@ -198,22 +197,22 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     switch (key) {
       case 'bill':
         final a = _map(r['asks']);
-        lines.add(_te ? 'ఈ రోజు బిల్లులు ${_n(r['bills'])}' : 'Bills today ${_n(r['bills'])}');
+        lines.add(_te ? 'ఈ రోజు బిల్లులు ${_n(r['bills'])}' : askodoxFill('Bills today {0}', [_n(r['bills'])]));
         if (_n(a['yes']) + _n(a['expired']) + _n(a['by_hand']) > 0) {
           lines.add(_te
               ? 'కెమెరా అడిగితే అవును ${_n(a['yes'])} · కెమెరా అడిగిన ${_n(a['expired'])} కి జవాబు రాలేదు · చేత్తో బిల్లు ${_n(a['by_hand'])}'
-              : 'Camera asked, yes ${_n(a['yes'])} · no answer came to ${_n(a['expired'])} · billed by hand ${_n(a['by_hand'])}');
+              : askodoxFill('Camera asked, yes {0} · no answer came to {1} · billed by hand {2}', [_n(a['yes']), _n(a['expired']), _n(a['by_hand'])]));
         }
         if (_n(jobs['spotted']) > 0) lines.add(_jobLine(jobs));
       case 'eyes':
         lines.add(r['ready'] == true
             ? (askodoxWords(_te, 'కాటా బరువులు / బిల్లులు, డ్రాయర్ తెరిచినవి: కౌంటర్ ఫోన్‌లోనే భద్రంగా ఉంటాయి. చూడటానికి నొక్కండి.', 'Scale weighings vs bills, drawer opens: kept locked on the counter phone. Tap to see.'))
-            : '${_te ? r['need_te'] : r['need_en']}');
+            : '${_te ? r['need_te'] : askodoxInWords(r['need_en'])}');
         if (r['ready'] != true) route = 'camera-eyes';
       case 'goods_in':
         lines.add(_te
             ? 'కెమెరా చూసిన సరుకు ${_n(jobs['spotted'])} సార్లు · ఈ రోజు సప్లయర్ బిల్లులు ${_n(r['supplier_bills'])}'
-            : 'Goods seen by the camera ${_n(jobs['spotted'])} times · supplier bills today ${_n(r['supplier_bills'])}');
+            : askodoxFill('Goods seen by the camera {0} times · supplier bills today {1}', [_n(jobs['spotted']), _n(r['supplier_bills'])]));
         route = '';
       case 'gate':
         lines.add(_n(r['checked']) == 0
@@ -221,13 +220,12 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             : (_te
                 ? 'చెక్ చేసినవి ${_n(r['checked'])} · సరిపోయినవి ${_n(r['same'])} · తేడా ${_n(r['different'])}'
                     ' · గార్డ్ "సరిగానే ఉంది" అన్నవి ${_n(r['guard_fine'])}'
-                : 'Checked ${_n(r['checked'])} · matched ${_n(r['same'])} · different ${_n(r['different'])}'
-                    ' · guard said fine ${_n(r['guard_fine'])}'));
+                : askodoxFill('Checked {0} · matched {1} · different {2} · guard said fine {3}', [_n(r['checked']), _n(r['same']), _n(r['different']), _n(r['guard_fine'])])));
       case 'goods_age':
         if (r['dates'] == true) {
           lines.add(_te
               ? 'గడువు దాటినవి ${_n(r['expired'])} · ${_n(r['soon_days'])} రోజుల్లో గడువు ${_n(r['soon'])}'
-              : 'Expired ${_n(r['expired'])} · expire within ${_n(r['soon_days'])} days ${_n(r['soon'])}');
+              : askodoxFill('Expired {0} · expiring within {1} days {2}', [_n(r['expired']), _n(r['soon_days']), _n(r['soon'])]));
         } else {
           lines.add(askodoxWords(_te, 'ఏ సరుకుకూ ఎక్స్‌పైరీ తేదీ ఎంటర్ చేయలేదు. సరుకు బిల్లులో తేదీ వేస్తే ఇక్కడ లెక్క వస్తుంది.', 'No expiry dates are entered. Add them on the supplier bill and they are counted here.'));
         }
@@ -235,17 +233,17 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             ? (askodoxWords(_te, '14 రోజుల బిల్లులు అయ్యాక అమ్ముడుపోని సరుకు లెక్క చెప్తా.', 'After 14 days of bills I count the goods that do not sell.'))
             : (_te
                 ? '${_n(r['slow_days'])} రోజుల్లో ఒక్కటీ అమ్మని, స్టాక్ ఉన్న సరుకు ${_n(r['slow'])}'
-                : 'In stock but not sold once in ${_n(r['slow_days'])} days: ${_n(r['slow'])}'));
+                : askodoxFill('In stock but not sold once in {0} days: {1}', [_n(r['slow_days']), _n(r['slow'])])));
       case 'stock':
         lines.add(_te
             ? 'ఇప్పుడు ఖాళీ ర్యాక్‌లు ${_n(r['racks_empty'])} / ${_n(r['racks'])}'
-            : 'Racks empty now ${_n(r['racks_empty'])} of ${_n(r['racks'])}');
+            : askodoxFill('Racks empty now {0} of {1}', [_n(r['racks_empty']), _n(r['racks'])]));
         if (_n(jobs['spotted']) > 0) {
           lines.add(_jobLine(jobs));
           if (_n(jobs['time']) > 0) {
             lines.add(_te
                 ? '${_n(jobs['time'])} సార్లు కెమెరా మళ్లీ చూడలేదు, సమయం దాటి మూసేశాం'
-                : '${_n(jobs['time'])} closed by time (the camera did not see them again)');
+                : askodoxFill('{0} closed by time (the camera did not see them again)', [_n(jobs['time'])]));
           }
         }
     }
@@ -260,7 +258,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_te ? r['te'] : r['en']}',
+              Text('${_te ? r['te'] : askodoxInWords(r['en'])}',
                   style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
               for (final l in lines) _muted(l),
             ]),
@@ -280,7 +278,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       decoration: BoxDecoration(
           color: AskodoxLook.warnBg, border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${_te ? q['te'] : q['en']}', style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
+        Text('${_te ? q['te'] : askodoxInWords(q['en'])}', style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
         _muted(askodoxWords(_te, 'సరిచెయ్యి అంటే సప్లయర్ బిల్లులు తెరుస్తా (బిల్లు ఉంటే అక్కడ చూడండి / మార్చండి). కాదు అంటే రేపు మళ్లీ అడుగుతా.', 'Change opens the supplier bills (check or fix the bill there). No asks again tomorrow.')),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -329,7 +327,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       _title(on
           ? (askodoxWords(_te, 'ఎవరికి ఏ కెమెరా పని', 'Who gets which camera job'))
           : (askodoxWords(_te, 'ఈ పనులు ఇవ్వనా?', 'Shall I give these jobs?'))),
-      _muted(askodoxWords(_te, 'అవును అంటే కెమెరా చూసిన పని ఆ పని ఉన్నవారి ఫోన్‌కు వెళ్తుంది. ఎవరూ లేకపోతే మేనేజర్‌కు, లేకపోతే మీకు.', 'Yes sends the work the camera sees to the phones of the people with that job; nobody -> the manager, else you.')),
+      _muted(askodoxWords(_te, 'అవును అంటే కెమెరా చూసిన పని ఆ పని ఉన్నవారి ఫోన్‌కు వెళ్తుంది. ఎవరూ లేకపోతే మేనేజర్‌కు, లేకపోతే మీకు.', 'Yes sends the work the camera sees to the phones of the people with that job; if there is nobody, to the manager, or else to you.')),
       if (people.isEmpty)
         _muted(askodoxWords(_te, 'ఇంకా స్టాఫ్ లేరు. పనులు మీకే వస్తాయి.', 'No staff yet. The work comes to you.')),
       for (final p in people)
@@ -380,7 +378,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       if (_editJobs)
         _muted(askodoxWords(_te, 'పై పనులను నొక్కి ఎవరికి ఏ పని మార్చండి, తర్వాత అవును నొక్కండి.', 'Tap the jobs above to change who gets what, then tap yes.')),
       if (on)
-        _muted(askodoxWords(_te, 'కాదు అంటే పనులు ఎవరికీ పంపం; అలర్ట్‌లు మునుపటిలా మీకు, మేనేజర్‌కు మాత్రమే.', 'No sends work to nobody; alerts go to you and the manager as before.')),
+        _muted(askodoxWords(_te, 'కాదు అంటే పనులు ఎవరికీ పంపం; అలర్ట్‌లు మునుపటిలా మీకు, మేనేజర్‌కు మాత్రమే.', '"No" sends work to nobody; alerts go to you and the manager as before.')),
       ..._passLines(),
     ]);
   }
@@ -391,12 +389,12 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     if (waits.isEmpty) return const [];
     final parts = [
       for (final j in _strs(_view['offered']))
-        if (waits[j] != null) '${_jobName(j)} ${waits[j]} ${_te ? 'ని.' : 'min'}',
+        if (waits[j] != null) '${_jobName(j)} ${waits[j]} ${_te ? 'ని.' : askodoxWordsFor('min')}',
     ];
     return [
       _muted(_te
           ? 'DVR కెమెరా పని ఎవరూ తీసుకోకపోతే, తర్వాతి కెమెరా చూపులో కూడా అలాగే ఉంటే మేనేజర్‌కు, తర్వాత మీకు వెళ్తుంది: ${parts.join(', ')}.'
-          : 'A DVR camera job nobody takes goes on to the manager, then you, if the next camera check still sees it: ${parts.join(', ')}.'),
+          : askodoxFill('If nobody takes a DVR camera job and the next camera check still sees the problem, it goes to the manager, then to you: {0}.', [parts.join(', ')])),
       if (_view['has_staff'] == true)
         _muted(askodoxWords(_te, 'ఫోన్ కెమెరా పని మేనేజర్‌కు వెళ్ళదు.', 'Phone camera work does not go on to the manager.')),
     ];
@@ -432,13 +430,13 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           contentPadding: EdgeInsets.zero,
           dense: true,
           leading: Icon(Icons.info_outline, color: AskodoxLook.warnStrong),
-          title: Text('${_te ? n['te'] : n['en']}', style: TextStyle(color: AskodoxLook.text)),
+          title: Text('${_te ? n['te'] : askodoxInWords(n['en'])}', style: TextStyle(color: AskodoxLook.text)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/pos/${widget.businessId}/${n['route']}'),
         ),
       if (notYet.isNotEmpty)
         _muted('${askodoxWords(_te, 'రాబోతుంది (ఇంకా కట్టలేదు)', 'Coming (not built yet)')}: '
-            '${notYet.map((x) => _te ? x['te'] : x['en']).join(', ')}'),
+            '${notYet.map((x) => _te ? x['te'] : askodoxInWords(x['en'])).join(', ')}'),
     ]);
   }
 
@@ -472,7 +470,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       'camera' => askodoxWords(_te, 'కెమెరా చూసి అయింది పెట్టింది', 'the camera saw it done'),
       'hand' => _te ? 'అయింది' : 'done',
       'time' => askodoxWords(_te, 'కెమెరా మళ్లీ చూడలేదు, మూసేశాం', 'the camera did not see it again, closed'),
-      'gone' => askodoxWords(_te, 'రెండుసార్లు కెమెరాలో లేదు, మూసేశాం', 'not seen twice, closed'),
+      'gone' => askodoxWords(_te, 'రెండుసార్లు కెమెరాలో లేదు, మూసేశాం', 'not seen in two checks, so closed'),
       'not' => askodoxWords(_te, 'కాదు అన్నారు', 'someone said no'),
       _ => i['status'] == 'going' ? (askodoxWords(_te, 'వెళ్తున్నారు', 'someone is going')) : (askodoxWords(_te, 'చేయాలి', 'to do')),
     };
@@ -495,17 +493,17 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           Text(_levelWord('${i['level']}'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _levelColor('${i['level']}'))),
         ]),
-        Text('${_te ? i['te'] : i['en']}$where',
+        Text('${_te ? i['te'] : askodoxInWords(i['en'])}$where',
             style: TextStyle(fontWeight: FontWeight.w600, color: open ? AskodoxLook.warnText : AskodoxLook.text)),
         if (open && i['passed'] == true)
-          _muted(askodoxWords(_te, 'చివరి కెమెరా చూపులో కూడా అలాగే ఉంది, అందుకే ముందుకు పంపాను.', 'Still like this at the last camera check, so it was sent on.')),
+          _muted(askodoxWords(_te, 'చివరి కెమెరా చూపులో కూడా అలాగే ఉంది, అందుకే ముందుకు పంపాను.', 'Still like this at the last camera check, so it was passed on.')),
         _muted('${_time(i['opened_at'])} · $how'
-            '${_view['boss'] == true && '${_te ? i['to_te'] : i['to_en']}'.isNotEmpty ? ' · ${_te ? i['to_te'] : i['to_en']}' : ''}'
-            '${(int.tryParse('${i['cams']}') ?? 0) > 1 ? ' · ${i['cams']} ${_te ? 'కెమెరాలు' : 'cameras'}' : ''}'),
+            '${_view['boss'] == true && '${_te ? i['to_te'] : askodoxInWords(i['to_en'])}'.isNotEmpty ? ' · ${_te ? i['to_te'] : askodoxInWords(i['to_en'])}' : ''}'
+            '${(int.tryParse('${i['cams']}') ?? 0) > 1 ? ' · ${i['cams']} ${_te ? 'కెమెరాలు' : askodoxWordsFor('cameras')}' : ''}'),
         if (open) _muted(_jobDo('${i['job']}')),
         if (open && i['kind'] == 'smoke')
           _muted(askodoxWords(_te, 'నిజమైన మంట అయితే 101 కి కాల్ చేయండి. ఇది ఫైర్ అలారం కాదు.', 'For a real fire call 101. This is not a fire alarm.')),
-        if (open && '${i['after_te'] ?? ''}'.isNotEmpty) _muted('${_te ? i['after_te'] : i['after_en']}'),
+        if (open && '${i['after_te'] ?? ''}'.isNotEmpty) _muted('${_te ? i['after_te'] : askodoxInWords(i['after_en'])}'),
         if (open && i['camera_clears'] == true && !red)
           _muted(askodoxWords(_te, 'ఏమీ నొక్కక్కర్లేదు, కెమెరానే చూసి అయింది పెడుతుంది.', 'No need to tap: the camera marks it done.')),
         if (open)
@@ -538,8 +536,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           _muted(_te
               ? 'కాదు అంటే ఈ కెమెరా చెక్ ఒక గంట ఆగుతుంది.'
                   '${_view['boss'] == true && _view['checks'] is Map ? ' సరిచెయ్యి అంటే కింద ఈ చెక్ మార్చొచ్చు / వద్దనొచ్చు (మళ్లీ ఆన్ చేయొచ్చు).' : ''}'
-              : 'No pauses this camera\'s check for an hour.'
-                  '${_view['boss'] == true && _view['checks'] is Map ? ' Change takes you to this check below: change it or turn it off (on again any time).' : ''}'),
+              : askodoxFill('"No" pauses this camera\'s check for an hour.{0}', [_view['boss'] == true && _view['checks'] is Map ? askodoxWordsFor(' Change takes you to this check below: change it or turn it off (on again any time).') : ''])),
       ]),
     );
   }
@@ -574,7 +571,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       const SizedBox(height: 8),
       Text(askodoxWords(_te, 'పొగ / మంట', 'Smoke / flame'), style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
       _muted(smokeOn
-          ? (askodoxWords(_te, 'ఒక కెమెరా రెండుసార్లు పొగ / మంట చూస్తేనే షాపులో అందరికీ అలారం. పూజ దీపం, అగరబత్తి, పొయ్యి మంట లెక్కలోకి రావు. ఇది ఫైర్ అలారం కాదు.', 'Only when a camera sees smoke / flame twice does everyone get an alarm. Puja lamps, incense and stove flames do not count. This is not a fire alarm.'))
+          ? (askodoxWords(_te, 'ఒక కెమెరా రెండుసార్లు పొగ / మంట చూస్తేనే షాపులో అందరికీ అలారం. పూజ దీపం, అగరబత్తి, పొయ్యి మంట లెక్కలోకి రావు. ఇది ఫైర్ అలారం కాదు.', 'Everyone gets an alarm only when a camera sees smoke / flame twice. Puja lamps, incense and stove flames do not count. This is not a fire alarm.'))
           : (askodoxWords(_te, 'వద్దన్నారు.', 'Off.'))),
       Align(
         alignment: Alignment.centerLeft,
@@ -594,7 +591,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       if (nightOn) ...[
         _muted(_te
             ? 'షాపు మూసిన సమయంలో (${c['close']} నుండి ${c['open']} వరకు) గేటు / డోర్ / స్టోర్ రూమ్ కెమెరాలో రెండుసార్లు మనిషి కనిపిస్తే అందరికీ అలారం.'
-            : 'While the shop is closed (${c['close']} to ${c['open']}), a person seen twice on a gate / door / store-room camera rings everyone.'),
+            : askodoxFill('While the shop is closed ({0} to {1}), a person seen twice on a gate / door / store-room camera rings everyone.', [c['close'], c['open']])),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
@@ -603,7 +600,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
               child: Text(askodoxWords(_te, 'కాదు', 'No'))),
         ),
       ] else ...[
-        _muted(askodoxWords(_te, 'షాపు మూసాక లోపల ఎవరూ ఉండరా? ఉండరు అయితే టైమ్ చూసి అవును నొక్కండి. రాత్రి ఎవరైనా ఉంటే (వాచ్‌మెన్) ఇది వద్దు.', 'Does nobody stay inside after closing? Then check the times and tap yes. If someone stays at night (a watchman), leave this off.')),
+        _muted(askodoxWords(_te, 'షాపు మూసాక లోపల ఎవరూ ఉండరా? ఉండరు అయితే టైమ్ చూసి అవును నొక్కండి. రాత్రి ఎవరైనా ఉంటే (వాచ్‌మెన్) ఇది వద్దు.', 'If nobody stays inside after closing, check the times and tap yes. If someone stays at night (a watchman), leave this off.')),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton(
               key: const Key('askodoxChecksOpen'),
@@ -627,7 +624,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           Expanded(
               child: _muted(_te
                   ? 'లైన్‌లో $queue మంది లేదా ఎక్కువ రెండుసార్లు కనిపిస్తే ఇంకో కౌంటర్ తెరవమని బిల్లు పని వాళ్ళకు చెప్తా.'
-                  : 'When $queue or more people are seen in line twice, I tell the billing people to open another counter.')),
+                  : askodoxFill('When {0} or more people are seen in line twice, I tell the billing people to open another counter.', [queue]))),
           IconButton(
               key: const Key('askodoxChecksQueueLess'),
               tooltip: askodoxWords(_te, 'ఒక్కరు తక్కువ', 'One less'),
@@ -699,7 +696,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       if (result.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('${_te ? _gate['te'] : _gate['en']}',
+          child: Text('${_te ? _gate['te'] : askodoxInWords(_gate['en'])}',
               key: ValueKey('askodoxJobsGateResult-$result'),
               style: TextStyle(
                   fontWeight: FontWeight.w700, color: result == 'different' ? AskodoxLook.warnText : AskodoxLook.text)),
@@ -738,7 +735,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         initialChildSize: 0.8,
         builder: (sheet, scroll) => ListView(key: const Key('askodoxJobsChainList'), controller: scroll, padding: const EdgeInsets.all(14), children: [
           _title(askodoxWords(_te, 'నా అన్ని షాపులు, ఈ రోజు', 'All my shops, today')),
-          Text('${_te ? chain['help_te'] : chain['help_en']}',
+          Text('${_te ? chain['help_te'] : askodoxInWords(chain['help_en'])}',
               style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
           for (final part in const ['mine', 'watched'])
             if (_list(chain[part]).isNotEmpty) ...[
@@ -754,9 +751,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                       ? 'ఎర్ర అలారం ${_n(r['red'])} · తెరిచి ${_n(r['open'])} · కెమెరా చూసి ${_n(r['camera'])}'
                           ' · చేత్తో ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · సగటు ${_n(r['avg_fix_min'])} ని.'}'
                           ' · బిల్లులు ${_n(r['bills'])}'
-                      : 'Red ${_n(r['red'])} · open ${_n(r['open'])} · seen done ${_n(r['camera'])}'
-                          ' · by hand ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · avg ${_n(r['avg_fix_min'])} min'}'
-                          ' · bills ${_n(r['bills'])}'),
+                      : askodoxFill('Red alerts {0} · open {1} · seen done {2} · done by hand {3}{4} · bills {5}', [_n(r['red']), _n(r['open']), _n(r['camera']), _n(r['hand']), r['avg_fix_min'] == null ? '' : askodoxFill(' · avg {0} min', [_n(r['avg_fix_min'])]), _n(r['bills'])])),
                   trailing: Icon(Icons.chevron_right, color: AskodoxLook.muted),
                   onTap: () {
                     Navigator.of(sheet).pop();
@@ -786,7 +781,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
     final found = _list(_where['found']);
     return _card(key: const Key('askodoxJobsWhere'), [
       _title(askodoxWords(_te, 'సరుకు ఎక్కడ?', 'Where is it?')),
-      _muted(askodoxWords(_te, 'సరుకు పేరు రాయండి లేదా కీబోర్డ్ మైక్‌తో చెప్పండి. స్టాక్, ఏ కెమెరా ర్యాక్‌లో ఉందో చెప్తా.', 'Type the item, or say it with the keyboard mic. I tell the stock and which camera rack has it.')),
+      _muted(askodoxWords(_te, 'సరుకు పేరు రాయండి లేదా కీబోర్డ్ మైక్‌తో చెప్పండి. స్టాక్, ఏ కెమెరా ర్యాక్‌లో ఉందో చెప్తా.', 'Type the item, or say it with the keyboard mic. I will tell you the stock and which camera rack has it.')),
       Row(children: [
         Expanded(
           child: TextField(
@@ -806,14 +801,14 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             child: Text(askodoxWords(_te, 'అడుగు', 'Ask'))),
       ]),
       if (_where['error'] == true)
-        _muted(askodoxWords(_te, 'అడగలేకపోయాను. నెట్ చూడండి.', 'Could not ask. Check the net.'))
+        _muted(askodoxWords(_te, 'అడగలేకపోయాను. నెట్ చూడండి.', 'Could not ask. Check the internet.'))
       else if (_where.isNotEmpty && found.isEmpty)
-        _muted('${_te ? _where['none_te'] : _where['none_en']}')
+        _muted('${_te ? _where['none_te'] : askodoxInWords(_where['none_en'])}')
       else
         for (final f in found)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${_te ? f['te'] : f['en']}', style: TextStyle(color: AskodoxLook.text)),
+            child: Text('${_te ? f['te'] : askodoxInWords(f['en'])}', style: TextStyle(color: AskodoxLook.text)),
           ),
     ]);
   }
@@ -831,13 +826,13 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             : '${askodoxWords(_te, 'నా పనులు', 'My jobs')}: ${mine.map(_jobName).join(', ')}'),
       _muted(_te
           ? 'షాప్ మొత్తం ఈ రోజు: ${askodoxHowMany(t['made'] ?? 0, 'పని', 'పనులు')}, కెమెరా చూసి ${t['camera'] ?? 0}, చేత్తో ${t['hand'] ?? 0}, ఇంకా ${t['open'] ?? 0}'
-          : 'Whole shop today: ${t['made'] ?? 0} jobs, ${t['camera'] ?? 0} seen done by the camera, ${t['hand'] ?? 0} by hand, ${t['open'] ?? 0} open'),
+          : askodoxFill('Whole shop today: {0} jobs, {1} seen done by the camera, {2} by hand, {3} open', [t['made'] ?? 0, t['camera'] ?? 0, t['hand'] ?? 0, t['open'] ?? 0])),
       if ((int.tryParse('${t['passed']}') ?? 0) > 0 || t['avg_fix_min'] != null)
         _muted([
           if ((int.tryParse('${t['passed']}') ?? 0) > 0)
-            _te ? '${askodoxHowMany(t['passed'], 'పని', 'పనులు')} ముందుకు పంపాల్సి వచ్చింది' : '${t['passed']} had to be sent on',
+            _te ? '${askodoxHowMany(t['passed'], 'పని', 'పనులు')} ముందుకు పంపాల్సి వచ్చింది' : askodoxFill('{0} jobs had to be passed on', [t['passed']]),
           if (t['avg_fix_min'] != null)
-            _te ? 'పూర్తికి సుమారు ${t['avg_fix_min']} నిమిషాలు' : 'about ${t['avg_fix_min']} minutes to finish',
+            _te ? 'పూర్తికి సుమారు ${t['avg_fix_min']} నిమిషాలు' : askodoxFill('about {0} minutes to finish', [t['avg_fix_min']]),
         ].join(' · ')),
       if (items.isEmpty) _muted(askodoxWords(_te, 'ఇప్పుడు ఏ పనీ లేదు.', 'Nothing to do right now.')),
       for (final i in items) _item(i),

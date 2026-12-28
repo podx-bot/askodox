@@ -117,7 +117,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         setState(() {
           _busy = false;
           _error = widget.tester
-              ? (askodoxWords(_te, 'మీ నంబర్ ఇంకా టెస్టర్ లిస్ట్‌లో లేదు, లేదా నెట్ లేదు. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.', 'Your number is not on the tester list yet, or there is no net. Try again a little later.'))
+              ? (askodoxWords(_te, 'మీ నంబర్ ఇంకా టెస్టర్ లిస్ట్‌లో లేదు, లేదా నెట్ లేదు. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.', 'Your number is not on the tester list yet, or there is no internet. Try again a little later.'))
               : (askodoxWords(_te, 'ఇప్పుడు కలవలేకపోయాం. కొంచెం తర్వాత మళ్ళీ ప్రయత్నించండి.', 'Could not connect now. Try again in a moment.'));
         });
       }
@@ -242,7 +242,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('askodoxGuideDeleted'),
-        content: Text(askodoxWords(_te, 'మీరు చెప్పిన వివరాలన్నీ తొలగించాం.', 'All the details you told were deleted.')),
+        content: Text(askodoxWords(_te, 'మీరు చెప్పిన వివరాలన్నీ తొలగించాం.', 'All the details you gave were deleted.')),
       ));
     } catch (_) {}
   }
@@ -306,7 +306,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
     final te = _te;
     final more = [
       AskodoxStepMore('askodoxGuideGapMenu', askodoxWords(te, 'యాప్‌లో లేనిది కావాలి', 'I need something the app lacks'), Icons.add_box_outlined, _gapSheet),
-      AskodoxStepMore('askodoxGuideDeleteMenu', askodoxWords(te, 'నేను చెప్పినవి తొలగించు', 'Delete what I told'), Icons.delete_outline, _deleteMine),
+      AskodoxStepMore('askodoxGuideDeleteMenu', askodoxWords(te, 'నేను చెప్పినవి తొలగించు', 'Delete what I told you'), Icons.delete_outline, _deleteMine),
     ];
     switch (_phase) {
       case _Phase.loading:
@@ -323,7 +323,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
           body: ListView(padding: const EdgeInsets.all(18), children: [
             if (_left.isNotEmpty && _done.isNotEmpty)
               _card(
-                  te ? 'ఇంతకు ముందు చేసినవి మిగిలాయి: ${_left.map((k) => askodoxGuideTopicName(k, te: true)).join(', ')}' : 'Left from before: ${_left.map((k) => askodoxGuideTopicName(k, te: false)).join(', ')}',
+                  te ? 'ఇంతకు ముందు చేసినవి మిగిలాయి: ${_left.map((k) => askodoxGuideTopicName(k, te: true)).join(', ')}' : askodoxFill('Left from before: {0}', [_left.map((k) => askodoxGuideTopicName(k, te: false)).join(', ')]),
                   AskodoxLook.adapt(const Color(0xFFF9F2DB))),
             Wrap(spacing: 10, runSpacing: 10, children: [
               for (final m in askodoxGuideTimeChoices)
@@ -384,7 +384,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
           body: ListView(padding: const EdgeInsets.all(18), children: [
             if (_timeUp)
               _card(
-                  te ? 'మీరు చెప్పిన ${askodoxGuideMinutesLabel(_minutes, te: true)} అయింది. ఇప్పటికి చాలు, మిగతాది తర్వాత చేద్దామా?' : 'Your ${askodoxGuideMinutesLabel(_minutes, te: false)} are over. Stop now and do the rest later?',
+                  te ? 'మీరు చెప్పిన ${askodoxGuideMinutesLabel(_minutes, te: true)} అయింది. ఇప్పటికి చాలు, మిగతాది తర్వాత చేద్దామా?' : askodoxFill('Your {0} are over. Stop now and do the rest later?', [askodoxGuideMinutesLabel(_minutes, te: false)]),
                   AskodoxLook.adapt(const Color(0xFFF9F2DB)),
                   key: const Key('askodoxGuideTimeUp'),
                   action: TextButton(
@@ -449,7 +449,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
           title: askodoxWords(te, 'గైడ్', 'Guide'),
           step: 5,
           total: 5,
-          question: _finished ? (askodoxWords(te, 'అంతా అయింది', 'All done')) : (askodoxWords(te, 'ఇంతవరకు చేశాం', 'This far for now')),
+          question: _finished ? (askodoxWords(te, 'అంతా అయింది', 'All done')) : (askodoxWords(te, 'ఇంతవరకు చేశాం', 'Done up to here for now')),
           more: more,
           body: ListView(padding: const EdgeInsets.all(18), children: [
             if (widget.tester && askodoxTesterBadge(_done))
@@ -468,7 +468,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
                       key: const Key('askodoxGuideLeft'))),
             const SizedBox(height: 10),
             _card(
-                askodoxWords(te, 'హోమ్‌లో పైన "సెటప్ మిగిలింది" చిప్ ఉంటుంది. నొక్కితే ఇక్కడినుంచే కొనసాగుతుంది. మార్పులు కనిపించడానికి యాప్ మూసి మళ్ళీ తెరవండి.', 'On Home there is a "Setup left" chip. Tap it to continue from here. Close and reopen the app to see the changes.'),
+                askodoxWords(te, 'హోమ్‌లో పైన "సెటప్ మిగిలింది" చిప్ ఉంటుంది. నొక్కితే ఇక్కడినుంచే కొనసాగుతుంది. మార్పులు కనిపించడానికి యాప్ మూసి మళ్ళీ తెరవండి.', 'On Home there is a "Setup left" button. Tap it to continue from here. Close and reopen the app to see the changes.'),
                 AskodoxLook.sheet),
             if (_arranged)
               Padding(

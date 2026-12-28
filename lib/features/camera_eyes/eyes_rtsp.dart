@@ -484,7 +484,7 @@ String askodoxRtspTroubleWords(AskodoxRtspTrouble t, String lang, {AskodoxRtspBr
     (AskodoxRtspTrouble.wrongPassword, 'te') =>
       'యూజర్ / పాస్‌వర్డ్ సరిపోలేదు. ఒక్కసారే ప్రయత్నించాను (కెమెరా లాక్ అవ్వకుండా). సరిచూసి మళ్ళీ నొక్కండి.',
     (AskodoxRtspTrouble.wrongPassword, 'hi') =>
-      'यूज़र / पासवर्ड नहीं मिला. एक ही बार कोशिश की (camera lock न हो). जाँच कर फिर दबाइए.',
+      'यूज़र / पासवर्ड सही नहीं है. एक ही बार कोशिश की (camera lock न हो). जाँच कर फिर दबाइए.',
     (AskodoxRtspTrouble.wrongPassword, _) =>
       'User / password did not match. I tried only once (so the camera does not lock). Check and tap again.',
     (AskodoxRtspTrouble.noHevc, 'te') => 'DVR లో sub stream ని H.264 పెట్టండి (Encode / Video settingsలో)',

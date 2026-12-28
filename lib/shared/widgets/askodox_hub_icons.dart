@@ -3,6 +3,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/flags/askodox_release_phase.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The habit buttons beside the ASKODOX logo (owner 2026-11-08): anonymous Talk and Radio (the Work Mode game left
 /// the app on 2026-12-09, second phase). Shown in the main header on every tab
@@ -22,7 +23,7 @@ class AskodoxHubIcons extends StatelessWidget {
       final here = current == id;
       return IconButton(
         key: key,
-        tooltip: te ? tipTe : tipEn,
+        tooltip: te ? tipTe : askodoxInWords(tipEn),
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
         isSelected: here,

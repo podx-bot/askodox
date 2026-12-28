@@ -1,6 +1,7 @@
 import 'chat_action_intent.dart';
 import 'home_request_routing.dart';
 import 'need_state.dart';
+import '../../../core/i18n/app_words.dart';
 
 final _actionWords = RegExp(
   r'\b(buy|order|purchase|price|cost|rate|where (can|to)|near ?(me|by)|find|shop|store|seller|sell|book|repair|'
@@ -100,19 +101,19 @@ String askodoxVideoAnswerText(String answer, List<String> timestamps,
   final te = lang == 'te';
   final body = answer.trim().isNotEmpty
       ? answer.trim()
-      : (te ? 'ఈ వీడియోలో ఆ విషయం లేదు.' : 'That is not in this video.');
+      : (te ? 'ఈ వీడియోలో ఆ విషయం లేదు.' : askodoxSaid('That is not in this video.'));
   final source = switch (basis) {
-    'seen_in_video' => te ? 'వీడియోలో కనిపించింది' : 'Seen in video',
-    'said_by_seller' => te ? 'సెల్లర్ చెప్పారు' : 'Said by seller',
-    'listing' => te ? 'సెల్లర్ లిస్టింగ్' : "Seller's listing",
-    'askodox' => te ? 'ASKODOX గమనిక' : 'ASKODOX note',
+    'seen_in_video' => te ? 'వీడియోలో కనిపించింది' : askodoxSaid('Seen in video'),
+    'said_by_seller' => te ? 'సెల్లర్ చెప్పారు' : askodoxSaid('Said by seller'),
+    'listing' => te ? 'సెల్లర్ లిస్టింగ్' : askodoxSaid("Seller's listing"),
+    'askodox' => te ? 'ASKODOX గమనిక' : askodoxSaid('ASKODOX note'),
     _ => null,
   };
   final lines = [body];
   if (found && source != null) lines.add('[$source]');
   if (found && timestamps.isNotEmpty) {
     final at = timestamps.take(3).join(', ');
-    lines.add(te ? '(వీడియోలో: $at)' : '(In the video at $at)');
+    lines.add(te ? '(వీడియోలో: $at)' : askodoxSaid('(In the video at {0})', [at]));
   }
   return lines.join('\n');
 }

@@ -46,7 +46,7 @@ const _ordinals = ['ఒకటో', 'రెండో', 'మూడో', 'నాల
 
 /// "ఒకటో నంబర్ కాటా" ("3 people" would be heard as a count).
 String askodoxLiveNth(int n, String name, bool te) =>
-    te ? '${n >= 1 && n <= _ordinals.length ? _ordinals[n - 1] : '$n వ'} నంబర్ $name' : 'number $n, the $name';
+    te ? '${n >= 1 && n <= _ordinals.length ? _ordinals[n - 1] : '$n వ'} నంబర్ $name' : askodoxFill('number {0}, the {1}', [n, name]);
 
 class AskodoxLiveMarks {
   final List<AskodoxLiveMark> rows = [];
@@ -280,7 +280,7 @@ class AskodoxLiveMarks {
   /// "I see: ..." before "the same as last time?".
   String seen(bool te) {
     final names = _list(te, const {});
-    return names.isEmpty ? '' : (te ? 'కనిపిస్తున్నవి: $names.' : 'I see: $names.');
+    return names.isEmpty ? '' : (te ? 'కనిపిస్తున్నవి: $names.' : askodoxFill('I see: {0}.', [names]));
   }
 
   String _list(bool te, Set<int> only) {

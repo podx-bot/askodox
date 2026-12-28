@@ -29,7 +29,7 @@ ROUTE = "/me/camera-ai"
 KINDS: Dict[str, Dict[str, str]] = {
     "baby_cry": {"te": "పాప ఏడుస్తోంది", "en": "The baby is crying", "hi": "बच्चा रो रहा है"},
     "fall": {"te": "ఎవరో పడిపోయినట్టు ఉంది, జవాబు రాలేదు", "en": "Someone may have fallen and did not answer",
-             "hi": "कोई गिर गया लगता है, जवाब नहीं आया"},
+             "hi": "लगता है कोई गिर गया है, जवाब नहीं आया"},
     "scream": {"te": "అరుపు వినిపించింది", "en": "A scream was heard", "hi": "चीख सुनाई दी"},
     "smoke_alarm": {"te": "పొగ / ఫైర్ అలారం మోగుతోంది", "en": "A smoke or fire alarm is ringing",
                     "hi": "धुआँ / फायर अलार्म बज रहा है"},

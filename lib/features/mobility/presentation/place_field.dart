@@ -7,6 +7,7 @@ import '../../growth/data/growth_repository.dart';
 import '../../location/application/location_controller.dart';
 import '../../location/domain/geo_models.dart';
 import '../../location/presentation/map_pin_picker.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// A From / To place: type to search (suggestions as you type), use my
 /// current location, pick on the map, or tap a recent place. The chosen
@@ -44,7 +45,7 @@ class _AskodoxPlaceFieldState extends ConsumerState<AskodoxPlaceField> {
   int _query = 0;
   bool _searching = false;
 
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {

@@ -40,7 +40,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/biz/<id>/members': ('Members & attendance', 'సభ్యులు & హాజరు'),
   '/pos/<id>/yield': ('Yield & rates', 'యీల్డ్ & రేట్లు'),
   '/pos/<id>/returns': ('Returns', 'రిటర్న్స్'),
-  '/pos/<id>/bargains': ('Price asks', 'బేరాలు'),
+  '/pos/<id>/bargains': ('Bargain requests', 'బేరాలు'),
   // Owner 2026-12-25: the ONE camera page; the pages under it keep their routes, not a button of their own.
   '/pos/<id>/camera': ('Camera', 'కెమెరా'),
   '/pos/<id>/unload-live': ('Live camera', 'లైవ్ కెమెరా'),

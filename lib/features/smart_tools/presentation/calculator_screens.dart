@@ -252,7 +252,7 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
     final (result, error) = _compute(te);
     final unitSuffix = _unit == AskodoxLengthUnit.metre ? 'm' : 'ft';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? spec.titleTe : spec.titleEn)),
+      appBar: AskodoxAppBar(title: Text(te ? spec.titleTe : askodoxInWords(spec.titleEn))),
       body: ListView(
         key: ValueKey('askodoxCalc-${spec.toolId}'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -265,7 +265,7 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
                 for (final c in spec.choices)
                   ChoiceChip(
                     key: ValueKey('askodoxCalcChoice-${c.id}'),
-                    label: Text(te ? c.te : c.en),
+                    label: Text(te ? c.te : askodoxInWords(c.en)),
                     selected: _choice == c.id,
                     onSelected: (_) => setState(() => _choice = c.id),
                   ),
@@ -288,7 +288,7 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
             AskodoxNumberField(
               key: ValueKey('askodoxCalcField-${f.key}'),
               controller: _controllers[f.key]!,
-              label: te ? f.te : f.en,
+              label: te ? f.te : askodoxInWords(f.en),
               suffix: f.length ? unitSuffix : f.suffix,
               onChanged: (_) => setState(() {}),
             ),

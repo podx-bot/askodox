@@ -43,9 +43,9 @@ class _Api implements ApiClient {
 
 void main() {
   test('state words, minutes and the order of the tables', () {
-    expect(askodoxTableWatchText('empty', false), 'Free');
+    expect(askodoxTableWatchText('empty', false), 'Available');
     expect(askodoxTableWatchText('unseen', true), 'వెళ్ళి పలకరించాలి');
-    expect(askodoxTableWatchText('something new', false), 'Free');
+    expect(askodoxTableWatchText('something new', false), 'Available');
     for (final state in askodoxTableWatchStates) {
       expect(askodoxTableWatchText(state, true).contains('లేదు'), isFalse, reason: state);
     }
@@ -196,7 +196,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxTableWatchTable-t2')));
     await tester.pumpAndSettle();
     expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-watch/t2/clean'));
-    expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxTableWatchState-t2'))).data, 'Free');
+    expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxTableWatchState-t2'))).data, 'Available');
 
     // owner 2026-12-20: అవును / సరిచెయ్యి / కాదు -- సరిచెయ్యి moves on to the next party, కాదు ends the suggestions
     expect(find.descendant(of: find.byKey(const Key('askodoxTableWaitStop')), matching: find.text('No')), findsOneWidget);

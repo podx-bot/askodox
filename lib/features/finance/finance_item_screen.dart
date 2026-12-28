@@ -34,7 +34,7 @@ String askodoxFinanceSourceLabel(Map<String, Object?> answer, bool te) {
   if (answer['source'] == 'executive') return askodoxWords(te, '📞 మా ఎగ్జిక్యూటివ్ చెప్పిన జవాబు', '📞 Answer from our executive');
   final page = answer['page'];
   final name = '${answer['document'] ?? ''}'.trim();
-  final where = te ? 'పేజీ $page' : 'page $page';
+  final where = te ? 'పేజీ $page' : askodoxFill('page {0}', [page]);
   return name.isEmpty ? '📄 $where' : '📄 $name · $where';
 }
 
@@ -65,7 +65,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
   final _question = TextEditingController();
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -343,7 +343,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
           decoration: BoxDecoration(
               border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(16), color: AskodoxLook.sheet),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t('Shall our executive call you and tell you?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
+            Text(_t('Shall our executive call you and explain?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
             const SizedBox(height: 6),
             Text(

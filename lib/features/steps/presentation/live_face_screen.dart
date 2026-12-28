@@ -196,8 +196,8 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                 const SizedBox(height: 4),
                 Text(
                     hint.$1.isEmpty
-                        ? (te ? '${_check.done} / ${_check.moves.length} అయ్యాయి' : '${_check.done} / ${_check.moves.length} done')
-                        : (te ? hint.$2 : hint.$1),
+                        ? (te ? '${_check.done} / ${_check.moves.length} అయ్యాయి' : askodoxFill('{0} / {1} done', [_check.done, _check.moves.length]))
+                        : (te ? hint.$2 : askodoxInWords(hint.$1)),
                     style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14)),
                 const SizedBox(height: 16),
                 Expanded(
@@ -235,7 +235,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
                   child: Text(
-                      askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్‌కి మాత్రమే.', 'A new order every time — a photo cannot do it. Only the last still goes to the owner.'),
+                      askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్‌కి మాత్రమే.', 'The order changes every time — a photo cannot do it. Only the last picture goes to the owner.'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                 ),

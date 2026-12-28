@@ -200,4 +200,4 @@ String askodoxInterviewShowLine(AskodoxInterviewFeature f, bool te) {
 }
 
 /// The line said once on the done screen, before the features: how to learn each one.
-String askodoxInterviewFeaturesIntro(bool te) => askodoxWords(te, 'కింద ఉన్న ఒక్కోదాని పక్కన "చెప్పు" నొక్కితే ఎలా వాడాలో చెబుతాను, "చూపించు" నొక్కితే ఎక్కడ నొక్కాలో చూపిస్తాను.', 'Tap "Tell" beside any of these and I say how to use it; tap "Show" and I point where to tap.');
+String askodoxInterviewFeaturesIntro(bool te) => askodoxWords(te, 'కింద ఉన్న ఒక్కోదాని పక్కన "చెప్పు" నొక్కితే ఎలా వాడాలో చెబుతాను, "చూపించు" నొక్కితే ఎక్కడ నొక్కాలో చూపిస్తాను.', 'Tap "Tell" beside any of these and I will say how to use it; tap "Show" and I will point to where to tap.');

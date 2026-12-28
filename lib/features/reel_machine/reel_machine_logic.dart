@@ -104,10 +104,10 @@ class AskodoxReelCard {
   /// What the page says aloud about the card (tell, then the person says yes / no / stop).
   String speech({required bool te}) {
     final shown = preview.map((p) => p.line).join(', ');
-    final concept = [if (flow.isNotEmpty) flow, if (shown.isNotEmpty) (te ? 'మొదట: $shown.' : 'First: $shown.')].join(' ');
+    final concept = [if (flow.isNotEmpty) flow, if (shown.isNotEmpty) (te ? 'మొదట: $shown.' : askodoxFill('First: {0}.', [shown]))].join(' ');
     return te
         ? '$what. $when. ${concept.isEmpty ? '' : '$concept '}$how అవును అంటే ${now ? 'ఇప్పుడే చేస్తాను' : 'మొదలుపెడతాను'}.'
-        : '$what. $when. ${concept.isEmpty ? '' : '$concept '}$how Say yes to ${now ? 'make it now' : 'start'}.';
+        : askodoxFill('{0}. {1}. {2}{3} Say yes to {4}.', [what, when, concept.isEmpty ? '' : '$concept ', how, now ? askodoxWordsFor('make it now') : askodoxWordsFor('start')]);
   }
 }
 
@@ -165,7 +165,7 @@ List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
     case 'paused_quiet':
       return (askodoxWords(te, 'చివరి రీల్స్‌కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.', 'No answer to the last reels, so I paused them. Switch on again if you want.'), '');
     default:
-      return (askodoxWords(te, 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.', 'This reel could not be made. I try again next time.'), '');
+      return (askodoxWords(te, 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.', 'This reel could not be made. I will try again next time.'), '');
   }
 }
 

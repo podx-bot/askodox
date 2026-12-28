@@ -129,7 +129,7 @@ String askodoxCredits(int paise) {
 
 const _features = {
   'chat': ('AI chat', 'AI చాట్'),
-  'reasoning': ('Bigger job, in full', 'పెద్ద పని, పూర్తి వివరంగా'),
+  'reasoning': ('Bigger job, with a full answer', 'పెద్ద పని, పూర్తి వివరంగా'),
   'voice': ('Voice', 'వాయిస్'),
   'web_search': ('Web search', 'వెబ్ సెర్చ్'),
   'image': ('Making a picture', 'ఫోటో తయారీ'),
@@ -143,7 +143,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final state = ref.watch(askodoxAiCreditsProvider);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('AI Credits', 'AI క్రెడిట్స్'))),
@@ -169,7 +169,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t('Balance', 'బ్యాలెన్స్'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('${askodoxCredits(s.balance('live'))} credits',
+                  Text('${askodoxCredits(s.balance('live'))} ${askodoxWordsFor('credits')}',
                       key: const Key('askodoxAiCreditsBalance'),
                       style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                   if (s.balance('test') != 0)
@@ -193,7 +193,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
               // Rupees live only from here down (owner 2026-11-26): the recharge part.
               const SizedBox(height: 12),
               Text(t('Recharge', 'రీఛార్జ్'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text('${t('In your pack', 'మీ ప్యాక్‌లో')}: ${askodoxCredits(s.balance('live'))} credits'
+              Text('${t('In your pack', 'మీ ప్యాక్‌లో')}: ${askodoxCredits(s.balance('live'))} ${askodoxWordsFor('credits')}'
                   '${s.balance('test') != 0 ? ' · TEST ${askodoxCredits(s.balance('test'))}' : ''}',
                   key: const Key('askodoxAiCreditsBalance')),
               if (askodoxAiBonusLine(s.status()!, t) != null)
@@ -227,7 +227,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
             for (final p in s.packs().where((p) => p['payable'] == true))
               ListTile(
                 key: ValueKey('askodoxAiPack-${p['plan_code']}'),
-                title: Text('${askodoxCredits((p['credits_paise'] as num?)?.toInt() ?? 0)} credits',
+                title: Text('${askodoxCredits((p['credits_paise'] as num?)?.toInt() ?? 0)} ${askodoxWordsFor('credits')}',
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                 subtitle: Text([
                   t('You pay ₹${(p['price'] as num?)?.toInt() ?? 0}', 'మీరు కట్టేది ₹${(p['price'] as num?)?.toInt() ?? 0}'),
@@ -276,7 +276,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
     final f = _features[feature];
     return switch (kind) {
       'topup' => t('Recharge', 'రీఛార్జ్'),
-      'bonus' => t('Extra with the recharge', 'రీఛార్జ్‌తో అదనం'),
+      'bonus' => t('Extra credits with the recharge', 'రీఛార్జ్‌తో అదనం'),
       'usage' => f == null ? t('AI use', 'AI వాడకం') : t(f.$1, f.$2),
       'release' => t('Returned (AI gave no answer)', 'తిరిగి వచ్చింది (AI జవాబు ఇవ్వలేదు)'),
       'refund' => t('Recharge refunded', 'రీఛార్జ్ రీఫండ్'),
@@ -364,7 +364,7 @@ class _UsageCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t('Today', 'ఈరోజు'), style: Theme.of(context).textTheme.bodySmall),
-                Text('~${askodoxCredits(_value(today))} credits',
+                Text('~${askodoxCredits(_value(today))} ${askodoxWordsFor('credits')}',
                     key: const Key('askodoxAiCreditsUsageToday'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ]),
@@ -372,7 +372,7 @@ class _UsageCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t('This month', 'ఈ నెల'), style: Theme.of(context).textTheme.bodySmall),
-                Text('~${askodoxCredits(_value(month))} credits',
+                Text('~${askodoxCredits(_value(month))} ${askodoxWordsFor('credits')}',
                     key: const Key('askodoxAiCreditsUsageMonth'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ]),

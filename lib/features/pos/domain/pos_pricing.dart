@@ -3,6 +3,8 @@
 /// not above what is bought; below every tier the item price applies.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 int? askodoxTierPrice(Map product, int baseQtyMilli) {
   final tiers = [
     for (final t in (product['tiers'] as List? ?? const []))
@@ -44,10 +46,10 @@ int askodoxOfferDiscount(Map product, int qtyMilli, int unitPricePaise) {
 String askodoxOfferLabel(Map product, bool te) {
   final offer = product['offer'];
   if (offer is! Map) return '';
-  if (offer['kind'] == 'bxgy') return te ? '${offer['buy']} కొంటే ${offer['free']} ఉచితం' : '${offer['buy']} + ${offer['free']} free';
+  if (offer['kind'] == 'bxgy') return te ? '${offer['buy']} కొంటే ${offer['free']} ఉచితం' : askodoxFill('{0} + {1} free', [offer['buy'], offer['free']]);
   if (offer['kind'] == 'percent') {
     final bp = (offer['bp'] as num?)?.toInt() ?? 0;
-    return te ? '${bp / 100}% తగ్గింపు' : '${bp / 100}% off';
+    return te ? '${bp / 100}% తగ్గింపు' : askodoxFill('{0}% off', [bp / 100]);
   }
   return '';
 }

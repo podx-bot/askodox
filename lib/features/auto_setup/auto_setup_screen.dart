@@ -341,7 +341,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(16)),
             child: Text(
-                askodoxWords(te, 'టైప్ చేయక్కర్లేదు. లొకేషన్, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.', 'No typing needed. We take the location and phone ourselves. The shop is made only when you say yes.'),
+                askodoxWords(te, 'టైప్ చేయక్కర్లేదు. లొకేషన్, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.', 'No typing needed. We take the location and phone number ourselves. The shop is made only when you say yes.'),
                 style: TextStyle(fontSize: 13, height: 1.45, color: AskodoxLook.text)),
           ),
           const SizedBox(height: 6),
@@ -379,7 +379,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                     color: i < _filled ? AskodoxLook.accentText : AskodoxLook.line),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(te ? askodoxAutoSetupSteps[i].$2 : askodoxAutoSetupSteps[i].$1,
+                  child: Text(te ? askodoxAutoSetupSteps[i].$2 : askodoxInWords(askodoxAutoSetupSteps[i].$1),
                       style: TextStyle(fontSize: 15, fontWeight: i < _filled ? FontWeight.w700 : FontWeight.w400)),
                 ),
               ]),
@@ -494,7 +494,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
               for (final c in d.choices)
                 ChoiceChip(
                   key: Key('askodoxAutoSetupKind-${c.key}'),
-                  label: Text(te ? c.te : c.en),
+                  label: Text(te ? c.te : askodoxInWords(c.en)),
                   selected: d.subcategory == c.key,
                   onSelected: (_) => setState(() => _draft = d.withKind(c.key)),
                 ),
@@ -550,9 +550,9 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   Widget _doneStep(bool te) {
     final d = _draft!;
     final rows = [
-      ('category', te ? 'రకం: ${d.kindLabel(te: true)}' : 'Kind: ${d.kindLabel(te: false)}'),
+      ('category', te ? 'రకం: ${d.kindLabel(te: true)}' : askodoxFill('Kind: {0}', [d.kindLabel(te: false)])),
       ('description', askodoxWords(te, 'వివరణ', 'About')),
-      ('hours', te ? 'సమయం ${d.hours}' : 'Hours ${d.hours}'),
+      ('hours', te ? 'సమయం ${d.hours}' : askodoxFill('Hours {0}', [d.hours])),
       if (d.place.isNotEmpty || d.lat != null) ('address', askodoxWords(te, 'చోటు', 'Place')),
     ];
     return SingleChildScrollView(

@@ -92,7 +92,7 @@ class AgentsMeeting:
                 parts_te.append(f"నిన్న {handled['payments']} పేమెంట్లు వచ్చాయి.")
             ask = route = None
             if dues_t:
-                ask, route = (f"Send the {dues_t['count']} baaki reminders?", f"{dues_t['count']} మందికి బాకీ గుర్తు పంపనా?"), dues_t["route"]
+                ask, route = (f"Send the baaki reminders ({dues_t['count']})?", f"{dues_t['count']} మందికి బాకీ గుర్తు పంపనా?"), dues_t["route"]
             elif renew_t:
                 ask, route = ("Send the renewal reminders?", "Renewal reminder లు పంపనా?"), renew_t["route"]
             agents.append(_agent("accounts", ("Accounts agent", "బాకీ / Accounts agent"),
@@ -104,7 +104,7 @@ class AgentsMeeting:
         if stock_t:
             agents.append(_agent(
                 "stock", ("Stock agent", "Stock agent"),
-                (f"{stock_t['count']} items are running low, {stock_t['name']} among them.",
+                (f"{stock_t['name']} is running low. Items running low in all: {stock_t['count']}.",
                  f"{stock_t['name']} తో సహా {how_many(stock_t['count'], 'ఐటమ్ తక్కువగా ఉంది', 'ఐటమ్స్ తక్కువగా ఉన్నాయి')}."),
                 count=stock_t["count"], ask=("Make the supplier order draft?", "Supplier order draft సిద్ధం చేయనా?"),
                 route=stock_t["route"]))
@@ -113,7 +113,7 @@ class AgentsMeeting:
         if win_t:
             agents.append(_agent(
                 "marketing", ("Marketing agent", "Marketing agent"),
-                (f"{win_t['count']} regular customers have not come for {win_t['days']} days.",
+                (f"Regular customers who have not come for {win_t['days']} days: {win_t['count']}.",
                  f"{win_t['count']} మంది రెగ్యులర్ కస్టమర్లు {win_t['days']} రోజులుగా రాలేదు."),
                 count=win_t["count"], ask=("Send them a come-back message?", "వాళ్ళకి మళ్ళీ రండి అని మెసేజ్ పంపనా?"),
                 route=win_t["route"]))
@@ -136,7 +136,7 @@ class AgentsMeeting:
         if staff:
             agents.append(_agent(
                 "staff", ("Staff agent", "Staff agent"),
-                (f"{staff['present']} of {staff['members']} staff marked in today; {staff['open_tasks']} tasks open.",
+                (f"{staff['present']} of {staff['members']} staff marked in today; open tasks: {staff['open_tasks']}.",
                  f"ఈ రోజు {staff['members']} మందిలో {staff['present']} హాజరు వేశారు; {how_many(staff['open_tasks'], 'పని', 'పనులు')} మిగిలాయి."),
                 count=staff["open_tasks"], route=f"/biz/{business_id}/staff/today", busy=True))
 
@@ -309,14 +309,14 @@ class AgentsMeeting:
             first = orders[0]
             agents.append(_agent(
                 "my_orders", ("My orders agent", "నా ఆర్డర్లు ఏజెంట్"),
-                (f"{len(orders)} orders running. {first['shop']}: {first['stage_en']}",
+                (f"Orders running: {len(orders)}. {first['shop']}: {first['stage_en']}",
                  f"{how_many(len(orders), 'ఆర్డర్ నడుస్తోంది', 'ఆర్డర్లు నడుస్తున్నాయి')}. {first['shop']}: {first['stage_te']}"),
                 count=len(orders), route=f"/order-desk/track/{first['id']}"))
         bills_t = tasks.get("my_bills")
         if bills_t:
             agents.append(_agent(
                 "my_bills", ("My bills agent", "నా బిల్లులు ఏజెంట్"),
-                (f"{bills_t['count']} bills unpaid, {_rupees(bills_t['amount_paise'])} in all.",
+                (f"Unpaid bills: {bills_t['count']}, {_rupees(bills_t['amount_paise'])} in all.",
                  f"{how_many(bills_t['count'], 'బిల్లు కట్టాలి', 'బిల్లులు కట్టాలి')}, మొత్తం {_rupees(bills_t['amount_paise'])}."),
                 count=bills_t["count"], ask=("Open them to pay or set a date?", "కట్టడానికి / తేదీ పెట్టడానికి తెరవనా?"),
                 route=bills_t["route"]))
@@ -324,7 +324,7 @@ class AgentsMeeting:
         if fam:
             agents.append(_agent(
                 "family", ("Family list agent", "ఫ్యామిలీ లిస్ట్ ఏజెంట్"),
-                (f"{fam['count']} things still to buy on the family list.", f"ఫ్యామిలీ లిస్ట్‌లో {fam['count']} కొనాల్సినవి ఉన్నాయి."),
+                (f"Still to buy on the family list: {fam['count']}.", f"ఫ్యామిలీ లిస్ట్‌లో {fam['count']} కొనాల్సినవి ఉన్నాయి."),
                 count=fam["count"], ask=("Find them nearby?", "దగ్గర్లో వెతకనా?"), route=fam["route"]))
         habit = tasks.get("habit")
         if habit:

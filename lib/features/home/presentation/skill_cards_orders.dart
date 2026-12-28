@@ -244,7 +244,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
         if (_loaded && o == null)
           Text(
               _skipped.isNotEmpty && _orders.isNotEmpty
-                  ? askodoxWords(te, 'మిగతా ఆర్డర్లు అన్నీ చూశాం.', 'That was every order.')
+                  ? askodoxWords(te, 'మిగతా ఆర్డర్లు అన్నీ చూశాం.', 'You have seen all the orders.')
                   : askodoxWords(te, 'ఇప్పుడు ఆర్డర్లు లేవు.', 'No orders right now.'),
               key: const Key('askodoxSkillOrdersNone'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -336,7 +336,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
         Text(_ask(o, step), key: const Key('askodoxSkillOrdersAsk'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         if (step.kind == 'accept' && _editing) ...[
           const SizedBox(height: 4),
-          Text(askodoxWords(te, 'అయిపోయిన ఐటమ్ టిక్ తీసేయండి.', 'Untick what is finished.'), style: TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'అయిపోయిన ఐటమ్ టిక్ తీసేయండి.', 'Untick the items that have run out.'), style: TextStyle(color: AskodoxLook.muted)),
           Wrap(spacing: 8, children: [
             for (final m in const [5, 10, 15, 20, 30, 45])
               ChoiceChip(
@@ -352,7 +352,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
             for (final (way, label) in [
               ('cash', askodoxWords(te, 'క్యాష్', 'Cash')),
               ('upi', 'UPI'),
-              if (step.stage.isNotEmpty) ('later', askodoxWords(te, 'డబ్బు తర్వాత', 'Money later')),
+              if (step.stage.isNotEmpty) ('later', askodoxWords(te, 'డబ్బు తర్వాత', 'Pay later')),
             ])
               ChoiceChip(
                 key: Key('askodoxSkillOrdersWay-$way'),
@@ -600,14 +600,14 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
             _field(_item, 'askodoxSkillSendItem', askodoxWords(te, 'ఏమిటి', 'What')),
             _field(_from, 'askodoxSkillSendFrom', askodoxWords(te, 'ఎక్కడి నుంచి (ఖాళీ = షాప్)', 'From (empty = shop)')),
             _field(_to, 'askodoxSkillSendTo', askodoxWords(te, 'ఎక్కడికి', 'To')),
-            _field(_fee, 'askodoxSkillSendFee', askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), money: true),
+            _field(_fee, 'askodoxSkillSendFee', askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), money: true),
             _field(_collect, 'askodoxSkillSendCollect', askodoxWords(te, 'కస్టమర్ దగ్గర తీసుకోవాల్సింది', 'Collect from the customer'), money: true),
           ] else ...[
             _fact(askodoxWords(te, 'ఏమిటి', 'What'), _item.text),
             _fact(askodoxWords(te, 'ఎక్కడి నుంచి', 'From'), _from.text.trim().isEmpty ? askodoxWords(te, 'షాప్', 'Shop') : _from.text),
             _fact(askodoxWords(te, 'ఎక్కడికి', 'To'), _to.text),
             if (_km != null) _fact(askodoxWords(te, 'దూరం', 'Distance'), askodoxWords(te, '$_km కి.మీ', '$_km km')),
-            _fact(askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), rs(_fee)),
+            _fact(askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), rs(_fee)),
             _fact(askodoxWords(te, 'కస్టమర్ దగ్గర తీసుకోవాల్సింది', 'Collect from the customer'), rs(_collect)),
           ],
           const SizedBox(height: 10),

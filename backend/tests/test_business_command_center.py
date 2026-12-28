@@ -59,7 +59,7 @@ def test_seller_sees_only_own_facts_with_labelled_actions(api):
     assert first["severity"] == "red" and first["kind"] == "CONFIRMED_FACT"
     assert first["action"]["route"] == "/orders/incoming"
     titles = [i["title"] for i in data["insights"]]
-    assert "3 searches asked for size 9; 'walking shoes' does not say" in titles
+    assert "3 search(es) asked for size 9; 'walking shoes' does not say it" in titles
     assert any(i["kind"] == "RECOMMENDATION" and i["title"] == "Add size 9 to 'walking shoes'"
                for i in data["insights"])
     assert all("sandals" not in t for t in titles), "never another seller's data"

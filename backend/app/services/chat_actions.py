@@ -304,7 +304,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("group_buy", "/group-buy", "Buy together", "కలిసి కొనుగోలు",
      "buy together / group buy / కలిసి కొందాం / wholesale price for families or neighbours / join a group code: "
      "groups that reach a shop's bulk quantity get the bulk price each"),
-    ("shop_bargains", "/my-shop/bargains", "Price asks", "బేరాలు",
+    ("shop_bargains", "/my-shop/bargains", "Bargain requests", "బేరాలు",
      "shop price asks / bargaining / బేరం / discount rule (\"5% వరకు తగ్గించు\", \"10 kg పైన 8%\", \"బేరం లేదు\"): buyers' "
      "price offers, yes / no / my price, the shop's own discount rule"),
     ("my_payments", "/me/payments", "Payments", "Payments",

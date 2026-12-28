@@ -83,16 +83,16 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     if (t == null) {
       return te
           ? 'అన్ని టెస్టులు అయిపోయాయి. ${run.passed} పాస్, ${run.failed} ఫెయిల్. ధన్యవాదాలు.'
-          : 'All tests are done. ${run.passed} passed, ${run.failed} failed. Thank you.';
+          : askodoxFill('All tests are done. {0} passed, {1} failed. Thank you.', [run.passed, run.failed]);
     }
     return switch (run.phase) {
       AskodoxTestPhase.intro => te
           ? 'టెస్ట్ ${t.no}. ${t.titleTe}. ${t.whyTe} సిద్ధమైతే మొదలు నొక్కండి.'
-          : 'Test ${t.no}. ${t.titleEn}. ${t.whyEn} Tap Start when ready.',
+          : askodoxFill('Test {0}. {1}. {2} Tap Start when ready.', [t.no, t.titleEn, t.whyEn]),
       AskodoxTestPhase.steps => run.currentStep?.say(te) ?? '',
       AskodoxTestPhase.verdict => te
           ? 'ఇలా రావాలి: ${t.expectTe.join(' ')} వచ్చిందా? పాస్ లేదా ఫెయిల్ నొక్కండి.'
-          : 'This should happen: ${t.expectEn.join(' ')} Did it? Tap Pass or Fail.',
+          : askodoxFill('This should happen: {0} Did it? Tap Pass or Fail.', [t.expectEn.join(' ')]),
     };
   }
 
@@ -216,7 +216,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Text(
-                run.finished ? (askodoxWords(_te, 'టెస్ట్ ✓', 'Test ✓')) : (_te ? 'టెస్ట్ ${run.test?.no}' : 'Test ${run.test?.no}'),
+                run.finished ? (askodoxWords(_te, 'టెస్ట్ ✓', 'Test ✓')) : (_te ? 'టెస్ట్ ${run.test?.no}' : askodoxFill('Test {0}', [run.test?.no])),
                 style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
           ),
         ),
@@ -227,11 +227,11 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     final t = run.test;
     final controller = ref.read(askodoxTestGuideProvider.notifier);
     final stepPart = t != null && run.phase == AskodoxTestPhase.steps
-        ? (te ? ' · స్టెప్ ${run.step + 1} / ${t.steps.length}' : ' · step ${run.step + 1} / ${t.steps.length}')
+        ? (te ? ' · స్టెప్ ${run.step + 1} / ${t.steps.length}' : askodoxFill(' · step {0} / {1}', [run.step + 1, t.steps.length]))
         : '';
     final header = t == null
         ? (askodoxWords(te, 'టెస్టులు అయిపోయాయి', 'Tests done'))
-        : (te ? 'టెస్ట్ ${t.no} / ${run.batch.tests.length}$stepPart' : 'Test ${t.no} / ${run.batch.tests.length}$stepPart');
+        : (te ? 'టెస్ట్ ${t.no} / ${run.batch.tests.length}$stepPart' : askodoxFill('Test {0} / {1}{2}', [t.no, run.batch.tests.length, stepPart]));
     return Material(
       key: _cardKey,
       color: AskodoxLook.sheet,
@@ -255,7 +255,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
             child: SingleChildScrollView(child: _body(run)),
           ),
           if (_saved != null && !_noting)
-            Text(te ? '✓ నోట్ అయింది: $_saved' : '✓ Noted: $_saved',
+            Text(te ? '✓ నోట్ అయింది: $_saved' : askodoxFill('✓ Noted: {0}', [_saved]),
                 key: const Key('askodoxTestGuideSaved'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -275,7 +275,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
       return Text(
           te
               ? '${run.passed} పాస్ · ${run.failed} ఫెయిల్. ఫలితాలు ${run.unsent.isEmpty ? 'పంపాం ✓' : 'ఇంటర్నెట్ / సైన్ ఇన్ రాగానే పంపుతాం'}.'
-              : '${run.passed} passed · ${run.failed} failed. Results ${run.unsent.isEmpty ? 'sent ✓' : 'will be sent when online and signed in'}.',
+              : askodoxFill('{0} passed · {1} failed. Results {2}.', [run.passed, run.failed, run.unsent.isEmpty ? askodoxWordsFor('sent ✓') : askodoxWordsFor('will be sent when online and signed in')]),
           style: big);
     }
     return switch (run.phase) {

@@ -14,6 +14,7 @@ import '../native_video/native_video.dart';
 import 'creator_library.dart';
 import '../../shared/widgets/icon_tips.dart';
 import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -56,16 +57,16 @@ String askodoxCreatorUploadProblem(String error, String lang) {
         ? 'వీడియో పెద్దది, ASKODOX ఖాతాలోకి వెళ్ళలేదు. ఈ ఫోన్‌లో ASKODOX లోపల ఉంది. చిన్న వీడియోలుగా తీయండి.'
         : (hi
             ? 'वीडियो बड़ा है, ASKODOX खाते में नहीं गया. इस फ़ोन पर ASKODOX के अंदर है. छोटे वीडियो बनाइए.'
-            : 'The video is too big for your ASKODOX account. It is kept inside ASKODOX on this phone. Record shorter parts.');
+            : askodoxWordsFor('The video is too big for your ASKODOX account. It is kept inside ASKODOX on this phone. Record shorter parts.'));
   }
   if (low.contains('switched off')) {
-    return te ? 'ASKODOX లో వీడియోలు ఇప్పుడు తీసుకోవట్లేదు. ఈ ఫోన్‌లో ASKODOX లోపల ఉంది.' : 'Video upload is off right now. It is kept inside ASKODOX on this phone.';
+    return te ? 'ASKODOX లో వీడియోలు ఇప్పుడు తీసుకోవట్లేదు. ఈ ఫోన్‌లో ASKODOX లోపల ఉంది.' : askodoxWordsFor('Video upload is off right now. It is kept inside ASKODOX on this phone.');
   }
   return te
       ? askodoxTalk('ASKODOX ఖాతాలోకి ఇప్పుడు వెళ్ళలేదు (నెట్ చూడండి). ఈ ఫోన్ లో ASKODOX లోపల ఉంది, "మళ్ళీ" నొక్కండి.')
       : (hi
           ? 'अभी ASKODOX खाते में नहीं गया (नेट देखिए). इस फ़ोन पर ASKODOX के अंदर है, "फिर से" दबाइए.'
-          : 'Could not reach your ASKODOX account now (check the internet). It is kept inside ASKODOX on this phone; tap "Try again".');
+          : askodoxWordsFor('Could not reach your ASKODOX account now (check the internet). It is kept inside ASKODOX on this phone; tap "Try again".'));
 }
 
 /// Shares a kept video (the share sheet reads only the app's cache, so a copy goes there first).
@@ -76,7 +77,7 @@ Future<void> askodoxShareCreatorVideo(String path, bool te) async {
     await _device.invokeMethod<bool>('shareFile', {
       'path': copy.path,
       'mime': 'video/mp4',
-      'title': te ? 'వీడియో షేర్' : 'Share video',
+      'title': te ? 'వీడియో షేర్' : askodoxWordsFor('Share video'),
     });
   } catch (_) {}
 }
@@ -124,7 +125,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
 
   Future<void> _send(AskodoxCreatorClip clip, {required bool post}) async {
     if (ref.read(authSessionProvider).user == null) {
-      setState(() => _notes[clip.path] = te ? 'సైన్ ఇన్ చేసాక వెళ్తుంది.' : 'Sign in first.');
+      setState(() => _notes[clip.path] = te ? 'సైన్ ఇన్ చేసాక వెళ్తుంది.' : askodoxWordsFor('Sign in first.'));
       return;
     }
     setState(() => _busy.add(clip.path));
@@ -133,7 +134,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
     setState(() {
       _busy.remove(clip.path);
       _notes[clip.path] = error == null
-          ? (post ? (te ? 'రివ్యూకి పంపాను ✓' : 'Sent for review ✓') : (te ? 'ఖాతాలోకి వెళ్ళింది ✓' : 'In your account ✓'))
+          ? (post ? (te ? 'రివ్యూకి పంపాను ✓' : askodoxWordsFor('Sent for review ✓')) : (te ? 'ఖాతాలోకి వెళ్ళింది ✓' : askodoxWordsFor('In your account ✓')))
           : askodoxCreatorUploadProblem(error, te ? 'te' : 'en');
     });
     await _load();
@@ -145,10 +146,10 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
       builder: (c) => AlertDialog(
         content: Text(te
             ? 'ఈ వీడియో ఈ ఫోన్ నుంచి తీసేయనా?${clip.uploaded ? ' మీ ASKODOX ఖాతాలో ఉన్న కాపీ అలాగే ఉంటుంది.' : ''}'
-            : 'Remove this video from this phone?${clip.uploaded ? ' The copy in your ASKODOX account stays.' : ''}'),
+            : askodoxFill('Remove this video from this phone?{0}', [clip.uploaded ? askodoxWordsFor(' The copy in your ASKODOX account stays.') : ''])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(te ? 'వద్దు' : 'No')),
-          FilledButton(style: askodoxDangerStyle(), onPressed: () => Navigator.pop(c, true), child: Text(te ? 'తీసేయి' : 'Remove')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(te ? 'వద్దు' : askodoxWordsFor('No'))),
+          FilledButton(style: askodoxDangerStyle(), onPressed: () => Navigator.pop(c, true), child: Text(te ? 'తీసేయి' : askodoxWordsFor('Remove'))),
         ],
       ),
     );
@@ -166,7 +167,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
           padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
           child: Row(children: [
             Expanded(
-              child: Text(te ? 'నా వీడియోలు (ASKODOX లోపల)' : 'My videos (inside ASKODOX)',
+              child: Text(te ? 'నా వీడియోలు (ASKODOX లోపల)' : askodoxWordsFor('My videos (inside ASKODOX)'),
                   style: const TextStyle(color: AskodoxLook.camText, fontSize: 18, fontWeight: FontWeight.w900)),
             ),
             IconButton(tooltip: askodoxIconTip(Icons.close_rounded), 
@@ -179,7 +180,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
           child: Text(
               te
                   ? 'ఫోన్ గ్యాలరీలో ఉండవు. మీ ASKODOX ఖాతాలో మీకు మాత్రమే కనిపిస్తాయి; "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.'
-                  : 'Not in the phone gallery. In your ASKODOX account only you see them; "Post" = others see it after staff review.',
+                  : askodoxWordsFor('Not in the phone gallery. In your ASKODOX account only you see them; "Post" = others see it after staff review.'),
               style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
         ),
         const SizedBox(height: 8),
@@ -188,7 +189,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
               ? const Center(child: CircularProgressIndicator())
               : clips.isEmpty
                   ? Center(
-                      child: Text(te ? 'ఇంకా వీడియోలు లేవు' : 'No videos yet',
+                      child: Text(te ? 'ఇంకా వీడియోలు లేవు' : askodoxWordsFor('No videos yet'),
                           style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 15)))
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
@@ -204,8 +205,8 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
   Widget _row(AskodoxCreatorClip clip) {
     final busy = _busy.contains(clip.path);
     final state = clip.posted
-        ? (te ? 'రివ్యూకి పంపారు' : 'Sent for review')
-        : (clip.uploaded ? (te ? 'మీ ఖాతాలో ఉంది' : 'In your account') : (te ? 'ఈ ఫోన్‌లో మాత్రమే' : 'On this phone only'));
+        ? (te ? 'రివ్యూకి పంపారు' : askodoxWordsFor('Sent for review'))
+        : (clip.uploaded ? (te ? 'మీ ఖాతాలో ఉంది' : askodoxWordsFor('In your account')) : (te ? 'ఈ ఫోన్‌లో మాత్రమే' : askodoxWordsFor('On this phone only')));
     return Container(
       key: Key('askodoxCreatorVideo-${clip.at.millisecondsSinceEpoch}'),
       padding: const EdgeInsets.all(12),
@@ -236,14 +237,14 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
           if (!clip.uploaded)
             TextButton(
                 onPressed: busy ? null : () => _send(clip, post: false),
-                child: Text(te ? 'ఖాతాలోకి పంపు' : 'Put in my account')),
+                child: Text(te ? 'ఖాతాలోకి పంపు' : askodoxWordsFor('Put in my account'))),
           if (!clip.posted)
             TextButton(
                 onPressed: busy ? null : () => _send(clip, post: true),
-                child: Text(te ? 'ASKODOX లో పోస్ట్' : 'Post in ASKODOX')),
+                child: Text(te ? 'ASKODOX లో పోస్ట్' : askodoxWordsFor('Post in ASKODOX'))),
           TextButton(
-              onPressed: () => askodoxShareCreatorVideo(clip.path, te), child: Text(te ? 'షేర్' : 'Share')),
-          TextButton(onPressed: () => _delete(clip), child: Text(te ? 'తీసేయి' : 'Remove')),
+              onPressed: () => askodoxShareCreatorVideo(clip.path, te), child: Text(te ? 'షేర్' : askodoxWordsFor('Share'))),
+          TextButton(onPressed: () => _delete(clip), child: Text(te ? 'తీసేయి' : askodoxWordsFor('Remove'))),
         ]),
       ]),
     );

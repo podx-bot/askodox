@@ -149,7 +149,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
     final result = _result;
     return Scaffold(
       key: const Key('askodoxNoteCheck'),
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటు చెక్', 'Note check'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటు చెక్', 'Currency note check'))),
       body: SafeArea(
         child: Column(children: [
           Expanded(

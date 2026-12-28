@@ -65,11 +65,11 @@ class AskodoxAutoSetupDraft {
   /// The person told the place in their own words: the map adds only its point.
   final bool placeSaid;
 
-  String description({required bool te}) => te ? descriptionTe : descriptionEn;
+  String description({required bool te}) => te ? descriptionTe : askodoxInWords(descriptionEn);
 
   String kindLabel({required bool te}) {
     for (final c in choices) {
-      if (c.key == subcategory) return te ? c.te : c.en;
+      if (c.key == subcategory) return te ? c.te : askodoxInWords(c.en);
     }
     return askodoxWords(te, 'షాప్', 'Shop');
   }

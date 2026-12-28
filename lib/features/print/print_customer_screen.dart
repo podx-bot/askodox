@@ -122,7 +122,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
     final limit = askodoxPosInt(askodoxPosMap(_info?['limits'])['files']);
     for (final a in picked) {
       if (limit > 0 && _files.length >= limit) {
-        askodoxPosSnack(context, te ? 'ఒక ఆర్డర్‌కి $limit ఫైళ్ళు మాత్రమే.' : 'Only $limit files in one order.');
+        askodoxPosSnack(context, te ? 'ఒక ఆర్డర్‌కి $limit ఫైళ్ళు మాత్రమే.' : askodoxFill('Only {0} files in one order.', [limit]));
         break;
       }
       setState(() => _uploading++);
@@ -192,7 +192,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
       f.range = _ranges[f.token]?.text ?? '';
       f.toldPages = int.tryParse(_told[f.token]?.text.trim() ?? '') ?? 0;
       if (f.other && f.toldPages <= 0) {
-        askodoxPosSnack(context, te ? '"${f.name}" లో ఎన్ని పేజీలు? రాయండి.' : 'How many pages in "${f.name}"?');
+        askodoxPosSnack(context, te ? '"${f.name}" లో ఎన్ని పేజీలు? రాయండి.' : askodoxFill('How many pages in "{0}"?', [f.name]));
         return;
       }
     }
@@ -245,7 +245,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         name: f.name,
         sub: f.other
             ? (askodoxWords(te, 'పేజీలు షాప్‌లో లెక్కిస్తారు · కౌంటర్‌లో కట్టాలి', 'Pages counted at the shop · pay at the counter'))
-            : (te ? '${f.pages} పేజీలు' : '${f.pages} pages'),
+            : (te ? '${f.pages} పేజీలు' : askodoxFill('{0} pages', [f.pages])),
         amount: '',
         onTap: () {},
         action: TextButton(
@@ -446,8 +446,8 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 6),
             _chips<String>([
-              ('yes', askodoxWords(te, 'అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా', 'Yes · I pay at the counter after')),
-              ('no', askodoxWords(te, 'కాదు · ఇప్పుడే UPI లో కడతా', 'No · I pay now by UPI')),
+              ('yes', askodoxWords(te, 'అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా', 'Yes · I will pay at the counter after printing')),
+              ('no', askodoxWords(te, 'కాదు · ఇప్పుడే UPI లో కడతా', 'No · I will pay now by UPI')),
             ], _here == null ? '' : (_here! ? 'yes' : 'no'), (v) => _here = v == 'yes', 'askodoxPrintHere'),
             if (_files.any((f) => f.other))
               Padding(

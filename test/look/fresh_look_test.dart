@@ -114,6 +114,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('"AI ecommerce" stands under a big enough name, only in the new look', (tester) async {
+    await _pump(tester, const Column(children: [AskodoxBrand(size: 32), AskodoxBrand(size: 16, suffix: 'DESK'), AskodoxBrand(size: 22)]));
+    expect(find.text('AI ecommerce'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    AskodoxLook.setFresh(false);
+    await _pump(tester, const Column(children: [AskodoxBrand(size: 33)]));
+    expect(find.text('AI ecommerce'), findsNothing);
+  });
+
   group('Home', () {
     test('a wish for the time of day and the first name', () {
       DateTime at(int h) => DateTime(2026, 12, 27, h);

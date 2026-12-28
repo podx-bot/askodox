@@ -8,6 +8,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/business_center_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Business Command Center for a seller / provider: their own counted facts
 /// and what to do next (same records staff see). Each insight says whether
@@ -15,7 +16,7 @@ import '../../../core/i18n/talk_lines.dart';
 /// The My Business sections (Analytics is the counted summary + insights on
 /// this screen itself). Order follows the approved navigation.
 List<({String id, String label, IconData icon, String route})> askodoxBusinessSections(bool te) {
-  String t(String en, String tel) => te ? tel : en;
+  String t(String en, String tel) => te ? tel : askodoxInWords(en);
   return [
     (id: 'profile', label: t('Business profile', 'వ్యాపార ప్రొఫైల్'), icon: Icons.store_mall_directory_outlined,
         route: '/profile'),
@@ -45,7 +46,7 @@ class BusinessCenterScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = Localizations.localeOf(context).languageCode;
     final te = language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(businessCenterProvider(language));
     return Scaffold(

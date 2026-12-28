@@ -181,7 +181,7 @@ void main() {
     expect(find.byKey(const Key('askodoxMineSetupAppHelp')), findsOneWidget);
   });
 
-  testWidgets('"A payment was not said?" (owner 2026-12-27): only what is always true, and the way to change it', (tester) async {
+  testWidgets('"Was a payment not said aloud?" (owner 2026-12-27): only what is always true, and the way to change it', (tester) async {
     askodoxOneSetupOn = true; // the page as the real app shows it
     addTearDown(() => askodoxOneSetupOn = false);
     status = {

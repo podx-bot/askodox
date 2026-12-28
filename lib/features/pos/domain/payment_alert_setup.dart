@@ -94,24 +94,24 @@ AskodoxPayAlertSetupStep? askodoxPayAlertNextStep(List<AskodoxPayAlertSetupStep>
     'battery' => (
         askodoxWords(te, 'ఫోన్ ASKODOX ను ఆపకుండా చూడండి', 'Stop the phone from putting ASKODOX to sleep'),
         samsung
-            ? (askodoxWords(te, 'తెరుచుకునే పేజీలో Battery → Unrestricted ఎంచుకోండి. "Manage app if unused" ఆఫ్ చేయండి.', 'In the next page choose Battery → Unrestricted and switch off "Manage app if unused".'))
+            ? (askodoxWords(te, 'తెరుచుకునే పేజీలో Battery → Unrestricted ఎంచుకోండి. "Manage app if unused" ఆఫ్ చేయండి.', 'On the next page choose Battery → Unrestricted and switch off "Manage app if unused".'))
             : (askodoxWords(te, 'తెరుచుకునే లిస్ట్‌లో ASKODOX → Allow / Unrestricted ఎంచుకోండి.', 'In the next list choose ASKODOX → Allow / Unrestricted.'))
       ),
     'app_notifications' => (
-        te ? '$app నోటిఫికేషన్లు ఆన్‌లో ఉంచండి' : 'Keep $app notifications on',
+        te ? '$app నోటిఫికేషన్లు ఆన్‌లో ఉంచండి' : askodoxFill('Keep {0} notifications on', [app]),
         te
             ? 'తెరుచుకునే పేజీలో $app నోటిఫికేషన్లు అన్నీ ఆన్ చేసి వెనక్కి రండి. అవి రాకపోతే ASKODOX కి పేమెంట్ తెలియదు.'
-            : 'Switch all $app notifications on in the next page, then come back. Without them ASKODOX cannot hear the payment.'
+            : askodoxFill('Switch all {0} notifications on in the next page, then come back. Without them ASKODOX cannot hear the payment.', [app])
       ),
     'app_battery' => (
-        te ? 'ఫోన్ $app ను ఆపకుండా చూడండి' : 'Stop the phone from putting $app to sleep',
+        te ? 'ఫోన్ $app ను ఆపకుండా చూడండి' : askodoxFill('Stop the phone from putting {0} to sleep', [app]),
         samsung
             ? (te
                 ? 'తెరుచుకునే $app పేజీలో Battery → Unrestricted ఎంచుకోండి. "Manage app if unused" ఆఫ్ చేయండి. లేకపోతే మెసేజ్ ఆలస్యం అవుతుంది.'
-                : 'In the $app page choose Battery → Unrestricted and switch off "Manage app if unused", or its messages come late.')
+                : askodoxFill('On the {0} page choose Battery → Unrestricted and switch off "Manage app if unused", or its messages come late.', [app]))
             : (te
                 ? 'తెరుచుకునే $app పేజీలో Battery → Unrestricted / Don\'t optimise ఎంచుకోండి. లేకపోతే మెసేజ్ ఆలస్యం అవుతుంది.'
-                : 'In the $app page choose Battery → Unrestricted / Don\'t optimise, or its messages come late.')
+                : askodoxFill("On the {0} page choose Battery → Unrestricted / Don't optimise, or its messages come late.", [app]))
       ),
     _ => (
         askodoxWords(te, 'సౌండ్ టెస్ట్', 'Sound test'),

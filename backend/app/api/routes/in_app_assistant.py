@@ -721,7 +721,7 @@ def _needed_now(request: Request, decision: dict, words: str, locale: str | None
     said = quote(words[:400], safe="").replace(".", "%2E").replace("~", "%7E")
     lang = str(locale or "te")[:2].lower()
     reply = {"te": "సరే, తెరుస్తున్నాను. వివరాలు చూసి అవును అన్నాకే ఎవరినైనా అడుగుతాను.",
-             "hi": "ठीक है, खोल रहा हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगा।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
+             "hi": "ठीक है, खोल रही हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगी।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
     return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="open_page", confidence=1.0, source="universal_ai", search_ready=False,
                              app_action={"key": "needed_now", "route": f"/shopkeeper-talk?mode=demand&real=1&say={said}",
                                          "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
@@ -2437,8 +2437,8 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 # Guide lines are recorded once: their words must not change. ASKODOX_NUMBERS_ALOUD=all = every phone.
                 everyone = (os.getenv("ASKODOX_NUMBERS_ALOUD") or "").strip().lower() == "all"
                 if payload.purpose != "guide" and (payload.words or everyone):
-                    from app.services.telugu_aloud import aloud
-                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
+                    from app.services.voice_numbers import aloud
+                    said = aloud(said, payload.locale)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,

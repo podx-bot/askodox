@@ -189,7 +189,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                       key: ValueKey('askodoxPttChannel-${c.id}'),
                       leading: const Icon(Icons.record_voice_over_outlined),
                       title: Text(c.name),
-                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${te ? askodoxHowMany(c.members, 'సభ్యుడు', 'సభ్యులు') : '${c.members} members'}'),
+                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${te ? askodoxHowMany(c.members, 'సభ్యుడు', 'సభ్యులు') : askodoxFill('{0} members', [c.members])}'),
                       onTap: () => _open((repo) async => c),
                     ),
                   ),

@@ -52,7 +52,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   bool get _gmail => widget.kind == 'gmail';
   bool get _gmailApp => widget.kind == 'gmailapp';
   static const _device = MethodChannel('com.askodox.app/device');
-  bool get _te => Localizations.localeOf(context).languageCode != 'en';
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   @override
   void initState() {
@@ -91,7 +91,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       if (s['listenerAllowed'] == true) {
         setState(() {
           _done = true;
-          _note = askodoxWords(_te, 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.', 'This is already on in this phone.');
+          _note = askodoxWords(_te, 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.', 'This is already on on this phone.');
         });
         return;
       }
@@ -279,7 +279,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: Row(children: [
-          Text(_te ? 'బొమ్మ ${_at + 1} / ${_steps.length}' : 'Picture ${_at + 1} of ${_steps.length}',
+          Text(_te ? 'బొమ్మ ${_at + 1} / ${_steps.length}' : askodoxFill('Picture {0} of {1}', [_at + 1, _steps.length]),
               key: const Key('askodoxPicGuideCount'), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600)),
           const Spacer(),
           IconButton(

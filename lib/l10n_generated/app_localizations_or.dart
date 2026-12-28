@@ -106,7 +106,7 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get noRealBilling =>
-      'Mock and local data only. No real billing or buyer charges.';
+      'Demo data on this phone only. No real billing or buyer charges.';
 
   @override
   String get monthly => 'Monthly';
@@ -187,7 +187,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get supportLevel => 'Support level';
 
   @override
-  String get multiShop => 'Multi-shop access placeholder';
+  String get multiShop => 'Multi-shop access (sample only)';
 
   @override
   String get sellerUsage => 'Seller usage';
@@ -216,14 +216,14 @@ class AppLocalizationsOr extends AppLocalizations {
   String get storageUsage => 'Storage usage';
 
   @override
-  String get placeholder => 'Placeholder only';
+  String get placeholder => 'Sample only';
 
   @override
   String get limitReached => 'Plan limit reached';
 
   @override
   String limitExplanation(int used, int limit) {
-    return 'You are using $used of $limit. Upgrade to continue without silently blocking your work.';
+    return 'You are using $used of $limit. Upgrade to continue your work without a stop.';
   }
 
   @override
@@ -248,19 +248,19 @@ class AppLocalizationsOr extends AppLocalizations {
   String get autoRenew => 'Auto-renew status';
 
   @override
-  String get paymentMethod => 'Payment method placeholder';
+  String get paymentMethod => 'Payment method (sample only)';
 
   @override
   String get downgradeScheduled => 'Downgrade scheduled';
 
   @override
-  String get nextRenewal => 'Effective at next renewal';
+  String get nextRenewal => 'Starts at the next renewal';
 
   @override
   String get invoiceHistory => 'Invoice history';
 
   @override
-  String get restorePurchase => 'Restore purchase placeholder';
+  String get restorePurchase => 'Restore purchase (sample only)';
 
   @override
   String get planUnavailable => 'Plan unavailable';
@@ -292,29 +292,29 @@ class AppLocalizationsOr extends AppLocalizations {
       'Do not enter real card, UPI, wallet, or bank details.';
 
   @override
-  String get upi => 'UPI placeholder';
+  String get upi => 'UPI (sample)';
 
   @override
   String get card => 'Credit or debit card placeholder';
 
   @override
-  String get netBanking => 'Net banking placeholder';
+  String get netBanking => 'Net banking (sample only)';
 
   @override
-  String get wallet => 'Wallet placeholder';
+  String get wallet => 'Wallet (sample)';
 
   @override
   String get confirmDemoPayment => 'Confirm mock payment';
 
   @override
-  String get simulateFailure => 'Simulate payment failure';
+  String get simulateFailure => 'Test a failed payment';
 
   @override
-  String get paymentSuccessful => 'Mock payment successful';
+  String get paymentSuccessful => 'Demo payment successful';
 
   @override
   String get entitlementsRefreshed =>
-      'Subscription activated and entitlements refreshed. Production confirmation must happen on the backend.';
+      'Your subscription is on and your plan features are updated. The final confirmation must come from our server.';
 
   @override
   String get done => 'Done';
@@ -343,7 +343,7 @@ class AppLocalizationsOr extends AppLocalizations {
       'Demo invoice only. GST calculations are not tax compliant.';
 
   @override
-  String get taxPlaceholder => 'Tax placeholder';
+  String get taxPlaceholder => 'Tax (sample)';
 
   @override
   String get downloadPlaceholder => 'Download invoice placeholder';
@@ -379,7 +379,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get revenueByPlan => 'Revenue by plan';
 
   @override
-  String get revenueTrend => 'Revenue trend (mock)';
+  String get revenueTrend => 'Revenue trend (demo)';
 
   @override
   String get filterStatus => 'Filter by subscription status';
@@ -406,16 +406,16 @@ class AppLocalizationsOr extends AppLocalizations {
   String get manualDiscount => 'Apply manual discount';
 
   @override
-  String get markPaymentReceived => 'Mark payment received placeholder';
+  String get markPaymentReceived => 'Mark payment received (sample only)';
 
   @override
-  String get mockRefund => 'Mock refund action';
+  String get mockRefund => 'Demo refund action';
 
   @override
   String get paymentFailures => 'Payment failures';
 
   @override
-  String get noPaymentFailures => 'No payment failures';
+  String get noPaymentFailures => 'No failed payments';
 
   @override
   String get trialUnavailable => 'Trial is unavailable';
@@ -424,7 +424,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get demoActionRecorded => 'Demo admin action recorded';
 
   @override
-  String get adminReasonRequired => 'Admin reason required';
+  String get adminReasonRequired => 'Reason needed (admin)';
 
   @override
   String get adminReason => 'Internal reason';
@@ -478,7 +478,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get barcodeSearch => 'Barcode search';
 
   @override
-  String get ocrProductMatching => 'OCR product matching';
+  String get ocrProductMatching => 'Matching products by reading photos';
 
   @override
   String get imageSearch => 'Image search';
@@ -512,15 +512,15 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get privacySafeDemo =>
-      'Privacy-safe local demo data. Your individual activity is never shown to sellers.';
+      'Private demo data on this phone. Your own activity is never shown to sellers.';
 
   @override
   String get activitySummary =>
-      'Activity peaked this week; summaries remain understandable without the chart.';
+      'This week was the busiest; you can read the summary without the chart.';
 
   @override
   String get aggregatedDemoData =>
-      'Aggregated demo data only · no individual buyer information';
+      'Only total demo numbers · no information about any one buyer';
 
   @override
   String get engagementTrendSummary =>
@@ -573,14 +573,14 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get analyticsPrivacyExplanation =>
-      'Analytics stays on this device, uses aggregated demo data, and never records phone numbers, addresses, OTPs, tokens, documents, identities, or exact locations.';
+      'Analytics stays on this device, uses only total demo numbers, and never records phone numbers, addresses, OTPs, tokens, documents, identities, or exact locations.';
 
   @override
   String get basicUsageAnalytics => 'Allow basic usage analytics';
 
   @override
   String get basicUsageExplanation =>
-      'Records privacy-safe event categories to improve the demo experience.';
+      'Records only general types of use, without private details, to improve the demo.';
 
   @override
   String get recommendationAnalytics =>
@@ -591,16 +591,16 @@ class AppLocalizationsOr extends AppLocalizations {
       'Allow business performance analytics';
 
   @override
-  String get marketComparisonAnalytics => 'Allow aggregated market comparisons';
+  String get marketComparisonAnalytics => 'Allow comparing with the market (totals only)';
 
   @override
-  String get collectedCategories => 'View collected event categories';
+  String get collectedCategories => 'View the kinds of activity we collect';
 
   @override
   String get clearLocalAnalytics => 'Clear local analytics history';
 
   @override
-  String get localAnalyticsCleared => 'Local analytics history cleared.';
+  String get localAnalyticsCleared => 'Usage history on this phone cleared.';
 
   @override
   String get offlineCopy => 'Offline copy';
@@ -639,7 +639,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get clearSearchHistory => 'Clear search history';
 
   @override
-  String get clearStaleData => 'Clear stale data';
+  String get clearStaleData => 'Clear old data';
 
   @override
   String get clearAnalyticsCache => 'Clear analytics cache';
@@ -649,7 +649,7 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get clearLocalDataConfirmation =>
-      'Clear caches and queued changes? Authentication and preferences are kept.';
+      'Clear saved copies and waiting changes? Your sign-in and settings are kept.';
 
   @override
   String get clear => 'Clear';
@@ -668,7 +668,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get cacheMisses => 'Cache misses';
 
   @override
-  String get memoryUsagePlaceholder => 'Memory usage placeholder';
+  String get memoryUsagePlaceholder => 'Memory usage (sample only)';
 
   @override
   String get pendingChanges => 'Pending changes';
@@ -695,7 +695,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get noPendingChanges => 'No pending changes';
 
   @override
-  String get viewConflict => 'View conflict';
+  String get viewConflict => 'View what does not match';
 
   @override
   String get remove => 'Remove';
@@ -704,13 +704,13 @@ class AppLocalizationsOr extends AppLocalizations {
   String get resolveConflict => 'Resolve conflict';
 
   @override
-  String get priceConflictExample => 'Price changed locally and remotely';
+  String get priceConflictExample => 'Price changed on this phone and on the server';
 
   @override
-  String get localValue => 'Local value';
+  String get localValue => 'Value on this phone';
 
   @override
-  String get remoteValue => 'Remote value';
+  String get remoteValue => 'Value on the server';
 
   @override
   String get recommendedAction => 'Recommended action';
@@ -722,7 +722,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get resolution => 'Resolution';
 
   @override
-  String get applyResolution => 'Apply resolution';
+  String get applyResolution => 'Use this solution';
 
   @override
   String get privacyCenter => 'Privacy center';
@@ -743,35 +743,35 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get privacySharingBody =>
-      'Sellers receive only request details and approximate, aggregated demand—not buyer contact details.';
+      'Sellers receive only request details and a rough total of demand—not buyer contact details.';
 
   @override
   String get privacyLocation => 'Location usage';
 
   @override
   String get privacyLocationBody =>
-      'Location finds nearby shops. Clear saved locations or disable history at any time.';
+      'Your location is used to find nearby shops. You can clear saved locations or turn off the history at any time.';
 
   @override
   String get privacyAnalytics => 'Analytics usage';
 
   @override
   String get privacyAnalyticsBody =>
-      'Optional analytics consent is off until you choose it and can be withdrawn.';
+      'Sharing usage data is optional. It is off until you turn it on, and you can turn it off again.';
 
   @override
   String get privacySellerVisibility => 'Seller visibility';
 
   @override
   String get privacySellerVisibilityBody =>
-      'Sellers never receive your phone, exact home address, saved locations, private history or device identifiers.';
+      'Sellers never receive your phone number, exact home address, saved locations, private history or device ID.';
 
   @override
-  String get privacyRetention => 'Retention summary';
+  String get privacyRetention => 'How long data is kept';
 
   @override
   String get privacyRetentionBody =>
-      'Local mock data can be cleared. Production retention rules still require approval.';
+      'Demo data on this phone can be cleared. Rules for how long real data is kept still need approval.';
 
   @override
   String get consentHistory => 'Consent history';
@@ -785,14 +785,14 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get placeholderOnly =>
-      'Placeholder only—no request leaves this device.';
+      'Sample only—no request leaves this device.';
 
   @override
   String get deleteAccount => 'Delete account';
 
   @override
   String get accountDeletionWarning =>
-      'Mock workflow. Some data may be retained for legal or fraud-prevention duties in production.';
+      'This is a demo. In real use, some data may be kept to follow the law or to prevent fraud.';
 
   @override
   String get priceBenchmarkTitle => 'Local vs online price benchmark';
@@ -829,14 +829,14 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get deliveryAndFeesIncluded =>
-      'Mock delivery and platform fees included';
+      'Demo delivery and platform fees included';
 
   @override
   String get comparisonUnavailable =>
       'Price comparison is temporarily unavailable. Try again.';
 
   @override
-  String get insufficientObservations => 'Insufficient observations';
+  String get insufficientObservations => 'Not enough data';
 
   @override
   String get potentialSavings => 'Potential savings';
@@ -849,7 +849,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get confidence => 'Confidence';
 
   @override
-  String get priceStandard => 'Price standard and fair range';
+  String get priceStandard => 'Usual price and fair range';
 
   @override
   String get observedAverage => 'Overall observed average';
@@ -864,10 +864,10 @@ class AppLocalizationsOr extends AppLocalizations {
   String get fairPriceRange => 'Fair price range';
 
   @override
-  String get volatility => 'Price volatility';
+  String get volatility => 'Price ups and downs';
 
   @override
-  String get onlineSources => 'Mock online price sources';
+  String get onlineSources => 'Demo online price sources';
 
   @override
   String get onlineSourceUnavailable => 'Online source unavailable';
@@ -876,7 +876,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get minimumOrder => 'Minimum order';
 
   @override
-  String get mockPriceHistory => 'Mock price history';
+  String get mockPriceHistory => 'Demo price history';
 
   @override
   String get mockHistoryDisclosure =>

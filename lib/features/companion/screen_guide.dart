@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Screen Guide (Android): step-by-step guidance in OTHER apps.
 ///
@@ -427,7 +428,7 @@ class _ScreenGuideScreenState extends ConsumerState<ScreenGuideScreen> with Widg
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final s = ref.watch(screenGuideProvider);
     final c = ref.read(screenGuideProvider.notifier);
     final running = s.phase == ScreenGuidePhase.active || s.phase == ScreenGuidePhase.privacyPaused;

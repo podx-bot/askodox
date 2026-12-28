@@ -12,6 +12,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../shared/widgets/guess_chips.dart';
+import '../../../core/i18n/app_words.dart';
 
 class BetaFeedbackScreen extends ConsumerStatefulWidget {
   const BetaFeedbackScreen({super.key});
@@ -32,7 +33,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
   bool _sending = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   String _categoryLabel(FeedbackCategory value) => switch (value) {
         FeedbackCategory.bug => _t('Bug', 'బగ్'),
@@ -49,7 +50,7 @@ class _BetaFeedbackScreenState extends ConsumerState<BetaFeedbackScreen> {
         FeedbackSeverity.low => _t('Low', 'తక్కువ'),
         FeedbackSeverity.medium => _t('Medium', 'మధ్యస్థ'),
         FeedbackSeverity.high => _t('High', 'ఎక్కువ'),
-        FeedbackSeverity.blocking => _t('Blocking', 'పూర్తిగా అడ్డుకుంటోంది'),
+        FeedbackSeverity.blocking => _t('Blocks my work', 'పూర్తిగా అడ్డుకుంటోంది'),
       };
 
   @override
@@ -223,7 +224,7 @@ class SubmittedFeedbackScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!kDebugMode) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     final feedback = ref.watch(betaFeedbackProvider);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Submitted beta feedback • DEV ONLY', 'పంపిన బీటా ఫీడ్‌బ్యాక్ • DEV ONLY'))),

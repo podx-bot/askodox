@@ -184,7 +184,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         _reelStage = '';
         _videoItems = const [];
         _editVideo = false;
-        _note = askodoxWords(_te, 'సరే, వదిలేశాను. ఏమీ సేవ్ చేయలేదు.', 'OK, left it. Nothing was saved.');
+        _note = askodoxWords(_te, 'సరే, వదిలేశాను. ఏమీ సేవ్ చేయలేదు.', 'OK, I left it. Nothing was saved.');
       });
 
   /// కాదు: leave the card, nothing saved. On a video's items it is "no items, just the video" (the video step still
@@ -383,7 +383,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       final paise = askodoxParsePaise(_price[i]?.text ?? '');
       if (paise == null || paise <= 0) {
         setState(
-            () => _note = _te ? '${_items[i]['name']} కి ధర చెప్పండి.' : 'Say the price for ${_items[i]['name']}.');
+            () => _note = _te ? '${_items[i]['name']} కి ధర చెప్పండి.' : askodoxFill('Say the price for {0}.', [_items[i]['name']]));
         return;
       }
       items.add({..._items[i], 'price_paise': paise});
@@ -397,7 +397,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       final out = await _repo.deskMenuImport(_id, items);
       final n = askodoxPosInt(out['created']) > 0 ? askodoxPosInt(out['created']) : items.length;
       _card = null;
-      _done = _te ? '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : 'Added $n items to the catalog.';
+      _done = _te ? '${askodoxHowMany(n, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : askodoxFill('Added {0} items to the catalog.', [n]);
     });
   }
 
@@ -456,7 +456,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       _card = null;
       _done = _te
           ? 'బిల్లు ${out['number'] ?? ''} అయింది: ${askodoxPaise(askodoxPosInt(out['total_paise']))} (${askodoxCameraPayWord(_pay, true)}).'
-          : 'Bill ${out['number'] ?? ''} done: ${askodoxPaise(askodoxPosInt(out['total_paise']))} (${askodoxCameraPayWord(_pay, false)}).';
+          : askodoxFill('Bill {0} done: {1} ({2}).', [out['number'] ?? '', askodoxPaise(askodoxPosInt(out['total_paise'])), askodoxCameraPayWord(_pay, false)]);
     });
   }
 
@@ -484,10 +484,10 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       _done = out['refunded'] == true
           ? (_te
               ? 'రిటర్న్ అయింది. $amount కస్టమర్‌కు వెనక్కి ఇవ్వండి.'
-              : 'Return done. Give $amount back to the customer.')
+              : askodoxFill('Return done. Give {0} back to the customer.', [amount]))
           : (_te
               ? 'రిటర్న్ అయింది. $amount కస్టమర్ బాకీలో తగ్గించాను.'
-              : 'Return done. $amount taken off the customer\'s dues.');
+              : askodoxFill("Return done. {0} taken off the customer's dues.", [amount]));
     });
   }
 
@@ -512,7 +512,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       _videoAdded = true;
       _videoItems = priced;
       _reelStage = 'ask';
-      _done = _te ? '${askodoxHowMany(priced.length, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : 'Added ${priced.length} items to the catalog.';
+      _done = _te ? '${askodoxHowMany(priced.length, 'ఐటమ్', 'ఐటమ్స్')} క్యాటలాగ్‌లో జోడించాను.' : askodoxFill('Added {0} items to the catalog.', [priced.length]);
     });
   }
 
@@ -532,7 +532,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       _reelVoiced = out['voiced'] == true;
       _reelStage = 'made';
       if (voice && out['voice_missing'] == true) {
-        _note = askodoxWords(_te, 'వాయిస్ రాలేదు, వాయిస్ లేకుండా చేశాను.', 'The voice could not be made, so it has no voice.');
+        _note = askodoxWords(_te, 'వాయిస్ రాలేదు, వాయిస్ లేకుండా చేశాను.', 'The voice could not be made, so I made it without a voice.');
       }
     });
   }
@@ -745,7 +745,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       case 'supplier_bill':
         children.add(Text(te
             ? 'సప్లయర్ బిల్లు చదివాను (${askodoxHowMany(_items.length, 'ఐటమ్', 'ఐటమ్స్')}). అవును అంటే బిల్లు పేజీ నింపి తెరుస్తాను, అక్కడ సేవ్ చేయండి.'
-            : 'I read the supplier bill (${_items.length} items). Yes opens the bill page filled in; save it there.'));
+            : askodoxFill('I read the supplier bill ({0} items). Yes opens the bill page filled in; save it there.', [_items.length])));
         children.add(_choices());
       case 'sale_slip':
         children.addAll(_saleView(te));
@@ -756,7 +756,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
       case 'ask_whose':
         final seen = askodoxPosMap(_card?['seen']);
         final top = '${seen['top_name'] ?? ''}'.trim();
-        if (top.isNotEmpty) children.add(Text(te ? 'బిల్లు పైన "$top" ఉంది.' : 'The top of the bill says "$top".'));
+        if (top.isNotEmpty) children.add(Text(te ? 'బిల్లు పైన "$top" ఉంది.' : askodoxFill('The top of the bill says "{0}".', [top])));
         children.add(Text(askodoxCameraWhoseLine(te)));
         final billKinds = _card?['bill_kinds'] is List
             ? [for (final k in _card!['bill_kinds'] as List) '$k']
@@ -785,7 +785,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         final seen = askodoxPosMap(_card?['seen']);
         children.add(Text(te
             ? 'బిల్లు నంబర్ ${seen['bill_no'] ?? ''} మన బిల్లుల్లో దొరకలేదు. అవును అంటే బిల్లుల పేజీ తెరుస్తాను, అక్కడ వెతకండి.'
-            : 'Bill number ${seen['bill_no'] ?? ''} is not among our bills. Yes opens the bills page to look for it.'));
+            : askodoxFill('Bill number {0} is not among our bills. Yes opens the bills page to look for it.', [seen['bill_no'] ?? ''])));
         children.add(_choices());
       default:
         children.add(Text(askodoxWords(te, 'స్పష్టంగా కనిపించలేదు. వెలుతురులో, దగ్గరగా ఇంకో ఫోటో తీయండి, లేదా ఇది ఏమిటో చెప్పండి.', 'Not clear. Take another photo closer, in good light, or say what it is.')));
@@ -851,39 +851,39 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         Text(
             te
                 ? 'ఈ బిల్లు నంబర్ ఇప్పటికే బిల్ అయింది (${askodoxPosMap(read['duplicate'])['number']}). మళ్ళీ చేయాలా?'
-                : 'This bill number was already billed (${askodoxPosMap(read['duplicate'])['number']}). Again?',
+                : askodoxFill('This bill number was already billed ({0}). Bill it again?', [askodoxPosMap(read['duplicate'])['number']]),
             key: const ValueKey('askodoxCameraWorkDuplicate'),
             style: TextStyle(color: warn)),
       if (read['old_date'] == true)
         Text(
             te
                 ? 'బిల్లు తేదీ ${read['bill_date']}. ఇది ఈరోజు అమ్మకంగా పడుతుంది.'
-                : 'The bill date is ${read['bill_date']}. It is billed as today\'s sale.',
+                : askodoxFill("The bill date is {0}. It is billed as today's sale.", [read['bill_date']]),
             style: TextStyle(color: warn)),
       if (read['total_differs'] == true)
         Text(
             te
                 ? 'బిల్లు మొత్తం ${askodoxPaise(askodoxPosInt(read['total_paise']))}, లైన్ల మొత్తం ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}. సరి చూడండి.'
-                : 'The bill says ${askodoxPaise(askodoxPosInt(read['total_paise']))} but the lines add to ${askodoxPaise(askodoxPosInt(read['slip_sum_paise']))}.',
+                : askodoxFill('The bill says {0} but the lines add to {1}.', [askodoxPaise(askodoxPosInt(read['total_paise'])), askodoxPaise(askodoxPosInt(read['slip_sum_paise']))]),
             style: TextStyle(color: warn)),
       for (var i = 0; i < _sale.length; i++) _saleLine(i, te),
       const SizedBox(height: 8),
-      Text(te ? 'మొత్తం: ${askodoxPaise(total)}' : 'Total: ${askodoxPaise(total)}',
+      Text(te ? 'మొత్తం: ${askodoxPaise(total)}' : askodoxFill('Total: {0}', [askodoxPaise(total)]),
           key: const ValueKey('askodoxCameraWorkSaleTotal'), style: const TextStyle(fontWeight: FontWeight.w600)),
       Text(
           te
               ? 'పేమెంట్: ${askodoxCameraPayWord(_pay, true)} (సరిచెయ్యి అంటే మారుస్తాను)'
-              : 'Payment: ${askodoxCameraPayWord(_pay, false)} (Change switches it)',
+              : askodoxFill('Payment: {0} (tap Change to switch it)', [askodoxCameraPayWord(_pay, false)]),
           key: const ValueKey('askodoxCameraWorkPay')),
       if (_pay == 'credit' && _customerId != null)
         Text(te
             ? 'కస్టమర్: ${askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''}'
-            : 'Customer: ${askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''}'),
+            : askodoxFill('Customer: {0}', [askodoxPosMap(read['customer_match'])['name'] ?? askodoxPosMap(read['customer'])['name'] ?? ''])),
       if (_askCustomer)
         Text(
             te
                 ? '${askodoxPosMap(read['customer'])['name']} ని కస్టమర్‌గా జోడించాలా?'
-                : 'Add ${askodoxPosMap(read['customer'])['name']} as a customer?',
+                : askodoxFill('Add {0} as a customer?', [askodoxPosMap(read['customer'])['name']]),
             key: const ValueKey('askodoxCameraWorkAskCustomer')),
       _choices(yes: _askCustomer ? '' : (askodoxWords(te, 'అవును, బిల్లు చేయి', 'Yes, bill it'))),
     ];
@@ -948,7 +948,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
           TextField(
               controller: qty,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: te ? 'ఎన్ని (${l.unit})' : 'Quantity (${l.unit})')),
+              decoration: InputDecoration(labelText: te ? 'ఎన్ని (${l.unit})' : askodoxFill('Quantity ({0})', [l.unit]))),
           TextField(
               controller: price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -982,7 +982,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     return [
       Text(te
           ? 'బిల్లు ${read['number'] ?? ''} (${read['date'] ?? ''})${'${read['customer'] ?? ''}'.isNotEmpty ? ', ${read['customer']}' : ''}'
-          : 'Bill ${read['number'] ?? ''} (${read['date'] ?? ''})${'${read['customer'] ?? ''}'.isNotEmpty ? ', ${read['customer']}' : ''}'),
+          : askodoxFill('Bill {0} ({1}){2}', [read['number'] ?? '', read['date'] ?? '', '${read['customer'] ?? ''}'.isNotEmpty ? ', ${read['customer']}' : ''])),
       if (read['nothing_left'] == true)
         Text(askodoxWords(te, 'ఈ బిల్లులో అన్నీ ఇప్పటికే రిటర్న్ అయ్యాయి.', 'Everything on this bill was already returned.'),
             style: TextStyle(color: warn)),
@@ -997,7 +997,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         Text(
             te
                 ? 'బిల్లు ${read['days_old']} రోజుల పాతది (రూల్: ${askodoxHowMany(caution.substring(5), 'రోజు', 'రోజులు')}).'
-                : 'The bill is ${read['days_old']} days old (rule: ${caution.substring(5)} days).',
+                : askodoxFill('The bill is {0} days old (rule: {1} days).', [read['days_old'], caution.substring(5)]),
             style: TextStyle(color: warn)),
       for (final l in _ret)
         if (l.leftMilli > 0)
@@ -1015,14 +1015,14 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
         read['walk_in'] == true || _refund
             ? (te
                 ? '${askodoxPaise(refundTotal)} కస్టమర్‌కు వెనక్కి ఇస్తాం.'
-                : 'We give ${askodoxPaise(refundTotal)} back.')
+                : askodoxFill('We will give {0} back to the customer.', [askodoxPaise(refundTotal)]))
             : (te
                 ? '${askodoxPaise(refundTotal)} కస్టమర్ బాకీలో తగ్గిస్తాం.'
-                : '${askodoxPaise(refundTotal)} comes off the customer\'s dues.'),
+                : askodoxFill("{0} will be taken off the customer's dues.", [askodoxPaise(refundTotal)])),
         key: const ValueKey('askodoxCameraWorkRefund'),
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      if (read['walk_in'] != true) Text(askodoxWords(te, '(సరిచెయ్యి అంటే మారుస్తాను)', '(Change switches it)')),
+      if (read['walk_in'] != true) Text(askodoxWords(te, '(సరిచెయ్యి అంటే మారుస్తాను)', '(Tap "Change" to switch it)')),
       _choices(yes: askodoxWords(te, 'అవును, రిటర్న్ చేయి', 'Yes, record the return')),
     ];
   }

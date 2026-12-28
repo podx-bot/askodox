@@ -13,6 +13,7 @@ import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -38,7 +39,7 @@ class MyListingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final listings = ref.watch(_myListingsProvider);
 
     Future<void> remove(Map<String, Object?> item) async {

@@ -160,7 +160,7 @@ class _TodayTab extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? '$done / $total అయ్యాయి' : '$done / $total done',
+                  Text(te ? '$done / $total అయ్యాయి' : askodoxFill('{0} / {1} done', [done, total]),
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   ClipRRect(
@@ -347,7 +347,7 @@ class _ProgressTab extends ConsumerWidget {
                     Text('${s['task']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Wrap(spacing: 8, runSpacing: 4, children: [
-                      for (final w in askodoxPosList(s['weeks'])) _chip(te ? 'వారం ${w['week']}: ${w['avg']}' : 'Week ${w['week']}: ${w['avg']}'),
+                      for (final w in askodoxPosList(s['weeks'])) _chip(te ? 'వారం ${w['week']}: ${w['avg']}' : askodoxFill('Week {0}: {1}', [w['week'], w['avg']])),
                     ]),
                   ],
                   if ('${p['reward'] ?? ''}'.isNotEmpty) ...[
@@ -378,7 +378,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
     Future<void> remind(List<String> ids) async {
       try {
         final r = await repo.followUpRemind(businessId, ids);
-        if (context.mounted) _say(context, te ? '${r['sent']} మందికి గుర్తు చేశాం' : 'Reminded ${r['sent']}');
+        if (context.mounted) _say(context, te ? '${r['sent']} మందికి గుర్తు చేశాం' : askodoxFill('Reminded {0}', [r['sent']]));
       } catch (e) {
         if (context.mounted) _say(context, _problem(e, te));
       }
@@ -451,7 +451,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                     key: const Key('askodoxFollowUpRemindAll'),
                     onPressed: () => remind(slipping),
                     icon: const Icon(Icons.notifications_active_outlined),
-                    label: Text(te ? 'జారిపోతున్న ${slipping.length} మందికీ గుర్తు చేయి' : 'Remind all ${slipping.length} slipping'),
+                    label: Text(te ? 'జారిపోతున్న ${slipping.length} మందికీ గుర్తు చేయి' : askodoxFill('Remind all {0} people slipping away', [slipping.length])),
                   ),
                 ),
               const SizedBox(height: 8),

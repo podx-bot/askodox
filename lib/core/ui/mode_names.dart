@@ -29,4 +29,4 @@ String askodoxSwitchToLabel({required bool seller, required bool te}) => seller
 /// Read aloud by screen readers on the switch.
 String askodoxSwitchSemantics({required bool seller, required bool te}) => te
     ? '${seller ? 'నా బిజినెస్ వైపు' : 'నేను వైపు'}. నేను నొక్కితే మీ సొంత పేజీ, నా బిజినెస్ నొక్కితే మీ షాప్ పేజీ'
-    : '${seller ? 'My Business side' : 'Me side'}. Me opens your own page, My Business opens your shop page';
+    : askodoxFill('{0}. Me opens your own page, My Business opens your shop page', [seller ? askodoxWordsFor('My Business side') : askodoxWordsFor('Me side')]);

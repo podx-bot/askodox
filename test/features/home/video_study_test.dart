@@ -185,7 +185,7 @@ void main() {
   testWidgets('longer than 3:00: plays normally, never studied, clear message', (tester) async {
     final (api, embedded, _) = await _pump(tester, _video(duration: '3:01'));
     expect(embedded, isNotEmpty, reason: 'still plays in ASKODOX');
-    expect(find.text('ASKODOX Video Study is currently available for videos up to 3 minutes.'), findsOneWidget);
+    expect(find.text('For now, ASKODOX Video Study works for videos up to 3 minutes.'), findsOneWidget);
     expect(find.byKey(const Key('askodoxVideoStudyButton')), findsNothing);
     expect(api.calls.where((c) => c.$2.contains('/study')), isEmpty, reason: 'no study calls at all');
   });

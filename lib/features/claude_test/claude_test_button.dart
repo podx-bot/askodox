@@ -258,7 +258,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     if (id == null) {
       setState(() {
         _sending = false;
-        _note = askodoxWords(_te, 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.', 'Could not send. Check the net and try again.');
+        _note = askodoxWords(_te, 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.', 'Could not send. Check the internet and try again.');
       });
       return;
     }
@@ -312,7 +312,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
         OutlinedButton(
           key: const ValueKey('askodoxClaudeTestOpen'),
           onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=open'),
-          child: Text(askodoxWords(_te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+          child: Text(askodoxWords(_te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Open a real shop: by talking')),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
@@ -371,7 +371,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           key: const ValueKey('askodoxClaudeTestGallery'),
           onPressed: _photos.length >= 3 || _sending ? null : _addPhoto,
           icon: const Icon(Icons.photo_library_rounded),
-          label: Text(_te ? 'గ్యాలరీ స్క్రీన్‌షాట్ జోడించు (${_photos.length}/3)' : 'Add a gallery screenshot (${_photos.length}/3)'),
+          label: Text(_te ? 'గ్యాలరీ స్క్రీన్‌షాట్ జోడించు (${_photos.length}/3)' : askodoxFill('Add a gallery screenshot ({0}/3)', [_photos.length])),
         ),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

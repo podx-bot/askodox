@@ -384,7 +384,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
     final typed = askodoxLatinDigits(_duePhone.text).replaceAll(RegExp(r'\D'), '');
     final phone = typed.length > 10 ? typed.substring(typed.length - 10) : typed;
     if (name.isEmpty && phone.length != 10) {
-      setState(() => _error = askodoxWords(te, 'ఎవరి బాకీ? పేరు చెప్పండి.', 'Whose due is it? Tell the name.'));
+      setState(() => _error = askodoxWords(te, 'ఎవరి బాకీ? పేరు చెప్పండి.', 'Whose due is it? Say the name.'));
       return;
     }
     if (typed.isNotEmpty && phone.length != 10) {

@@ -323,7 +323,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
           content: Text(
             te
                 ? 'కొత్త వెర్షన్ ${update.version} సిద్ధంగా ఉంది. యాప్‌లోనే అప్‌డేట్ చేసుకోవచ్చు.'
-                : 'Version ${update.version} is ready. You can update directly inside ASKODOX.',
+                : askodoxFill('Version {0} is ready. You can update directly inside ASKODOX.', [update.version]),
           ),
           actions: [
             if (!update.mandatory)

@@ -93,7 +93,7 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
   final rows = askodoxComparableRows(shown);
   if (rows.isEmpty) return null;
   String list(List<UniversalMatch> items) => [for (final e in items.indexed) _line(e.$1, e.$2, te)].join('\n');
-  final notVerifiedNote = askodoxWords(te, 'మూలంలో లేని వివరాలకు "సరిచూడలేదు" అని ఉంది. ఏదీ ఊహించి చెప్పలేదు.', 'Anything the source did not state is marked "Not verified" -- nothing is guessed.');
+  final notVerifiedNote = askodoxWords(te, 'మూలంలో లేని వివరాలకు "సరిచూడలేదు" అని ఉంది. ఏదీ ఊహించి చెప్పలేదు.', 'Anything the source did not say is marked "Not verified" -- nothing is guessed.');
   switch (intent) {
     case AskodoxFollowUp.compare:
       // One card on screen (e.g. a pasted product link): nothing to compare it WITH -> the normal flow searches
@@ -104,11 +104,11 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
       final near = [for (final m in pick) if (m.distanceKm != null) m]
         ..sort((a, b) => a.distanceKm!.compareTo(b.distanceKm!));
       final summary = <String>[
-        if (priced.isNotEmpty) te ? 'తక్కువ ధర: ${_name(priced.first, te)}' : 'Lowest stated price: ${_name(priced.first, te)}',
-        if (near.isNotEmpty) te ? 'దగ్గరగా: ${_name(near.first, te)}' : 'Nearest: ${_name(near.first, te)}',
+        if (priced.isNotEmpty) te ? 'తక్కువ ధర: ${_name(priced.first, te)}' : askodoxFill('Lowest stated price: {0}', [_name(priced.first, te)]),
+        if (near.isNotEmpty) te ? 'దగ్గరగా: ${_name(near.first, te)}' : askodoxFill('Nearest: {0}', [_name(near.first, te)]),
       ];
       return [
-        te ? 'చూపిన ${pick.length} ఆప్షన్ల పోలిక:' : 'Comparing the ${pick.length} options shown:',
+        te ? 'చూపిన ${pick.length} ఆప్షన్ల పోలిక:' : askodoxFill('Comparing the {0} options shown:', [pick.length]),
         list(pick),
         if (summary.isNotEmpty) summary.join(' · '),
         notVerifiedNote,
@@ -144,22 +144,21 @@ String? askodoxAnswerFollowUp(AskodoxFollowUp intent, List<UniversalMatch> shown
       final amount = '₹${budget.toStringAsFixed(0)}';
       if (within.isEmpty && conditional.isNotEmpty) {
         return [
-          te ? '$amount లోపు సాధారణ ధర ఉన్నది లేదు. ఆఫర్‌తో మాత్రమే:' : 'None is within $amount at its normal price. Only with an eligible offer:',
+          te ? '$amount లోపు సాధారణ ధర ఉన్నది లేదు. ఆఫర్‌తో మాత్రమే:' : askodoxFill('None is within {0} at its normal price. Only with an eligible offer:', [amount]),
           list(conditional.take(top + 2).toList()),
         ].join('\n\n');
       }
       if (within.isEmpty) {
         return te
             ? 'చూపిన వాటిలో $amount లోపు ధర ఉన్నది లేదు${unknown > 0 ? ' ($unknown ఆప్షన్లకు ధర సరిచూడలేదు)' : ''}.'
-            : 'None of the shown options states a price within $amount'
-                '${unknown > 0 ? ' ($unknown have no verified price)' : ''}.';
+            : askodoxFill('None of the shown options states a price within {0}{1}.', [amount, unknown > 0 ? askodoxFill(' ({0} have no verified price)', [unknown]) : '']);
       }
       return [
-        te ? '$amount లోపు (మూలం చెప్పిన ధర):' : 'Within $amount (price as stated by the source):',
+        te ? '$amount లోపు (మూలం చెప్పిన ధర):' : askodoxFill('Within {0} (price as stated by the source):', [amount]),
         list(within.take(top + 2).toList()),
-        if (conditional.isNotEmpty) askodoxWords(te, 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో:', 'Within budget only with an eligible offer:'),
+        if (conditional.isNotEmpty) askodoxWords(te, 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో:', 'Within your budget only if you can use the offer:'),
         if (conditional.isNotEmpty) list(conditional.take(top).toList()),
-        if (unknown > 0) te ? '$unknown ఆప్షన్లకు ధర సరిచూడలేదు, అందుకే చేర్చలేదు.' : '$unknown option(s) have no verified price and are not included.',
+        if (unknown > 0) te ? '$unknown ఆప్షన్లకు ధర సరిచూడలేదు, అందుకే చేర్చలేదు.' : askodoxFill('{0} option(s) have no verified price and are not included.', [unknown]),
       ].join('\n\n');
     case AskodoxFollowUp.onlyLocal:
       final local = [for (final m in rows) if (m.distanceKm != null || m.segment == 'registered' || m.source == 'local') m];

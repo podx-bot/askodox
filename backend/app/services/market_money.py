@@ -126,6 +126,6 @@ def words(parts: Dict[str, Any], language: str = "te") -> List[str]:
             ("commission_gst", "కమీషన్ మీద GST", "GST on the commission"), ("app_gst", "ASKODOX కట్టే GST", "GST that ASKODOX pays"),
             ("tcs", "TCS (మీ GST లెక్కలో తిరిగి వస్తుంది)", "TCS (your GST credit)"),
             ("tds", "TDS (మీ ఆదాయపు పన్ను లెక్కలో తిరిగి వస్తుంది)", "TDS (your income tax credit)"),
-            ("rider", "డెలివరీ మనిషికి", "To the delivery person"), ("seller", "మీ చేతికి", "Reaches your hand"))
+            ("rider", "డెలివరీ మనిషికి", "To the delivery person"), ("seller", "మీ చేతికి", "You receive"))
     return [f"{a if te else b}: {rupees(parts[k])}" for k, a, b in rows if parts[k]]
 

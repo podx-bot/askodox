@@ -39,10 +39,10 @@ SHOWN = "id NOT IN (SELECT business_id FROM care_hidden)"
 
 GOODS = ("late", "leaned", "broken", "bad", "missing", "wrong")  # the kinds of fair_deal.py
 WORDS: Dict[str, Tuple[str, str]] = {
-    "late": ("ఆలస్యం", "late"), "leaned": ("వంగింది / చెదిరింది", "leaned or spilt"), "broken": ("పగిలింది", "broken"),
+    "late": ("ఆలస్యం", "late"), "leaned": ("వంగింది / చెదిరింది", "leaning or spilt"), "broken": ("పగిలింది", "broken"),
     "bad": ("బాగాలేదు", "not good"), "missing": ("ఒకటి రాలేదు", "something is missing"), "wrong": ("వేరేది వచ్చింది", "the wrong thing came"),
     "silent": ("షాపు జవాబు ఇవ్వలేదు", "the shop did not answer the order"), "not_came": ("ఆర్డర్ అందలేదు", "the order never came"),
-    "paid": ("కట్టిన డబ్బు షాపు చూడలేదు", "paid, but the shop has not looked"), "cancel": ("ఆర్డర్ వద్దు అంటున్నారు", "they want to cancel"),
+    "paid": ("కట్టిన డబ్బు షాపు చూడలేదు", "paid, but the shop has not checked"), "cancel": ("ఆర్డర్ వద్దు అంటున్నారు", "they want to cancel"),
     "refund": ("డబ్బు తిరిగి రావాలి", "money has to come back"), "unsafe": ("ఆరోగ్యం / భద్రత", "health or safety"),
     "other": ("వేరే సమస్య", "something else")}
 SAID = tuple(k for k in WORDS if k not in ("silent", "refund"))  # what a person may tell; those two come from the clock and the order
@@ -206,21 +206,21 @@ def _stand(case: Dict[str, Any], now_true: Dict[str, Any]) -> Dict[str, Any]:
 
 
 _LINES: Dict[str, Tuple[str, str, str]] = {  # what the customer reads and hears: te, en, hi
-    "wait": ("షాపుని అడిగాం, జవాబు కోసం చూస్తున్నాం.", "The shop was asked; we wait for its answer.", "दुकान से पूछा है, जवाब का इंतज़ार है।"),
+    "wait": ("షాపుని అడిగాం, జవాబు కోసం చూస్తున్నాం.", "We asked the shop and are waiting for its answer.", "दुकान से पूछा है, जवाब का इंतज़ार है।"),
     "offer": ("షాపు {money} తగ్గిస్తానంటోంది, సరుకు మీ దగ్గరే ఉంటుంది. సరేనా?", "The shop offers {money} less and you keep the goods. Is that all right?",
-              "दुकान {money} कम करती है, सामान आपके पास रहेगा। ठीक है?"),
-    "make_return": ("షాపు సరుకు తిరిగి తీసుకుంటుంది.", "The shop takes the goods back.", "दुकान सामान वापस लेगी।"),
-    "back_ask": ("సరుకు తిరిగి తీసుకుంటారా అని షాపుని అడిగాం.", "The shop was asked to take the goods back.", "दुकान से पूछा है कि सामान वापस लेगी या नहीं।"),
-    "back": ("షాపు సరుకు తిరిగి తీసుకుంటుంది. అది చేరాక షాపు డబ్బు ఇస్తుంది.", "The shop takes the goods back and returns the money after that.",
+              "दुकान {money} कम करने को तैयार है, सामान आपके पास रहेगा। ठीक है?"),
+    "make_return": ("షాపు సరుకు తిరిగి తీసుకుంటుంది.", "The shop will take the goods back.", "दुकान सामान वापस लेगी।"),
+    "back_ask": ("సరుకు తిరిగి తీసుకుంటారా అని షాపుని అడిగాం.", "We asked the shop if it will take the goods back.", "दुकान से पूछा है कि सामान वापस लेगी या नहीं।"),
+    "back": ("షాపు సరుకు తిరిగి తీసుకుంటుంది. అది చేరాక షాపు డబ్బు ఇస్తుంది.", "The shop will take the goods back and return the money after that.",
              "दुकान सामान वापस लेगी, उसके बाद पैसे देगी।"),
-    "owed": ("షాపు మీకు {money} తిరిగి ఇవ్వాలి. ఇచ్చిందా లేదా మేం చూస్తుంటాం.", "The shop has to return {money} to you. We keep watching that it does.",
+    "owed": ("షాపు మీకు {money} తిరిగి ఇవ్వాలి. ఇచ్చిందా లేదా మేం చూస్తుంటాం.", "The shop has to return {money} to you. We will keep checking that it does.",
              "दुकान को आपको {money} लौटाने हैं। हम देखते रहेंगे।"),
-    "claimed": ("మీరు కట్టిన {money} వచ్చిందా అని షాపుని అడిగాం.", "The shop was asked whether the {money} you paid came.", "आपके {money} पहुँचे या नहीं, दुकान से पूछा है।"),
+    "claimed": ("మీరు కట్టిన {money} వచ్చిందా అని షాపుని అడిగాం.", "We asked the shop if it received the {money} you paid.", "आपके {money} पहुँचे या नहीं, दुकान से पूछा है।"),
     "gave": ("షాపు {money} తిరిగి ఇచ్చానంటోంది. మీకు వచ్చిందా?", "The shop says it returned {money}. Did you get it?", "दुकान कहती है {money} लौटा दिए। मिले क्या?"),
-    "no": ("షాపు ఒప్పుకోలేదు{why}. ASKODOX మనిషి చూడాలా?", "The shop said no{why}. Should an ASKODOX person look at it?", "दुकान ने मना किया{why}। ASKODOX का व्यक्ति देखे?"),
+    "no": ("షాపు ఒప్పుకోలేదు{why}. ASKODOX మనిషి చూడాలా?", "The shop said no{why}. Should an ASKODOX person look at it?", "दुकान ने मना किया{why}। क्या ASKODOX से कोई इसे देखे?"),
     "says": ("షాపు చెప్పింది: {reason}. ఇది సరేనా?", "The shop says: {reason}. Is that all right?", "दुकान ने कहा: {reason}। ठीक है?"),
     "ok": ("ఇది సరిపోయిందా?", "Is it settled now?", "अब ठीक है?"),
-    "person": ("ఇప్పుడు ASKODOX మనిషి దీన్ని చూస్తున్నారు. మీకు తిరిగి కాల్ చేస్తారు.", "An ASKODOX person looks at it now and will call you back.",
+    "person": ("ఇప్పుడు ASKODOX మనిషి దీన్ని చూస్తున్నారు. మీకు తిరిగి కాల్ చేస్తారు.", "An ASKODOX person is looking at it now and will call you back.",
                "अब ASKODOX का एक व्यक्ति इसे देख रहा है। वे आपको वापस कॉल करेंगे।"),
     "closed": ("ఇది ముగిసింది.", "This is closed.", "यह पूरा हो गया।"), "gone": ("", "", "")}
 _CAN = {"offer": ["yes", "change", "no"], "gave": ["yes", "no"], "no": ["yes", "no"], "says": ["yes", "change", "no"], "ok": ["yes", "no"]}
@@ -232,7 +232,7 @@ def lines_of(stand: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, str]:
     te, en, hi = _LINES[stand["state"]]
     if stand["state"] == "closed" and case.get("outcome"):
         te, en, hi = (("{found}",) * 3 if case["outcome_words"] else
-                      ("ఇద్దరినీ అడిగి చూశాం. షాపు చేసింది సరిగ్గానే ఉంది.", "We asked both sides. What the shop did was in order.", "हमने दोनों से पूछा। दुकान ने जो किया वह ठीक था।"))
+                      ("ఇద్దరినీ అడిగి చూశాం. షాపు చేసింది సరిగ్గానే ఉంది.", "We asked both sides. What the shop did was correct.", "हमने दोनों से पूछा। दुकान ने जो किया वह ठीक था।"))
         values["found"] = case["outcome_words"]
     if stand["state"] == "says" and not reason:
         te, en, hi = "షాపు సరే అంది. ఇది సరేనా?", "The shop agreed. Is that all right?", "दुकान मान गई। ठीक है?"
@@ -586,15 +586,15 @@ class OrderCare:
         if state == "owed":
             return f"కస్టమర్‌కి {money} తిరిగి ఇచ్చారా?", f"Did you return {money} to the customer?"
         if state == "claimed":
-            return f"కస్టమర్ కట్టానన్న {money} మీకు వచ్చిందా?", f"Did the {money} the customer paid come?"
+            return f"కస్టమర్ కట్టానన్న {money} మీకు వచ్చిందా?", f"Did you receive the {money} the customer paid?"
         if state == "back_ask":
-            return "సరుకు తిరిగి తీసుకుంటారా?", "Do you take the goods back?"
+            return "సరుకు తిరిగి తీసుకుంటారా?", "Will you take the goods back?"
         if state == "back":
             return "సరుకు వచ్చి, డబ్బు తిరిగి ఇచ్చారా?", "Are the goods back and the money returned?"
-        return {"silent": ("ఈ ఆర్డర్ తీసుకుంటారా?", "Do you take this order?"), "paid": (f"{money} వచ్చిందా?" if paise else "డబ్బు వచ్చిందా?", f"Did {money} come?" if paise else "Did the money come?"),
-                "cancel": ("ఈ ఆర్డర్ రద్దు చేస్తారా?", "Do you cancel this order?"),
+        return {"silent": ("ఈ ఆర్డర్ తీసుకుంటారా?", "Will you take this order?"), "paid": (f"{money} వచ్చిందా?" if paise else "డబ్బు వచ్చిందా?", f"Did {money} come?" if paise else "Did the money come?"),
+                "cancel": ("ఈ ఆర్డర్ రద్దు చేస్తారా?", "Will you cancel this order?"),
                 "late": ("ఆలస్యం అయింది. ఇప్పుడు వస్తోందా, ఎంతసేపట్లో?", "It is late. Is it coming, and how soon?"),
-                "not_came": ("అందలేదంటున్నారు. మీరు పంపారా, ఇప్పుడు పంపుతారా?", "They say it never came. Did you send it, will you now?")}.get(
+                "not_came": ("అందలేదంటున్నారు. మీరు పంపారా, ఇప్పుడు పంపుతారా?", "They say it never came. Did you send it, or will you send it now?")}.get(
             case["kind"], ("దీనికి ఏం చేస్తారు?", "What will you do about it?"))
 
     def shop_answer(self, business_id: str, user: str, case_id: str, answer: str, *, seen_paise: int = 0, amount_paise: int = 0, words: str = "",

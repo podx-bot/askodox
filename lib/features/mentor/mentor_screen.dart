@@ -337,7 +337,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
           if (a.setup != null) ...[
             const SizedBox(height: 12),
             Text(
-              te ? '${a.setup!.label} -- రెడీ చేయనా?' : '${a.setup!.label} -- shall I get it ready?',
+              te ? '${a.setup!.label} -- రెడీ చేయనా?' : askodoxFill('{0} -- shall I get it ready?', [a.setup!.label]),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),

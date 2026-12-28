@@ -443,7 +443,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         _switchCard(),
         if (_note.isNotEmpty) Text(_note, style: TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
         if (_plans.isNotEmpty)
-          Text(te ? 'ఆగిన ప్లాన్‌లు: ${_plans.length}' : 'Plans kept: ${_plans.length}',
+          Text(te ? 'ఆగిన ప్లాన్‌లు: ${_plans.length}' : askodoxFill('Paused plans: {0}', [_plans.length]),
               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
       ]);
     }
@@ -588,7 +588,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         key: Key('askodoxReelReady-${d.id}'),
         strong: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'మీ రీల్ రెడీ — చూసి చెప్పండి', 'Your reel is ready — watch and say'),
+          Text(askodoxWords(te, 'మీ రీల్ రెడీ — చూసి చెప్పండి', 'Your reel is ready — watch it and tell us'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -647,7 +647,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         Text('${card['what'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         Text('${card['when'] ?? ''}${on ? '' : (askodoxWords(te, ' · విరామంలో ఉంది', ' · paused'))}',
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
-        if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : 'Photos: ${p['photos'] ?? 0}', style: const TextStyle(fontSize: 13)),
+        if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : askodoxFill('Photos: {0}', [p['photos'] ?? 0]), style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 6, children: [
           ActionChip(

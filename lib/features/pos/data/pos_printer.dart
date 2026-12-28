@@ -28,7 +28,7 @@ class AskodoxPrinterException implements Exception {
 
   String message(bool te) => switch (code) {
         'connect_failed' => askodoxWords(te, 'ప్రింటర్‌కి కనెక్ట్ కాలేదు. ఆన్‌లో ఉందా, దగ్గరగా ఉందా చూడండి.', 'Could not connect. Is the printer on and close by?'),
-        'no_writable_characteristic' => askodoxWords(te, 'ఈ పరికరం BLE ప్రింట్ ఛానల్ ఇవ్వలేదు. క్లాసిక్ బ్లూటూత్ ప్రింటర్ అయితే ఫోన్ సెట్టింగ్స్‌లో జత చేసి "జత చేసినవి" నుండి ఎంచుకోండి.', 'This device offers no BLE print channel. If it is a Classic Bluetooth printer, pair it in phone settings and pick it under "Paired".'),
+        'no_writable_characteristic' => askodoxWords(te, 'ఈ పరికరం BLE ప్రింట్ ఛానల్ ఇవ్వలేదు. క్లాసిక్ బ్లూటూత్ ప్రింటర్ అయితే ఫోన్ సెట్టింగ్స్‌లో జత చేసి "జత చేసినవి" నుండి ఎంచుకోండి.', 'This device cannot print over BLE. If it is a Classic Bluetooth printer, pair it in phone settings and pick it under "Paired".'),
         'permission_requested' => askodoxWords(te, 'అనుమతి అడిగాం — ఇచ్చిన తర్వాత మళ్ళీ ప్రయత్నించండి.', 'Permission asked — allow it, then try again.'),
         'bluetooth_off' => askodoxWords(te, 'బ్లూటూత్ ఆఫ్‌లో ఉంది.', 'Bluetooth is off.'),
         'usb_not_found' => askodoxWords(te, 'USB ప్రింటర్ కనెక్ట్ అయి లేదు.', 'The USB printer is not connected.'),

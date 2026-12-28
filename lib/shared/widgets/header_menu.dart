@@ -284,7 +284,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       onPressed: () => Navigator.pop(sheet, askodoxCareMenuValue),
                       icon: const Icon(Icons.support_agent_rounded),
-                      label: Text(askodoxWords(te, 'సమస్య చెప్పండి', 'Tell a problem')),
+                      label: Text(askodoxWords(te, 'సమస్య చెప్పండి', 'Report a problem')),
                     ),
                   ]),
                 ),
@@ -387,7 +387,7 @@ class AskodoxMenuBox extends ConsumerWidget {
       for (final e in askodoxHeaderMenuEntries)
         if (e.key != 'saved' && e.key != 'more' && askodoxRouteShownNow(e.route) &&
             (seller ? const {'business', 'listings', 'enquiries'} : const {'orders', 'mobility'}).contains(e.key))
-          ('askodoxMenu-${e.key}', e.icon, te ? e.te : e.en, e.route),
+          ('askodoxMenu-${e.key}', e.icon, te ? e.te : askodoxInWords(e.en), e.route),
       // Owner 2026-12-04: a recharge / bill shop's requests -- only for people who run or work in such a shop
       // (tester advice 33, 2026-12-14: everyone else got an empty page).
       if (seller && (ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false))
@@ -424,7 +424,7 @@ class AskodoxMenuBox extends ConsumerWidget {
         ('askodoxMenu-guide', Icons.assistant_navigation, askodoxWords(te, 'స్క్రీన్ గైడ్', 'Screen Guide'), askodoxGuideMenuValue),
     ];
     final about = <(String, IconData, String, String)>[
-      for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : en, url),
+      for (final (id, icon, en, tel, url) in askodoxCompanyLinks) ('askodoxMenu-$id', icon, te ? tel : askodoxInWords(en), url),
     ];
     final pins = ref.watch(askodoxChatPinsProvider).pins.take(askodoxMenuPinsShown).toList();
     final use = ref.watch(askodoxPageUseProvider);
@@ -559,7 +559,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                       child: Text(
                           te
                               ? '"${offer.label(te)}" ఎక్కువ వాడుతున్నారు. పైన పెట్టనా?'
-                              : 'You use "${offer.label(te)}" a lot. Keep it at the top?',
+                              : askodoxFill('You use "{0}" a lot. Keep it at the top?', [offer.label(te)]),
                           style: TextStyle(fontSize: 13, color: AskodoxLook.text)),
                     ),
                     TextButton(
@@ -649,7 +649,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                   subtitle: (askodoxWords(te, 'నిబంధనలు · ప్రైవసీ · మాతో మాట్లాడండి', 'Terms · Privacy · Contact')) +
                       (AskodoxPatchWatcher.instance.runningPatch == null
                           ? ''
-                          : (te ? ' · ప్యాచ్ ${AskodoxPatchWatcher.instance.runningPatch}' : ' · patch ${AskodoxPatchWatcher.instance.runningPatch}')),
+                          : (te ? ' · ప్యాచ్ ${AskodoxPatchWatcher.instance.runningPatch}' : askodoxFill(' · patch {0}', [AskodoxPatchWatcher.instance.runningPatch]))),
                   color: AskodoxLook.text,
                   child: _grid(about, AskodoxLook.text, pick)),
               if (!signedIn) ...[
@@ -1545,7 +1545,7 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: widget.color.withValues(alpha: .45), width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(te ? 'ASKODOX సిద్ధం చేసింది · ${a.name}' : 'ASKODOX has this ready · ${a.name}',
+        Text(te ? 'ASKODOX సిద్ధం చేసింది · ${a.name}' : askodoxFill('ASKODOX has this ready · {0}', [a.name]),
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: widget.color)),
         const SizedBox(height: 4),
         Text(a.ask, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AskodoxLook.text)),

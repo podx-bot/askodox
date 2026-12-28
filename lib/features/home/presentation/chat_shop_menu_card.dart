@@ -631,7 +631,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   label: Text(_reservation != null
                       ? (te
                           ? '${_reservation!['table_name']} రిజర్వ్ అయింది ✓ ఇప్పుడే ఐటమ్స్ ఆర్డర్ పెట్టవచ్చు'
-                          : '${_reservation!['table_name']} reserved ✓ you can order the food now')
+                          : askodoxFill('{0} reserved ✓ you can order the food now', [_reservation!['table_name']]))
                       : (askodoxWords(te, 'తర్వాత వస్తారా? టేబుల్ ముందే రిజర్వ్ చేయండి', 'Coming later? Reserve a table now'))),
                 ),
               ),
@@ -773,13 +773,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               TextButton(
                 key: const Key('askodoxChatShopMenuAll'),
                 onPressed: () => setState(() => _all = true),
-                child: Text(te ? 'ఇంకా ${askodoxHowMany(_shown.length - 8, 'ఐటమ్', 'ఐటమ్స్')} ▾' : '${_shown.length - 8} more items ▾'),
+                child: Text(te ? 'ఇంకా ${askodoxHowMany(_shown.length - 8, 'ఐటమ్', 'ఐటమ్స్')} ▾' : askodoxFill('{0} more items ▾', [_shown.length - 8])),
               )
             else if (more > 0)
               TextButton(
                 key: const Key('askodoxChatShopMenuWhole'),
                 onPressed: () => context.push('/order-desk?code=${Uri.encodeQueryComponent(_code)}'),
-                child: Text(te ? 'మొత్తం మెనూ (+$more)' : 'Whole menu (+$more)'),
+                child: Text(te ? 'మొత్తం మెనూ (+$more)' : askodoxFill('Whole menu (+{0})', [more])),
               ),
             if (askodoxEarlyAccessFull && _code.isNotEmpty)
               TextButton(
@@ -805,7 +805,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
                   ? (askodoxWords(te, 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి', 'Add items, or say them below'))
-                  : '${te ? askodoxHowMany(count, 'ఐటమ్', 'ఐటమ్స్') : '$count items'} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
+                  : '${te ? askodoxHowMany(count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [count])} · ${_rupees(_total)} · ${_kindLabel(_kind)}${AskodoxLook.fresh ? ' · ' : ' — '}${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}',
                   textAlign: AskodoxLook.fresh ? TextAlign.center : null),
             ),
             if (count > 0 && _kind != 'dine_in' && _orderId == null)

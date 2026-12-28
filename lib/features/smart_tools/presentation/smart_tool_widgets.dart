@@ -84,7 +84,7 @@ class AskodoxCalcResultCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(children: [
-                Expanded(child: Text(te ? line.labelTe : line.labelEn)),
+                Expanded(child: Text(te ? line.labelTe : askodoxInWords(line.labelEn))),
                 Text(line.formatted(), style: const TextStyle(fontWeight: FontWeight.w800)),
               ]),
             ),

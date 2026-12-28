@@ -338,7 +338,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           hasToday
               ? (te
                   ? 'ఈ రోజు ${askodoxRupees(week.todayPaise)} · ${week.todayCount} పేమెంట్లు'
-                  : 'Today ${askodoxRupees(week.todayPaise)} · ${week.todayCount} payments')
+                  : askodoxFill('Today {0} · {1} payments', [askodoxRupees(week.todayPaise), week.todayCount]))
               : (askodoxWords(te, 'అన్నీ ఒకే చోట: వచ్చినవి, ఖర్చులు, బిల్లులు', 'All in one place: in, out, bills')),
           '/money',
           subKey: hasToday ? const Key('askodoxPaymentsHubToday') : null,
@@ -346,7 +346,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
       door('askodoxPaymentsHubBill', Icons.calculate_outlined, askodoxWords(te, 'బిల్ వేయి', 'Make a bill'),
           askodoxWords(te, 'నంబర్ / పేరుతో, WhatsApp కి', 'By number / name, to WhatsApp'), '/me/business/$_source/bill'),
       door('askodoxPaymentsHubDues', Icons.event_note_outlined, askodoxWords(te, 'రాబోయే చెల్లింపులు', 'Coming up'),
-          askodoxWords(te, 'EMI, కరెంట్ బిల్, అద్దె', 'EMI, current bill, rent'), '/money'),
+          askodoxWords(te, 'EMI, కరెంట్ బిల్, అద్దె', 'EMI, electricity bill, rent'), '/money'),
       door('askodoxPaymentsHubMyBills', Icons.receipt_long_outlined, askodoxWords(te, 'నా బిల్లులు', 'My bills'),
           askodoxWords(te, 'షాపుల నుంచి వచ్చినవి', 'Bills shops sent you'), '/me/bills'),
       door(
@@ -354,7 +354,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           Icons.volume_up_rounded,
           askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
           hasToday
-              ? (te ? 'ఈ రోజు ${week.todaySpoken} సార్లు చెప్పింది' : 'spoke ${week.todaySpoken} times today')
+              ? (te ? 'ఈ రోజు ${week.todaySpoken} సార్లు చెప్పింది' : askodoxFill('spoke {0} times today', [week.todaySpoken]))
               : (askodoxWords(te, 'డబ్బు రాగానే చెప్తుంది', 'Says it when money comes')),
           alerts),
     ];
@@ -390,7 +390,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
       final now = _now;
       final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
       if (days <= 0) return clock;
-      if (days == 1) return te ? 'నిన్న · $clock' : 'Yesterday · $clock';
+      if (days == 1) return te ? 'నిన్న · $clock' : askodoxFill('Yesterday · {0}', [clock]);
       return '${t.day}/${t.month} · $clock';
     }
 

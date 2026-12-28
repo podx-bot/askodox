@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/askodox_tile_grid.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Profile -> Personal Finance: the ONE home of the Personal Tax Assistant and the
 /// person's own money records. It only opens the existing screens (income tax / GST
@@ -14,7 +15,7 @@ class AskodoxPersonalFinanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     Widget head(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
           child: Text(text, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),

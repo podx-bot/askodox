@@ -527,12 +527,12 @@ void main() {
     await sent(tester);
     final first = api.body('/desk/fast-order')['client_txn_id'];
     expect(total(tester), '₹0.00', reason: 'it may have arrived: not made a second time by hand');
-    expect(find.textContaining('waiting for the net'), findsOneWidget);
+    expect(find.textContaining('waiting for the internet'), findsOneWidget);
     api.down = false;
     await tester.pump(const Duration(seconds: 31));
     await tester.pump(const Duration(milliseconds: 100));
     expect(api.body('/desk/fast-order')['client_txn_id'], first);
-    expect(find.textContaining('waiting for the net'), findsNothing);
+    expect(find.textContaining('waiting for the internet'), findsNothing);
   });
 
   test('"parcel" / "delivery 98480 22338" are heard beside the items', () {

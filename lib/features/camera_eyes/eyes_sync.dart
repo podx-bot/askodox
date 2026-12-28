@@ -12,6 +12,7 @@ import 'eyes_crypto.dart';
 import 'eyes_fill.dart';
 import 'eyes_spots.dart';
 import 'eyes_store.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes phase 3 B (design docs/designs/camera-eyes-3/): the owner's book is read and synced in ONE place, so the
 // camera eyes page and the day close share it; the day close shows up to two camera lines (sales scale vs bills,
@@ -212,8 +213,8 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
     setState(() {
       _card = null;
       _note = code == 'ok'
-          ? (te ? 'సరే ✓' : 'OK ✓')
-          : (te ? 'సరే, నేర్చుకుంటాను. కాటా డిస్‌ప్లే బాక్స్ కెమెరా ఫోన్‌లో చూడండి.' : 'OK, I will learn. Check the scale display box on the camera phone.');
+          ? (te ? 'సరే ✓' : askodoxWordsFor('OK ✓'))
+          : (te ? 'సరే, నేర్చుకుంటాను. కాటా డిస్‌ప్లే బాక్స్ కెమెరా ఫోన్‌లో చూడండి.' : askodoxWordsFor('OK, I will learn. Check the scale display box on the camera phone.'));
     });
   }
 
@@ -234,7 +235,7 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
     final sales = c == null ? null : askodoxEyesDayCloseSalesLine(c, lang);
     final drawer = askodoxEyesDrawerLine(drawer: _drawer, cashBills: widget.cashBills, lang: lang);
     if (sales == null && drawer == null && _note.isEmpty) return const SizedBox.shrink();
-    final say = te ? 'చెప్పు' : (hi ? 'बताओ' : 'Say it');
+    final say = te ? 'చెప్పు' : (hi ? 'बताएँ' : 'Say it');
     Widget line(String text, Key key, List<Widget> buttons) => Container(
           key: key,
           margin: const EdgeInsets.only(bottom: 8),
@@ -271,7 +272,7 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
                     TextButton(
                         key: const Key('askodoxEyesDayCloseSalesShow'),
                         onPressed: _show,
-                        child: Text(te ? 'చూపించు' : (hi ? 'दिखाओ' : 'Show'))),
+                        child: Text(te ? 'చూపించు' : (hi ? 'दिखाएँ' : 'Show'))),
                   ]),
       if (drawer != null) line(drawer, const Key('askodoxEyesDayCloseDrawer'), const []),
       if (_note.isNotEmpty)

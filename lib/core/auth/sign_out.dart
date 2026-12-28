@@ -15,6 +15,7 @@ import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../config/theme/askodox_new_look.dart' show askodoxResetNewLook;
+import '../../core/i18n/app_words.dart';
 
 /// Sign-out: ONE flow for Profile -> Settings & Privacy and the side menu.
 ///
@@ -196,7 +197,7 @@ Future<bool> askodoxRestoreAccountData(SharedPreferences prefs, String? account)
 
 /// "Sign out?" -- explains that nothing is deleted.
 Future<bool> askodoxConfirmSignOut(BuildContext context, {required bool te}) async {
-  String t(String en, String tel) => te ? tel : en;
+  String t(String en, String tel) => te ? tel : askodoxInWords(en);
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(

@@ -216,7 +216,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
   void _say(String en, String te) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : en)));
+    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : askodoxInWords(en))));
   }
 
   void _send() {

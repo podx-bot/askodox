@@ -92,7 +92,7 @@ void main() {
     await tester.enterText(find.descendant(of: find.byKey(const Key('askodoxPosDuePhone')), matching: find.byType(TextField)), '98765 43210');
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('askodoxPosDueWhen-Tomorrow')));
-    expect(find.text('Issue bill — ₹130.00 due'), findsOneWidget);
+    expect(find.text('Make the bill — ₹130.00 due'), findsOneWidget);
     await _tap(tester, issue);
     final r = sheet.result!;
     expect([for (final p in r.payments) (p['method'], p['amount_paise'])], [('cash', 10000)]);

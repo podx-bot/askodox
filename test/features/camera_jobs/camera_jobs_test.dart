@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Shall I give these jobs?'), findsOneWidget);
     expect(find.textContaining('Has not opened ASKODOX yet'), findsOneWidget);
     expect(find.textContaining('Coming (not built yet): Gate'), findsOneWidget);
-    expect(find.textContaining('to the manager'), findsOneWidget);
+    expect(find.textContaining('· to the manager'), findsOneWidget);
     expect(find.textContaining('never recognises a face'), findsOneWidget);
     // the chips show the suggestion; సరిచెయ్యి (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు) opens them for change
     await tester.tap(find.byKey(const ValueKey('askodoxJobsChip-m2-bill')));
@@ -358,7 +358,7 @@ void main() {
     };
     final repo = await _pump(tester, _Repo(boss));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Expired 1 · expire within 7 days 2'), findsOneWidget);
+    expect(find.textContaining('Expired 1 · expiring within 7 days 2'), findsOneWidget);
     expect(find.textContaining('not sold once in 14 days: 3'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('askodoxJobsWhereBox')), 'sunflower oil');
     await tester.tap(find.byKey(const Key('askodoxJobsWhereAsk')));

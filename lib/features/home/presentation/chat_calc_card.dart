@@ -134,13 +134,12 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       } else if (done.isEmpty) {
         text = te
             ? 'మీ షాప్ ఐటమ్స్‌లో ఈ పేర్లు దొరకలేదు: ${missing.join(', ')}. ఆ పేర్లతో ఐటమ్స్ కలిపి మళ్ళీ నొక్కండి.'
-            : 'These names are not items in your shop: ${missing.join(', ')}. Add them and tap again.';
+            : askodoxFill('These names are not items in your shop: {0}. Add them and tap again.', [missing.join(', ')]);
       } else {
         text = te
             ? '✓ ${done.map((s) => s['shop']).join(', ')} లో కలిపాను: ఇక ప్రతి బిల్‌కి స్టాక్ తగ్గుతుంది.'
                 '${missing.isEmpty ? '' : ' కలపనివి: ${missing.join(', ')}'}'
-            : '✓ Linked in ${done.map((s) => s['shop']).join(', ')}: every bill now takes the stock out.'
-                '${missing.isEmpty ? '' : ' Not linked: ${missing.join(', ')}'}';
+            : askodoxFill('✓ Linked in {0}: every bill now takes the stock out.{1}', [done.map((s) => s['shop']).join(', '), missing.isEmpty ? '' : askodoxFill(' Not linked: {0}', [missing.join(', ')])]);
       }
     } on AskodoxPosException catch (e) {
       text = e.message(te);

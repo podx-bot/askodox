@@ -97,7 +97,7 @@ String askodoxMentorSpeech(AskodoxMentorAnswer a, {required bool te}) {
   if (setup != null && setup.label.isNotEmpty) {
     parts.add(te
         ? '${setup.label} -- రెడీ చేయనా? అవును, సరిచెయ్యి (వేరే దారి), లేదా కాదు చెప్పండి.'
-        : '${setup.label} -- shall I get it ready? Say yes, change (another way) or no.');
+        : askodoxFill('{0} -- shall I get it ready? Say yes, change (another way) or no.', [setup.label]));
   }
   return parts.join(' ');
 }

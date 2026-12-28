@@ -162,7 +162,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       await _keepOnPhone();
       _note = askodoxWords(_te, 'సేవ్ అయ్యింది ✓', 'Saved ✓');
     } catch (_) {
-      _note = askodoxWords(_te, 'సేవ్ కాలేదు. ఓనర్ మాత్రమే మార్చగలరు, నెట్ చూడండి.', 'Not saved. Only the owner can change it; check the net.');
+      _note = askodoxWords(_te, 'సేవ్ కాలేదు. ఓనర్ మాత్రమే మార్చగలరు, నెట్ చూడండి.', 'Not saved. Only the owner can change it; check the internet.');
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -200,15 +200,15 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
         final secs = out['relook_in_sec'] is num ? (out['relook_in_sec'] as num).toInt() : 120;
         _relookAt[cam] = DateTime.now().add(Duration(seconds: secs));
       }
-      _readNote = _te ? 'కెమెరా $cam: ${people ?? '?'} మంది కనిపించారు' : 'Camera $cam: ${people ?? '?'} people seen';
+      _readNote = _te ? 'కెమెరా $cam: ${people ?? '?'} మంది కనిపించారు' : askodoxFill('Camera {0}: {1} people seen', [cam, people ?? '?']);
       final moment = out['trial_moment'];
       if (moment is Map && moment['token'] is String) unawaited(_sendMoment(moment['token'] as String, bytes));
     } on AskodoxPosException catch (e) {
       _readNote = e.code == 'no_guess'
           ? askodoxWords(_te, 'పిల్లలు, పేషెంట్లు ఉండే చోట కెమెరా ఫోటో ఏఐకి పంపం.', 'Where there are children or patients, no camera picture goes to the AI.')
           : e.code == 'too_soon' || e.code == 'daily_cap'
-          ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
-          : (_te ? 'కెమెరా $cam: ఫోటో వెళ్ళలేదు. నెట్ చూసి మళ్ళీ పంపండి.' : 'Camera $cam: could not send');
+          ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : askodoxFill('Camera {0}: again after {1} minutes', [cam, _every]))
+          : (_te ? 'కెమెరా $cam: ఫోటో వెళ్ళలేదు. నెట్ చూసి మళ్ళీ పంపండి.' : askodoxFill('Camera {0}: could not send', [cam]));
     } catch (_) {
       _readNote = askodoxWords(_te, 'నెట్ సమస్య', 'Network problem');
     }
@@ -313,7 +313,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(te ? 'కెమెరా $no' : 'Camera $no', style: Theme.of(ctx).textTheme.titleMedium),
+            Text(te ? 'కెమెరా $no' : askodoxFill('Camera {0}', [no]), style: Theme.of(ctx).textTheme.titleMedium),
             const SizedBox(height: 8),
             TextField(
                 key: const ValueKey('askodoxShopCamName'),
@@ -440,7 +440,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
                     label: Text(_running
                         ? (askodoxWords(te, 'ముగించు', 'Stop')) // a running reader ends with ముగించు (owner 2026-12-20: no ఆపు)
-                        : (te ? 'ప్రతి $_every నిమిషాలకు చదువు' : 'Read every $_every minutes')),
+                        : (te ? 'ప్రతి $_every నిమిషాలకు చదువు' : askodoxFill('Read every {0} minutes', [_every]))),
                   ),
                 ),
                 if (_readNote.isNotEmpty)
@@ -460,7 +460,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                   for (final m in const [5, 15, 30, 60])
                     ChoiceChip(
                         key: ValueKey('askodoxShopCamEvery-$m'),
-                        label: Text(te ? '$m నిమి' : '$m min'),
+                        label: Text(te ? '$m నిమి' : askodoxFill('{0} min', [m])),
                         selected: _every == m,
                         onSelected: (_) => setState(() => _every = m)),
                 ]),
@@ -480,7 +480,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                       if (c.role == 'rack')
                         c.areas.isEmpty
                             ? (askodoxWords(te, 'ర్యాక్ చోటు ఇంకా గుర్తు లేదు', 'rack places not marked'))
-                            : (te ? '${c.areas.length} ర్యాక్ చోట్లు ✓' : '${c.areas.length} rack places ✓'),
+                            : (te ? '${c.areas.length} ర్యాక్ చోట్లు ✓' : askodoxFill('{0} rack places ✓', [c.areas.length])),
                     ].join(' · ')),
                     onTap: () => _editCam(c),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [

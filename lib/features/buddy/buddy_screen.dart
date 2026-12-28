@@ -23,6 +23,7 @@ import 'buddy_logic.dart';
 import 'buddy_store.dart';
 import 'buddy_widgets.dart';
 import 'own_pet.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The friend's own mic: a child's short "hi" counts (0.25 s), it stops 1.2 s after the words end, 8 s at most.
 AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
@@ -197,7 +198,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           if (mounted) await _startListening(forVideo: true);
         } else {
           await _dropClip();
-          setState(() => _note = _t('The video is gone from this phone.', 'వీడియో ఈ ఫోన్ నుంచి తీసేశాను.',
+          setState(() => _note = _t(askodoxWordsFor('The video is gone from this phone.'), 'వీడియో ఈ ఫోన్ నుంచి తీసేశాను.',
               'वीडियो इस फ़ोन से हटा दिया।'));
         }
       case 'kids_off':
@@ -251,9 +252,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     });
   }
 
-  String _micNote() => _t('The mic did not start. Allow the microphone for ASKODOX and tap again.',
+  String _micNote() => _t(askodoxWordsFor('The mic did not start. Allow the microphone for ASKODOX and tap again.'),
       'మైక్ మొదలవ్వలేదు. ASKODOX కి మైక్ అనుమతి ఇచ్చి మళ్ళీ నొక్కండి.',
-      'माइक शुरू नहीं हुआ। ASKODOX को माइक की अनुमति देकर फिर दबाइए।');
+      'माइक शुरू नहीं हुआ। ASKODOX को माइक की अनुमति देकर फिर दबाओ।');
 
   Future<void> _startListening({bool forVideo = false}) async {
     if (!mounted || _busy != _Busy.none) return;
@@ -285,7 +286,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       _busy = _Busy.listening;
       _note = '';
       _pose = 'idle';
-      _bubble = _t('I am listening... say something!', 'వింటున్నాను... ఏదైనా చెప్పు!', 'सुन रहा हूँ... कुछ बोलो!');
+      _bubble = _t(askodoxWordsFor('I am listening... say something!'), 'వింటున్నాను... ఏదైనా చెప్పు!', 'सुन रही हूँ... कुछ बोलो!');
     });
     _micPoll?.cancel();
     _micPoll = Timer.periodic(const Duration(milliseconds: 150), (_) => unawaited(_micTick()));
@@ -333,7 +334,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     if (recording == null || recording.isEmpty || !_ear.heardSpeech) {
       setState(() {
         _busy = _Busy.none;
-        _bubble = _t('I did not hear you. Tap and say it a little louder!', 'నాకు వినిపించలేదు. నొక్కి కొంచెం గట్టిగా చెప్పు!',
+        _bubble = _t(askodoxWordsFor('I did not hear you. Tap and say it a little louder!'), 'నాకు వినిపించలేదు. నొక్కి కొంచెం గట్టిగా చెప్పు!',
             'मुझे सुनाई नहीं दिया। दबाकर थोड़ा ज़ोर से बोलो!');
       });
       return;
@@ -421,17 +422,17 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   String _missWords(AskodoxBuddyMiss? miss) {
     switch (miss) {
       case AskodoxBuddyMiss.noVoice:
-        return _t('I did not hear any words. Say it again!', 'మాటలు వినిపించలేదు. మళ్ళీ చెప్పు!', 'कोई बात सुनाई नहीं दी। फिर से बोलो!');
+        return _t(askodoxWordsFor('I did not hear any words. Say it again!'), 'మాటలు వినిపించలేదు. మళ్ళీ చెప్పు!', 'कोई बात सुनाई नहीं दी। फिर से बोलो!');
       case AskodoxBuddyMiss.dayDone:
-        return _t('I am tired for today. Let us play again tomorrow!', 'ఈ రోజుకి అలసిపోయాను. రేపు మళ్ళీ ఆడదాం!',
-            'आज के लिए थक गया। कल फिर खेलेंगे!');
+        return _t(askodoxWordsFor('I am tired for today. Let us play again tomorrow!'), 'ఈ రోజుకి అలసిపోయాను. రేపు మళ్ళీ ఆడదాం!',
+            'आज के लिए थक गई। कल फिर खेलेंगे!');
       case AskodoxBuddyMiss.busy:
-        return _t('Many friends are talking now. Try again in a minute.', 'ఇప్పుడు చాలామంది మాట్లాడుతున్నారు. ఒక నిమిషంలో మళ్ళీ నొక్కు.',
-            'अभी बहुत लोग बात कर रहे हैं। एक मिनट में फिर दबाइए।');
+        return _t(askodoxWordsFor('Many people are talking now. Try again in a minute.'), 'ఇప్పుడు చాలామంది మాట్లాడుతున్నారు. ఒక నిమిషంలో మళ్ళీ నొక్కు.',
+            'अभी बहुत लोग बात कर रहे हैं। एक मिनट में फिर दबाओ।');
       case AskodoxBuddyMiss.offline:
       case null:
-        return _t('No internet now. Check the net and tap again.', 'ఇప్పుడు నెట్ లేదు. నెట్ చూసి మళ్ళీ నొక్కు.',
-            'अभी नेट नहीं है। नेट देखकर फिर दबाइए।');
+        return _t(askodoxWordsFor('No internet now. Check the internet and tap again.'), 'ఇప్పుడు నెట్ లేదు. నెట్ చూసి మళ్ళీ నొక్కు.',
+            'अभी नेट नहीं है। नेट देखकर फिर दबाओ।');
     }
   }
 
@@ -440,7 +441,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     if (_me.mode != 'kids' || _restAsked || _played.elapsed < askodoxBuddyKidsRest) return;
     _restAsked = true;
     unawaited(_say('rest'));
-    _setAsk(_Ask('rest', _t('Shall we finish for now?', 'ఇప్పటికి ముగిద్దామా?', 'अभी के लिए रुकें?')));
+    _setAsk(_Ask('rest', _t(askodoxWordsFor('Shall we finish for now?'), 'ఇప్పటికి ముగిద్దామా?', 'अभी के लिए रुकें?')));
   }
 
   // --- feed and tickle ----------------------------------------------------------------------------------------
@@ -544,7 +545,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       _clipRepeats = true;
       _clipMoves = false;
       _pose = 'idle';
-      _bubble = _t('Clap, drum or sing: I dance to it!', 'చప్పట్లు కొట్టు, డప్పు కొట్టు, పాడు: దానికి డ్యాన్స్ వేస్తాను!',
+      _bubble = _t(askodoxWordsFor('Clap, drum or sing: I dance to it!'), 'చప్పట్లు కొట్టు, డప్పు కొట్టు, పాడు: దానికి డ్యాన్స్ వేస్తాను!',
           'ताली बजाओ, ढोल बजाओ या गाओ: मैं उस पर नाचूँगी!');
     });
     _micPoll?.cancel();
@@ -649,7 +650,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     final me = _me;
     setState(() {
       _busy = _Busy.video;
-      _bubble = _t('Making your video...', 'నీ వీడియో చేస్తున్నాను...', 'तुम्हारा वीडियो बना रहा हूँ...');
+      _bubble = _t(askodoxWordsFor('Making your video...'), 'నీ వీడియో చేస్తున్నాను...', 'तुम्हारा वीडियो बना रही हूँ...');
     });
     var businessId = '';
     if (me.mode == 'shop') {
@@ -691,11 +692,11 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
     if (_me.mode == 'kids') {
       // Kids mode never offers sharing.
-      setState(() => _note = _t('Here is your video! It stays only on this page.', 'ఇదిగో నీ వీడియో! ఇది ఈ పేజీలోనే ఉంటుంది.',
+      setState(() => _note = _t(askodoxWordsFor('Here is your video! It stays only on this page.'), 'ఇదిగో నీ వీడియో! ఇది ఈ పేజీలోనే ఉంటుంది.',
           'यह रहा तुम्हारा वीडियो! यह इसी पेज पर रहेगा।'));
       return;
     }
-    _setAsk(_Ask('share', _t('Put this video on your WhatsApp status? Your contacts will see it.',
+    _setAsk(_Ask('share', _t(askodoxWordsFor('Put this video on your WhatsApp status? Your contacts will see it.'),
         'ఈ వీడియో మీ WhatsApp స్టేటస్‌లో పెట్టనా? మీ కాంటాక్ట్స్ చూస్తారు.',
         'यह वीडियो आपके WhatsApp स्टेटस पर लगाऊँ? आपके कॉन्टैक्ट देखेंगे।'), edit: true));
   }
@@ -707,11 +708,11 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       await _device.invokeMethod<bool>('shareFile', {
         'path': clip.path,
         'mime': 'video/mp4',
-        'title': _t('Share video', 'వీడియో షేర్', 'वीडियो शेयर'),
+        'title': _t(askodoxWordsFor('Share video'), 'వీడియో షేర్', 'वीडियो शेयर'),
         'packages': ['com.whatsapp', 'com.whatsapp.w4b'],
       });
       if (mounted) {
-        setState(() => _note = _t('In WhatsApp, pick "My status".', 'WhatsApp లో "My status" ఎంచుకోండి.',
+        setState(() => _note = _t(askodoxWordsFor('In WhatsApp, pick "My status".'), 'WhatsApp లో "My status" ఎంచుకోండి.',
             'WhatsApp में "My status" चुनिए।'));
       }
     } catch (_) {}
@@ -747,7 +748,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     final me = _me;
     if (mode == me.mode) return;
     if (me.mode == 'kids') {
-      _setAsk(_Ask('kids_off', _t('Leaving Kids mode: is a grown-up choosing this?', 'పిల్లల మోడ్ నుంచి మారుస్తున్నారు: పెద్దవాళ్ళే మారుస్తున్నారా?',
+      _setAsk(_Ask('kids_off', _t(askodoxWordsFor('Leaving Kids mode: is a grown-up choosing this?'), 'పిల్లల మోడ్ నుంచి మారుస్తున్నారు: పెద్దవాళ్ళే మారుస్తున్నారా?',
           'बच्चों का मोड बदल रहे हैं: क्या कोई बड़ा बदल रहा है?'), value: mode));
       return;
     }
@@ -760,21 +761,21 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     final typed = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_t('Friend\'s name', 'బొమ్మ పేరు', 'दोस्त का नाम')),
+        title: Text(_t(askodoxWordsFor("Friend's name"), 'బొమ్మ పేరు', 'दोस्त का नाम')),
         content: TextField(
           key: const Key('askodoxBuddyNameBox'),
           controller: controller,
           autofocus: true,
           maxLength: 24,
-          decoration: InputDecoration(helperText: _t('Up to 16 letters, no numbers.', '16 అక్షరాల వరకు, అంకెలు వద్దు.',
+          decoration: InputDecoration(helperText: _t(askodoxWordsFor('Up to 16 letters, no numbers.'), '16 అక్షరాల వరకు, అంకెలు వద్దు.',
               '16 अक्षर तक, अंक नहीं।')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('No', 'కాదు', 'नहीं'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t(askodoxWordsFor('No'), 'కాదు', 'नहीं'))),
           FilledButton(
               key: const Key('askodoxBuddyNameYes'),
               onPressed: () => Navigator.pop(context, controller.text),
-              child: Text(_t('Yes', 'అవును', 'हाँ'))),
+              child: Text(_t(askodoxWordsFor('Yes'), 'అవును', 'हाँ'))),
         ],
       ),
     );
@@ -788,7 +789,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(askodoxBuddyProvider);
-    final title = me.picked ? me.nameIn(_lang) : _t('Pick your friend', 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो');
+    final title = me.picked ? me.nameIn(_lang) : _t(askodoxWordsFor('Pick your friend'), 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो');
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
@@ -797,12 +798,12 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           if (me.picked) ...[
             IconButton(
                 key: const Key('askodoxBuddyRename'),
-                tooltip: _t('Change the name', 'పేరు మార్చు', 'नाम बदलो'),
+                tooltip: _t(askodoxWordsFor('Change the name'), 'పేరు మార్చు', 'नाम बदलो'),
                 icon: const Icon(Icons.edit_rounded),
                 onPressed: _busy == _Busy.none ? _rename : null),
             IconButton(
                 key: const Key('askodoxBuddySwap'),
-                tooltip: _t('Another friend', 'వేరే బొమ్మ', 'दूसरा दोस्त'),
+                tooltip: _t(askodoxWordsFor('Another friend'), 'వేరే బొమ్మ', 'दूसरा दोस्त'),
                 icon: const Icon(Icons.swap_horiz_rounded),
                 onPressed: _busy == _Busy.none
                     ? () {
@@ -822,7 +823,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
   Widget _picker(AskodoxBuddyState me) {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
       Text(
-        _t('Pick a friend. Talk to it: it answers you, does what you ask, eats and laughs.',
+        _t(askodoxWordsFor('Pick a friend. Talk to it: it answers you, does what you ask, eats and laughs.'),
             'ఒక బొమ్మను ఎంచుకో. మాట్లాడితే జవాబు ఇస్తుంది, అడిగింది చేస్తుంది, తింటుంది, నవ్వుతుంది.',
             'एक दोस्त चुनो। बात करो तो जवाब देता है, जो कहो वह करता है, खाता है, हँसता है।'),
         style: TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
@@ -843,7 +844,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
               onTap: () {
                 setState(() => _picked = animal);
                 final kind = askodoxBuddyKinds[animal]![_lang]!;
-                _setAsk(_Ask('pick', _t(animal == askodoxBrownie ? 'Make Brownie your friend?' : 'Make the $kind your friend?', '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
+                _setAsk(_Ask('pick', _t(animal == askodoxBrownie ? 'Make Brownie your friend?' : askodoxFill('Make the {0} your friend?', [kind]), '$kind ని నీ బొమ్మగా పెట్టనా?', '$kind को अपना दोस्त बनाऊँ?'),
                     value: animal));
               },
               child: Container(
@@ -871,7 +872,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         TextButton(
           key: const Key('askodoxPetVideosOwn'),
           onPressed: () => unawaited(askodoxShowOwnPet(context, _lang)),
-          child: Text(_t('My own pet\'s video', 'నా సొంత పెట్ వీడియో', 'मेरे अपने पेट का वीडियो')),
+          child: Text(_t(askodoxWordsFor("My own pet's video"), 'నా సొంత పెట్ వీడియో', 'मेरे अपने पालतू का वीडियो')),
         ),
       TextButton(
         key: const Key('askodoxBuddyNoThanks'),
@@ -879,7 +880,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           await ref.read(askodoxBuddyProvider.notifier).update(me.copy(pickerOff: true));
           if (mounted) context.pop();
         },
-        child: Text(_t('No thanks, don\'t show it', 'వద్దు, చూపించకు', 'नहीं, मत दिखाओ')),
+        child: Text(_t(askodoxWordsFor("No thanks, don't show it"), 'వద్దు, చూపించకు', 'नहीं, मत दिखाओ')),
       ),
     ]);
   }
@@ -893,7 +894,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Row(children: [
-          Text(_t('Tummy', 'కడుపు', 'पेट'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+          Text(_t(askodoxWordsFor('Tummy'), 'కడుపు', 'पेट'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
           const SizedBox(width: 8),
           Expanded(
             child: ClipRRect(
@@ -917,8 +918,8 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
               key: Key('askodoxBuddyMode-$mode'),
               selected: me.mode == mode,
               label: Text(mode == 'fun'
-                  ? _t('Fun', 'సరదా', 'मज़ा')
-                  : (mode == 'shop' ? _t('Shop', 'షాప్', 'दुकान') : _t('Kids', 'పిల్లలు', 'बच्चे'))),
+                  ? _t(askodoxWordsFor('Fun'), 'సరదా', 'मज़ा')
+                  : (mode == 'shop' ? _t(askodoxWordsFor('Shop'), 'షాప్', 'दुकान') : _t(askodoxWordsFor('Kids'), 'పిల్లలు', 'बच्चे'))),
               onSelected: working ? null : (_) => unawaited(_setMode(mode)),
             ),
         ]),
@@ -985,9 +986,9 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
           child: Text(
-              _t('Say: "sing a song", "give a speech", "dance", "I make the music, you dance"',
+              _t(askodoxWordsFor('Say: "sing a song", "give a speech", "dance", "I make the music, you dance"'),
                   'ఇలా అడగండి: "పాట పాడు", "స్పీచ్ ఇవ్వు", "డ్యాన్స్ చెయ్", "నేను మ్యూజిక్ చేస్తా, నువ్వు డ్యాన్స్ వెయ్యి"',
-                  'ऐसे कहिए: "गाना गाओ", "भाषण दो", "नाचो", "मैं संगीत बजाता हूँ, तुम नाचो"'),
+                  'ऐसे कहो: "गाना गाओ", "भाषण दो", "नाचो", "मैं संगीत बजाता हूँ, तुम नाचो"'),
               key: const Key('askodoxBrownieHints'),
               textAlign: TextAlign.center,
               style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
@@ -1012,33 +1013,33 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
             await _dropClip();
             if (mounted) setState(() => _note = '');
           },
-          child: Text(_t('Close the video', 'వీడియో మూసేయి', 'वीडियो बंद करो')),
+          child: Text(_t(askodoxWordsFor('Close the video'), 'వీడియో మూసేయి', 'वीडियो बंद करो')),
         ),
       Padding(
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
         child: Row(children: [
           _button('askodoxBuddyTalk', _busy == _Busy.listening && !_forVideo ? '⏹' : '🎤',
-              _busy == _Busy.listening && !_forVideo ? _t('Stop', 'ముగించు', 'रोको') : _t('Talk', 'మాట్లాడు', 'बोलो'),
+              _busy == _Busy.listening && !_forVideo ? _t(askodoxWordsFor('Stop'), 'ముగించు', 'रोको') : _t(askodoxWordsFor('Talk'), 'మాట్లాడు', 'बोलो'),
               _busy == _Busy.listening
                   ? () => unawaited(_stopListening())
                   : (working ? null : () => unawaited(_stopAct().then((_) => _startListening())))),
-          _button('askodoxBuddyFeed', '🍽️', _t('Feed', 'తినిపించు', 'खिलाओ'),
+          _button('askodoxBuddyFeed', '🍽️', _t(askodoxWordsFor('Feed'), 'తినిపించు', 'खिलाओ'),
               working
                   ? null
                   : () {
                       unawaited(_stopAct());
                       setState(() => _feeding = !_feeding);
                     }),
-          _button('askodoxBuddyTickle', '🤭', _t('Tickle', 'గిలిగింత', 'गुदगुदी'), working ? null : () => unawaited(_tap())),
+          _button('askodoxBuddyTickle', '🤭', _t(askodoxWordsFor('Tickle'), 'గిలిగింత', 'गुदगुदी'), working ? null : () => unawaited(_tap())),
           _button('askodoxBuddyVideo', _busy == _Busy.listening && _forVideo ? '⏹' : '🎬',
-              _busy == _Busy.listening && _forVideo ? _t('Stop', 'ముగించు', 'रोको') : _t('Video', 'వీడియో చెయ్', 'वीडियो'),
+              _busy == _Busy.listening && _forVideo ? _t(askodoxWordsFor('Stop'), 'ముగించు', 'रोको') : _t(askodoxWordsFor('Video'), 'వీడియో చెయ్', 'वीडियो'),
               _busy == _Busy.listening
                   ? () => unawaited(_stopListening())
                   : (working
                       ? null
                       : () {
                           unawaited(_stopAct());
-                          _setAsk(_Ask('video', _t('Make a 10 second video? Say a line after you tap Yes.',
+                          _setAsk(_Ask('video', _t(askodoxWordsFor('Make a 10-second video? Say a line after you tap Yes.'),
                           '10 సెకన్ల వీడియో చేయనా? అవును నొక్కాక ఒక మాట చెప్పు.',
                           '10 सेकंड का वीडियो बनाऊँ? हाँ दबाकर एक बात बोलो।')));
                         })),
@@ -1096,16 +1097,16 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
               TextButton(
                   key: const Key('askodoxBuddyEdit'),
                   onPressed: () => unawaited(_answer('edit')),
-                  child: Text(_t('Change', 'సరిచెయ్యి', 'बदलें'))),
+                  child: Text(_t(askodoxWordsFor('Change'), 'సరిచెయ్యి', 'बदलें'))),
             // On a three-answer question కాదు does the old third button's job, so it keeps that registry key.
             OutlinedButton(
                 key: Key(ask.edit ? 'askodoxBuddyStop' : 'askodoxBuddyNo'),
                 onPressed: () => unawaited(_answer('no')),
-                child: Text(_t('No', 'కాదు', 'नहीं'))),
+                child: Text(_t(askodoxWordsFor('No'), 'కాదు', 'नहीं'))),
             FilledButton(
                 key: const Key('askodoxBuddyYes'),
                 onPressed: () => unawaited(_answer('yes')),
-                child: Text(_t('Yes', 'అవును', 'हाँ'))),
+                child: Text(_t(askodoxWordsFor('Yes'), 'అవును', 'हाँ'))),
           ]),
         ]),
       );

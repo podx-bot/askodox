@@ -64,8 +64,8 @@ void main() {
         priceKind: 'page_level', offerPrice: 36433, offerCondition: 'sbi credit card', budgetFit: 'within_with_offer');
     const from = UniversalMatch(id: 'f', title: 'LG ACs', source: 'online', price: 31990, priceKind: 'starting_from');
     expect(askodoxPriceLabel(reliance, te: false),
-        'Page mentions ₹41490 · ₹36433 with eligible offer (sbi credit card) · In budget only with the offer');
-    expect(askodoxPriceLabel(from, te: false), 'From ₹31990 (cheapest variant)');
+        'Page mentions ₹41490 · ₹36433 if you can use the offer (sbi credit card) · In budget only with the offer');
+    expect(askodoxPriceLabel(from, te: false), 'From ₹31990 (cheapest kind)');
     final out = askodoxAnswerFollowUp(AskodoxFollowUp.underBudget, [reliance, from], te: false, budget: 40000)!;
     expect(out, contains('Only with an eligible offer'));
     expect(out, isNot(contains('Within ₹40000 (price')));

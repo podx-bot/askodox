@@ -128,7 +128,7 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
                       ? (askodoxWords(te, 'ఈ చెక్ Android ఫోన్‌లో మాత్రమే పనిచేస్తుంది.', 'This check works on an Android phone only.'))
                       : toFix == 0
                           ? (askodoxWords(te, 'అన్నీ సరిగా ఉన్నాయి.', 'Everything is fine.'))
-                          : (te ? '$toFix సరిచేయాలి. ఒక్కొక్కటి నొక్కండి.' : '$toFix to fix. Tap them one by one.'),
+                          : (te ? '$toFix సరిచేయాలి. ఒక్కొక్కటి నొక్కండి.' : askodoxFill('{0} to fix. Tap them one by one.', [toFix])),
                   key: const Key('askodoxPhoneHealthSummary'),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),

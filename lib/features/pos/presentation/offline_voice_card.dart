@@ -75,7 +75,7 @@ class _AskodoxOfflineVoiceCardState extends ConsumerState<AskodoxOfflineVoiceCar
       child: Row(children: [
         Icon(ok ? Icons.offline_bolt : Icons.wifi_off, color: ok ? AskodoxLook.adapt(const Color(0xFF2B8251)) : AskodoxLook.adapt(const Color(0xFFC15315))),
         const SizedBox(width: 10),
-        Expanded(child: Text(te ? label.$2 : label.$1, style: const TextStyle(fontSize: 13))),
+        Expanded(child: Text(te ? label.$2 : askodoxInWords(label.$1), style: const TextStyle(fontSize: 13))),
         if (!ok && s['supported'] != false)
           TextButton(
             key: const Key('askodoxOfflineVoiceInstall'),

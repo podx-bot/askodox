@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../i18n/app_words.dart';
 import '../net/server_restart.dart';
 import 'api_models.dart';
 
@@ -205,6 +206,7 @@ class RestApiClient implements ApiClient {
         if (restart.waiting.value) restart.markUp();
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final Object? decoded = response.body.trim().isEmpty ? null : jsonDecode(response.body);
+          askodoxServerWords(decoded);
           return ApiSuccess<T>(decoded as T);
         }
         if (canRetry && _retryableStatus(response.statusCode) && retriesUsed < options.retryCount) {

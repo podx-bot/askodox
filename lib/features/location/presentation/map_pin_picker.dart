@@ -246,7 +246,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     setState(() {
       _searching = false;
       _results = results.length > 1 ? results.skip(1).toList() : const [];
-      _searchMessage = results.isEmpty ? _te ? '"$query" దొరకలేదు. వేరేగా రాయండి లేదా మ్యాప్ మీద నొక్కండి.' : 'No place found for "$query". Check the spelling or tap the map.' : null;
+      _searchMessage = results.isEmpty ? _te ? '"$query" దొరకలేదు. వేరేగా రాయండి లేదా మ్యాప్ మీద నొక్కండి.' : askodoxFill('No place found for "{0}". Check the spelling or tap the map.', [query]) : null;
     });
     if (results.isNotEmpty) _choose(results.first, keepAlternatives: true);
   }
@@ -499,7 +499,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  _te ? '${_junction!.name} దగ్గర${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}' : 'Near ${_junction!.name}${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}',
+                  _te ? '${_junction!.name} దగ్గర${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}' : askodoxFill('Near {0}{1}', [_junction!.name, _junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m']),
                   key: const Key('askodoxNearestJunction'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -509,7 +509,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                 TextButton(
                   key: const Key('askodoxUseJunction'),
                   onPressed: _useJunction,
-                  child: Text(askodoxWords(_te, 'ఇక్కడ పెట్టు', 'Pin here')),
+                  child: Text(askodoxWords(_te, 'ఇక్కడ పెట్టు', 'Put the pin here')),
                 ),
             ]),
           ),

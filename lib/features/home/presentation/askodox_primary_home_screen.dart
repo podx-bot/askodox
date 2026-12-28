@@ -168,6 +168,7 @@ import 'skill_cards.dart';
 import '../../steps/presentation/said_answers.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/i18n/how_many.dart';
+import '../../../core/i18n/app_words.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -727,13 +728,13 @@ class _AskodoxPrimaryHomeScreenState
         _voiceError(switch (error.code) {
           'mic_denied' => te
               ? askodoxTalk('మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.')
-              : 'Microphone permission is off. Allow it in Settings and try again.',
+              : askodoxWordsFor('Microphone permission is off. Allow it in Settings and try again.'),
           'voice_unavailable' => te
               ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది మూసేసి మళ్లీ నొక్కండి.'
-              : 'Another app or call is using the mic. Close it and tap again.',
+              : askodoxSaid('Another app or call is using the mic. Close it and tap again.'),
           _ => te
               ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.')
-              : 'Voice could not start. Please try again.',
+              : askodoxWordsFor('Voice could not start. Please try again.'),
         });
       }
       return;
@@ -742,7 +743,7 @@ class _AskodoxPrimaryHomeScreenState
         setState(() => _voicePhase = _VoicePhase.idle);
         _voiceError(te
             ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.')
-            : 'Voice could not start. Please try again.');
+            : askodoxWordsFor('Voice could not start. Please try again.'));
       }
       return;
     }
@@ -899,7 +900,7 @@ class _AskodoxPrimaryHomeScreenState
     if (started != true) {
       _stopVoiceTimer();
       setState(() => _voicePhase = _VoicePhase.idle);
-      _voiceError(_te ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.') : 'Voice could not start. Please try again.');
+      _voiceError(_te ? askodoxTalk('వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Voice could not start. Please try again.'));
       return;
     }
     _endpointer = _newEndpointer();
@@ -1012,7 +1013,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _voicePhase = _VoicePhase.idle);
       _voiceError(te
           ? 'మీ మాట వినిపించలేదు. మళ్లీ మాట్లాడండి.'
-          : 'I did not hear anything. Please try again.');
+          : askodoxSaid('I did not hear anything. Please try again.'));
       return;
     }
     String? path;
@@ -1026,7 +1027,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _voicePhase = _VoicePhase.idle);
       _voiceError(te
           ? 'మీ మాట వినిపించలేదు. మళ్లీ మాట్లాడండి.'
-          : 'I did not hear anything. Please try again.');
+          : askodoxSaid('I did not hear anything. Please try again.'));
       return;
     }
     setState(() => _voicePhase = _VoicePhase.transcribing);
@@ -1040,7 +1041,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _voicePhase = _VoicePhase.idle);
       _voiceError(te
           ? askodoxTalk('మీ మాటను అర్థం చేసుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.')
-          : 'I could not understand that. Please try again or type your message.');
+          : askodoxWordsFor('I could not understand that. Please try again or type your message.'));
       return;
     }
     if (toField) {
@@ -1432,8 +1433,8 @@ class _AskodoxPrimaryHomeScreenState
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? (_te ? 'మీ ఆసక్తి పంపాను. కస్టమర్ ఒప్పుకుంటే డీల్ మొదలవుతుంది.' : 'Sent. If the customer accepts, the deal starts here.')
-          : (_te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం.') : 'Could not send right now.')),
+          ? (_te ? 'మీ ఆసక్తి పంపాను. కస్టమర్ ఒప్పుకుంటే డీల్ మొదలవుతుంది.' : askodoxSaid('Sent. If the customer accepts, the deal starts here.'))
+          : (_te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం.') : askodoxWordsFor('Could not send right now.'))),
     ));
   }
 
@@ -1473,7 +1474,7 @@ class _AskodoxPrimaryHomeScreenState
         _turns.add(ConversationTurnRecord(
             text: te
                 ? '"$title" గురించి ఏమైనా అడగండి -- వీడియోలో కనిపించినది / సెల్లర్ చెప్పినది / లిస్టింగ్ నుంచి మాత్రమే జవాబిస్తాను.'
-                : 'Ask me anything about "$title" -- I answer only from what the video shows, what the seller says, or their listing.',
+                : askodoxSaid('Ask me anything about "{0}" -- I answer only from what the video shows, what the seller says, or their listing.', [title]),
             isUser: false));
       });
       await _store.save(_turns);
@@ -2139,7 +2140,7 @@ class _AskodoxPrimaryHomeScreenState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_te
             ? askodoxTalk('సపోర్ట్‌ను చేరుకోలేకపోయాం. మళ్లీ ప్రయత్నించండి.')
-            : 'Could not reach ASKODOX Support. Please try again.'),
+            : askodoxWordsFor('Could not reach ASKODOX Support. Please try again.')),
       ));
       return;
     }
@@ -2188,7 +2189,7 @@ class _AskodoxPrimaryHomeScreenState
     final subject = deal.subject;
     if (!askodoxListingSubjectValid(subject, location: deal.location.label)) {
       return (
-        _te ? 'మీరు ఏమి అమ్ముతున్నారో చెప్పండి (ఉదా: "2 సైకిళ్లు ₹3000").' : 'Tell me what you are selling (e.g. "2 bicycles for ₹3000").',
+        _te ? 'మీరు ఏమి అమ్ముతున్నారో చెప్పండి (ఉదా: "2 సైకిళ్లు ₹3000").' : askodoxSaid('Tell me what you are selling (e.g. "2 bicycles for ₹3000").'),
         false,
       );
     }
@@ -2206,7 +2207,7 @@ class _AskodoxPrimaryHomeScreenState
         return (
           _te
               ? '“$subject” సేవ్ అయింది. ASKODOX టీమ్ చూసిన తర్వాత కనిపిస్తుంది${why.isEmpty ? '' : ' ($why)'}.'
-              : '“$subject” is saved -- it will appear once the ASKODOX team reviews it${why.isEmpty ? '' : ' ($why)'}.',
+              : askodoxSaid('“{0}” is saved -- it will appear once the ASKODOX team reviews it{1}.', [subject, why.isEmpty ? '' : ' ($why)']),
           false,
         );
       }
@@ -2215,7 +2216,7 @@ class _AskodoxPrimaryHomeScreenState
         return (
           _te
               ? '“$subject” ఇప్పుడు లైవ్‌లో ఉంది. కొనేవాళ్ళు వెతికితే కనిపిస్తుంది.'
-              : '“$subject” is now live -- buyers can search and find it right now.',
+              : askodoxSaid('“{0}” is now live -- buyers can search and find it right now.', [subject]),
           false,
         );
       }
@@ -2227,7 +2228,7 @@ class _AskodoxPrimaryHomeScreenState
         return (
           _te
               ? 'మీ లిస్టింగ్ పెట్టడానికి సైన్ ఇన్ చేయండి. మీ వివరాలు అలాగే ఉంటాయి.'
-              : 'Sign in to publish your listing. Your details are kept.',
+              : askodoxSaid('Sign in to publish your listing. Your details are kept.'),
           true,
         );
       }
@@ -2236,7 +2237,7 @@ class _AskodoxPrimaryHomeScreenState
             ? raw
             : (_te
                 ? askodoxTalk('లిస్టింగ్ సేవ్ చేయడం సాధ్యం కాలేదు.')
-                : 'Unable to save this listing.'),
+                : askodoxWordsFor('Unable to save this listing.')),
         true,
       );
     } catch (_) {
@@ -2244,7 +2245,7 @@ class _AskodoxPrimaryHomeScreenState
       return (
         _te
             ? askodoxTalk('లిస్టింగ్ సేవ్ చేయడం సాధ్యం కాలేదు.')
-            : 'Unable to save this listing.',
+            : askodoxWordsFor('Unable to save this listing.'),
         true
       );
     }
@@ -2341,7 +2342,7 @@ class _AskodoxPrimaryHomeScreenState
       _resultsStaleFor = null;
       _sending = false;
       _turns.add(ConversationTurnRecord(
-          text: _te ? '$label కోసం ఫలితాలు మార్చాను.' : 'Updated the results for $label.', isUser: false));
+          text: _te ? '$label కోసం ఫలితాలు మార్చాను.' : askodoxSaid('Updated the results for {0}.', [label]), isUser: false));
     });
     await _store.save(_turns);
     unawaited(_saveSnapshot());
@@ -2508,7 +2509,7 @@ class _AskodoxPrimaryHomeScreenState
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(te
             ? 'ముందు ఏ చిత్రం కావాలో టైప్ చేయండి, తర్వాత + లో "చిత్రం" నొక్కండి'
-            : 'First type what picture you want, then tap "Make picture" in +')));
+            : askodoxSaid('First type what picture you want, then tap "Make picture" in +'))));
       return;
     }
     unawaited(_imageStudioTurn(typed, const [], const [], ''));
@@ -2571,11 +2572,11 @@ class _AskodoxPrimaryHomeScreenState
                 key: const ValueKey('askodoxStudioImageShare'),
                 onPressed: () => askodoxShareImage(bytes),
                 icon: const Icon(Icons.share_rounded),
-                label: Text(te ? 'షేర్' : 'Share'),
+                label: Text(te ? 'షేర్' : askodoxSaid('Share')),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(te ? 'మూసేయి' : 'Close'),
+                child: Text(te ? 'మూసేయి' : askodoxSaid('Close')),
               ),
             ]),
           ]),
@@ -2653,10 +2654,10 @@ class _AskodoxPrimaryHomeScreenState
         final te = _te;
         unawaited(ref.read(askodoxDeviceNotificationsProvider).show(
               id: 0x0ff1a57,
-              title: te ? 'ASKODOX · జవాబు వచ్చింది' : 'ASKODOX · your answer is here',
+              title: te ? 'ASKODOX · జవాబు వచ్చింది' : askodoxSaid('ASKODOX · your answer is here'),
               body: te
                   ? 'నెట్ లేనప్పుడు అడిగిన ${answered > 1 ? '$answered ప్రశ్నలకు' : 'ప్రశ్నకు'} జవాబు సిద్ధం'
-                  : 'The answer to ${answered > 1 ? 'the $answered questions' : 'the question'} you asked without internet is ready',
+                  : askodoxSaid('The answer to {0} you asked without internet is ready', [answered > 1 ? askodoxSaid('the {0} questions', [answered]) : askodoxSaid('the question')]),
               route: '/',
             ));
       }
@@ -3822,7 +3823,7 @@ class _AskodoxPrimaryHomeScreenState
     }
 
     var reply = needClarification != null
-      ? (_te ? needClarification.teluguQuestion : needClarification.question)
+      ? (_te ? needClarification.teluguQuestion : askodoxInWords(needClarification.question))
       // A video ask answers from the REAL results (or the next detail it
       // needs), never with an AI claim of results / specs it did not fetch.
       : videoAsk && results != null
@@ -3947,7 +3948,7 @@ class _AskodoxPrimaryHomeScreenState
       final ask = switch (_lang) {
         'te' => 'ఈ లిస్టింగ్ పెట్టాలా?',
         'hi' => 'यह लिस्टिंग लगा दूँ?',
-        _ => 'Shall I put this listing up?',
+        _ => askodoxSaid('Shall I put this listing up?'),
       };
       reply = reply.trim().isEmpty ? ask : '${reply.trim()}\n\n$ask';
     }
@@ -4104,7 +4105,7 @@ class _AskodoxPrimaryHomeScreenState
       final reply = answer == AskodoxConfirmAnswer.edit
           ? await cartAsk(AskodoxConfirmAnswer.no).then((_) => _te
               ? 'సరే, పైన ఉన్న లిస్ట్‌లో మార్చండి, లేదా ఏం మార్చాలో చెప్పండి.'
-              : 'Okay, change the list above, or tell me what to change.')
+              : askodoxSaid('Okay, change the list above, or tell me what to change.'))
           : await cartAsk(answer);
       if (!mounted) return true;
       _cartAskTurn = null;
@@ -4158,7 +4159,7 @@ class _AskodoxPrimaryHomeScreenState
     try {
       reply = await confirm.run(answer);
     } catch (_) {
-      reply = _te ? askodoxTalk('ఇప్పుడు చేయలేకపోయాను. మళ్లీ ప్రయత్నించండి.') : 'Could not do that right now. Please try again.';
+      reply = _te ? askodoxTalk('ఇప్పుడు చేయలేకపోయాను. మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Could not do that right now. Please try again.');
     }
     if (!mounted) return;
     _addCardTurns(null, reply, (i) {
@@ -4186,14 +4187,14 @@ class _AskodoxPrimaryHomeScreenState
   String _askToSendOption(AskodoxChatResults deck, UniversalMatch target, String text) {
     final ask = switch (_lang) {
       'te' => '"${target.title}" కి రిక్వెస్ట్ పంపాలా?',
-      'hi' => '"${target.title}" को अनुरोध भेजूँ?',
-      _ => 'Send the request to "${target.title}"?',
+      'hi' => '"${target.title}" को रिक्वेस्ट भेजूँ?',
+      _ => askodoxSaid('Send the request to "{0}"?', [target.title]),
     };
     _addCardTurns(null, ask, (i) => _setConfirm(i, 'option', (answer) async {
           // సరిచెయ్యి: the request goes back into the box (another option / another word), nothing is sent.
           if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(text);
           if (answer != AskodoxConfirmAnswer.yes) {
-            return _te ? 'సరే, పంపలేదు.' : 'Okay, not sent.';
+            return _te ? 'సరే, పంపలేదు.' : askodoxSaid('Okay, not sent.');
           }
           return _cardConfirm(text, deck, target: target, addTurn: false);
         }));
@@ -4218,7 +4219,7 @@ class _AskodoxPrimaryHomeScreenState
   Future<String> _listingAnswer(AskodoxConfirmAnswer answer, UniversalDeal deal) async {
     if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(deal.rawText);
     if (answer != AskodoxConfirmAnswer.yes) {
-      return _te ? 'సరే, లిస్టింగ్ పెట్టలేదు.' : 'Okay, the listing was not put up.';
+      return _te ? 'సరే, లిస్టింగ్ పెట్టలేదు.' : askodoxSaid('Okay, the listing was not put up.');
     }
     final outcome = await _createRealListing(deal);
     if (!mounted) return outcome.$1 ?? '';
@@ -4226,7 +4227,7 @@ class _AskodoxPrimaryHomeScreenState
       _listingBanner = outcome.$1;
       _listingBannerIsError = outcome.$2;
     });
-    return outcome.$1 ?? (_te ? 'ఈ లిస్టింగ్ ఇప్పటికే ఉంది.' : 'This listing is already up.');
+    return outcome.$1 ?? (_te ? 'ఈ లిస్టింగ్ ఇప్పటికే ఉంది.' : askodoxSaid('This listing is already posted.'));
   }
 
   /// C1: the in-chat card the AI chose (design §2.3). Null = its endpoint gave no card: the AI's answer stays.
@@ -4397,7 +4398,7 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return null;
     final reply = _te
         ? 'తప్పకుండా. ASKODOX లో 0% కమిషన్ — మీ రేటు మీరే చెబుతారు. ఇక్కడే చేరవచ్చు:'
-        : 'Sure. 0% commission on ASKODOX — you quote your own rate. Join right here:';
+        : askodoxSaid('Sure. 0% commission on ASKODOX — you quote your own rate. Join right here:');
     _addCardTurns(null, reply, (i) => _joinByTurn[i] = invite);
     return reply;
   }
@@ -4436,10 +4437,10 @@ class _AskodoxPrimaryHomeScreenState
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
           if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(said);
-          if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
+          if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : askodoxSaid('Okay, the rule was not changed.');
           final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(said, businessId: shop, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
-              ? (_te ? 'సేవ్ చేశాను.' : 'Saved.')
+              ? (_te ? 'సేవ్ చేశాను.' : askodoxSaid('Saved.'))
               : '${saved['reply']}';
         });
       }
@@ -4484,7 +4485,7 @@ class _AskodoxPrimaryHomeScreenState
     // What the AI answered beside the card is kept (it may be the answer to a question).
     final ownLine = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
     // Several shops: say which one this is for (the bill card shows it itself).
-    final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : 'Shop'}: ${shop['name']}' : ownLine;
+    final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : askodoxSaid('Shop')}: ${shop['name']}' : ownLine;
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
     _addCardTurns(null, line, (i) {
       _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
@@ -4616,7 +4617,7 @@ class _AskodoxPrimaryHomeScreenState
     final te = _te;
     final text = te
         ? '${flow.title(true)}: అసలు స్క్రీన్‌పై ఒక్కో స్టెప్ చూపిస్తాను. ప్రతి బటన్ మీరే నొక్కుతారు.'
-        : 'I can show you "${flow.titleEn}" on the real screen, step by step. You press every button yourself.';
+        : askodoxSaid('I can show you "{0}" on the real screen, step by step. You press every button yourself.', [flow.titleEn]);
     _addCardTurns(null, text, (i) => _guideByTurn[i] = flow);
     return text;
   }
@@ -4630,11 +4631,10 @@ class _AskodoxPrimaryHomeScreenState
     final route = toolIntent.route;
     final name = toolIntent.tool.name(te);
     final reply = route != null
-        ? (te ? '$name తెరుస్తున్నాను.' : 'Opening $name.')
+        ? (te ? '$name తెరుస్తున్నాను.' : askodoxSaid('Opening {0}.', [name]))
         : (te
             ? '$name ఇంకా ASKODOX లో లేదు. పని చేసే స్మార్ట్ టూల్స్ ప్రొఫైల్ > స్మార్ట్ టూల్స్‌లో ఉన్నాయి.'
-            : '$name is not available in ASKODOX yet, and I will not pretend it works. '
-                'The tools that do work are under Profile > Smart Tools.');
+            : askodoxSaid('{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.', [name]));
     _addCardTurns(null, reply);
     if (route != null) unawaited(context.push(route));
     return reply;
@@ -4673,10 +4673,10 @@ class _AskodoxPrimaryHomeScreenState
       }
       if (!mounted) return null;
       final reply = opened
-          ? (_te ? '${target.title} కి దారి Google Maps లో తెరుస్తున్నాను.' : 'Opening directions to ${target.title} in Google Maps.')
+          ? (_te ? '${target.title} కి దారి Google Maps లో తెరుస్తున్నాను.' : askodoxSaid('Opening directions to {0} in Google Maps.', [target.title]))
           : (_te
               ? 'Google Maps తెరవలేకపోయాను. ${target.title} కార్డ్‌లో "దారి" నొక్కండి.'
-              : 'Could not open Google Maps. Tap Directions on the ${target.title} card.');
+              : askodoxSaid('Could not open Google Maps. Tap Directions on the {0} card.', [target.title]));
       _addCardTurns(null, reply);
       return reply;
     }
@@ -4774,7 +4774,7 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return;
     final intro = _te
         ? 'మీ ${needs.length} అవసరాలను వేర్వేరుగా వెతికాను — ప్రతి దానికి దాని బడ్జెట్‌తో:'
-        : 'I searched your ${needs.length} needs separately, each with its own budget:';
+        : askodoxSaid('I searched for your {0} needs one by one, each with its own budget:', [needs.length]);
     setState(() {
       _turns.add(ConversationTurnRecord(text: intro, isUser: false));
       for (var i = 0; i < needs.length; i++) {
@@ -4932,7 +4932,7 @@ class _AskodoxPrimaryHomeScreenState
     target ??= askodoxPickTarget(text, results.local, focused: _focusedMatch);
     String reply;
     if (target == null) {
-      reply = _te ? 'పంపడానికి ASKODOX లో ఎవరూ లేరు.' : 'There is no ASKODOX option to send a request to.';
+      reply = _te ? 'పంపడానికి ASKODOX లో ఎవరూ లేరు.' : askodoxSaid('There is no ASKODOX option to send a request to.');
     } else if (chatResultActionFor(target) == ChatResultAction.ondcCart) {
       // ONDC shop (owner 2026-12-19): a typed "yes / order it" opens the same order sheet as the card's Cart button;
       // the order itself waits for the yes inside it (the shop's real price first).
@@ -4940,12 +4940,12 @@ class _AskodoxPrimaryHomeScreenState
       unawaited(askodoxOpenOndcSheet(context, target, te: _te));
       reply = _te
           ? '"${target.title}" కి షాప్ అసలు ధర అడుగుతున్నాను. చూసి అవును అనండి.'
-          : 'Asking the shop for the real price of "${target.title}". Check it and say yes.';
+          : askodoxSaid('Asking the shop for the real price of "{0}". Check it and say yes.', [target.title]);
     } else if (_requestSentMatchKeys.contains(_matchKey(results.dealId, target))) {
       final orderId = _orderByMatchKey[_matchKey(results.dealId, target)];
       reply = _te
           ? '"${target.title}" కి రిక్వెస్ట్ ఇప్పటికే పంపాను${orderId == null ? '' : ' (#$orderId)'}. వారి జవాబు కోసం చూస్తున్నాను.'
-          : 'Your request to "${target.title}" was already sent${orderId == null ? '' : ' (#$orderId)'}. Waiting for their reply.';
+          : askodoxSaid('Your request to "{0}" was already sent{1}. Waiting for their reply.', [target.title, orderId == null ? '' : ' (#$orderId)']);
     } else {
       _traceEvent(results, 'action_attempted',
           {'action': chatResultActionFor(target).name, 'title': target.title, 'via': 'chat'});
@@ -4972,9 +4972,9 @@ class _AskodoxPrimaryHomeScreenState
         final id = result.order?.id;
         reply = _te
             ? '"${target.title}" కి రిక్వెస్ట్ పంపాను${id == null ? '' : ' (#$id)'}. వారు ఒప్పుకున్నాకే డీల్ ఖాయం అవుతుంది, కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
-            : 'Request sent to "${target.title}"${id == null ? '' : ' (#$id)'}. It becomes a confirmed deal -- and contact details are shared -- only after they accept.';
+            : askodoxSaid('Request sent to "{0}"{1}. It becomes a confirmed deal -- and contact details are shared -- only after they accept.', [target.title, id == null ? '' : ' (#$id)']);
       } else {
-        reply = result.message ?? (_te ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : 'Unable to send this request.');
+        reply = result.message ?? (_te ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : askodoxWordsFor('Unable to send this request.'));
       }
     }
     if (!mounted) return reply;
@@ -5033,7 +5033,7 @@ class _AskodoxPrimaryHomeScreenState
     if (referral == null) {
       reply = _te
           ? 'ఎవరినైనా సూచించడానికి సైన్ ఇన్ చేయండి (రిఫరల్ మీ పేరుతో నమోదవుతుంది).'
-          : 'Sign in to refer someone (the referral is recorded in your name).';
+          : askodoxSaid('Sign in to refer someone (the referral is recorded in your name).');
     } else {
       unawaited(Clipboard.setData(ClipboardData(text: referral.shareText)).catchError((_) {}));
       // WhatsApp (or the phone's share/browser) opens with the invite ready;
@@ -5043,7 +5043,7 @@ class _AskodoxPrimaryHomeScreenState
           .then((_) {}, onError: (_) {}));
       reply = _te
           ? 'రిఫరల్ కోడ్ ${referral.code} సిద్ధం -- WhatsAppలో పంపండి. సందేశం కాపీ అయింది.'
-          : 'Referral code ${referral.code} is ready -- send it on WhatsApp. The message is copied too.';
+          : askodoxSaid('Referral code {0} is ready -- send it on WhatsApp. The message is copied too.', [referral.code]);
     }
     if (!mounted) return;
     setState(() => _turns.add(ConversationTurnRecord(text: reply, isUser: false)));
@@ -5074,10 +5074,10 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {}
     askodoxTestLog('tap', detail: {'action': 'notify_when_available', 'saved': saved != null});
     final reply = saved == null
-        ? (_te ? 'సైన్ ఇన్ చేసిన తర్వాతే అలర్ట్ పెట్టగలను.' : 'Sign in first so I can set the alert.')
+        ? (_te ? 'సైన్ ఇన్ చేసిన తర్వాతే అలర్ట్ పెట్టగలను.' : askodoxSaid('Sign in first so I can set the alert.'))
         : (_te
             ? '"$subject" దొరికినప్పుడు నోటిఫికేషన్ పంపుతాను (30 రోజుల వరకు).'
-            : 'I will send you a notification when "$subject" is available (for up to 30 days).');
+            : askodoxSaid('I will send you a notification when "{0}" is available (for up to 30 days).', [subject]));
     if (!mounted) return;
     setState(() => _turns.add(ConversationTurnRecord(text: reply, isUser: false)));
     await _store.save(_turns);
@@ -5141,7 +5141,7 @@ class _AskodoxPrimaryHomeScreenState
     if (draft == null) {
       reply = _te
           ? 'లిస్టింగ్ డ్రాఫ్ట్ చేయడానికి సైన్ ఇన్ చేయండి, లేదా వస్తువు గురించి ఒక చిన్న వివరణ ఇవ్వండి.'
-          : 'Sign in to draft a listing, or add a short description of the item.';
+          : askodoxSaid('Sign in to draft a listing, or add a short description of the item.');
     } else {
       _pendingDraft = draft;
       final missing = draft.missing.where((m) => m != 'subject').map(_draftFieldLabel).join(', ');
@@ -5149,7 +5149,7 @@ class _AskodoxPrimaryHomeScreenState
       final area = ref.read(locationControllerProvider).headerLocation;
       reply = _te
           ? 'డ్రాఫ్ట్ సిద్ధం: "${draft.title}". ${missing.isEmpty ? '' : 'ఇంకా కావాలి: $missing. '}ధర చెప్పండి (ఉదా: ₹3200, స్టాక్‌లో ఉంది${area == null ? '' : ', $area'}).'
-          : 'Draft ready: "${draft.title}". ${missing.isEmpty ? '' : 'Still needed: $missing. '}Tell me the price (e.g. "₹3200, in stock${area == null ? '' : ', $area'}") to publish.';
+          : askodoxSaid('Draft ready: "{0}". {1}Tell me the price (e.g. "₹3200, in stock{2}") to publish.', [draft.title, missing.isEmpty ? '' : askodoxSaid('Still needed: {0}. ', [missing]), area == null ? '' : ', $area']);
     }
     if (!mounted) return reply;
     _addCardTurns(null, reply, (i) => _draftAskTurn = draft == null ? null : i);
@@ -5171,14 +5171,14 @@ class _AskodoxPrimaryHomeScreenState
     if (RegExp(r'\b(cancel|discard|stop)\b|వద్దు').hasMatch(lower)) {
       _pendingDraft = null;
       _draftAskTurn = null;
-      final reply = _te ? 'డ్రాఫ్ట్ రద్దు చేశాను.' : 'Draft discarded.';
+      final reply = _te ? 'డ్రాఫ్ట్ రద్దు చేశాను.' : askodoxSaid('Draft discarded.');
       _addCardTurns(null, reply);
       return reply;
     }
     final budget = askodoxBudgetRange(text);
     final price = budget.max ?? budget.min ?? (draft.draft['price'] as num?)?.toDouble();
     if (price == null) {
-      final reply = _te ? 'లిస్ట్ చేయడానికి ధర చెప్పండి (ఉదా: ₹3200).' : 'Tell me the price to publish (e.g. ₹3200).';
+      final reply = _te ? 'లిస్ట్ చేయడానికి ధర చెప్పండి (ఉదా: ₹3200).' : askodoxSaid('Tell me the price to publish (e.g. ₹3200).');
       _addCardTurns(null, reply, (i) => _draftAskTurn = i);
       return reply;
     }
@@ -5198,7 +5198,7 @@ class _AskodoxPrimaryHomeScreenState
     _draftAskTurn = null;
     final ask = _te
         ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ చేయాలా?'
-        : 'List "${draft.title}" at ₹${price.toStringAsFixed(0)}?';
+        : askodoxSaid('List "{0}" at ₹{1}?', [draft.title, price.toStringAsFixed(0)]);
     _addCardTurns(null, ask, (i) => _setConfirm(i, 'listing', (answer) => _publishDraftAnswer(answer, draft, fields)));
     return ask;
   }
@@ -5207,20 +5207,20 @@ class _AskodoxPrimaryHomeScreenState
   /// the draft for another price, కాదు throws it away (owner 2026-12-20).
   Future<String> _publishDraftAnswer(AskodoxConfirmAnswer answer, AskodoxCatalogDraft draft, Map<String, Object?> fields) async {
     if (answer == AskodoxConfirmAnswer.edit) {
-      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి.' : 'Okay, not listed. Tell me another price.';
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి.' : askodoxSaid('Okay, not listed. Tell me another price.');
     }
     if (answer != AskodoxConfirmAnswer.yes) {
       _pendingDraft = null;
-      return _te ? 'సరే, లిస్ట్ చేయలేదు. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, not listed. Draft discarded.';
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. డ్రాఫ్ట్ తీసేశాను.' : askodoxSaid('Okay, not listed. Draft discarded.');
     }
     final price = (fields['price'] as num).toDouble();
     final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, fields);
     _pendingDraft = null;
     return listingId == null
-        ? (_te ? askodoxTalk('ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.') : 'Could not publish right now; please try again.')
+        ? (_te ? askodoxTalk('ఇప్పుడు ప్రచురించలేకపోయాను; మళ్లీ ప్రయత్నించండి.') : askodoxWordsFor('Could not publish right now; please try again.'))
         : (_te
             ? '"${draft.title}" ₹${price.toStringAsFixed(0)} కి లిస్ట్ అయింది (#$listingId). కొనేవాళ్ళకి ఇప్పుడు కనిపిస్తుంది.'
-            : 'Listed "${draft.title}" at ₹${price.toStringAsFixed(0)} (#$listingId). Buyers can now find it.');
+            : askodoxSaid('Listed "{0}" at ₹{1} (#{2}). Buyers can now find it.', [draft.title, price.toStringAsFixed(0), listingId]));
   }
 
   /// A route need (parcel / ride) that still misses its pickup or drop.
@@ -5237,7 +5237,7 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _pickRoutePoint({required bool pickup}) async {
     final place = await AskodoxMapPinPicker.open(
       context,
-      title: pickup ? (_te ? 'పికప్ ఎక్కడ?' : 'Pickup point') : (_te ? 'డ్రాప్ ఎక్కడ?' : 'Drop point'),
+      title: pickup ? (_te ? 'పికప్ ఎక్కడ?' : askodoxSaid('Pickup point')) : (_te ? 'డ్రాప్ ఎక్కడ?' : askodoxSaid('Drop point')),
       here: pickup,
     );
     if (place == null || !mounted) return;
@@ -5247,8 +5247,8 @@ class _AskodoxPrimaryHomeScreenState
     final fields = deal?.dynamicFields ?? const <String, Object?>{};
     final lines = <String>[
       pickup
-          ? (_te ? 'పికప్: ${place.label}' : 'Pickup set: ${place.label}')
-          : (_te ? 'డ్రాప్: ${place.label}' : 'Drop set: ${place.label}'),
+          ? (_te ? 'పికప్: ${place.label}' : askodoxSaid('Pickup set: {0}', [place.label]))
+          : (_te ? 'డ్రాప్: ${place.label}' : askodoxSaid('Drop point set: {0}', [place.label])),
     ];
     final hasBoth = fields['from_lat'] is num && fields['to_lat'] is num;
     if (hasBoth) {
@@ -5261,13 +5261,13 @@ class _AskodoxPrimaryHomeScreenState
       if (quote?.distanceKm != null) {
         lines.add(_te
             ? 'దూరం ~${quote!.distanceKm!.toStringAsFixed(1)} కి.మీ${quote.durationMinutes == null ? '' : ', ~${quote.durationMinutes} నిమి'}.'
-            : 'Road distance ~${quote!.distanceKm!.toStringAsFixed(1)} km${quote.durationMinutes == null ? '' : ', ~${quote.durationMinutes} min'}.');
+            : askodoxSaid('Road distance ~{0} km{1}.', [quote!.distanceKm!.toStringAsFixed(1), quote.durationMinutes == null ? '' : askodoxSaid(', ~{0} min', [quote.durationMinutes])]));
       }
       if (quote != null && quote.quotes.isNotEmpty) {
         final best = quote.quotes.first;
         lines.add(_te
             ? 'నమోదైన డెలివరీ పార్ట్‌నర్ రేటు: ₹${best.quote.toStringAsFixed(0)} (${best.title}).'
-            : 'Registered delivery partner rate: ₹${best.quote.toStringAsFixed(0)} (${best.title}).');
+            : askodoxSaid('Registered delivery partner rate: ₹{0} ({1}).', [best.quote.toStringAsFixed(0), best.title]));
       } else if (quote != null && quote.note.isNotEmpty) {
         lines.add(quote.note);
       }
@@ -5351,12 +5351,12 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted) return;
     final job = result.data;
     final text = job == null
-        ? (_te ? 'రిక్వెస్ట్ వెళ్ళలేదు: ${result.error ?? ''}' : 'Could not send the request: ${result.error ?? ''}')
+        ? (_te ? 'రిక్వెస్ట్ వెళ్ళలేదు: ${result.error ?? ''}' : askodoxSaid('Could not send the request: {0}', [result.error ?? '']))
         : [
             job.stage,
             if (job.quote != null)
-              _te ? 'అంచనా ₹${job.quote!.round()} (పార్ట్‌నర్ కన్ఫర్మ్ చేస్తారు).' : 'Estimate ₹${job.quote!.round()} (the partner confirms the fare).',
-            _te ? 'ప్రొఫైల్ → రైడ్స్, పార్సెల్స్‌లో ట్రాక్ చేయండి.' : 'Track it in Profile → Rides, parcels & carpool.',
+              _te ? 'అంచనా ₹${job.quote!.round()} (పార్ట్‌నర్ కన్ఫర్మ్ చేస్తారు).' : askodoxSaid('Estimate ₹{0} (the partner confirms the fare).', [job.quote!.round()]),
+            _te ? 'ప్రొఫైల్ → రైడ్స్, పార్సెల్స్‌లో ట్రాక్ చేయండి.' : askodoxSaid('Track it in Profile → Rides, parcels & carpool.'),
           ].join('\n');
     setState(() {
       _sending = false;
@@ -5381,7 +5381,7 @@ class _AskodoxPrimaryHomeScreenState
     } catch (error) {
       reply = _te
           ? askodoxTalk('ఇప్పుడు విక్రేతకు పంపలేకపోయాను. దయచేసి మళ్లీ ప్రయత్నించండి.')
-          : 'I could not reach the seller right now. Please try again.';
+          : askodoxWordsFor('I could not reach the seller right now. Please try again.');
     }
     if (!mounted) return reply;
     setState(() {
@@ -5445,10 +5445,10 @@ class _AskodoxPrimaryHomeScreenState
         text: matches.isEmpty
             ? (_te
                 ? 'ఈ సెల్లర్ ఒప్పుకోలేదు. దీనికి ఇప్పుడు నమోదైనవాళ్ళు వేరే ఎవరూ లేరు; మళ్ళీ వెతకమంటారా?'
-                : 'That seller declined. There are no other registered options for the same need right now -- shall I search again?')
+                : askodoxSaid('That seller said no. No other seller is registered for the same need right now -- shall I search again?'))
             : (_te
                 ? 'ఆ సెల్లర్ ఒప్పుకోలేదు. మీ అవసరం అలాగే ఉంది, దానికి వేరేవి ఇవి:'
-                : 'That seller declined. Your requirement is kept -- here are other options for the same need:'),
+                : askodoxSaid('That seller said no. Your request is kept -- here are other options for the same need:')),
         isUser: false,
       ));
       if (matches.isNotEmpty) {
@@ -5564,7 +5564,7 @@ class _AskodoxPrimaryHomeScreenState
           duration: const Duration(seconds: 3),
           content: Text(_te
               ? 'ఇప్పుడు ఫోన్ వాయిస్ వాడుతున్నాను, మీరు ఎంచుకున్న వాయిస్ లాగా ఉండకపోవచ్చు.'
-              : 'Using the phone\'s voice right now -- it may not match your voice choice.'),
+              : askodoxSaid("Using the phone's voice right now -- it may not match your voice choice.")),
         ));
       }
       lips.speechBegin(reply);
@@ -5785,7 +5785,7 @@ class _AskodoxPrimaryHomeScreenState
     // Owner 2026-12-16 ("remove all the bot words"): no word rule ever writes a ready-made answer here again.
     return te
         ? 'క్షమించండి, ఈ ప్రశ్నకి ఇప్పుడు జవాబు రాలేదు. ఒక్క నిమిషం ఆగి మళ్ళీ పంపండి.'
-        : 'Sorry, no answer came for this just now. Please wait a minute and send it again.';
+        : askodoxSaid('Sorry, I could not answer this just now. Please wait a minute and send it again.');
   }
 
   void _showStreamingReply(String textSoFar) {
@@ -6156,7 +6156,7 @@ class _AskodoxPrimaryHomeScreenState
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(askodoxReplyLanguageProvider);
+    askodoxChatWordsIn(ref.watch(askodoxReplyLanguageProvider));
     // An old link to a page grid came while a chat is open: show that agent's pages over the chat.
     if (askodoxOneSetupOn) {
       ref.listen<int>(askodoxAgentAskProvider, (previous, next) {
@@ -6266,11 +6266,11 @@ class _AskodoxPrimaryHomeScreenState
 
     final pickupPlace = from.isNotEmpty
         ? await find(from)
-        : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : 'Where you are now'));
+        : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : askodoxSaid('Where you are now')));
     final dropPlace = to.isEmpty ? null : await find(to);
     if (!mounted) return;
     setState(() {
-      _turns.add(ConversationTurnRecord(text: te ? 'ఇక్కడి నుంచి ఇక్కడికేనా? చూసి అవును నొక్కండి.' : 'From here to here? Check and tap Yes.', isUser: false));
+      _turns.add(ConversationTurnRecord(text: te ? 'ఇక్కడి నుంచి ఇక్కడికేనా? చూసి అవును నొక్కండి.' : askodoxSaid('From here to here? Check and tap Yes.'), isUser: false));
       _rideWhereByTurn[_turns.length - 1] = (fare: fare, vehicle: vehicle, pickup: pickupPlace, drop: dropPlace);
     });
     _scrollBottom();
@@ -6290,7 +6290,7 @@ class _AskodoxPrimaryHomeScreenState
     } on AskodoxPosException catch (e) {
       failure = e.message(te);
     } catch (_) {
-      failure = te ? askodoxTalk('కాలేదు. మళ్ళీ ప్రయత్నించండి.') : 'That did not work. Please try again.';
+      failure = te ? askodoxTalk('కాలేదు. మళ్ళీ ప్రయత్నించండి.') : askodoxWordsFor('That did not work. Please try again.');
     }
     if (!mounted) return;
     final found = trip;
@@ -6298,7 +6298,7 @@ class _AskodoxPrimaryHomeScreenState
         ? failure
         : found['nobody'] == true
             ? '${found['honest'] ?? ''}'
-            : (te ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని అడుగుతున్నాం — ఇక్కడే చూడండి.' : 'Asking free people nearby — follow it here.');
+            : (te ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని అడుగుతున్నాం — ఇక్కడే చూడండి.' : askodoxSaid('Asking free people nearby — follow it here.'));
     setState(() {
       _sending = false;
       _active = true;
@@ -6314,7 +6314,7 @@ class _AskodoxPrimaryHomeScreenState
   void _onShoppingMode(bool seller, bool te) {
     // Buy / sell switch (owner 2026-11-21): the brain is told which side the person is on.
     askodoxSellerMode = seller;
-    final text = seller ? (te ? 'సెల్లర్ మోడ్ ఆన్' : 'Seller mode on') : (te ? 'బయ్యర్ మోడ్ ఆన్' : 'Buyer mode on');
+    final text = seller ? (te ? 'సెల్లర్ మోడ్ ఆన్' : askodoxSaid('Seller mode on')) : (te ? 'బయ్యర్ మోడ్ ఆన్' : askodoxSaid('Buyer mode on'));
     _modeBannerTimer?.cancel();
     setState(() => _modeBanner = text);
     _modeBannerTimer = Timer(const Duration(seconds: 2), () {
@@ -6371,22 +6371,22 @@ class _AskodoxPrimaryHomeScreenState
           ListTile(
             key: const Key('askodoxVoiceMode-talk'),
             leading: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
-            title: Text(te ? 'AI తో మాట్లాడు' : 'Talk with AI'),
-            subtitle: Text(te ? 'టైప్ లేకుండా, మనిషితో లాగా' : 'Hands-free, like talking to a person'),
+            title: Text(te ? 'AI తో మాట్లాడు' : askodoxSaid('Talk with AI')),
+            subtitle: Text(te ? 'టైప్ లేకుండా, మనిషితో లాగా' : askodoxSaid('Hands-free, like talking to a person')),
             onTap: () => Navigator.of(sheet).pop('talk'),
           ),
           ListTile(
             key: const Key('askodoxVoiceMode-face'),
             leading: Icon(Icons.people_alt_rounded, color: AskodoxLook.accentText),
-            title: Text(te ? 'ఫేస్ టు ఫేస్' : 'Face to face'),
-            subtitle: Text(te ? 'ఇద్దరు మాట్లాడుకోండి, ASKODOX మధ్యలో భాష మారుస్తుంది' : 'Two people talk, ASKODOX translates'),
+            title: Text(te ? 'ఫేస్ టు ఫేస్' : askodoxSaid('Face to face')),
+            subtitle: Text(te ? 'ఇద్దరు మాట్లాడుకోండి, ASKODOX మధ్యలో భాష మారుస్తుంది' : askodoxSaid('Two people talk, ASKODOX translates')),
             onTap: () => Navigator.of(sheet).pop('face'),
           ),
           ListTile(
             key: const Key('askodoxVoiceMode-link'),
             leading: Icon(Icons.add_link_rounded, color: AskodoxLook.accentText),
-            title: Text(te ? 'AI లింక్ పంపు' : 'Send an AI link'),
-            subtitle: Text(te ? 'కాల్ బదులు: ASKODOX లేని వాళ్ళకీ, AI జవాబిస్తుంది' : 'Instead of a call: AI answers, no app needed'),
+            title: Text(te ? 'AI లింక్ పంపు' : askodoxSaid('Send an AI link')),
+            subtitle: Text(te ? 'కాల్ బదులు: ASKODOX లేని వాళ్ళకీ, AI జవాబిస్తుంది' : askodoxSaid('Instead of a call: AI answers, no app needed')),
             onTap: () => Navigator.of(sheet).pop('link'),
           ),
         ]),
@@ -6440,7 +6440,7 @@ class _AskodoxPrimaryHomeScreenState
         _talkPaused = true;
         _talkNote = _te
             ? askodoxTalk('మైక్ మొదలవ్వలేదు. గోళం నొక్కి మళ్ళీ ప్రయత్నించండి.')
-            : 'The mic did not start. Tap the orb to try again.';
+            : askodoxWordsFor('The mic did not start. Tap the orb to try again.');
       });
       return;
     }
@@ -6456,7 +6456,7 @@ class _AskodoxPrimaryHomeScreenState
     final now = DateTime.now();
     _talkTiming = _te
         ? 'అక్షరాలుగా ${sec(text.difference(heard))}s · సమాధానం ${sec(now.difference(text))}s'
-        : 'Hearing ${sec(text.difference(heard))}s · answer ${sec(now.difference(text))}s';
+        : askodoxSaid('Hearing {0}s · answer {1}s', [sec(text.difference(heard)), sec(now.difference(text))]);
     _tHeard = null;
     _tTranscribed = null;
   }
@@ -6521,13 +6521,13 @@ class _AskodoxPrimaryHomeScreenState
     final dash = fresh ? ': ' : ' — ';
     final level = _voiceLevels.isEmpty ? 0.0 : _voiceLevels.last;
     final (label, color) = switch (_voicePhase) {
-      _ when _talkPaused => (te ? 'ఆగింది$dashమాట్లాడటానికి గోళం నొక్కండి' : 'Paused${dash}tap the orb to talk', soft),
-      _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', strong),
+      _ when _talkPaused => (te ? 'ఆగింది$dashమాట్లాడటానికి గోళం నొక్కండి' : askodoxSaid('Paused{0}tap the circle to talk', [dash]), soft),
+      _VoicePhase.recording => (te ? 'వింటున్నాను…' : askodoxSaid('Listening…'), strong),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
       _VoicePhase.transcribing || _VoicePhase.thinking => ('', strong),
-      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', fresh ? AskodoxLook.dockInk : AskodoxLook.good),
+      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : askodoxSaid('Speaking… (tap the circle to stop it)'), fresh ? AskodoxLook.dockInk : AskodoxLook.good),
       _VoicePhase.idle when _sending || _analyzingAttachments => ('', strong),
-      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', soft),
+      _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : askodoxSaid('Getting the mic ready…'), soft),
     };
     final lastUser = _turns.lastWhere((t) => t.isUser, orElse: () => const ConversationTurnRecord(text: '', isUser: true));
     // The previous answer is never shown under a NEW question (owner phone test 2026-11-19): until this question's
@@ -6549,7 +6549,7 @@ class _AskodoxPrimaryHomeScreenState
               child: Row(children: [
                 AskodoxBrand(size: 28, onDark: fresh),
                 const Spacer(),
-                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: soft, fontSize: fresh ? 16 : 14)),
+                Text(te ? 'మాట్లాడండి' : askodoxSaid('Talk'), style: TextStyle(color: soft, fontSize: fresh ? 16 : 14)),
               ]),
             ),
             Expanded(
@@ -6618,7 +6618,7 @@ class _AskodoxPrimaryHomeScreenState
                       foregroundColor: ink,
                       minimumSize: const Size(60, 60),
                       side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
-                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆఫ్' : 'Mute'),
+                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : askodoxSaid('Listen again')) : (te ? 'మైక్ ఆఫ్' : askodoxSaid('Mute')),
                   onPressed: () => unawaited(_toggleTalkMute()),
                   icon: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.mic_rounded),
                 ),
@@ -6630,7 +6630,7 @@ class _AskodoxPrimaryHomeScreenState
                       foregroundColor: ink,
                       minimumSize: const Size(60, 60),
                       side: fresh ? BorderSide.none : BorderSide(color: AskodoxLook.line)),
-                  tooltip: te ? 'మూసేయి' : 'Close',
+                  tooltip: te ? 'మూసేయి' : askodoxSaid('Close'),
                   onPressed: () => unawaited(_exitTalkMode()),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -6701,7 +6701,7 @@ class _AskodoxPrimaryHomeScreenState
     if (_sending || _analyzingAttachments || _voicePhase != _VoicePhase.idle) return null;
     if (_catalogue != null) {
       return pick(en: 'Pick the categories you sell, or say "all".', te: 'మీరు అమ్మే విభాగాలు ఎంచుకోండి, లేదా "అన్నీ" అనండి.',
-          hi: 'जो श्रेणियाँ आप बेचते हैं चुनें, या "सब" कहें।');
+          hi: 'आप जो कैटेगरी बेचते हैं, वे चुनें, या "सब" कहें।');
     }
     if (_pendingSignInAction != null) {
       return pick(en: 'Sign in once and I will send it for you.', te: 'ఒకసారి సైన్ ఇన్ చేయండి, నేను పంపుతాను.',
@@ -6719,7 +6719,7 @@ class _AskodoxPrimaryHomeScreenState
       return pick(
           en: 'Nearby from $local, online from $online. Tap a card and I will help with the next step.',
           te: 'దగ్గరలో $local నుండి, ఆన్‌లైన్ $online నుండి. ఒక కార్డ్ నొక్కండి, తర్వాతి స్టెప్‌లో సహాయం చేస్తాను.',
-          hi: 'पास में $local से, ऑनलाइन $online से। कोई कार्ड दबाएँ, आगे मैं मदद करूँगा।');
+          hi: 'पास में $local से शुरू, ऑनलाइन $online से शुरू। कोई कार्ड दबाएँ, आगे मैं मदद करूँगा।');
     }
     return null;
   }
@@ -6767,7 +6767,7 @@ class _AskodoxPrimaryHomeScreenState
               child: OutlinedButton.icon(
                 key: const ValueKey('askodoxHomeStaffShortcut'),
                 icon: const Icon(Icons.badge_outlined),
-                label: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
+                label: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace')),
                 onPressed: () => unawaited(_openStaffWork(te)),
               ),
             ),
@@ -6778,7 +6778,7 @@ class _AskodoxPrimaryHomeScreenState
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
-                    te ? 'మీకు ${_leads.length} కొత్త కస్టమర్ రిక్వెస్ట్‌లు' : '${_leads.length} new customer request(s) for you',
+                    te ? 'మీకు ${_leads.length} కొత్త కస్టమర్ రిక్వెస్ట్‌లు' : askodoxSaid('{0} new customer request(s) for you', [_leads.length]),
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                   for (final lead in _leads.take(3))
@@ -6787,11 +6787,11 @@ class _AskodoxPrimaryHomeScreenState
                       contentPadding: EdgeInsets.zero,
                       title: Text(lead.message, maxLines: 2, overflow: TextOverflow.ellipsis),
                       trailing: _leadReplies.contains(lead.requestId)
-                          ? Text(te ? 'వెళ్ళింది' : 'Sent')
+                          ? Text(te ? 'వెళ్ళింది' : askodoxSaid('Sent'))
                           : TextButton(
                               key: ValueKey('askodoxLeadReply-${lead.requestId}'),
                               onPressed: () => _replyToLead(lead),
-                              child: Text(te ? 'నేను చేయగలను' : 'I can do this'),
+                              child: Text(te ? 'నేను చేయగలను' : askodoxSaid('I can do this')),
                             ),
                     ),
                 ]),
@@ -6836,14 +6836,14 @@ class _AskodoxPrimaryHomeScreenState
                               ? switch (_lang) {
                                   'te' => 'నమస్తే! షాప్‌లో ఏం చేయాలి?',
                                   'hi' => 'नमस्ते! दुकान में क्या करना है?',
-                                  _ => 'Hi! What should we do in your shop?',
+                                  _ => askodoxSaid('Hi! What should we do in your shop?'),
                                 }
                               : null) ??
                           ref.watch(askodoxGreetingProvider(_lang)).valueOrNull ??
                           switch (_lang) {
                             'te' => 'నమస్తే! ఏం కావాలి? సహాయం చేద్దాం.',
                             'hi' => 'नमस्ते! बताइए, क्या चाहिए?',
-                            _ => 'Hi! How can I help you today?',
+                            _ => askodoxSaid('Hi! How can I help you today?'),
                           },
                       style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _ink, height: 1.25)),
                   // Owner 2026-12-10 ("neat, like Claude"): the how-to line only while the tiles are shown (tests / old look).
@@ -6852,7 +6852,7 @@ class _AskodoxPrimaryHomeScreenState
                       switch (_lang) {
                         'te' => 'మైక్ నొక్కి మాట్లాడండి, లేదా కింద టైప్ చేయండి. ఫోటో / ఫైల్ కోసం + నొక్కండి.',
                         'hi' => 'माइक दबाकर बोलें, या नीचे लिखें। फ़ोटो / फ़ाइल के लिए + दबाएँ।',
-                        _ => 'Tap the mic and talk, or type below. Photos and files: tap +.',
+                        _ => askodoxSaid('Tap the mic and talk, or type below. Photos and files: tap +.'),
                       },
                       style: TextStyle(color: _muted, fontSize: 13, height: 1.35, fontWeight: FontWeight.w600)),
                 ]),
@@ -6867,7 +6867,7 @@ class _AskodoxPrimaryHomeScreenState
               BackendProvider.mock) ...[
           const SizedBox(height: 24),
           Row(children: [
-            Text(te ? 'డెమో లోకల్ ప్రొఫైల్స్' : 'Demo local profiles',
+            Text(te ? 'డెమో లోకల్ ప్రొఫైల్స్' : askodoxSaid('Demo local profiles'),
                 style: TextStyle(
                     color: _ink, fontSize: 17, fontWeight: FontWeight.w900)),
             const Spacer(),
@@ -6889,30 +6889,30 @@ class _AskodoxPrimaryHomeScreenState
               scrollDirection: Axis.horizontal,
               children: [
                 _DemoProfileCard(
-                    name: te ? 'శ్రీ మొబైల్స్' : 'Sri Mobiles',
-                    category: te ? 'మొబైల్ సెల్లర్' : 'Mobile seller',
+                    name: te ? 'శ్రీ మొబైల్స్' : askodoxSaid('Sri Mobiles'),
+                    category: te ? 'మొబైల్ సెల్లర్' : askodoxSaid('Mobile seller'),
                     meta: '★ 4.8  •  1.2 km',
                     icon: Icons.smartphone_rounded,
                     onTap: () => _send(te
                         ? 'నాకు మొబైల్ కొనాలి'
                         : 'I want to buy a mobile phone')),
                 _DemoProfileCard(
-                    name: te ? 'రవి AC సర్వీస్' : 'Ravi AC Service',
-                    category: te ? 'AC టెక్నీషియన్' : 'AC technician',
+                    name: te ? 'రవి AC సర్వీస్' : askodoxSaid('Ravi AC Service'),
+                    category: te ? 'AC టెక్నీషియన్' : askodoxSaid('AC technician'),
                     meta: '★ 4.7  •  2.1 km',
                     icon: Icons.home_repair_service_rounded,
                     onTap: () => _send(
                         te ? 'నాకు AC రిపేర్ కావాలి' : 'I need AC repair')),
                 _DemoProfileCard(
-                    name: te ? 'విజయ జాబ్స్' : 'Vijaya Jobs',
-                    category: te ? 'స్థానిక ఉద్యోగదాత' : 'Local employer',
+                    name: te ? 'విజయ జాబ్స్' : askodoxSaid('Vijaya Jobs'),
+                    category: te ? 'స్థానిక ఉద్యోగదాత' : askodoxSaid('Local employer'),
                     meta: '★ 4.6  •  3 openings',
                     icon: Icons.badge_rounded,
                     onTap: () =>
                         _send(te ? 'నాకు ఉద్యోగం కావాలి' : 'I need a job')),
                 _DemoProfileCard(
-                    name: te ? 'సాయి డెలివరీ' : 'Sai Delivery',
-                    category: te ? 'డెలివరీ రైడర్' : 'Delivery rider',
+                    name: te ? 'సాయి డెలివరీ' : askodoxSaid('Sai Delivery'),
+                    category: te ? 'డెలివరీ రైడర్' : askodoxSaid('Delivery rider'),
                     meta: '★ 4.9  •  0.9 km',
                     icon: Icons.local_shipping_rounded,
                     onTap: () => _send(te
@@ -7016,7 +7016,7 @@ class _AskodoxPrimaryHomeScreenState
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                    te ? '$_resultsStaleFor కోసం ఫలితాలు మారుస్తున్నాను…' : 'Updating results for $_resultsStaleFor…',
+                    te ? '$_resultsStaleFor కోసం ఫలితాలు మారుస్తున్నాను…' : askodoxSaid('Updating results for {0}…', [_resultsStaleFor]),
                     style: TextStyle(fontSize: 11.5, color: _muted)),
               ),
             ]),
@@ -7028,7 +7028,7 @@ class _AskodoxPrimaryHomeScreenState
             child: Text(
                 te
                     ? 'ఇవి మీ పాత వివరాలకు వచ్చిన ఫలితాలు. కొత్త వివరాలతో త్వరలో మారుస్తాను.'
-                    : 'These are for your earlier details -- I will update them for the new ones.',
+                    : askodoxSaid('These are for your earlier details -- I will update them for the new ones.'),
                 style: TextStyle(fontSize: 11.5, color: _muted)),
           ),
         Flexible(
@@ -7074,7 +7074,7 @@ class _AskodoxPrimaryHomeScreenState
           key: const Key('askodoxArchivedResultsRestore'),
           visualDensity: VisualDensity.compact,
           avatar: const Icon(Icons.history, size: 16),
-          label: Text(te ? 'మునుపటి ఫలితాలు ($count)' : 'Earlier results ($count)',
+          label: Text(te ? 'మునుపటి ఫలితాలు ($count)' : askodoxSaid('Earlier results ({0})', [count]),
               style: const TextStyle(fontSize: 12)),
           onPressed: () => setState(() {
             _resultsHiddenFor = null;
@@ -7224,10 +7224,10 @@ class _AskodoxPrimaryHomeScreenState
     final text = match.provider
         ? (te
             ? 'తప్పకుండా! ASKODOX లో డెలివరీ / రైడ్ పార్ట్‌నర్‌గా చేరవచ్చు: ఒకసారి అప్లై చేయండి, స్టాఫ్ రివ్యూ తర్వాత ఆన్‌లైన్‌కి వెళ్లి దగ్గరి రిక్వెస్ట్‌లు అంగీకరించవచ్చు. మీరు అంగీకరించిన తర్వాతే కస్టమర్ వివరాలు కనిపిస్తాయి.'
-            : 'Yes! You can join ASKODOX as a delivery / ride partner: apply once, and after a quick staff review go online and accept nearby requests. Customer details are shared only after you accept.')
+            : askodoxSaid('Yes! You can join ASKODOX as a delivery / ride partner: apply once, and after a quick staff review go online and accept nearby requests. Customer details are shared only after you accept.'))
         : (te
             ? 'అవును -- $label: దగ్గరి షాప్ నుంచి ఆర్డర్ చేసి డెలివరీ ఎంచుకోవచ్చు, లేదా డెలివరీ పార్ట్‌నర్‌తో పికప్ పంపవచ్చు. ఏది కావాలి?'
-            : 'Yes -- $label: order from a nearby place and choose delivery, or send a pickup with an ASKODOX delivery partner. Which would you like?');
+            : askodoxSaid('Yes -- {0}: order from a nearby place and choose delivery, or send a pickup with an ASKODOX delivery partner. Which would you like?', [label]));
     _addCardTurns(null, text, (i) => _taxonomyByTurn[i] = match);
     return text;
   }
@@ -7246,7 +7246,7 @@ class _AskodoxPrimaryHomeScreenState
           ActionChip(
             key: const Key('askodoxJoinAsPartner'),
             avatar: const Icon(Icons.delivery_dining_rounded, size: 18),
-            label: Text(te ? 'పార్ట్‌నర్‌గా చేరండి' : 'Join as a partner'),
+            label: Text(te ? 'పార్ట్‌నర్‌గా చేరండి' : askodoxSaid('Join as a partner')),
             onPressed: () => context.push('/mobility?tab=3'),
           )
         else ...[
@@ -7254,15 +7254,15 @@ class _AskodoxPrimaryHomeScreenState
             ActionChip(
               key: const Key('askodoxTaxonomyOrderNearby'),
               avatar: const Icon(Icons.storefront_outlined, size: 18),
-              label: Text(te ? 'దగ్గరలో $subject' : '$subject near me'),
+              label: Text(te ? 'దగ్గరలో $subject' : askodoxSaid('{0} near me', [subject])),
               onPressed: _sending ? null : () => _send(te ? 'దగ్గరలో $subject' : '$subject near me'),
             ),
           ActionChip(
             key: const Key('askodoxTaxonomySendPickup'),
             avatar: const Icon(Icons.local_shipping_outlined, size: 18),
             label: Text(match.actions.contains('request_ride')
-                ? (te ? 'రైడ్ బుక్ చేయండి' : 'Book a ride')
-                : (te ? 'పికప్ / పార్సెల్ పంపండి' : 'Send a pickup / parcel')),
+                ? (te ? 'రైడ్ బుక్ చేయండి' : askodoxSaid('Book a ride'))
+                : (te ? 'పికప్ / పార్సెల్ పంపండి' : askodoxSaid('Send a pickup / parcel'))),
             onPressed: () {
               final draft = MobilityDraft(kind: sendKind);
               ref.read(askodoxMobilityDraftProvider.notifier).state = draft;
@@ -7287,7 +7287,7 @@ class _AskodoxPrimaryHomeScreenState
     final text = answer == null
         ? (te
             ? askodoxTalk('ఇప్పుడు ఈ వీడియో అధ్యయనాన్ని చేరుకోలేకపోయాను. "వీడియో ప్రశ్నలు" తెరిచి మళ్లీ అడగండి.')
-            : 'I could not reach this video\'s study right now. Open "Ask about this video" and try again.')
+            : askodoxWordsFor('I could not reach this video\'s study right now. Open "Ask about this video" and try again.'))
         : askodoxVideoAnswerText(answer.answer, answer.timestamps,
             found: answer.found, lang: _lang, basis: answer.basis);
     setState(() {
@@ -7498,7 +7498,7 @@ class _AskodoxPrimaryHomeScreenState
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
                           const SizedBox(width: 8),
-                          Text(te ? 'వాయిస్ వస్తోంది…' : 'voice is coming…',
+                          Text(te ? 'వాయిస్ వస్తోంది…' : askodoxSaid('voice is coming…'),
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
                         ]),
                       ),
@@ -7517,7 +7517,7 @@ class _AskodoxPrimaryHomeScreenState
                     key: const ValueKey('askodoxSignInToAct'),
                     onPressed: _sending ? null : _signInAndRetry,
                     icon: const Icon(Icons.phone_iphone_rounded),
-                    label: Text(te ? 'సైన్ ఇన్ చేసి పంపండి' : 'Sign in and send'),
+                    label: Text(te ? 'సైన్ ఇన్ చేసి పంపండి' : askodoxSaid('Sign in and send')),
                   ),
                 ),
               ),
@@ -7526,10 +7526,10 @@ class _AskodoxPrimaryHomeScreenState
             if (_roleQuestionByTurn[index] case final role?)
               _RoleQuestion(
                 question: askodoxRoleSwitchQuestion(role, telugu: te),
-                switchLabel: te ? 'మారండి' : 'Switch',
+                switchLabel: te ? 'మారండి' : askodoxSaid('Switch'),
                 keepLabel: te
                     ? '${askodoxUserRoleLabel(ref.watch(askodoxRoleProvider).active, telugu: true)}‌గానే ఉండండి'
-                    : 'Stay ${askodoxUserRoleLabel(ref.watch(askodoxRoleProvider).active)}',
+                    : askodoxSaid('Stay {0}', [askodoxUserRoleLabel(ref.watch(askodoxRoleProvider).active)]),
                 onSwitch: () => _switchRole(role, questionTurn: index),
                 onKeep: () => _keepRole(index),
               ),
@@ -7635,11 +7635,11 @@ class _AskodoxPrimaryHomeScreenState
                   child: Wrap(spacing: 8, runSpacing: 6, children: [
                     for (final option in clarification.options)
                       ActionChip(
-                        label: Text(te ? option.teluguLabel : option.label,
+                        label: Text(te ? option.teluguLabel : askodoxInWords(option.label),
                             style: const TextStyle(fontWeight: FontWeight.w800)),
                         onPressed: _sending
                             ? null
-                            : () => _send(te ? option.teluguLabel : option.label),
+                            : () => _send(te ? option.teluguLabel : askodoxInWords(option.label)),
                       ),
                   ]),
                 ),
@@ -7651,13 +7651,13 @@ class _AskodoxPrimaryHomeScreenState
                   ActionChip(
                     key: const Key('askodoxPickPickup'),
                     avatar: const Icon(Icons.trip_origin_rounded, size: 18),
-                    label: Text(te ? 'పికప్ మ్యాప్‌లో' : 'Pickup on map'),
+                    label: Text(te ? 'పికప్ మ్యాప్‌లో' : askodoxSaid('Pickup on map')),
                     onPressed: _sending ? null : () => _pickRoutePoint(pickup: true),
                   ),
                   ActionChip(
                     key: const Key('askodoxPickDrop'),
                     avatar: const Icon(Icons.place_rounded, size: 18),
-                    label: Text(te ? 'డ్రాప్ మ్యాప్‌లో' : 'Drop on map'),
+                    label: Text(te ? 'డ్రాప్ మ్యాప్‌లో' : askodoxSaid('Drop place on map')),
                     onPressed: _sending ? null : () => _pickRoutePoint(pickup: false),
                   ),
                 ]),
@@ -7758,8 +7758,8 @@ class _AskodoxPrimaryHomeScreenState
                   ActionChip(
                     key: const Key('askodoxRelayToShop'),
                     label: Text(relay.shop.isEmpty
-                        ? (te ? 'షాప్‌కి పంపు' : 'Send to the shop')
-                        : (te ? '${relay.shop} కి పంపు' : 'Send to ${relay.shop}')),
+                        ? (te ? 'షాప్‌కి పంపు' : askodoxSaid('Send to the shop'))
+                        : (te ? '${relay.shop} కి పంపు' : askodoxSaid('Send to {0}', [relay.shop]))),
                     onPressed: _sending
                         ? null
                         : () async {
@@ -7781,7 +7781,7 @@ class _AskodoxPrimaryHomeScreenState
                   key: const Key('askodoxChatDirections'),
                   onPressed: () => unawaited(
                       launchUrl(askodoxDirectionsUri(place)!, mode: LaunchMode.externalApplication)),
-                  child: Text(te ? '${place.title} కి దారి' : 'Directions to ${place.title}'),
+                  child: Text(te ? '${place.title} కి దారి' : askodoxSaid('Directions to {0}', [place.title])),
                 ),
               ),
             if (_appActionByTurn[index - 1] case final appAction? when !turn.isUser && _shopMenuByTurn[index - 1] == null)
@@ -7812,7 +7812,7 @@ class _AskodoxPrimaryHomeScreenState
                     style: FilledButton.styleFrom(minimumSize: const Size(96, 48)),
                     onPressed: () => context.push(askodoxAppActionRoute(
                         appAction.route, index > 0 && _turns[index - 1].isUser ? _turns[index - 1].text : '')),
-                    child: Text(te ? 'తెరవండి' : 'Open'),
+                    child: Text(te ? 'తెరవండి' : askodoxSaid('Open')),
                   ),
                 ]),
               ),
@@ -7837,13 +7837,13 @@ class _AskodoxPrimaryHomeScreenState
                   ActionChip(
                     key: ValueKey('askodoxGuideOffer-${flow.id}'),
                     avatar: const Icon(Icons.assistant_navigation, size: 18),
-                    label: Text(te ? 'స్క్రీన్‌పై చూపించు' : 'Show me on screen'),
+                    label: Text(te ? 'స్క్రీన్‌పై చూపించు' : askodoxSaid('Show me on screen')),
                     onPressed: () => ref.read(askodoxGuideProvider.notifier).start(flow),
                   ),
                   ActionChip(
                     key: const Key('askodoxGuideSupport'),
                     avatar: const Icon(Icons.support_agent_rounded, size: 18),
-                    label: Text(te ? 'కస్టమర్ కేర్' : 'Customer Care'),
+                    label: Text(te ? 'కస్టమర్ కేర్' : askodoxSaid('Customer Care')),
                     onPressed: _sending
                         ? null
                         : () => _send(te ? 'నేను కస్టమర్ కేర్‌తో మాట్లాడాలి' : 'I want to talk to Customer Care'),
@@ -7856,7 +7856,7 @@ class _AskodoxPrimaryHomeScreenState
                 child: ActionChip(
                   key: const Key('askodoxMobilityForm'),
                   avatar: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                  label: Text(te ? 'రైడ్స్‌లో వివరాలు మార్చండి' : 'Edit in Rides & deliveries'),
+                  label: Text(te ? 'రైడ్స్‌లో వివరాలు మార్చండి' : askodoxSaid('Edit in Rides & deliveries')),
                   onPressed: _sending ? null : _openMobilityForm,
                 ),
               ),
@@ -7868,10 +7868,10 @@ class _AskodoxPrimaryHomeScreenState
                   child: ActionChip(
                     avatar: Icon(kind == 'parcel' || kind == 'documents' ? Icons.local_shipping_outlined : Icons.local_taxi_outlined, size: 18),
                     label: Text(kind == 'carpool'
-                        ? (te ? 'కార్‌పూల్ చూడండి' : 'Find a carpool')
+                        ? (te ? 'కార్‌పూల్ చూడండి' : askodoxSaid('Find a carpool'))
                         : kind == 'parcel' || kind == 'documents' || kind == 'pickup_drop'
-                            ? (te ? 'డెలివరీ పార్ట్‌నర్‌ను అడగండి' : 'Request a delivery partner')
-                            : (te ? 'డ్రైవర్‌ను అడగండి' : 'Request a driver')),
+                            ? (te ? 'డెలివరీ పార్ట్‌నర్‌ను అడగండి' : askodoxSaid('Request a delivery partner'))
+                            : (te ? 'డ్రైవర్‌ను అడగండి' : askodoxSaid('Request a driver'))),
                     onPressed: _sending ? null : () => _requestMobility(kind),
                   ),
                 ),
@@ -7959,7 +7959,7 @@ class _AskodoxPrimaryHomeScreenState
                 message: _listingBanner!,
                 isError: _listingBannerIsError,
                 onSignIn: _listingNeedsSignIn ? () => context.push('/onboarding?signin=1') : null,
-                signInLabel: te ? 'సైన్ ఇన్' : 'Sign in'),
+                signInLabel: te ? 'సైన్ ఇన్' : askodoxSaid('Sign in')),
           ],
         ],
       );
@@ -7972,7 +7972,7 @@ class _AskodoxPrimaryHomeScreenState
     try {
       reply = await answer();
     } catch (_) {
-      reply = _te ? askodoxTalk('ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నొక్కండి.') : 'Could not read it right now. Please tap again.';
+      reply = _te ? askodoxTalk('ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నొక్కండి.') : askodoxWordsFor('Could not read it right now. Please tap again.');
     }
     if (!mounted) return;
     setState(() {
@@ -7998,7 +7998,7 @@ class _AskodoxPrimaryHomeScreenState
     final seller = ref.watch(askodoxSellerModeProvider);
     Future<String> shopAnswer(String tile) async {
       final id = await _shopInView();
-      if (id == null) return te ? 'ఇంకా షాప్ లేదు. "నా షాప్ పెట్టు" అని చెప్పండి.' : 'No shop yet. Say "set up my shop".';
+      if (id == null) return te ? 'ఇంకా షాప్ లేదు. "నా షాప్ పెట్టు" అని చెప్పండి.' : askodoxSaid('No shop yet. Say "set up my shop".');
       final hub = await ref.read(askodoxPosRepositoryProvider).hub(id);
       return askodoxShopTileAnswer(tile, hub, te: te);
     }
@@ -8006,22 +8006,22 @@ class _AskodoxPrimaryHomeScreenState
     final peach = AskodoxLook.adapt(const Color(0xFFFFD9A8)), mint = AskodoxLook.adapt(const Color(0xFFBFE9E4)), rose = AskodoxLook.adapt(const Color(0xFFFFC9C0));
     final items = <(String, String, Color, IconData, VoidCallback)>[
       if (seller) ...[
-        ('askodoxHomeTile-sales', te ? 'అమ్మకం' : 'Sales', peach, Icons.storefront_outlined,
-            () => unawaited(_tileTurn(te ? 'ఈ రోజు అమ్మకం ఎంత?' : 'How much did I sell today?', () => shopAnswer('sales')))),
-        ('askodoxHomeTile-payments', te ? 'పేమెంట్లు' : 'Payments', mint, Icons.account_balance_wallet_outlined,
-            () => unawaited(_tileTurn(te ? 'ఈ రోజు పేమెంట్లు ఎంత వచ్చాయి?' : 'How much money came in today?', () => shopAnswer('payments')))),
-        ('askodoxHomeTile-dues', te ? 'బాకీ' : 'Dues', rose, Icons.receipt_long_outlined,
-            () => unawaited(_tileTurn(te ? 'ఎవరెవరు బాకీ ఉన్నారు?' : 'Who owes me money?', () => shopAnswer('dues')))),
+        ('askodoxHomeTile-sales', te ? 'అమ్మకం' : askodoxSaid('Sales'), peach, Icons.storefront_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు అమ్మకం ఎంత?' : askodoxSaid('How much did I sell today?'), () => shopAnswer('sales')))),
+        ('askodoxHomeTile-payments', te ? 'పేమెంట్లు' : askodoxSaid('Payments'), mint, Icons.account_balance_wallet_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు పేమెంట్లు ఎంత వచ్చాయి?' : askodoxSaid('How much money came in today?'), () => shopAnswer('payments')))),
+        ('askodoxHomeTile-dues', te ? 'బాకీ' : askodoxSaid('Dues'), rose, Icons.receipt_long_outlined,
+            () => unawaited(_tileTurn(te ? 'ఎవరెవరు బాకీ ఉన్నారు?' : askodoxSaid('Who owes me money?'), () => shopAnswer('dues')))),
       ] else ...[
-        ('askodoxHomeTile-mymoney', te ? 'నా డబ్బు' : 'My money', mint, Icons.account_balance_wallet_outlined,
-            () => unawaited(_tileTurn(te ? 'ఈ రోజు నా డబ్బు ఎంత వచ్చింది?' : 'How much money came to me today?', () async {
+        ('askodoxHomeTile-mymoney', te ? 'నా డబ్బు' : askodoxSaid('My money'), mint, Icons.account_balance_wallet_outlined,
+            () => unawaited(_tileTurn(te ? 'ఈ రోజు నా డబ్బు ఎంత వచ్చింది?' : askodoxSaid('How much money came to me today?'), () async {
                   final events = await ref.read(askodoxPaymentAlertsBridgeProvider).localEvents();
                   return askodoxOfflineAnswer(
                       const AskodoxOfflineAsk(span: AskodoxOfflineSpan.today, out: false), events, DateTime.now(), _lang);
                 }))),
-        ('askodoxHomeTile-bills', te ? 'కట్టాల్సినవి' : 'Bills to pay', rose, Icons.receipt_long_outlined,
+        ('askodoxHomeTile-bills', te ? 'కట్టాల్సినవి' : askodoxSaid('Bills to pay'), rose, Icons.receipt_long_outlined,
             () => context.push('/me/dues')),
-        ('askodoxHomeTile-nearby', te ? 'దగ్గర షాపులు' : 'Shops nearby', peach, Icons.storefront_outlined,
+        ('askodoxHomeTile-nearby', te ? 'దగ్గర షాపులు' : askodoxSaid('Shops nearby'), peach, Icons.storefront_outlined,
             () => unawaited(_send(te ? 'దగ్గరలో మంచి షాప్ చూపించు' : 'Show a good shop nearby'))),
       ],
     ];
@@ -8087,7 +8087,7 @@ class _AskodoxPrimaryHomeScreenState
               child: TextButton(
                 key: const ValueKey('askodoxHomeStaffShortcut'),
                 onPressed: () => unawaited(_openStaffWork(te)),
-                child: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
+                child: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace')),
               ),
             ),
           ),
@@ -8100,13 +8100,13 @@ class _AskodoxPrimaryHomeScreenState
       messenger.showSnackBar(SnackBar(
           content: Text(te
               ? askodoxTalk('స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.')
-              : 'Could not open the Staff Workspace. Check the connection.')));
+              : askodoxWordsFor('Could not open the Staff Workspace. Check the connection.'))));
     }
   }
 
   /// "You can ask": the title and its chips.
   Widget _homeAsk(bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
+        Text(te ? 'ఇవి అడగొచ్చు' : askodoxSaid('You can ask'),
             style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         _homeAskChips(te),
@@ -8149,7 +8149,7 @@ class _AskodoxPrimaryHomeScreenState
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('${te ? askodoxHowMany(cart.count, 'ఐటమ్', 'ఐటమ్స్') : '${cart.count} items'} · ${cart.kindLabel} · ${cart.shopName}',
+            Text('${te ? askodoxHowMany(cart.count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [cart.count])} · ${cart.kindLabel} · ${cart.shopName}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
             Text(money, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 17)),
           ]),
@@ -8158,7 +8158,7 @@ class _AskodoxPrimaryHomeScreenState
           key: const Key('askodoxChatCartShow'),
           onPressed: cart.show,
           style: TextButton.styleFrom(foregroundColor: AskodoxLook.sheet, minimumSize: const Size(44, 44)),
-          child: Text(te ? 'చూడు' : 'View'),
+          child: Text(te ? 'చూడు' : askodoxSaid('View')),
         ),
         const SizedBox(width: 4),
         FilledButton(
@@ -8166,7 +8166,7 @@ class _AskodoxPrimaryHomeScreenState
           onPressed: () => unawaited(cart.send()),
           style: FilledButton.styleFrom(
               backgroundColor: AskodoxLook.sheet, foregroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)), minimumSize: const Size(44, 44)),
-          child: Text(te ? 'ఆర్డర్ పెట్టు' : 'Place order', style: const TextStyle(fontWeight: FontWeight.w800)),
+          child: Text(te ? 'ఆర్డర్ పెట్టు' : askodoxSaid('Place order'), style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ]),
     );
@@ -8215,8 +8215,8 @@ class _AskodoxPrimaryHomeScreenState
           multiline: true,
           maxLines: AskodoxLook.fresh ? _boxLines() : 5,
           hint: AskodoxLook.fresh
-              ? (te ? 'చెప్పండి, నేను చేస్తాను' : 'Tell me, I will do it')
-              : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
+              ? (te ? 'చెప్పండి, నేను చేస్తాను' : askodoxSaid('Tell me, I will do it'))
+              : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : askodoxSaid('Tell me what you need…'),
           keyPrefix: 'askodoxComposer',
           fieldKey: const Key('askodoxComposerField'),
           micKey: const Key('askodoxComposerMic'),
@@ -8263,8 +8263,8 @@ class _AskodoxPrimaryHomeScreenState
             child: Text(
               switch (_lang) {
                 'te' => 'ASKODOX తప్పులు చేయవచ్చు. ముఖ్యమైన వివరాలు ఒకసారి సరిచూసుకోండి.',
-                'hi' => 'ASKODOX से गलती हो सकती है। ज़रूरी जानकारी एक बार जांच लें।',
-                _ => 'ASKODOX can make mistakes. Check important details.',
+                'hi' => 'ASKODOX से गलती हो सकती है। ज़रूरी जानकारी एक बार जाँच लें।',
+                _ => askodoxSaid('ASKODOX can make mistakes. Check important details.'),
               },
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -8287,7 +8287,7 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxVoicePanel'),
       child: AskodoxChatBarReading(
         key: const Key('askodoxComposerReading'),
-        status: te ? 'వింటున్నాను…' : 'Listening…',
+        status: te ? 'వింటున్నాను…' : askodoxSaid('Listening…'),
         statusKey: const Key('askodoxVoiceStatus'),
         // Live mic (speed fix 4): the words appear while the person speaks.
         words: words,
@@ -8310,10 +8310,10 @@ class _AskodoxPrimaryHomeScreenState
   /// While ASKODOX thinks or speaks: status and the reply's voice controls (pause / mute / stop).
   Widget _voicePanel(bool te) {
     final status = switch (_voicePhase) {
-      _VoicePhase.recording => te ? 'వింటున్నాను…' : 'Listening…',
-      _VoicePhase.transcribing => te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…',
+      _VoicePhase.recording => te ? 'వింటున్నాను…' : askodoxSaid('Listening…'),
+      _VoicePhase.transcribing => te ? 'అర్థం చేసుకుంటున్నాను…' : askodoxSaid('Understanding…'),
       _VoicePhase.thinking => '',
-      _VoicePhase.speaking => te ? 'మాట్లాడుతున్నాను…' : 'Speaking…',
+      _VoicePhase.speaking => te ? 'మాట్లాడుతున్నాను…' : askodoxSaid('Speaking…'),
       _VoicePhase.idle => '',
     };
     return Container(
@@ -8344,14 +8344,14 @@ class _AskodoxPrimaryHomeScreenState
         if (_voicePhase == _VoicePhase.speaking) ...[
           IconButton(
             key: Key(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking'),
-            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
+            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : askodoxSaid('Resume')) : (te ? 'పాజ్' : askodoxSaid('Pause')),
             visualDensity: VisualDensity.compact,
             onPressed: _speechPaused ? _resumeSpeaking : _pauseSpeaking,
             icon: Icon(_speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
           ),
           IconButton(
             key: const Key('askodoxMuteSpeaking'),
-            tooltip: te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies',
+            tooltip: te ? 'వాయిస్ జవాబులు మ్యూట్' : askodoxSaid('Mute voice replies'),
             visualDensity: VisualDensity.compact,
             onPressed: _toggleMute,
             icon: const Icon(Icons.volume_off_rounded),
@@ -8359,7 +8359,7 @@ class _AskodoxPrimaryHomeScreenState
           TextButton(
             key: const Key('askodoxStopSpeaking'),
             onPressed: _stopSpeaking,
-            child: Text(te ? 'ముగించు' : 'Stop'),
+            child: Text(te ? 'ముగించు' : askodoxSaid('Stop')),
           ),
         ],
       ]),
@@ -8399,26 +8399,26 @@ class _AskodoxPrimaryHomeScreenState
         if (speakingHere) ...[
           icon(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking',
               _speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
+              _speechPaused ? (te ? 'కొనసాగించు' : askodoxSaid('Resume')) : (te ? 'పాజ్' : askodoxSaid('Pause')),
               _speechPaused ? _resumeSpeaking : _pauseSpeaking,
               color: AskodoxLook.accentText),
-          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ముగించు' : 'Stop', () => unawaited(_stopSpeaking()),
+          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ముగించు' : askodoxSaid('Stop'), () => unawaited(_stopSpeaking()),
               color: AskodoxLook.accentText),
-          icon('askodoxMuteSpeaking', Icons.volume_off_rounded, te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies',
+          icon('askodoxMuteSpeaking', Icons.volume_off_rounded, te ? 'వాయిస్ జవాబులు మ్యూట్' : askodoxSaid('Mute voice replies'),
               _toggleMute),
         ] else
-          icon('askodoxReplyRepeat-$index', Icons.replay_rounded, te ? 'మళ్ళీ వినిపించు' : 'Play again',
+          icon('askodoxReplyRepeat-$index', Icons.replay_rounded, te ? 'మళ్ళీ వినిపించు' : askodoxSaid('Play again'),
               () => unawaited(_replayReply(askodoxCardSpokenReply(turn.text)))),
-        icon('askodoxReplyCopy-$index', Icons.copy_rounded, te ? 'కాపీ' : 'Copy', () {
+        icon('askodoxReplyCopy-$index', Icons.copy_rounded, te ? 'కాపీ' : askodoxSaid('Copy'), () {
           unawaited(Clipboard.setData(ClipboardData(text: askodoxPlainReply(turn.text).trim())));
           ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : 'Copied'), duration: const Duration(seconds: 1)));
+              ?.showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : askodoxSaid('Copied')), duration: const Duration(seconds: 1)));
         }),
         icon('askodoxReplyLike-$index', liked == true ? Icons.thumb_up_rounded : Icons.thumb_up_outlined,
-            te ? 'బాగుంది' : 'Good answer', () => setState(() => _replyLiked[index] = true),
+            te ? 'బాగుంది' : askodoxSaid('Good answer'), () => setState(() => _replyLiked[index] = true),
             color: liked == true ? AskodoxLook.good : null),
         icon('askodoxReplyDislike-$index', liked == false ? Icons.thumb_down_rounded : Icons.thumb_down_outlined,
-            te ? 'బాగోలేదు' : 'Bad answer', () {
+            te ? 'బాగోలేదు' : askodoxSaid('Bad answer'), () {
           setState(() => _replyLiked[index] = false);
           unawaited(_reportWrongAnswer(turn, te, index: index));
         }),
@@ -8438,34 +8438,34 @@ class _AskodoxPrimaryHomeScreenState
           ListTile(
             key: const Key('askodoxMessageCopy'),
             leading: const Icon(Icons.copy_rounded),
-            title: Text(te ? 'కాపీ' : 'Copy'),
+            title: Text(te ? 'కాపీ' : askodoxSaid('Copy')),
             onTap: () => Navigator.pop(sheet, 'copy'),
           ),
           ListTile(
             key: const Key('askodoxMessageSelect'),
             leading: const Icon(Icons.text_fields_rounded),
-            title: Text(te ? 'టెక్స్ట్ ఎంచుకోండి' : 'Select text'),
+            title: Text(te ? 'టెక్స్ట్ ఎంచుకోండి' : askodoxSaid('Select text')),
             onTap: () => Navigator.pop(sheet, 'select'),
           ),
           ListTile(
             key: const Key('askodoxMessageShare'),
             leading: const Icon(Icons.share_rounded),
-            title: Text(te ? 'షేర్' : 'Share'),
+            title: Text(te ? 'షేర్' : askodoxSaid('Share')),
             onTap: () => Navigator.pop(sheet, 'share'),
           ),
           if (!turn.isUser) ...[
             ListTile(
               key: const Key('askodoxMessageReplay'),
               leading: const Icon(Icons.replay_rounded),
-              title: Text(te ? 'మళ్లీ వినిపించు' : 'Replay aloud'),
+              title: Text(te ? 'మళ్లీ వినిపించు' : askodoxSaid('Replay aloud')),
               onTap: () => Navigator.pop(sheet, 'replay'),
             ),
             ListTile(
               key: const Key('askodoxMessageMute'),
               leading: Icon(_speechMuted ? Icons.volume_up_rounded : Icons.volume_off_rounded),
               title: Text(_speechMuted
-                  ? (te ? 'వాయిస్ జవాబులు ఆన్' : 'Unmute voice replies')
-                  : (te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies')),
+                  ? (te ? 'వాయిస్ జవాబులు ఆన్' : askodoxSaid('Turn voice replies on'))
+                  : (te ? 'వాయిస్ జవాబులు మ్యూట్' : askodoxSaid('Mute voice replies'))),
               onTap: () => Navigator.pop(sheet, 'mute'),
             ),
             // Self-correction (owner 2026-11-10): staff see it, write the right answer, and the AI
@@ -8473,7 +8473,7 @@ class _AskodoxPrimaryHomeScreenState
             ListTile(
               key: const Key('askodoxMessageWrong'),
               leading: Icon(Icons.report_gmailerrorred_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
-              title: Text(te ? 'ఈ జవాబు తప్పు' : 'This answer is wrong'),
+              title: Text(te ? 'ఈ జవాబు తప్పు' : askodoxSaid('This answer is wrong')),
               onTap: () => Navigator.pop(sheet, 'wrong'),
             ),
           ],
@@ -8486,7 +8486,7 @@ class _AskodoxPrimaryHomeScreenState
         await Clipboard.setData(ClipboardData(text: text));
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : 'Copied')));
+              .showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : askodoxSaid('Copied'))));
         }
       case 'select':
         await showDialog<void>(
@@ -8496,7 +8496,7 @@ class _AskodoxPrimaryHomeScreenState
               child: SelectableText(text, key: const Key('askodoxMessageSelectable')),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(te ? 'మూసేయి' : 'Close')),
+              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(te ? 'మూసేయి' : askodoxSaid('Close'))),
             ],
           ),
         );
@@ -8504,7 +8504,7 @@ class _AskodoxPrimaryHomeScreenState
         try {
           await _device.invokeMethod<bool>('shareText', <String, Object?>{'text': text, 'title': 'ASKODOX'});
         } catch (_) {
-          if (mounted) _voiceError(te ? askodoxTalk('షేర్ చేయలేకపోయాను.') : 'Could not open sharing.');
+          if (mounted) _voiceError(te ? askodoxTalk('షేర్ చేయలేకపోయాను.') : askodoxWordsFor('Could not open sharing.'));
         }
       case 'replay':
         await _replayReply(turn.text);
@@ -8541,7 +8541,7 @@ class _AskodoxPrimaryHomeScreenState
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-              child: Text(te ? 'ఏం తప్పు?' : 'What was wrong?',
+              child: Text(te ? 'ఏం తప్పు?' : askodoxSaid('What was wrong?'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
             ),
             Padding(
@@ -8551,13 +8551,13 @@ class _AskodoxPrimaryHomeScreenState
                 controller: note,
                 maxLength: 300,
                 decoration: InputDecoration(
-                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (కావాలంటే)' : 'The right answer, if you know it (optional)'),
+                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (కావాలంటే)' : askodoxSaid('The right answer, if you know it (optional)')),
               ),
             ),
             for (final r in reasons)
               ListTile(
                 key: ValueKey('askodoxWrongAnswer-${r.$1}'),
-                title: Text(te ? r.$3 : r.$2),
+                title: Text(te ? r.$3 : askodoxInWords(r.$2)),
                 trailing: const Icon(Icons.send_rounded, size: 18),
                 onTap: () => Navigator.pop(sheet, r.$1),
               ),
@@ -8584,11 +8584,11 @@ class _AskodoxPrimaryHomeScreenState
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         key: const Key('askodoxWrongAnswerSent'),
         content: Text(ok
-            ? (te ? 'ధన్యవాదాలు! ఇప్పుడే సరిచేస్తున్నాను.' : 'Thanks! Fixing it now.')
-            : (te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.') : 'Could not send now. Please try again.'))));
+            ? (te ? 'ధన్యవాదాలు! ఇప్పుడే సరిచేస్తున్నాను.' : askodoxSaid('Thanks! Fixing it now.'))
+            : (te ? askodoxTalk('ఇప్పుడు పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.') : askodoxWordsFor('Could not send now. Please try again.')))));
     // Owner 2026-12-05: the wrong answer is fixed AT ONCE in the chat (the report still goes to the night agent).
     final label = reasons.firstWhere((r) => r.$1 == reason, orElse: () => reasons.first);
-    unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : label.$2, note.text, te: te)));
+    unawaited(_send(askodoxComplaintAsk(question, te ? label.$3 : askodoxInWords(label.$2), note.text, te: te)));
   }
 
   /// Level for bar [i]; the newest sample is the right-most bar.
@@ -8973,17 +8973,17 @@ class _SupportCardState extends State<_SupportCard> {
       _canReply = status?['can_reply'] == true;
       _busy = false;
       if (sent) {
-        _reply = te ? 'మీ జవాబు సపోర్ట్‌కి వెళ్ళింది.' : 'Your answer was sent to Support.';
+        _reply = te ? 'మీ జవాబు సపోర్ట్‌కి వెళ్ళింది.' : askodoxSaid('Your answer was sent to Support.');
       } else if (status == null) {
-        _reply = te ? askodoxTalk('స్థితి ఇప్పుడు అందుబాటులో లేదు.') : 'Status is unavailable right now.';
+        _reply = te ? askodoxTalk('స్థితి ఇప్పుడు అందుబాటులో లేదు.') : askodoxWordsFor('Status is unavailable right now.');
       } else {
         final state = '${status['status'] ?? ''}';
         final note = status['resolution_note']?.toString();
         _reply = switch (state) {
-          'RESOLVED' || 'CLOSED' => (te ? 'సపోర్ట్ పరిష్కరించింది: ' : 'Support resolved it: ') + (note ?? ''),
-          'WAITING_FOR_USER' => te ? 'సపోర్ట్‌కి మీ నుండి ఇంకా వివరాలు కావాలి.' : 'Support needs more information from you.',
-          'IN_PROGRESS' => te ? 'సపోర్ట్ టీమ్ పని చేస్తోంది.' : 'A support agent is working on it.',
-          _ => te ? 'కేసు తెరిచి ఉంది; ఇంకా సమాధానం లేదు.' : 'Case open; no reply yet.',
+          'RESOLVED' || 'CLOSED' => (te ? 'సపోర్ట్ పరిష్కరించింది: ' : askodoxSaid('Support resolved it: ')) + (note ?? ''),
+          'WAITING_FOR_USER' => te ? 'సపోర్ట్‌కి మీ నుండి ఇంకా వివరాలు కావాలి.' : askodoxSaid('Support needs more information from you.'),
+          'IN_PROGRESS' => te ? 'సపోర్ట్ టీమ్ పని చేస్తోంది.' : askodoxSaid('A support agent is working on it.'),
+          _ => te ? 'కేసు తెరిచి ఉంది; ఇంకా సమాధానం లేదు.' : askodoxSaid('Case open; no reply yet.'),
         };
       }
     });
@@ -9008,7 +9008,7 @@ class _SupportCardState extends State<_SupportCard> {
           Expanded(
             child: Text(
                 te ? 'ఇంకా పరిష్కారం కాలేదా? ASKODOX టీమ్‌కి పంపండి'
-                    : 'Still not solved? Send it to the ASKODOX team',
+                    : askodoxSaid('Still not solved? Send it to the ASKODOX team'),
                 style: TextStyle(color: _ink, fontWeight: FontWeight.w900)),
           ),
         ]),
@@ -9024,13 +9024,13 @@ class _SupportCardState extends State<_SupportCard> {
                     if (mounted) setState(() => _busy = false);
                   },
             icon: const Icon(Icons.send_rounded),
-            label: Text(te ? 'ASKODOX టీమ్‌కి పంపు' : 'Send to ASKODOX team'),
+            label: Text(te ? 'ASKODOX టీమ్‌కి పంపు' : askodoxSaid('Send to ASKODOX team')),
           )
         else ...[
           Text(
             te
                 ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). ${widget.signedIn ? 'మా మనిషి మీకు తిరిగి కాల్ చేస్తారు.' : 'సమాధానం ఇక్కడే వస్తుంది.'}'
-                : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). ${widget.signedIn ? 'Our person will call you back.' : 'The answer comes back here.'}',
+                : askodoxSaid('Ticket #{0} sent to the ASKODOX team (with this whole conversation -- no need to explain again). {1}', [supportCase.caseId, widget.signedIn ? askodoxSaid('Our person will call you back.') : askodoxSaid('The answer comes back here.')]),
             key: const Key('askodoxSupportCaseCreated'),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8239)), fontWeight: FontWeight.w700),
           ),
@@ -9041,7 +9041,7 @@ class _SupportCardState extends State<_SupportCard> {
                 key: const Key('askodoxSupportCheckReply'),
                 onPressed: _busy ? null : () => _check(supportCase.caseId),
                 icon: const Icon(Icons.mark_email_unread_outlined),
-                label: Text(te ? 'సమాధానం చూడండి' : 'Check for reply'),
+                label: Text(te ? 'సమాధానం చూడండి' : askodoxSaid('Check for reply')),
               ),
           ]),
           if (_reply != null)
@@ -9049,7 +9049,7 @@ class _SupportCardState extends State<_SupportCard> {
           if (_staffMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text((te ? 'సపోర్ట్: ' : 'Support: ') + _staffMessage!,
+              child: Text((te ? 'సపోర్ట్: ' : askodoxSaid('Support: ')) + _staffMessage!,
                   key: const Key('askodoxSupportStaffMessage'),
                   style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
             ),
@@ -9065,12 +9065,12 @@ class _SupportCardState extends State<_SupportCard> {
                   decoration: InputDecoration(
                       isDense: true,
                       counterText: '',
-                      hintText: te ? 'సపోర్ట్‌కు సమాధానం…' : 'Answer Support…'),
+                      hintText: te ? 'సపోర్ట్‌కు సమాధానం…' : askodoxSaid('Answer Support…')),
                 ),
               ),
               IconButton(
                 key: const Key('askodoxSupportSend'),
-                tooltip: te ? 'పంపు' : 'Send',
+                tooltip: te ? 'పంపు' : askodoxSaid('Send'),
                 onPressed: _busy ? null : () => _send(supportCase.caseId),
                 icon: Icon(Icons.send_rounded, color: _blue),
               ),
@@ -9138,7 +9138,7 @@ class _ChatResultsView extends StatelessWidget {
   final bool retrying;
 
   String _l(String key, String telugu, String english) =>
-      lang == 'te' || lang == 'en' ? (te ? telugu : english) : askodoxChatLabel(key, lang);
+      lang == 'te' || lang == 'en' ? (te ? telugu : askodoxInWords(english)) : askodoxChatLabel(key, lang);
   final VoidCallback? onRetry;
   final VoidCallback? onJoin;
   final bool Function(UniversalMatch match) isActionable;
@@ -9179,14 +9179,14 @@ class _ChatResultsView extends StatelessWidget {
             icon: Icons.cloud_off_rounded,
             text: te
                 ? askodoxTalk('మ్యాచింగ్ ఇప్పుడు అందుబాటులో లేదు.')
-                : 'Matching is unavailable right now.',
+                : askodoxWordsFor('Matching is unavailable right now.'),
             action: onRetry == null
                 ? null
                 : TextButton.icon(
                     key: const Key('askodoxResultsRetry'),
                     onPressed: retrying ? null : onRetry,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: Text(te ? 'మళ్లీ ప్రయత్నించండి' : 'Retry'),
+                    label: Text(te ? 'మళ్లీ ప్రయత్నించండి' : askodoxSaid('Retry')),
                   ),
           ),
         if (results.signInRequired)
@@ -9195,13 +9195,13 @@ class _ChatResultsView extends StatelessWidget {
             icon: Icons.lock_outline_rounded,
             text: te
                 ? 'దగ్గర్లో రిక్వెస్ట్‌లు పంపడానికి సైన్ ఇన్ చేయండి.'
-                : 'Sign in to send requests to local sellers and providers.',
+                : askodoxSaid('Sign in to send requests to local sellers and providers.'),
           ),
         for (final (i, tip) in results.advice.indexed)
           _notice(
             key: ValueKey('askodoxAdvice-$i'),
             icon: Icons.lightbulb_outline_rounded,
-            text: te ? tip.textTe : tip.text,
+            text: te ? tip.textTe : askodoxInWords(tip.text),
           ),
         if (results.nextActions.contains('refer_provider') && onRefer != null)
           Padding(
@@ -9227,7 +9227,7 @@ class _ChatResultsView extends StatelessWidget {
               ),
             ]),
           ),
-        if ((te ? results.scopeMessageTe : results.scopeMessage) case final scope?)
+        if ((te ? results.scopeMessageTe : askodoxInWords(results.scopeMessage)) case final scope?)
           _notice(
             key: const Key('askodoxResultsScope'),
             icon: Icons.travel_explore_rounded,
@@ -9266,7 +9266,7 @@ class _ChatResultsView extends StatelessWidget {
             icon: Icons.campaign_outlined,
             text: te
                 ? 'మీ రిక్వెస్ట్‌ని ${results.broadcastSent} నమోదైన ASKODOX ప్రొవైడర్లకు కూడా పంపాను.'
-                : 'Also sent to ${results.broadcastSent} registered ASKODOX provider(s) nearby.',
+                : askodoxSaid('Also sent to {0} registered ASKODOX provider(s) nearby.', [results.broadcastSent]),
           ),
         if (!workspace && !inline)
           if (AskodoxLocalOnlineSummary.of(results.matches) case final summary?) _compareStrip(summary),
@@ -9345,12 +9345,12 @@ class _ChatResultsView extends StatelessWidget {
             key: const Key('askodoxNeedsLocation'),
             padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
-              Text(te ? 'దగ్గరలోని షాపుల కోసం మీ ప్రాంతం చెప్పండి.' : 'Set your location to see nearby shops.',
+              Text(te ? 'దగ్గరలోని షాపుల కోసం మీ ప్రాంతం చెప్పండి.' : askodoxSaid('Set your location to see nearby shops.'),
                   style: TextStyle(color: _muted, fontSize: 12)),
               TextButton(
                 key: const Key('askodoxSetLocation'),
                 onPressed: () => context.push('/location'),
-                child: Text(te ? 'ప్రాంతం ఎంచుకోండి' : 'Set location'),
+                child: Text(te ? 'ప్రాంతం ఎంచుకోండి' : askodoxSaid('Set location')),
               ),
             ]),
           ),
@@ -9370,7 +9370,7 @@ class _ChatResultsView extends StatelessWidget {
               onPressed: onNotifyMe,
               visualDensity: VisualDensity.compact,
               avatar: const Icon(Icons.notifications_active_outlined, size: 16),
-              label: Text(te ? 'దొరికినప్పుడు నాకు చెప్పు' : 'Tell me when it is available'),
+              label: Text(te ? 'దొరికినప్పుడు నాకు చెప్పు' : askodoxSaid('Tell me when it is available')),
             ),
           ),
       ]),
@@ -9415,12 +9415,12 @@ class _ChatResultsView extends StatelessWidget {
   /// no section is ever faked.
   String? _sourceNote(bool te) {
     String label(String key) => switch (key) {
-          'askodox' => te ? 'ASKODOX సెల్లర్లు' : 'ASKODOX sellers',
-          'nearby' => te ? 'దగ్గరలోని షాపులు' : 'nearby shops',
-          'used_deals' => te ? 'వాడినవి / డీల్స్' : 'used & deals',
-          'online' => te ? 'ఆన్‌లైన్ స్టోర్లు' : 'online stores',
+          'askodox' => te ? 'ASKODOX సెల్లర్లు' : askodoxSaid('ASKODOX sellers'),
+          'nearby' => te ? 'దగ్గరలోని షాపులు' : askodoxSaid('nearby shops'),
+          'used_deals' => te ? 'వాడినవి / డీల్స్' : askodoxSaid('used & deals'),
+          'online' => te ? 'ఆన్‌లైన్ స్టోర్లు' : askodoxSaid('online stores'),
           'videos' => te ? 'వీడియోలు' : 'videos',
-          'jobs' => te ? 'ఉద్యోగ సైట్లు' : 'job sites',
+          'jobs' => te ? 'ఉద్యోగ సైట్లు' : askodoxSaid('job sites'),
           _ => key,
         };
     final none = results.sourcesWith('no_results').map(label).toList();
@@ -9430,12 +9430,12 @@ class _ChatResultsView extends StatelessWidget {
         : results.sourcesWith('unavailable').map(label).toList();
     if (none.isEmpty && down.isEmpty) return null;
     // Phone test 2026-12-19: "ఫలితాలు లేవు: ASKODOX విక్రేతలు" meant nothing to the reader. A plain sentence.
-    final mine = te ? 'ASKODOX సెల్లర్లు' : 'ASKODOX sellers';
+    final mine = te ? 'ASKODOX సెల్లర్లు' : askodoxSaid('ASKODOX sellers');
     final others = none.where((n) => n != mine).toList();
     final parts = [
-      if (none.contains(mine)) te ? 'ASKODOX లో దీనికి ఇంకా ఎవరూ చేరలేదు' : 'No one on ASKODOX offers this yet',
-      if (others.isNotEmpty) (te ? '${others.join(', ')} దొరకలేదు' : 'No results from: ${others.join(', ')}'),
-      if (down.isNotEmpty) (te ? askodoxTalk('ప్రస్తుతం అందుబాటులో లేదు: ') : 'Not available right now: ') + down.join(', '),
+      if (none.contains(mine)) te ? 'ASKODOX లో దీనికి ఇంకా ఎవరూ చేరలేదు' : askodoxSaid('No one on ASKODOX offers this yet'),
+      if (others.isNotEmpty) (te ? '${others.join(', ')} దొరకలేదు' : askodoxSaid('No results from: {0}', [others.join(', ')])),
+      if (down.isNotEmpty) (te ? askodoxTalk('ప్రస్తుతం అందుబాటులో లేదు: ') : askodoxWordsFor('Not available right now: ')) + down.join(', '),
     ];
     return parts.join(' · ');
   }
@@ -9493,7 +9493,7 @@ class _ChatResultsView extends StatelessWidget {
           Expanded(
             child: Text(
               '${_l('online_from', 'ఆన్‌లైన్', 'Online from')} ${money(s.onlinePrice)}'
-              '${s.onlinePrice != null && !s.onlineVerified ? (te ? ' (పేజీలో)' : ' (page price)') : ''}'
+              '${s.onlinePrice != null && !s.onlineVerified ? (te ? ' (పేజీలో)' : askodoxSaid(' (page price)')) : ''}'
               '${s.onlineSource == null ? '' : ' · ${s.onlineSource}'} · ${s.onlineCount}',
               key: const Key('askodoxCompareOnline'),
               maxLines: 1,
@@ -9647,9 +9647,9 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
                 key: ValueKey('askodoxCategoryCounter-${kind.name}'),
                 style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: 11.5)),
             arrow('Prev', Icons.keyboard_arrow_up_rounded, -1, at > 0,
-                switch (widget.lang) { 'te' => 'ముందుది', 'hi' => 'पिछला', _ => 'Previous' }),
+                switch (widget.lang) { 'te' => 'ముందుది', 'hi' => 'पिछला', _ => askodoxSaid('Previous') }),
             arrow('Next', Icons.keyboard_arrow_down_rounded, 1, at < rows.length - 1,
-                switch (widget.lang) { 'te' => 'తర్వాతది', 'hi' => 'अगला', _ => 'Next' }),
+                switch (widget.lang) { 'te' => 'తర్వాతది', 'hi' => 'अगला', _ => askodoxSaid('Next') }),
           ],
         ]),
         GestureDetector(
@@ -9677,7 +9677,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
   @override
   Widget build(BuildContext context) {
     if (!widget.showTabs && widget.boxes) return _boxes();
-    final all = switch (widget.lang) { 'te' => 'అన్నీ', 'hi' => 'सभी', _ => 'All' };
+    final all = switch (widget.lang) { 'te' => 'అన్నీ', 'hi' => 'सभी', _ => askodoxSaid('All') };
     final total = widget.groups.fold<int>(0, (n, g) => n + g.$2.length);
     Widget tab(String key, String label, int count, Color color, bool selected, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(right: 6),
@@ -9734,7 +9734,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
 
   /// "View all / అన్ని చూడండి" after a group's preview: opens that category.
   Widget _viewAll(AskodoxCompareKind kind, int count) {
-    final label = switch (widget.lang) { 'te' => 'అన్ని చూడండి', 'hi' => 'सभी देखें', _ => 'View all' };
+    final label = switch (widget.lang) { 'te' => 'అన్ని చూడండి', 'hi' => 'सभी देखें', _ => askodoxSaid('View all') };
     final color = _kindColor(kind);
     return Padding(
       padding: const EdgeInsets.only(right: 8, bottom: 8),
@@ -9887,7 +9887,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
 
   String _l(String key, String telugu, String english) {
     final lang = widget.lang;
-    return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
+    return lang == 'te' || lang == 'en' ? (_te ? telugu : askodoxInWords(english)) : askodoxChatLabel(key, lang);
   }
 
   /// Videos play inside ASKODOX; back returns to this exact chat position.
@@ -9964,7 +9964,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(_te
             ? askodoxTalk('లింక్ తెరవడం సాధ్యం కాలేదు.')
-            : 'This destination could not be opened.'),
+            : askodoxWordsFor('This destination could not be opened.')),
       ));
     }
   }
@@ -10001,16 +10001,16 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
       _orderStatusMessage = result.success
           ? (_te
               ? 'రిక్వెస్ట్ వెళ్ళింది. వారు ఒప్పుకున్నాకే డీల్ ఖాయం అవుతుంది, కాంటాక్ట్ వివరాలు కనిపిస్తాయి.'
-              : 'Request sent. It becomes a confirmed deal -- and contact details are shared -- only after they accept.')
+              : askodoxSaid('Request sent. It becomes a confirmed deal -- and contact details are shared -- only after they accept.'))
           : (result.message ?? '').toLowerCase().contains('sign in')
               // Sign-in is needed only to act (send/contact), never to browse.
               ? (_te
                   ? 'రిక్వెస్ట్ పంపడానికి సైన్ ఇన్ చేయండి. చూడటానికి సైన్ ఇన్ అక్కర్లేదు.'
-                  : 'Sign in to send this request. Browsing results never needs sign-in.')
+                  : askodoxSaid('Sign in to send this request. Browsing results never needs sign-in.'))
               : (result.message ??
                   (_te
                       ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.')
-                      : 'Unable to send this request.'));
+                      : askodoxWordsFor('Unable to send this request.')));
     });
   }
 
@@ -10146,10 +10146,10 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     ),
                     child: Text(
                         paid == 'Promoted'
-                            ? (te ? 'ప్రమోషన్' : 'Promoted')
+                            ? (te ? 'ప్రమోషన్' : askodoxSaid('Promoted'))
                             : paid == 'Affiliate'
                                 ? 'Affiliate'
-                                : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
+                                : (te ? 'స్పాన్సర్డ్' : askodoxSaid('Sponsored')),
                         style: TextStyle(
                             color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
@@ -10209,11 +10209,11 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   if (match.lowestPrice)
                     KeyedSubtree(
                         key: ValueKey('askodoxLowestPrice-${match.id}'),
-                        child: _meta(te ? 'చూపిన వాటిలో తక్కువ ధర · పేజీ ధర' : 'Lowest shown · page price')),
+                        child: _meta(te ? 'చూపిన వాటిలో తక్కువ ధర · పేజీ ధర' : askodoxSaid('Lowest shown · page price'))),
                   if (stock != null) _meta(stock),
                   if (checked != null && !compact) _meta(checked),
                   if (match.salaryText?.trim().isNotEmpty == true)
-                    _meta(te ? 'జీతం (పేజీ ప్రకారం): ${match.salaryText}' : 'Salary (as listed): ${match.salaryText}'),
+                    _meta(te ? 'జీతం (పేజీ ప్రకారం): ${match.salaryText}' : askodoxSaid('Salary (as listed): {0}', [match.salaryText])),
                   if (match.offerTitle?.trim().isNotEmpty == true) _meta('🏷 ${match.offerTitle!.trim()}'),
                   if (match.benefits != null)
                     AskodoxBenefitsChip(match: match, lang: widget.lang),
@@ -10249,7 +10249,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
               key: ValueKey('askodoxCardSignIn-${match.id}'),
               onPressed: _signInAndSend,
               icon: const Icon(Icons.phone_iphone_rounded, size: 16),
-              label: Text(te ? 'సైన్ ఇన్ చేసి పంపండి' : 'Sign in and send'),
+              label: Text(te ? 'సైన్ ఇన్ చేసి పంపండి' : askodoxSaid('Sign in and send')),
             ),
           const SizedBox(height: 8),
         ],
@@ -10285,7 +10285,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 icon: const Icon(Icons.auto_awesome_rounded, size: 16),
                 label: Text(compact
                     ? _l('chat', 'చాట్', 'Chat')
-                    : (te ? 'దీని గురించి ASKODOXని అడగండి' : 'Ask ASKODOX about this')),
+                    : (te ? 'దీని గురించి ASKODOXని అడగండి' : askodoxSaid('Ask ASKODOX about this'))),
               ),
             if (showRequest)
               FilledButton(
@@ -10298,11 +10298,11 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.sheet))
                     : Text(
                         placed
-                            ? (te ? 'రిక్వెస్ట్ వెళ్ళింది' : 'Request sent')
+                            ? (te ? 'రిక్వెస్ట్ వెళ్ళింది' : askodoxSaid('Request sent'))
                             : _orderFailed
-                                ? (te ? 'మళ్లీ ప్రయత్నించండి' : 'Retry request')
+                                ? (te ? 'మళ్లీ ప్రయత్నించండి' : askodoxSaid('Retry request'))
                                 : action == ChatResultAction.connect
-                                    ? (te ? 'కనెక్ట్ రిక్వెస్ట్ పంపండి' : 'Connect')
+                                    ? (te ? 'కనెక్ట్ రిక్వెస్ట్ పంపండి' : askodoxSaid('Connect'))
                                     : _l('send_request', 'రిక్వెస్ట్ పంపండి', 'Send request'),
                         style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
                       ),
@@ -10314,7 +10314,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 onPressed: () => askodoxOpenOndcSheet(context, match, te: te),
                 style: _compact,
                 icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
-                label: Text(te ? 'కార్ట్' : 'Cart'),
+                label: Text(te ? 'కార్ట్' : askodoxSaid('Cart')),
               ),
             if (match.destinationUrl?.trim().isNotEmpty == true)
               OutlinedButton.icon(
@@ -10325,18 +10325,18 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     action == ChatResultAction.watchVideo ? Icons.play_arrow_rounded : Icons.open_in_new_rounded,
                     size: 16),
                 label: Text(action == ChatResultAction.watchVideo
-                    ? (compact ? (te ? 'ప్లే' : 'Play') : (te ? 'వీడియో చూడండి' : 'Watch'))
+                    ? (compact ? (te ? 'ప్లే' : askodoxSaid('Play')) : (te ? 'వీడియో చూడండి' : askodoxSaid('Watch')))
                     : action == ChatResultAction.openLink
                         ? (match.isJob
-                            ? (te ? 'తెరిచి అప్లై చేయండి' : 'Open & apply')
+                            ? (te ? 'తెరిచి అప్లై చేయండి' : askodoxSaid('Open & apply'))
                             // Owner 2026-12-10: an Amazon card opened a page of many other products -- a store's
                             // own search page says so on its button.
                             : askodoxIsStoreSearchPage(match.destinationUrl ?? '')
                                 ? (te
                                     ? '${askodoxStoreName(match)} లో వెతకండి'
-                                    : 'Search on ${askodoxStoreName(match)}')
+                                    : askodoxSaid('Search on {0}', [askodoxStoreName(match)]))
                                 : _l('open', 'తెరవండి', 'Open'))
-                        : (te ? 'వివరాలు చూడండి' : 'View details')),
+                        : (te ? 'వివరాలు చూడండి' : askodoxSaid('View details'))),
               ),
             if (compact && widget.onCompare != null && action != ChatResultAction.watchVideo)
               IconButton(
@@ -10469,7 +10469,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 child: Text(
                   te
                       ? 'వారు ఒప్పుకునే వరకు ఫోన్/కాంటాక్ట్ కనిపించదు.'
-                      : 'Phone/contact stays hidden until they accept.',
+                      : askodoxSaid('Phone/contact stays hidden until they accept.'),
                   style: TextStyle(color: _muted, fontSize: 12),
                 ),
               ),
@@ -10503,25 +10503,25 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
     final m = _match;
     final te = _te;
     final rows = <(String, String)>[
-      (te ? 'పేరు' : 'Name', m.title),
-      if (m.subtitle?.trim().isNotEmpty == true) (te ? 'వివరణ' : 'Description', m.subtitle!.trim()),
-      (te ? 'మూలం' : 'Source', [_sourceLabel(m.source), if (m.sourceName?.trim().isNotEmpty == true) m.sourceName!.trim()].join(' · ')),
-      if (m.segment?.trim().isNotEmpty == true) (te ? 'రకం' : 'Type', askodoxSegmentLabel(m.segment!)),
+      (te ? 'పేరు' : askodoxSaid('Name'), m.title),
+      if (m.subtitle?.trim().isNotEmpty == true) (te ? 'వివరణ' : askodoxSaid('Description'), m.subtitle!.trim()),
+      (te ? 'మూలం' : askodoxSaid('Source'), [_sourceLabel(m.source), if (m.sourceName?.trim().isNotEmpty == true) m.sourceName!.trim()].join(' · ')),
+      if (m.segment?.trim().isNotEmpty == true) (te ? 'రకం' : askodoxSaid('Type'), askodoxSegmentLabel(m.segment!)),
       if (m.price != null && m.priceSource == 'catalog')
-        (te ? 'ధర' : 'Price', askodoxPriceLabel(m, te: te)!)
+        (te ? 'ధర' : askodoxSaid('Price'), askodoxPriceLabel(m, te: te)!)
       else if (m.price != null)
-        (te ? 'ధర' : 'Price', '₹${m.price!.toStringAsFixed(0)}${m.priceVerified ? '' : (te ? ' (పేజీలో, సరిచూడలేదు)' : ' (from the page, not verified)')}'),
-      if (askodoxStockLabel(m, te: te) != null) (te ? 'స్టాక్' : 'Stock', askodoxStockLabel(m, te: te)!),
-      if (askodoxCheckedLabel(m, te: te) != null) (te ? 'చివరి చెక్' : 'Last checked', askodoxCheckedLabel(m, te: te)!),
-      if (m.salaryText?.trim().isNotEmpty == true) (te ? 'జీతం' : 'Salary', m.salaryText!.trim()),
-      if (m.distanceKm != null) (te ? 'దూరం' : 'Distance', askodoxDistanceLabel(m.distanceKm!, telugu: te)),
-      if (m.locationLabel?.trim().isNotEmpty == true) (te ? 'ప్రదేశం' : 'Location', m.locationLabel!.trim()),
+        (te ? 'ధర' : askodoxSaid('Price'), '₹${m.price!.toStringAsFixed(0)}${m.priceVerified ? '' : (te ? ' (పేజీలో, సరిచూడలేదు)' : askodoxSaid(' (from the page, not verified)'))}'),
+      if (askodoxStockLabel(m, te: te) != null) (te ? 'స్టాక్' : askodoxSaid('Stock'), askodoxStockLabel(m, te: te)!),
+      if (askodoxCheckedLabel(m, te: te) != null) (te ? 'చివరి చెక్' : askodoxSaid('Last checked'), askodoxCheckedLabel(m, te: te)!),
+      if (m.salaryText?.trim().isNotEmpty == true) (te ? 'జీతం' : askodoxSaid('Salary'), m.salaryText!.trim()),
+      if (m.distanceKm != null) (te ? 'దూరం' : askodoxSaid('Distance'), askodoxDistanceLabel(m.distanceKm!, telugu: te)),
+      if (m.locationLabel?.trim().isNotEmpty == true) (te ? 'ప్రదేశం' : askodoxSaid('Location'), m.locationLabel!.trim()),
       if (m.stockStatus == null && m.availability?.trim().isNotEmpty == true)
-        (te ? 'అందుబాటు' : 'Availability', m.availability!.trim()),
-      if (m.ratingAverage != null) (te ? 'రేటింగ్' : 'Rating', '★ ${m.ratingAverage!.toStringAsFixed(1)} (${m.reviewCount})'),
-      if (m.destinationUrl?.trim().isNotEmpty == true) (te ? 'లింక్' : 'Link', m.destinationUrl!.trim()),
+        (te ? 'అందుబాటు' : askodoxSaid('Availability'), m.availability!.trim()),
+      if (m.ratingAverage != null) (te ? 'రేటింగ్' : askodoxSaid('Rating'), '★ ${m.ratingAverage!.toStringAsFixed(1)} (${m.reviewCount})'),
+      if (m.destinationUrl?.trim().isNotEmpty == true) (te ? 'లింక్' : askodoxSaid('Link'), m.destinationUrl!.trim()),
       if (m.affiliate || m.disclosure?.trim().isNotEmpty == true)
-        (te ? 'గమనిక' : 'Note', m.disclosure?.trim().isNotEmpty == true
+        (te ? 'గమనిక' : askodoxSaid('Note'), m.disclosure?.trim().isNotEmpty == true
             ? askodoxVideoDisclosure(m.disclosure, telugu: te)
             : askodoxShopLinkNote(telugu: te)),
     ];
@@ -10553,7 +10553,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                       widget.onAsk!();
                     },
                     icon: const Icon(Icons.auto_awesome_rounded, size: 16),
-                    label: Text(te ? 'దీని గురించి అడుగు' : 'Ask about this'),
+                    label: Text(te ? 'దీని గురించి అడుగు' : askodoxSaid('Ask about this')),
                   ),
                 ),
               ),
@@ -10562,7 +10562,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
               child: Text(
                 te
                     ? 'స్టాక్, ఫైనల్ ధర, డెలివరీ గురించి సెల్లర్ మాత్రమే ఖాయంగా చెప్పగలరు.'
-                    : 'Stock, final price and delivery are confirmed only by the seller/provider.',
+                    : askodoxSaid('Stock, final price and delivery are confirmed only by the seller/provider.'),
                 style: TextStyle(color: _muted, fontSize: 12),
               ),
             ),
@@ -10587,13 +10587,13 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
           color: AskodoxLook.adapt(const Color(0xFF0F5E63))));
 
   String _sourceLabel(String source) => switch (source.toLowerCase()) {
-        'online' => _te ? 'ఆన్‌లైన్' : 'Online',
-        'video' => _te ? 'వీడియో' : 'Video',
-        'external' => _te ? 'దగ్గరలోని షాప్' : 'Nearby shop',
-        'nearby' => _te ? 'దగ్గరలో' : 'Nearby',
-        'demo_discovery' => _te ? 'డెమో' : 'Demo',
+        'online' => _te ? 'ఆన్‌లైన్' : askodoxSaid('Online'),
+        'video' => _te ? 'వీడియో' : askodoxSaid('Video'),
+        'external' => _te ? 'దగ్గరలోని షాప్' : askodoxSaid('Nearby shop'),
+        'nearby' => _te ? 'దగ్గరలో' : askodoxSaid('Nearby'),
+        'demo_discovery' => _te ? 'డెమో' : askodoxSaid('Demo'),
         'ondc' => 'ONDC',
-        _ => _te ? 'లోకల్' : 'Local',
+        _ => _te ? 'లోకల్' : askodoxSaid('Local'),
       };
 
   Widget _meta(String text) => Container(

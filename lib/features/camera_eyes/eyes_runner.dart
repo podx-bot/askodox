@@ -617,7 +617,7 @@ class AskodoxEyesRunner {
       if (out == 'stopped') _counterStopped = _day(ist);
       if (out == 'seen') {
         counterAsks++;
-        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked to bill');
+        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked whether to make the bill');
       }
     }());
   }
@@ -992,7 +992,7 @@ class AskodoxEyesRunner {
           if (e.value['visits'] != null)
             te
                 ? '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} సార్లు, మొత్తం ${((e.value['busy_s'] as int? ?? 0) / 60).round()} ని'
-                : '${e.key.split('#').first} (${e.value['place']}): ${e.value['visits']} times, ${((e.value['busy_s'] as int? ?? 0) / 60).round()} min in all'
+                : askodoxFill('{0} ({1}): {2} times, {3} min in all', [e.key.split('#').first, e.value['place'], e.value['visits'], ((e.value['busy_s'] as int? ?? 0) / 60).round()])
           else if (te)
             '${e.key}: లోపలికి ${e.value['in']}, బయటకి ${e.value['out']}${e.value['zone'] != null ? ', ఒకేసారి ${e.value['zone']}' : ''}'
           else

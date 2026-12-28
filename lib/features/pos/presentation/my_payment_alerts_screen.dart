@@ -190,7 +190,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(owner
                 ? (askodoxWords(te, 'అలర్ట్స్, సిబ్బంది, హిస్టరీ', 'Alerts, staff, history'))
-                : (askodoxWords(te, 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి', 'Switch the sound on on this phone'))),
+                : (askodoxWords(te, 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి', 'Turn on the sound on this phone'))),
           ),
         ]),
       ),

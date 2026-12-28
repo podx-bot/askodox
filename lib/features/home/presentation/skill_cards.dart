@@ -1232,7 +1232,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
               askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ కోడ్ వెబ్‌సైట్‌లో పెట్టండి.',
-                  'Show once this website is yours: put your ASKODOX number or this code on it.'),
+                  'Prove once that this website is yours: put your ASKODOX number or this code on it.'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           SelectableText(_code, key: const Key('askodoxSkillCatalogCode'),
@@ -1286,7 +1286,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
                   decoration: const InputDecoration(prefixText: '₹'),
                   onChanged: (_) => setState(() {}),
                 )
-              : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask price') : '₹ ?'),
+              : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask the price') : '₹ ?'),
                   textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
         ),
       ]),
@@ -1765,7 +1765,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
           _fact(askodoxWords(te, 'ఆన్‌లైన్', 'Online'), askodoxStepRupees(_online)),
           const Divider(),
           if (closed.isNotEmpty) ...[
-            _fact(askodoxWords(te, 'డ్రాయర్', 'Drawer'), askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))),
+            _fact(askodoxWords(te, 'డ్రాయర్', 'Cash drawer'), askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))),
             _fact(askodoxWords(te, 'తేడా', 'Difference'), askodoxStepRupees(askodoxPosInt(closed['difference_paise']))),
             const SizedBox(height: 6),
             OutlinedButton(

@@ -69,7 +69,7 @@ const _draftNoteEn = 'ASKODOX drafts · it goes only when you send it';
 
 Widget _draftNote(bool te) => Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Text(te ? _draftNoteTe : _draftNoteEn,
+      child: Text(te ? _draftNoteTe : askodoxWordsFor(_draftNoteEn),
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     );
 
@@ -124,7 +124,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                     key: const Key('askodoxMembersAttendance'),
                     onPressed: () => context.push('/biz/$businessId/members/attendance'),
                     icon: const Icon(Icons.how_to_reg_rounded),
-                    label: Text(te ? 'ఈ రోజు హాజరు (${askodoxTermInt(counts['came_today'])})' : 'Today (${askodoxTermInt(counts['came_today'])})'),
+                    label: Text(te ? 'ఈ రోజు హాజరు (${askodoxTermInt(counts['came_today'])})' : askodoxFill('Today ({0})', [askodoxTermInt(counts['came_today'])])),
                   ),
                 ),
               ]),
@@ -134,7 +134,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                 child: TextButton(
                   key: const Key('askodoxMembersReport'),
                   onPressed: () => context.push('/biz/$businessId/members/report'),
-                  child: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', 'This month report')),
+                  child: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', "This month's report")),
                 ),
               ),
               if (ending.isNotEmpty) ...[
@@ -373,7 +373,7 @@ class _AskodoxTermRenewSheetState extends ConsumerState<AskodoxTermRenewSheet> {
                       return;
                     }
                     _run((repo) => repo.renewTermMember(widget.businessId, id, {'months': _months, 'amount_paise': amount}),
-                        askodoxWords(te, 'ఫీజు నమోదైంది. ముగింపు తేదీ ముందుకు జరిగింది.', 'Fee recorded. The end day moved on.'));
+                        askodoxWords(te, 'ఫీజు నమోదైంది. ముగింపు తేదీ ముందుకు జరిగింది.', 'Fee recorded. The end day is now later.'));
                   },
             child: Text(askodoxWords(te, 'ఫీజు అందింది · రెన్యూ', 'Fee received · renew')),
           ),
@@ -486,7 +486,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : askodoxFill('{0} days', [askodoxTermInt(a['days'])])),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(
@@ -513,7 +513,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxMembersReportProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', 'This month report'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', "This month's report"))),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -544,7 +544,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text(te ? 'వారం ${i + 1}' : 'Week ${i + 1}', style: TextStyle(color: AskodoxLook.muted)),
+                          Text(te ? 'వారం ${i + 1}' : askodoxFill('Week {0}', [i + 1]), style: TextStyle(color: AskodoxLook.muted)),
                           Text(askodoxTermRupees(weeks[i]), style: const TextStyle(fontFeatures: AskodoxLook.figures)),
                         ]),
                       ),
@@ -610,7 +610,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
     try {
       await ref.read(askodoxPosRepositoryProvider).membershipCheckIn(shop, code);
       if (!mounted) return;
-      _say(context, askodoxWords(te, 'హాజరు పడింది', 'You are marked as came today'));
+      _say(context, askodoxWords(te, 'హాజరు పడింది', 'You are marked present today'));
       ref.invalidate(askodoxMyMembershipsProvider);
     } catch (error) {
       if (mounted) _say(context, _problem(error, te));
@@ -663,8 +663,8 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
           Text('${m['shop'] ?? ''}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           Text(
               days >= 0
-                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · ${askodoxHowMany(days, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
-                  : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : 'Ended on ${askodoxDayText(m['end_date'])}'),
+                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · ${askodoxHowMany(days, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : askodoxFill('Until {0} · {1} days left', [askodoxDayText(m['end_date']), days]))
+                  : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : askodoxFill('Ended on {0}', [askodoxDayText(m['end_date'])])),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           if (came)

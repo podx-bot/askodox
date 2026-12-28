@@ -110,7 +110,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       return;
     }
     if (amount > due) {
-      askodoxPosSnack(context, te ? 'బాకీ ${askodoxStepRupees(due)} కంటే ఎక్కువ రాయలేం.' : 'Cannot be more than the due ${askodoxStepRupees(due)}.');
+      askodoxPosSnack(context, te ? 'బాకీ ${askodoxStepRupees(due)} కంటే ఎక్కువ రాయలేం.' : askodoxFill('Cannot be more than the due {0}.', [askodoxStepRupees(due)]));
       return;
     }
     final bills = askodoxPosList(person['bills'])
@@ -138,7 +138,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       askodoxPosSnack(
           context,
           done > 0
-              ? (te ? '${askodoxStepRupees(done)} రాశాను, మిగతాది రాయలేకపోయాను: ${e.message(te)}' : 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
+              ? (te ? '${askodoxStepRupees(done)} రాశాను, మిగతాది రాయలేకపోయాను: ${e.message(te)}' : askodoxFill('Saved {0}; these could not be saved: {1}', [askodoxStepRupees(done), e.message(te)]))
               : e.message(te));
       unawaited(_load());
     } finally {
@@ -153,7 +153,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     final shop = _shopName.isEmpty ? 'ASKODOX' : _shopName;
     final text = te
         ? '$shop: ${_nameOf(person)} గారు, ${askodoxStepRupees(_received)} అందింది. మిగిలిన బాకీ ${askodoxStepRupees(_left)}. ధన్యవాదాలు 🙏'
-        : '$shop: ${_nameOf(person)}, we received ${askodoxStepRupees(_received)}. Balance due ${askodoxStepRupees(_left)}. Thank you 🙏';
+        : askodoxFill('{0}: {1}, we received {2}. Balance due {3}. Thank you 🙏', [shop, _nameOf(person), askodoxStepRupees(_received), askodoxStepRupees(_left)]);
     final opened = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication)
         .catchError((_) => false);
     if (!opened) {
@@ -181,7 +181,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               sub: [
                 '${b['local_date'] ?? ''}',
                 if (askodoxPosInt(b['total_paise']) > askodoxPosInt(b['due_paise']))
-                  te ? 'బిల్లు ${askodoxStepRupees(askodoxPosInt(b['total_paise']))}' : 'bill ${askodoxStepRupees(askodoxPosInt(b['total_paise']))}',
+                  te ? 'బిల్లు ${askodoxStepRupees(askodoxPosInt(b['total_paise']))}' : askodoxFill('bill {0}', [askodoxStepRupees(askodoxPosInt(b['total_paise']))]),
               ].where((x) => x.isNotEmpty).join(' · '),
               amount: askodoxStepRupees(askodoxPosInt(b['due_paise'])),
               amountColor: askodoxStepWarn,
@@ -234,7 +234,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   void _heardAmount(String words) {
     final paise = askodoxSpokenRupees(words);
     if (paise == null) {
-      askodoxPosSnack(context, _te ? 'ఎంతో అర్థం కాలేదు: "$words". ఇంకోసారి చెప్పండి.' : 'No amount in "$words"');
+      askodoxPosSnack(context, _te ? 'ఎంతో అర్థం కాలేదు: "$words". ఇంకోసారి చెప్పండి.' : askodoxFill('No amount in "{0}"', [words]));
       return;
     }
     final w = words.toLowerCase();
@@ -326,7 +326,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(_data?['total_paise'])),
-            label: te ? '${all.length} మంది బాకీ' : (all.length == 1 ? '1 person owes' : '${all.length} people owe'), color: askodoxStepWarn, size: 40),
+            label: te ? '${all.length} మంది బాకీ' : (all.length == 1 ? askodoxWordsFor('1 person owes') : askodoxFill('{0} people owe', [all.length])), color: askodoxStepWarn, size: 40),
         const SizedBox(height: 12),
         if (all.isEmpty)
           Padding(
@@ -347,12 +347,12 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
               key: Key('askodoxDuesStepsPerson-${p['name']}-${p['last4']}'),
               name: _nameOf(p),
               sub: [
-                te ? askodoxHowMany(askodoxPosList(p['bills']).length, 'బిల్లు', 'బిల్లులు') : '${askodoxPosList(p['bills']).length} bills',
+                te ? askodoxHowMany(askodoxPosList(p['bills']).length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [askodoxPosList(p['bills']).length]),
                 if ('${p['last4'] ?? ''}'.isNotEmpty) '••${p['last4']}',
                 if ('${p['oldest'] ?? ''}'.length >= 10)
                   te
                       ? '${'${p['oldest']}'.substring(8, 10)}/${'${p['oldest']}'.substring(5, 7)} నుంచి'
-                      : 'since ${'${p['oldest']}'.substring(8, 10)}/${'${p['oldest']}'.substring(5, 7)}',
+                      : askodoxFill('since {0}/{1}', ['${p['oldest']}'.substring(8, 10), '${p['oldest']}'.substring(5, 7)]),
               ].join(' · '),
               amount: askodoxStepRupees(askodoxPosInt(p['due_paise'])),
               onTap: () => _open(p),
@@ -360,7 +360,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           if (people.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(te ? '"$_q" పేరుతో ఎవరూ లేరు' : 'No one called "$_q"', textAlign: TextAlign.center),
+              child: Text(te ? '"$_q" పేరుతో ఎవరూ లేరు' : askodoxFill('No one called "{0}"', [_q]), textAlign: TextAlign.center),
             ),
         ],
       ]),
@@ -371,7 +371,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     final due = askodoxPosInt(person['due_paise']);
     final rupees = due ~/ 100;
     final quick = <(String, String)>[
-      (te ? 'మొత్తం ${askodoxStepRupees(due)}' : 'All ${askodoxStepRupees(due)}', '$rupees'),
+      (te ? 'మొత్తం ${askodoxStepRupees(due)}' : askodoxFill('All {0}', [askodoxStepRupees(due)]), '$rupees'),
       if (rupees > 1000) ('₹1,000', '1000'),
       if (rupees > 500) ('₹500', '500'),
     ];
@@ -390,7 +390,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_nameOf(person), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
-              Text(te ? 'బాకీ ${askodoxStepRupees(due)}' : 'Due ${askodoxStepRupees(due)}',
+              Text(te ? 'బాకీ ${askodoxStepRupees(due)}' : askodoxFill('Due {0}', [askodoxStepRupees(due)]),
                   style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
             ]),
           ),
@@ -405,7 +405,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
             icon: const Icon(Icons.receipt_long_outlined, size: 18),
             label: Text(te
                 ? 'బిల్లు వారీగా (${askodoxPosList(person['bills']).length})'
-                : 'Bill by bill (${askodoxPosList(person['bills']).length})'),
+                : askodoxFill('Bill by bill ({0})', [askodoxPosList(person['bills']).length])),
           ),
         ),
       const SizedBox(height: 10),
@@ -438,14 +438,14 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         else ...[
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
-          AskodoxStepBigNumber(te ? '${askodoxStepRupees(_received)} వచ్చింది' : '${askodoxStepRupees(_received)} received',
+          AskodoxStepBigNumber(te ? '${askodoxStepRupees(_received)} వచ్చింది' : askodoxFill('{0} received', [askodoxStepRupees(_received)]),
               label: '${_nameOf(person)} · ${_pay == 'online' ? (te ? 'ఆన్‌లైన్' : 'online') : (te ? 'క్యాష్' : 'cash')}', size: 32),
         ],
         const SizedBox(height: 10),
         Center(
           child: AskodoxStepPill(
               _left > 0
-                  ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_left)}' : 'Still due ${askodoxStepRupees(_left)}')
+                  ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_left)}' : askodoxFill('Still due {0}', [askodoxStepRupees(_left)]))
                   : (askodoxWords(te, 'బాకీ పూర్తిగా తీరింది ✓', 'All dues cleared ✓')),
               kind: _left > 0 ? 'warn' : 'good'),
         ),

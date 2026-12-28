@@ -41,7 +41,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final offers = ref.watch(_offersProvider);
     final session = ref.watch(authSessionProvider);
     final client = ref.read(apiClientProvider);
@@ -138,7 +138,7 @@ class _OfferFormState extends State<_OfferForm> {
 
   @override
   Widget build(BuildContext context) {
-    String t(String en, String tel) => widget.te ? tel : en;
+    String t(String en, String tel) => widget.te ? tel : askodoxInWords(en);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

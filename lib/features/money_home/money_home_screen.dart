@@ -169,7 +169,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         Row(children: [
           const SizedBox(width: 6),
           Expanded(
-            child: Text(askodoxWords(te, 'ఇప్పుడు ముందు', 'Now first'),
+            child: Text(askodoxWords(te, 'ఇప్పుడు ముందు', 'Do this first'),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
           ),
           TextButton(
@@ -353,8 +353,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       onTap: () => context.push('/money?owner=me&lock=1'),
       title: askodoxWords(te, 'నా డబ్బు · ఈ నెల', 'My money · this month'),
       numbers: [
-        (askodoxWords(te, 'వచ్చింది', 'In'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
-        (askodoxWords(te, 'పోయింది', 'Out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
+        (askodoxWords(te, 'వచ్చింది', 'Money in'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (askodoxWords(te, 'పోయింది', 'Money out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
       ],
       lines: [
         for (final i in latest)
@@ -660,7 +660,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   ListTile(
                     key: ValueKey('askodoxSidePageHit-${p.id}'),
                     leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: 20)),
-                    title: Text(te ? p.te : p.en),
+                    title: Text(te ? p.te : askodoxInWords(p.en)),
                     subtitle: Text(askodoxMoneySectionIds.contains(p.id) && !askodoxBothSectionIds.contains(p.id) ? (askodoxWords(te, 'మనీ లో', 'in Money')) : (askodoxWords(te, 'ఈ పేజీలో', 'on this page'))),
                     onTap: () => _open(p, shop),
                   ),
@@ -1150,7 +1150,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          Text(te ? '"${page.label(te)}" ని దేనితో కలిపి ఫోల్డర్ చేయాలి?' : 'Put "${page.label(te)}" in a folder with…',
+          Text(te ? '"${page.label(te)}" ని దేనితో కలిపి ఫోల్డర్ చేయాలి?' : askodoxFill('Put "{0}" in a folder with…', [page.label(te)]),
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(height: 6),
           for (final e in layout.entries)
@@ -1291,7 +1291,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               key: const Key('askodoxMoneyHomeHidden'),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: layout.hidden.isEmpty ? null : () => _hiddenSheet(te, shop, byId),
-              child: Text(te ? 'దాచినవి (${layout.hidden.length})' : 'Hidden (${layout.hidden.length})'),
+              child: Text(te ? 'దాచినవి (${layout.hidden.length})' : askodoxFill('Hidden ({0})', [layout.hidden.length])),
             ),
             TextButton(
               key: const Key('askodoxMoneyHomeReset'),
@@ -1300,7 +1300,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (d) => AlertDialog(
-                    content: Text(askodoxWords(te, 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.', 'Put the screen back as it came? Your folders and order go.')),
+                    content: Text(askodoxWords(te, 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.', 'Put the screen back as it was at first? Your folders and arrangement will be removed.')),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
                       FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),

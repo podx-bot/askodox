@@ -114,7 +114,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   Future<void> _shareRide(AskodoxPosRepository repo, String id) async {
     try {
       final got = await repo.dispatchShare(id);
-      await askodoxShareText('${(te ? got['text_te'] : got['text_en']) ?? ''}');
+      await askodoxShareText('${(te ? got['text_te'] : askodoxInWords(got['text_en'])) ?? ''}');
       _set(await repo.dispatchTrip(id, te: te));
     } on AskodoxPosException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
@@ -139,10 +139,10 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       final said = '${(te ? e.extra['message_te'] : e.extra['message']) ?? ''}';
       final answer = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxTripCancelFee',
-          title: te ? 'రద్దు చేయాలా?' : 'Cancel the trip?',
+          title: askodoxWords(te, 'రద్దు చేయాలా?', 'Cancel the trip?'),
           text: te
               ? '$said\n\nఅవును = రద్దు చేసి ₹$amount డ్రైవర్‌కి ఇస్తా.\nసరిచెయ్యి = రద్దు వద్దు, డ్రైవర్ కోసం ఆగుతా.\nకాదు = అలాగే ఉంచు.'
-              : '$said\n\nYes = cancel and give ₹$amount to the driver.\nChange = keep it, I will wait for the driver.\nNo = leave it as it is.');
+              : askodoxFill('{0}\n\nYes = cancel and give ₹{1} to the driver.\nChange = keep it, I will wait for the driver.\nNo = leave it as it is.', [said, amount]));
       if (answer == 'yes' && mounted) await _act(() => repo.dispatchCancel(id, te: te, acceptFee: true));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -279,13 +279,13 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           quotes.isEmpty
               ? (te
                   ? 'దగ్గర్లో ఖాళీగా ఉన్నవాళ్ళని ఒక్కొక్కరిగా అడుగుతున్నాం${(d['seconds_left'] ?? 0) is num && (d['seconds_left'] as num) > 0 ? ' · ${d['seconds_left']} సె.' : ''}'
-                  : 'Asking free people nearby one by one${(d['seconds_left'] ?? 0) is num && (d['seconds_left'] as num) > 0 ? ' · ${d['seconds_left']} s' : ''}')
-              : (askodoxWords(te, 'రేట్లు వచ్చాయి — తక్కువది ఎంచుకున్నాం, మీరు మార్చవచ్చు', 'Quotes in — the lowest is picked, you may change')),
+                  : askodoxFill('Asking free people nearby one by one{0}', [(d['seconds_left'] ?? 0) is num && (d['seconds_left'] as num) > 0 ? ' · ${d['seconds_left']} s' : '']))
+              : (askodoxWords(te, 'రేట్లు వచ్చాయి — తక్కువది ఎంచుకున్నాం, మీరు మార్చవచ్చు', 'Quotes received — the lowest is picked, you can change it')),
           style: const TextStyle(fontWeight: FontWeight.w700)));
       if (prices != null && quotes.isEmpty) {
         out.add(Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(te ? 'అంచనా ₹${prices['fair']} (కనీసం ₹${prices['minimum']})' : 'Estimate ₹${prices['fair']} (minimum ₹${prices['minimum']})',
+          child: Text(te ? 'అంచనా ₹${prices['fair']} (కనీసం ₹${prices['minimum']})' : askodoxFill('Estimate ₹{0} (minimum ₹{1})', [prices['fair'], prices['minimum']]),
               style: TextStyle(color: AskodoxLook.muted)),
         ));
       }
@@ -456,7 +456,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         ])
           ActionChip(
             key: ValueKey('askodoxTripStarWhy-${r.$1}'),
-            label: Text(te ? r.$2 : r.$3),
+            label: Text(te ? r.$2 : askodoxInWords(r.$3)),
             onPressed: () async {
               setState(() => _reasonSent = true);
               try {
@@ -466,7 +466,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           ),
       ]));
     } else if (_stars > 0) {
-      out.add(Text(te ? 'ధన్యవాదాలు ★$_stars' : 'Thank you ★$_stars'));
+      out.add(Text(te ? 'ధన్యవాదాలు ★$_stars' : askodoxFill('Thank you ★{0}', [_stars])));
     }
     if (card['cancellable'] == true) {
       final fee = (card['cancel_fee'] as num?)?.toInt() ?? 0;
@@ -476,7 +476,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           key: const Key('askodoxTripCancel'),
           onPressed: _busy ? null : () => _cancel(id),
           child: Text(fee > 0
-              ? (te ? 'రద్దు చేయి (డ్రైవర్‌కి ₹$fee)' : 'Cancel (₹$fee to the driver)')
+              ? (te ? 'రద్దు చేయి (డ్రైవర్‌కి ₹$fee)' : askodoxFill('Cancel (₹{0} to the driver)', [fee]))
               : askodoxWords(te, 'రద్దు చేయి', 'Cancel')),
         ),
       ));
@@ -487,7 +487,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       out.add(Text(
           te
               ? 'ముందటి ట్రిప్ రద్దు ఫీజు ₹${owed['amount']} ఆ డ్రైవర్‌కి ఇవ్వాలి.'
-              : 'You still owe ₹${owed['amount']} to the driver of an earlier cancelled trip.',
+              : askodoxFill('You still owe ₹{0} to the driver of an earlier cancelled trip.', [owed['amount']]),
           key: const Key('askodoxTripUnpaidFee')));
       if (link.isNotEmpty) {
         out.add(TextButton(

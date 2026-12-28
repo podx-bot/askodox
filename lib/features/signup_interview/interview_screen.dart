@@ -463,7 +463,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 for (final (code, teName, enName) in askodoxInterviewStates)
                   ActionChip(
                     key: Key('askodoxInterviewState-${s.ref}-$code'),
-                    label: Text(te ? teName : enName),
+                    label: Text(te ? teName : askodoxInWords(enName)),
                     onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewSetState(s.ref, code))),
                   ),
               ]),
@@ -593,7 +593,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         ],
         if (_it.skippedShops.isNotEmpty)
           Text(
-            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : '${_it.skippedShops.join(', ')} — say "add my shop" later.',
+            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : askodoxFill('{0} — say "add my shop" later.', [_it.skippedShops.join(', ')]),
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted),
           ),
       ]),

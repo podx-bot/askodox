@@ -113,7 +113,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
   }
 
   void _tell(String en, String te, {bool wrong = false}) {
-    final line = _te ? te : en;
+    final line = _te ? te : askodoxInWords(en);
     setState(() {
       _note = line;
       _noteWrong = wrong;
@@ -160,7 +160,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
     final (en, te) = switch (_l.pay) {
       AskodoxPracticePay.cash => ('Notes in hand = tap Cash.', 'చేతికి నోట్లు ఇస్తే "క్యాష్" నొక్కాలి.'),
       AskodoxPracticePay.online => ('PhonePe, GPay or any app = tap Online.', 'PhonePe, GPay, ఏ యాప్ అయినా "ఆన్‌లైన్" నొక్కాలి.'),
-      AskodoxPracticePay.due => ('Paying later = tap Due.', 'తర్వాత ఇస్తే "బాకీ" నొక్కాలి.'),
+      AskodoxPracticePay.due => ('If they will pay later, tap Due.', 'తర్వాత ఇస్తే "బాకీ" నొక్కాలి.'),
     };
     _tell('Not that one. $en', 'అది కాదు. $te', wrong: true);
   }
@@ -194,7 +194,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
             child: Text(askodoxWords(_te, 'ప్రాక్టీస్ · ఏదీ సేవ్ కాదు', 'Practice · nothing is saved'),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
           ),
-          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(askodoxWords(_te, 'బయటికి', 'Leave'))),
+          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(askodoxWords(_te, 'బయటికి', 'Exit'))),
         ]),
       );
 
@@ -311,7 +311,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
     final last = _lesson == askodoxPracticeLessons.length - 1;
     return AskodoxStepScaffold(
       title: askodoxWords(_te, 'ప్రాక్టీస్: బిల్లు చేయి', 'Practice: make a bill'),
-      sub: _te ? 'పాఠం ${_lesson + 1} / ${askodoxPracticeLessons.length}' : 'Lesson ${_lesson + 1} of ${askodoxPracticeLessons.length}',
+      sub: _te ? 'పాఠం ${_lesson + 1} / ${askodoxPracticeLessons.length}' : askodoxFill('Lesson {0} of {1}', [_lesson + 1, askodoxPracticeLessons.length]),
       step: _step,
       question: switch (_step) {
         1 => askodoxWords(_te, 'ఏం ఇచ్చారు?', 'What did they take?'),

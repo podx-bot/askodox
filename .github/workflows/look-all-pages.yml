@@ -9,6 +9,10 @@ on:
         description: "Only pages starting with (e.g. /pos); empty = all"
         required: false
         default: ""
+      lang:
+        description: "Screen language: empty = Telugu, or one with a list in backend/app/assets/app_words (hi)"
+        required: false
+        default: ""
   push:
     branches: ["claude/new-look**"]
 
@@ -73,6 +77,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: 6
           ONLY: ${{ github.event.inputs.only }}
+          LOOK_LANG: ${{ github.event.inputs.lang }}
         run: |
           export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           flutter precache --no-android --no-ios >/dev/null 2>&1 || true

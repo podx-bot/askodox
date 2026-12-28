@@ -513,7 +513,7 @@ class UniversalAwareConversationService:
         if language == "hindi":
             wish = {"morning": "सुप्रभात", "afternoon": "शुभ दोपहर", "evening": "शुभ संध्या"}[period]
             person = f", {name} जी" if name else ""
-            return f"👋 {wish}{person}! PODX में आपका फिर से स्वागत है।\n\nआज मैं आपकी कैसे मदद कर सकता हूँ? जो चाहिए उसे अपनी भाषा में 🎙️ voice या ⌨️ text में बताइए।"
+            return f"👋 {wish}{person}! PODX में आपका फिर से स्वागत है।\n\nआज आपको किस चीज़ में मदद चाहिए? जो चाहिए, अपनी भाषा में 🎙️ बोलकर या ⌨️ लिखकर बताइए।"
         wish = {"morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening"}[period]
         person = f", {name}" if name else ""
         return f"👋 {wish}{person}! Welcome back to PODX.\n\nHow may I help you today? Tell me what you need in your own words by 🎙️ voice or ⌨️ text."

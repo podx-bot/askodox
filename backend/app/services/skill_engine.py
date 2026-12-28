@@ -816,7 +816,7 @@ class SkillEngine:
         title = row["title_te"] if te else row["title_en"]
         if outcome == "no_credits":
             messages = ["AI Credits అయిపోయాయి. రీఛార్జ్ చేస్తే ఈ స్కిల్ మళ్ళీ నడుస్తుంది." if te else
-                        "AI Credits ran out. Recharge and this skill runs again."]
+                        "AI Credits ran out. Recharge and this skill will run again."]
         elif drafts:
             messages.append("మెసేజ్ డ్రాఫ్ట్ రెడీ: తెరిచి మీరే పంపండి." if te else "Message draft ready: open it and send it yourself.")
         body = " ".join(m for m in messages if m)[:300]

@@ -737,7 +737,7 @@ class AskodoxLiveLook extends ChangeNotifier {
 
   String recallLine(bool te) {
     final o = recall;
-    return o == null ? '' : (te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : 'Shall I do the same as last time? ${o.en}');
+    return o == null ? '' : (te ? 'పోయినసారిలాగే చూడనా? ${o.te}' : askodoxFill('Shall I do the same as last time? {0}', [o.en]));
   }
 
   void _what({bool said = true}) {
@@ -844,15 +844,15 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// "Three at a time": what waits, and what lets it begin.
   String fullLine(bool te) {
     if (queued.isEmpty) return '';
-    final all = [for (final o in queued) te ? o.te : o.en].join('; ');
+    final all = [for (final o in queued) te ? o.te : askodoxInWords(o.en)].join('; ');
     if (queued.length > 1) {
       return te
           ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒక్కోదాని పక్కన "కాదు" నొక్కితే ఇవి వరుసగా మొదలవుతాయి: $all.'
-          : 'I can watch three things at a time. Tap No beside one and these begin, one after the other: $all.';
+          : askodoxFill('I can watch three things at a time. Tap No beside one and these begin, one after the other: {0}.', [all]);
     }
     return te
         ? 'ఒకేసారి మూడు పనులే చూడగలను. ఒకదాని పక్కన "కాదు" నొక్కితే ఇది మొదలవుతుంది: $all.'
-        : 'I can watch three things at a time. Tap No beside one and this begins: $all.';
+        : askodoxFill('I can watch three things at a time. Tap No beside one and this begins: {0}.', [all]);
   }
 
   /// The work that waited for a place begins.
@@ -987,13 +987,13 @@ class AskodoxLiveLook extends ChangeNotifier {
       if (late()) return;
       thinking = false;
       if (e.code == 'daily_cap') {
-        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in words today. Tell me again tomorrow.');
+        answer = ('ఈ రోజుకి మాటలు తీసుకోవడం అయిపోయింది. రేపు మళ్ళీ చెప్పండి.', 'That is all I can take in today. Tell me again tomorrow.');
       } else if (e.code == 'no_guess' || e.kind == 'permission') {
         _nothingCame(AskodoxLiveQuiet.notHere);
       } else if (e.kind == 'network' || (e.kind == 'failed' && tries < 2)) {
         _keepWords(text, tries + (e.kind == 'network' ? 0 : 1));
       } else {
-        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not take that. Please say it once more.');
+        answer = ('అది తీసుకోలేకపోయాను. ఇంకోసారి చెప్పండి.', 'I could not get that. Please say it once more.');
         _voice(te() ? answer.$1 : answer.$2, fixed: true);
       }
     } catch (_) {

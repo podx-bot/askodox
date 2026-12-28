@@ -44,7 +44,7 @@ String askodoxSlugProblem(String slug) {
 String? askodoxSlugProblemText(String problem, bool te) => switch (problem) {
       '' => null,
       'too_short' => askodoxWords(te, 'కనీసం 3 అక్షరాలు (ఇంగ్లీష్)', 'At least 3 letters (English)'),
-      'reserved' => askodoxWords(te, 'ఈ పేరు వాడలేం — వేరే పేరు', 'This name is kept — try another'),
+      'reserved' => askodoxWords(te, 'ఈ పేరు వాడలేం — వేరే పేరు', 'This name cannot be used — try another'),
       'taken' => askodoxWords(te, 'ఈ పేరు వేరే షాప్‌ది — వేరే పేరు', 'Another shop has it — try another'),
       _ => askodoxWords(te, 'ఇంగ్లీష్ అక్షరాలు, అంకెలు, - మాత్రమే', 'English letters, numbers and - only'),
     };
@@ -52,7 +52,7 @@ String? askodoxSlugProblemText(String problem, bool te) => switch (problem) {
 /// The message the owner sends to customers / WhatsApp groups / status.
 String askodoxShopLinkShareText(String shop, String url, bool te) => te
     ? '$shop — మా మెనూ, ధరలు, ఆర్డర్ ఇక్కడ 👇\n$url'
-    : '$shop — our menu, prices and orders here 👇\n$url';
+    : askodoxFill('{0} — our menu, prices and orders here 👇\n{1}', [shop, url]);
 
 /// Views / orders from the server's counts ({"today": {...}, "week": {...}, "month": {...}}).
 int askodoxLinkCount(Map<String, Object?> stats, String span, List<String> kinds) {

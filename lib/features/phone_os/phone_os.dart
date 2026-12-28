@@ -469,7 +469,7 @@ String askodoxPhoneOsSay(String id, String family, {required bool te}) {
   return switch (id) {
     'assistant' => te
         ? 'Settings లో Digital assistant లో ASKODOX ఎంచుకోండి. తర్వాత: ${gesture.$2}'
-        : 'In Settings pick ASKODOX as the Digital assistant. Then: ${gesture.$1}',
+        : askodoxFill('In Settings pick ASKODOX as the Digital assistant. Then: {0}', [gesture.$1]),
     'notifications' => askodoxWords(te, 'లిస్ట్‌లో ASKODOX వెతికి ఆన్ చేయండి. పేమెంట్ వచ్చినప్పుడు వాయిస్‌తో చెప్తాను.', 'Find ASKODOX in the list and turn it on, so payments are said aloud.'),
     'battery' => askodoxWords(te, 'Battery లో ASKODOX కి పరిమితి తీసేయండి.', 'Remove the battery limit for ASKODOX.'),
     'mic' => askodoxWords(te, 'ఫోన్ అడిగినప్పుడు Allow నొక్కండి.', 'Tap Allow when the phone asks.'),

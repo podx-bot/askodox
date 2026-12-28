@@ -58,7 +58,7 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
       final dims = [r.l, r.w, r.h, r.kg].map((c) => askodoxParseNumber(c.text)).toList();
       if (dims.every((v) => v == null)) continue; // empty row
       if (dims.any((v) => v == null)) return (null, null);
-      final name = r.name.text.trim().isEmpty ? (te ? 'వస్తువు ${i + 1}' : 'Item ${i + 1}') : r.name.text.trim();
+      final name = r.name.text.trim().isEmpty ? (te ? 'వస్తువు ${i + 1}' : askodoxFill('Item {0}', [i + 1])) : r.name.text.trim();
       items.add(AskodoxLoadItem(
         name: name,
         lengthCm: dims[0]!,
@@ -106,7 +106,7 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const AskodoxToolSafetyNote('load'),
-          Text(askodoxWords(te, 'కార్గో స్థలం (సెం.మీ.) & బరువు పరిమితి (కేజీ, వాహన పత్రాల నుండి)', 'Cargo space (cm) and payload limit (kg, from the vehicle papers)'),
+          Text(askodoxWords(te, 'కార్గో స్థలం (సెం.మీ.) & బరువు పరిమితి (కేజీ, వాహన పత్రాల నుండి)', 'Cargo space (cm) and the most weight it can carry (kg, from the vehicle papers)'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Row(children: [

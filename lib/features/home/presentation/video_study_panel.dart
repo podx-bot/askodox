@@ -9,6 +9,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/askodox_video_service.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 String _pick(String lang, String en, String te, String hi) => switch (lang) { 'te' => te, 'hi' => hi, _ => en };
 
@@ -87,7 +88,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
       _study = study ??
           AskodoxVideoStudy(ref: widget.videoRef!, status: 'unavailable',
               message: _pick(lang, 'Video content analysis unavailable.', askodoxTalk('వీడియో కంటెంట్ విశ్లేషణ అందుబాటులో లేదు.'),
-                  'वीडियो कंटेंट विश्लेषण उपलब्ध नहीं है।'));
+                  'इस वीडियो की जाँच अभी नहीं हो सकती।'));
     });
   }
 
@@ -116,7 +117,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
     if (session.user == null) {
       // A snackbar, not a note: the button stays so the viewer can ask again after signing in.
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_pick(lang,
-          'Sign in to ask the uploader.', 'వీడియో యజమానిని అడగడానికి సైన్ ఇన్ చేయండి.',
+          askodoxSaid('Sign in to ask the uploader.'), 'వీడియో యజమానిని అడగడానికి సైన్ ఇన్ చేయండి.',
           'वीडियो मालिक से पूछने के लिए साइन इन करें।'))));
       return;
     }
@@ -133,7 +134,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
               'अभी नहीं भेज सके। बाद में फिर कोशिश करें।')
           : sent.answered
               ? (sent.reply ?? '')
-              : _pick(lang, 'Sent to the uploader. You will get a notice when they reply.',
+              : _pick(lang, askodoxSaid("Sent to the video's owner. You will get a notification when they reply."),
                   'వీడియో యజమానికి పంపాం. వాళ్ళు జవాబు ఇచ్చినప్పుడు నోటీసు వస్తుంది.',
                   'वीडियो मालिक को भेज दिया। जवाब आने पर सूचना मिलेगी।');
     });
@@ -150,10 +151,10 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
   }
 
   String _basisLabel(String basis) => switch (basis) {
-        'confirmed_from_video' => _pick(lang, 'Confirmed from video', 'వీడియోలో కనిపించింది', 'वीडियो में दिखा'),
-        'externally_verified' => _pick(lang, 'Externally verified', 'బయట సరిచూశాం', 'बाहर से सत्यापित'),
-        'not_confirmed' => _pick(lang, 'Not confirmed', 'సరిచూడలేదు', 'पुष्टि नहीं'),
-        _ => _pick(lang, 'Seller claim', 'అమ్మేవాళ్ళ మాట', 'विक्रेता का दावा'),
+        'confirmed_from_video' => _pick(lang, askodoxSaid('Confirmed from video'), 'వీడియోలో కనిపించింది', 'वीडियो में दिखा'),
+        'externally_verified' => _pick(lang, askodoxSaid('Externally verified'), 'బయట సరిచూశాం', 'बाहर से जाँचा गया'),
+        'not_confirmed' => _pick(lang, askodoxSaid('Not confirmed'), 'సరిచూడలేదు', 'पक्का नहीं'),
+        _ => _pick(lang, askodoxSaid('Seller claim'), 'అమ్మేవాళ్ళ మాట', 'बेचने वाले का दावा'),
       };
 
   Color _basisColor(String basis) =>
@@ -181,7 +182,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
       return _note(const Key('askodoxVideoStudyTooLong'), Icons.timer_outlined,
           _study?.message.isNotEmpty == true
               ? _study!.message
-              : _pick(lang, 'ASKODOX Video Study is currently available for videos up to 3 minutes.',
+              : _pick(lang, askodoxSaid('For now, ASKODOX Video Study works for videos up to 3 minutes.'),
                   'ASKODOX వీడియో స్టడీ ఇప్పుడు 3 నిమిషాల వరకు ఉన్న వీడియోలకే పనిచేస్తుంది.',
                   'ASKODOX वीडियो स्टडी अभी 3 मिनट तक के वीडियो के लिए उपलब्ध है।'));
     }
@@ -199,9 +200,9 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.auto_awesome_motion_rounded),
           label: Text(_busy
-              ? _pick(lang, 'ASKODOX is studying the video…', 'ASKODOX వీడియో చూస్తోంది…',
+              ? _pick(lang, askodoxSaid('ASKODOX is studying the video…'), 'ASKODOX వీడియో చూస్తోంది…',
                   'ASKODOX वीडियो देख रहा है…')
-              : _pick(lang, 'Study this video with ASKODOX', 'ASKODOX, ఈ వీడియో చూసి చెప్పు',
+              : _pick(lang, askodoxSaid('Study this video with ASKODOX'), 'ASKODOX, ఈ వీడియో చూసి చెప్పు',
                   'इस वीडियो को ASKODOX से समझें')),
         ),
       );
@@ -211,7 +212,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           study.message.isNotEmpty
               ? study.message
               : _pick(lang, 'Video content analysis unavailable.', askodoxTalk('వీడియో కంటెంట్ విశ్లేషణ అందుబాటులో లేదు.'),
-                  'वीडियो कंटेंट विश्लेषण उपलब्ध नहीं है।'));
+                  'इस वीडियो की जाँच अभी नहीं हो सकती।'));
     }
     final context0 = study.contextLine();
     return Column(key: const Key('askodoxVideoStudy'), crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -224,7 +225,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_pick(lang, 'FROM THE VIDEO', 'వీడియోలో ఉన్నది', 'वीडियो में'),
+          Text(_pick(lang, askodoxSaid('FROM THE VIDEO'), 'వీడియోలో ఉన్నది', 'वीडियो में'),
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: .6,
                   color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
           if (study.summary.isNotEmpty) ...[
@@ -247,7 +248,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           if (study.missing.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              '${_pick(lang, 'Not confirmed in the video', 'వీడియోలో స్పష్టంగా లేదు', 'वीडियो में पुष्टि नहीं')}: '
+              '${_pick(lang, 'Not confirmed in the video', 'వీడియోలో స్పష్టంగా లేదు', 'वीडियो में साफ़ नहीं')}: '
               '${study.missing.join(', ')}',
               key: const Key('askodoxVideoMissing'),
               style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F))),
@@ -256,7 +257,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
         ]),
       ),
       const SizedBox(height: 10),
-      Text(_pick(lang, 'Ask ASKODOX about this video', 'ఈ వీడియో గురించి ASKODOXని అడగండి',
+      Text(_pick(lang, askodoxSaid('Ask ASKODOX about this video'), 'ఈ వీడియో గురించి ASKODOXని అడగండి',
               'इस वीडियो के बारे में ASKODOX से पूछें'),
           style: const TextStyle(fontWeight: FontWeight.w900)),
       const SizedBox(height: 4),
@@ -297,7 +298,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
                   key: ValueKey('askodoxAskUploader-$i'),
                   onPressed: _uploaderBusy.contains(i) ? null : () => _askUploader(i, q),
                   icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                  label: Text(_pick(lang, 'Ask the uploader in ASKODOX', 'ASKODOXలో వీడియో యజమానిని అడగండి',
+                  label: Text(_pick(lang, askodoxSaid('Ask the uploader in ASKODOX'), 'ASKODOXలో వీడియో యజమానిని అడగండి',
                       'ASKODOX में वीडियो मालिक से पूछें')),
                 ),
             ],
@@ -316,7 +317,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
         talk: false,
         clearOnSend: false,
         followCentre: true,
-        hint: _pick(lang, 'Ask about this video…', 'ఈ వీడియో గురించి అడగండి…', 'इस वीडियो के बारे में पूछें…'),
+        hint: _pick(lang, askodoxSaid('Ask about this video…'), 'ఈ వీడియో గురించి అడగండి…', 'इस वीडियो के बारे में पूछें…'),
         onSend: (words) => unawaited(_ask(words)),
       ),
       const SizedBox(height: 10),
@@ -327,26 +328,26 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           icon: _marketBusy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.query_stats_rounded, size: 18),
-          label: Text(_pick(lang, 'Compare with market', 'మార్కెట్ ధరతో పోల్చు', 'बाज़ार से तुलना करें')),
+          label: Text(_pick(lang, askodoxSaid('Compare with market'), 'మార్కెట్ ధరతో పోల్చు', 'बाज़ार से तुलना करें')),
         )
       else
         _marketSection(_market!),
       const SizedBox(height: 10),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final (id, label, ask) in [
-          ('interested', _pick(lang, "I'm interested -- enquire", 'నచ్చింది, వివరాలు అడుగు', 'रुचि है -- पूछताछ करें'),
-           _pick(lang, "I'm interested in $context0. Send an enquiry to the seller.",
+          ('interested', _pick(lang, askodoxSaid("I'm interested -- enquire"), 'నచ్చింది, వివరాలు అడుగు', 'पसंद आया -- जानकारी माँगें'),
+           _pick(lang, askodoxSaid("I'm interested in {0}. Send an enquiry to the seller.", [context0]),
                '$context0 పై నాకు ఆసక్తి ఉంది. అమ్మేవారిని అడగండి.', '$context0 में मेरी रुचि है। विक्रेता को पूछताछ भेजें।')),
-          ('offer', _pick(lang, 'Make an offer', 'ఆఫర్ ఇవ్వండి', 'ऑफ़र दें'),
-           _pick(lang, 'I want to make an offer for $context0', '$context0 కోసం నేను ఆఫర్ ఇవ్వాలనుకుంటున్నాను',
-               '$context0 के लिए मैं ऑफ़र देना चाहता हूँ')),
-          ('similar', _pick(lang, 'Find similar nearby', 'దగ్గరలో ఇలాంటివి', 'पास में ऐसे ही'),
-           _pick(lang, '${study.subject.isEmpty ? context0 : study.subject} near me',
+          ('offer', _pick(lang, askodoxSaid('Make an offer'), 'ఆఫర్ ఇవ్వండి', 'ऑफ़र दें'),
+           _pick(lang, askodoxSaid('I want to make an offer for {0}', [context0]), '$context0 కోసం నేను ఆఫర్ ఇవ్వాలనుకుంటున్నాను',
+               'मुझे $context0 के लिए ऑफ़र देना है')),
+          ('similar', _pick(lang, askodoxSaid('Find similar nearby'), 'దగ్గరలో ఇలాంటివి', 'पास में ऐसे ही'),
+           _pick(lang, askodoxSaid('{0} near me', [study.subject.isEmpty ? context0 : study.subject]),
                'దగ్గరలో ${study.subject.isEmpty ? context0 : study.subject}', 'पास में ${study.subject.isEmpty ? context0 : study.subject}')),
-          ('lower', _pick(lang, 'Find lower price', 'తక్కువ ధరలో', 'कम कीमत में'),
-           _pick(lang, '${study.subject.isEmpty ? context0 : study.subject} lower price',
+          ('lower', _pick(lang, askodoxSaid('Find lower price'), 'తక్కువ ధరలో', 'कम कीमत में'),
+           _pick(lang, askodoxSaid('{0} lower price', [study.subject.isEmpty ? context0 : study.subject]),
                'తక్కువ ధరలో ${study.subject.isEmpty ? context0 : study.subject}', 'कम कीमत में ${study.subject.isEmpty ? context0 : study.subject}')),
-          ('deals', _pick(lang, 'Show deals', 'డీల్స్', 'डील्स'),
+          ('deals', _pick(lang, askodoxSaid('Show deals'), 'డీల్స్', 'डील्स'),
            '${study.subject.isEmpty ? context0 : study.subject} offers'),
         ])
           ActionChip(
@@ -357,12 +358,12 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
         ActionChip(
           key: const ValueKey('askodoxVideoAction-share'),
           avatar: const Icon(Icons.share_outlined, size: 16),
-          label: Text(_pick(lang, 'Share', 'షేర్', 'शेयर')),
+          label: Text(_pick(lang, askodoxSaid('Share'), 'షేర్', 'शेयर')),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: '$context0 · via ASKODOX'));
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(_pick(lang, 'Copied -- paste it anywhere to share.',
+                  content: Text(_pick(lang, askodoxSaid('Copied -- paste it anywhere to share.'),
                       'కాపీ అయింది -- ఎక్కడైనా పేస్ట్ చేసి షేర్ చేయండి.', 'कॉपी हुआ -- कहीं भी पेस्ट करके शेयर करें।'))));
             }
           },
@@ -371,9 +372,9 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          _pick(lang, 'Contact details are shared only after the seller accepts your request.',
+          _pick(lang, askodoxSaid('Contact details are shared only after the seller accepts your request.'),
               'అమ్మేవాళ్ళు మీ రిక్వెస్ట్ ఒప్పుకున్నాకే కాంటాక్ట్ వివరాలు కనిపిస్తాయి.',
-              'विक्रेता के अनुरोध स्वीकार करने के बाद ही संपर्क जानकारी साझा होती है।'),
+              'बेचने वाला आपकी रिक्वेस्ट मान ले, तभी उसकी संपर्क जानकारी दिखती है।'),
           style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F))),
         ),
       ),
@@ -407,7 +408,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (asking != null)
           Text(
-            '${_pick(lang, 'In the video (seller claim)', 'వీడియోలో (అమ్మేవాళ్ళ మాట)', 'वीडियो में (विक्रेता का दावा)')}: '
+            '${_pick(lang, 'In the video (seller claim)', 'వీడియోలో (అమ్మేవాళ్ళ మాట)', 'वीडियो में (बेचने वाले का दावा)')}: '
             '${asking['text']}',
             key: const Key('askodoxVideoMarketAsking'),
             style: const TextStyle(fontWeight: FontWeight.w800),
@@ -419,18 +420,18 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
                 color: AskodoxLook.adapt(const Color(0xFF906C23)))),
         if (prices != null)
           Text(
-            '${_pick(lang, 'Comparable asking prices', 'ఇలాంటి వాటి ధరలు', 'तुलनीय कीमतें')} (${prices['count']}): '
+            '${_pick(lang, 'Comparable asking prices', 'ఇలాంటి వాటి ధరలు', 'ऐसी चीज़ों की कीमतें')} (${prices['count']}): '
             '${_money(prices['min'])} – ${_money(prices['max'])} · '
-            '${_pick(lang, 'median', 'మధ్యస్థం', 'मध्य')} ${_money(prices['median'])} '
-            '${_pick(lang, '(page prices, not verified)', '(పేజీ ధరలు, సరిచూడలేదు)', '(पेज कीमतें, सत्यापित नहीं)')}',
+            '${_pick(lang, 'median', 'మధ్యస్థం', 'बीच की कीमत')} ${_money(prices['median'])} '
+            '${_pick(lang, '(page prices, not verified)', '(పేజీ ధరలు, సరిచూడలేదు)', '(पेज पर लिखी कीमतें, जाँची नहीं गईं)')}',
             key: const Key('askodoxVideoMarketRange'),
           )
         else
-          Text(_pick(lang, 'No comparable prices found right now.', 'ఇలాంటి వాటి ధరలు ఇప్పుడు దొరకలేదు.',
-              'अभी तुलनीय कीमतें नहीं मिलीं।')),
+          Text(_pick(lang, askodoxSaid('No comparable prices found right now.'), 'ఇలాంటి వాటి ధరలు ఇప్పుడు దొరకలేదు.',
+              'ऐसी चीज़ों की कीमतें अभी नहीं मिलीं।')),
         if (negotiation != null)
           Text(
-            '${_pick(lang, 'Possible negotiation range', 'ఎంతవరకు బేరం (అంచనా)', 'मोलभाव की संभावित सीमा')}: '
+            '${_pick(lang, 'Possible negotiation range', 'ఎంతవరకు బేరం (అంచనా)', 'मोलभाव कहाँ तक हो सकता है (अंदाज़ा)')}: '
             '${_money(negotiation['low'])} – ${_money(negotiation['high'])} · ${negotiation['note'] ?? ''}',
             key: const Key('askodoxVideoMarketNegotiation'),
           ),
@@ -445,7 +446,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-                '${_pick(lang, 'Price depends on', 'ధర వీటిని బట్టి', 'कीमत इन पर निर्भर')}: ${factors.join(', ')}',
+                '${_pick(lang, 'Price depends on', 'ధర వీటిని బట్టి', 'कीमत इन बातों पर निर्भर है')}: ${factors.join(', ')}',
                 style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
           ),
       ]),

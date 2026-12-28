@@ -2,6 +2,7 @@
 /// shows near me). Kept free of Flutter so they are tested on their own.
 library;
 import '../../../core/i18n/how_many.dart';
+import '../../../core/i18n/app_words.dart';
 
 const askodoxTicketPrefix = 'ASKODOX-TICKET:';
 
@@ -53,7 +54,7 @@ String askodoxRepeatSummary({required String title, required List<String> times,
   final total = times.length * days;
   return te
       ? '$title: రోజూ ${times.join(', ')} · ${askodoxHowMany(days, 'రోజు', 'రోజులు')} · ₹$rupees. మొత్తం $total షోలు పెట్టనా? అవును / సరిచెయ్యి / కాదు'
-      : '$title: daily at ${times.join(', ')} · $days days · ₹$rupees. Make $total shows? Yes / Change / No';
+      : askodoxFill('{0}: daily at {1} · {2} days · ₹{3}. Make {4} shows? Yes / Change / No', [title, times.join(', '), days, rupees, total]);
 }
 
 /// One line under a show in the near-me list.
@@ -61,6 +62,6 @@ String askodoxNearShowLine(Map show, bool te) {
   final km = show['distance_km'];
   final where = '${show['venue'] ?? show['unit'] ?? ''}';
   final dist = km is num && km > 0 ? ' · ${km.toStringAsFixed(1)} km' : '';
-  final free = '${show['free'] ?? 0} ${te ? 'ఖాళీ' : 'free'}';
+  final free = '${show['free'] ?? 0} ${te ? 'ఖాళీ' : askodoxWordsFor('free')}';
   return '$where$dist · ${show['when'] ?? ''} · $free';
 }

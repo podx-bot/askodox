@@ -462,7 +462,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
         // An advance that was cut off may already be written: a second yes would write it twice.
         _line = _advance && e.retryable
             ? askodoxWords(te, 'నెట్ మధ్యలో ఆగింది. మళ్ళీ రాసే ముందు కింద "పెద్దగా చూడు" లో పడిందో లేదో చూడండి.',
-                'The network broke off. Before writing it again, check in "See it big" whether it was saved.')
+                'The internet was cut off. Before writing it again, check in "See it big" whether it was saved.')
             : e.message(te);
       });
     }
@@ -590,7 +590,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 askodoxWords(te, 'ఈ నెల ఇంకా అవ్వలేదు. ఇది ఈ రోజు వరకు లెక్క; ఇప్పుడు ఇస్తే ఈ నెల జీతం ముగిసినట్టే.',
-                    'This month is not over. This is the count up to today; paying now closes the salary of this month.'),
+                    "This month is not over. This is the count up to today; paying now closes this month's salary."),
                 key: const Key('askodoxSkillSalaryEarly'),
                 style: TextStyle(fontSize: 14, color: AskodoxLook.bad)),
           ),

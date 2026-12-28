@@ -17,7 +17,7 @@ import '../../../core/i18n/app_words.dart';
     'working' => (askodoxWords(te, '✅ పనిచేస్తోంది', '✅ Working'), AskodoxLook.adapt(const Color(0xFF29843E))),
     'permission_off' => ('⚠ ${askodoxWords(te, 'అనుమతి ఆఫ్', 'Permission off')}: ${askodoxPhoneSoundReason(reason, te)}', AskodoxLook.adapt(const Color(0xFFCF2C17))),
     'not_answering' => (
-        '⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound missed')}'
+        '⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound did not come')}'
             '${p['missed_amount_paise'] is num ? ' (${askodoxRupees(p['missed_amount_paise'])})' : ''}: '
             '${askodoxPhoneSoundReason(reason, te)}',
         AskodoxLook.adapt(const Color(0xFFCF2C17))
@@ -85,7 +85,7 @@ class _AskodoxPayAlertPhonesCardState extends ConsumerState<AskodoxPayAlertPhone
         color: AskodoxLook.adapt(const Color(0xFFEADEDE)),
         child: ListTile(
           leading: Icon(Icons.volume_off_rounded, color: AskodoxLook.adapt(const Color(0xFFCF2C17))),
-          title: Text(te ? '${bad.length} ఫోన్‌లో పేమెంట్ సౌండ్ రావట్లేదు' : 'Payment sound not working on ${bad.length} phone(s)',
+          title: Text(te ? '${bad.length} ఫోన్‌లో పేమెంట్ సౌండ్ రావట్లేదు' : askodoxFill('Phones where payment sound is not working: {0}', [bad.length]),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text([for (final p in bad) '${askodoxPhoneName(p, te)}: ${askodoxPhoneSoundState(p, te).$1}'].join('\n')),
           trailing: const Icon(Icons.chevron_right),

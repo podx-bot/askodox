@@ -215,7 +215,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                             style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(46)),
                             onPressed: _busy ? null : () => _enter(query),
                             icon: const Icon(Icons.add_comment_rounded),
-                            label: Text(te ? '"$query" మీద చర్చ మొదలుపెట్టు' : 'Start a talk on "$query"'),
+                            label: Text(te ? '"$query" మీద చర్చ మొదలుపెట్టు' : askodoxFill('Start a talk on "{0}"', [query])),
                           ),
                         ),
                       if (_problem != null)
@@ -231,7 +231,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                       ),
                       const SizedBox(height: 8),
                       if (_rooms.isEmpty)
-                        Text(askodoxWords(te, 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.', 'No talk yet — be the first.'),
+                        Text(askodoxWords(te, 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.', 'No messages yet — be the first.'),
                             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF624C35)))),
                       for (final room in _rooms)
                         Padding(
@@ -243,7 +243,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                               key: ValueKey('askodoxTalkRoom-${room.id}'),
                               leading: Icon(Icons.forum_rounded, color: _ink),
                               title: Text(room.topic, style: const TextStyle(fontWeight: FontWeight.w800)),
-                              subtitle: Text(te ? '${room.messages} మాటలు' : '${room.messages} messages'),
+                              subtitle: Text(te ? '${room.messages} మాటలు' : askodoxFill('{0} messages', [room.messages])),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => _enter(room.topic),
                             ),
@@ -449,7 +449,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
           Text(widget.topic.isEmpty ? (askodoxWords(te, 'చర్చ', 'Talk')) : widget.topic,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
           if (_room?.alias != null)
-            Text(te ? 'మీ పేరు: ${_room!.alias}' : 'You are: ${_room!.aliasEn ?? _room!.alias}',
+            Text(te ? 'మీ పేరు: ${_room!.alias}' : askodoxFill('You are: {0}', [_room!.aliasEn ?? _room!.alias]),
                 key: const Key('askodoxTalkYou'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF58432F)))),
         ]),
         actions: [AskodoxHubIcons(current: 'talk')],
@@ -488,7 +488,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Flexible(
-                              child: Text(te ? m.alias : m.aliasEn,
+                              child: Text(te ? m.alias : askodoxInWords(m.aliasEn),
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _green)),
                             ),
                             if (m.kind == 'voice')

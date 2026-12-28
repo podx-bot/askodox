@@ -129,7 +129,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         isExpanded: true,
         decoration: InputDecoration(labelText: askodoxWords(te, 'వ్యాపార రకం', 'Business type'), border: const OutlineInputBorder(), isDense: true),
         items: [
-          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : e.value.$1)),
+          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : askodoxInWords(e.value.$1))),
         ],
         onChanged: (v) => setState(() => _template = v ?? _template),
       ),
@@ -145,7 +145,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: Icon(_registration == value ? Icons.radio_button_checked : Icons.radio_button_off),
-          title: Text(te ? tel : en),
+          title: Text(te ? tel : askodoxInWords(en)),
           onTap: () => setState(() => _registration = value),
         ),
       if (_registration != 'unregistered')
@@ -166,7 +166,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         value: _above5cr,
         onChanged: (v) => setState(() => _above5cr = v),
         title: Text(askodoxWords(te, 'గత సంవత్సరం టర్నోవర్ ₹5 కోట్లు దాటిందా?', 'Last year\'s turnover above ₹5 crore?')),
-        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing apply (e-invoicing not built yet).')),
+        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing are needed (e-invoicing is not built yet).')),
       ),
       if (_error != null) Text(_error!, key: const Key('askodoxPosSetupError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       const SizedBox(height: 8),
@@ -276,7 +276,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                     AskodoxTile(
                       id: key,
                       icon: icon,
-                      title: te ? tel : en,
+                      title: te ? tel : askodoxInWords(en),
                       pinRoute: route.contains(':') ? null : route,
                       onTap: () async {
                         await context.push(route);

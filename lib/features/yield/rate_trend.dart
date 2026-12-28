@@ -124,7 +124,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (items.isEmpty)
                   Text(
-                      askodoxWords(te, 'రోజు ముగింపు రాస్తే, కిలో అసలు ఖర్చు, అమ్మే రేటు ఇక్కడ గీతలుగా కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.', 'Once you save day ends, the cost of a kg and your selling rate show here as lines. Every number is your own.'),
+                      askodoxWords(te, 'రోజు ముగింపు రాస్తే, కిలో అసలు ఖర్చు, అమ్మే రేటు ఇక్కడ గీతలుగా కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.', 'Once you save day-end entries, the cost of a kg and your selling rate show here as lines. Every number is your own.'),
                       key: const Key('askodoxTrendEmpty'))
                 else ...[
                   Wrap(spacing: 8, children: [
@@ -146,7 +146,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                           height: 150,
                           width: double.infinity,
                           child: days.isEmpty
-                              ? Center(child: Text(askodoxWords(te, 'ఈ వారం రేట్లతో డే ఎండ్ రాలేదు.', 'No day end with rates this week.'), key: const Key('askodoxTrendNoDays')))
+                              ? Center(child: Text(askodoxWords(te, 'ఈ వారం రేట్లతో డే ఎండ్ రాలేదు.', 'No day-end entry with rates this week.'), key: const Key('askodoxTrendNoDays')))
                               : CustomPaint(
                                   key: const Key('askodoxTrendChart'),
                                   painter: _TrendPainter(days, keys, AskodoxLook.accentText, AskodoxLook.good, AskodoxLook.line)),
@@ -197,10 +197,10 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                         padding: const EdgeInsets.all(14),
                         child: Text(
                             below.isEmpty
-                                ? (te ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ఈ వారం ఏ రోజూ తగ్గలేదు.' : 'No day this week fell under your minimum profit of ${askodoxYieldRupees(min)}.')
+                                ? (te ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ఈ వారం ఏ రోజూ తగ్గలేదు.' : askodoxFill('No day this week fell under your minimum profit of {0}.', [askodoxYieldRupees(min)]))
                                 : (te
                                     ? 'మీరు పెట్టిన కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే ${askodoxHowMany(below.length, 'రోజు', 'రోజులు')} తగ్గింది.'
-                                    : '${below.length} day(s) fell under your minimum profit of ${askodoxYieldRupees(min)}.'),
+                                    : askodoxFill('{0} day(s) fell below your minimum profit of {1}.', [below.length, askodoxYieldRupees(min)])),
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),

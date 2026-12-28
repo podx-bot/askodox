@@ -59,7 +59,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
     final credits = voice ? 5 : 2;
     final title = switch (widget.kind) {
       'voice' => askodoxWords(te, 'ఈ నెల గొంతు బిల్లులు అయిపోయాయి', 'The voice bills are used up'),
-      'photo' => askodoxWords(te, 'ఫోటోతో నింపడం అయిపోయింది', 'Filling from photos is used up'),
+      'photo' => askodoxWords(te, 'ఫోటోతో నింపడం అయిపోయింది', 'The limit for filling from photos is used up'),
       _ => askodoxWords(te, 'ఇది మీ ప్లాన్‌లో లేదు లేదా అయిపోయింది', 'This is not in your plan, or it is used up'),
     };
     return SafeArea(
@@ -93,7 +93,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
               key: const Key('askodoxPlanLimitGoOn'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : () => _goOn(te),
-              child: Text(te ? 'క్రెడిట్స్‌తో కొనసాగించు (ఒక్కోటి $credits క్రెడిట్స్)' : 'Go on with credits ($credits credits each)',
+              child: Text(te ? 'క్రెడిట్స్‌తో కొనసాగించు (ఒక్కోటి $credits క్రెడిట్స్)' : askodoxFill('Go on with credits ({0} credits each)', [credits]),
                   textAlign: TextAlign.center),
             ),
           ],

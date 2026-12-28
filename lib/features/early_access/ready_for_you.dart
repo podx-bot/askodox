@@ -141,7 +141,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    te ? 'మీకోసం రెడీ చేశాం ($waiting)' : 'Made ready for you ($waiting)',
+                    te ? 'మీకోసం రెడీ చేశాం ($waiting)' : askodoxFill('Made ready for you ({0})', [waiting]),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               IconButton(

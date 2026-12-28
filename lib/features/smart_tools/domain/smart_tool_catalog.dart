@@ -3,6 +3,8 @@
 /// read this list -- a tool is never shown as working unless it is.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 /// What a tool needs to work.
 enum AskodoxToolNeed {
   phoneSensor, // built-in accelerometer / magnetometer / light sensor
@@ -62,7 +64,7 @@ class AskodoxSmartTool {
   bool get opens => route != null &&
       (readiness == AskodoxToolReadiness.ready || readiness == AskodoxToolReadiness.hardwareUnverified);
 
-  String name(bool te) => te ? nameTe : nameEn;
+  String name(bool te) => te ? nameTe : askodoxInWords(nameEn);
 }
 
 const _notCertified = 'Approximate. Not a certified measuring instrument.';
@@ -241,7 +243,7 @@ AskodoxSmartTool? askodoxToolById(String id) {
 }
 
 /// The safety line of a tool in the person's language (the list above keeps the English one).
-String askodoxToolNote(String note, bool te) => te ? (_notesTe[note] ?? note) : note;
+String askodoxToolNote(String note, bool te) => te ? (_notesTe[note] ?? note) : askodoxWordsFor(note);
 
 const _notesTe = <String, String>{
   _notCertified: 'సుమారుగా మాత్రమే చూపిస్తుంది. ఇది సర్టిఫైడ్ కొలత పరికరం కాదు.',

@@ -349,7 +349,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           Icons.qr_code_rounded,
           askodoxWords(te, 'UPI తో కట్టడం', 'Pay by UPI'),
           hasUpi
-              ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : 'Your own UPI: $upiId — money comes straight to you')
+              ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : askodoxFill('Your own UPI: {0} — money comes straight to you', [upiId]))
               : (askodoxWords(te, 'ముందు నా QR / ఖాతాల్లో UPI సేవ్ చేయండి →', 'First save your UPI in My QR / accounts →')),
           onSubTap: hasUpi ? null : () => context.push('/me/payment-methods')),
       const SizedBox(height: 6),
@@ -375,7 +375,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           border: const OutlineInputBorder(),
           counterText: '',
           helperMaxLines: 3,
-          helperText: askodoxWords(te, 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ "వచ్చిన ఆర్డర్లు"లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.', 'Link orders come into your ASKODOX Live orders. With this number customers also get a "WhatsApp" button — that message comes to this number. Empty = no such button.'),
+          helperText: askodoxWords(te, 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ "వచ్చిన ఆర్డర్లు"లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.', 'Link orders come into your ASKODOX Live orders. With this number, customers also get a "WhatsApp" button — their message comes to this number. If it is empty, there is no such button.'),
         ),
       ),
     ]);
@@ -507,7 +507,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       const SizedBox(height: 10),
       // Phase 2 (owner 2026-11-25): how many people installed ASKODOX from this shop's link (a number only).
       Text(
-          te ? 'మీ లింక్ నుంచి ASKODOX యాప్ వేసుకున్నవాళ్లు (30 రోజులు): $installs' : 'People who installed ASKODOX from your link (30 days): $installs',
+          te ? 'మీ లింక్ నుంచి ASKODOX యాప్ వేసుకున్నవాళ్లు (30 రోజులు): $installs' : askodoxFill('People who installed ASKODOX from your link (30 days): {0}', [installs]),
           key: const Key('askodoxShopLinkInstalls'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepInk)),

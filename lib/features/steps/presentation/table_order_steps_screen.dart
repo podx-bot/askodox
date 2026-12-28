@@ -204,20 +204,20 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
     if (status != 'pending' && status != 'sent') return;
     var reason = '';
     if (status == 'sent') {
-      final r = await _askReason(askodoxWords(te, 'వంటగదికి పంపిన ఐటమ్ రద్దు (మేనేజర్)', 'Void an item already sent (manager)'));
+      final r = await _askReason(askodoxWords(te, 'వంటగదికి పంపిన ఐటమ్ రద్దు (మేనేజర్)', 'Cancel an item already sent to the kitchen (manager)'));
       if (r == null || r.isEmpty) return;
       reason = r;
     } else {
       final sure = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: Text(te ? '${item['name']} తీసేయాలా?' : 'Take out ${item['name']}?'),
+          title: Text(te ? '${item['name']} తీసేయాలా?' : askodoxFill('Remove {0}?', [item['name']])),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
             FilledButton(style: askodoxDangerStyle(),
                 key: const Key('askodoxTableOrderStepsRemoveYes'),
                 onPressed: () => Navigator.pop(d, true),
-                child: Text(askodoxWords(te, 'తీసేయి', 'Take out'))),
+                child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
           ],
         ),
       );
@@ -247,7 +247,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
             AskodoxStepPersonRow(
               key: ValueKey('askodoxTableOrderStepsMoveTo-${t['id']}'),
               name: '${t['name']}',
-              sub: t['order'] == null ? (askodoxWords(te, 'ఖాళీ', 'Free')) : (askodoxWords(te, 'కలిపేస్తాం (merge)', 'Has an order — will merge')),
+              sub: t['order'] == null ? (askodoxWords(te, 'ఖాళీ', 'Available')) : (askodoxWords(te, 'కలిపేస్తాం (merge)', 'Has an order — both will be joined')),
               amount: '›',
               amountColor: askodoxStepGreen,
               onTap: () => Navigator.pop(ctx, '${t['id']}'),
@@ -302,7 +302,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
                 key: const Key('askodoxTableOrderStepsBillChosen'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, {...chosen}),
-                child: Text(te ? 'ఎంచినవి బిల్లు (${chosen.length})' : 'Bill these (${chosen.length})',
+                child: Text(te ? 'ఎంచినవి బిల్లు (${chosen.length})' : askodoxFill('Bill these ({0})', [chosen.length]),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
               ),
             ]),
@@ -418,7 +418,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
       if (pending > 0) {
         bottom = AskodoxStepBottom(
           buttonKey: const Key('askodoxTableOrderStepsKot'),
-          label: te ? 'వంటగదికి పంపు ($pending)' : 'Send to kitchen ($pending)',
+          label: te ? 'వంటగదికి పంపు ($pending)' : askodoxFill('Send to kitchen ({0})', [pending]),
           icon: Icons.soup_kitchen_outlined,
           onPressed: () => _run(() => _repo.sendKot(widget.businessId, widget.orderId)),
         );
@@ -472,7 +472,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
                   'pending' => askodoxWords(te, 'ఇంకా పంపలేదు', 'not sent'),
                   'sent' => askodoxWords(te, 'వంటగదిలో', 'in kitchen'),
                   'billed' => te ? 'బిల్లు అయింది' : 'billed',
-                  _ => te ? 'రద్దు: ${item['void_reason'] ?? ''}' : 'void: ${item['void_reason'] ?? ''}',
+                  _ => te ? 'రద్దు: ${item['void_reason'] ?? ''}' : askodoxFill('cancelled: {0}', [item['void_reason'] ?? '']),
                 },
                 if ('${item['note'] ?? ''}'.isNotEmpty) '${item['note']}',
               ].join(' · '),

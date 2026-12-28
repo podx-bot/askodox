@@ -12,6 +12,7 @@ import '../home/presentation/question_mic.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The public address of a link (askodox.com proxies /c/* to the backend).
 String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
@@ -19,7 +20,7 @@ String askodoxAskLinkUrl(String token) => 'https://askodox.com/c/$token';
 /// The text sent on WhatsApp / SMS with the link: the question first, then the link (no other words to tap).
 String askodoxAskLinkShareText({required String ask, required String token, required bool te}) => te
     ? '$ask\nఇక్కడ జవాబు ఇవ్వండి (మాట్లాడొచ్చు / రాయొచ్చు, యాప్ అక్కర్లేదు): ${askodoxAskLinkUrl(token)}'
-    : '$ask\nAnswer here (speak or type, no app needed): ${askodoxAskLinkUrl(token)}';
+    : askodoxFill('{0}\nAnswer here (speak or type, no app needed): {1}', [ask, askodoxAskLinkUrl(token)]);
 
 /// Ready replies the sender can tick, in the app language (they can type their own too).
 List<String> askodoxAskLinkReadyReplies(bool te) =>
@@ -45,7 +46,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
   bool _loading = true;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

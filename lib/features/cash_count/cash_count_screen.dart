@@ -79,7 +79,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
       added = askodoxCashLinesFrom(out['lines']);
       hints = [for (final h in (out['hints'] is List ? out['hints'] as List : const [])) '$h'];
       if (added.isEmpty && !hints.contains('not_money')) {
-        note = askodoxWords(te, 'లెక్క చదవలేకపోయాను. నోట్లు విడివిడిగా పరిచి మళ్ళీ తీయండి.', 'Could not count that. Spread the notes apart and try again.');
+        note = askodoxWords(te, 'లెక్క చదవలేకపోయాను. నోట్లు విడివిడిగా పరిచి మళ్ళీ తీయండి.', 'Could not count that. Spread the currency notes apart and try again.');
       }
     } on AskodoxPosException catch (e) {
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
@@ -125,7 +125,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
       result = AskodoxCashVideoResult.from(out);
       hints = [for (final h in (out['hints'] is List ? out['hints'] as List : const [])) '$h'];
       if (result.lines.isEmpty && !hints.contains('not_money') && !hints.contains('unreadable')) {
-        note = askodoxWords(te, 'వీడియోలో లెక్క చదవలేకపోయాను. నోటు మూల అంకె కనిపించేలా కొంచెం నెమ్మదిగా తిప్పి మళ్ళీ తీయండి.', 'Could not count from that video. Flip a little slower so each note\'s corner number shows, and try again.');
+        note = askodoxWords(te, 'వీడియోలో లెక్క చదవలేకపోయాను. నోటు మూల అంకె కనిపించేలా కొంచెం నెమ్మదిగా తిప్పి మళ్ళీ తీయండి.', 'Could not count from that video. Flip a little slower so the corner number of each currency note shows, and try again.');
       }
     } on AskodoxPosException catch (e) {
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
@@ -217,7 +217,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
               child: Text(
-                  askodoxWords(te, 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.', 'A bundle shot from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.'),
+                  askodoxWords(te, 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.', 'A bundle of notes photographed from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.'),
                   style: TextStyle(color: AskodoxLook.warnText)),
             ),
             const SizedBox(height: 14),
@@ -362,7 +362,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                         title: Text(askodoxCashRupees(askodoxCashTotalPaise(s.lines)),
                             style: const TextStyle(fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
                         subtitle: Text(
-                            '${askodoxCashWhen(DateTime.tryParse(s.at) ?? DateTime(2000))} · ${askodoxCashPieces(s.lines)} ${te ? 'పీసులు' : 'pieces'}'),
+                            '${askodoxCashWhen(DateTime.tryParse(s.at) ?? DateTime(2000))} · ${askodoxCashPieces(s.lines)} ${te ? 'పీసులు' : askodoxWordsFor('pieces')}'),
                         trailing: IconButton(
                           tooltip: askodoxWords(te, 'తీసేయి', 'Remove'),
                           icon: const Icon(Icons.delete_outline),
@@ -434,7 +434,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
         actions: [
           IconButton(
             key: const Key('askodoxCashNoteCheck'),
-            tooltip: askodoxWords(te, 'నోటు చెక్', 'Note check'),
+            tooltip: askodoxWords(te, 'నోటు చెక్', 'Currency note check'),
             onPressed: () => context.push('/me/note-check'),
             icon: const Icon(Icons.verified_outlined),
           ),
@@ -442,7 +442,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
             key: const Key('askodoxCashSaved'),
             onPressed: _openSaved,
             icon: const Icon(Icons.history),
-            label: Text(te ? 'సేవ్ ($saved)' : 'Saved ($saved)'),
+            label: Text(te ? 'సేవ్ ($saved)' : askodoxFill('Saved ({0})', [saved])),
           ),
         ],
       ),
@@ -460,7 +460,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   Expanded(
                     child: Text(
                         hasCount
-                            ? '$pieces ${te ? 'పీసులు' : 'pieces'}'
+                            ? '$pieces ${te ? 'పీసులు' : askodoxWordsFor('pieces')}'
                             : (askodoxWords(te, 'ఎలా లెక్క పెడతారు? కింద ఒకటి ఎంచుకోండి.', 'How will you count? Pick one below.')),
                         style: TextStyle(color: AskodoxLook.muted)),
                   ),
@@ -494,7 +494,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   child: Text(
                       te
                           ? 'వీడియో లెక్క సుమారు మాత్రమే: ${_video!.range()} మధ్య ఉండొచ్చు. పెద్ద మొత్తం అయితే - / + తో సరిచేయండి.'
-                          : 'A video count is approximate: likely ${_video!.range()}. For big amounts, fix it with - / +.',
+                          : askodoxFill('A count from a video is not exact: likely {0}. For big amounts, fix it with - / +.', [_video!.range()]),
                       key: const Key('askodoxCashVideoRange'),
                       style: TextStyle(color: AskodoxLook.muted)),
                 ),
@@ -508,7 +508,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                     Text(
                         te
                             ? '${_video!.unclear} నోట్ల అంకె కనిపించలేదు (వేగంగా తిప్పారు). రంగుని బట్టి ${askodoxCashRupees(_video!.likelyValue * 100)} లా ఉన్నాయి — కలపాలా?'
-                            : '${_video!.unclear} notes could not be read (flipped fast). They look like ${askodoxCashRupees(_video!.likelyValue * 100)} — add them?',
+                            : askodoxFill('{0} notes could not be read (flipped fast). They look like {1} — add them?', [_video!.unclear, askodoxCashRupees(_video!.likelyValue * 100)]),
                         style: TextStyle(color: AskodoxLook.warnText)),
                     const SizedBox(height: 8),
                     Row(children: [
@@ -528,16 +528,16 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
               if (!hasCount && !_reading) ...[
                 const SizedBox(height: 14),
                 _mode(const Key('askodoxCashModeVideo'), Icons.videocam_outlined, askodoxWords(te, 'వీడియో తీసి లెక్క', 'Count from a video'),
-                    askodoxWords(te, 'చేతితో నోట్లు లెక్కపెడుతూ వీడియో తీయండి (2 నిమిషాల వరకు). సుమారు మొత్తం చెబుతుంది.', 'Record yourself counting notes by hand (up to 2 minutes). It tells you roughly how much.'),
+                    askodoxWords(te, 'చేతితో నోట్లు లెక్కపెడుతూ వీడియో తీయండి (2 నిమిషాల వరకు). సుమారు మొత్తం చెబుతుంది.', 'Record yourself counting cash notes by hand (up to 2 minutes). It tells you roughly how much.'),
                     () => _fromVideo('cashvideo'),
                     main: true),
                 _mode(const Key('askodoxCashModeLive'), Icons.center_focus_strong_outlined,
                     askodoxWords(te, 'లైవ్ — ఒక్కొక్కటి చూపించండి', 'Live — show one at a time'),
-                    askodoxWords(te, 'కెమెరా ముందు నోటు పెట్టి తీయండి. ప్రతి నోటుకు విలువ చెప్పి మొత్తం పెరుగుతుంది.', 'Hold each note to the camera; it says the value and adds it.'),
+                    askodoxWords(te, 'కెమెరా ముందు నోటు పెట్టి తీయండి. ప్రతి నోటుకు విలువ చెప్పి మొత్తం పెరుగుతుంది.', 'Hold each currency note up to the camera; it says the value and adds it.'),
                     _live),
                 _mode(const Key('askodoxCashModePhoto'), Icons.photo_camera_outlined,
                     askodoxWords(te, 'ఫోటో — పేక ముక్కల్లా విప్పి', 'Photo — fanned like cards'),
-                    askodoxWords(te, '100 నోట్ల వరకు. ఎలా తీయాలో ముందు చూపిస్తుంది.', 'Up to 100 notes. Shows how to take it first.'),
+                    askodoxWords(te, '100 నోట్ల వరకు. ఎలా తీయాలో ముందు చూపిస్తుంది.', 'Up to 100 notes. First it shows how to take the photo.'),
                     _photoGuide),
                 Align(
                   alignment: Alignment.centerLeft,

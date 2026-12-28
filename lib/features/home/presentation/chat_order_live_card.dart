@@ -320,7 +320,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
       if (done.isNotEmpty && askodoxClockWords(done.last.at, te).isNotEmpty)
         _line('${askodoxOrderStepName(done.last.stage, te)} · ${askodoxClockWords(done.last.at, te)}', color: AskodoxLook.muted),
       if (_offline)
-        _line(askodoxWords(te, 'నెట్ లేదు. వచ్చాక కొత్త వివరం చూపిస్తాను.', 'No internet. It updates when the net is back.'),
+        _line(askodoxWords(te, 'నెట్ లేదు. వచ్చాక కొత్త వివరం చూపిస్తాను.', 'No internet. It updates when the internet is back.'),
             color: AskodoxLook.warnText),
       if (reason.isNotEmpty && reason != 'null') _line(reason, color: AskodoxLook.warnText, strong: true),
       if ('${promise[te ? 'te' : 'en'] ?? promise['te'] ?? ''}'.isNotEmpty && !_isOver)
@@ -344,7 +344,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
         if (first['state'] == 'pay') ...[
           _line(
               askodoxWords(te, 'డబ్బు నేరుగా షాప్‌కి వెళ్తుంది. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.',
-                  'The money goes straight to the shop. If the shop cannot send it, the shop must return it.'),
+                  'The money goes straight to the shop. If the shop cannot send the goods, it must return the money.'),
               color: AskodoxLook.muted),
           if (link != null)
             _big('askodoxChatOrderPayNow',
@@ -375,7 +375,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
               child: link == null
                   ? Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Online once billed'),
+                      child: Text(askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Pay online once the bill is made'),
                           textAlign: TextAlign.center, style: TextStyle(fontSize: AskodoxLook.fresh ? 15 : 13, color: AskodoxLook.muted)))
                   : _big('askodoxChatOrderOnline', askodoxWords(te, 'ఆన్‌లైన్ (UPI)', 'Online (UPI)'), _online)),
         ]),

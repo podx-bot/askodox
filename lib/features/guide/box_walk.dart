@@ -74,9 +74,9 @@ class AskodoxWalkWords {
 /// What the walk says on a box, from the box's own guide when it has one, else from its name.
 AskodoxWalkWords askodoxWalkLine(AskodoxWalkBox box, bool te) {
   final info = box.info;
-  final name = info == null ? box.label.trim() : (te ? info.titleTe : info.titleEn).trim();
-  final why = info == null ? '' : (te ? info.te : info.en).trim();
-  final eg = info == null ? '' : ((te ? info.exampleTe : info.exampleEn) ?? '').trim();
+  final name = info == null ? box.label.trim() : (te ? info.titleTe : askodoxInWords(info.titleEn)).trim();
+  final why = info == null ? '' : (te ? info.te : askodoxInWords(info.en)).trim();
+  final eg = info == null ? '' : ((te ? info.exampleTe : askodoxInWords(info.exampleEn)) ?? '').trim();
   final buf = StringBuffer();
   if (te) {
     buf.write(name.isEmpty ? 'ఇక్కడ అడిగిన వివరం రాయండి.' : 'ఇక్కడ "$name" రాయండి.');
@@ -102,7 +102,7 @@ String askodoxWalkReadBack(List<AskodoxWalkBox> boxes, bool te) {
   }
   return te
       ? 'మీరు రాసింది: ${parts.join(', ')}. సరిగ్గా ఉందా?'
-      : 'You wrote: ${parts.join(', ')}. Is that right?';
+      : askodoxFill('You wrote: {0}. Is that right?', [parts.join(', ')]);
 }
 
 /// The walk over the page: dims everything except the lit box, and shows the words box beside it. Touches on the dim
@@ -253,7 +253,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
     return _card(Column(key: const Key('askodoxBoxWalkCard'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(
-          child: Text(_te ? 'బాక్స్ ${_i + 1} / $n' : 'Box ${_i + 1} of $n',
+          child: Text(_te ? 'బాక్స్ ${_i + 1} / $n' : askodoxFill('Box {0} of {1}', [_i + 1, n]),
               key: const Key('askodoxBoxWalkCount'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
         ),

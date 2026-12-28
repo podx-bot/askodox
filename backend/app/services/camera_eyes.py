@@ -71,7 +71,7 @@ WEIGH_AFTER_MIN = 30        # ... to 30 min after it
 HINTS = {
     "arrival": ("కెమెరా కళ్ళు: సరుకు వచ్చింది", "Camera eyes: stock arrived"),
     "practice": ("కెమెరా కళ్ళు: ప్రాక్టీస్ లెక్క వచ్చింది", "Camera eyes: practice count ready"),
-    "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR went out of sight"),
+    "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR cannot be reached"),
     "day_report": ("కెమెరా కళ్ళు: ఈ రోజు రిపోర్ట్ సిద్ధం", "Camera eyes: today's report is ready"),
     "counter_wait": ("కెమెరా కళ్ళు: కౌంటర్ దగ్గర వేచి ఉన్నారు", "Camera eyes: people are waiting at the counter"),
 }
@@ -83,7 +83,7 @@ PIECES: Tuple[Dict[str, Any], ...] = (
     {"key": "zone", "ready": True, "te": "ఒక చోట ఎంతమంది", "en": "How many in a spot"},
     {"key": "display", "ready": True, "te": "కాటా అంకె", "en": "Scale display"},
     {"key": "motion", "ready": True, "te": "రాత్రి కదలిక", "en": "Night movement"},
-    {"key": "ask", "ready": True, "te": "సందేహం ఉంటే AI కి ఒక ఫోటో", "en": "One doubt picture to the AI"},
+    {"key": "ask", "ready": True, "te": "సందేహం ఉంటే AI కి ఒక ఫోటో", "en": "When in doubt, one picture to the AI"},
     {"key": "fill", "ready": True, "te": "ర్యాక్ నిండిందా (ఇప్పటికే ఉంది)", "en": "Rack fullness (already there)"},
     # Phase 2 (owner 2026-12-11): a spot's own empty picture -> busy / free, how long (design camera-eyes-2 R3).
     {"key": "dwell", "ready": True, "te": "ఎంతసేపు ఉన్నారు", "en": "How long a spot is busy"},
@@ -98,7 +98,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
                     "fills_te": "సరుకు వచ్చింది -> yield / purchase card", "fills_en": "Arrivals -> yield / purchase card"},
     "unload": {"key": "unload", "pieces": ["line"], "te": "సరుకు దించే చోటు", "en": "Unloading spot",
                "what_te": "బస్తాలు / బాక్సులు ఎన్ని ట్రిప్స్", "what_en": "Trips of sacks / boxes",
-               "fills_te": "సరుకు వచ్చింది -> కొనుగోలు రాయనా?", "fills_en": "Arrivals -> write the purchase?"},
+               "fills_te": "సరుకు వచ్చింది -> కొనుగోలు రాయనా?", "fills_en": "Arrivals -> enter the purchase?"},
     "cut": {"key": "cut", "pieces": ["line"], "te": "కోసే చోటు", "en": "Cutting spot",
             "what_te": "కోసే చోటుకి ఎన్ని ట్రిప్స్", "what_en": "Trips to the cutting spot",
             "fills_te": "రోజు report లో trips", "fills_en": "Trips in the day report"},
@@ -119,7 +119,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
               "fills_te": "రాత్రి అలారం", "fills_en": "Night alarm"},
     "staff": {"key": "staff", "pieces": ["dwell"], "te": "పని చేసే చోటు", "en": "Staff spot", "opt_in": True,
               "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (షాప్ లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
-              "fills_te": "కౌంటర్ దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when the counter waits"},
+              "fills_te": "కౌంటర్ దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when people wait at the counter"},
     "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "గల్లా పెట్టె", "en": "Cash drawer", "opt_in": True,
                "what_te": "డ్రాయర్ ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
@@ -136,7 +136,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "table": {"key": "table", "pieces": ["occupy", "dwell"], "te": "టేబుల్స్", "en": "Tables", "many": True,
               "what_te": "ఏ టేబుల్ నిండింది, ఎంతసేపు", "what_en": "Which table is taken, for how long",
               "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు టేబుల్ వాచ్‌లో (మీ అవును తర్వాత)",
-              "fills_en": "Sat / left in table watch (after your yes)"},
+              "fills_en": "Marks seated / left in table watch (after your yes)"},
     "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "కుర్చీలు", "en": "Chairs", "many": True,
               "what_te": "ఏ chair ఎంతసేపు busy", "what_en": "How long each chair is busy",
               "fills_te": "రోజు report: chair busy గంటలు", "fills_en": "Day report: chair busy hours"},
@@ -144,7 +144,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
             "what_te": "ఏ చోట బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
             "fills_te": "రోజు report: bay busy గంటలు", "fills_en": "Day report: bay busy hours"},
     "floor": {"key": "floor", "pieces": ["zone", "dwell"], "te": "హాల్ / floor", "en": "Hall / floor",
-              "what_te": "ఒకేసారి ఎక్కువమంది ఎప్పుడు", "what_en": "When the most people were in",
+              "what_te": "ఒకేసారి ఎక్కువమంది ఎప్పుడు", "what_en": "When the most people were inside",
               "fills_te": "రోజు report: busy గంటలు", "fills_en": "Day report: busy hours"},
 }
 

@@ -296,7 +296,7 @@ class AskodoxStepBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
       child: Semantics(
-        label: te ? 'స్టెప్ $step / $total' : 'Step $step of $total',
+        label: te ? 'స్టెప్ $step / $total' : askodoxFill('Step {0} of {1}', [step, total]),
         child: Row(key: const Key('askodoxStepBar'), children: [
           for (var i = 1; i <= total; i++) ...[
             Expanded(

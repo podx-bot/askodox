@@ -1792,7 +1792,7 @@ class PosFrontDesk:
             current = self.order_rules(business_id, user, te)
             return {**current, "changed": [], "reply": ("ఈ మాటలో ఆర్డర్ రూల్ అర్థం కాలేదు. ఉదా: 'రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు', "
                                                         "'కనీసం 200', '5 km దాటితే డెలివరీ వద్దు'." if te else
-                                                        "I could not find an order rule in that. e.g. 'no orders after "
+                                                        "I could not find an order rule in that. For example: 'no orders after "
                                                         "10 pm', 'minimum 200', 'no delivery beyond 5 km'.")}
         if dry_run:
             try:
@@ -1803,7 +1803,7 @@ class PosFrontDesk:
                 # Phone test 2026-12-23: the refusal was silent, the owner only saw the AI's words and no answer row.
                 return {**self.order_rules(business_id, user, te), "changed": [], "dry_run": True, "would_change": False,
                         "reply": ("ముందే డబ్బు తీసుకోవాలంటే మీ UPI ID ముందు పెట్టాలి: నా QR / ఖాతాలు పేజీలో పెట్టి, మళ్ళీ చెప్పండి." if te
-                                  else "To take money first, add your UPI ID first (Payment methods page), then say it again.")}
+                                  else "To take payment first, please add your UPI ID (Payment methods page), then say it again.")}
             return {**out, "changed": found, "dry_run": True, "would_change": True, "business_id": business_id,
                     "reply": (f"{self._own_shop_prefix(business_id, user)}"
                               + ("ఇలా మారుస్తాను: " if te else "I will change it to: ") + out["summary"])}

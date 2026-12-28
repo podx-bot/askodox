@@ -38,7 +38,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   @override
   Widget build(BuildContext context) {
     final isTelugu = Localizations.localeOf(context).languageCode == 'te';
-    String t(String english, String telugu) => isTelugu ? telugu : english;
+    String t(String english, String telugu) => isTelugu ? telugu : askodoxInWords(english);
     final all = ref.watch(askodoxConversationArchiveProvider);
     final visible = _filter == null
         ? all
@@ -71,7 +71,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
           const SizedBox(height: 6),
           Text(
             t(
-              'Every ask, clarification, result and deal stays together as one ASKODOX timeline.',
+              'Every request, question, result and deal stays together in one ASKODOX timeline.',
               'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం, డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో ఉంటాయి.',
             ),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F)), height: 1.4),
@@ -134,7 +134,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         foregroundColor: AskodoxLook.fresh ? AskodoxLook.onAccent : AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),
-        label: Text(t('New ask', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(t('New request', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
   }
@@ -142,10 +142,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   static String _relativeTime(DateTime time, bool te) {
     final diff = DateTime.now().difference(time);
     if (diff.inMinutes < 1) return askodoxWords(te, 'ఇప్పుడే', 'Just now');
-    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : '${diff.inMinutes} min ago';
-    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : '${diff.inHours} h ago';
+    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : askodoxFill('{0} min ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : askodoxFill('{0} h ago', [diff.inHours]);
     if (diff.inDays == 1) return askodoxWords(te, 'నిన్న', 'Yesterday');
-    return te ? '${diff.inDays} రోజుల క్రితం' : '${diff.inDays} days ago';
+    return te ? '${diff.inDays} రోజుల క్రితం' : askodoxFill('{0} days ago', [diff.inDays]);
   }
 }
 

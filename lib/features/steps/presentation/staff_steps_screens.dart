@@ -210,7 +210,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                 child: Text(
                     te
                         ? 'రాలేదు ${_absent(counts, people.length)} · ఆలస్యం ${askodoxPosInt(counts['late'])} · దూరంగా ${askodoxPosInt(counts['far'])}'
-                        : 'Absent ${_absent(counts, people.length)} · Late ${askodoxPosInt(counts['late'])} · Far away ${askodoxPosInt(counts['far'])}',
+                        : askodoxFill('Absent {0} · Late {1} · Far away {2}', [_absent(counts, people.length), askodoxPosInt(counts['late']), askodoxPosInt(counts['far'])]),
                     key: const Key('askodoxAttendanceStepsCounts'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -262,12 +262,12 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
       if (distance >= 0)
         AskodoxStepPill(
             t['far'] == true
-                ? (te ? 'షాప్‌కి దూరం · $distance మీ.' : 'Far from the shop · $distance m')
-                : (te ? 'షాప్ దగ్గర · $distance మీ.' : 'At the shop · $distance m'),
+                ? (te ? 'షాప్‌కి దూరం · $distance మీ.' : askodoxFill('Far from the shop · {0} m', [distance]))
+                : (te ? 'షాప్ దగ్గర · $distance మీ.' : askodoxFill('At the shop · {0} m', [distance])),
             key: Key('askodoxAttendanceStepsWhere-$ref0'),
             kind: t['far'] == true ? 'bad' : 'good'),
       if (askodoxPosInt(t['late_min']) > 0)
-        AskodoxStepPill(te ? 'ఆలస్యం ${askodoxPosInt(t['late_min'])} ని.' : 'Late ${askodoxPosInt(t['late_min'])} min', kind: 'warn'),
+        AskodoxStepPill(te ? 'ఆలస్యం ${askodoxPosInt(t['late_min'])} ని.' : askodoxFill('Late {0} min', [askodoxPosInt(t['late_min'])]), kind: 'warn'),
       if (note.contains('outside'))
         AskodoxStepPill(askodoxWords(te, 'బయట నుంచి — మీరు ఒప్పుకోవాలి', 'From outside — your call'),
             key: Key('askodoxAttTodayOutside-$ref0'), kind: 'warn'),
@@ -280,8 +280,8 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
         name: name,
         sub: [
           '${p['role'] ?? ''}',
-          if (inAt.isNotEmpty) '${te ? 'వచ్చారు' : 'in'} $inAt',
-          if (outAt.isNotEmpty) '${te ? 'వెళ్ళారు' : 'out'} $outAt',
+          if (inAt.isNotEmpty) '${te ? 'వచ్చారు' : askodoxWordsFor('in')} $inAt',
+          if (outAt.isNotEmpty) '${te ? 'వెళ్ళారు' : askodoxWordsFor('out')} $outAt',
         ].where((s) => s.isNotEmpty).join(' · '),
         amount: mark,
         amountColor: color,
@@ -352,7 +352,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? '${p['name']} కి $net ఇచ్చారా?' : 'Gave $net to ${p['name']}?'),
+        title: Text(te ? '${p['name']} కి $net ఇచ్చారా?' : askodoxFill('Gave {0} to {1}?', [net, p['name']])),
         content: Text(askodoxWords(te, 'క్యాష్‌బుక్‌లో జీతం ఖర్చుగా రాస్తాం.', 'It is written in the cashbook as salary.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
@@ -376,7 +376,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     final advance = askodoxPaise(askodoxPosInt(s['advance_paise']));
     return te
         ? '${askodoxHowMany(s['days'], 'రోజు', 'రోజులు')} · OT ${s['ot_hours'] ?? 0} గం. · అడ్వాన్స్ $advance'
-        : '${s['days']} days · OT ${s['ot_hours'] ?? 0} h · advance $advance';
+        : askodoxFill('{0} days · OT {1} h · advance {2}', [s['days'], s['ot_hours'] ?? 0, advance]);
   }
 
   /// A row: a salary still to give -> "Gave ₹X" (any person, not only the first) or their month; else their month (where
@@ -405,7 +405,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
               key: Key('askodoxSalaryPaid-$ref0'),
               style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
               onPressed: () => Navigator.pop(ctx, 'paid'),
-              child: Text(te ? '${askodoxPaise(_net(p))} ఇచ్చేశాను' : 'Gave ${askodoxPaise(_net(p))}',
+              child: Text(te ? '${askodoxPaise(_net(p))} ఇచ్చేశాను' : askodoxFill('Gave {0}', [askodoxPaise(_net(p))]),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: 10),
@@ -437,7 +437,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
     final toGive = due.fold<int>(0, (s, p) => s + _net(p));
     return AskodoxStepScaffold(
       key: const Key('askodoxSalarySteps'),
-      title: te ? 'జీతాలు ${data?['month'] ?? ''}' : 'Salary ${data?['month'] ?? ''}',
+      title: te ? 'జీతాలు ${data?['month'] ?? ''}' : askodoxFill('Salary {0}', [data?['month'] ?? '']),
       more: const [],
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -474,7 +474,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
           ? null
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxSalaryStepsGive'),
-              label: te ? '${due.first['name']} కి ఇచ్చాను' : 'Gave ${due.first['name']}',
+              label: te ? '${due.first['name']} కి ఇచ్చాను' : askodoxFill('Gave {0}', [due.first['name']]),
               icon: Icons.check_rounded,
               onPressed: () => unawaited(_paid(due.first)),
             ),

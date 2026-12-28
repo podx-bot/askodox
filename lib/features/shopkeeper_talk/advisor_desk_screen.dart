@@ -111,7 +111,7 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       if (data == null) {
         _note = switch (status) {
           403 => askodoxWords(te, 'ఈ డెస్క్ ఆహ్వానం ఉన్న సెల్లర్‌కి మాత్రమే.', 'This desk is only for the invited seller.'),
-          404 => askodoxWords(te, 'ఆ లీడ్ ముగిసింది.', 'That lead is over.'),
+          404 => askodoxWords(te, 'ఆ లీడ్ ముగిసింది.', 'That lead is closed.'),
           400 => askodoxWords(te, 'సరిచూడండి: పేరు, మీరు చేసేది ఎంచుకోవాలి. లైసెన్స్ లైన్‌లో మీ సర్టిఫికెట్ మాటే రాయండి (ఉదా: PBPartners POSP). కాగితం PDF లేదా ఫోటో, 6 MB లోపు.',
               'Please check: a name and what you do are needed. In the licence line write what your certificate says (for example PBPartners POSP). A paper is a PDF or a photo, up to 6 MB.'),
           _ => askodoxWords(te, 'కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Try again.'),
@@ -284,7 +284,7 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
                   if (closed > 0)
                     Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Text('${askodoxWords(te, 'క్లోజ్ అయినవి (90 రోజుల్లో)', 'Closed (in 90 days)')}: $closed',
+                        child: Text('${askodoxWords(te, 'క్లోజ్ అయినవి (90 రోజుల్లో)', 'Closed (in the last 90 days)')}: $closed',
                             style: TextStyle(color: AskodoxLook.good, fontSize: 15))),
                 ],
                 _title(askodoxWords(te, 'కస్టమర్‌కి ఇలా కనపడతారు', 'How customers see you')),

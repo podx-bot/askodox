@@ -29,8 +29,8 @@ class ApiFailure implements Exception {
       ApiFailureType.notFound => askodoxWords(te, 'అభ్యర్థించిన అంశం కనుగొనబడలేదు.', 'The requested item was not found.'),
       ApiFailureType.duplicate => askodoxWords(te, 'ఇది ఇప్పటికే ఉంది.', 'This item already exists.'),
       ApiFailureType.rateLimit => askodoxWords(te, 'చాలా అభ్యర్థనలు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.', 'Too many requests. Try again later.'),
-      ApiFailureType.server => askodoxWords(te, 'సర్వర్ లోపం సంభవించింది.', 'A server error occurred.'),
-      ApiFailureType.unknown => askodoxWords(te, 'ఊహించని లోపం సంభవించింది.', 'An unexpected error occurred.'),
+      ApiFailureType.server => askodoxWords(te, 'సర్వర్ లోపం సంభవించింది.', 'Something went wrong on the server.'),
+      ApiFailureType.unknown => askodoxWords(te, 'ఊహించని లోపం సంభవించింది.', 'Something went wrong.'),
     };
   }
 }

@@ -163,7 +163,7 @@ def _reply(card: Dict[str, Any], te: bool) -> str:
         "amount": "ఎంత కట్టాలి?" if te else "How much to pay?",
         "verify": (("అన్నీ సరిపోయాయి. షాప్‌కి పంపనా?" if te else "All checks passed. Send to a shop?")
                    if (card.get("verify") or {}).get("ok") else
-                   ("ఒక వివరం సరిపోలేదు, పే బటన్ ఉండదు." if te else "A check failed -- no pay button.")),
+                   ("ఒక వివరం సరిపోలేదు, పే బటన్ ఉండదు." if te else "A check failed, so there is no pay button.")),
     }
     if step != "status":
         return lines.get(step, "")
@@ -177,7 +177,7 @@ def _reply(card: Dict[str, Any], te: bool) -> str:
         "paid": "పే చేశారు. షాప్ రీఛార్జ్ చేస్తోంది." if te else "Paid. The shop is doing it now.",
         "done": "రీఛార్జ్ అయింది ✓" if te else "Recharge done ✓",
         "disputed": ("షాప్‌కి గట్టిగా చెప్పాను. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి." if te else
-                     "The shop is alerted; money must come back to the same UPI within 24 h."),
+                     "The shop has been told; the money must come back to the same UPI within 24 h."),
         "refunded": "షాప్ డబ్బు వెనక్కి పంపిందని చెప్పింది." if te else "The shop says it sent the money back.",
         "expired": "షాప్ దొరకలేదు." if te else "No shop could take it.",
         "cancelled": "క్యాన్సిల్ చేశాను." if te else "Cancelled.",

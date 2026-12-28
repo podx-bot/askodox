@@ -74,7 +74,7 @@ class AskodoxReportFace extends StatelessWidget {
               Text(
                   te
                       ? '${askodoxHowMany(askodoxPosInt(sales['bills']), 'బిల్లు', 'బిల్లులు')} · సగటు ${_rs(sales['avg_bill_paise'])}'
-                      : '${askodoxPosInt(sales['bills'])} bills · avg ${_rs(sales['avg_bill_paise'])}',
+                      : askodoxFill('{0} bills · avg {1}', [askodoxPosInt(sales['bills']), _rs(sales['avg_bill_paise'])]),
                   style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w600)),
             ]),
           ),
@@ -98,7 +98,7 @@ class AskodoxReportFace extends StatelessWidget {
               child: Text(
                   te
                       ? 'గత వారం ఇదే రోజు కంటే ${askodoxPosInt(change).abs()}% ${up ? 'ఎక్కువ' : 'తక్కువ'} (${_rs(sales['last_week_paise'])})'
-                      : '${askodoxPosInt(change).abs()}% ${up ? 'more' : 'less'} than the same day last week (${_rs(sales['last_week_paise'])})',
+                      : askodoxFill(up ? '{0}% more than the same day last week ({1})' : '{0}% less than the same day last week ({1})', [askodoxPosInt(change).abs(), _rs(sales['last_week_paise'])]),
                   style: TextStyle(fontWeight: FontWeight.w800, color: up ? askodoxStepDone : askodoxStepBad)),
             ),
           ]),
@@ -123,7 +123,7 @@ class AskodoxReportRangeLine extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(te ? 'రోజుకు సగటు ${_rs(r['avg_day_paise'])}' : 'Per day ${_rs(r['avg_day_paise'])}',
+        Text(te ? 'రోజుకు సగటు ${_rs(r['avg_day_paise'])}' : askodoxFill('Per day {0}', [_rs(r['avg_day_paise'])]),
             style: const TextStyle(fontWeight: FontWeight.w800)),
         if (best.isNotEmpty && bestDate.isNotEmpty)
           Text(
@@ -131,7 +131,7 @@ class AskodoxReportRangeLine extends StatelessWidget {
                   ? '${askodoxWords(te, 'ఎక్కువ అమ్మిన రోజు', 'Best day')}: ${askodoxCalmWords(bestDate, te)}, ${_rs(best['paise'])}'
                   : te
                       ? '🏆 ఎక్కువ అమ్మిన రోజు $bestDate — ${_rs(best['paise'])}'
-                      : '🏆 Best day $bestDate — ${_rs(best['paise'])}',
+                      : askodoxFill('🏆 Best day {0} — {1}', [bestDate, _rs(best['paise'])]),
               style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone)),
       ]),
     );
@@ -149,7 +149,7 @@ class AskodoxReportProblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final high = p['level'] == 'high';
     final color = switch ('${p['level']}') { 'high' => askodoxStepBad, 'mid' => askodoxStepWarn, _ => askodoxStepMuted };
-    final why = '${(te ? p['why_te'] : p['why_en']) ?? ''}';
+    final why = '${(te ? p['why_te'] : askodoxInWords(p['why_en'])) ?? ''}';
     final page = '${p['page'] ?? ''}';
     final route = page.isEmpty ? '' : askodoxBizRoute(businessId, page);
     return Container(
@@ -164,14 +164,14 @@ class AskodoxReportProblem extends StatelessWidget {
         Row(children: [
           Icon(high ? Icons.error_rounded : Icons.warning_amber_rounded, color: color),
           const SizedBox(width: 6),
-          Expanded(child: Text('${te ? p['text_te'] : p['text_en']}', style: TextStyle(fontWeight: FontWeight.w900, color: color))),
+          Expanded(child: Text('${te ? p['text_te'] : askodoxInWords(p['text_en'])}', style: TextStyle(fontWeight: FontWeight.w900, color: color))),
         ]),
         if (why.isNotEmpty && why != 'null') ...[
           const SizedBox(height: 4),
           Text('${askodoxWords(te, 'కారణం', 'Why')}: $why', style: TextStyle(color: askodoxStepMuted)),
         ],
         const SizedBox(height: 4),
-        Text('${AskodoxLook.fresh ? '' : '💡 '}${te ? p['do_te'] : p['do_en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text('${AskodoxLook.fresh ? '' : '💡 '}${te ? p['do_te'] : askodoxInWords(p['do_en'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
         if (route.isNotEmpty && askodoxRouteShownNow(route))
           Align(
             alignment: Alignment.centerRight,
@@ -265,7 +265,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
       askodoxWords(te, 'డబ్బు — వచ్చింది, వెళ్ళింది', 'Money in and out'),
       te
           ? 'క్యాష్ ${_rs(money['cash_paise'])} · ఆన్‌లైన్ ${_rs(money['online_paise'])} · ఖర్చు ${_rs(money['expense_paise'])}'
-          : 'Cash ${_rs(money['cash_paise'])} · online ${_rs(money['online_paise'])} · spent ${_rs(money['expense_paise'])}',
+          : askodoxFill('Cash {0} · online {1} · spent {2}', [_rs(money['cash_paise']), _rs(money['online_paise']), _rs(money['expense_paise'])]),
       _rs(left),
       amountColor: left >= 0 ? askodoxStepDone : askodoxStepBad,
       () => [
@@ -273,7 +273,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
           (askodoxWords(te, '💵 క్యాష్', '💵 Cash'), askodoxPosInt(money['cash_paise']), askodoxStepDone),
           (askodoxWords(te, '📱 ఆన్‌లైన్', '📱 Online'), askodoxPosInt(money['online_paise']), askodoxStepInfo),
           if (askodoxPosInt(money['other_in_paise']) > 0)
-            (askodoxWords(te, '➕ ఇతర ఆదాయం', '➕ Other in'), askodoxPosInt(money['other_in_paise']), askodoxStepDone),
+            (askodoxWords(te, '➕ ఇతర ఆదాయం', '➕ Other money in'), askodoxPosInt(money['other_in_paise']), askodoxStepDone),
           (askodoxWords(te, '🧾 ఖర్చు', '🧾 Spent'), askodoxPosInt(money['expense_paise']), askodoxStepBad),
           if (askodoxPosInt(money['new_dues_paise']) > 0)
             (askodoxWords(te, '📕 కొత్త బాకీ', '📕 New dues'), askodoxPosInt(money['new_dues_paise']), askodoxStepWarn),
@@ -285,7 +285,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
       AskodoxReportPart(
         'hours',
         askodoxWords(te, 'రద్దీ టైం', 'Busy hours'),
-        te ? 'ఎక్కువ రద్దీ ${_hour(peak ?? askodoxReportBusiest(busy))}' : 'Busiest ${_hour(peak ?? askodoxReportBusiest(busy))}',
+        te ? 'ఎక్కువ రద్దీ ${_hour(peak ?? askodoxReportBusiest(busy))}' : askodoxFill('Busiest {0}', [_hour(peak ?? askodoxReportBusiest(busy))]),
         '',
         () => [AskodoxReportHours(hours: hours, peak: peak, te: te)],
       ),
@@ -294,7 +294,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
       askodoxWords(te, 'ఎక్కువ అమ్ముడైనవి', 'Top items'),
       top.isEmpty
           ? (askodoxWords(te, 'ఇంకా అమ్మకాలు లేవు', 'No sales yet'))
-          : '${top.first['name']} × ${_qty(top.first['qty'])}${slow.isEmpty ? '' : (te ? ' · ${slow.length} అమ్ముడు కానివి' : ' · ${slow.length} not sold')}',
+          : '${top.first['name']} × ${_qty(top.first['qty'])}${slow.isEmpty ? '' : (te ? ' · ${slow.length} అమ్ముడు కానివి' : askodoxFill(' · {0} not sold', [slow.length]))}',
       top.isEmpty ? '' : _rs(top.first['paise']),
       () => [
         if (top.isEmpty) Text(askodoxWords(te, 'ఇంకా అమ్మకాలు లేవు.', 'No sales yet.')),
@@ -317,15 +317,15 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
       AskodoxReportPart(
         'orders',
         askodoxWords(te, 'ఆర్డర్లు & టేబుల్స్', 'Orders & tables'),
-        te ? 'పిలుపులు ${askodoxPosInt(orders['calls'])}' : 'Calls ${askodoxPosInt(orders['calls'])}',
+        te ? 'పిలుపులు ${askodoxPosInt(orders['calls'])}' : askodoxFill('Calls {0}', [askodoxPosInt(orders['calls'])]),
         '${askodoxPosInt(orders['count'])}',
         () => [
           Row(children: [
             _stat(askodoxWords(te, 'ఆర్డర్లు', 'Orders'), '${askodoxPosInt(orders['count'])}', askodoxStepInfo),
-            _stat(askodoxWords(te, 'ఒప్పుకోడానికి', 'To accept'),
-                orders['avg_accept_min'] == null ? '—' : '${orders['avg_accept_min']} ${te ? 'ని.' : 'min'}', askodoxStepWarn),
-            _stat(askodoxWords(te, 'రెడీ అవడానికి', 'To ready'),
-                orders['avg_ready_min'] == null ? '—' : '${orders['avg_ready_min']} ${te ? 'ని.' : 'min'}', askodoxStepInfo),
+            _stat(askodoxWords(te, 'ఒప్పుకోడానికి', 'Time to accept'),
+                orders['avg_accept_min'] == null ? '—' : '${orders['avg_accept_min']} ${te ? 'ని.' : askodoxWordsFor('min')}', askodoxStepWarn),
+            _stat(askodoxWords(te, 'రెడీ అవడానికి', 'Time to get ready'),
+                orders['avg_ready_min'] == null ? '—' : '${orders['avg_ready_min']} ${te ? 'ని.' : askodoxWordsFor('min')}', askodoxStepInfo),
             _stat(askodoxWords(te, 'పిలుపులు', 'Calls'), '${askodoxPosInt(orders['calls'])}', askodoxStepBad),
           ]),
         ],
@@ -335,7 +335,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
       askodoxWords(te, 'కస్టమర్లు', 'Customers'),
       te
           ? 'కొత్తవారు ${askodoxPosInt(customers['new'])} · మళ్ళీ వచ్చినవారు ${askodoxPosInt(customers['returning'])} · పేరు లేనివారు ${askodoxPosInt(customers['walk_in'])}'
-          : 'New ${askodoxPosInt(customers['new'])} · came back ${askodoxPosInt(customers['returning'])} · walk-in ${askodoxPosInt(customers['walk_in'])}',
+          : askodoxFill('New {0} · came back {1} · walk-in {2}', [askodoxPosInt(customers['new']), askodoxPosInt(customers['returning']), askodoxPosInt(customers['walk_in'])]),
       '',
       () => [
         Row(children: [
@@ -354,7 +354,7 @@ List<AskodoxReportPart> askodoxReportDayParts(AskodoxJson r, bool te) {
         askodoxWords(te, 'సిబ్బంది & పని', 'Staff & work'),
         te
             ? 'వచ్చారు ${askodoxPosInt(staff['present'])} · ఆలస్యం ${askodoxPosInt(staff['late'])} · రాలేదు ${askodoxPosInt(staff['absent'])}'
-            : 'Present ${askodoxPosInt(staff['present'])} · late ${askodoxPosInt(staff['late'])} · absent ${askodoxPosInt(staff['absent'])}',
+            : askodoxFill('Present {0} · late {1} · absent {2}', [askodoxPosInt(staff['present']), askodoxPosInt(staff['late']), askodoxPosInt(staff['absent'])]),
         '${askodoxPosInt(staff['tasks_done'])}/${askodoxPosInt(staff['tasks'])}',
         () => [
           Row(children: [
@@ -402,7 +402,7 @@ List<AskodoxReportPart> askodoxReportRangeParts(AskodoxJson r, bool te) {
             ? ''
             : (te
                 ? 'ఎక్కువ అమ్మే రోజు ${wd[askodoxPosInt(bestWeekday['weekday']).clamp(0, 6)]}'
-                : 'Best weekday ${wdEn[askodoxPosInt(bestWeekday['weekday']).clamp(0, 6)]}'),
+                : askodoxFill('Best weekday {0}', [wdEn[askodoxPosInt(bestWeekday['weekday']).clamp(0, 6)]])),
         '',
         () => [
           AskodoxReportDays(series: series),
@@ -422,7 +422,7 @@ List<AskodoxReportPart> askodoxReportRangeParts(AskodoxJson r, bool te) {
       AskodoxReportPart(
         'hours',
         askodoxWords(te, 'రద్దీ టైం', 'Busy hours'),
-        te ? 'ఎక్కువ రద్దీ ${_hour(askodoxReportBusiest(busy))}' : 'Busiest ${_hour(askodoxReportBusiest(busy))}',
+        te ? 'ఎక్కువ రద్దీ ${_hour(askodoxReportBusiest(busy))}' : askodoxFill('Busiest {0}', [_hour(askodoxReportBusiest(busy))]),
         '',
         () => [AskodoxReportHours(hours: hours, te: te)],
       ),
@@ -451,7 +451,7 @@ List<AskodoxReportPart> askodoxReportRangeParts(AskodoxJson r, bool te) {
       AskodoxReportPart(
         'staff',
         askodoxWords(te, 'సిబ్బంది హాజరు', 'Staff attendance'),
-        te ? '${staff.length} మంది' : '${staff.length} people',
+        te ? '${staff.length} మంది' : askodoxFill('{0} people', [staff.length]),
         '',
         () => [
           for (final p in staff)
@@ -465,7 +465,7 @@ List<AskodoxReportPart> askodoxReportRangeParts(AskodoxJson r, bool te) {
       AskodoxReportPart(
         'customers',
         askodoxWords(te, 'ఎక్కువ కొన్న కస్టమర్లు', 'Top customers'),
-        te ? 'మొత్తం ${askodoxPosInt(r['customers_count'])} మంది' : '${askodoxPosInt(r['customers_count'])} customers in all',
+        te ? 'మొత్తం ${askodoxPosInt(r['customers_count'])} మంది' : askodoxFill('{0} customers in all', [askodoxPosInt(r['customers_count'])]),
         '',
         () => [
           AskodoxReportBars(rows: [
@@ -597,7 +597,7 @@ class AskodoxReportHours extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Text(
-            te ? '🔴 ఎక్కువ రద్దీ ${_hour(busiest)} — అప్పుడు ఎక్కువ మంది ఉండాలి' : '🔴 Busiest ${_hour(busiest)} — have more hands then',
+            te ? '🔴 ఎక్కువ రద్దీ ${_hour(busiest)} — అప్పుడు ఎక్కువ మంది ఉండాలి' : askodoxFill('🔴 Busiest {0} — keep more people then', [_hour(busiest)]),
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
       ]),
     );

@@ -4,6 +4,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../orders/data/order_repository.dart';
 import '../domain/chat_result_policy.dart';
+import '../../../core/i18n/app_words.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// The ONE implementation of "act on this option", used by the result
@@ -83,7 +84,7 @@ Future<OrderActionResult> _execute(
     if (_isSignInError(message ?? '$error')) return signInResult;
     return OrderActionResult(
       success: false,
-      message: message ?? (telugu ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : 'Unable to send this request.'),
+      message: message ?? (telugu ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : askodoxWordsFor('Unable to send this request.')),
     );
   }
 }

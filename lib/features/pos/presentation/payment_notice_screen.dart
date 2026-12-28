@@ -158,7 +158,7 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
           Text(
               te
                   ? 'కట్టాల్సిన తేదీ: ${d.day}-${d.month}-${d.year}'
-                  : 'Pay by: ${d.day}-${d.month}-${d.year}',
+                  : askodoxFill('Pay by: {0}-{1}-{2}', [d.day, d.month, d.year]),
               textAlign: TextAlign.center,
               style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 12),

@@ -313,7 +313,7 @@ class Automations:
         people = [p for p in people if p["ref"] not in put_away][:LIST_LIMIT]
         return {"days": days, "people": people, "draft_only": True,
                 "draft": {"te": f"నమస్తే! {shop} నుంచి. చాలా రోజులైంది, మీరు రాలేదు. ఈ వారం వస్తే మీ కోసం ప్రత్యేక ఆఫర్ ఉంది.",
-                          "en": f"Namaste! From {shop}. We have not seen you for a while. Come this week, there is a "
+                          "en": f"Namaste from {shop}! We have not seen you for a while. Come this week, there is a "
                                 "special offer for you."}}
 
     # --------------------------------------------- 5. stopped shops (staff) --

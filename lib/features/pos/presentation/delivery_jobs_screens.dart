@@ -40,7 +40,7 @@ String _answerWords(String a, bool te) => switch (a) {
       'now' => askodoxWords(te, 'వెంటనే', 'Now'),
       'no' => askodoxWords(te, 'కుదరదు', "Can't"),
       'waiting' => askodoxWords(te, 'జవాబు రాలేదు', 'No answer yet'),
-      _ => te ? '$a ని.' : '$a min',
+      _ => te ? '$a ని.' : askodoxFill('{0} min', [a]),
     };
 
 /// Owner / cashier: "Send delivery" in 3 steps.
@@ -129,7 +129,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     if (AskodoxLook.fresh && _to.text.trim().isEmpty && _line.text.trim().isNotEmpty) await _read(_line.text);
     if (!mounted) return;
     if (_to.text.trim().isEmpty) {
-      askodoxPosSnack(context, askodoxPosT(context, 'Say where it goes', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
+      askodoxPosSnack(context, askodoxPosT(context, 'Say where it should go', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
       return;
     }
     setState(() => _busy = true);
@@ -262,7 +262,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
           ),
         2 => AskodoxStepBottom(
             buttonKey: const Key('askodoxDeliverySend'),
-            label: te ? 'అడుగు (${_chosen.length})' : 'Ask (${_chosen.length})',
+            label: te ? 'అడుగు (${_chosen.length})' : askodoxFill('Ask ({0})', [_chosen.length]),
             icon: Icons.send_rounded,
             busy: _busy,
             onPressed: _send,
@@ -349,7 +349,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             Expanded(child: box(_to, askodoxWords(te, 'ఎక్కడికి', 'To'), const Key('askodoxDeliveryTo'))),
           ]),
           Row(children: [
-            Expanded(child: box(_fee, askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), const Key('askodoxDeliveryFee'), money: true)),
+            Expanded(child: box(_fee, askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), const Key('askodoxDeliveryFee'), money: true)),
             const SizedBox(width: 8),
             Expanded(child: box(_collect, askodoxWords(te, 'కస్టమర్ కట్టాల్సింది', 'Collect'), const Key('askodoxDeliveryCollect'), money: true)),
           ]),
@@ -371,7 +371,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             Icon(Icons.route_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Flexible(
-              child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : 'min'}'}',
+              child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : askodoxWordsFor('min')}'}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
           ]),
@@ -389,7 +389,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             subtitle: Text([
               '${j['assignee_label'] ?? ''}',
               _statusWords('${j['status']}', te),
-              if (j['money_mode'] == 'cash') '${askodoxRupee(j['collect_paise'])} ${te ? 'క్యాష్' : 'cash'}',
+              if (j['money_mode'] == 'cash') '${askodoxRupee(j['collect_paise'])} ${te ? 'క్యాష్' : askodoxWordsFor('cash')}',
             ].where((x) => x.isNotEmpty).join(' · ')),
           ),
       ],
@@ -416,7 +416,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         contentPadding: EdgeInsets.zero,
         value: _autoFirst,
         onChanged: (v) => setState(() => _autoFirst = v),
-        title: Text(askodoxWords(te, '"వెంటనే వస్తా" అన్న మొదటివాళ్ళకి దానంతట అదే ఇవ్వు', "Give it to the first 'now' by itself")),
+        title: Text(askodoxWords(te, '"వెంటనే వస్తా" అన్న మొదటివాళ్ళకి దానంతట అదే ఇవ్వు', "Give it by itself to the first person who says 'now'")),
       ),
       if (_people.isEmpty)
         Padding(

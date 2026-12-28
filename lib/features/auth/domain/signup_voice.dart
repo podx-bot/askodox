@@ -25,7 +25,7 @@ const askodoxSignupStepLines = <String, (String, String)>{
     'ASKODOX కి స్వాగతం. మీ భాష ఎంచుకోండి. ప్రతి పేజీలో నేను ఆ భాషలోనే మీతో మాట్లాడతాను.',
   ),
   'location': (
-    'Allow location so I can show shops and help near you, or tap later.',
+    'Allow location so I can show shops and help near you, or tap "Later".',
     'మీ దగ్గర షాపులు, సహాయం చూపించడానికి లొకేషన్‌కి అనుమతి ఇవ్వండి. లేదా తర్వాత నొక్కండి.',
   ),
   'helper': (

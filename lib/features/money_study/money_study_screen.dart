@@ -18,6 +18,7 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/talk_lines.dart';
 import '../../shared/widgets/guess_chips.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ₹ with Indian grouping for whole rupees: 1234567 -> "₹12,34,567".
 String askodoxStudyRupees(Object? value) {
@@ -63,7 +64,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
   bool _busy = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
   String get _lang => _te ? 'te' : 'en';
 
   /// The screen's own language for the cards (any language: the server translates once and keeps it).
@@ -548,7 +549,7 @@ class _AskodoxLoanCompareState extends ConsumerState<AskodoxLoanCompare> {
   bool _busy = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void dispose() {
@@ -706,7 +707,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
   String _busy = '';
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   @override
   void dispose() {

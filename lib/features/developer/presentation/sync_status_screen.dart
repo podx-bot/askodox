@@ -6,6 +6,7 @@ import '../../../core/providers/offline_providers.dart';
 import '../../../core/sync/sync_models.dart';
 import '../../../l10n_generated/app_localizations.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class SyncStatusScreen extends ConsumerStatefulWidget { const SyncStatusScreen({super.key}); @override ConsumerState<SyncStatusScreen> createState() => _State(); }
 class _State extends ConsumerState<SyncStatusScreen> {
@@ -23,7 +24,7 @@ String askodoxNetWord(String? name, bool te) => switch (name) {
       'online' => te ? 'ఉంది' : 'on',
       'offline' => te ? 'లేదు' : 'off',
       'limited' || 'reconnecting' => te ? 'సరిగ్గా లేదు' : 'weak',
-      _ => te ? 'తెలియలేదు' : 'not known',
+      _ => askodoxWords(te, 'తెలియలేదు', 'not known'),
     };
 
 /// "28/12, 14:05" instead of a machine date.

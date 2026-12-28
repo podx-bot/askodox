@@ -61,7 +61,7 @@ class AskodoxGuideFlow {
   /// Profile tile's Guide button are not).
   final bool listed;
 
-  String title(bool te) => te ? titleTe : titleEn;
+  String title(bool te) => te ? titleTe : askodoxInWords(titleEn);
 }
 
 // Owner 2026-11-21: the bottom bar has no Tools / Profile tab any more (the buy / sell switch sits there); the page
@@ -419,7 +419,8 @@ typedef AskodoxGuideSpeaker = Future<void> Function(String text, String language
 /// so the voice never says an old step while the screen shows a new one.
 /// The server voice gets [askodoxGuideVoiceWait]; slower than that, the
 /// phone's own voice speaks at once, so the words and the voice come together.
-final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text, language) async {
+final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text, pageLanguage) async {
+      final language = askodoxVoiceLanguage(text, pageLanguage);
       const device = MethodChannel('com.askodox.app/device');
       final turn = ++askodoxGuideSpeechTurn;
       final voice = ref.read(appSettingsProvider).voicePreference.storageValue;
@@ -466,7 +467,8 @@ void askodoxHushGuide() {
 /// answer to the full-quality guide voice in one piece, so the voice came many seconds after the words.
 typedef AskodoxAnswerSpeaker = Future<void> Function(String text, String language);
 
-final askodoxAnswerSpeakerProvider = Provider<AskodoxAnswerSpeaker>((ref) => (text, language) {
+final askodoxAnswerSpeakerProvider = Provider<AskodoxAnswerSpeaker>((ref) => (text, pageLanguage) {
+      final language = askodoxVoiceLanguage(text, pageLanguage);
       final started = Completer<void>();
       void start() {
         if (!started.isCompleted) started.complete();
@@ -699,7 +701,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
     if (_pausedFor(s)) return;
     final line = s.done
         ? (askodoxWords(_te, 'పూర్తయింది!', 'Done!'))
-        : (_te ? s.step.te : s.step.en);
+        : (_te ? s.step.te : askodoxInWords(s.step.en));
     final key = '${s.flow.id}:${s.index}:${s.done}';
     if (_spoken == key) return;
     _spoken = key;
@@ -872,7 +874,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
         ? (askodoxWords(_te, 'పూర్తయింది! 🎉', 'Done! 🎉'))
         : lost
             ? (askodoxWords(_te, 'ఈ బటన్ ఈ స్క్రీన్‌లో లేదు.', 'That button is not on this screen.'))
-            : (_te ? step.te : step.en);
+            : (_te ? step.te : askodoxInWords(step.en));
     return Positioned(
       left: 12,
       right: 12,

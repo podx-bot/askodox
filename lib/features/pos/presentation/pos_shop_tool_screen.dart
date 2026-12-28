@@ -50,7 +50,7 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
     final te = askodoxPosTe(context);
     final names = askodoxShopTools[widget.tool];
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(names == null ? (askodoxWords(te, 'నా షాప్', 'My shop')) : (te ? names.$3 : names.$2))),
+      appBar: AskodoxAppBar(title: Text(names == null ? (askodoxWords(te, 'నా షాప్', 'My shop')) : (te ? names.$3 : askodoxInWords(names.$2)))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _shops,
         builder: (context, snap) {

@@ -55,7 +55,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
                     child: AskodoxPosQueueCard(businessId: businessId, padding: const EdgeInsets.all(12)))),
             child: Text(te
                 ? 'నెట్ లేనప్పుడు చేసిన ${askodoxHowMany(desk.rejected, 'బిల్లు', 'బిల్లులు')} నమోదు కాలేదు — ఇక్కడ చూడండి'
-                : '${desk.rejected} bills made without the net were not accepted — see them here'),
+                : askodoxFill('{0} bills made without internet were not accepted — see them here', [desk.rejected])),
           ),
         for (final r in desk.refused) _refused(desk, r, te),
         if (desk.tokens.isNotEmpty)
@@ -104,7 +104,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
           Text(
               te
                   ? 'ఈ బిల్లు అవ్వలేదు: ${bill.summary} · ${askodoxStepRupees(bill.totalPaise)}'
-                  : 'This bill was not made: ${bill.summary} · ${askodoxStepRupees(bill.totalPaise)}',
+                  : askodoxFill('This bill was not made: {0} · {1}', [bill.summary, askodoxStepRupees(bill.totalPaise)]),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
           if (bill.error != null) Text(bill.error!.message(te), style: TextStyle(color: AskodoxLook.warnText)),
           Row(children: [
@@ -141,12 +141,12 @@ class AskodoxFastBillCard extends ConsumerWidget {
     final problem = askodoxPosList(bill.result?['problems']).map((p) => p['step']).any((s) => s == 'bill' || s == 'accept');
     final status = order
         ? (bill.stage == AskodoxFastStage.waiting
-            ? (te ? '$what · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
+            ? (te ? '$what · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : askodoxFill('{0} · waiting for the internet, it will go by itself', [what]))
             : '$what · $way')
         : switch (bill.stage) {
-      AskodoxFastStage.waiting => te ? '$way · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$way · waiting for the net, it goes by itself',
-      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · $way · నెట్ వచ్చాక వెళ్తుంది' : 'Bill made · $way · sent when the net is back',
-      _ => te ? 'బిల్లు అయింది · $way' : 'Bill made · $way',
+      AskodoxFastStage.waiting => te ? '$way · నెట్ కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : askodoxFill('{0} · waiting for the internet, it will go by itself', [way]),
+      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · $way · నెట్ వచ్చాక వెళ్తుంది' : askodoxFill('Bill made · {0} · sent when the internet is back', [way]),
+      _ => te ? 'బిల్లు అయింది · $way' : askodoxFill('Bill made · {0}', [way]),
     };
     final white = TextStyle(color: AskodoxLook.sheet);
     return Container(
@@ -162,7 +162,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (bill.token > 0)
-                Text(te ? 'టోకెన్ ${bill.token}' : 'Token ${bill.token}',
+                Text(te ? 'టోకెన్ ${bill.token}' : askodoxFill('Token {0}', [bill.token]),
                     key: const Key('askodoxFastBillToken'), style: white.copyWith(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900)),
               Text(status, style: white.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
               Text(bill.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: white.copyWith(fontSize: 15)),
@@ -176,7 +176,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
           Text(
               te
                   ? 'ధర మారింది: ముందు ${askodoxStepRupees(bill.shownPaise)} చూపించాను, బిల్లు ${askodoxStepRupees(bill.totalPaise)}. తీసుకున్న డబ్బు చూసుకోండి.'
-                  : 'The price changed: I showed ${askodoxStepRupees(bill.shownPaise)}, the bill is ${askodoxStepRupees(bill.totalPaise)}. Check the money you took.',
+                  : askodoxFill('The price changed: I showed {0}, the bill is {1}. Check the money you took.', [askodoxStepRupees(bill.shownPaise), askodoxStepRupees(bill.totalPaise)]),
               key: const Key('askodoxFastBillTotalChanged'),
               style: white.copyWith(fontSize: 16, fontWeight: FontWeight.w900)),
         if (held && !desk.paused) ...[
@@ -421,7 +421,7 @@ class AskodoxBillPad extends StatelessWidget {
                 child: Center(
                   child: k == 'del'
                       ? Semantics(
-                          label: askodoxWords(te, 'తగ్గించు', 'Take away'), child: Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
+                          label: askodoxWords(te, 'తగ్గించు', 'Erase'), child: Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
                       : Semantics(
                           label: k == 'C' ? (askodoxWords(te, 'ఖాళీ చేయి', 'Clear')) : null,
                           child: Text(k, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AskodoxLook.text))),

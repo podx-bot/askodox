@@ -441,9 +441,9 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
             child: Text(
                 switch (s) {
                   _Source.shop => askodoxWords(te, 'మీ షాప్ వివరాలు ఇప్పుడు రాలేదు.', 'Your shop details did not come just now.'),
-                  _Source.bills => askodoxWords(te, 'బిల్లులు ఇప్పుడు రాలేదు.', 'Bills did not come just now.'),
-                  _Source.payments => askodoxWords(te, 'పేమెంట్లు ఇప్పుడు రాలేదు.', 'Payments did not come just now.'),
-                  _Source.orders => askodoxWords(te, 'ఆర్డర్లు ఇప్పుడు రాలేదు.', 'Orders did not come just now.'),
+                  _Source.bills => askodoxWords(te, 'బిల్లులు ఇప్పుడు రాలేదు.', 'Could not get the bills just now.'),
+                  _Source.payments => askodoxWords(te, 'పేమెంట్లు ఇప్పుడు రాలేదు.', 'The payments list could not be loaded now.'),
+                  _Source.orders => askodoxWords(te, 'ఆర్డర్లు ఇప్పుడు రాలేదు.', 'Orders could not be loaded now.'),
                 },
                 style: TextStyle(fontSize: 16, color: AskodoxLook.text)),
           ),

@@ -147,9 +147,9 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
               child: ListTile(
                 leading: Icon(_done(steps[i].id, os) ? Icons.check_circle : Icons.radio_button_unchecked,
                     color: _done(steps[i].id, os) ? AskodoxLook.good : null),
-                title: Text(te ? steps[i].te : steps[i].en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(te ? steps[i].te : askodoxWordsFor(steps[i].en), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text([
-                  te ? steps[i].whyTe : steps[i].whyEn,
+                  te ? steps[i].whyTe : askodoxWordsFor(steps[i].whyEn),
                   if (i == _step && steps[i].id == 'battery') askodoxPhoneFixSteps('battery', os.maker, te: te),
                   if (i == _step && steps[i].id == 'assistant') askodoxPhoneOsSay('assistant', _family, te: te),
                 ].join('\n')),
@@ -167,7 +167,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
             Text(
                 current.id == 'launcher'
                     ? (askodoxWords(te, 'హోమ్ స్క్రీన్‌నే ASKODOX చేయాలా? (మీ ఇష్టం)', 'Make ASKODOX your home screen? (your choice)'))
-                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : 'Set up ${current.en} now?'),
+                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : askodoxFill('Set up {0} now?', [current.en])),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             Row(children: [

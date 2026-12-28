@@ -48,25 +48,25 @@ List<AskodoxAiJob> askodoxCameraAiJobs({required bool shop}) => [
 (String, String) askodoxCameraAiJobName(AskodoxAiJob job, bool te) => switch (job) {
       AskodoxAiJob.gate => te
           ? ('గేటు దగ్గర లెక్క', 'పశువులు, గొర్రెలు, కోళ్ళు, మనుషులు, బండ్లు: ఎన్ని వెళ్ళాయి, ఎన్ని వచ్చాయి')
-          : ('Count at the gate', 'Cattle, sheep, birds, people, vehicles: how many went out, how many came back'),
+          : (askodoxWordsFor('Count at the gate'), askodoxWordsFor('Cattle, sheep, birds, people, vehicles: how many went out, how many came back')),
       AskodoxAiJob.produce => te
           ? ('పండినవి / పచ్చివి లెక్క', 'టమోటా, మామిడి, అరటి, మిర్చి, నిమ్మ: రంగు చూసి గ్రేడ్ వారీగా సుమారు లెక్క')
-          : ('Ripe / raw count', 'Tomato, mango, banana, chilli, lemon: a rough count per grade by colour'),
+          : (askodoxWordsFor('Ripe / raw count'), askodoxWordsFor('Tomato, mango, banana, chilli, lemon: a rough count per grade by colour')),
       AskodoxAiJob.vehicle => te
           ? ('బండి నడిపేటప్పుడు', 'స్పీడ్ ఎక్కువైతే, ముందు బండి దగ్గరైతే, రెడ్ సిగ్నల్, నిద్ర వస్తే చెబుతుంది')
-          : ('While driving', 'Says when you go too fast, the vehicle ahead is close, a red signal, or you look sleepy'),
+          : (askodoxWordsFor('While driving'), askodoxWordsFor('Says when you go too fast, the vehicle ahead is close, a red signal, or you look sleepy')),
       AskodoxAiJob.home => te
           ? ('ఇంట్లో పాప / పెద్దవాళ్ళు', 'పాప ఏడుపు, పడిపోవడం, అరుపు, పొగ అలారం: మీ వేరే ఫోన్‌కి చెబుతుంది')
-          : ('Baby / elder at home', 'Baby crying, a fall, a scream, a smoke alarm: tells your other phone'),
+          : (askodoxWordsFor('Baby / elder at home'), askodoxWordsFor('Baby crying, a fall, a scream, a smoke alarm: tells your other phone')),
       AskodoxAiJob.birth => te
           ? ('పశువు ఈనే సమయం', 'షెడ్‌లో పశువు అశాంతిగా ఉంటే, పడుకుని లేవకపోతే చెబుతుంది')
-          : ('Animal close to giving birth', 'Says when an animal in the shed is very restless or lies flat'),
+          : (askodoxWordsFor('Animal close to giving birth'), askodoxWordsFor('Says when an animal in the shed is very restless or lies flat')),
       AskodoxAiJob.night => te
           ? ('రాత్రి కాపలా', 'కెమెరా కళ్ళలో: పిల్లి / కుక్క వస్తే అలారం మోగదు, మనిషి వస్తే మోగుతుంది')
-          : ('Night guard', 'In camera eyes: a cat or dog no longer rings the alarm, a person still does'),
+          : (askodoxWordsFor('Night guard'), askodoxWordsFor('In camera eyes: a cat or dog no longer rings the alarm, a person still does')),
       AskodoxAiJob.exercise => te
           ? ('వ్యాయామం లెక్క', 'స్కిప్పింగ్, గుంజీలు, జంపింగ్ జాక్స్: ఎన్నిసార్లు చేశారో లెక్కిస్తుంది')
-          : ('Exercise count', 'Skipping, squats, jumping jacks: counts how many you did'),
+          : (askodoxWordsFor('Exercise count'), askodoxWordsFor('Skipping, squats, jumping jacks: counts how many you did')),
     };
 
 /// The jobs in the order the person's words point to (chat "?job=vehicle", or a word such as "బండి").
@@ -152,7 +152,7 @@ List<AskodoxAiJob> askodoxCameraAiOrder(List<AskodoxAiJob> jobs, String hint) {
 /// Why the AI is not ready, in one line.
 String askodoxCameraAiProblemText(AskodoxAiProblem p, bool te) => switch (p) {
       AskodoxAiProblem.oldApp => askodoxWords(te, 'AI కళ్ళు కొత్త యాప్ వెర్షన్‌లో వస్తాయి. Play Store లో అప్‌డేట్ చేయండి.', 'AI eyes come with the new app version. Please update from the Play Store.'),
-      AskodoxAiProblem.noRuntime => askodoxWords(te, 'ఈ ఫోన్‌లో Google Play services AI లేదు / పాతది. Play services అప్‌డేట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.', 'This phone\'s Google Play services has no AI runtime yet. Try again after it updates.'),
+      AskodoxAiProblem.noRuntime => askodoxWords(te, 'ఈ ఫోన్‌లో Google Play services AI లేదు / పాతది. Play services అప్‌డేట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.', "This phone's Google Play services cannot run the AI yet. Try again after it updates."),
       AskodoxAiProblem.noFile || AskodoxAiProblem.download => askodoxWords(te, 'AI ఫైల్ డౌన్‌లోడ్ కాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి (ఒక్కసారి మాత్రమే).', 'Could not download the AI file. Check the internet and tap again (only once).'),
       AskodoxAiProblem.load => askodoxWords(te, 'AI ఈ ఫోన్‌లో తెరుచుకోలేదు.', 'The AI could not open on this phone.'),
       AskodoxAiProblem.permission =>
@@ -240,7 +240,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
     if (state == AppLifecycleState.paused && _running) {
       unawaited(_stop(say: false));
       if (mounted) {
-        setState(() => _note = askodoxWords(_te, 'పేజీ మూసేశారు, పని ముగించాను. మళ్ళీ మొదలుపెట్టండి.', 'The page was left, so the job stopped. Start it again.'));
+        setState(() => _note = askodoxWords(_te, 'పేజీ మూసేశారు, పని ముగించాను. మళ్ళీ మొదలుపెట్టండి.', 'The page was closed, so the job stopped. Start it again.'));
       }
     }
   }
@@ -288,7 +288,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
         if (!await _vision.hasFile(AskodoxAiKind.detect) && mounted) {
           setState(() => _note = _te
               ? 'AI ఫైల్ ఒక్కసారి డౌన్‌లోడ్ అవుతోంది (${askodoxAiModels[AskodoxAiKind.detect]!.megabytes} MB)...'
-              : 'Downloading the AI file once (${askodoxAiModels[AskodoxAiKind.detect]!.megabytes} MB)...');
+              : askodoxFill('Downloading the AI file once ({0} MB)...', [askodoxAiModels[AskodoxAiKind.detect]!.megabytes]));
         }
         final p = await _vision.ready(AskodoxAiKind.detect);
         if (p != null) return _fail(askodoxCameraAiProblemText(p, _te));
@@ -652,7 +652,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
             _chips<String>(askodoxAiTargets.keys.toList(), _target, (k) => te ? askodoxCameraAiTargetName(k).$1 : askodoxCameraAiTargetName(k).$2,
                 (k) => _target = k),
             const SizedBox(height: 8),
-            Text(askodoxWords(te, 'గేటు / దారి కనిపించేలా ఫోన్ పెట్టండి. నడిచే దారి చూసి లెక్క లైన్ నేనే పెడతాను. గుంపుగా వస్తే లెక్క తక్కువ రావచ్చు.', 'Point the phone at the gate or path. I put the counting line across the path myself. A bunch together may count low.')),
+            Text(askodoxWords(te, 'గేటు / దారి కనిపించేలా ఫోన్ పెట్టండి. నడిచే దారి చూసి లెక్క లైన్ నేనే పెడతాను. గుంపుగా వస్తే లెక్క తక్కువ రావచ్చు.', 'Point the phone at the gate or path. I put the counting line across the path myself. If many people come together, the count may be low.')),
           ],
         AskodoxAiJob.produce => [
             Text(askodoxWords(te, 'ఏ పంట?', 'Which crop?')),
@@ -660,7 +660,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
             _chips<String>(askodoxAiCrops.keys.toList(), _crop, (k) => te ? askodoxCameraAiCropName(k).$1 : askodoxCameraAiCropName(k).$2,
                 (k) => _crop = k),
             const SizedBox(height: 8),
-            Text(askodoxWords(te, 'కుప్పని పైనుంచి చూపించండి. రంగుతో సుమారు లెక్క (ఒకదానిపై ఒకటి ఉంటే తక్కువ వస్తుంది).', 'Show the heap from above. A rough count by colour (stacked ones count low).')),
+            Text(askodoxWords(te, 'కుప్పని పైనుంచి చూపించండి. రంగుతో సుమారు లెక్క (ఒకదానిపై ఒకటి ఉంటే తక్కువ వస్తుంది).', 'Show the pile from above. This is a rough count by colour (if they are stacked, the count will be low).')),
           ],
         AskodoxAiJob.vehicle => [
             Text(askodoxWords(te, 'ఏ బండి?', 'Which vehicle?')),
@@ -679,7 +679,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
               value: _driver,
               onChanged: (v) => setState(() => _driver = v),
               title: Text(askodoxWords(te, 'నా ముఖం చూసి నిద్ర చెప్పు (ముందు కెమెరా)', 'Watch my eyes for sleep (front camera)')),
-              subtitle: Text(askodoxWords(te, 'ఫోన్ రెండూ ఒకేసారి చేయలేదు: ఆన్ చేస్తే రోడ్డు చూడటం ఆఫ్. స్పీడ్ చెప్పడం మాత్రం ఉంటుంది.', 'The phone can\'t do both: on = the road watch is off. The speed line still works.')),
+              subtitle: Text(askodoxWords(te, 'ఫోన్ రెండూ ఒకేసారి చేయలేదు: ఆన్ చేస్తే రోడ్డు చూడటం ఆఫ్. స్పీడ్ చెప్పడం మాత్రం ఉంటుంది.', "The phone can't do both: when this is on, the road watch is off. Your speed is still spoken.")),
             ),
             Text(askodoxWords(te, 'బైక్ మీద: Bluetooth / హెల్మెట్ ఇయర్‌ఫోన్ కలపండి.', 'On a bike: connect Bluetooth / helmet earphones.')),
           ],
@@ -700,17 +700,17 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
               value: _carry,
               onChanged: (v) => setState(() => _carry = v),
               title: Text(askodoxWords(te, 'ఈ ఫోన్ జేబులో పెట్టుకుని తిరుగుతారు', 'I carry this phone in a pocket')),
-              subtitle: Text(askodoxWords(te, 'ఫోన్ కింద పడి కదలకపోతే అడుగుతుంది (పేజీ తెరిచి ఉంటేనే).', 'Asks if the phone falls and lies still (page open only).')),
+              subtitle: Text(askodoxWords(te, 'ఫోన్ కింద పడి కదలకపోతే అడుగుతుంది (పేజీ తెరిచి ఉంటేనే).', 'Checks with you if the phone falls and lies still (only while this page is open).')),
             ),
           ],
         AskodoxAiJob.birth => [
-            Text(askodoxWords(te, 'షెడ్ కనిపించేలా ఫోన్ పెట్టండి, ఛార్జర్ పెట్టండి. మొదటి 2 గంటలు మీ పశువుల మామూలు కదలిక నేర్చుకుంటాను.', 'Point the phone at the shed and plug in the charger. The first 2 hours I learn your animals\' usual moves.')),
+            Text(askodoxWords(te, 'షెడ్ కనిపించేలా ఫోన్ పెట్టండి, ఛార్జర్ పెట్టండి. మొదటి 2 గంటలు మీ పశువుల మామూలు కదలిక నేర్చుకుంటాను.', "Point the phone at the shed and plug in the charger. For the first 2 hours I learn your animals' usual movements.")),
           ],
         AskodoxAiJob.exercise => [
             Text(askodoxWords(te, 'మీరు పూర్తిగా కనిపించేలా ఫోన్ కింద పెట్టండి.', 'Stand the phone so your whole body shows.')),
           ],
         AskodoxAiJob.night => [
-            Text(askodoxWords(te, 'రాత్రి కాపలా కెమెరా కళ్ళ పేజీలో ఉంది. AI ఫైల్ ఉంటే పిల్లి / కుక్క / పక్షికి అలారం మోగదు; మనిషి, చీకటి, అనుమానం ఉంటే మోగుతుంది.', 'The night guard lives on the camera eyes page. With the AI file, a cat / dog / bird no longer rings; a person, darkness or any doubt still rings.')),
+            Text(askodoxWords(te, 'రాత్రి కాపలా కెమెరా కళ్ళ పేజీలో ఉంది. AI ఫైల్ ఉంటే పిల్లి / కుక్క / పక్షికి అలారం మోగదు; మనిషి, చీకటి, అనుమానం ఉంటే మోగుతుంది.', 'The night guard is on the camera eyes page. With the AI file, a cat / dog / bird no longer sets off the alarm; a person, darkness or any doubt still does.')),
           ],
       },
       if (job == AskodoxAiJob.home || job == AskodoxAiJob.birth || job == AskodoxAiJob.gate) ..._pairView(te),
@@ -743,7 +743,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? '$name: మీ హద్దు $v km/h సరేనా?' : '$name: is your limit $v km/h OK?',
+          Text(te ? '$name: మీ హద్దు $v km/h సరేనా?' : askodoxFill('{0}: is your limit {1} km/h OK?', [name, v]),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           Text(askodoxWords(te, 'బోర్డు మీద లిమిట్ చదివితే అదే వాడతాను.', 'When I read a limit board, I use that instead.')),
           const SizedBox(height: 8),
@@ -879,8 +879,8 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
       const SizedBox(height: 8),
       Text(
         _backOff == 0
-            ? (askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది, కాసేపు ఆగాను', 'The phone is very hot, paused for a while'))
-            : '${askodoxWords(te, 'సెకనుకి', 'Looks a second:')} ${rate.toStringAsFixed(1)}${te ? ' చూపులు' : ''}'
+            ? (askodoxWords(te, 'ఫోన్ చాలా వేడిగా ఉంది, కాసేపు ఆగాను', 'The phone is very hot, so this is paused for a while'))
+            : '${askodoxWords(te, 'సెకనుకి', 'Looks per second:')} ${rate.toStringAsFixed(1)}${te ? ' చూపులు' : ''}'
                 '${_backOff > 1 ? (askodoxWords(te, ' (వేడి / బ్యాటరీ తక్కువ: నెమ్మదిగా)', ' (warm / low battery: slower)')) : ''}',
         key: const Key('askodoxCameraAiRate'),
       ),
@@ -928,20 +928,20 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
       case AskodoxAiJob.gate:
         if (r.gate == null) {
           return [
-            Text(askodoxWords(te, 'దారి చూస్తున్నాను... కొన్ని కదిలాక లెక్క లైన్ పెడతాను.', 'Watching the path... the counting line comes after a few move.'))
+            Text(askodoxWords(te, 'దారి చూస్తున్నాను... కొన్ని కదిలాక లెక్క లైన్ పెడతాను.', 'Watching the path... I will add the counting line after a few things move.'))
           ];
         }
         final missing = askodoxAiMissing(r.out, r.back);
         return [
           Text('${askodoxWords(te, 'వెళ్ళినవి', 'Went out')}: ${r.out}   ${askodoxWords(te, 'వచ్చినవి', 'Came back')}: ${r.back}',
               key: const Key('askodoxCameraAiCounts'), style: big),
-          if (missing > 0) Text(te ? 'ఇంకా రావాల్సినవి: $missing' : 'Still out: $missing'),
+          if (missing > 0) Text(te ? 'ఇంకా రావాల్సినవి: $missing' : askodoxFill('Still out: {0}', [missing])),
           if (r.gate!.crowded) Text(askodoxAiLine(AskodoxAiLine.crowded, _lang)),
         ];
       case AskodoxAiJob.produce:
         return [
           for (final e in r.produce.entries)
-            Text('${te ? askodoxCameraAiGradeName(e.key).$1 : askodoxCameraAiGradeName(e.key).$2}: ${te ? 'సుమారు' : 'about'} ${e.value}',
+            Text('${te ? askodoxCameraAiGradeName(e.key).$1 : askodoxCameraAiGradeName(e.key).$2}: ${te ? 'సుమారు' : askodoxWordsFor('about')} ${e.value}',
                 style: big),
           if (r.produce.isEmpty) Text(askodoxWords(te, 'కుప్ప కనిపించట్లేదు', 'No heap seen yet')),
         ];
@@ -965,9 +965,9 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
         final t = r.now;
         return [
           Text(r.pen.learning(t)
-              ? (askodoxWords(te, 'మామూలు కదలిక నేర్చుకుంటున్నాను (2 గంటలు)', 'Learning the usual moves (2 hours)'))
+              ? (askodoxWords(te, 'మామూలు కదలిక నేర్చుకుంటున్నాను (2 గంటలు)', 'Learning the usual movements (2 hours)'))
               : (askodoxWords(te, 'చూస్తున్నాను', 'Watching')), style: big),
-          Text('${askodoxWords(te, '10 నిమిషాల్లో కదలికలు', 'Moves in 10 minutes')}: ${r.pen.eventsNow(t)}'),
+          Text('${askodoxWords(te, '10 నిమిషాల్లో కదలికలు', 'Movements in 10 minutes')}: ${r.pen.eventsNow(t)}'),
         ];
       case AskodoxAiJob.exercise:
         return [Text('${r.reps.count}', key: const Key('askodoxCameraAiReps'), style: big.copyWith(fontSize: 64))];

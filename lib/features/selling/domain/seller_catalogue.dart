@@ -69,9 +69,9 @@ String askodoxCatalogueOfferReply(AskodoxCatalogueTemplate t, String lang) {
       te: 'అవును -- రెడీమేడ్ $name కేటలాగ్ ఉంది: ${askodoxHowMany(n, 'విభాగం', 'విభాగాలు')}, $m సాధారణ వస్తువులు (బ్రాండ్లు, ధరలు లేవు). '
           'మీరు అమ్మే విభాగాలు ఎంచుకోండి, లేదా "అన్నీ" అని చెప్పండి. తర్వాత ప్రతి వస్తువుకు మీ ధర, సైజు, స్టాక్ పెట్టి, '
           'కావాలంటే ఫోటోలు జత చేసి, షాప్ వివరాలు చూసి పబ్లిష్ చేయండి.',
-      hi: 'हाँ -- तैयार $name कैटलॉग है: $n श्रेणियाँ, $m आम आइटम (बिना ब्रांड, बिना दाम)। '
-          'जो श्रेणियाँ आप बेचते हैं चुनें, या "सब" कहें। फिर हर आइटम का अपना दाम, साइज़ और स्टॉक डालें, '
-          'चाहें तो फ़ोटो जोड़ें, दुकान की जानकारी जाँचें और प्रकाशित करें।');
+      hi: 'हाँ -- $name का तैयार कैटलॉग है: $n कैटेगरी, $m आम आइटम (बिना ब्रांड, बिना दाम)। '
+          'आप जो कैटेगरी बेचते हैं, वे चुनें, या "सब" कहें। फिर हर आइटम का अपना दाम, साइज़ और स्टॉक डालें, '
+          'चाहें तो फ़ोटो जोड़ें, दुकान की जानकारी जाँचें और पब्लिश करें।');
 }
 
 String askodoxCatalogueSelectedReply(AskodoxCatalogueTemplate t, Set<String> selected, String lang) {
@@ -81,7 +81,7 @@ String askodoxCatalogueSelectedReply(AskodoxCatalogueTemplate t, Set<String> sel
   return _pick(lang,
       en: '${cats.length} categories selected ($items items): $names. Set your prices -- items without a price stay as drafts.',
       te: '${askodoxHowMany(cats.length, 'విభాగం', 'విభాగాలు')} ఎంచుకున్నారు (${askodoxHowMany(items, 'వస్తువు', 'వస్తువులు')}): $names. మీ ధరలు పెట్టండి -- ధర లేనివి డ్రాఫ్ట్‌లుగా ఉంటాయి.',
-      hi: '${cats.length} श्रेणियाँ चुनी गईं ($items आइटम): $names। अपने दाम डालें -- बिना दाम वाले ड्राफ़्ट में रहेंगे।');
+      hi: 'आपने ${cats.length} कैटेगरी चुनी ($items आइटम): $names। अपने दाम डालें -- बिना दाम वाले ड्राफ़्ट में रहेंगे।');
 }
 
 String askodoxCatalogueNoTemplateReply(List<String> available, String lang, {required bool asked}) {
@@ -93,7 +93,7 @@ String askodoxCatalogueNoTemplateReply(List<String> available, String lang, {req
       te: '${asked ? 'ఈ విభాగానికి రెడీమేడ్ కేటలాగ్ ఇంకా లేదు' : 'ఏ కేటలాగ్ కావాలి?'} '
           'రెడీమేడ్: $list. వేరే వాటికి, మీ వస్తువుల ఫోటో లేదా ధరల జాబితా (PDF/ఫోటో) తో మీ కేటలాగ్ తయారు చేస్తాను -- '
           'అటాచ్ బటన్ నొక్కండి -- లేదా "కంది పప్పు 1 కిలో ₹160" లా టైప్ చేయండి.',
-      hi: '${asked ? 'इस श्रेणी के लिए अभी तैयार कैटलॉग नहीं है' : 'कौन-सा कैटलॉग चाहिए?'} '
+      hi: '${asked ? 'इस कैटेगरी के लिए अभी तैयार कैटलॉग नहीं है' : 'कौन-सा कैटलॉग चाहिए?'} '
           'तैयार: $list। बाकी के लिए आपके सामान की फ़ोटो या रेट लिस्ट (PDF/फ़ोटो) से कैटलॉग बना सकते हैं -- '
           'अटैच बटन दबाएँ -- या "तूर दाल 1 किलो ₹160" जैसा लिखें।');
 }
@@ -109,11 +109,11 @@ String askodoxCataloguePublishedReply(AskodoxCataloguePublishResult r, String la
       'sign_in' => _pick(lang,
           en: 'Sign in with your phone number to publish your catalogue.',
           te: 'మీ కేటలాగ్ పబ్లిష్ చేయడానికి ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి.',
-          hi: 'कैटलॉग प्रकाशित करने के लिए फ़ोन नंबर से साइन इन करें।'),
+          hi: 'कैटलॉग पब्लिश करने के लिए फ़ोन नंबर से साइन इन करें।'),
       _ => _pick(lang,
           en: 'The catalogue could not be published right now. Your selection is kept -- try again.',
           te: askodoxTalk('కేటలాగ్ ఇప్పుడు ప్రచురించలేకపోయాం. మీ ఎంపిక అలాగే ఉంది -- మళ్లీ ప్రయత్నించండి.'),
-          hi: 'कैटलॉग अभी प्रकाशित नहीं हो सका। आपका चुनाव रखा है -- फिर कोशिश करें।'),
+          hi: 'कैटलॉग अभी पब्लिश नहीं हो सका। आपने जो चुना है, वह रखा हुआ है -- फिर कोशिश करें।'),
     };
   }
   return _pick(lang,
@@ -121,6 +121,6 @@ String askodoxCataloguePublishedReply(AskodoxCataloguePublishResult r, String la
           '${r.drafts > 0 ? '${r.drafts} without a price are saved as drafts. ' : ''}You can edit them any time in My listings.',
       te: 'మీ షాప్‌లో ${askodoxHowMany(r.published, 'వస్తువు', 'వస్తువులు')} పబ్లిష్ అయ్యాయి -- దగ్గర్లో కొనేవాళ్ళు ఇప్పుడు చూడగలరు. '
           '${r.drafts > 0 ? 'ధర లేని ${r.drafts} డ్రాఫ్ట్‌లుగా సేవ్ అయ్యాయి. ' : ''}"నా లిస్టింగ్స్"లో ఎప్పుడైనా మార్చుకోవచ్చు.',
-      hi: 'आपकी दुकान में ${r.published} आइटम प्रकाशित हुए -- पास के ख़रीदार अब इन्हें देख सकते हैं। '
+      hi: 'आपकी दुकान में पब्लिश हुए आइटम: ${r.published} -- पास के ख़रीदार अब इन्हें देख सकते हैं। '
           '${r.drafts > 0 ? 'बिना दाम वाले ${r.drafts} ड्राफ़्ट में सेव हैं। ' : ''}"मेरी लिस्टिंग" में कभी भी बदल सकते हैं।');
 }

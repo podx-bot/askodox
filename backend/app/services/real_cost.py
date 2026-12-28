@@ -150,15 +150,15 @@ def summary(result: Dict[str, Any], te: bool = False) -> str:
     if not result["money_decides"]:
         return (f"ఖర్చు దాదాపు సమానం (తేడా ₹{gap:,.0f} లోపే) -- దగ్గరదే తీసుకోండి: సమయం, అలసట మిగులుతాయి."
                 if te else
-                f"The money is about equal (under Rs {gap:,.0f} apart) -- take the nearer one and keep the time and effort.")
+                f"The money is about equal (under Rs {gap:,.0f} apart) -- take the nearer one and save the time and effort.")
     if best["label"] == near["label"]:
         far = max(result["options"], key=lambda r: r["trip_km"])
         return (f"{best['label']} బెటర్: అన్నీ కలిపి ₹{best['total']:,.0f}. దూరం వెళ్తే ప్రయాణానికే ₹{far['extra_on_top'] - far['delivery_fee']:,.0f} "
                 f"అదనం, అంతా కలిపి ₹{gap:,.0f} ఎక్కువ అవుతుంది." if te else
-                f"{best['label']} is better: Rs {best['total']:,.0f} all in. Going far adds about "
-                f"Rs {far['extra_on_top'] - far['delivery_fee']:,.0f} for the trip and ends Rs {gap:,.0f} dearer.")
+                f"{best['label']} is better: Rs {best['total']:,.0f} in total. Going far adds about "
+                f"Rs {far['extra_on_top'] - far['delivery_fee']:,.0f} for the trip and in the end costs Rs {gap:,.0f} more.")
     return (f"{best['label']} బెటర్: అన్నీ కలిపి ₹{best['total']:,.0f}, దగ్గరదానికంటే ₹{gap:,.0f} తక్కువ (ప్రయాణం, భోజనం కలిపి)." if te else
-            f"{best['label']} wins even after the trip: Rs {best['total']:,.0f} all in, Rs {gap:,.0f} less than the next best.")
+            f"{best['label']} wins even after the trip: Rs {best['total']:,.0f} in total, Rs {gap:,.0f} less than the next best.")
 
 
 def assumption_sentence() -> str:

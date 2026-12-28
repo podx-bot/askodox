@@ -35,7 +35,7 @@ class AskodoxLaunchPage {
   /// A widget key that must stay findable (approved feature registry / walkthroughs).
   final String? keyName;
 
-  String label(bool te) => te ? this.te : en;
+  String label(bool te) => te ? this.te : askodoxInWords(en);
 
   /// Where a Home chat shortcut of this page goes (owner 2026-11-22: any page can sit above the chat, up to five).
   /// [shop] = the shop it belongs to (Seller side).
@@ -119,7 +119,7 @@ Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
-  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : n.$1);
+  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : askodoxInWords(n.$1));
 }
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)
@@ -448,7 +448,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
-  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
+  _SellerSpec('s.bargains', 'pos.bargains', 'Bargain requests', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
       who: 'owner'),

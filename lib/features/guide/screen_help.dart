@@ -6,6 +6,8 @@
 /// Every choice described here is అవును / సరిచెయ్యి / కాదు (Yes / Change / No) (owner 2026-12-20: no ఆపు).
 library;
 
+import '../../core/i18n/app_words.dart';
+
 class AskodoxScreenHelp {
   const AskodoxScreenHelp(this.titleEn, this.titleTe, this.stepsEn, this.stepsTe);
   final String titleEn;
@@ -13,8 +15,8 @@ class AskodoxScreenHelp {
   final List<String> stepsEn;
   final List<String> stepsTe;
 
-  String title(bool te) => te ? titleTe : titleEn;
-  List<String> steps(bool te) => te ? stepsTe : stepsEn;
+  String title(bool te) => te ? titleTe : askodoxInWords(titleEn);
+  List<String> steps(bool te) => te ? stepsTe : askodoxInWords(stepsEn);
 }
 
 typedef _H = AskodoxScreenHelp;
@@ -23,7 +25,7 @@ typedef _H = AskodoxScreenHelp;
 const askodoxScreenHelpExempt = <String, String>{
   '/staff-calls': 'opens the staff page (its own words are on it); only ASKODOX staff',
   '/me/payments/voice-start': 'the page IS a spoken guide: it says and shows each tap for this phone, one step at a time',
-  '/soon': 'Early Access: the page itself says what the page being built will do and asks how the person wants it',
+  '/soon': 'Early Access: the page says what is being built and asks how you want it',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
   '/catalog-video': 'finds the shop (or makes one in one yes) and opens its menu page, which has its own help',
   '/catalog-site': 'finds the shop and opens its menu page with the website link, which has its own help',
@@ -258,7 +260,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/talk': _H('Talk', 'చర్చ', [
     'Search a topic or start one, then talk with others about it.',
-    'Nobody knows who anybody is; rude words become **** and contacts are hidden.',
+    'Nobody can see who anyone is; rude words become **** and contacts are hidden.',
     'Reading is free; hearing a message read aloud uses AI Credits.',
   ], [
     'ఒక విషయం వెతకండి లేదా కొత్తది మొదలుపెట్టండి, తర్వాత ఇతరులతో దాని మీద మాట్లాడండి.',
@@ -354,7 +356,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పైన ఈ రోజు లెక్క, తర్వాత రోజూ వాడే బటన్లు, తర్వాత 6 విభాగాలు.',
     'ASK బార్‌లో ఏదైనా చెప్పండి: "ఈ రోజు ఎంత అమ్మాం?", "చికెన్ 65 ఆఫ్ చెయ్యి".',
   ]),
-  '/biz/:id/:group': _H('Business group', 'బిజినెస్ విభాగం', [
+  '/biz/:id/:group': _H('Business section', 'బిజినెస్ విభాగం', [
     'The path at the top shows where you are. Today\'s numbers first.',
     '"Every day" buttons first, "Set once" buttons after, history at the bottom.',
     'Say what to do in the ASK bar — a change is shown first and happens only after ✓.',
@@ -373,7 +375,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/biz/:id/money/dues': _H('Dues', 'బాకీలు', [
     'Three steps. 1: tap who paid (the total owed is on top; say or type a name). 2: type how much — "all" is ready; cash or online.',
     '3: done — the money goes on their oldest bills first; send the receipt on WhatsApp. Reminders: the button at the bottom.',
-    'One particular bill paid? In step 2 press "Bill by bill", pick the bill and how it came, then say yes.',
+    'Was only one particular bill paid? In step 2 press "Bill by bill", pick the bill and how the money came, then say yes.',
   ], [
     'మూడు స్టెప్స్. 1: ఎవరు కట్టారో నొక్కండి (పైన మొత్తం బాకీ; పేరు చెప్పండి / టైప్). 2: ఎంత ఇచ్చారు — "మొత్తం" ముందే ఉంటుంది; క్యాష్ / ఆన్‌లైన్.',
     '3: అయింది — డబ్బు పాత బిల్లులకు ముందు జమ; రసీదు WhatsApp కి. గుర్తులు పంపడం: కింద బటన్.',
@@ -388,7 +390,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/biz/:id/reports': _H('Reports', 'రిపోర్ట్స్', [
     'The number on top is the sales of the day you chose; the face says how the day went, Listen reads it out.',
-    'Problems say why and what to do; "Go there" opens the page that fixes it. Below: money, busy hours, items, customers, staff — tap one for its bars.',
+    'Each problem says why it happened and what to do; "Go there" opens the page that fixes it. Below: money, busy hours, items, customers, staff — tap one for its bars.',
     'Tap "Change day" for today, yesterday, 7 or 30 days. ⋮ has the night report.',
   ], [
     'పైన నంబర్ మీరు ఎంచుకున్న రోజు అమ్మకం; ముఖం రోజు ఎలా ఉందో చెబుతుంది, "వినండి" చదివి వినిపిస్తుంది.',
@@ -476,7 +478,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఆలస్యమైన పనులు ఎరుపులో, రాత్రి రిపోర్ట్‌లో కనిపిస్తాయి.',
   ]),
   '/biz/:id/staff/setup': _H('Attendance setup', 'హాజరు సెటప్', [
-    "Tap a row to change it: the method (each person's phone, the shop phone, or both), work hours, lateness allowed, how near the shop counts, no-cheating switches, shop holidays.",
+    "Tap a row to change it: the method (each person's phone, the shop phone, or both), work hours, lateness allowed, how near the shop they must be, no-cheating switches, shop holidays.",
     'The big button sets the shop location: stand in the shop and tap it once. A fake-GPS app is never taken as the shop.',
   ], [
     'ఒక వరుస నొక్కి మార్చండి: పద్ధతి (ప్రతి ఒక్కరి ఫోన్, షాప్ ఫోన్, లేదా రెండూ), పని టైం, ఆలస్యం ఓకే, షాప్‌కి ఎంత దగ్గర, మోసం రాకుండా స్విచ్‌లు, షాప్ సెలవులు.',
@@ -497,7 +499,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'విభాగం తెరిచి ఐటమ్ మార్చవచ్చు. సేవ్ నొక్కే వరకు ఏదీ మారదు.',
   ]),
   '/biz/:id/menu/section/:name': _H('One section', 'ఒక విభాగం', [
-    'Each item shows its price, how many sold today and whether it is out today; the switch turns it on / off for today.',
+    'Each item shows its price, how many sold today and whether it is sold out today; the switch turns it on / off for today.',
     'Chips on top: all, veg / non-veg (food shops), out today, most sold. Tap an item to open it (price, veg mark, details).',
   ], [
     'ప్రతి ఐటమ్ ధర, ఈ రోజు ఎన్ని అమ్మాం, ఈ రోజు ఉందో లేదో చూపిస్తుంది; స్విచ్‌తో ఈ రోజుకి ఆన్ / ఆఫ్ చేయండి.',
@@ -524,7 +526,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'No talking: tap the item, then how many on the number pad (coffee, 2, tea, 3), or only the amount (55), then Cash, UPI or Due. "Show" = one photo of the goods fills the bill; you tap Cash.',
     '"More": how they paid — cash, online (pick the app if you like; your QR shows) or due (name + pay date). A payment sound of',
     'the same amount asks "this one?". 3: done — WhatsApp, print, PDF, or "Change" (same day: yes makes a new bill, the old one is cancelled).',
-    'Usual bills come as buttons: one tap = that cash bill. Something not heard well is asked, never guessed. A GST shop picks the GST % of typed lines under "More".',
+    'Usual bills come as buttons: one tap = that cash bill. If something is not heard well, it asks and never guesses. A GST shop picks the GST % of typed lines under "More".',
   ], [
     'అన్నిటికన్నా వేగం: పెద్ద మైక్ పట్టుకుని "ఒక కాఫీ, రెండు టీ, క్యాష్" అని వేలు తీయండి, క్యాష్ బిల్లు అయిపోతుంది. మార్చడానికి 5 సెకన్లు ఉంటుంది.',
     'మాట్లాడకుండా: ఐటమ్ నొక్కి, కింద నంబర్లలో ఎన్నో నొక్కండి (కాఫీ, 2, టీ, 3), లేదా మొత్తం మాత్రమే (55), తర్వాత క్యాష్, UPI లేదా బాకీ. "చూపించు" = వస్తువుల ఫోటోతో బిల్లు నిండుతుంది; క్యాష్ మీరే నొక్కుతారు.',
@@ -585,14 +587,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/mode': _H('Me / My Business', 'నేను / నా బిజినెస్', [
     'Every page of your side except money: on Me your orders, bookings, tickets and shops you follow; on My Business your shop\'s orders, items, staff, customers and settings.',
     'Switch between Me and My Business from the ☰ menu. Money stays under "Money".',
-    'Search at the top finds any page of this side. Press and hold a page to arrange it, like a phone.',
+    'Search at the top finds any page of this side. Press and hold a page to arrange it, like on a phone.',
   ], [
     'మీ వైపు ఉన్న అన్ని పేజీలు, డబ్బు తప్ప: నేను లో మీ ఆర్డర్లు, బుకింగ్స్, టికెట్లు, ఫాలో చేసే షాపులు; నా బిజినెస్‌లో మీ షాప్ ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్.',
     'నేను, నా బిజినెస్ మధ్య మారడానికి ☰ మెనూ నొక్కండి. డబ్బు "మనీ" లోనే ఉంటుంది.',
     'పైన వెతికితే ఈ వైపు ఏ పేజీ అయినా దొరుకుతుంది. పేజీని పట్టుకుని ఫోన్ లాగా సర్దుకోవచ్చు.',
   ]),
   '/payment-voice': _H('Payment voice', 'పేమెంట్ వాయిస్', [
-    'Tap a line to switch what the phone says out loud: money received, sent, bill / EMI paid, refund, cashback, pending, failed, bill due, autopay, money asked.',
+    'Tap a line to switch on or off what the phone says out loud: money received, sent, bill / EMI paid, refund, cashback, pending, failed, bill due, autopay, money asked.',
     '▶ plays the exact words. The "looks fake" warning is always on — a fake message is never counted as money.',
   ], [
     'ఫోన్ ఏం చెప్పాలో వరుస నొక్కి ఆన్ / ఆఫ్ చేయండి: డబ్బు వచ్చింది, పంపారు, బిల్లు / EMI కట్టారు, రీఫండ్, క్యాష్‌బ్యాక్, పెండింగ్, ఫెయిల్, బిల్లు కట్టాలి, ఆటోపే, డబ్బు అడిగారు.',
@@ -616,7 +618,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/dues': _H('Coming up', 'కట్టాల్సినవి', [
     'The number on top is what is due this week; under it, this month in all. The big button adds EMI, current bill, rent, recharge with the date; the phone says them 2 days before and on the day.',
-    'Bills that came by SMS and payments that look like an EMI are at the top of the list — tap one to add it or say "Not this".',
+    'Bills that came by SMS and payments that look like an EMI are at the top of the list — tap one to add it, or tap "Not this".',
     'Tap a due: Paid, Edit or Delete (asks once).',
   ], [
     'పైన నంబర్ = ఈ వారం కట్టాల్సింది; దాని కింద ఈ నెల మొత్తం. పెద్ద బటన్ EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ తేదీతో జోడిస్తుంది; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
@@ -632,7 +634,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/cart': _H('My cart', 'నా కార్ట్', [
     'Items from many shops in one cart, grouped by shop with each shop\'s delivery promise. Remove takes a line out.',
-    'Check the order shows what will be ordered; Yes orders, Change goes back to change it, No leaves. You pay each shop directly: on arrival, or first when that shop asks for it (the list says so).',
+    '"Check the order" shows what will be ordered; Yes places the order, Change goes back to change it, No leaves it. You pay each shop directly: on arrival, or first when that shop asks for it (the list says so).',
   ], [
     'చాలా షాపుల ఐటమ్స్ ఒకే కార్ట్‌లో, షాప్ వారీగా ఉంటాయి; ప్రతి షాప్ ఎప్పుడు ఇస్తుందో కనిపిస్తుంది. తీసేయి = ఆ వరుస తీసేస్తుంది.',
     'ఆర్డర్ చూడు = ఏమి ఆర్డర్ అవుతుందో చూపిస్తుంది; అవును = ఆర్డర్, సరిచెయ్యి = వెనక్కి వెళ్ళి మార్చండి, కాదు = వదిలేయి. డబ్బు నేరుగా ప్రతి షాప్‌కే: అందినప్పుడు, లేదా ఆ షాప్ అడిగితే ముందే (లిస్ట్‌లో కనిపిస్తుంది).',
@@ -684,7 +686,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/payment-alerts': _H('Payment sound alerts', 'పేమెంట్ సౌండ్ అలర్ట్', [
     'Give your shop / business name and state once, then press "Start".',
-    'With one shop, its alert page opens straight away; with several, pick the shop here.',
+    'If you have one shop, its alert page opens straight away; if you have several, pick the shop here.',
     'Staff, who hears it, voice and history are all on the shop\'s alert page.',
   ], [
     'మీ షాప్ పేరు, రాష్ట్రం ఒకసారి ఇచ్చి "మొదలుపెట్టు" నొక్కండి.',
@@ -700,9 +702,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి వరుస దాని పేజీ తెరుస్తుంది: 1 ఈ ఫోన్, 2 ఎవరు వింటారు, 3 సెట్టింగ్స్, 4 హిస్టరీ.',
     'పెద్ద మొత్తాలు ఎప్పుడూ బ్యాంక్ యాప్‌లో చూసుకోండి — అలర్ట్ "అందింది" అని మాత్రమే చెబుతుంది.',
   ]),
-  '/me/payment-alerts/:id/:view': _H('Payment alerts — one part', 'పేమెంట్ అలర్ట్స్ — ఒక భాగం', [
+  '/me/payment-alerts/:id/:view': _H('Payment alerts — one section', 'పేమెంట్ అలర్ట్స్ — ఒక భాగం', [
     'This page is one part of Payment alerts; the back arrow returns to the list of parts.',
-    'Status & tests switches alerts on and tests the speaker; Who hears it = one switch per person: ON their phone says the shop\'s payments, OFF it does not (their job does not matter).',
+    "Status & tests switches alerts on and tests the speaker; Who hears it = one switch per person: ON = their phone speaks the shop's payments, OFF = it does not (their job does not matter).",
     'Voice & quiet time sets the voice; Payment history lists every alert — check big amounts in your bank app.',
   ], [
     'ఈ పేజీ పేమెంట్ అలర్ట్స్‌లో ఒక భాగం; వెనక బాణం భాగాల జాబితాకు తీసుకెళ్తుంది.',
@@ -721,7 +723,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/selfshop': _H('Self-shopping', 'సెల్ఫ్ షాపింగ్', [
     'The big number is today\'s entry code — show it at the entrance (the QR poster is in the ⋮ menu). It changes every day.',
     'The list shows who is shopping now; tap a list to open its exit check.',
-    'Tap the big button and type the 4-digit exit code from the customer\'s phone. While it is off, the big button turns it on.',
+    "Tap the big button and type the 4-digit exit code from the customer's phone. If self-shopping is off, the big button turns it on.",
   ], [
     'పెద్ద అంకె ఈ రోజు ప్రవేశ కోడ్ — ద్వారం దగ్గర చూపించండి (QR పోస్టర్ ⋮ మెనూలో ఉంది). అది రోజూ మారుతుంది.',
     'ఇప్పుడు ఎవరు షాపింగ్ చేస్తున్నారో లిస్ట్‌లో ఉంటుంది; లిస్ట్ నొక్కితే ఎగ్జిట్ చెక్ తెరుచుకుంటుంది.',
@@ -738,7 +740,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/shop-scan': _H('Scan & shop', 'స్కాన్ చేసి కొనండి', [
     'Tap the big button and photograph the QR at the shop entrance (typing the 6-digit code is in the ⋮ menu).',
-    'Tap Scan barcode for each item — it joins your list with the shop\'s price. Tap an item for one less / one more.',
+    "Tap Scan barcode for each item — it is added to your list with the shop's price. Tap an item for one less / one more.",
     'Tap Checkout at the end of the list, show the big exit code at the counter, and pay there.',
   ], [
     'పెద్ద బటన్ నొక్కి షాప్ ద్వారం దగ్గర QR ఫోటో తీయండి (6 అంకెల కోడ్ రాయడం ⋮ మెనూలో ఉంది).',
@@ -779,7 +781,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/tools/count': _H('Count from a photo', 'ఫోటోతో లెక్క', [
     'Write what to count (bricks, bottles, sacks...) or leave it empty, then take a photo.',
     'A dot is put on each one. Tap a wrong dot to remove it, tap a missed one to add it.',
-    'Add more photos for a big pile -- they add up. Share the count on WhatsApp. The photo is not kept.',
+    'Add more photos for a big pile -- the counts add up. Share the count on WhatsApp. The photo is not kept.',
   ], [
     'ఏం లెక్కపెట్టాలో రాయండి (ఇటుకలు, బాటిల్స్, బస్తాలు...) లేదా ఖాళీగా ఉంచి ఫోటో తీయండి.',
     'ప్రతి దాని మీద ఒక చుక్క వస్తుంది. తప్పు చుక్క మీద టచ్ చేస్తే పోతుంది, మిస్ అయిన దాని మీద టచ్ చేస్తే కలుస్తుంది.',
@@ -974,7 +976,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పెద్ద బటన్ 3 స్టెప్స్‌లో కస్టమర్‌ని చేరుస్తుంది: పేరు, ఫోన్, అయింది. లిస్ట్ పైన పేరు వెతకవచ్చు.',
     'బిజినెస్ కస్టమరా? స్టెప్ 2 లో "బిజినెస్ కస్టమర్" నొక్కండి: GSTIN (లేదా రాష్ట్రం), అడ్రస్, బాకీ పరిమితి.',
   ]),
-  '/pos/:id/bargains': _H('Price asks', 'బేరాలు', [
+  '/pos/:id/bargains': _H('Bargain requests', 'బేరాలు', [
     'Buyers ask a better price on an item. Say your rule once ("up to 5% off", "8% above 10 kg", "no bargaining") and ASKODOX answers by itself: yes, or the best price your rule allows.',
     'No rule fits? Tap Yes, No, or My price. An agreed price is used once on that buyer\'s next order here (24 hours) and comes off the bill.',
   ], [
@@ -982,8 +984,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'నియమం సరిపోకపోతే అవును / కాదు / నా ధర నొక్కండి. ఒప్పుకున్న ధర ఆ కస్టమర్ తర్వాతి ఆర్డర్‌లో ఒక్కసారి (24 గంటలు) వస్తుంది, బిల్లులో తగ్గుతుంది.',
   ]),
   '/pos/:id/returns': _H('Returns', 'రిటర్న్స్', [
-    'Customers ask returns from the bills you sent them, any hour. Say your rules once ("returns within 7 days", "no returns on vegetables") and ASKODOX answers by itself.',
-    'No rule fits? Tap Yes or No. Send pickup asks your own free delivery person.',
+    'Customers can ask for returns from the bills you sent them, at any hour. Say your rules once ("returns within 7 days", "no returns on vegetables") and ASKODOX answers by itself.',
+    'No rule fits? Tap Yes or No. "Send pickup" asks one of your own delivery people who is free.',
     'When it is back, tap Received and how you gave the money back: the credit note is made and the stock comes back.',
   ], [
     'మీరు పంపిన బిల్లుల నుంచి కస్టమర్లు ఏ సమయంలో అయినా రిటర్న్ అడుగుతారు. మీ నియమాలు ఒక్కసారి చెప్పండి ("7 రోజుల్లో రిటర్న్", "కూరగాయలు రిటర్న్ లేదు") — ASKODOX తనే జవాబిస్తుంది.',
@@ -993,7 +995,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/dues': _H('Baaki reminders', 'బాకీ గుర్తులు', [
     'The number on top is the baaki to collect. Tap "Remind next" -- WhatsApp opens with the message and pay link ready.',
     'Tap a name for a new pay date. Customers on ASKODOX are reminded in the app by themselves.',
-    'Where it is offered, the owner can turn on "Automatic WhatsApp" in the ⋮ menu: the others get the reminder by itself, once a day.',
+    'Where it is offered, the owner can turn on "Automatic WhatsApp" in the ⋮ menu: the others then get the reminder automatically, once a day.',
   ], [
     'పైన నంబర్ రావాల్సిన బాకీ. "తర్వాతి వారికి గుర్తు చేయి" నొక్కండి — మెసేజ్, పే లింక్‌తో WhatsApp తెరుచుకుంటుంది.',
     'పేరు నొక్కి కొత్త తేదీ పెట్టండి. ASKODOX ఉన్న కస్టమర్లకు యాప్‌లో గుర్తు దానంతట అదే వెళ్తుంది.',
@@ -1057,9 +1059,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/deliveries': _H('Send delivery', 'డెలివరీ పంపు', [
     'Say it in one line: "Uyyuru to Param, one cake, collect 250" — the job card fills itself (≈ km / minutes too).',
-    'Choose who goes: green = free first, orange = on a job, red = busy / off. Ask everyone free or one person.',
-    'Answers come back: now / 10 / 20 / 30 min / can\'t. Tap "Give" — or switch on "first \'now\' gets it".',
-    'Every job has the shop order number (#12): cash, your UPI QR, the day report and complaints use it.',
+    'Choose who goes: green = free (shown first), orange = on a job, red = busy / off. Ask everyone who is free, or one person.',
+    'Answers come back: now / 10 / 20 / 30 min / can\'t. Tap "Give" — or switch on "first to say \'now\' gets it".',
+    'Every job has the shop order number (#12): cash, your UPI QR, the day report and complaints all use it.',
   ], [
     'ఒక్క లైన్‌లో చెప్పండి: "ఉయ్యూరు నుంచి పారంకి కేక్ డెలివరీ, 250 రూపాయలు" — జాబ్ కార్డ్ దానంతట అదే నిండుతుంది (≈ km / నిమిషాలు కూడా).',
     'ఎవరు వెళ్ళాలో ఎంచుకోండి: ఆకుపచ్చ = ఖాళీ (ముందు), ఆరెంజ్ = పనిలో, ఎరుపు = బిజీ / ఆఫ్. ఖాళీగా ఉన్న అందరినీ లేదా ఒక్కరిని అడగండి.',
@@ -1068,7 +1070,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
     '/me/deliveries': _H('My delivery work', 'నా డెలివరీ పని', [
     'Top: your colour. Tap free / on a job / off. Not changed for 3 hours = grey; after 11 PM = red.',
-    'The list: the job you are on first, then the shops asking you. Tap one to answer "I\'ll come now", 10 / 20 / 30 min or can\'t.',
+    'The list: the job you are on first, then the shops asking you. Tap one to answer "I\'ll come now", 10 / 20 / 30 min, or that you can\'t come.',
     'On a job: Directions opens Google Maps; UPI / QR shows the SHOP OWNER\'s QR with the amount. Tap how it was paid when done.',
     'The big button opens the first job.',
   ], [
@@ -1080,7 +1082,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/team': _H('Workers & team', 'పని వాళ్ళు & టీమ్', [
     'The number on top is the people in your team. Tap a person: call, tick what you checked, see their documents with the 6-digit code they give you (view only), give a monthly posting, or remove them (yes / change / no).',
     'Orders: tap one to give it to a team member, or to write what you paid them (a record only, yes / change / no).',
-    'The big button finds new workers in 3 steps: pick a card, say yes, they get the ask. Registration (GSTIN / Udyam, address, money, prices) is in ⋮.',
+    'The big button finds new workers in 3 steps: pick a card, say yes, and they get your request. Registration (GSTIN / Udyam, address, money, prices) is in ⋮.',
   ], [
     'పైన సంఖ్య మీ టీమ్‌లో ఉన్నవాళ్ళు. ఒకరిని నొక్కితే: కాల్, మీరు చెక్ చేసినవి టిక్, వాళ్ళు చెప్పే 6 అంకెల కోడ్‌తో పత్రాలు (చూడటానికి మాత్రమే), నెలవారీ పోస్టింగ్, లేదా తీసేయడం (అవును / సరిచెయ్యి / కాదు).',
     'ఆర్డర్లు: ఒకటి నొక్కి టీమ్‌లో ఒకరికి ఇవ్వండి, లేదా వాళ్ళకి ఇచ్చిన డబ్బు రాయండి (రికార్డ్ మాత్రమే, అవును / సరిచెయ్యి / కాదు).',
@@ -1105,7 +1107,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పొదుపు డబ్బా, హాజరు తోట: ఈ రోజు మొత్తానికి అవును / సరిచెయ్యి / కాదు చెప్పండి; టైమ్‌కి వచ్చిన రోజుకి ఒక పువ్వు.',
   ]),
   '/pos/:id/brief': _H('Today in the shop', 'షాప్‌లో ఈ రోజు', [
-    'At most three things for today: dues to remind, items running low, regulars not seen, yesterday\'s bills.',
+    "At most three things for today: dues to remind people about, items running low, regular customers not seen, yesterday's bills.",
     'Send / Approve / View opens the page where you check and do it yourself. ASKODOX only drafts.',
     'Below: what was done yesterday, as real counts. A count ASKODOX could not read is left out.',
   ], [
@@ -1156,7 +1158,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/face-talk': _H('Face to face', 'ఫేస్ టు ఫేస్', [
     'Pick the other person\'s language, both agree, then put the phone between you.',
-    'Each taps their own mic and speaks; ASKODOX writes it and says it again in the other language.',
+    'Each person taps their own mic and speaks; ASKODOX writes it and says it again in the other language.',
     'Tap End: the whole talk goes to the chat, which gives a short summary and asks before saving.',
   ], [
     'ఎదుటివారి భాష ఎంచుకోండి, ఇద్దరూ ఒప్పుకోండి, ఫోన్ ఇద్దరి మధ్య పెట్టండి.',
@@ -1166,7 +1168,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/ask-links': _H('AI links', 'AI లింక్స్', [
     'A link instead of a call: write what to ask and the facts the AI may tell, then send it on WhatsApp.',
     'They open it in any browser (no app) and tap a reply, type or speak; the AI answers only from your facts.',
-    'Anything else comes here with a notification: open the link and answer; it shows on their page.',
+    'Anything else comes here with a notification: open the link and answer; your answer shows on their page.',
   ], [
     'కాల్ బదులు లింక్: ఏం అడగాలో, AI చెప్పగల వివరాలు రాసి WhatsApp లో పంపండి.',
     'వాళ్ళు ఏ బ్రౌజర్‌లో అయినా తెరిచి ఒక్కసారి నొక్కొచ్చు, రాయొచ్చు లేదా మాట్లాడొచ్చు; AI మీ వివరాలతోనే జవాబిస్తుంది.',
@@ -1237,7 +1239,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/cash-count': _H('Cash count', 'క్యాష్ లెక్క', [
     'Three ways: a VIDEO of you counting notes by hand (up to 2 minutes) gives an approximate total with a range; LIVE: hold one note at a time in the box and it says each value; PHOTO: fan the notes like playing cards so every corner number shows.',
-    'More money? Add another video / photo: it is added. Fix any count with - / +, or "Add by hand". Unread notes from a video can be added with one tap.',
+    'More money? Add another video / photo: it is added to the total. Fix any count with - / +, or "Add by hand". Unread notes from a video can be added with one tap.',
     '"WhatsApp" shares the slip; "Save" keeps it on this phone. The photo / video is never kept; a phone cannot confirm a fake note.',
   ], [
     'మూడు రకాలు: చేతితో లెక్కపెడుతూ తీసిన వీడియో (2 నిమిషాల వరకు) — సుమారు మొత్తం, రేంజ్‌తో; Live — ఒక్కొక్క నోటు డబ్బాలో చూపిస్తే విలువ చెప్పి కలుపుతుంది; ఫోటో — నోట్లు పేక ముక్కల్లా విప్పి, మూల అంకెలు కనిపించేలా తీయండి.',
@@ -1296,7 +1298,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే ఇవ్వండి.',
   ]),
   '/hospital/:id': _H('OP token', 'OP టోకెన్', [
-    'Say what happened in your own words; you see this hospital\'s right doctor and the wait.',
+    'Say what happened in your own words; you see the right doctor at this hospital and the waiting time.',
     'Type your name and tap "Token". Not a diagnosis -- for danger signs go to Emergency / call 108.',
   ], [
     'ఏమైందో మీ మాటల్లో చెప్పండి; ఈ హాస్పిటల్‌లో సరైన డాక్టర్, వెయిటింగ్ టైమ్ కనిపిస్తాయి.',
@@ -1310,14 +1312,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     '"మందుల షెడ్యూల్ చూడు" నొక్కితే ఈ రోజు రిమైండర్లు తెరుచుకుంటాయి.',
   ]),
   '/biz/:id/follow-ups': _H('Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', [
-    'After a sale or a treatment, ASKODOX keeps asking the customer for you.',
-    '"New plan" = pick a ready plan, fill the [ ] parts as the doctor / label says, send. The board shows who follows, who slipped and why.',
+    'After a sale or a treatment, ASKODOX keeps checking on the customer for you.',
+    '"New plan" = pick a ready plan, fill in the [ ] parts as the doctor / label says, and send. The board shows who is following it, who missed and why.',
   ], [
     'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత మీ బదులు ASKODOX కస్టమర్‌ని అడుగుతూ ఉంటుంది.',
     '"కొత్త ప్లాన్" = రెడీ ప్లాన్ ఎంచుకోండి, [ ] ఉన్న చోట డాక్టర్ / లేబుల్ రాసినట్టే నింపండి, పంపండి. ఎవరు ఫాలో అవుతున్నారు, ఎవరు జారిపోయారు, ఎందుకు — బోర్డ్‌లో కనిపిస్తుంది.',
   ]),
   '/me/memberships': _H('My memberships', 'నా సభ్యత్వాలు', [
-    'Places where you are a member: until which day, how many days are left.',
+    'Places where you are a member: valid until which day, and how many days are left.',
     'When you go there, type the 4-digit code shown at the counter and tap "I came".',
   ], [
     'మీరు సభ్యులుగా ఉన్న చోట్లు: ఏ తేదీ వరకు, ఎన్ని రోజులు మిగిలాయి.',
@@ -1326,7 +1328,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/me/family-list': _H('Family shopping list', 'ఇంటి షాపింగ్ లిస్ట్', [
     'One list for the whole home. The big number = things still needed.',
     'Tap the mic and say "sugar, milk, soap" or tap Add. Tap a thing when it is bought; ⋮ on a row = edit, not now, delete.',
-    'Add family by their mobile number; they see the same list and get a notification when something is added. ⋮ on top finds the things nearby.',
+    'Add family by their mobile number; they see the same list and get a notification when something is added. ⋮ on top shows where to find the things nearby.',
   ], [
     'ఇంటి మొత్తానికి ఒకే లిస్ట్. పెద్ద సంఖ్య = ఇంకా కావాల్సినవి.',
     'మైక్ నొక్కి "చక్కెర, పాలు, సబ్బు" అని చెప్పండి లేదా చేర్చు నొక్కండి. కొన్నాక ఆ వస్తువుని నొక్కండి; వరుసలో ⋮ = మార్చు, ఇప్పుడు వద్దు, తీసేయి.',
@@ -1335,7 +1337,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/guide-session': _H('Getting to know you', 'మీ గురించి తెలుసుకోవడం', [
     'Pick how much time you have; any amount is fine and the rest waits for later.',
     'Answer by typing or the mic. "I did not understand" or "Why do you ask?" explains again in other words. Skip anything you do not want to tell.',
-    'Details are kept only if you allow it, never given or sold, and ⋮ > "Delete what I told" removes them all.',
+    'Details are kept only if you allow it, and are never given away or sold; ⋮ > "Delete what I told" removes them all.',
   ], [
     'మీ దగ్గర ఎంత టైం ఉందో ఎంచుకోండి; ఎంతైనా సరే, మిగతాది తర్వాత కొనసాగుతుంది.',
     'టైప్ చేసి లేదా మైక్‌తో చెప్పండి. "అర్థం కాలేదు" లేదా "ఎందుకు అడుగుతున్నారు?" నొక్కితే వేరే మాటల్లో మళ్ళీ చెప్తాను. చెప్పడం ఇష్టం లేనిది వదిలేయండి.',
@@ -1355,9 +1357,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Bargain, compare, change your mind. Ask for more things or another shop. For home delivery write the address and PIN code in the bill, or show the map.',
     'In a saree shop, "Turn my saree photo into a 360 view": one photo, then you hear the voice, write the price and it stands in this shop. A picture marked 360 turns when you tap it.',
     'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes a paper you need later is kept in My bills: show the phone, or send it on WhatsApp. Need it printed? Just say so.',
-    '"Join with my business" on top: tell ASKODOX what you run; it writes everything down. Photo = show the doctors\' board or a rate list. At the end see the paper and say Yes; then you can go in as a customer yourself.',
-    'Opened from "Really open a shop": it is not a demo. Tell your shop, its prices, GST or none, your UPI (show the QR with Photo). Your Yes makes the shop, closed; make one test order yourself, accept it, say it is right, and it opens.',
-    '"See the hospital" on top: one patient from home until well. You speak as each person in turn: patient, OP desk, doctor, lab, medical shop, management. The button above the box says who speaks next, or lets a day pass.',
+    '"Join with my business" on top: tell ASKODOX what you run; it writes everything down. Photo = show the doctors\' board or a rate list. At the end check the paper and say Yes; then you can go in as a customer yourself.',
+    'Opened from "Really open a shop": it is not a demo. Tell it about your shop, its prices, GST or none, your UPI (show the QR with Photo). Your Yes creates the shop, still closed; make one test order yourself, accept it, say it is right, and it opens.',
+    '"See the hospital" on top: follow one patient from home until they are well. You speak as each person in turn: patient, OP desk, doctor, lab, medical shop, management. The button above the box says who speaks next, or lets a day pass.',
     '"Ride, delivery, work" on top: a bike, auto, cab, parcel, food, groceries, an AC repair or any such work. You speak as each person in turn: customer, shop, the one who comes, the agency. Nobody really comes and no money goes. "Need somebody for real?" there: people of the test team are really asked; say yes to the amount first, show a place on the map if asked.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
@@ -1373,7 +1375,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/advisor-desk': _H('My seller desk', 'నా సెల్లర్ డెస్క్', [
     'Only the invited seller of insurance / credit cards has this page. Write your name, the line on your certificate and what you offer, then tap Yes, I join.',
-    'When a customer says yes in the talk, the lead comes here with a notification. Tap Call. After it, tap how it ended: the number is wiped.',
+    'When a customer says yes in the talk, the lead comes here with a notification. Tap Call. After the call, tap how it ended: the number is then wiped.',
     'Put your certificates under My papers (PDF or photo). They are kept locked; customers never see them.',
   ], [
     'ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అమ్మే ఆహ్వానం ఉన్న సెల్లర్‌కి మాత్రమే ఈ పేజీ. మీ పేరు, సర్టిఫికెట్‌లోని మాట, మీరు ఇచ్చేవి రాసి "అవును, సెల్లర్‌గా చేరతాను" నొక్కండి.',
@@ -1394,7 +1396,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Talk: tap the mic and say something; it answers you and does what you ask (a few answers a day). Feed: pick a food. Tickle: tap the friend. Your recording is not kept.',
     'Video: tap Yes, say a line, watch the 10 second video. It asks before putting it on your WhatsApp status; Kids mode never shares.',
     'Brownie: AI-made from a real dog\'s photo; feed her and watch her eat. Ask by voice: sing a song, give a speech, dance, shake hands. Say "I make the music, you dance" and clap: she dances while there is sound. Stroke her head: she loves it.',
-    'Your own pet: on the page where you pick a friend tap My own pet\'s video, give photos, tap Yes, then tap what it should do. Where it is open, the video comes in a minute or two.',
+    "Your own pet: on the page where you pick a friend tap My own pet's video, give photos, tap Yes, then tap what it should do. Where it is available, the video comes in a minute or two.",
   ], [
     'ఒక బొమ్మను ఎంచుకుని అవును నొక్కండి (కోడిపిల్ల, దూడ, కుక్క బ్రౌనీ, ఏనుగు పిల్ల). పెన్సిల్ నొక్కి పేరు పెట్టండి.',
     'మాట్లాడు: మైక్ నొక్కి ఏదైనా చెప్పండి; జవాబు ఇస్తుంది, అడిగింది చేస్తుంది (రోజుకి కొన్ని జవాబులు). తినిపించు: ఒక ఆహారం ఎంచుకోండి. గిలిగింత: బొమ్మను నొక్కండి. మీ రికార్డింగ్ దాచం.',
@@ -1463,7 +1465,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/practice': _H('Practice', 'ప్రాక్టీస్', [
     'Learn to make a bill with a pretend customer: tap what they took, then how they paid. Nothing is saved.',
-    'A wrong tap is fine: it tells you which one to tap and why. Three short lessons: cash, online and due.',
+    'A wrong tap is fine: it tells you which button to tap and why. Three short lessons: cash, online and due.',
   ], [
     'ఉత్తుత్తి కస్టమర్‌తో బిల్లు చేయడం నేర్చుకోండి: ఏం ఇచ్చారో నొక్కండి, తర్వాత ఎలా కట్టారో నొక్కండి. ఏదీ సేవ్ కాదు.',
     'తప్పు నొక్కినా పర్వాలేదు: ఏది నొక్కాలో, ఎందుకో చెప్తుంది. మూడు చిన్న పాఠాలు: క్యాష్, ఆన్‌లైన్, బాకీ.',
@@ -1481,7 +1483,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/guide/gmail-app': _H('Gmail notifications in pictures', 'Gmail నోటిఫికేషన్ బొమ్మలతో', [
     'Each picture looks like the Gmail app. Do the ringed tap in Gmail, then tap Next here.',
-    'Set Notifications to "All", then in Manage labels tick both boxes for Updates and Primary, so every bank mail is notified; ASKODOX reads that notification and says the payment.',
+    'Set Notifications to "All", then in Manage labels tick both boxes for Updates and Primary, so every bank mail is notified; ASKODOX reads that notification and speaks the payment.',
     'Another Gmail: add it in the Gmail app. Its password goes to Google only, never to ASKODOX.',
   ], [
     'ప్రతి బొమ్మ Gmail యాప్ లాగానే ఉంటుంది. గుర్తు ఉన్నదాన్ని Gmail లో నొక్కి, ఇక్కడ "తర్వాత" నొక్కండి.',
@@ -1516,7 +1518,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రెండు వేళ్ళతో లేదా 1x / 2x తో జూమ్; జూమ్ ఎక్కువైతే బ్లర్, ఫోన్ దగ్గరికి పెట్టండి. పాజ్ / ఇయర్‌బడ్స్ బటన్‌తో పాజ్ చేసి మళ్ళీ మొదలు. ముగించాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ (గ్యాలరీలో కాదు); ASKODOX లో పోస్ట్ లేదా షేర్. "నాయిస్ ఫిల్టర్" ఆటోగా ఆన్.',
   ]),
   '/glasses': _H('Glasses Mode', 'గ్లాసెస్ మోడ్', [
-    'Connect your Bluetooth glasses, earbuds or neckband first; music should play in them.',
+    'Connect your Bluetooth glasses, earbuds or neckband first; check that music plays in them.',
     'Turn the switch on and press the play / pause button or touch area once: a tick shows here.',
     'In the chat: one press = ASKODOX listens, press again = answer now, press while it speaks = stop and listen.',
   ], [
@@ -1544,7 +1546,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/automations': _H('ASKODOX noticed', 'ASKODOX గమనించింది', [
     'Running low: items at their low mark, or that will run out within a week at your own sales speed, grouped by the supplier you last bought them from. The order covers about two weeks of sales. "Make an order draft" only makes a draft in Purchase orders; you check and send it.',
-    'Selling fast / Not selling: how much goes a day, and items that did not sell at all for weeks. "Change the price" opens your items; nothing changes by itself.',
+    'Selling fast / Not selling: how much sells a day, and items that did not sell at all for weeks. "Change the price" opens your items; nothing changes by itself.',
     'Regulars not seen: customers who used to come often. Change the message, then "Open in WhatsApp" and send it yourself.',
     'Every card has "Not now" and "Do not show again". ASKODOX never orders, pays or messages by itself.',
   ], [
@@ -1564,7 +1566,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/me/branches': _H('All my branches', 'నా అన్ని శాఖలు', [
     'On top: today\'s sales of all your linked branches together.',
-    'The list: each branch with its bills and sales. Tap one to take it out of the link (asks once).',
+    'The list: each branch with its bills and sales. Tap one to take it out of the link (it asks you once to confirm).',
     'The big button links your own shops: tick two or more. Delivery people of linked branches work as one pool; each branch keeps its own bills and GST.',
   ], [
     'పైన: లింక్ చేసిన అన్ని శాఖల ఈ రోజు సేల్స్ కలిపి.',
@@ -1572,9 +1574,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పెద్ద బటన్ మీ సొంత షాపులను లింక్ చేస్తుంది: రెండు లేదా ఎక్కువ టిక్ చేయండి. లింక్ అయిన శాఖల డెలివరీ వాళ్ళు అందరూ కలిసి; ప్రతి శాఖకి దాని బిల్లులు, GST విడివిడిగా.',
   ]),
   '/me/work': _H('I want work', 'నేను పని చేస్తా', [
-    'No card yet: pick the work you do, then your name, town and 18+. Businesses see your card, never your number.',
+    'No card yet: pick the work you do, give your name and town, and confirm you are 18+. Businesses see your card, never your number.',
     'The big number = things waiting for your answer: work offered, your jobs, invites. The big button opens the first one.',
-    'Tap a row: Take / No, Job done, Money received, Join / No, documents code or Leave. Saying No while free is a minus point.',
+    'Tap a row: Take / No, Job done, Money received, Join / No, documents code or Leave. Saying No while you are free costs you a point.',
     'Your card + independent badge (with "Change card": work, town, how far, day / night / Sundays, Udyam, UPI) and your documents are in ⋮.',
   ], [
     'కార్డ్ లేకపోతే: మీరు చేసే పని ఎంచుకోండి, తర్వాత పేరు, ఊరు, 18+. బిజినెస్‌లకి కార్డ్ మాత్రమే, నంబర్ కాదు.',
@@ -1613,8 +1615,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/crm/lead/:lid': _H('Enquiry', 'ఎంక్వైరీ వివరాలు', [
     'The number on top is what it is worth; below are its quotations, follow-ups and what happened. Tap a quotation to set its status.',
-    'The big button moves the stage forward (Won can point to the real bill). Tap the stage to set any stage, also back; Lost needs the reason.',
-    'A Won or Lost enquiry opens again only by the owner or a manager, after a yes. Notes, follow-up, quotation, assign and customer are in the menu ⋮.',
+    'The big button moves the stage forward (Won can point to the real bill). Tap the stage to set any stage, even an earlier one; Lost needs a reason.',
+    'An enquiry marked Won or Lost can be opened again only by the owner or a manager, after a yes. Notes, follow-up, quotation, assign and customer are in the menu ⋮.',
   ], [
     'పైన నంబర్ దీని విలువ; కింద కొటేషన్లు, ఫాలో-అప్‌లు, జరిగినవి. కొటేషన్ నొక్కి దాని స్టేటస్ పెట్టండి.',
     'పెద్ద బటన్ స్టేజ్‌ని ముందుకు జరుపుతుంది (Won కి అసలు బిల్లు ఎంచుకోవచ్చు). స్టేజ్ నొక్కి ఏ స్టేజ్ అయినా పెట్టండి, వెనక్కి కూడా; Lost కి కారణం రాయాలి.',
@@ -1641,13 +1643,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/invoice/:iid': _H('Bill', 'బిల్లు', [
     'The total is on top and the bill below. The big button is Next bill (right after billing), "Paid" while the bill has baaki (pick how it came, then yes / change / no), else Share PDF.',
-    'Send / remind to a number and "not printed yet" are under the total; print, return (credit note) and cancel are in the menu ⋮. Issued bills are never edited.',
+    'Sending / reminding on a number and "not printed yet" are under the total; print, return (credit note) and cancel are in the menu ⋮. Issued bills are never edited.',
   ], [
     'పైన మొత్తం, కింద బిల్లు. పెద్ద బటన్: తర్వాతి బిల్లు (బిల్లు చేసిన వెంటనే), బాకీ ఉంటే "కట్టారు" (ఎలా వచ్చిందో ఎంచుకుని అవును / సరిచెయ్యి / కాదు), లేకపోతే PDF షేర్.',
     'నంబర్‌కి పంపు / గుర్తు చేయి, "ప్రింట్ కాలేదు" మొత్తం కిందే; ప్రింట్, వాపసు (క్రెడిట్ నోట్), రద్దు ⋮ మెనూలో. ఇష్యూ చేసిన బిల్లు ఎప్పుడూ మారదు.',
   ]),
   '/pos/:id/day': _H('Close the day', 'రోజు ముగింపు', [
-    'Three steps. 1: is today\'s online money right? Compare with your bank app (a difference -> today\'s bills).',
+    "Three steps. 1: is today's online money right? Compare it with your bank app (if there is a difference -> today's bills).",
     '2: type the cash in the drawer — "should be" and the difference show live. 3: done — today\'s sales; send on WhatsApp.',
     'Closing is final; it asks once before closing. The done page also shows the expected vs counted cash and any credit notes.',
   ], [
@@ -1673,7 +1675,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/staff': _H('Staff & roles', 'సిబ్బంది & పాత్రలు', [
     'The number on top is how many people accept orders. Tap a person to pause, let them accept orders or not, change their job or remove them (Undo brings them back).',
-    'Payment sound is the switch at the top of the person\'s sheet (🔊 / 🔇 on each row): ON means their phone says the shop\'s payments, OFF means it does not; the job never decides it. "Name & what they can open" changes the name and the pages, saved only after your yes.',
+    'Payment sound is the switch at the top of the person\'s sheet (🔊 / 🔇 on each row): ON means their phone speaks the shop\'s payments, OFF means it does not; the job never decides it. "Name & what they can open" changes the name and the pages, saved only after your yes.',
     'The big button adds a person in 3 steps: number + name, job, then "payment sound: yes / no".',
     'Order alerts (who hears each step) are in the menu ⋮.',
   ], [
@@ -1692,7 +1694,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మీ పాత ఆర్డర్లు ఇక్కడ కనిపిస్తాయి: నొక్కి ఫాలో చేయండి, లేదా "మళ్ళీ" నొక్కి అదే ఆర్డర్ చేయండి.',
   ]),
   '/order-desk': _H('Menu & order', 'మెనూ & ఆర్డర్', [
-    'Tap an item to add one (tap again for more; press and hold for one less or a note) — or tap the mic and say it (2 chicken biryani). The chips on top show one menu group; your usual adds one with a tap.',
+    'Tap an item to add one (tap again for more; press and hold for one less or a note) — or tap the mic and say it (2 chicken biryani). Each chip on top shows one menu group; one tap on your usual adds it.',
     'The big button moves on: choose dine in, takeaway or delivery. Delivery needs an address or a map pin.',
     'Check the total and tap Send order. You pay the shop directly; ASKODOX never holds the money.',
   ], [
@@ -1719,7 +1721,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రద్దు (షాప్ ఒప్పుకోకముందే), షాప్‌కి కాల్, షాప్ పేజీ ⋮ లో. ఇక్కడ తింటుంటే "ఏమైనా కావాలా?" బిల్లు కింద ఉంది.',
   ]),
   '/shops/:id/book': _H('Book', 'బుక్ చేయండి', [
-    'Choose the day, the time (or how many nights) and how many people, then "Show what is free".',
+    'Choose the day, the time (or how many nights) and how many people, then tap "Show what is free".',
     'Tap what you want and give your name: it is booked at once and the shop is told. Pay the shop directly.',
   ], [
     'రోజు, సమయం (లేదా ఎన్ని రాత్రులు), ఎంత మంది ఎంచుకుని "ఖాళీ ఉన్నవి చూపించు" నొక్కండి.',
@@ -1929,7 +1931,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'షాపు పట్టిక ప్రకారం సుమారు ధర కనిపిస్తుంది; తర్వాత షాపు ధర పంపుతుంది, మీరు అవును / కాదు చెప్పండి.',
   ]),
   '/me/exchange': _H('My exchanges', 'నా మార్పిడులు', [
-    'Your old-item exchange asks and the shops\' prices.',
+    "Your requests to exchange old items, and the shops' prices.",
     'Answer yes, change or no. The price is taken off your new bill at the shop; no money moves here.',
   ], [
     'మీ పాత వస్తువు మార్పిడి అడిగినవి, షాపుల ధరలు.',
@@ -2002,7 +2004,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/desk/:id': _H('Incoming orders', 'వచ్చిన ఆర్డర్లు', [
     'The number on top is new orders waiting for you; new ones come first in the list.',
     'A new order: tap the minutes (5, 10, 15 ...). That accepts it and the customer knows when. Then one button on the same row: Ready, Given + cash, Served, Delivered. Tap the order itself to reject it or see more.',
-    'Bill it with cash, UPI, later, or part / card (the rest stays as balance). Some items not there? "Some are not there" turns them off and tells the customer. Delivery orders ask who takes it (or type a name); Open in Maps and Call are on the order. Table requests show on top.',
+    'Bill it with cash, UPI, later, or part / card (the rest stays as balance). Some items not there? "Some are not there" turns them off and tells the customer. Delivery orders ask who will take it (or type a name); Open in Maps and Call are on the order. Table requests show on top.',
     'New order opens the counter bill; Menu, Sales, QR and alerts are in the three-dot menu.',
   ], [
     'పైన ఉన్న సంఖ్య మీ కోసం వేచి ఉన్న కొత్త ఆర్డర్లు; కొత్తవి లిస్ట్‌లో ముందు ఉంటాయి.',
@@ -2024,7 +2026,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
     'Four steps of an order (new, kitchen, ready, delivery): tap one and choose who is told. Nobody chosen = the people of that role.',
     'The big button opens Staff, where you add people with a phone number and a role.',
-    'When is the money paid: on arrival, or first. With first, the customer pays to your UPI after you accept, then you start; the customer sees this before ordering.',
+    'When you get the money: on arrival, or first. With first, the customer pays to your UPI after you accept, then you start; the customer sees this before ordering.',
     'The menu (three dots) has what a table can ask for (water, gravy, the bill) and your welcome and thank-you words.',
   ], [
     'ఆర్డర్ నాలుగు స్టెప్స్ (కొత్త, వంటగది, సిద్ధం, డెలివరీ): ఒకటి నొక్కి ఎవరికి చెప్పాలో ఎంచుకోండి. ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్ళకి.',
@@ -2074,7 +2076,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఏ లైన్ మార్చాలన్నా పక్కన మైక్ నొక్కి చెప్పండి, తర్వాత అవును. నింపినవి ఒక్క నొక్కుతో వెనక్కి తీసుకోవచ్చు.',
   ]),
   '/skills': _H('My auto jobs', 'నా ఆటో పనులు', [
-    'A job you tell once, ASKODOX does by itself every day or when you ask: reminders, prices, lists.',
+    'Tell ASKODOX a job once and it does it by itself every day or when you ask: reminders, prices, lists.',
     'Tap an example (or say your own job in the mic); you see what it will do and say yes, change or no.',
     'Every auto job has its on / off switch here; "Ready for everyone" ones start with one tap.',
   ], [
@@ -2110,9 +2112,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'స్టాఫ్‌కి వాళ్ళ పనే కనిపిస్తుంది. కొత్త పని మైక్‌లో చెప్పండి; అది చాట్‌కి వెళ్తుంది.',
   ]),
   '/reels/auto': _H('Auto reels', 'ఆటో రీల్స్', [
-    'Say when and what reel you want, for example: every Monday at 6 pm, a new items reel.',
-    'ASKODOX makes the reel from your shop\'s own items and prices (or your photos) before that time.',
-    'You watch it and say yes: your own share sheet opens (WhatsApp status etc.); change = fix this reel, no = drop it.',
+    'Say when and which reel you want, for example: every Monday at 6 pm, a new items reel.',
+    "ASKODOX makes the reel from your shop's own items and prices (or your photos) before the time you set.",
+    "You watch it and say yes: your phone's share menu opens (WhatsApp status etc.); change = fix this reel, no = drop it.",
   ], [
     'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి, ఉదాహరణకు: ప్రతి సోమవారం సాయంత్రం 6 కి కొత్త ఐటమ్స్ రీల్.',
     'ఆ టైమ్‌కి ముందే మీ షాప్ ఐటమ్స్, ధరలతో (లేదా మీ ఫోటోలతో) రీల్ తయారవుతుంది.',
@@ -2152,7 +2154,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/write-for-app': _H('Write for another app', 'వేరే యాప్‌కి రాసి ఇవ్వడం', [
     'Opened by the ASKODOX bubble. Say what to write; ASKODOX writes the message.',
-    'Then "Copy and go back" (long-press the box there and Paste), or WhatsApp / SMS: the message is filled, you press Send.',
+    'Then "Copy and go back" (long-press the box there and tap Paste), or WhatsApp / SMS: the message is filled in, you press Send.',
     'ASKODOX never sends it by itself.',
   ], [
     'ASKODOX బుడగ నుంచి వస్తుంది. ఏం రాయాలో చెప్పండి; ASKODOX మెసేజ్ రాస్తుంది.',
@@ -2180,7 +2182,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/desk-phone': _H('ASKODOX Desk', 'ASKODOX డెస్క్', [
     'Keep this phone or tablet on the entrance desk. Customers tap, talk or pick items; the order reaches your counter with a token.',
     'They pay by your own UPI QR shown here, or cash at the counter. The money never comes to ASKODOX.',
-    'Tap the lock and set a PIN once; long-press ⋮ and type the PIN to take the phone out of the desk.',
+    'Tap the lock and set a PIN once; long-press ⋮ and type the PIN to take the phone out of desk mode.',
   ], [
     'ఈ ఫోన్ / ట్యాబ్లెట్‌ని ఎంట్రన్స్ డెస్క్ మీద పెట్టండి. కస్టమర్ నొక్కి, మాట్లాడి ఐటమ్స్ ఎంచుకుంటారు; టోకెన్‌తో ఆర్డర్ మీ కౌంటర్‌కి వస్తుంది.',
     'ఇక్కడ చూపించే మీ సొంత UPI QR తో కడతారు, లేదా కౌంటర్‌లో క్యాష్. డబ్బు ASKODOX కి రాదు.',
@@ -2188,7 +2190,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/camera': _H('Camera', 'కెమెరా', [
     'Tap "Turn the camera on" and point this phone at your shop. I tell you what I see, you say yes or no, then you tell me what to watch. You can also say it on the mic below. What it caught is listed here.',
-    'A camera that stays in the shop all day: open "CCTV, an old phone, the report". Step 1: tap Start; I watch for a few days and give one report. Not needed? Tap "Not needed".',
+    'For a camera that stays in the shop all day: open "CCTV, an old phone, the report". Step 1: tap Start; I watch for a few days and give one report. Not needed? Tap "Not needed".',
     'Step 2, with that part open: say on the mic below what the camera should do, for example "tell me when people wait at the counter". Yes, then choose this phone, an old phone or CCTV / DVR.',
     'Moments: what happened comes as small pictures with the time. Tap one to play it. They stay on the phone that watches.',
   ], [
@@ -2199,7 +2201,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
     'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',
-    'On a spare phone on the shop Wi-Fi, type the DVR address and password (kept on that phone only) and tap Read.',
+    'On a spare phone on the shop Wi-Fi, type the DVR address and password (kept only on that phone) and tap Read.',
     'Today shows the busy hour beside your bills and racks that looked empty. No faces identified, no video kept.',
   ], [
     'ప్రతి కెమెరా ఏం చూస్తుందో కలపండి: దారి, ర్యాక్స్ (ర్యాక్ పేర్లు రాయండి) లేదా కౌంటర్.',
@@ -2208,7 +2210,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/camera-jobs': _H('Camera jobs', 'కెమెరా పనులు', [
     'Owner / manager: the page suggests who gets which camera job (billing counter, goods in, filling racks). Yes sends the work to their phones; change lets you pick other people; no sends it to nobody.',
-    'Staff: your work comes as an alert. Tap "On my way", then "Done". For racks and the DVR counter the camera marks it done itself.',
+    'Staff: your work comes as an alert. Tap "On my way", then "Done". For racks and the DVR counter the camera marks it done by itself.',
     'A phone camera alone is enough for the counter alert: set the counter spot and the staff spot in camera eyes. No face, no name, no picture is kept.',
     'Owner / manager: "Today\'s camera team" shows each camera like a helper with whole-shop numbers, and asks one question at a time (for example goods came, no supplier bill yet). Change = correct the answer, no = ask tomorrow.',
   ], [
@@ -2219,18 +2221,18 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/camera-trial': _H('Camera trial', 'కెమెరా ట్రయల్', [
     'Say yes only if you want it: for 2-3 days ASKODOX counts people, empty racks and bills from your phone camera or your CCTV. No face is identified; only up to 8 small pictures of busy or empty-rack moments are kept, with faces and writing blurred, for you and managers, deleted after 30 days.',
-    'When the days are over you get a report with graphs and the monthly cost (not decided yet = it says so).',
-    'Yes picks a plan and shows the setup steps; change shows the other plans; no deletes what the trial added.',
+    'When the days are over you get a report with graphs and the monthly cost (if it is not decided yet, the report says so).',
+    'Yes picks a plan and shows the setup steps; Change shows the other plans; No deletes what the trial added.',
   ], [
     'మీకు కావాలంటేనే అవును అనండి: 2-3 రోజులు మీ ఫోన్ కెమెరా లేదా CCTV నుంచి ASKODOX మనుషులు, ఖాళీ ర్యాక్‌లు, బిల్లులు లెక్కిస్తుంది. ఎవరి ముఖమూ గుర్తించం; రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు మాత్రమే, ముఖాలు, రాతలు మసకబారి, మీకు, మేనేజర్లకు మాత్రమే, 30 రోజులకు తొలగిస్తాం.',
     'రోజులు అయ్యాక గ్రాఫ్‌లతో రిపోర్ట్, నెల ఖర్చు వస్తాయి (ఇంకా నిర్ణయించకపోతే అదే చెబుతుంది).',
     'అవును అంటే ప్లాన్, సెటప్ స్టెప్స్ వస్తాయి; సరిచెయ్యి అంటే వేరే ప్లాన్లు; కాదు అంటే ట్రయల్ కోసం కలిపినవి తొలగిస్తాం.',
   ]),
   '/pos/:id/camera-eyes': _H('Camera eyes', 'కెమెరా కళ్ళు', [
-    'Unloading now? "Use my phone" records with your own phone. A camera that watches all day, on a phone kept at the shop: no CCTV? place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
+    'Unloading now? "Use my phone" records with your own phone. For a camera that watches all day, keep a phone at the shop. No CCTV? Place the phone where it sees the unloading and the scale (it tells you how). More old phones on the same Wi-Fi become more cameras; this phone keeps the recording. With a DVR: yes, password once, then yes / no to each camera\'s job.',
     'After you place the phone it says what it sees from there, what it can and cannot catch, and asks what you want to know. If another place is better it shows a drawing and tells you which way to move until it is right.',
-    'Scan the QR on that phone from your own phone. Counts come to you locked; photos, video and faces stay at the shop.',
-    'Each delivery comes as one line: yes saves the lot on the yield page, change teaches the count, no hides these lines.',
+    'Scan the QR on that phone from your own phone. Only the counts come to you, encrypted; photos, video and faces stay at the shop.',
+    'Each delivery comes as one line: yes saves the lot on the yield page, change corrects the count (ASKODOX learns from it), no hides these lines.',
   ], [
     'ఇప్పుడు దింపుతున్నారా? "నా ఫోన్‌తో చూపిస్తాను" నొక్కండి. రోజంతా చూసే కెమెరాకి, షాప్‌లో ఉంచే ఫోన్‌లో: CCTV లేదా? దించే చోటు, కాటా కనిపించేలా ఫోన్ పెట్టండి (ఎలాగో అదే చెబుతుంది). అదే Wi-Fi లో ఇంకా పాత ఫోన్లు ఉంటే అవీ కెమెరాలు; రికార్డింగ్ ఈ ఫోన్‌లోనే. DVR ఉంటే: అవును, పాస్‌వర్డ్ ఒక్కసారి, ప్రతి కెమెరా పనికి అవును / కాదు.',
     'ఫోన్ పెట్టగానే అక్కడి నుంచి ఏం కనిపిస్తుందో, ఏం చూడగలదో, ఏం చూడలేదో చెప్పి, మీరు ఏం తెలుసుకోవాలో అడుగుతుంది. వేరే చోటు కావాలంటే బొమ్మలో చూపించి, సరిపోయేదాకా ఎటు జరపాలో చెప్తుంది.',
@@ -2240,8 +2242,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/pos/:id/unload-live': _H('Live camera', 'లైవ్ కెమెరా', [
     'The camera is on: hold it at your shop. It tells what it sees and marks each thing in red with a number: 1 scale, 2 cash box, 3 people. Say yes, or touch the wrong one and give its right name.',
     'Then it asks what to watch. Hold the button and say it in your own words: "write down every weight", "tell me when the cash box is opened", "is anybody waiting". It does that from then on, shows it on the picture and tells you.',
-    'What it catches is written below with its time and a picture. These pictures stay on this phone only, for 7 days. Change alters an order, no ends it.',
-    'To do this small pictures go to the AI, faces blurred on this phone first; none is kept there. A weight shown here is not a bill. Something very quick can be missed.',
+    'What it catches is written below with its time and a picture. These pictures stay on this phone only, for 7 days. Change alters what you asked it to watch; No stops it.',
+    'For this, small pictures go to the AI; faces are blurred on this phone first, and no picture is kept there. A weight shown here is not a bill. Something very quick can be missed.',
     'The screen stays bright until nobody has touched it for 5 minutes; one touch brings the light back. Keep this page open and the phone on a charger.',
     'The small Video button records with sound into your phone gallery, and the camera goes on watching. The speaker button on the picture turns the voice off and on.',
     'Opened for unloading: for each trip tap the count, then the weight, then "Add the trip"; "Undo last" takes one back. "All unloaded": enter the rate and the lot is saved on Yield & rates.',
@@ -2255,8 +2257,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'సరుకు దింపడానికి తెరిస్తే: ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి; తప్పైతే "చివరిది తీసేయి". "దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
-    'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
-    'ASKODOX says what it saw and what it will do: add items, fill the purchase bill, bill the sale, or record the return. Yes does it, change changes it, no leaves it.',
+    'Show a packet, shelf, menu board, a supplier bill, your own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
+    'ASKODOX says what it saw and what it will do: add items, fill in the purchase bill, bill the sale, or record the return. "Yes" does it, "Change" changes it, "No" leaves it.',
     'A shop video gives the items, then asks: a video with voice, without voice, or none. You share the video yourself.',
   ], [
     'ప్యాకెట్, షెల్ఫ్, మెనూ బోర్డు, సప్లయర్ బిల్లు, మన బిల్లు / చిట్టీ, లేదా కస్టమర్ తెచ్చిన బిల్లు కెమెరాకు చూపించండి. వెలుతురు తక్కువైతే దగ్గరగా తీయండి.',
@@ -2273,7 +2275,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'అలర్ట్‌లు వాయిస్‌లో చెబుతుంది; ఇల్లు, పొలం అలర్ట్‌లు మీ వేరే ఫోన్లకి, 6 అంకెల కోడ్‌తో జత చేసిన ఫోన్లకి వెళ్తాయి. ఇది సహాయం మాత్రమే, గ్యారంటీ కాదు: బండి నడిపేవారే బాధ్యులు, అత్యవసరమైతే 112 కి కాల్ చేయండి.',
   ]),
   '/pos/:id/camera-study': _H('Camera setup', 'కెమెరా సెటప్', [
-    'Allow the study, then record 1-3 minute videos while work goes on. Another phone or CCTV clips can use the code.',
+    'Allow the study, then record 1-3 minute videos while work goes on. Clips from another phone or CCTV can be sent with the code.',
     'Tap "Show me the setup": ASKODOX proposes your menu, steps, staff and pages from what it saw.',
     'Answer the few questions the video could not show, then tap OK. Videos are deleted after reading; no faces are recognised.',
   ], [
@@ -2283,7 +2285,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/live-stock': _H("Today's live stock", 'ఇవాళ లైవ్ స్టాక్', [
     'Write what came this morning, then add each sale as it happens, by typing or by voice.',
-    'The kg that should be in the shop now is worked out at once.',
+    'It works out at once how many kg should be in the shop now.',
     'Set your own level: when stock falls under it, this page tells you to order. These are your own entries.',
   ], [
     'ఉదయం వచ్చిన సరుకు రాయండి, తర్వాత ప్రతి అమ్మకం టైప్ చేసి లేదా చెప్పి కలపండి.',
@@ -2292,7 +2294,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/trend': _H('Rate trend', 'రేటు ట్రెండ్', [
     'The lines show the real cost of a kg and your selling rate for the last 7 days, from your own day ends.',
-    'Set your minimum profit on the Yield page: days that fell under it are told here.',
+    'Set your minimum profit on the Yield page: days that fell below it are shown here.',
     'These are rough figures from your own entries.',
   ], [
     'గీతలు గత 7 రోజుల కిలో అసలు ఖర్చు, మీ అమ్మే రేటు చూపిస్తాయి; మీ సొంత డే ఎండ్‌ల నుంచే.',
@@ -2300,8 +2302,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఇవి మీ సొంత ఎంట్రీల నుంచి వచ్చిన ఉజ్జాయింపు లెక్కలు.',
   ]),
   '/weekly': _H('This week', 'ఈ వారం రిపోర్ట్', [
-    'Pick an item: the stock that was not accounted for this week, and its value, show at the top.',
-    'The bars show the leak day by day; below, the cost share for each of your shops and the supplier\'s last two rates.',
+    'Pick an item: the stock that was not accounted for this week, and its value are shown at the top.',
+    "The bars show, day by day, the stock not accounted for; below, the cost share for each of your shops and the supplier's last two rates.",
     'It reads only the lots and day ends you entered on the Yield & rates page. Nothing is sent anywhere.',
   ], [
     'ఒక వస్తువు ఎంచుకోండి: ఈ వారం లెక్కలో లేని స్టాక్, దాని విలువ పైన కనిపిస్తాయి.',
@@ -2310,7 +2312,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/pos/:id/plans': _H('Shop plans', 'షాప్ ప్లాన్‌లు', [
     'What you do by hand is free for ever: typed bills, dues, reports, stock and payment voice. A plan is for what ASKODOX does for you by voice, photo and camera.',
-    'Pick a card and tap "Take it". The small button below tries everything in that plan once for a little money.',
+    'Pick a card and tap "Take it". The small button below lets you try everything in that plan once for a small amount.',
     'A plan is for 30 days. The bars show what is left. Nothing is taken from you by itself when it ends.',
   ], [
     'మీరు చేత్తో చేసేవన్నీ ఎప్పటికీ ఫ్రీ: టైప్ బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, పేమెంట్ వాయిస్. గొంతు, ఫోటో, కెమెరాతో ASKODOX మీ బదులు చేసే పనికి ప్లాన్.',
@@ -2321,7 +2323,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'The card on top always says the next job: buy, weigh, set the rate, day end. For chicken it asks one question at a time.',
     '"New lot came in": enter the weight you bought, the rate, transport and unloading. The total shows at once.',
     'After dressing / cleaning, weigh what is left to sell: you see your yield % and the real cost of each sellable kg.',
-    'Enter your selling rate: profit a kg shows. "Day end" compares the stock that should be there with the scale. All numbers are your own.',
+    'Enter your selling rate: the profit per kg shows. "Day end" compares the stock that should be there with the scale. All numbers are your own.',
   ], [
     'పైన ఉన్న కార్డు తర్వాత పని ఏమిటో ఎప్పుడూ చెబుతుంది: కొనడం, తూకం, రేటు, రోజు ముగింపు. చికెన్‌కి ఒక్కొక్క ప్రశ్న అడుగుతుంది.',
     '"కొత్త సరుకు వచ్చింది": కొన్న బరువు, రేటు, రవాణా, కూలి రాయండి. మొత్తం ఖర్చు వెంటనే కనిపిస్తుంది.',
@@ -2332,7 +2334,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Each table shows who is sitting and for how long. The time starts when the table\'s QR is scanned; no camera.',
     'A table nobody has gone to for 5 minutes comes on top and the staff get a notification.',
     'Tap a table: "I am going", "Take the order", or "They left". A table with an order opens that order.',
-    'A billed table shows "Clean it": tap it once it is cleaned. Add waiting people with "Add"; when a table that fits them is free, it asks "Call them?".',
+    'A billed table shows "Clean it": tap it once the table is cleaned. Add waiting people with "Add"; when a table that fits them is free, it asks "Call them?".',
   ], [
     'ప్రతి టేబుల్‌లో ఎవరు కూర్చున్నారు, ఎంతసేపైంది కనిపిస్తుంది. టేబుల్ QR స్కాన్ చేసినప్పటి నుంచి సమయం; కెమెరా అవసరం రాదు.',
     '5 నిమిషాలుగా ఎవరూ వెళ్ళని టేబుల్ పైన వస్తుంది, సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది.',

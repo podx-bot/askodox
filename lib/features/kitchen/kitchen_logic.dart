@@ -114,7 +114,7 @@ String askodoxKitchenBuyText(List<AskodoxKitchenItem> items, bool te) {
   if (list.isEmpty) return '';
   return [
     askodoxWords(te, 'కొనాల్సిన సరుకులు', 'To buy'),
-    for (final i in list) '- ${i.name}${i.finished || i.milli == 0 ? '' : ' (${te ? 'ఉంది' : 'left'} ${askodoxKitchenShown(i.milli)} ${i.unit})'}',
+    for (final i in list) '- ${i.name}${i.finished || i.milli == 0 ? '' : ' (${te ? 'ఉంది' : askodoxWordsFor('left')} ${askodoxKitchenShown(i.milli)} ${i.unit})'}',
   ].join('\n');
 }
 

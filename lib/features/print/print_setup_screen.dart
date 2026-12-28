@@ -217,7 +217,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
       for (final r in saved)
         AskodoxStepPersonRow(
           key: Key('askodoxPrintSetupRate-${r['colour']}-${r['sides']}-${r['size']}'),
-          name: '${te ? r['name_te'] : r['name']}',
+          name: '${te ? r['name_te'] : askodoxInWords(r['name'])}',
           sub: askodoxWords(te, 'ఒక పేజీ', 'one page'),
           amount: askodoxPaise(askodoxPosInt(r['price_paise'])),
           amountColor: askodoxStepInk,
@@ -268,7 +268,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(children: [
-                  Expanded(child: Text('${te ? r['name_te'] : r['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('${te ? r['name_te'] : askodoxInWords(r['name'])}', style: const TextStyle(fontWeight: FontWeight.w700))),
                   Text(askodoxPaise(askodoxPosInt(r['price_paise'])), style: const TextStyle(fontWeight: FontWeight.w900)),
                 ]),
               ),
@@ -332,7 +332,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
         child: Text(
           te
               ? 'ఈ రోజు ప్రింట్ ఆర్డర్లు: $_todayCount${_reports ? ' · ${askodoxPaise(_todayPaise)}' : ''}'
-              : 'Print orders today: $_todayCount${_reports ? ' · ${askodoxPaise(_todayPaise)}' : ''}',
+              : askodoxFill('Print orders today: {0}{1}', [_todayCount, _reports ? ' · ${askodoxPaise(_todayPaise)}' : '']),
           key: const Key('askodoxPrintSetupToday'),
           style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInfo),
         ),
@@ -381,7 +381,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
                   Text(
                       te
                           ? 'QR కోసం షాప్ లింక్ కావాలి: askodox.com/s/${_link?['suggested_slug'] ?? ''} పెట్టనా?'
-                          : 'The QR needs a shop link: make askodox.com/s/${_link?['suggested_slug'] ?? ''}?',
+                          : askodoxFill('The QR needs a shop link. Shall I make askodox.com/s/{0}?', [_link?['suggested_slug'] ?? '']),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   AskodoxYesNoStop(
@@ -461,7 +461,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
     final te = _te;
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxPrintSetupRemove',
-        text: te ? 'ఈ కంప్యూటర్ తీసేయాలా? (${d['name'] ?? d['browser']})' : 'Remove this computer? (${d['name'] ?? d['browser']})');
+        text: te ? 'ఈ కంప్యూటర్ తీసేయాలా? (${d['name'] ?? d['browser']})' : askodoxFill('Remove this computer? ({0})', [d['name'] ?? d['browser']]));
     if (sure == 'edit' && mounted) {
       // సరిచెయ్యి: put another computer in its place -- the cursor goes to the 6-digit code box.
       _codeFocus.requestFocus();
@@ -502,7 +502,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(
                 '${pc['browser'] ?? ''} · ${pc['os'] ?? ''} · '
-                '${te ? '${askodoxPosInt(pc['seconds_ago'])} సెకన్ల క్రితం' : '${askodoxPosInt(pc['seconds_ago'])} sec ago'}',
+                '${te ? '${askodoxPosInt(pc['seconds_ago'])} సెకన్ల క్రితం' : askodoxFill('{0} sec ago', [askodoxPosInt(pc['seconds_ago'])])}',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
             Text(askodoxWords(te, 'ఇదేనా మీ కంప్యూటర్?', 'Is this your computer?'), style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
@@ -522,7 +522,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
           name: '${'${d['name'] ?? ''}'.isEmpty ? '${d['browser']} · ${d['os']}' : d['name']}',
           sub: d['state'] == 'asked'
               ? (askodoxWords(te, 'కంప్యూటర్‌లో "అవును" నొక్కాలి', 'Press "Yes" on the computer'))
-              : (te ? '${askodoxPosInt(d['prints'])} ప్రింట్లు' : '${askodoxPosInt(d['prints'])} prints'),
+              : (te ? '${askodoxPosInt(d['prints'])} ప్రింట్లు' : askodoxFill('{0} prints', [askodoxPosInt(d['prints'])])),
           amount: '',
           onTap: () {},
           action: TextButton(

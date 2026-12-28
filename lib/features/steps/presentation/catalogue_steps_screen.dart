@@ -89,7 +89,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
           Text(askodoxWords(te, 'మీ వ్యాపార రకం', 'Your kind of business'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          Text(askodoxWords(te, 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది', 'The ready list follows it'), style: TextStyle(color: askodoxStepMuted)),
+          Text(askodoxWords(te, 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది', 'The ready list changes to match it'), style: TextStyle(color: askodoxStepMuted)),
           for (final c in askodoxPosList(d['choices']))
             ListTile(
               key: ValueKey('askodoxCatalogueStepsKind-${c['key']}'),
@@ -163,7 +163,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           context,
           te
               ? '✓ ${askodoxHowMany(added, 'సరుకు', 'సరుకులు')} చేర్చాం${skipped > 0 ? ', $skipped వదిలేశాం (ఇప్పటికే ఉన్నవి / ధర లేనివి)' : ''}.'
-              : '✓ Added $added item(s)${skipped > 0 ? ', skipped $skipped (already in the shop / no price)' : ''}.');
+              : askodoxFill('✓ Added {0} item(s){1}.', [added, skipped > 0 ? askodoxFill(', skipped {0} (already in the shop / no price)', [skipped]) : '']));
       final nav = Navigator.of(context);
       if (nav.canPop()) nav.pop(true);
     } on AskodoxPosException catch (e) {
@@ -219,7 +219,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
               icon: Icons.category_outlined,
               color: askodoxStepGreen,
               title: _n(c['name'], te),
-              sub: (te ? askodoxHowMany(askodoxPosList(c['items']).length, 'సరుకు', 'సరుకులు') : '${askodoxPosList(c['items']).length} items'),
+              sub: (te ? askodoxHowMany(askodoxPosList(c['items']).length, 'సరుకు', 'సరుకులు') : askodoxFill('{0} items', [askodoxPosList(c['items']).length])),
               badge: () {
                 final n = askodoxPosList(c['items']).where((i) => _picked.containsKey('${i['key']}')).length;
                 return n > 0 ? '$n ✓' : null;
@@ -235,7 +235,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           ? null
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxCatalogueStepsPrices'),
-              label: te ? '${_picked.length} సరుకులకు ధర రాయి' : 'Price ${_picked.length} item(s)',
+              label: te ? '${_picked.length} సరుకులకు ధర రాయి' : askodoxFill('Set prices ({0} item(s))', [_picked.length]),
               icon: Icons.currency_rupee_rounded,
               onPressed: () => setState(() => _step = 3),
             ),
@@ -267,7 +267,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCatalogueStepsNext'),
-        label: _picked.isEmpty ? (askodoxWords(te, 'సరుకులు టిక్ చేయండి', 'Tick items')) : (te ? '${_picked.length} సరుకులకు ధర రాయి' : 'Price ${_picked.length} item(s)'),
+        label: _picked.isEmpty ? (askodoxWords(te, 'సరుకులు టిక్ చేయండి', 'Tick items')) : (te ? '${_picked.length} సరుకులకు ధర రాయి' : askodoxFill('Set prices ({0} item(s))', [_picked.length])),
         icon: Icons.arrow_forward_rounded,
         onPressed: _picked.isEmpty ? null : () => setState(() => _step = 3),
       ),
@@ -289,7 +289,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCatalogueStepsAdd'),
-        label: te ? '${askodoxHowMany(_picked.length, 'సరుకు', 'సరుకులు')} చేర్చు' : 'Add ${_picked.length} item(s)',
+        label: te ? '${askodoxHowMany(_picked.length, 'సరుకు', 'సరుకులు')} చేర్చు' : askodoxFill('Add {0} item(s)', [_picked.length]),
         icon: Icons.check_rounded,
         busy: _busy,
         onPressed: _busy || _picked.isEmpty ? null : _add,
@@ -322,7 +322,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           decoration: InputDecoration(
-            labelText: te ? 'ఒక ${p.item['pos_unit']}${p.size == null ? '' : ' (${p.size})'} ధర ₹' : 'Price ₹ for one ${p.item['pos_unit']}${p.size == null ? '' : ' (${p.size})'}',
+            labelText: te ? 'ఒక ${p.item['pos_unit']}${p.size == null ? '' : ' (${p.size})'} ధర ₹' : askodoxFill('Price ₹ for one {0}{1}', [p.item['pos_unit'], p.size == null ? '' : ' (${p.size})']),
             border: const OutlineInputBorder(),
           ),
         ),

@@ -163,7 +163,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                         labelText: askodoxWords(te, 'కాంబో ధర ₹', 'Combo price ₹'),
                         helperText: _picked.isEmpty
                             ? null
-                            : '${askodoxWords(te, 'విడిగా', 'Separately')}: ${askodoxPaise(_itemsTotal(_picked))}',
+                            : '${askodoxWords(te, 'విడిగా', 'If bought separately')}: ${askodoxPaise(_itemsTotal(_picked))}',
                         isDense: true,
                         border: const OutlineInputBorder())),
                 const SizedBox(height: 8),

@@ -139,7 +139,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
           ),
           const SizedBox(height: 12),
           if (_to.isNotEmpty)
-            Text(te ? '$_to కి' : 'To $_to', key: const Key('askodoxWriteTo'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(te ? '$_to కి' : askodoxFill('To {0}', [_to]), key: const Key('askodoxWriteTo'), style: const TextStyle(fontWeight: FontWeight.w700)),
           TextField(
             key: const Key('askodoxWriteBox'),
             controller: _box,

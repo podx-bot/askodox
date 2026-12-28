@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, boards "ఫోన్ సెట్టింగ్స్" + "Gmail ఫార్వర్డింగ్"): steps that
 /// happen OUTSIDE ASKODOX are shown on drawn pictures that look like the real screens, one tap per picture, with the
@@ -86,7 +87,7 @@ class AskodoxPicStep {
   final AskodoxMockShot shot;
   final AskodoxPicAction action;
 
-  String say(bool te) => te ? this.te : en;
+  String say(bool te) => te ? this.te : askodoxInWords(en);
 }
 
 /// The phone maker's family for the pictures (pages differ on every brand).

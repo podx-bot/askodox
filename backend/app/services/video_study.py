@@ -134,20 +134,20 @@ def too_long_message(language: str = "en") -> str:
     return _pick(language,
                  f"ASKODOX Video Study is currently available for videos up to {span_en}.",
                  f"ASKODOX వీడియో స్టడీ ఇప్పుడు {span_te} వరకు ఉన్న వీడియోలకు మాత్రమే ఉంది.",
-                 f"ASKODOX वीडियो स्टडी अभी {span_hi} तक के वीडियो के लिए उपलब्ध है।")
+                 f"ASKODOX वीडियो स्टडी अभी सिर्फ़ {span_hi} तक के वीडियो के लिए है।")
 
 
 def unknown_length_message(language: str = "en") -> str:
     return _pick(language,
                  "ASKODOX could not confirm this video's length, so Video Study is not available for it.",
                  "ఈ వీడియో ఎంతసేపో ASKODOX కి తెలియలేదు, అందుకే వీడియో స్టడీ కుదరదు.",
-                 "ASKODOX इस वीडियो की लंबाई की पुष्टि नहीं कर सका, इसलिए वीडियो स्टडी उपलब्ध नहीं है।")
+                 "ASKODOX को पता नहीं चला कि यह वीडियो कितना लंबा है, इसलिए इसकी वीडियो स्टडी नहीं हो सकती।")
 
 
 def unavailable_message(language: str = "en") -> str:
     return _pick(language, "Video content analysis unavailable.",
                  "ఈ వీడియోలో ఏముందో ఇప్పుడు చూడలేకపోయాను.",
-                 "वीडियो कंटेंट विश्लेषण उपलब्ध नहीं है।")
+                 "इस वीडियो में क्या है, यह अभी नहीं देखा जा सका।")
 
 
 def not_in_video_message(language: str = "en") -> str:
@@ -344,12 +344,12 @@ def suggested_questions(study: Dict[str, Any], language: str = "en") -> List[str
     for fact in (study.get("facts") or [])[:5]:
         label = fact["label"].lower()
         out.append(_pick(language, f"What {label} did the video mention?", f"వీడియోలో {fact['label']} ఏమిటి?",
-                         f"वीडियो में {fact['label']} क्या बताया?"))
+                         f"वीडियो में {fact['label']} क्या बताया गया है?"))
     if study.get("missing"):
         out.append(_pick(language, "What important information is missing?", "ఏ ముఖ్యమైన విషయం చెప్పలేదు?",
                          "कौन सी ज़रूरी जानकारी नहीं है?"))
     out.append(_pick(language, "Compare this with the market price.", "మార్కెట్ ధరతో పోల్చండి.",
-                     "बाज़ार कीमत से तुलना करें।"))
+                     "बाज़ार की कीमत से तुलना करें।"))
     unique: List[str] = []
     for q in out:
         if q.casefold() not in {u.casefold() for u in unique}:
@@ -501,7 +501,7 @@ class VideoStudyService:
                 continue
             hits = [f for f in study["facts"] if any(h in f["key"] for h in hints)]
             if hits:
-                said = _pick(language, "the seller says", "అమ్మేవారు చెప్పారు", "विक्रेता का कहना है")
+                said = _pick(language, "the seller says", "అమ్మేవారు చెప్పారు", "बेचने वाले का कहना है")
                 parts = [f"{f['label']}: {f['value']}" + (f" ({said})" if f["basis"] == BASIS_CLAIM else "")
                          + (f" [{f['timestamp']}]" if f.get("timestamp") else "") for f in hits[:3]]
                 return {"found": True, "fact_keys": [f["key"] for f in hits[:3]], "timestamps": [],
@@ -622,7 +622,7 @@ def market_comparison(study: Dict[str, Any], rows: List[Dict[str, Any]], languag
                                "note": _pick(language,
                                              "Estimate from comparable listings -- not a valuation.",
                                              "ఇలాంటి లిస్టింగ్‌లు చూసి వేసిన అంచనా -- ఖాయమైన విలువ కాదు.",
-                                             "तुलनीय लिस्टिंग से अनुमान -- मूल्यांकन नहीं।")}
+                                             "ऐसी ही दूसरी लिस्टिंग देखकर लगाया गया अंदाज़ा -- पक्की कीमत नहीं।")}
     return {
         "video_facts": {"subject": study.get("subject"), "asking_price": asking,
                         "facts": study.get("facts") or [], "basis_note": "from the video"},
@@ -630,7 +630,7 @@ def market_comparison(study: Dict[str, Any], rows: List[Dict[str, Any]], languag
             "source": "external", "basis": BASIS_EXTERNAL,
             "label": _pick(language, "External market information -- not from the video",
                            "బయటి మార్కెట్ సమాచారం -- వీడియోలోనిది కాదు",
-                           "बाहरी बाज़ार जानकारी -- वीडियो से नहीं"),
+                           "बाहर के बाज़ार की जानकारी -- वीडियो से नहीं"),
             "query": market_subject(study), "rows": market_rows, "prices": summary, "negotiation": negotiation,
             "factors": _FACTORS.get(study.get("category") or "", []),
         },

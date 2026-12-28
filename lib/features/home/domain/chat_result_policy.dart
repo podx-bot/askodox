@@ -4,6 +4,7 @@ import '../../matching/data/universal_match_repository.dart';
 import '../../matching/domain/result_contract.dart';
 import 'conversation_language.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What a result card embedded in the ASKODOX chat lets the user do.
 ///
@@ -174,7 +175,7 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
   if (results.failed) {
     return telugu
         ? askodoxTalk('ఇప్పుడు మ్యాచింగ్ సేవను చేరుకోలేకపోయాం. మీ అభ్యర్థన సురక్షితంగా ఉంది -- క్రింద "మళ్లీ ప్రయత్నించండి" నొక్కండి.')
-        : 'I could not reach matching right now. Your request is safe -- tap Retry below.';
+        : askodoxWordsFor('I could not reach matching right now. Your request is safe -- tap Retry below.');
   }
   if (results.hasLocal) {
     return telugu
@@ -296,7 +297,7 @@ String askodoxSegmentTitle(
   if (segment == AskodoxResultSegment.sponsored) {
     return switch (lang) {
       'te' => 'స్పాన్సర్డ్',
-      'hi' => 'प्रायोजित',
+      'hi' => 'स्पॉन्सर्ड',
       _ => telugu ? 'స్పాన్సర్డ్' : 'Sponsored',
     };
   }
@@ -632,16 +633,16 @@ const askodoxProviderFailureStatuses = {'quota_exhausted', 'rate_limited', 'auth
 String? askodoxProviderProblemText(AskodoxChatResults results, {required bool telugu}) {
   String reason(String status) => switch (status) {
         'quota_exhausted' => telugu ? 'సెర్చ్ కోటా అయిపోయింది' : 'search quota used up',
-        'rate_limited' => telugu ? askodoxTalk('చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ') : 'too many requests -- try again shortly',
-        'auth_failed' => telugu ? askodoxTalk('సర్వీస్ కీ సమస్య') : 'service key problem',
-        _ => telugu ? askodoxTalk('చేరుకోలేకపోయాను') : 'could not be reached',
+        'rate_limited' => telugu ? askodoxTalk('చాలా అభ్యర్థనలు -- కాసేపట్లో మళ్లీ') : askodoxWordsFor('too many requests -- try again shortly'),
+        'auth_failed' => telugu ? askodoxTalk('సర్వీస్ కీ సమస్య') : askodoxWordsFor('service key problem'),
+        _ => telugu ? askodoxTalk('చేరుకోలేకపోయాను') : askodoxWordsFor('could not be reached'),
       };
   final byReason = <String, List<String>>{};
   for (final e in results.sourceStatus.entries) {
     if (!askodoxProviderFailureStatuses.contains(e.value)) continue;
     final name = _sourceNames[e.key];
     if (name == null) continue;
-    byReason.putIfAbsent(e.value, () => []).add(telugu ? name.$2 : name.$1);
+    byReason.putIfAbsent(e.value, () => []).add(telugu ? name.$2 : askodoxInWords(name.$1));
   }
   if (byReason.isEmpty) return null;
   final parts = [for (final e in byReason.entries) '${e.value.join(', ')}: ${reason(e.key)}'];
@@ -821,7 +822,7 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
   String names(String status) => [
         for (final e in results.sourceStatus.entries)
           if (e.value == status && _sourceNames.containsKey(e.key))
-            telugu ? _sourceNames[e.key]!.$2 : _sourceNames[e.key]!.$1,
+            telugu ? _sourceNames[e.key]!.$2 : askodoxInWords(_sourceNames[e.key]!.$1),
       ].join(', ');
   final searched = names('no_results');
   // Every way a source can be down is said -- never silently skipped
@@ -829,14 +830,14 @@ String askodoxNoResultsText(AskodoxChatResults results, {required bool telugu}) 
   final failed = [
     for (final e in results.sourceStatus.entries)
       if (_downStatuses.contains(e.value) && _sourceNames.containsKey(e.key))
-        telugu ? _sourceNames[e.key]!.$2 : _sourceNames[e.key]!.$1,
+        telugu ? _sourceNames[e.key]!.$2 : askodoxInWords(_sourceNames[e.key]!.$1),
   ].join(', ');
   final parts = <String>[];
   if (searched.isNotEmpty) {
     parts.add(telugu ? 'వెతికాను: $searched -- సరైన ఫలితం లేదు.' : 'Searched $searched -- nothing suitable yet.');
   } else if (failed.isNotEmpty) {
     // Nothing answered: a failure, not an empty market.
-    parts.add(telugu ? askodoxTalk('ఇప్పుడు వెతకలేకపోయాను.') : 'I could not search right now.');
+    parts.add(telugu ? askodoxTalk('ఇప్పుడు వెతకలేకపోయాను.') : askodoxWordsFor('I could not search right now.'));
   } else {
     parts.add(telugu ? 'ఇంకా సరైన ఫలితం దొరకలేదు.' : 'No suitable result yet.');
   }
@@ -931,7 +932,7 @@ String askodoxCompareLabel(AskodoxCompareKind kind, String lang) => switch (lang
           AskodoxCompareKind.local => 'लोकल',
           AskodoxCompareKind.jobs => 'नौकरियाँ',
           AskodoxCompareKind.deals => 'डील्स',
-          AskodoxCompareKind.sponsored => 'प्रायोजित',
+          AskodoxCompareKind.sponsored => 'स्पॉन्सर्ड',
           AskodoxCompareKind.online => 'ऑनलाइन',
           AskodoxCompareKind.affiliate => 'Affiliate',
           AskodoxCompareKind.news => 'ख़बरें',
@@ -1005,9 +1006,9 @@ String? askodoxPriceLabel(UniversalMatch match, {required bool te}) {
     if (offer != null)
       te
           ? '₹${offer.toStringAsFixed(0)} అర్హత ఉన్న ఆఫర్‌తో${match.offerCondition == null ? '' : ' (${match.offerCondition})'}'
-          : '₹${offer.toStringAsFixed(0)} with eligible offer${match.offerCondition == null ? '' : ' (${match.offerCondition})'}',
-    if (match.budgetFit == 'over') te ? 'మీ బడ్జెట్ కంటే ఎక్కువ' : 'Over your budget',
-    if (match.budgetFit == 'within_with_offer') te ? 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో' : 'In budget only with the offer',
+          : askodoxSaid('₹{0} if you can use the offer{1}', [offer.toStringAsFixed(0), match.offerCondition == null ? '' : ' (${match.offerCondition})']),
+    if (match.budgetFit == 'over') te ? 'మీ బడ్జెట్ కంటే ఎక్కువ' : askodoxSaid('Over your budget'),
+    if (match.budgetFit == 'within_with_offer') te ? 'ఆఫర్‌తో మాత్రమే బడ్జెట్‌లో' : askodoxSaid('In budget only with the offer'),
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
@@ -1016,7 +1017,7 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
   final price = match.price;
   if (price == null) return null;
   final amount = '₹${price.toStringAsFixed(0)}';
-  if (match.priceKind == 'starting_from') return te ? '$amount నుంచి (చౌకైన వేరియంట్)' : 'From $amount (cheapest variant)';
+  if (match.priceKind == 'starting_from') return te ? '$amount నుంచి (చౌకైన వేరియంట్)' : askodoxSaid('From {0} (cheapest kind)', [amount]);
   if (match.priceVerified) return amount;
   if (match.priceSource == 'catalog') {
     final mrp = match.originalPrice;
@@ -1024,11 +1025,11 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
       final off = match.discountPercent ?? ((mrp - price) / mrp * 100).round();
       return te
           ? '$amount (MRP ₹${mrp.toStringAsFixed(0)}, $off% తగ్గింపు)'
-          : '$amount (MRP ₹${mrp.toStringAsFixed(0)}, $off% off)';
+          : askodoxSaid('{0} (MRP ₹{1}, {2}% off)', [amount, mrp.toStringAsFixed(0), off]);
     }
     return amount;
   }
-  return te ? 'పేజీలో $amount' : 'Page mentions $amount';
+  return te ? 'పేజీలో $amount' : askodoxSaid('Page mentions {0}', [amount]);
 }
 
 /// "In stock" only when the source actually tracks stock; UNKNOWN is never
@@ -1036,9 +1037,9 @@ String? _basePriceLabel(UniversalMatch match, {required bool te}) {
 String? askodoxStockLabel(UniversalMatch match, {required bool te}) {
   switch ((match.stockStatus ?? '').toUpperCase()) {
     case 'IN_STOCK':
-      return te ? 'స్టాక్‌లో ఉంది' : 'In stock';
+      return te ? 'స్టాక్‌లో ఉంది' : askodoxSaid('In stock');
     case 'OUT_OF_STOCK':
-      return te ? 'స్టాక్ లేదు' : 'Out of stock';
+      return te ? 'స్టాక్ లేదు' : askodoxSaid('Out of stock');
   }
   return null;
 }
@@ -1050,7 +1051,7 @@ String? askodoxCheckedLabel(UniversalMatch match, {required bool te}) {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   final local = at.toLocal();
   final day = '${local.day} ${months[local.month - 1]}';
-  return te ? '$day న చూశాను' : 'Checked $day';
+  return te ? '$day న చూశాను' : askodoxSaid('Checked {0}', [day]);
 }
 
 

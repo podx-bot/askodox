@@ -105,7 +105,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
       messenger.showSnackBar(SnackBar(
           content: Text(te
               ? '${out['table_name']} రిజర్వ్ అయింది ✓ ${_dayClock(_at, te)} · 15 నిమిషాలు ఆగుతుంది'
-              : '${out['table_name']} reserved ✓ ${_dayClock(_at, te)} · held for 15 minutes')));
+              : askodoxFill('{0} reserved ✓ {1} · held for 15 minutes', [out['table_name'], _dayClock(_at, te)]))));
       navigator.pop(out);
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -133,7 +133,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
             for (final (m, en, tel) in const [(30, '30 min', '30 నిమిషాల్లో'), (60, '1 hour', '1 గంటలో'), (120, '2 hours', '2 గంటల్లో')])
               ChoiceChip(
                 key: ValueKey('askodoxReserveIn-$m'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _picked == null && _minutes == m,
                 onSelected: (_) {
                   setState(() {
@@ -195,7 +195,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                     leading: const Icon(Icons.table_restaurant_outlined),
                     title: Text('${t['name']}${'${t['area'] ?? ''}'.isEmpty ? '' : ' · ${t['area']}'}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : 'seats'}'),
+                    subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : askodoxWordsFor('seats')}'),
                     trailing: OutlinedButton(
                       onPressed: _busy ? null : () => _book(t),
                       child: Text(askodoxWords(te, 'రిజర్వ్', 'Reserve')),

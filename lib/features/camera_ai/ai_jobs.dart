@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../camera_eyes/eyes_logic.dart';
 import 'ai_detect.dart';
 import 'ai_frames.dart';
+import '../../core/i18n/app_words.dart';
 
 // CAMERA AI jobs (owner 2026-12-11, docs/designs/camera-ai-modes/design_draft.md sections 3 and 7). Pure rules, no
 // Flutter: every rule takes the time in milliseconds ([t]) so tests can play a whole morning in a second.
@@ -831,11 +832,11 @@ const _lines = <AskodoxAiLine, Map<String, String>>{
     'en': 'You look sleepy, stop by the side',
     'hi': 'नींद आ रही है, गाड़ी किनारे रोकिए'
   },
-  AskodoxAiLine.teaBreak: {'te': 'కొంచెం ఆగి టీ బ్రేక్ తీసుకోండి', 'en': 'Take a tea break', 'hi': 'रुककर चाय ब्रेक लीजिए'},
+  AskodoxAiLine.teaBreak: {'te': 'కొంచెం ఆగి టీ బ్రేక్ తీసుకోండి', 'en': 'Take a tea break', 'hi': 'थोड़ा रुककर चाय पी लीजिए'},
   AskodoxAiLine.noFace: {
     'te': 'నిద్ర చూడటం ఆఫ్, ముఖం కనిపించట్లేదు',
     'en': 'Sleep check off, face not visible',
-    'hi': 'नींद जांच बंद, चेहरा नहीं दिख रहा'
+    'hi': 'नींद की जाँच बंद, चेहरा नहीं दिख रहा'
   },
   AskodoxAiLine.babyCry: {'te': 'పాప ఏడుస్తోంది', 'en': 'The baby is crying', 'hi': 'बच्चा रो रहा है'},
   AskodoxAiLine.areYouOk: {
@@ -852,13 +853,13 @@ const _lines = <AskodoxAiLine, Map<String, String>>{
   AskodoxAiLine.smokeAlarm: {
     'te': 'పొగ / ఫైర్ అలారం మోగుతోంది',
     'en': 'A smoke or fire alarm is ringing',
-    'hi': 'धुआँ / फायर अलार्म बज रहा है'
+    'hi': 'धुएँ / फ़ायर का अलार्म बज रहा है'
   },
   AskodoxAiLine.glass: {'te': 'అద్దం పగిలిన శబ్దం', 'en': 'Glass breaking was heard', 'hi': 'काँच टूटने की आवाज़'},
   AskodoxAiLine.herdMissing: {
     'te': 'పశువులు అన్నీ తిరిగి రాలేదు, చూస్తారా?',
     'en': 'Not all the animals are back, check?',
-    'hi': 'सारे पशु वापस नहीं आए, देखेंगे?'
+    'hi': 'सब पशु वापस नहीं आए, देखेंगे?'
   },
   AskodoxAiLine.birth: {
     'te': 'ఈ జంతువు చాలా అశాంతిగా ఉంది, ఈనే సమయం కావచ్చు. చూస్తారా?',
@@ -889,13 +890,13 @@ String? askodoxAiAidLine(AskodoxAiJob job, String lang) {
   return switch (job) {
     AskodoxAiJob.vehicle => te
         ? 'ఇది సహాయం మాత్రమే. బండి నడిపేవారే బాధ్యులు. ఫోన్‌ని స్టాండ్‌లో పెట్టండి, నడుపుతూ తాకవద్దు.'
-        : 'This is only an aid. The driver is responsible. Put the phone in a mount and do not touch it while driving.',
+        : askodoxWordsFor('This is only an aid. The driver is responsible. Put the phone in a mount and do not touch it while driving.'),
     AskodoxAiJob.home => te
         ? 'ఇది సహాయం మాత్రమే, ప్రాణ రక్షణ పరికరం కాదు. అత్యవసరమైతే 112 కి ఫోన్ చేయండి.'
-        : 'This is only an aid, not a life-safety device. In an emergency call 112.',
+        : askodoxWordsFor('This is only an aid, not a life-safety device. In an emergency call 112.'),
     AskodoxAiJob.birth => te
         ? 'ఇది సహాయం మాత్రమే, పశువైద్యుడి సలహా తీసుకోండి.'
-        : 'This is only an aid. Please take a vet\'s advice.',
+        : askodoxWordsFor("This is only an aid. Please take a vet's advice."),
     _ => null,
   };
 }

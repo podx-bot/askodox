@@ -288,7 +288,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
       final q = askodoxParseMilli(l.qty.text);
       final c = askodoxParsePaise(l.cost.text);
       if (q == null || q <= 0 || c == null) {
-        askodoxPosSnack(context, te ? '${l.product['name']}: పరిమాణం, ధర నమోదు చేయండి.' : '${l.product['name']}: enter quantity and cost.');
+        askodoxPosSnack(context, te ? '${l.product['name']}: పరిమాణం, ధర నమోదు చేయండి.' : askodoxFill('{0}: enter quantity and cost.', [l.product['name']]));
         return;
       }
       lines.add({
@@ -489,10 +489,10 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
           AskodoxStepBigNumber(computed == null ? '—' : askodoxPaise(computed),
               key: const Key('askodoxPurchaseStepsComputed'),
               label: printed == null || computed == null
-                  ? (askodoxWords(te, 'లెక్క', 'Computed'))
+                  ? (askodoxWords(te, 'లెక్క', 'Worked out'))
                   : (printed == computed
                       ? (askodoxWords(te, 'బిల్లుతో సరిపోయింది ✓', 'Matches the bill ✓'))
-                      : (te ? 'బిల్లుపై ${askodoxPaise(printed)} — సరిచూడండి' : 'Bill says ${askodoxPaise(printed)} — check')),
+                      : (te ? 'బిల్లుపై ${askodoxPaise(printed)} — సరిచూడండి' : askodoxFill('Bill says {0} — check', [askodoxPaise(printed)]))),
               color: printed != null && computed != null && printed != computed ? askodoxStepWarn : askodoxStepInk),
         for (final l in _lines)
           AskodoxStepPersonRow(
@@ -513,7 +513,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          askodoxWords(te, 'GST నమోదైన సప్లయర్ బిల్లుకే GST లెక్కిస్తాం. ఇన్‌పుట్ ట్యాక్స్ క్రెడిట్ అర్హత మీ అకౌంటెంట్ నిర్ణయం.', 'GST is counted only for a registered supplier. Input tax credit eligibility is your accountant\'s call.'),
+          askodoxWords(te, 'GST నమోదైన సప్లయర్ బిల్లుకే GST లెక్కిస్తాం. ఇన్‌పుట్ ట్యాక్స్ క్రెడిట్ అర్హత మీ అకౌంటెంట్ నిర్ణయం.', 'GST is counted only for a registered supplier. Your accountant decides if you can take input tax credit.'),
           style: TextStyle(fontSize: 12, color: askodoxStepMuted),
         ),
       ]),

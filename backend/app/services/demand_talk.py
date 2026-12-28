@@ -355,7 +355,7 @@ def guide(job: dict[str, Any], side: str, language: str) -> Optional[dict[str, A
         return to("shop")
     if stage == "finding":
         if side == "worker":  # he said no, or he has not answered: the next one near by, or the offer once more
-            return {"side": "worker", "time": False, "words": "తర్వాతి మనిషిగా ఆఫర్ చూడండి" if te else "See the offer as the next one"} if job["tried"] and not job.get("heard") else None
+            return {"side": "worker", "time": False, "words": "తర్వాతి మనిషిగా ఆఫర్ చూడండి" if te else "See the offer as the next person"} if job["tried"] and not job.get("heard") else None
         return to("worker", "{} గా ఆఫర్ చూడండి", "See the offer as: {}")
     if news:
         return to(news)
@@ -392,10 +392,10 @@ def papers(job: dict[str, Any], side: str, language: str) -> list[dict[str, Any]
     pay = {"cash": word("క్యాష్", "Cash"), "online": word("ఆన్‌లైన్ (QR)", "Online (QR)")}.get(job["pay"], "")
     if job["cash_note"] and job["pay"] == "cash":
         enough = job["cash_note"] >= (due(job) if job["rupees"] else goods(job) + (p or {}).get("p3", 0))
-        pay += word(f" · ₹{job['cash_note']} ఇస్తారు", f" · gives ₹{job['cash_note']}") + (word(", చిల్లర తెస్తారు", ", change comes along") if enough else word(", ఇంకా కావాలి", ", more is needed"))
-    fee_called = {"visit": word("వచ్చి చూడటానికి", "Coming and looking"), "order": word("తెచ్చినందుకు", "Bringing it")}.get(way, word("ఛార్జీ", "Fare"))
+        pay += word(f" · ₹{job['cash_note']} ఇస్తారు", f" · gives ₹{job['cash_note']}") + (word(", చిల్లర తెస్తారు", ", they will bring change") if enough else word(", ఇంకా కావాలి", ", more is needed"))
+    fee_called = {"visit": word("వచ్చి చూడటానికి", "Visit charge"), "order": word("తెచ్చినందుకు", "Delivery charge")}.get(way, word("ఛార్జీ", "Fare"))
     if side == "worker" and job["stage"] == "finding" and p:
-        mine("offer", word("కొత్త పని", "New job"), "open", [(word("ఏమిటి", "What"), things(job)), *trip, (word("మీ నుంచి", "From you"), (f"{person['km']:g} కి.మీ" if te else f"{person['km']:g} km") if person else ""),
+        mine("offer", word("కొత్త పని", "New job"), "open", [(word("ఏమిటి", "What"), things(job)), *trip, (word("మీ నుంచి", "Distance from you"), (f"{person['km']:g} కి.మీ" if te else f"{person['km']:g} km") if person else ""),
              (word("మీకు వచ్చేది", "You get"), f"₹{p['p1']} · ₹{p['p2']} · ₹{p['p3']}"), (word("డబ్బు", "Paid by"), pay), (word("గమనిక", "Note"), job["note"])],
              word(f"అవును అంటే ₹{p['p1']}. వేరే రేటు కావాలంటే చెప్పండి.", f"Yes = ₹{p['p1']}. Say it if you want another rate."))
     if side == "shop" and lines and job["stage"] != "slip":
@@ -407,19 +407,19 @@ def papers(job: dict[str, Any], side: str, language: str) -> list[dict[str, Any]
             (word("ఏమిటి", "What"), things(job)), (word("పేరు", "Name"), job["name"]), *trip, *lines, (word("సరుకులు", "Goods"), f"₹{goods(job)}" if lines else ""), (fee_called, amount),
             (word("మొత్తం", "Total"), (f"₹{low}" if low == high else word(f"₹{low} నుంచి ₹{high}", f"₹{low} to ₹{high}")) if lines else ""), (word("ఎలా ఇస్తారు", "How you pay"), pay), (word("గమనిక", "Note"), job["note"]),
             (word("వచ్చేది", "Who comes"), f"{person.get(language) or person['en']} · {worker_name(job, language)}" if person and job["rupees"] else ""),
-            (word("తీసుకునేవాళ్ళు చెప్పాల్సిన నంబర్", "The one who receives it tells this number") if way == "parcel" else word("చెప్పాల్సిన నంబర్", "The number to tell"), job["code"] if side == "customer" and way != "visit" and job["rupees"] and job["stage"] not in ("over", "cancelled") else "")],
-            job["slip_note"] or (word("పని చేయిస్తే ఇది వేరేగా కట్టక్కర్లేదు.", "Not charged on top when the work is done.") if way == "visit" else word("డబ్బు ముందే ఇవ్వక్కర్లేదు.", "Nothing is paid before.")))
+            (word("తీసుకునేవాళ్ళు చెప్పాల్సిన నంబర్", "The person who receives it must tell this number") if way == "parcel" else word("చెప్పాల్సిన నంబర్", "The number to tell"), job["code"] if side == "customer" and way != "visit" and job["rupees"] and job["stage"] not in ("over", "cancelled") else "")],
+            job["slip_note"] or (word("పని చేయిస్తే ఇది వేరేగా కట్టక్కర్లేదు.", "Not charged separately if you get the work done.") if way == "visit" else word("డబ్బు ముందే ఇవ్వక్కర్లేదు.", "No advance payment is needed.")))
     w = job["work"]
     if w and side != "shop":
         mine("work", word("పనికి ఎంత అవుతుంది", "What the work costs"), "open" if waits(job, side) == "work" else "done", [(word("ఏం బాగోలేదు", "What is wrong"), w["found"]), *((x["name"], f"₹{x['rupees']}") for x in w["lines"]),
-             (word("మొత్తం", "Total"), f"₹{sum(x['rupees'] for x in w['lines'])}")], word("కాదు అంటే ఇది చేయరు.", "On a no this is not done.") if job["agreed"] else word("కాదు అంటే వచ్చి చూసినందుకు మాత్రమే.", "On a no only the coming is paid."))
+             (word("మొత్తం", "Total"), f"₹{sum(x['rupees'] for x in w['lines'])}")], word("కాదు అంటే ఇది చేయరు.", "If the answer is no, this will not be done.") if job["agreed"] else word("కాదు అంటే వచ్చి చూసినందుకు మాత్రమే.", "If the answer is no, only the visit is charged."))
     if job["paid"]:
         mine("bill", word("బిల్లు", "Bill"), "done", [*lines, *(((x["name"], f"₹{x['rupees']}") for x in job["agreed"]) if job["agreed"] else [(fee_called, f"₹{job['rupees']}")]),
              (word("తగ్గించినది", "Taken off"), f"₹{job['less']}" if job["less"] else ""), (word("మొత్తం", "Total"), f"₹{job['paid']['rupees']}"), (word("ఇచ్చింది", "Paid"), word("క్యాష్", "Cash") if job["paid"]["by"] == "cash" else word("ఆన్‌లైన్", "Online")),
              (word("తిరిగి ఇచ్చింది", "Given back"), f"₹{job['refunded']}" if job["refunded"] else "")])
     t = job["trouble"]
     if t and side in ("customer", "office") and t["offer"]:
-        mine("settle", word("పరిష్కారం", "Putting it right"), "open" if side == "customer" and t["state"] == "offer" else "done", [(word("ఇబ్బంది", "Trouble"), t["words"]), (word("ఏజెన్సీ మాట", "The agency says"), t["offer"]), (word("తిరిగి ఇచ్చేది", "Back to you") if job["paid"] else word("తగ్గించేది", "Less to pay"), f"₹{t['rupees']}" if t["rupees"] else ""),
+        mine("settle", word("పరిష్కారం", "Solution"), "open" if side == "customer" and t["state"] == "offer" else "done", [(word("ఇబ్బంది", "Trouble"), t["words"]), (word("ఏజెన్సీ మాట", "The agency says"), t["offer"]), (word("తిరిగి ఇచ్చేది", "Back to you") if job["paid"] else word("తగ్గించేది", "Less to pay"), f"₹{t['rupees']}" if t["rupees"] else ""),
              (word("మీరు కట్టేది", "You pay"), f"₹{t['pays']}" if t["then"] == "ends" and not job["paid"] else word("ఏమీ లేదు", "Nothing") if t["then"] == "again" else "")])
     return out[::-1]
 
@@ -849,7 +849,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             instead = [{"name": n, "rupees": _amount(i.get("rupees"), known, 20000)} for i in given.get("instead") or [] if isinstance(i, dict) and (n := st._text(i.get("name"), 60))]
             names = ", ".join(x["name"] for x in gone)
             offered = ", ".join(i["name"] + (f" ₹{i['rupees']}" if i["rupees"] else "") for i in instead)
-            note = (f"షాప్‌లో లేనిది: {names}" if te else f"Not in the shop: {names}") + ((f"; ఉన్నది: {offered}" if te else f"; there is: {offered}") if offered else "")
+            note = (f"షాప్‌లో లేనిది: {names}" if te else f"Not in the shop: {names}") + ((f"; ఉన్నది: {offered}" if te else f"; available: {offered}") if offered else "")
             shop = {**job["shop"], "items": [*(i for i in job["shop"]["items"] if i["name"] not in {x["name"] for x in gone}), *(i for i in instead if i["rupees"])]}
             return {**job, "shop": shop, "lines": left, "ready": minutes, "shop_ok": bool(left), "stage": "slip" if left else "", "slip_note": note, "said": _tell(job, "shop", note, "customer")}, "The customer is asked now. Say so in a few words.", ""
         new, told, paper = take_yes({**job, "ready": minutes}, side)
@@ -858,7 +858,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
         if job["stage"] not in ("finding", "booked", "coming", "there", "moving"):
             raise JobError("He is at it already; if something is wrong use `trouble`.")
         new = _find({**job, "work": None if (job["work"] or {}).get("state") == "open" else job["work"]}, miss=True)
-        return {**new, "said": [*job["said"], {"from": "worker", "to": "customer", "words": st._text(given.get("why"), 160) or ("రాలేకపోతున్నారు" if te else "he cannot come"), "told": False}][-12:]}, ("The next one is asked; the customer pays nothing more." if new["stage"] == "finding" else "Nobody else is near; the customer hears it.") + " Thank him kindly.", ""
+        return {**new, "said": [*job["said"], {"from": "worker", "to": "customer", "words": st._text(given.get("why"), 160) or ("రాలేకపోతున్నారు" if te else "they cannot come"), "told": False}][-12:]}, ("The next one is asked; the customer pays nothing more." if new["stage"] == "finding" else "Nobody else is near; the customer hears it.") + " Thank him kindly.", ""
     if name == "moved":
         return _moved(job, given, known, own)
     if name == "found":

@@ -815,11 +815,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Text(
               [
-                if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : 'Visit $visits this month',
+                if (visits > 1) te ? 'ఈ నెల $visitsవ సారి' : askodoxFill('Visit {0} this month', [visits]),
                 if (usual.isNotEmpty)
                   te
                       ? 'మీ ఇష్టం: $usualName${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
-                      : 'Your usual: $usualName${usualItem == null ? '' : ' (tap to add)'}',
+                      : askodoxFill('Your usual: {0}{1}', [usualName, usualItem == null ? '' : askodoxWordsFor(' (tap to add)')]),
               ].join(' · '),
               style: AskodoxLook.fresh
                   ? TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)
@@ -876,7 +876,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       if (table != null)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : 'Table ${table['name']}'),
+          child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : askodoxFill('Table {0}', [table['name']])),
         ),
       if (askodoxEarlyAccessFull && _search.text.trim().isEmpty)
         Align(
@@ -965,7 +965,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final who = [_name.text.trim(), _phone.text.trim(), _notes.text.trim()].where((t) => t.isNotEmpty).join(' · ');
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
       AskodoxStepBigNumber(askodoxStepPaise(_total),
-          key: const Key('askodoxOrderDeskStepsTotal'), label: '${te ? askodoxHowMany(_count, 'ఐటమ్', 'ఐటమ్స్') : '$_count items'} · ${_kindLabel(_kind, te)}'),
+          key: const Key('askodoxOrderDeskStepsTotal'), label: '${te ? askodoxHowMany(_count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [_count])} · ${_kindLabel(_kind, te)}'),
       const SizedBox(height: 8),
       for (final e in _qty.entries)
         if (_item(e.key) != null)
@@ -1093,7 +1093,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxOrderDeskStepsNext'),
               label: _step == 1
-                  ? (_count == 0 ? (askodoxWords(te, 'ఐటమ్స్ ఎంచుకోండి', 'Choose items')) : '${te ? askodoxHowMany(_count, 'ఐటమ్', 'ఐటమ్స్') : '$_count items'} · ${askodoxStepPaise(_total)}')
+                  ? (_count == 0 ? (askodoxWords(te, 'ఐటమ్స్ ఎంచుకోండి', 'Choose items')) : '${te ? askodoxHowMany(_count, 'ఐటమ్', 'ఐటమ్స్') : askodoxFill('{0} items', [_count])} · ${askodoxStepPaise(_total)}')
                   : (askodoxWords(te, 'తర్వాత', 'Next')),
               icon: Icons.arrow_forward_rounded,
               onSpoken: _step == 1 ? (text) => unawaited(_ask(text)) : null,

@@ -49,7 +49,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
 
   ApiRequestOptions get _auth => ApiRequestOptions(authToken: ref.read(authSessionProvider).tokenPlaceholder);
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -121,7 +121,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
         final text = '${r.data['text'] ?? ''}';
         _preview = switch ('${r.data['status']}') {
           'answered' => '${_t('Auto-reply', 'ఆటో-రిప్లై')}: $text',
-          'handoff' => _t('Handed over to you (handover word).', 'మీకు వచ్చింది (హ్యాండోవర్ పదం).'),
+          'handoff' => _t('Handed over to you (a handover word was used).', 'మీకు వచ్చింది (హ్యాండోవర్ పదం).'),
           'out_of_hours' => text.isEmpty
               ? _t('Outside business hours -- it waits for you.', 'వ్యాపార సమయం కాదు, మీ కోసం ఆగి ఉంటుంది.')
               : '${_t('Outside hours', 'సమయం కాదు')}: $text',

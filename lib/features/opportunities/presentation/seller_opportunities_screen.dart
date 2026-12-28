@@ -5,6 +5,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/opportunities_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Seller Opportunities: customer demand matched to what this seller /
 /// provider offers. Accept (I can serve this) or decline (with a reason),
@@ -16,7 +17,7 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = Localizations.localeOf(context).languageCode;
     final te = language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final data = ref.watch(sellerOpportunitiesProvider(language));
     return Scaffold(
@@ -70,12 +71,12 @@ class SellerOpportunitiesScreen extends ConsumerWidget {
 }
 
 String askodoxOpportunityStatusWords(String status, {bool te = false}) => switch (status) {
-      'new' => te ? 'కొత్తది' : 'New',
-      'opened' => te ? 'చూశారు' : 'Seen',
-      'accepted' => te ? 'ఒప్పుకున్నారు' : 'Accepted',
-      'declined' => te ? 'ఒప్పుకోలేదు' : 'Declined',
-      'expired' => te ? 'గడువు ముగిసింది' : 'Expired',
-      'fulfilled' => te ? 'పూర్తయింది' : 'Fulfilled',
+      'new' => te ? 'కొత్తది' : askodoxSaid('New'),
+      'opened' => te ? 'చూశారు' : askodoxSaid('Seen'),
+      'accepted' => te ? 'ఒప్పుకున్నారు' : askodoxSaid('Accepted'),
+      'declined' => te ? 'ఒప్పుకోలేదు' : askodoxSaid('Declined'),
+      'expired' => te ? 'గడువు ముగిసింది' : askodoxSaid('Expired'),
+      'fulfilled' => te ? 'పూర్తయింది' : askodoxSaid('Fulfilled'),
       final other => other,
     };
 
@@ -125,7 +126,7 @@ class _OpportunityCardState extends ConsumerState<_OpportunityCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final te = widget.language == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final expires = item.expiresAt?.toLocal();
     return Card(
       key: ValueKey('askodoxOpportunity-${item.id}'),

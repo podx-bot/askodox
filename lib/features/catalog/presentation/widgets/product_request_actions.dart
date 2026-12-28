@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../buyer/application/buyer_providers.dart';
 import '../../../buyer/domain/entities/buyer_models.dart';
+import '../../../../core/i18n/app_words.dart';
 
 class ProductRequestActions extends ConsumerWidget {
   const ProductRequestActions({this.compact = false, super.key});
@@ -10,7 +11,7 @@ class ProductRequestActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     void show(String message) => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

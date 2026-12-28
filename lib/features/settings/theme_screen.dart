@@ -49,7 +49,7 @@ class _AskodoxThemeScreenState extends State<AskodoxThemeScreen> {
             child: Text(
               te
                   ? '${askodoxThemeChoiceName(done, te: true)} థీమ్ పెట్టాను. మార్చాలంటే కింద నొక్కండి.'
-                  : '${askodoxThemeChoiceName(done, te: false)} theme is on. Tap below to change it.',
+                  : askodoxFill('{0} theme is on. Tap below to change it.', [askodoxThemeChoiceName(done, te: false)]),
               key: const Key('askodoxThemeSetNote'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text),
             ),

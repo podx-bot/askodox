@@ -6,6 +6,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../data/plans_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Plans & subscription: Free / Plus / Pro from the server. Plans not yet on
 /// sale say so. A plan the server marks payable (TEST mode: billing testers
@@ -18,7 +19,7 @@ class AskodoxPlansScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final state = ref.watch(plansProvider);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(t('Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్'))),

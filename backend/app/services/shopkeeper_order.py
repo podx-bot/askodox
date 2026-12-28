@@ -22,11 +22,11 @@ WAYS: dict[str, list[tuple[int, str, str, dict[str, str]]]] = {
     "parcel": [
         (0, "packing", "it is being packed in the shop", {"te": "ప్యాక్ చేస్తున్నాం", "hi": "पैक कर रहे हैं", "en": "Being packed"}),
         (30, "left", "it was given to the courier", {"te": "కొరియర్‌కి ఇచ్చాం", "hi": "कूरियर को दे दिया", "en": "Given to the courier"}),
-        (60, "half", "it is travelling between the towns", {"te": "ఊళ్ళ మధ్య దారిలో ఉంది", "hi": "शहरों के बीच रास्ते में है", "en": "Between the towns"}),
-        (90, "near", "it has reached their town and goes out for delivery today", {"te": "మీ ఊరికి చేరింది, ఈ రోజే ఇస్తారు", "hi": "आपके शहर पहुँच गया, आज मिलेगा", "en": "In your town, comes today"}),
+        (60, "half", "it is travelling between the towns", {"te": "ఊళ్ళ మధ్య దారిలో ఉంది", "hi": "शहरों के बीच रास्ते में है", "en": "On the way between towns"}),
+        (90, "near", "it has reached their town and goes out for delivery today", {"te": "మీ ఊరికి చేరింది, ఈ రోజే ఇస్తారు", "hi": "आपके शहर पहुँच गया, आज मिलेगा", "en": "In your town, arriving today"}),
         (120, "done", "it was handed over at their place", {"te": "మీకు చేరింది", "hi": "आपको मिल गया", "en": "Delivered"})],
     "visit": [
-        (0, "packing", "the work is noted and the person who will come is getting ready", {"te": "వచ్చే మనిషి సిద్ధమవుతున్నారు", "hi": "आने वाले तैयार हो रहे हैं", "en": "Our person is getting ready"}),
+        (0, "packing", "the work is noted and the person who will come is getting ready", {"te": "వచ్చే మనిషి సిద్ధమవుతున్నారు", "hi": "हमारे आदमी तैयार हो रहे हैं", "en": "Our person is getting ready"}),
         (30, "left", "our person has started for their place", {"te": "మా మనిషి బయలుదేరారు", "hi": "हमारे आदमी निकल गए", "en": "Our person has started"}),
         (60, "near", "our person is close to their place", {"te": "మీ దగ్గరికి వచ్చేస్తున్నారు", "hi": "आपके पास पहुँच रहे हैं", "en": "Close to you"}),
         (90, "there", "our person has arrived and the work has begun", {"te": "వచ్చారు, పని మొదలైంది", "hi": "पहुँच गए, काम शुरू हुआ", "en": "Arrived, work begun"}),
@@ -34,10 +34,10 @@ WAYS: dict[str, list[tuple[int, str, str, dict[str, str]]]] = {
     "pickup": [
         (0, "packing", "it is being made ready", {"te": "సిద్ధం చేస్తున్నాం", "hi": "तैयार कर रहे हैं", "en": "Being made ready"}),
         (35, "ready", "it is ready and kept aside in their name, they may come for it", {"te": "సిద్ధంగా ఉంది, మీ పేరు మీద ఉంచాం", "hi": "तैयार है, आपके नाम से रखा है", "en": "Ready, kept in your name"}),
-        (75, "done", "they have taken it from the shop", {"te": "మీరు తీసుకున్నారు", "hi": "आपने ले लिया", "en": "Taken by you"})],
+        (75, "done", "they have taken it from the shop", {"te": "మీరు తీసుకున్నారు", "hi": "आपने ले लिया", "en": "Collected by you"})],
     "booked": [
         (0, "packing", "it is booked", {"te": "బుక్ అయింది", "hi": "बुक हो गया", "en": "Booked"}),
-        (35, "ready", "their turn is near: remind them to come", {"te": "వంతు దగ్గర పడింది", "hi": "बारी पास आ गई", "en": "The turn is near"}),
+        (35, "ready", "their turn is near: remind them to come", {"te": "వంతు దగ్గర పడింది", "hi": "बारी पास आ गई", "en": "Your turn is near"}),
         (75, "done", "what they booked is over", {"te": "పూర్తయింది", "hi": "पूरा हुआ", "en": "Over"})],
 }
 _MOVING = ("left", "half", "near")
@@ -205,7 +205,7 @@ def plain_line(order: dict[str, Any], now: datetime, language: str, first: bool 
     if first:
         later = {"te": {"pickup": "సిద్ధం కాగానే నేనే చెప్తాను.", "booked": "సమయం దగ్గర పడగానే నేనే గుర్తు చేస్తాను."}.get(
                      order["way"], "బయలుదేరగానే నేనే చెప్తాను, ఎక్కడి దాకా వచ్చిందో కూడా చెప్తుంటాను."),
-                 "hi": "आगे की ख़बर मैं ख़ुद बताता रहूँगा।"}
+                 "hi": "आगे की ख़बर मैं ख़ुद बताती रहूँगी।"}
         return {"te": f"థాంక్యూ అండీ! మీ బిల్లు రెడీ. {later['te']} ఇది డెమో, నిజమైన ఆర్డర్ వెళ్ళలేదు.",
                 "hi": f"धन्यवाद जी! आपका बिल तैयार है। {later['hi']} यह डेमो है, असली ऑर्डर नहीं गया।"}.get(
             language, "Thank you! Your bill is ready. I will tell you myself at each step. This is a demo, no real order was sent.")

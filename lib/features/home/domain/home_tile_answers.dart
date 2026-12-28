@@ -33,7 +33,7 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
       if (bills == 0) return askodoxWords(te, 'ఈ రోజు ఇంకా బిల్లులు లేవు.', 'No bills yet today.');
       return te
           ? 'ఈ రోజు ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}, అమ్మకం ${_rupees(_int(sales['paise']))}.'
-          : 'Today $bills bills, sales ${_rupees(_int(sales['paise']))}.';
+          : askodoxFill('Today {0} bills, sales {1}.', [bills, _rupees(_int(sales['paise']))]);
     case 'payments':
       final cash = _int(split['cash_paise']);
       final online = _int(split['online_paise']);
@@ -43,12 +43,12 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
       }
       return te
           ? 'ఈ రోజు వచ్చింది: క్యాష్ ${_rupees(cash)}, ఆన్‌లైన్ ${_rupees(online)}. పేమెంట్ సౌండ్ $sounds సార్లు.'
-          : 'In today: cash ${_rupees(cash)}, online ${_rupees(online)}. Payment sound $sounds times.';
+          : askodoxFill('In today: cash {0}, online {1}. Payment sound {2} times.', [_rupees(cash), _rupees(online), sounds]);
     default:
       final people = _int(dues['people']);
       if (people == 0) return askodoxWords(te, 'ఎవరూ బాకీ లేరు.', 'Nobody owes you money.');
       return te
           ? '$people మంది బాకీ, మొత్తం ${_rupees(_int(dues['paise']))}. గుర్తు పంపాలంటే "బాకీ గుర్తులు" అని చెప్పండి.'
-          : '$people people owe you ${_rupees(_int(dues['paise']))} in all. Say "dues reminders" to remind them.';
+          : askodoxFill('{0} people owe you {1} in all. Say "dues reminders" to remind them.', [people, _rupees(_int(dues['paise']))]);
   }
 }

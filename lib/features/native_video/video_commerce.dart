@@ -161,7 +161,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
   bool _preorder = false;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
   String get _status => '${_detail['status'] ?? widget.video.status}';
 
   @override
@@ -321,7 +321,7 @@ class _MyVideoDetailScreenState extends ConsumerState<MyVideoDetailScreen> {
                 controller: _listings,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                    labelText: t('My listing numbers shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
+                    labelText: t('Numbers of my listings shown in this video', 'ఈ వీడియోలో చూపిన నా లిస్టింగ్ నంబర్లు'),
                     helperText: t('Links the video to your product, price and stock.',
                         'వీడియోను మీ ప్రొడక్ట్, ధర, స్టాక్‌కి లింక్ చేస్తుంది.'))),
             SwitchListTile(
@@ -398,7 +398,7 @@ class _SuggestionNote extends StatelessWidget {
           if (suggested['brand'] != null) Text('${askodoxWords(te, 'బ్రాండ్', 'Brand')}: ${suggested['brand']}'),
           for (final f in features) Text('• $f (${askodoxWords(te, 'వీడియోలో కనిపించింది', 'seen in video')})'),
           if (missing.isNotEmpty)
-            Text('${askodoxWords(te, 'వీడియోలో స్పష్టంగా లేదు', 'Not established in the video')}: ${missing.join(', ')}',
+            Text('${askodoxWords(te, 'వీడియోలో స్పష్టంగా లేదు', 'Not clear in the video')}: ${missing.join(', ')}',
                 style: const TextStyle(color: Color(0xFFA2681A))),
         ]),
       ),
@@ -513,7 +513,7 @@ class _VideoQuestionsSheetState extends ConsumerState<VideoQuestionsSheet> {
   String? _notice;
   bool _busy = false;
 
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -646,7 +646,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
   Map<String, Object?>? _data;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String t(String en, String te) => _te ? te : en;
+  String t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {

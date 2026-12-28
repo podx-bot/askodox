@@ -17,7 +17,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final reg = ref.watch(registrationProvider).valueOrNull;
     if (reg == null || (reg.roles.isEmpty && reg.basicsMissing.isEmpty)) return const SizedBox.shrink();
     String verificationText(String v) => switch (v) {

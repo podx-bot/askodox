@@ -117,7 +117,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final batch = _batches.where((b) => b.id == _batch).firstOrNull;
     if (batch == null) return;
     if (_name.text.trim().isEmpty || _network.isEmpty) {
-      setState(() => _message = askodoxWords(te, 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.', 'Write your name and pick the internet.'));
+      setState(() => _message = askodoxWords(te, 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.', 'Write your name and choose your internet.'));
       return;
     }
     ref.read(askodoxTestGuideProvider.notifier).start(batch,
@@ -183,7 +183,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 FilledButton(
                   key: const Key('askodoxOpenShopByTalk'),
                   onPressed: () => context.push('/shopkeeper-talk?mode=open'),
-                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Open a real shop: by talking')),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -228,7 +228,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           const SizedBox(height: 6),
           Text(te
               ? '${run.testerName} · ${run.results.length} / ${run.batch.tests.length} అయ్యాయి · ${run.passed} పాస్ · ${run.failed} ఫెయిల్'
-              : '${run.testerName} · ${run.results.length} / ${run.batch.tests.length} done · ${run.passed} pass · ${run.failed} fail'),
+              : askodoxFill('{0} · {1} / {2} done · {3} pass · {4} fail', [run.testerName, run.results.length, run.batch.tests.length, run.passed, run.failed])),
           const SizedBox(height: 8),
           for (final r in run.results)
             ListTile(
@@ -276,7 +276,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_batches.isEmpty)
-            Text(askodoxWords(te, 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'No tests came. Check the internet and reopen.'))
+            Text(askodoxWords(te, 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'The tests could not be loaded. Check the internet and open again.'))
           else
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final b in _batches)

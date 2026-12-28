@@ -517,7 +517,7 @@ class _AskodoxVideoChatBarState extends State<_AskodoxVideoChatBar> {
             ListTile(
               key: Key('askodoxVideoAttach_${action.name}'),
               leading: Icon(icon),
-              title: Text(te ? tel : en),
+              title: Text(te ? tel : askodoxInWords(en)),
               onTap: () => Navigator.of(context).pop(action),
             ),
         ]),

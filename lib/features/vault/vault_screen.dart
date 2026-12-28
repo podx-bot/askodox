@@ -231,7 +231,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
   List<Widget> _list(bool te, List<AskodoxVaultPaper> papers) {
     final today = _today;
     final shown = askodoxVaultShow(papers, today, query: _search.text, filter: _filter);
-    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending', 'ముగుస్తున్నవి')];
+    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending soon', 'ముగుస్తున్నవి')];
     return [
       AskodoxDataNote('photos', telugu: te),
       TextField(
@@ -246,7 +246,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         for (final f in filters)
           ChoiceChip(
             key: ValueKey('askodoxVaultFilter-${f.$1}'),
-            label: Text(te ? f.$3 : f.$2),
+            label: Text(te ? f.$3 : askodoxInWords(f.$2)),
             selected: _filter == f.$1,
             onSelected: (_) => setState(() => _filter = f.$1),
           ),
@@ -351,7 +351,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           for (final m in const [6, 12, 24, 36])
             ActionChip(
               key: ValueKey('askodoxVaultMonths-$m'),
-              label: Text(m < 12 ? (te ? '$m నెలలు' : '$m months') : (te ? '${m ~/ 12} సం.' : '${m ~/ 12} yr')),
+              label: Text(m < 12 ? (te ? '$m నెలలు' : askodoxFill('{0} months', [m])) : (te ? '${m ~/ 12} సం.' : askodoxFill('{0} yr', [m ~/ 12]))),
               onPressed: () => _addMonths(m),
             ),
         ]),

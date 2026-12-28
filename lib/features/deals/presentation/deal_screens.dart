@@ -26,7 +26,7 @@ String _errorWords(BuildContext context, Object? error) {
   if (error is ApiFailure && error.statusCode == 404) return askodoxWords(te, 'ఈ డీల్ కనబడలేదు.', 'This deal was not found.');
   return askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not load right now. Please try again.');
 }
-String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
+String _t(BuildContext context, String en, String te) => _te(context) ? te : askodoxWordsFor(en);
 String _statusLabel(BuildContext context, String raw) {
   final value = raw.toUpperCase();
   if (!_te(context)) return value.replaceAll('_', ' ');

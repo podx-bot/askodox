@@ -21,7 +21,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
         'buyer' => askodoxWords(te, 'బయ్యర్', 'Buyer'),
         'seller' => askodoxWords(te, 'సెల్లర్', 'Seller'),
         'service_provider' => askodoxWords(te, 'సేవ అందించేవారు', 'Service provider'),
-        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Service taker (services / jobs)'),
+        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Looking for a service or job'),
         _ => role,
       };
 
@@ -37,7 +37,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final memory = ref.watch(profileMemoryProvider);
     final repo = ref.read(profileMemoryRepositoryProvider);

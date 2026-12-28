@@ -19,7 +19,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final settings = ref.watch(askodoxNotificationSettingsProvider);
     final controller = ref.read(askodoxNotificationSettingsProvider.notifier);
     String kindLabel(AskodoxUpdateKind kind) => switch (kind) {
@@ -104,7 +104,7 @@ class _AskodoxInAppOffersSwitchState extends ConsumerState<AskodoxInAppOffersSwi
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final messaging = ref.watch(askodoxInAppMessagingProvider);
     return SwitchListTile(
       key: const Key('askodoxInAppOffersSwitch'),
@@ -150,7 +150,7 @@ class _AskodoxPushSelfTestState extends ConsumerState<AskodoxPushSelfTest> {
     if (!mounted) return;
     String text;
     if (state == AskodoxPushState.notConfigured) {
-      text = askodoxWords(te, 'ఈ యాప్ బిల్డ్‌లో పుష్ సెటప్ కాలేదు (Firebase విలువలు లేవు).', 'Push is not set up in this app build (no Firebase values).');
+      text = askodoxWords(te, 'ఈ యాప్ బిల్డ్‌లో పుష్ సెటప్ కాలేదు (Firebase విలువలు లేవు).', 'Notifications are not set up in this app build (no Firebase values).');
     } else if (state == AskodoxPushState.permissionDenied) {
       text = askodoxWords(te, 'నోటిఫికేషన్ అనుమతి ఆఫ్‌లో ఉంది. Android సెట్టింగ్స్ -> యాప్స్ -> ASKODOX -> నోటిఫికేషన్స్.', 'Notification permission is off. Android Settings -> Apps -> ASKODOX -> Notifications.');
     } else if (result is ApiSuccess<Map<String, Object?>>) {

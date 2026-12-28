@@ -1,4 +1,5 @@
 import '../../../core/i18n/how_many.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The business-name change rule as the app shows it (owner 2026-11-15): 15 days free after the name is first set,
 /// then the next change locks the name for 30 days, the one after for 60 days, and every later one for 60 days.
@@ -40,7 +41,7 @@ class AskodoxNameChange {
       final d = nextAllowed == null ? '' : day(nextAllowed!);
       return te
           ? 'ఇప్పుడు పేరు మార్చలేరు. $d తర్వాత మార్చవచ్చు.'
-          : 'The name cannot be changed now. You can change it after $d.';
+          : askodoxFill('The name cannot be changed now. You can change it after {0}.', [d]);
     }
     if (freeWindow) {
       final until = freeUntil == null ? null : day(freeUntil!);
@@ -54,6 +55,6 @@ class AskodoxNameChange {
     }
     return te
         ? 'ఇప్పుడు మార్చవచ్చు. మార్చాక ${askodoxHowMany(nextWaitDays, 'రోజు', 'రోజులు')} మళ్ళీ మార్చలేరు.'
-        : 'You can change it now. After a change it stays locked for $nextWaitDays days.';
+        : askodoxFill('You can change it now. After a change it stays locked for {0} days.', [nextWaitDays]);
   }
 }

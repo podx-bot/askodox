@@ -117,10 +117,10 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
     final profile = _profiles.where((p) => p.domain == _domain).firstOrNull;
     final domains = _profiles.isNotEmpty
         ? {for (final p in _profiles) p.domain: p.label}
-        : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : e.value.$1};
+        : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : askodoxInWords(e.value.$1)};
     final limit = _modeLimits[_mode]!;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'AI ఫోటో పరిశీలన', 'AI photo inspection'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'AI ఫోటో పరిశీలన', 'AI photo check'))),
       body: ListView(
         key: const Key('askodoxInspection'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -162,7 +162,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              te ? 'ఈ మోడ్‌లో $limit ఫోటోల వరకే వెళ్తాయి.' : 'This mode sends up to $limit photo(s).',
+              te ? 'ఈ మోడ్‌లో $limit ఫోటోల వరకే వెళ్తాయి.' : askodoxFill('This mode sends up to {0} photo(s).', [limit]),
               style: const TextStyle(fontSize: 12),
             ),
           ),
@@ -280,7 +280,7 @@ class AskodoxInspectionReportView extends StatelessWidget {
     final r = report;
     final statusText = switch (r.status) {
       'insufficient_evidence' => askodoxWords(te, 'ఫోటోల్లో సరిపడా వివరాలు లేవు.', 'Not enough evidence in the photos.'),
-      'low_confidence' => askodoxWords(te, 'కచ్చితంగా తెలియలేదు. మరో ఫోటో తీయండి.', 'Low confidence — take another photo.'),
+      'low_confidence' => askodoxWords(te, 'కచ్చితంగా తెలియలేదు. మరో ఫోటో తీయండి.', 'Not sure — take another photo.'),
       _ => null,
     };
     return Card(
@@ -302,13 +302,13 @@ class AskodoxInspectionReportView extends StatelessWidget {
           _section(context, askodoxWords(te, 'కనిపిస్తున్నవి', 'Seen in the photo'),
               [for (final o in r.observed) o.detail == null ? o.finding : '${o.finding} (${o.detail})'],
               icon: Icons.visibility_outlined),
-          _section(context, askodoxWords(te, 'అవకాశం ఉన్నవి (అంచనా)', 'Likely (inferred)'),
+          _section(context, askodoxWords(te, 'అవకాశం ఉన్నవి (అంచనా)', 'Likely (a guess)'),
               [for (final i in r.inferred) i.detail == null ? i.finding : '${i.finding} — ${i.detail}'],
               icon: Icons.lightbulb_outline_rounded),
           _section(context, askodoxWords(te, 'అంచనా పరిమాణాలు', 'Estimated quantities'), [
             for (final q in r.quantities)
               '${q.name}: ${q.low.toStringAsFixed(1)}–${q.high.toStringAsFixed(1)} ${q.unit}'
-                  '${q.status == 'experimental' ? (askodoxWords(te, ' (ట్రయల్)', ' (experimental)')) : ''}',
+                  '${q.status == 'experimental' ? (askodoxWords(te, ' (ట్రయల్)', ' (still being tested)')) : ''}',
           ], icon: Icons.straighten_rounded),
           if (r.visibleText != null)
             _section(context, askodoxWords(te, 'చదివిన టెక్స్ట్', 'Text read'), [r.visibleText!], icon: Icons.text_snippet_outlined),

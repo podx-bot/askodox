@@ -32,6 +32,11 @@ class AskodoxBrand extends StatelessWidget {
   /// True on paper (a printed QR poster), which stays white in the dark look too.
   final bool onPaper;
 
+  /// The line under the name (owner 2026-12-28), in the new look, where the name is big enough for it to be read. Never on a
+  /// small bar logo, beside a suffix or on paper.
+  static const String tagline = 'AI ecommerce';
+  static const double _taglineFrom = 28;
+
   /// The brand's own letter style -- the ONE place it is defined.
   static TextStyle wordStyle(double fontSize, {bool onDark = false}) => TextStyle(
         fontFamily: 'AskodoxBrand',
@@ -68,6 +73,25 @@ class AskodoxBrand extends StatelessWidget {
       softWrap: false,
       style: wordStyle(fontSize, onDark: onDark),
     );
+    final named = AskodoxLook.fresh && !onPaper && size >= _taglineFrom && (suffix ?? '').isEmpty
+        ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            word,
+            SizedBox(height: size * 0.08),
+            Text(
+              tagline,
+              key: const Key('askodoxBrandTagline'),
+              maxLines: 1,
+              softWrap: false,
+              textScaler: TextScaler.noScaling, // it belongs to the logo, which keeps its shape
+              style: TextStyle(
+                  fontSize: size < 34 ? 11.5 : size * 0.34,
+                  height: 1.05,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                  color: onDark ? AskodoxLook.headerInk.withValues(alpha: .82) : AskodoxLook.muted),
+            ),
+          ])
+        : word;
     return Semantics(
       label: suffix == null ? 'ASKODOX' : 'ASKODOX $suffix',
       excludeSemantics: true,
@@ -79,7 +103,7 @@ class AskodoxBrand extends StatelessWidget {
             ClipRRect(borderRadius: BorderRadius.circular(size * 0.24), child: AskodoxLogo(size: size)),
             SizedBox(width: size * (AskodoxLook.fresh ? 0.28 : 0.3)),
           ],
-          word,
+          named,
         ]),
       ),
     );

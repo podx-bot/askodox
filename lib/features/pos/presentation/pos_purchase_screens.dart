@@ -145,7 +145,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
                 Expanded(child: Text('${l['name']} (${l['unit']})')),
                 SizedBox(width: 70, child: AskodoxPosField(controller: qty[l['line_no']]!, number: true, label: askodoxWords(te, 'వచ్చింది', 'Got'))),
                 const SizedBox(width: 6),
-                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: askodoxWords(te, 'ధర (GST ముందు)', 'Cost ex-GST'))),
+                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: askodoxWords(te, 'ధర (GST ముందు)', 'Cost before GST'))),
               ]),
             Text(askodoxWords(te, 'బ్యాచ్ / సీరియల్ ఉన్న సరుకులకు కొనుగోలు బిల్లు స్క్రీన్ వాడండి.', 'For batch / serial items use the purchase bill screen.'),
                 style: const TextStyle(fontSize: 11.5)),

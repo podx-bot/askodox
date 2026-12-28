@@ -156,7 +156,7 @@ def _day(m: Match[str]) -> str:
 
 
 _PHONE = re.compile(r"(?<![\w.,:/\-₹])(?:\+?91[\s-]?)?([6-9]\d{4}[\s-]?\d{5})(?!\d)")
-_CODE = re.compile(r"((?:OTP|PIN|పిన్|కోడ్|code|ఓటీపీ)\s?(?:నంబర్\s?)?[:=]?\s?)(\d{3,8})(?![\d.,:/])", re.I)
+_CODE = re.compile(r"((?:OTP|PIN|పిన్|కోడ్|code|ఓటీపీ)\s?(?:నంబర్\s?)?[:=]?\s?)(\d{3,8})(?!\d|[.,:/]\d)", re.I)
 # Numbers people ring for help are said one by one, never "వెయ్యి తొమ్మిది వందల ముప్పై".
 _HELP = re.compile(r"(?<![\w.,:/\-₹])(100|101|104|108|112|181|1091|1098|1906|1930|14416)(?=(?:కి|కు)(?![ఀ-౿])|\s?(?:నంబర్|కాల్|ఫోన్|హెల్ప్))")
 _PERCENT = re.compile(rf"{_LEFT}({_NUM})(?:\.(\d))?\s?%")

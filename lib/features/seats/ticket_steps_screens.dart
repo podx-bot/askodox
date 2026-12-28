@@ -307,14 +307,14 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
     } else if (_step == 1) {
       question = askodoxWords(te, 'ఏ స్క్రీన్ / బస్ / హాల్?', 'Which screen / bus / hall?');
       body = ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
-        if (_units.isEmpty) Text(askodoxWords(te, 'ముందు ఒక స్క్రీన్ / బస్ కలపండి.', 'Add a screen / bus first.')),
+        if (_units.isEmpty) Text(askodoxWords(te, 'ముందు ఒక స్క్రీన్ / బస్ కలపండి.', 'Add a cinema screen / bus first.')),
         for (final u in _units)
           AskodoxStepChoice(
             key: ValueKey('askodoxRepeatUnit-${u['id']}'),
             icon: Icons.event_seat_rounded,
             color: askodoxStepGreen,
             title: '${u['name']}',
-            sub: '${u['seats']} ${te ? 'సీట్లు' : 'seats'}',
+            sub: '${u['seats']} ${te ? 'సీట్లు' : askodoxWordsFor('seats')}',
             selected: _unit?['id'] == u['id'],
             onTap: () => setState(() {
               _unit = u;
@@ -494,7 +494,7 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
             amountColor: s['partner'] == true ? askodoxStepMuted : askodoxStepGreen,
             onTap: () {
               if (s['partner'] == true || '${s['business_id'] ?? ''}'.isEmpty) {
-                askodoxPosSnack(context, askodoxWords(te, 'ఇది టెస్ట్ పార్ట్‌నర్ షో; బుక్ చేయలేరు.', 'A TEST partner show; it cannot be booked.'));
+                askodoxPosSnack(context, askodoxWords(te, 'ఇది టెస్ట్ పార్ట్‌నర్ షో; బుక్ చేయలేరు.', 'A TEST show from a partner; it cannot be booked.'));
                 return;
               }
               context.push('/shops/${s['business_id']}/shows/${s['id']}');

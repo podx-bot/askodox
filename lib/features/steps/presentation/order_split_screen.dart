@@ -214,10 +214,10 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
               const SizedBox(height: 2),
               Text(
                   sent
-                      ? (te ? '$to కి పంపాను' : 'Sent to $to')
+                      ? (te ? '$to కి పంపాను' : askodoxFill('Sent to {0}', [to]))
                       : ref0 == null
                           ? (askodoxWords(te, 'కౌంటర్‌లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
-                          : (te ? '$to కి (నొక్కి మార్చండి)' : 'To $to (tap to change)'),
+                          : (te ? '$to కి (నొక్కి మార్చండి)' : askodoxFill('To {0} (tap to change)', [to])),
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
           ),
@@ -298,7 +298,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                 ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderSplitSend'),
-        label: _done ? (askodoxWords(te, 'అయిపోయింది', 'Done')) : (te ? 'ఓకే, పంపు ($toSend)' : 'OK, send ($toSend)'),
+        label: _done ? (askodoxWords(te, 'అయిపోయింది', 'Done')) : (te ? 'ఓకే, పంపు ($toSend)' : askodoxFill('OK, send ({0})', [toSend])),
         icon: _done ? Icons.check_rounded : Icons.send_rounded,
         busy: _busy,
         onPressed: _done ? () => context.pop() : (toSend == 0 ? null : () => unawaited(_send())),

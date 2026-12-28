@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Voice test guide (owner 2026-12-05): the printed test sheet INSIDE the app.
 ///
@@ -28,7 +29,7 @@ class AskodoxTestStep {
   /// The widget key the bar lights up (`x*` = prefix); empty = nothing to light up.
   final String target;
 
-  String say(bool te) => te ? this.te : en;
+  String say(bool te) => te ? this.te : askodoxInWords(en);
 
   static AskodoxTestStep fromJson(Map<String, Object?> j) =>
       AskodoxTestStep(te: '${j['te'] ?? ''}', en: '${j['en'] ?? ''}', target: '${j['target'] ?? ''}');
@@ -58,9 +59,9 @@ class AskodoxTestCase {
   final List<String> expectTe;
   final List<String> expectEn;
 
-  String title(bool te) => te ? titleTe : titleEn;
-  String why(bool te) => te ? whyTe : whyEn;
-  List<String> expect(bool te) => te ? expectTe : expectEn;
+  String title(bool te) => te ? titleTe : askodoxInWords(titleEn);
+  String why(bool te) => te ? whyTe : askodoxInWords(whyEn);
+  List<String> expect(bool te) => te ? expectTe : askodoxInWords(expectEn);
 
   static List<String> _lines(Object? v) => v is List ? [for (final x in v) '$x'] : const [];
 
@@ -89,7 +90,7 @@ class AskodoxTestBatch {
   final String titleEn;
   final List<AskodoxTestCase> tests;
 
-  String title(bool te) => te ? titleTe : titleEn;
+  String title(bool te) => te ? titleTe : askodoxInWords(titleEn);
 
   static List<AskodoxTestBatch> listFromJson(Object? data) {
     final batches = data is Map ? data['batches'] : null;
