@@ -126,7 +126,7 @@ def watch_check(eyes) -> None:
         key, room = pair
         before = pics.picture(room)
         thing = pics.picture(key)
-        thing.thumbnail((before.width // 4, before.height // 3))
+        thing.thumbnail((before.width * 2 // 5, before.height // 2))
         after = before.copy()
         after.paste(thing, (before.width // 2, before.height // 2))
         steps = [before, after, after] if key[-1] in "01234567" else [before, before, after]
@@ -136,7 +136,7 @@ def watch_check(eyes) -> None:
         key, room = pair
         after = pics.picture(room)
         thing = pics.picture(key)
-        thing.thumbnail((after.width // 4, after.height // 3))
+        thing.thumbnail((after.width * 2 // 5, after.height // 2))
         before = after.copy()
         before.paste(thing, (after.width // 2, after.height // 2))
         return key + " taken", ["d"], ask([pics.jpeg(p) for p in (before, after, after)], [box, take])
