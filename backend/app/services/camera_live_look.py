@@ -7,7 +7,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-OTHERS = 5
+OTHERS = 6
+CAN = 3
 EDGE = 0.02
 
 # What a shop owner can point at. ``places`` = the camera places of a plan it stands for (``display`` = any place with a
@@ -43,7 +44,9 @@ Reply ONLY with JSON:
  "places": [at most one for each key {"key": "...", "box": [left, top, right, bottom] around the WHOLE thing with its plate, body and stand (0..1 of width / height),
    "sure": true or false, "how": "clear" | "blurred" (out of focus or shaken) | "dark" | "hidden" (something stands in front),
    "digits": for "scale" only: [left, top, right, bottom] tight around the lit WEIGHT digits when they can be seen, else null}],
- "others": up to %(others)s other big or useful goods, tools or machines clearly seen, each {"te": "...", "en": "...", "box": [...]}}
+ "others": up to %(others)s other goods, tools, machines, trays, bags or vessels clearly seen, the ones the work here is done with first, each {"te": "...", "en": "...", "box": [...]},
+ "can": up to %(can)s useful works a helper could do for the owner of THIS place by only watching these things from here (write down a value a display shows, tell when something
+   is opened, cut, packed, handed over or runs out), the most useful first, each {"te": "at most 5 simple spoken Telugu words, as an order he would give", "en": "..."}}
 "te" is the simple everyday spoken Telugu name in Telugu script, "en" the simple English name, 1-3 words each."""
 
 # The prompt says never a person; this is the net under it. "Goat head", "hand wash", "lady finger" are goods.
@@ -81,7 +84,7 @@ def things_of(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def prompt_for(rows: Sequence[Dict[str, Any]], want: str = "") -> str:
     named = next((t for t in rows if t["key"] == want), None)
-    return PROMPT % {"things": "\n".join(f"- {t['key']}: {t['look']}" for t in rows) or "- (none)", "others": OTHERS,
+    return PROMPT % {"things": "\n".join(f"- {t['key']}: {t['look']}" for t in rows) or "- (none)", "others": OTHERS, "can": CAN,
                      "want": f"He is showing you the {named['en']} now: look for it carefully.\n" if named else ""}
 
 
@@ -158,7 +161,7 @@ def clean(payload: Any, rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     data = payload if isinstance(payload, dict) else {}
     dark = data.get("dark") is True
     if not dark and not isinstance(data.get("places"), list) and not isinstance(data.get("others"), list):
-        return {"read": False, "dark": False, "say_te": "", "say_en": "", "places": [], "things": []}
+        return {"read": False, "dark": False, "say_te": "", "say_en": "", "places": [], "things": [], "can": []}
     found: Dict[str, Dict[str, Any]] = {}
     for raw in data.get("places") if isinstance(data.get("places"), list) else ():
         thing = next((t for t in rows if isinstance(raw, dict) and t["key"] == str(raw.get("key") or "").strip().lower()), None)
@@ -195,4 +198,15 @@ def clean(payload: Any, rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
         others.append({"te": te, "en": en, "box": box})
     dim = dark and not found
     return {"read": True, "dark": dark, "say_te": "ఇక్కడ చీకటిగా ఉంది. లైట్ వేయండి." if dim else "",
-            "say_en": "It is dark here. Please put on a light." if dim else "", "places": places, "things": others[:OTHERS]}
+            "say_en": "It is dark here. Please put on a light." if dim else "", "places": places, "things": others[:OTHERS],
+            "can": _works(data.get("can"))}
+
+
+def _works(raw: Any) -> List[Dict[str, str]]:
+    """Ready examples of what he may ask for here; never about who somebody is."""
+    out: List[Dict[str, str]] = []
+    for row in raw if isinstance(raw, list) else ():
+        te, en = (_name(row.get("te"), 48), _name(row.get("en"), 60)) if isinstance(row, dict) else ("", "")
+        if te and en and "ఆపు" not in te and not re.search(r"\b(face|name|who)\b", en.lower()) and all(o["te"] != te for o in out):
+            out.append({"te": te, "en": en})
+    return out[:CAN]
