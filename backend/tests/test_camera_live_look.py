@@ -85,7 +85,7 @@ def test_a_dark_picture_is_dark_even_when_the_model_says_clear():
 def test_no_answer_is_not_an_empty_answer():
     """The AI was busy: the page must not say "I cannot see the scale" while he holds the phone right at it."""
     for nothing in (None, {}, [], "sorry", {"error": "x"}, {"places": "x", "others": 3}):
-        assert live.clean(nothing, ROWS) == {"read": False, "dark": False, "say_te": "", "say_en": "", "places": [], "things": [], "can": []}
+        assert live.clean(nothing, ROWS) == {"read": False, "dark": False, "say_te": "", "say_en": "", "places": [], "things": [], "again": [], "can": []}
     wall = live.clean({"dark": False, "places": [], "others": []}, ROWS)
     assert wall["read"] and all(p["state"] == "not_seen" for p in wall["places"]) and wall["say_te"] == ""
 

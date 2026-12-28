@@ -99,3 +99,69 @@ Real model: his kind of scene (public pictures in the check; his own stills only
 
 ## 7. Limits to tell him
 Fast things between two looks (5 s) can be missed; a count of birds is "what I saw", not a stock figure; needs net; ASKODOX open in front, screen on; on mobile data about 1 MB a minute while something moves.
+
+## 8. V2 -- BINDING (after three fresh reviewers, 42 findings, 2026-12-28). Wins over the text above.
+
+### 8.1 It never stands still waiting for him
+- "Right?" unanswered 15 s after it was asked: the sure marks stand, on to "what?". "What?" unanswered 15 s: it starts by itself with what it can do: the scale's weights when a scale is marked, and always
+  "ఇక్కడ ఏం జరుగుతుందో" (what goes on here). Written: "మీరు చెప్పేదాకా ఇది చూస్తున్నాను. వేరేది కావాలంటే చెప్పండి." The record button pressed first = the same at once.
+- After a video: "వీడియో సేవ్ అయింది ✓"; when no order came from him yet, "ఇప్పుడు ఏం చూడమంటారు?" is now said aloud.
+- No way out missing. One line and one button for each unlucky case: dark ("ఇక్కడ చీకటిగా ఉంది. లైట్ వేయండి.", looks again when it gets light), nothing known ("ఏమీ గుర్తుపట్టలేకపోయాను. ఏం చూడాలో చెప్పండి."), no net / no answer / no blur (today's
+  lines, tries again by itself, "మళ్ళీ చూడు"), day used up, sideways (said once), not allowed here (403) or his own "no" = CAMERA ONLY: boxes round people, the video button, one grey line why, and after his own no the gold button "వస్తువుల పేర్లు కూడా చెప్పు".
+  In every one of them except camera only the talk button works.
+
+### 8.2 While it asks "right?"
+- The phone still shows that view = live picture with the marks. He turned away = the STILL of that look with its marks ("ఈ ఫోటోలో") until he answers, taps "ఇంకో వైపు చూపిస్తాను", or the 15 s pass. No look goes out meanwhile.
+- కాదు and సరిచెయ్యి open the same step on the still: "ఏది తప్పు? దాన్ని తాకండి, లేదా నంబర్ చెప్పండి." A mark tapped: names as chips, talk button, "ఇది అవసరం లేదు". Buttons: "అయింది", and "అన్నీ తప్పు, మళ్ళీ చూడు" (clears the list, bans nothing, numbers from 1).
+- Numbers become fixed at his yes (or the 15 s). Before it a new view numbers from 1 again; only what he named himself keeps its place. After it known marks keep their number; the shop's own things and people may still get one (when 8 are full they take the
+  place of the newest other mark that has no order and no name of his).
+- Only "ఇది అవసరం లేదు" / "2 తీసేయి" for ONE thing bans it (that key, or that box in that view).
+- Joining an answer to known marks: same key; else (same view) shared area over total area at least 0.4, best first; else the whole English name equal. Never one shared word. `live-look` gets the marks without a key (`marks`: n, te, en) and answers `again: [{n, box}]`.
+- Names he confirmed or gave are kept for the shop (`askodox.live.places.v1` becomes {key or en: te}). Everything found is sure and known, and an order is remembered = "right?" is skipped; ONE question: "నిన్నటిలాగే <order>?" అవును / సరిచెయ్యి / కాదు.
+- Aloud at most 4 names (the shop's things and people first), then "ఇంకా కొన్ని": "ఒకటో నంబర్ కాటా, రెండో నంబర్ గల్లా పెట్టె, మూడో నంబర్ మనుషులు. కరెక్టేనా?" The number stands in its own red circle, apart from the name.
+
+### 8.3 One mic, pinned buttons
+- On this page the app's bottom bar is not drawn while the live camera is open (its gold button would take him to Home): more picture, ONE mic. The hold-to-talk button (AskodoxHoldMic, new `label`) is pinned at the bottom of the panel from stage 1 on, one instance for all stages, beside it a small
+  "రాసి చెప్తా" for typing. The three answers of a question stand above it, pinned too; only names, orders, the now-line and moments scroll. Written exception in `eye-bar.md` (second after the bill page).
+- What was heard is written at once ("మీరు చెప్పింది: ..."), then "అర్థం చేసుకుంటున్నాను…", then `say` is said and written. Words said before the first answer of a look wait for it. `not_camera` = "ఇది కెమెరా పని కాదు. చాట్‌లో అడగండి." No net = the words stay and go by themselves when the net is back (tries every 10 s), "వద్దు" takes them away.
+- Local words only while a question is open: bare yes / change / no, "2 గల్లా పెట్టె", "2 తీసేయి". Everything else is the brain's.
+- Each order's row: its line, its count ("చూసినవి: 6") or weights and sum, సరిచెయ్యి (the next words are about this order) and కాదు (ends it). ముగించు ends all and asks "ఇప్పుడు ఏం చూడమంటారు?".
+- While the mic is open or reading: no card changes, no voice, the video button rests. While a video runs the mic is tried; the line "వీడియో తీస్తుంటే మాట వినిపించకపోతే, వీడియో ముగించి చెప్పండి." stands beside it.
+
+### 8.4 Orders and their place
+- Fixed things (keys of the shop's list, a display) = the place is their box, 1.8 x, at least 40 % of the width; out of view = one line ("ఫోన్‌ని కాటా వైపు తిప్పండి"), the order waits for it. No mark, people, or goods = the WHOLE picture, never waits.
+- A `number` order without a mark ties itself to the scale (or the one thing with a display) when it appears.
+- One look for all `happens` orders together (one box round their places). Order ids a, b, c, never used twice in an opening.
+
+### 8.5 The look that watches
+- Three CHOSEN frames, not the last three: the last quiet one before the movement, the one with the most change in the ordered place since the last look, the newest. Due 1 s after the movement ended, or 3 s after it began; the gap only spaces the looks: 5 s in the first 10 minutes after his last touch or word, then 12 s, 30 s when
+  80 % of the day is used. A phone in the hand (not still) = counts as movement, one look in 6 s. Without movement: at once when an order starts, every 20 s while people are there, every 60 s otherwise. One look on its way at a time; an answer from before a turn of the phone is dropped.
+- Faces: every frame's visible part, 640 wide, on one sheet -> one face search -> blurred -> cut to the place -> at most 640 long, JPEG 75. The crop for `live-read` is cut from a blurred picture too.
+- An event has `at` (which picture) and `count` (how many new ones). The moment takes THAT frame, clear, and its time. The 8 s rule is gone.
+- In stage 4 it looks for the marks again also when: a display gave 5 empty reads, a mark's own cells differ from the looked-at picture for 10 s while the phone is still, every 3 minutes with movement (10 without). Not found twice = its box goes. These looks do not count for the 60 of an opening.
+
+### 8.6 Weights
+- ONE reader a view: the phone's own; after 3 empty reads the AI reader takes over until the next look (never both). The AI reads when the picture of the display changed (32 x 12 grey cells of its box), the second read 1 s after the first; when a value stands and nothing changes, no read. 5 empty in a row = said once "అంకెలు చదవలేకపోతున్నాను. ఫోన్ కొంచెం దగ్గరగా
+  పెట్టండి.", then one try in 30 s. For a scale: a point and 2-3 digits after it, or the count already learnt.
+- THE WEIGHING BOOK: the resting value starts at 0. One read near it closes the row. A higher value = the same row goes up. A value that stood for 6 s is final: the next steady value is a new row, higher or lower. A lower one before that = the same row put right. A small value (at most 1 kg and at most half of the row before) that comes back a second time after rows = the tray: it becomes the resting value and its
+  rows are taken out. Turned away for less than a minute and the same value = the same row.
+
+### 8.7 Long hours
+- Heat with an order running: only stream and AI rest, health every 30 s, goes on by itself, "ఫోన్ వేడిగా ఉంది, 10:20-10:32 చూడలేదు". After a call or another app the same orders and counts go on by themselves, with "10:20-10:32 చూడలేదు".
+- Voice: 2 minutes without a touch = moments are only written; a touch brings the voice back. Free words use the answer voice (`askodoxAnswerSpeakerProvider`), the fixed questions the guide voice; one line in 4 s, the newest waiting one wins, the one being said is never cut.
+- THE SCREEN (his second message): full light from "camera on" until 5 minutes after the last touch, then dim; one touch = light again for 5 minutes. The same on the camera eyes page, the old-phone page and Camera AI, which darkened at once (`AskodoxScreenRest`, one class).
+
+### 8.8 Doors, privacy, paperwork
+- The camera page's card: "కెమెరాని షాప్ వైపు పెట్టండి. ఏం కనిపిస్తుందో చెప్తాను, మీరు చెప్పింది చూస్తాను." + the button + the consent sentence + "ఫోటోలు పంపకుండా, కెమెరా మాత్రమే". Its tap is the consent, the live page opens at stage 1. Sentence: "మీరు చెప్పింది చూడటానికి ఫోటోలు, ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, AI కి పంపుతాను; అక్కడ దాచను. జరిగినవాటి ఫోటోలు
+  ఈ ఫోన్‌లోనే 7 రోజులు ఉంటాయి." New key `askodox.live.ai.v2`. The old key's no stays no.
+- The card "this phone is the shop's camera" and steps 1 / 2 go into the folded row. Words said on the camera page's bar open the live page with `&say=`; old eyesSay only while the fold is open.
+- C sheet: "కెమెరా డెమో: మీ ఫోన్‌తో" -> `/my-shop/live-camera` (a row of `askodoxShopToolPages`) -> the live page itself.
+- `askodox.live.moments.v1` ({shop: rows}) and `askodox.live.orders.v1` are on `askodoxAccountScopedKeys`; pictures in `askodox_live_moments/`, shown only through the list, older than 7 days deleted, the folder deleted with the account.
+- Server: the four live calls join `_READ_ONLY` (shop_changes_middleware) and BACKGROUND (usage_report, not `live-order`). What the phone sends into a prompt passes the same cleaner; an order about who somebody is, gender, age, caste or looks = 422 in live-watch; lines that name gender, age or looks are dropped.
+- Registry: four entries (live_look, clip_what_happened, one_camera_page, unload_live_own_phone) updated with his words of 2026-12-28. The story after a video keeps its keys, only on a tap; its chips are orders on this page. Data notice row, page help, `tool/app_words.py`, `eye-bar.md`.
+- Caps a shop a day: looks 400, watch looks 1500, reads 2000, words 200. Cost at today's Haiku price (estimate): about Rs 20-30 for an hour of steady movement, nothing for the phone's own reader; all caps full about Rs 80 a day.
+
+### 8.9 Not taken, with the reason
+- A cloth shop / salon choosing the counter only ("picked"): a decision of his own, later; until then camera only, said on the card.
+- Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
+- The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.

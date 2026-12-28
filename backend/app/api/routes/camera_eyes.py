@@ -278,22 +278,21 @@ def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
     """A phone just stood somewhere (owner 2026-12-25): one picture, faces blurred on the phone -> what it sees, can and
     cannot catch from there, and which way to move it for the wanted work. ASKODOX pays (capped); picture dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
-    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images,
+                [m.model_dump() for m in body.marks])
+
+
+class LiveLookIn(ViewLookIn):
+    marks: List[LiveMarkIn] = Field(default_factory=list, max_length=12)  # older apps: none
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-look")
-def live_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+def live_look(business_id: str, body: LiveLookIn, request: Request) -> dict:
     """The live look (owner 2026-12-27): one picture of what he shows now, faces blurred on the phone -> the scale, the cash
     box ... of this kind of shop with their boxes, the question to ask and what to do. ASKODOX pays (capped); picture dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
-    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
-
-
-class LiveMarkIn(BaseModel):
-    n: int = Field(ge=1, le=99)
-    te: str = Field(default="", max_length=60)
-    en: str = Field(default="", max_length=60)
-    seen: bool = True
+    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images,
+                [m.model_dump() for m in body.marks])
 
 
 class LiveOrderRowIn(BaseModel):

@@ -52,11 +52,11 @@ CLIPS_A_SHOP_DAY = 30
 # "what I see from here" while a phone is being stood (owner 2026-12-25): it looks again until the place is right
 VIEWS_A_SHOP_DAY = 80
 # the live look (owner 2026-12-27): one picture each time the held phone shows something else
-LIVES_A_SHOP_DAY = 300
+LIVES_A_SHOP_DAY = 400
 # ONE SCREEN (owner 2026-12-28): what he says to the live camera, looks at the spot he ordered, one display's digits
-ORDERS_A_SHOP_DAY = 150
-WATCHES_A_SHOP_DAY = 1200
-READS_A_SHOP_DAY = 1200
+ORDERS_A_SHOP_DAY = 200
+WATCHES_A_SHOP_DAY = 1500
+READS_A_SHOP_DAY = 2000
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -1163,7 +1163,8 @@ class CameraEyes:
               f"moves={','.join(out['moves']) or '-'}", flush=True)
         return out
 
-    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any,
+                  marks: Sequence[Dict[str, Any]] = ()) -> Dict[str, Any]:
         """The live look (owner 2026-12-27): ONE picture of what he shows right now (faces blurred on the phone) -> where the
         things of this kind of shop are, what to ask and what to do. ASKODOX pays (capped). Picture dropped."""
         from app.services import camera_live_look
@@ -1178,7 +1179,8 @@ class CameraEyes:
             return camera_live_look.clean({}, rows)
         self._use(business_id, user, "lives")
         out = camera_live_look.clean(
-            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want), think=False), rows)
+            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want, marks), think=False), rows,
+            [int(m["n"]) for m in marks])
         if not out["read"]:
             self._unuse(business_id, "lives")
         print("ASKODOX LIVE LOOK: read=%s dark=%s %s others=%d" % (
@@ -1231,12 +1233,14 @@ class CameraEyes:
         if (not pictures or len(pictures) > lo.PICTURES or len(ago) != len(pictures) or any(not p or len(p) > lo.MAX_BYTES for p in pictures)
                 or list(ago) != sorted(ago, reverse=True) or not orders):
             raise EyesError(422, "picture", "The pictures could not be read.")
+        if any(lo.about_looks(o.get("what")) or not str(o.get("what") or "").strip() for o in orders):
+            raise EyesError(422, "order", "A camera does not tell who somebody is.")
         ids = [str(o.get("id") or "") for o in orders]
         if images is None:
             return lo.clean_watch(None, ids)
         self._use(business_id, user, "watches")
         out = lo.clean_watch(self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in pictures],
-                                       lo.watch_prompt(ago, orders, marks, told), think=False), ids)
+                                       lo.watch_prompt(ago, orders, marks, told), think=False), ids, len(pictures))
         if not out["read"]:
             self._unuse(business_id, "watches")
         print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s events=%s" % (

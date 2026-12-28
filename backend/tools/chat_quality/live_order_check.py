@@ -1,7 +1,6 @@
 """Real model check for ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md): does the mind behind the live
 camera understand what he says (Telugu, English letters, Hindi, a mechanic, a petrol pump), does the watcher tell only what
-happened, are a display's digits copied? By hand or when a prompt changes. With LIVE_OWN_DIR set, the same looks over stills
-of a real stall that are never in this repo (they come sealed, see the workflow). Prints words and counts only; the numbers decide."""
+happened? By hand or when a prompt changes; the pictures are public ones, fetched for the run. Prints counts; the numbers decide."""
 from __future__ import annotations
 
 import json
@@ -92,41 +91,43 @@ def words_check(brain) -> None:
     print(f"WORDS right {sum(d[0] for d in done)} of {len(done)}, slowest {max(d[1] for d in done):.1f}s, middle {sorted(d[1] for d in done)[len(done) // 2]:.1f}s")
 
 
-def own_check(eyes, folder: Path) -> None:
-    """plan.json beside the stills: {"names": [file], "watch": [{"files": [...], "ago": [...], "orders": [...], "yes": ["a"], "told": []}], "read": [{"file", "value"}]}"""
-    plan = json.loads((folder / "plan.json").read_text())
-    pic = lambda f: ((folder / f).read_bytes(), "image/jpeg")  # noqa: E731
-    marks = [{"n": n, "te": te, "en": en} for n, te, en in STALL]
+def watch_check(eyes) -> None:
+    """The watcher over public pictures (Open Images, fetched for the run only): a kitchen where nothing changes but the hand
+    that holds the phone = no sure event; a scale put on an empty table = exactly that one."""
+    from tools.chat_quality import live_look_check as pics
 
-    def ask(pictures, prompt):
+    box = {"id": "a", "te": "గల్లా తెరిస్తే చెప్పు", "what": "the drawer or lid of the cash box is opened", "n": []}
+    give = {"id": "b", "te": "కవర్ ఇస్తే చెప్పు", "what": "a bag or packet is handed over from one person to another", "n": []}
+    put = {"id": "c", "te": "ఏదైనా పెడితే చెప్పు", "what": "a thing that was not there is put on the table", "n": []}
+
+    def ask(frames, orders):
         t = time.monotonic()
-        payload, _ = eyes.analyze_with_prompt(pictures, prompt, max_models=1, allow_second_provider=False, fast=True, think=False)
-        return payload, time.monotonic() - t
+        raw, _ = eyes.analyze_with_prompt([(f, "image/jpeg") for f in frames], lo.watch_prompt([6.0, 3.0, 0.0], orders, [], []), max_models=1,
+                                          allow_second_provider=False, fast=True, think=False)
+        return lo.clean_watch(raw, [o["id"] for o in orders]), time.monotonic() - t
 
-    for f in plan["names"]:
-        for turn in range(2):
-            raw, s = ask([pic(f)], live.prompt_for(MEAT))
-            out = live.clean(raw, MEAT)
-            print("NAMES", f, turn + 1, f"{s:.1f}s", [(p["te"], p["state"], p["sure"], p["box"]) for p in out["places"] if p["box"]],
-                  [(o["te"], o["box"]) for o in out["things"]], "CAN", [c["te"] for c in out["can"]])
-    good = total = 0
-    for w in plan["watch"]:
-        for _ in range(2):
-            raw, s = ask([pic(f) for f in w["files"]], lo.watch_prompt(w["ago"], w["orders"], marks, w.get("told", [])))
-            out = lo.clean_watch(raw, [o["id"] for o in w["orders"]])
-            got = [e["id"] for e in out["events"] if e["sure"]]
-            ok = out["read"] and got == w["yes"]
-            good, total = good + ok, total + 1
-            print("OK  " if ok else "MISS", "WATCH", w["files"][0], "..", w["files"][-1], f"{s:.1f}s", "now:", out["now_te"], "| wanted", w["yes"], "| got", [(e["id"], e["sure"], e["te"]) for e in out["events"]])
-    print(f"WATCH right {good} of {total}")
-    right = wrong = none = 0
-    for r in plan["read"]:
-        for _ in range(3):
-            raw, s = ask([pic(r["file"])], lo.read_prompt("weighing scale"))
-            shown = lo.clean_read(raw)
-            right, wrong, none = right + (shown == r["value"]), wrong + bool(shown and shown != r["value"]), none + (not shown)
-            print("READ", r["file"], f"{s:.1f}s", repr(shown), "want", r["value"])
-    print(f"READ right {right}, nothing {none}, wrong {wrong}")
+    def quiet(key):
+        im = pics.picture(key)
+        w, h = im.size
+        return key, [], ask([pics.jpeg(im.crop((d, d, w - 12 + d, h - 12 + d))) for d in (0, 7, 3)], [box, give])
+
+    def comes(key):
+        page, _ = pics.small(pics.picture(key), 0.4)
+        empty = page.copy()
+        empty.paste((118, 86, 58), (0, 560, 720, 1280))
+        empty.paste((176, 168, 150), (0, 0, 720, 560))
+        return key, ["c"], ask([pics.jpeg(empty), pics.jpeg(page), pics.jpeg(page)], [box, put])
+
+    jobs = [(quiet, k) for k in pics.OTHERS[6:14]] + [(comes, k) for k in list(pics.SCALES)[:5]]
+    with ThreadPoolExecutor(6) as pool:
+        done = list(pool.map(lambda j: j[0](j[1]), jobs))
+    good = 0
+    for key, want, (out, s) in done:
+        got = [e["id"] for e in out["events"] if e["sure"]]
+        good += out["read"] and got == want
+        print("OK  " if out["read"] and got == want else "MISS", key, f"{s:.1f}s", "now:", out["now_te"], "| want", want, "| got",
+              [(e["id"], e["sure"], e["at"], e["count"], e["te"]) for e in out["events"]])
+    print(f"WATCH right {good} of {len(done)}")
 
 
 if __name__ == "__main__":
@@ -134,8 +135,7 @@ if __name__ == "__main__":
     with ai_usage_meter.collect() as rows:
         if "words" in sys.argv or len(sys.argv) == 1:
             words_check(UniversalAIAssistantService(None, api_key="", model="", anthropic_api_key=KEY))
-        own = os.environ.get("LIVE_OWN_DIR", "")
-        if own:
-            own_check(UniversalImageService("", "", None, None, client=None, anthropic_api_key=KEY), Path(own))
+        if "watch" in sys.argv or len(sys.argv) == 1:
+            watch_check(UniversalImageService("", "", None, None, client=None, anthropic_api_key=KEY))
     table = ai_usage_meter.prices("/tmp/live_order_meter.db")
     print(f"calls {len(rows)}, about Rs {sum(ai_usage_meter.cost_inr(table, {**r, 'calls': 1}) for r in rows):.2f}")

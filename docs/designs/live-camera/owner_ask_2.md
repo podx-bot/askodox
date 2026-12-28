@@ -18,3 +18,6 @@ waited; he pressed the big record button instead; while recording nothing is ask
 
 His video (kept out of this public repo): a counter scale with a lit window (1.850), a bag of cut meat on its tray, a cutting block with a bird, a
 tray, a tub, a worker behind, a customer's hand at the side, a shop banner in front.
+
+Added by him the same morning (03:35 UTC): "After the camera is on the screen goes dark at once. I must have 2 to 5 minutes of light, I have to set it up.
+After I have set it up it may go off. If it goes dark the moment I switch the camera on, how am I to understand anything?"

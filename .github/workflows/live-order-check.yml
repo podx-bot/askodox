@@ -1,8 +1,7 @@
 name: Live order check (real model)
 
-# ONE SCREEN (owner 2026-12-28): does the live camera's mind understand what he says, and tell only what happened? About 35 small
-# text calls (a few paise). With [own] in the commit message it also waits for stills of a real stall: they come sealed with a
-# one-time key through a DRAFT release (never public, never in the repo) and are gone when the run ends.
+# ONE SCREEN (owner 2026-12-28): does the live camera's mind understand what he says, and tell only what happened? About 50 small
+# calls (under Rs 2). Pictures of a real shop are never sent through here.
 on:
   push:
     branches: ["claude/**"]
@@ -10,7 +9,7 @@ on:
       - "backend/tools/chat_quality/live_order_check.py"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: live-order-check
@@ -20,28 +19,13 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: live-own-${{ github.run_id }}
-      OWN: ${{ contains(github.event.head_commit.message, '[own]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install -q -r backend/requirements.txt
-      - if: env.OWN == 'true'
-        name: One-time key, wait for the sealed stills
-        run: |
-          mkdir -p /tmp/own && openssl genrsa -out /tmp/key.pem 3072 2>/dev/null && openssl rsa -in /tmp/key.pem -pubout -out pub.pem 2>/dev/null
-          gh release create "$TAG" --draft --title "$TAG" --notes "One-time public key of a test run." pub.pem
-          for i in $(seq 1 45); do gh release download "$TAG" -p sealed.json -D /tmp/s --clobber 2>/dev/null && [ -s /tmp/s/sealed.json ] && break; sleep 6; done
-          jq -r .key /tmp/s/sealed.json | base64 -d | openssl pkeyutl -decrypt -inkey /tmp/key.pem -pkeyopt rsa_padding_mode:oaep -out /tmp/pass
-          jq -r .bin /tmp/s/sealed.json | base64 -d | openssl enc -d -aes-256-cbc -pbkdf2 -pass file:/tmp/pass | tar x -C /tmp/own
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          LIVE_OWN_DIR: ${{ env.OWN == 'true' && '/tmp/own' || '' }}
-        run: python -u tools/chat_quality/live_order_check.py words
-      - if: always() && env.OWN == 'true'
-        run: gh release delete "$TAG" --yes || true
+        run: python -u tools/chat_quality/live_order_check.py

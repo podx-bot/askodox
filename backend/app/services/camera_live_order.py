@@ -46,7 +46,7 @@ Rules:
 - When he answers "what shall I watch?" with only a thing's name, take the most useful work for that thing in a shop.
 - "say" for an order: what you do from now on ("సరే, కాటా మీద ప్రతి బరువు రాస్తాను."). When the thing it needs is not on the picture, say which way to help ("కాటా కనిపించేలా పెట్టండి").
 - A question about what was seen is answered in "say" from the facts only, no order. Not in the facts = say that you did not see it. Never work out a sum yourself.
-- A camera cannot know WHO a person is, look into a closed box, count notes in a hand, watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
+- A camera cannot know WHO a person is (nor man or woman, age, looks), look into a closed box, count notes in a hand, watch while this page is closed, or send anything to other people: then no order, "say" tells it in one line with the nearest thing you can do.
 - At most %(most)s orders run together. One order for one wish; two wishes = two orders.
 - "say" is one plain spoken sentence of at most 14 words, respectful (-ండి), no technical words, never the word ఆపు. Telugu script in "te" always; everyday English words are fine.
 Reply ONLY with the JSON."""
@@ -62,10 +62,11 @@ Compare the pictures one by one, hands, tools, goods and boxes first. For each o
 - "sure": true only when the change itself (or for a state: that it is so now) can be SEEN. Likely but not clear = "sure": false. Not seen = leave it out.
 - The same happening that was already told is not told again; only a NEW one is. An order about a state (somebody waits, nobody is there, the tray is empty) is told when it is so now and was not told lately.
 - Say what happened exactly as seen, with the thing or goods when clear. Never guess an amount of money, a weight or a count that cannot be counted.
+- "at": the number of the picture that shows it best. "count": how many NEW ones are clearly seen (1 when unsure).
 - People are only "అమ్మేవారు / కస్టమర్ / పనివారు / ఒకరు" ("the seller", "a customer", "a worker", "a person"): never gender, age, clothes, looks or a name; in Telugu always the respectful -రు / -న్నారు.
 Reply ONLY with JSON:
 {"now": {"te": "what is going on right now in front, at most 7 simple spoken Telugu words", "en": "..."},
- "events": [{"id": "the order's letter", "sure": true or false, "te": "what happened, at most 9 simple spoken Telugu words", "en": "..."}]}"""
+ "events": [{"id": "the order's letter", "sure": true or false, "at": 1, "count": 1, "te": "what happened, at most 9 simple spoken Telugu words", "en": "..."}]}"""
 
 READ_PROMPT = """This is a part of a camera picture with a display (%(name)s). It may be tilted, dim, or have glare or dirt on it.
 Copy the lit digits of the MAIN value one by one, left to right, with the point exactly where it is lit; keep the zeros at the end; a minus sign when it is lit.
@@ -76,10 +77,30 @@ Reply ONLY with JSON: {"shown": "the digits and the point as text", or null}"""
 _ASKED = {"names": "\"are these names right?\"", "what": "\"what shall I watch?\"", "fix": "\"what is this thing?\" about number %s"}
 
 
+# Who somebody is, and how he or she looks, never goes in or comes out. The prompts say it; this is the net under them: a man
+# or a woman becomes "a person" (the order still stands), a line that describes somebody is dropped.
+_PERSON = ((re.compile(r"\b(?:wo)?man\b|\bgentleman\b|\blady\b", re.I), "person"), (re.compile(r"\b(?:wo)?men\b|\bladies\b", re.I), "people"),
+           (re.compile(r"\bs?he\b", re.I), "they"), (re.compile(r"\b(?:his|her)\b", re.I), "their"), (re.compile(r"\bhim\b", re.I), "them"))
+_LOOKS = re.compile(r"\b(girls?|boys?|(?:fe)?males?|beautiful|pretty|handsome|(?:in|wearing) (?:a |an |the )?\w+ (?:shirt|dress|saree|t-?shirt)|years? old|"
+                    r"elderly|caste|religion|muslim|hindu|christian|skin colou?r|face recognition|identify (?:them|the person)|whose face)\b", re.I)
+_LOOKS_TE = re.compile("ఆడ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ామె)|మగ(?:మనిషి|వాళ్ళు|వాళ్లు|వారు|ాయన)|అమ్మాయి|అబ్బాయి|ముసలి|ఆవిడ|ఆమె|కులం|మతం|చొక్కా వేసుక|చీర కట్టుక")
+
+
+def plain_people(text: Any) -> str:
+    out = str(text or "")
+    for pattern, word in _PERSON:
+        out = pattern.sub(word, out)
+    return out
+
+
+def about_looks(text: Any) -> bool:
+    return bool(_LOOKS.search(plain_people(text)) or _LOOKS_TE.search(str(text or "")))
+
+
 def _text(raw: Any, most: int) -> str:
-    """One line for the screen: no links, no long numbers, no word he never wants to see."""
-    text = re.sub(r"\s+", " ", str(raw or "")).strip().strip("\"“”")
-    if re.search(r"https?:|www\.|@|\d[\d\s-]{7,}\d", text) or "ఆపు" in text:
+    """One line for the screen: no links, no long numbers, nobody's looks, no word he never wants to see."""
+    text = plain_people(re.sub(r"\s+", " ", str(raw or "")).strip().strip("\"“”"))
+    if re.search(r"https?:|www\.|@|\d[\d\s-]{7,}\d", text) or "ఆపు" in text or about_looks(text):
         return ""
     return text if len(text) <= most else ""
 
@@ -91,8 +112,9 @@ def _pair(raw: Any, most: int) -> Dict[str, str]:
 
 
 def _plain(raw: Any, most: int) -> str:
-    """Words that go INTO a prompt: one line, no brackets that could close his words."""
-    return re.sub(r"[<>{}\[\]\r\n\t\"]+", " ", str(raw or "")).strip()[:most]
+    """Words that go INTO a prompt: one line, no brackets that could close his words, no link, no long number."""
+    text = re.sub(r"[<>{}\[\]\r\n\t\"]+", " ", str(raw or ""))
+    return re.sub(r"https?:\S+|www\.\S+|\d[\d\s-]{7,}\d", " ", text).strip()[:most]
 
 
 def _numbers(raw: Any, known: Sequence[int]) -> List[int]:
@@ -158,8 +180,8 @@ def clean_order(raw: Any, marks: Sequence[Dict[str, Any]], running: Sequence[str
         if not isinstance(row, dict) or len(orders) >= ORDERS:
             continue
         kind, name = str(row.get("kind") or "").strip().lower(), _pair(row, 90)
-        what = _plain(row.get("what"), 400)
-        if kind not in KINDS or not name["te"] or (kind == "happens" and not what):
+        what = plain_people(_plain(row.get("what"), 400))
+        if kind not in KINDS or not name["te"] or (kind == "happens" and not what) or about_looks(what):
             continue
         orders.append({"n": _numbers(row.get("n"), known), "kind": kind, "what": what, **name})
     stop: Any = data.get("stop")
@@ -181,12 +203,16 @@ def watch_prompt(ago: Sequence[float], orders: Sequence[Dict[str, Any]], marks: 
     return WATCH_PROMPT % {
         "n": len(ago), "times": ", ".join(when(i, s) for i, s in enumerate(ago, 1)),
         "marks": ", ".join(f"{int(m['n'])} = {_plain(m.get('en'), 40)}" for m in marks[:MARKS]) or "(not named)",
-        "orders": "\n".join(f"{_plain(o.get('id'), 2)}: {_plain(o.get('what'), 400)} (his order: {_plain(o.get('te'), 90)}"
+        "orders": "\n".join(f"{_plain(o.get('id'), 2)}: {plain_people(_plain(o.get('what'), 400))} (his order: {_plain(o.get('te'), 90)}"
                             + (f"; about thing {', '.join(str(int(n)) for n in o['n'])}" if o.get("n") else "") + ")" for o in orders[:ORDERS]),
         "told": "\n".join(f"{_plain(t.get('id'), 2)}: {_plain(t.get('en'), 120)}, {int(t.get('ago') or 0)} seconds ago" for t in told[-6:]) or "(nothing yet)"}
 
 
-def clean_watch(raw: Any, ids: Sequence[str]) -> Dict[str, Any]:
+def _count(raw: Any, most: int, else_: int) -> int:
+    return raw if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= most else else_
+
+
+def clean_watch(raw: Any, ids: Sequence[str], pictures: int = PICTURES) -> Dict[str, Any]:
     """``read`` False = the AI gave nothing: nothing happened is then NOT claimed. One event an order."""
     data = _json(raw)
     if data is None or not ("events" in data or "now" in data):
@@ -197,7 +223,8 @@ def clean_watch(raw: Any, ids: Sequence[str]) -> Dict[str, Any]:
         ident = str(row.get("id") or "").strip().lower() if isinstance(row, dict) else ""
         words = _pair(row, 120)
         if ident in ids and words["te"] and not any(e["id"] == ident for e in events):
-            events.append({"id": ident, "sure": row.get("sure") is True, **words})
+            events.append({"id": ident, "sure": row.get("sure") is True, "at": _count(row.get("at"), pictures, pictures),
+                           "count": _count(row.get("count"), 9, 1), **words})
     return {"read": True, "now_te": now["te"], "now_en": now["en"], "events": events}
 
 
