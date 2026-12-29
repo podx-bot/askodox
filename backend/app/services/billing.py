@@ -41,6 +41,7 @@ from typing import Any, Dict, List, Optional
 from app.database.columns import add_column
 from app.services import tester_identity
 from app.services.ai_credits import AUDIENCE as CREDITS_AUDIENCE
+from app.services import shop_plans as sp
 from app.services.shop_plans import AUDIENCE as SHOP_AUDIENCE
 from app.services.travel_radio import ADDON_AUDIENCE
 
@@ -271,7 +272,7 @@ def options(container: Any, user_id: str) -> Dict[str, Any]:
     mode = (pf.registry.status(provider).get("mode") or "test") if provider else None
     items = []
     for plan in growth(container).plans():
-        if str(plan.get("audience") or "") not in SOLD:
+        if str(plan.get("audience") or "") not in SOLD or plan["code"] in sp.PUT_AWAY:
             continue
         reason = "NO_PAYMENT_GATEWAY" if not provider else eligibility(container, user_id, plan, mode or "test")
         if not reason and plan["audience"] == ADDON_AUDIENCE and not feature_enabled(container, RADIO_FLAG):

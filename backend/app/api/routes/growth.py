@@ -520,7 +520,9 @@ def billing_readiness(request: Request) -> dict:
 @admin_router.get("/plans")
 def admin_plans(request: Request) -> dict:
     _require(request, "growth:view")
-    return {"items": growth(request.app.state.container).plans()}
+    from app.services.shop_plans import PUT_AWAY
+
+    return {"items": [p for p in growth(request.app.state.container).plans() if p["code"] not in PUT_AWAY]}
 
 
 @admin_router.put("/plans/{code}")

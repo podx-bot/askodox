@@ -129,6 +129,29 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxPlan-shop_gold')), findsNothing);
   });
 
+  testWidgets('a feature no plan on sale holds: credits or typing, never a way to plans without it', (tester) async {
+    late BuildContext at;
+    late WidgetRef ref;
+    final view = _view(voice: false);
+    view['plans'] = [
+      {'code': 'online_100', 'family': 'online', 'name': 'Online 100', 'limits': <String, Object?>{}},
+    ];
+    await _pump(
+        tester,
+        Consumer(builder: (context, r, _) {
+          at = context;
+          ref = r;
+          return const Scaffold();
+        }),
+        view);
+    await ref.read(askodoxShopPlanDeskProvider).read('b1');
+    askodoxPlanAllows(at, ref, 'b1', 'voice');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxPlanLimitPlans')), findsNothing);
+    expect(find.byKey(const Key('askodoxPlanLimitGoOn')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxPlanLimitType')), findsOneWidget);
+  });
+
   testWidgets('at the limit: the plans, credits on his word, or typing for free', (tester) async {
     late BuildContext at;
     late WidgetRef ref;

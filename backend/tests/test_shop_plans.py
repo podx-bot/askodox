@@ -19,7 +19,13 @@ class Clock:
 
 
 @pytest.fixture()
-def shop(tmp_path):
+def old_ones_on_sale(monkeypatch):
+    """The four plans of 16 December as they were sold: a shop that has one keeps every rule below to its last day."""
+    monkeypatch.setattr(sp, "PUT_AWAY", frozenset())
+
+
+@pytest.fixture()
+def shop(tmp_path, old_ones_on_sale):
     db, clock = str(tmp_path / "s.db"), Clock()
     with sqlite3.connect(db) as conn:
         conn.execute("CREATE TABLE pos_businesses (id TEXT PRIMARY KEY, owner_user_id TEXT, created_at TEXT)")
@@ -199,3 +205,55 @@ def test_the_free_core_never_meets_a_plan():
     from app.services import shop_free_core
 
     assert shop_free_core.charge_marks("with plan_use(request, business_id, user, 'photo') as use:")
+
+
+OLD = {"shop_silver", "shop_gold", "shop_platinum", "shop_diamond", "trial_gold", "trial_platinum", "trial_diamond"}
+
+
+def test_the_old_plans_are_shown_nowhere_and_sold_to_nobody(shop, monkeypatch):
+    """Owner 2026-12-29: "hide the old ones"."""
+    plans, credits, clock = shop
+    quote = plans.price_for(SHOP, OWNER, "shop_silver", 29900, mode="live")
+    _buy(plans, "shop_gold", "p1")
+    monkeypatch.undo()
+    assert sp.PUT_AWAY == OLD
+    view = plans.view(SHOP, OWNER)
+    assert [p["code"] for p in view["plans"]] == ["online_100", "online_300", "online_1000", "camera_addon"] and view["trials"] == []
+    for code in OLD:
+        with pytest.raises(sp.PlanError) as err:
+            plans.price_for(SHOP, OWNER, code, 29900, mode="live")
+        assert err.value.code == "PLAN_PUT_AWAY"
+    # who has one keeps it to its last day, and a payment already begun still counts
+    assert [t["code"] for t in view["terms"]] == ["shop_gold"]
+    assert _use(plans, credits, "photo", 1) == ["plan"] and _use(plans, credits, "video_catalogue", 1) == ["plan"]
+    plans.note_cart("late", SHOP, quote)
+    assert plans.start(purchase_id="late", user=OWNER, code="shop_silver", mode="live", price_paise=29900)["code"] == "shop_silver"
+    clock.at += timedelta(days=61)
+    assert plans.view(SHOP, OWNER)["terms"] == []
+
+
+def test_what_no_plan_on_sale_holds_is_paid_with_credits_and_never_a_dead_end(shop, monkeypatch):
+    plans, credits, _ = shop
+    monkeypatch.undo()
+    assert [k for k in sp.KINDS if not sp.needs_a_plan(k)] == [
+        "video_catalogue", "auto_reel", "poster", "advice", "voice_reply", "notice", "desk", "selfshop"]
+    for kind in ("video_catalogue", "auto_reel"):
+        assert _use(plans, credits, kind, 2) == ["off", "off"], "the route takes the credits, as with the plans off"
+    can = plans.view(SHOP, OWNER)["can"]
+    assert can["video_catalogue"] and can["auto_reel"] and not can["camera"], "the camera is in a plan on sale"
+    assert _use(plans, credits, "photo", 10) == ["taste"] * 10
+    with pytest.raises(sp.PlanError):
+        _use(plans, credits, "photo", 1, 10)
+    credits.topup(OWNER, paise=10000, purchase_id="c1", mode="live")
+    plans.set_go_on(SHOP, OWNER, True)
+    assert _use(plans, credits, "photo", 1, 10) == ["credits"]
+
+
+def test_the_old_plan_names_lock_no_camera_task(shop, monkeypatch):
+    from app.services.camera_plan_look import plan_name
+
+    plans, _, _ = shop
+    _buy(plans, "shop_silver", "p1")
+    assert plan_name(plans.db_path, SHOP) == {"on": True, "has": "silver"}
+    monkeypatch.undo()
+    assert plan_name(plans.db_path, SHOP) == {"on": False, "has": ""}
