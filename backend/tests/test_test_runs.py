@@ -66,7 +66,7 @@ def test_scripts_are_public_and_hold_the_ten_tests_of_batch_1(api):
 def test_customer_cannot_test_staff_adds_a_tester_who_then_can(api):
     client, container = api
     customer = bearer(container, "9800000001")
-    assert client.get("/api/me/tester", headers=customer).json() == {"allowed": False, "staff": False, "tester": False, "new_look": False}
+    assert client.get("/api/me/tester", headers=customer).json() == {"allowed": False, "staff": False, "tester": False, "new_look": False, "plans_shown": False}
     assert client.post("/api/test-runs", headers=customer, json=run_body()).status_code == 403
     assert client.post("/api/me/testers", headers=customer, json={"phone": "9800000002"}).status_code == 403
 
@@ -79,7 +79,7 @@ def test_customer_cannot_test_staff_adds_a_tester_who_then_can(api):
     assert "9800000002" not in str(added)
 
     tester = bearer(container, "9800000002")
-    assert client.get("/api/me/tester", headers=tester).json() == {"allowed": True, "staff": False, "tester": True, "new_look": False}
+    assert client.get("/api/me/tester", headers=tester).json() == {"allowed": True, "staff": False, "tester": True, "new_look": False, "plans_shown": False}
     # The tester may turn Test Mode on now (before: staff numbers only).
     assert client.get("/api/me/test-mode", headers=tester).json()["allowed"] is True
     assert client.put("/api/me/test-mode", headers=tester, json={"enabled": True}).json()["enabled"] is True

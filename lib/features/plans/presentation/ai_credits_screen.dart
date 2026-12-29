@@ -256,7 +256,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                           'Razorpay ద్వారా పేమెంట్; Razorpay కన్ఫర్మ్ చేశాకే చేరతాయి.'),
               ]),
             ),
-            if (askodoxShopPlansOn) const _ShopPlansButton(),
+            if (askodoxShopPlansOn && askodoxPlansShown) const _ShopPlansButton(),
             Text(t('History', 'చరిత్ర'), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (s.history().isEmpty) Text(t('Nothing yet.', 'ఇంకా ఏమీ లేదు.')),
             for (final h in s.history())

@@ -18,6 +18,8 @@ from fastapi.testclient import TestClient
 from app.repositories.command_center_repository import CommandCenterRepository
 from app.services.session_tokens import issue_token
 
+pytestmark = pytest.mark.usefixtures("plans_shown")  # as from April; hidden till then: test_plans_hidden.py
+
 OWNER_KEY = "owner-bill-" + uuid.uuid4().hex[:6]
 OWNER = {"X-ASKODOX-Admin-Key": OWNER_KEY}
 BASE = "/admin/cc/platform"
