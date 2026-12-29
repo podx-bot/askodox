@@ -8,6 +8,8 @@ from app.services import plan_invoice
 from app.services import shop_plans as sp
 from tests.test_online_plans import OWNER, Env
 
+pytestmark = pytest.mark.usefixtures("plans_shown")  # as from April; hidden till then: test_plans_hidden.py
+
 GSTIN = "37AAAAA0000A1Z"
 
 

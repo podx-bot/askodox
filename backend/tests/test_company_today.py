@@ -19,6 +19,8 @@ from app.services.pos_frontdesk import PosFrontDesk
 from app.services.pos_restaurant import PosRestaurant
 from app.services.pos_store import PosStore
 
+pytestmark = pytest.mark.usefixtures("plans_shown")  # as from April; hidden till then: test_plans_hidden.py
+
 NOW = datetime(2026, 12, 28, 20, 0, tzinfo=timezone.utc)  # 29 December 01:30 in India
 OWNER, KEY = "app-phone-9400000801", "owner-today-" + uuid.uuid4().hex[:6]
 ADMIN = {"X-ASKODOX-Admin-Key": KEY}

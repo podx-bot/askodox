@@ -20812,7 +20812,7 @@
         "shop",
         "billing"
       ],
-      "expected_behavior": "PUT AWAY (owner 2026-12-29): the four plans of 2026-12-16 and their trials (PUT_AWAY) are in no list of a shop or of staff and cannot be bought (409 PLAN_PUT_AWAY); a shop that has one keeps it to its last day. A feature no plan on sale holds is paid with AI Credits, never refused for a plan. shop_plans.py PLANS / TRIALS / TASTE are data; 30-day plans, no weekly limit, no yearly plan. State off (default) = nothing checked or written; test = only shops of billing testers; on = refused until AI Credits charging is on and play_ready is set. A gateway-confirmed payment starts a term for ONE shop (Diamond up to 3). Order of use: plan, trial, taste (20 voice, 10 photo, an owner's first 3 shops), the owner's credits only after his own 'go on' switch, else 402 PLAN_LIMIT with typing free. A bill already made by voice is counted, never refused. Plan credits (ledger mode plan:<term>) go before the recharge and end with the plan; recharge credits stay. Upgrade takes the unused part off, the trial's money comes off the first month once, a refund brings a replaced plan back. Nothing in shop_free_core is ever checked.",
+      "expected_behavior": "HIDDEN UNTIL APRIL 2027 (owner 2026-12-29: keep the paid plans, hide the word for now, free until March): the staff setting `shown` (default false) = no page, button, notice or chat word of ASKODOX's own plans, nothing sold, and no plan, trial or online-order limit runs for anybody whatever the other switches say; one tick in the Command Center brings all back. PUT AWAY (owner 2026-12-29): the four plans of 2026-12-16 and their trials (PUT_AWAY) are in no list of a shop or of staff and cannot be bought (409 PLAN_PUT_AWAY); a shop that has one keeps it to its last day. A feature no plan on sale holds is paid with AI Credits, never refused for a plan. shop_plans.py PLANS / TRIALS / TASTE are data; 30-day plans, no weekly limit, no yearly plan. State off (default) = nothing checked or written; test = only shops of billing testers; on = refused until AI Credits charging is on and play_ready is set. A gateway-confirmed payment starts a term for ONE shop (Diamond up to 3). Order of use: plan, trial, taste (20 voice, 10 photo, an owner's first 3 shops), the owner's credits only after his own 'go on' switch, else 402 PLAN_LIMIT with typing free. A bill already made by voice is counted, never refused. Plan credits (ledger mode plan:<term>) go before the recharge and end with the plan; recharge credits stay. Upgrade takes the unused part off, the trial's money comes off the first month once, a refund brings a replaced plan back. Nothing in shop_free_core is ever checked.",
       "history": [
         {
           "approved_by": "owner",
@@ -20822,6 +20822,11 @@
         {
           "approved_by": "owner",
           "change": "2026-12-29: 'hide the old ones' -- Silver / Gold / Platinum / Diamond and their trials put away. NOT PHONE VERIFIED",
+          "date": "2026-12-29"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-29: free until March, the word plans hidden, paid plans begin in April (switch `shown`). NOT PHONE VERIFIED",
           "date": "2026-12-29"
         }
       ],
@@ -20846,6 +20851,7 @@
       "tests": {
         "backend": [
           "tests/test_shop_plans.py",
+          "tests/test_plans_hidden.py",
           "tests/test_billing.py"
         ],
         "flutter": [

@@ -7,6 +7,8 @@ import pytest
 from app.services import shop_plans as sp
 from app.services.ai_credits import AiCredits, CreditsError
 
+pytestmark = pytest.mark.usefixtures("plans_shown")  # as from April; hidden till then: test_plans_hidden.py
+
 OWNER, STAFF, SHOP = "app-phone-9400000901", "app-phone-9400000902", "biz_1"
 
 
@@ -207,6 +209,7 @@ def test_the_free_core_never_meets_a_plan():
     assert shop_free_core.charge_marks("with plan_use(request, business_id, user, 'photo') as use:")
 
 
+AWAY = sp.PUT_AWAY  # as the app has it
 OLD = {"shop_silver", "shop_gold", "shop_platinum", "shop_diamond", "trial_gold", "trial_platinum", "trial_diamond"}
 
 
@@ -215,7 +218,7 @@ def test_the_old_plans_are_shown_nowhere_and_sold_to_nobody(shop, monkeypatch):
     plans, credits, clock = shop
     quote = plans.price_for(SHOP, OWNER, "shop_silver", 29900, mode="live")
     _buy(plans, "shop_gold", "p1")
-    monkeypatch.undo()
+    monkeypatch.setattr(sp, "PUT_AWAY", AWAY)
     assert sp.PUT_AWAY == OLD
     view = plans.view(SHOP, OWNER)
     assert [p["code"] for p in view["plans"]] == ["online_100", "online_300", "online_1000", "camera_addon"] and view["trials"] == []
@@ -234,7 +237,7 @@ def test_the_old_plans_are_shown_nowhere_and_sold_to_nobody(shop, monkeypatch):
 
 def test_what_no_plan_on_sale_holds_is_paid_with_credits_and_never_a_dead_end(shop, monkeypatch):
     plans, credits, _ = shop
-    monkeypatch.undo()
+    monkeypatch.setattr(sp, "PUT_AWAY", AWAY)
     assert [k for k in sp.KINDS if not sp.needs_a_plan(k)] == [
         "video_catalogue", "auto_reel", "poster", "advice", "voice_reply", "notice", "desk", "selfshop"]
     for kind in ("video_catalogue", "auto_reel"):
@@ -255,5 +258,5 @@ def test_the_old_plan_names_lock_no_camera_task(shop, monkeypatch):
     plans, _, _ = shop
     _buy(plans, "shop_silver", "p1")
     assert plan_name(plans.db_path, SHOP) == {"on": True, "has": "silver"}
-    monkeypatch.undo()
+    monkeypatch.setattr(sp, "PUT_AWAY", AWAY)
     assert plan_name(plans.db_path, SHOP) == {"on": False, "has": ""}

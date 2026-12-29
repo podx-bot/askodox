@@ -13,6 +13,8 @@ from app.services.pos_frontdesk import PosFrontDesk
 from app.services.pos_restaurant import PosRestaurant
 from app.services.pos_store import PosError, PosStore
 
+pytestmark = pytest.mark.usefixtures("plans_shown")  # as from April; hidden till then: test_plans_hidden.py
+
 OWNER, BUYER = "app-phone-9400000701", "app-phone-9400000702"
 T0 = datetime(2026, 12, 28, 6, 0, tzinfo=timezone.utc)
 
