@@ -1,0 +1,1205 @@
+[
+ {
+  "page": "/admin/auditLog",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/auditLog",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/auditLog",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/reports",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/reports",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/reports",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ask-links",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "கால் செய்வதற்குப் பதில் ஒரு லிங்க்: யாருக்கும் அனுப்பலாம். நீங்கள் கொடுத்த தகவலில் இருந்து AI பதில் சொல்லும்; மற்றவை உங்களிடம் வரும்.",
+   "AI லிங்க்குகள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/ask-links",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ask-links",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/bookings",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "எதை புக் செய்யலாம் (ரூம், நாற்காலி, OP…)",
+   "அறைகள், நாற்காலிகள், டாக்டர் OP, ஹால், டிராக்டர்…"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/bookings",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/bookings",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/members/attendance",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "உறுப்பினர் ASKODOX-இல் \"என் மெம்பர்ஷிப்கள்\" என்பதைத் திறந்து இந்தக் கோடு நம்பரை எழுதுவார். இது தினமும் மாறும்.",
+   "ASKODOX எழுதித் தரும் · நீங்கள் அனுப்பினால் மட்டுமே போகும்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/members/attendance",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/members/attendance",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/cashbook",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "இன்று · Sales"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/cashbook",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/cashbook",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/op/token/:token",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/op/token/:token",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/op/token/:token",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/school",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX எழுதித் தரும் · நீங்கள் அனுப்பினால் மட்டுமே போகும்",
+   "கவனிக்க: இவை தோராயமான கணக்குகள் மட்டுமே, துல்லியமானவை அல்ல. உங்கள் சொந்தக் கணக்குகளே சரியானவை. இதற்கு ASKODOX பொறுப்பல்ல."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/school",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/school",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "cashier · உள்ளே 11:38 AM",
+   "delivery"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/split",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "யாருக்கு எந்த வேலை போகிறது என்று ASKODOX நினைவில் வைத்து, அடுத்த முறை அதே நபரைச் சொல்லும்."
+  ],
+  "empty": [
+   "187 [<'askodoxOrderSplitWords'>]  | ஆர்டரைச் சொல்லுங்கள் அல்லது டைப் செய்யுங்கள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/split",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/split",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/catalog-video",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "AI பிரிவுகள், சைவம் / அசைவம்",
+   "Chicken item 1",
+   "Chicken item 2",
+   "Chicken item 3",
+   "Chicken item 4",
+   "Chicken item 5",
+   "Misc"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/catalog-video",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/catalog-video",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/menu",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "AI பிரிவுகள், சைவம் / அசைவம்",
+   "Chicken item 1",
+   "Chicken item 2",
+   "Chicken item 3",
+   "Chicken item 4",
+   "Chicken item 5",
+   "Misc"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/menu",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/menu",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "இப்போது: வழக்கமான Bluetooth LE சாதனங்கள் (தராசு, வெப்பநிலை, ஈரப்பதம், இதயத் துடிப்பு, பேட்டரி). ஸ்மார்ட் ஹோம் பிராண்டுகள் இன்னும் இணைக்கப்படவில்லை."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/devices",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/forbidden",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/forbidden",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/forbidden",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/fraud",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ஆன்லைன் பேமெண்ட் / UPI மோசடிகள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/intel/fraud",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/fraud",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/learn/money",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "எதை வேண்டுமானாலும் கேளுங்கள் (அல்லது கீழே உள்ள மைக்கில்), AI முழுமையாகப் பதில் சொல்லும்",
+   "என் CIBIL ஸ்கோரை எப்படிக் கூட்டுவது?"
+  ],
+  "empty": [
+   "214 [<'askodoxMoneyStudyAsk'>]  | எ.கா. எனக்கு எவ்வளவு டெர்ம் இன்சூரன்ஸ் வேண்டும்?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/learn/money",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/learn/money",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/bills",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "பணம் செலுத்து · Demo Chicken"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/bills",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/bills",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/business/:id/profile",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/business/:id/profile",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/business/:id/profile",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/exchange",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/exchange",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/exchange",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/guide/gmail-forward",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/guide/gmail-forward",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/guide/gmail-forward",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/interview",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "644 [<'askodoxInterviewInput'>]  | பேசுங்கள் அல்லது டைப் செய்யுங்கள்…"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/interview",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/interview",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/monthly",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/monthly",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/monthly",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "EMI, கரண்ட் பில், வாடகை சேருங்கள். 2 நாள் முன்பும் அந்த நாளிலும் குரலில் சொல்லப்படும்.",
+   "⏳ = ஆப் அறிவிப்பில் மட்டும் வந்தது; பேங்க் SMS இன்னும் வரவில்லை."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/payments",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/prescriptions",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "கடையின் ஃபார்மசிஸ்ட் மருந்துச் சீட்டைச் சரிபார்ப்பார். ASKODOX ஒருபோதும் மருந்தையோ அதன் அளவையோ தேர்ந்தெடுக்காது."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/prescriptions",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/prescriptions",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/setup",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "English",
+   "AI கிரெடிட்கள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/setup",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/setup",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tell-business",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tell-business",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tell-business",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/meeting",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "My orders agent",
+   "Orders running: 1. Demo Chicken: Being prepared.",
+   "My bills agent"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/meeting",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/meeting",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/advance",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX only keeps a record of this advance. The money is with the shop, not with ASKODOX or any bank. ASKODOX does not hold, guarantee, insure or refund this money and is not responsible for it. It is not a wallet or bank account and earns no interest. It can be used only at this shop, and only when you approve each use in your ASKODOX app. Give an advance only to a shop you trust."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/advance",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/advance",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "நீங்கள் சொல்வதைக் கவனிக்க, சின்னப் படங்களை AI-க்கு அனுப்புகிறேன், முகங்கள் முதலில் இந்த ஃபோனிலேயே மங்கலாக்கப்படும்; அங்கே எதுவும் வைத்துக்கொள்ளப்படாது. நடந்ததின் படங்கள் இந்த ஃபோனில் மட்டுமே, 7 நாட்கள் இருக்கும்.",
+   "CCTV, பழைய ஃபோன், ரிப்போர்ட்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/collect",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "UPI மூலம் வசூல் செய்",
+   "UPI ID இன்னும் இல்லை",
+   "உரிமையாளர் \"எனக்குப் பணம் வரும் வழிகள்\" பகுதியில் QR / UPI ID சேர்ப்பார்.",
+   "UPI சேர்",
+   "என் QR / கணக்குகள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/collect",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/collect",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/gst",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "GST சுருக்கம்",
+   "இந்த மாத GST",
+   "0% · taxable",
+   "B2B / B2C (GSTIN உடன் / இல்லாமல்)",
+   "HSN / SAC",
+   "(not entered)",
+   "13 kg · வரி உண்டு ₹325",
+   "(not entered)",
+   "1 pcs · வரி உண்டு ₹30"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/gst",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/gst",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/orders",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "QR",
+   "பார்சல் · Link buyer",
+   "1 × Chicken item 1",
+   "பார்சல் · Cart buyer",
+   "1 × Chicken item 1",
+   "UPI"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/orders",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/orders",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/returns",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "220 [<'askodoxShopReturnSay'>]  | எ.கா. 7 நாட்களுக்குள் ரிட்டர்ன் / காய்கறிக்கு ரிட்டர்ன் இல்லை"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/returns",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/returns",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/staff",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/staff",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/staff",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/notices/new",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/notices/new",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/notices/new",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/payment-voice",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/payment-voice",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/payment-voice",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/advance",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX only keeps a record of this advance. The money is with the shop, not with ASKODOX or any bank. ASKODOX does not hold, guarantee, insure or refund this money and is not responsible for it. It is not a wallet or bank account and earns no interest. It can be used only at this shop, and only when you approve each use in your ASKODOX app. Give an advance only to a shop you trust."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/advance",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/advance",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/automations",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/automations",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/automations",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-jobs",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-jobs",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/collect",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "UPI மூலம் வசூல் செய்",
+   "UPI ID இன்னும் இல்லை",
+   "உரிமையாளர் \"எனக்குப் பணம் வரும் வழிகள்\" பகுதியில் QR / UPI ID சேர்ப்பார்.",
+   "UPI சேர்",
+   "என் QR / கணக்குகள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/collect",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/collect",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/customers",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Link buyer",
+   "Ravi demo",
+   "Walk-in"
+  ],
+  "empty": [
+   "358 [<'askodoxCustomersStepsSearch'>]  | பெயர் / ஃபோன் நம்பர்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/customers",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/customers",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/gst",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "GST சுருக்கம்",
+   "இந்த மாத GST",
+   "0% · taxable",
+   "B2B / B2C (GSTIN உடன் / இல்லாமல்)",
+   "HSN / SAC",
+   "(not entered)",
+   "13 kg · வரி உண்டு ₹325",
+   "(not entered)",
+   "1 pcs · வரி உண்டு ₹30"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/gst",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/gst",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/link",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "என் QR / கணக்குகள் (UPI)",
+   "WhatsApp-இல் அனுப்பு"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/link",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/link",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/payment-alerts",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/payment-alerts",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/payment-alerts",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/purchase/new",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/purchase/new",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/purchase/new",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/stock-report",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "பதிவு செய்த வாங்கிய விலையின் சராசரி, GST-க்கு முன் · 5 பொருட்களுக்கு வாங்கிய விலை பதிவாகவில்லை, மொத்த மதிப்பில் சேர்க்கவில்லை",
+   "சீரியல் / IMEI தேடு"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/stock-report",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/stock-report",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/tables/watch",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "டேபிளின் QR ஸ்கேன் ஆன நேரத்திலிருந்து நேரம் எண்ணப்படும். கேமரா தேவையில்லை. 5 நிமிடத்துக்குப் பிறகு ஊழியர்களுக்கு அறிவிப்பு வரும். பில் போட்ட டேபிளில் \"சுத்தம் செய்\" என்று தெரியும்; 10 நிமிடத்தில் சுத்தம் ஆகாவிட்டால் வெயிட்டருக்கு நினைவூட்டப்படும்."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/tables/watch",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/tables/watch",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/:id",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/product/:id",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "இந்தப் பொருள் ASKODOX கேட்லாக்கில் இன்னும் இல்லை."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/product/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/product/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/rights",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "181 [<'askodoxRightsInput'>]  | எ.கா. டிராஃபிக் போலீஸ் என் பைக்கை நிறுத்தினார்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/rights",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/rights",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "Demo shop for testing",
+   "Demo Chicken"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/service",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "AC ரிப்பேர் / சர்வீஸ்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/service",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/service",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/skills/:id",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/skills/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/skills/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "AR அளக்கும் டேப்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/tools",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/light",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/light",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/light",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/trend",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "கவனிக்க: இவை தோராயமான கணக்குகள் மட்டுமே, துல்லியமானவை அல்ல. உங்கள் சொந்தக் கணக்குகளே சரியானவை. இதற்கு ASKODOX பொறுப்பல்ல."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/trend",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/trend",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ }
+]
