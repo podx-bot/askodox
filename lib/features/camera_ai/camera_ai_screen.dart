@@ -602,7 +602,8 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
     try {
       final got = await cam.colorPicture(outW: 480);
       if (got == null) return;
-      final jpeg = _faceJpeg = await compute(askodoxAiTurnJpeg, (got, _turn.turn));
+      final jpeg = await compute(askodoxAiTurnJpeg, (got, _turn.turn));
+      _faceJpeg = jpeg;
       file = await _temp(jpeg);
       final found = await faces.processImage(InputImage.fromFilePath(file.path));
       if (!identical(runner, _runner)) return;
