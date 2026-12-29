@@ -249,7 +249,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                   icon: Icons.straighten_rounded,
                   color: askodoxStepInfo,
                   title: '${m['label']}',
-                  sub: askodoxPosMap(m['values']).entries.map((e) => '${e.key} ${e.value}').join(' · '),
+                  sub: askodoxPosMap(m['values']).entries.map((e) => '${askodoxMeasureWord(e.key, te)} ${e.value}').join(' · '),
                   selected: _measureId == '${m['id']}',
                   onTap: () => setState(() => _measureId = _measureId == '${m['id']}' ? '' : '${m['id']}'),
                 ),
@@ -804,6 +804,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
   String _unit = 'in';
   final _label = TextEditingController();
   final _values = TextEditingController();
+  final _numberBox = FocusNode();
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -818,6 +819,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
   void dispose() {
     _label.dispose();
     _values.dispose();
+    _numberBox.dispose();
     super.dispose();
   }
 
@@ -873,7 +875,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
       key: const Key('askodoxMeasurements'),
       title: askodoxWords(te, 'నా కొలతలు', 'My measurements'),
       question: _adding ? (askodoxWords(te, 'కొలతలు రాయండి', 'Write the measurements')) : null,
-      hint: _adding ? (askodoxWords(te, 'ఒక్కో లైన్‌కి ఒకటి: chest 36', 'One per line: chest 36')) : null,
+      hint: _adding ? (askodoxWords(te, 'కొలత పేరు నొక్కి, పక్కన సంఖ్య రాయండి', 'Tap a measure, then type its number')) : null,
       onBack: _adding ? () => setState(() => _adding = false) : null,
       body: _error != null && sets == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
@@ -905,11 +907,27 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
                         ),
                     ]),
                     const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      for (final m in askodoxMeasureWords.keys)
+                        if (!askodoxParseMeasures(_values.text).containsKey(m))
+                          ActionChip(
+                            key: ValueKey('askodoxMeasureAdd-$m'),
+                            label: Text(askodoxMeasureWord(m, te)),
+                            onPressed: () => setState(() {
+                              final before = _values.text.trimRight();
+                              final text = '${before.isEmpty ? '' : '$before\n'}${askodoxMeasureWord(m, te)} ';
+                              _values.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+                              _numberBox.requestFocus();
+                            }),
+                          ),
+                    ]),
+                    const SizedBox(height: 8),
                     TextField(
                       key: const Key('askodoxMeasureValues'),
+                      focusNode: _numberBox,
                       controller: _values,
                       maxLines: 6,
-                      decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'chest 36\nwaist 30\nlength 27'),
+                      decoration: InputDecoration(border: const OutlineInputBorder(), hintText: '${askodoxMeasureWord('chest', te)} 36\n${askodoxMeasureWord('waist', te)} 30'),
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 8),

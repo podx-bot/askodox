@@ -11,6 +11,7 @@ import 'package:podx/core/api/api_models.dart';
 
 class DemoServer {
   DemoServer._(this.base, this.shop, this.token);
+  factory DemoServer.of(String base, String shop, String token) => DemoServer._(base, shop, token);
   final String base;
   final String shop;
   final String token;

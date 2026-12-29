@@ -12,7 +12,9 @@ class AskodoxPaperBill extends StatelessWidget {
   final AskodoxJson paper;
   final bool te;
 
-  static const _ink = Color(0xFFFDA3C2);
+  /// Paper stays paper in every theme (2026-12-29: a dark sheet with dark letters could not be read in the light look).
+  static const _ink = AskodoxLook.brandInk;
+  static final _faint = _ink.withValues(alpha: .25);
 
   static String rupees(int paise) {
     final neg = paise < 0;
@@ -38,7 +40,7 @@ class AskodoxPaperBill extends StatelessWidget {
     final cancelled = paper['status'] == 'cancelled';
     final date = DateTime.tryParse('${paper['issued_at'] ?? ''}')?.toLocal();
     const head = TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: _ink);
-    const cell = TextStyle(fontSize: 12.5);
+    const cell = TextStyle(fontSize: 12.5, color: AskodoxLook.paperInk);
     Widget row(String a, String b, {bool bold = false, Color? color}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 1.5),
           child: Row(children: [
@@ -49,12 +51,12 @@ class AskodoxPaperBill extends StatelessWidget {
     return Container(
       key: const Key('askodoxPaperBill'),
       decoration: BoxDecoration(
-        color: const Color(0xFF1F2432),
+        color: AskodoxLook.paperWhite,
         border: Border.all(color: _ink, width: 1.6),
         borderRadius: BorderRadius.circular(6),
       ),
       padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: DefaultTextStyle.merge(style: const TextStyle(color: AskodoxLook.paperInk), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${paper['shop'] ?? ''}',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _ink)),
         if ('${paper['shop_category'] ?? ''}'.isNotEmpty)
@@ -74,7 +76,7 @@ class AskodoxPaperBill extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
             decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(4)),
             child: Text(cancelled ? (askodoxWords(te, 'రద్దైన బిల్', 'CANCELLED')) : _title,
-                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                style: TextStyle(color: AskodoxLook.paperWhite, fontWeight: FontWeight.w900, fontSize: 12.5)),
           ),
         ),
         const SizedBox(height: 6),
@@ -92,8 +94,8 @@ class AskodoxPaperBill extends StatelessWidget {
         const SizedBox(height: 6),
         Table(
           columnWidths: const {0: FixedColumnWidth(22), 1: FlexColumnWidth(), 2: IntrinsicColumnWidth(), 3: IntrinsicColumnWidth(), 4: IntrinsicColumnWidth()},
-          border: const TableBorder(
-              top: BorderSide(color: _ink), bottom: BorderSide(color: _ink), horizontalInside: BorderSide(color: Color(0x33FDA3C2))),
+          border: TableBorder(
+              top: const BorderSide(color: _ink), bottom: const BorderSide(color: _ink), horizontalInside: BorderSide(color: _faint)),
           children: [
             TableRow(children: [
               const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('#', style: head)),
@@ -134,7 +136,7 @@ class AskodoxPaperBill extends StatelessWidget {
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(border: Border.all(color: const Color(0x66FDA3C2)), borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(border: Border.all(color: _faint), borderRadius: BorderRadius.circular(6)),
           child: Column(children: [
             if (askodoxPosInt(paper['cash_paise']) > 0) row('💵 ${askodoxWords(te, 'క్యాష్', 'Cash')}', rupees(askodoxPosInt(paper['cash_paise']))),
             if (askodoxPosInt(paper['online_paise']) > 0)
@@ -142,14 +144,14 @@ class AskodoxPaperBill extends StatelessWidget {
                   '📱 ${askodoxWords(te, 'ఆన్‌లైన్', 'Online')}${(paper['online_apps'] as List? ?? const []).isEmpty ? '' : ' (${(paper['online_apps'] as List).join(', ')})'}',
                   rupees(askodoxPosInt(paper['online_paise']))),
             if (askodoxPosInt(paper['due_paise']) > 0)
-              row('📒 ${askodoxWords(te, 'బాకీ', 'Baaki (due)')}', rupees(askodoxPosInt(paper['due_paise'])), bold: true, color: const Color(0xFFFB9E6A)),
-            if (askodoxPosInt(paper['due_paise']) == 0 && !cancelled) row(askodoxWords(te, 'పూర్తిగా కట్టారు ✓', 'Fully paid ✓'), '', color: const Color(0xFF7CD3A2)),
+              row('📒 ${askodoxWords(te, 'బాకీ', 'Baaki (due)')}', rupees(askodoxPosInt(paper['due_paise'])), bold: true, color: AskodoxLook.tileRust),
+            if (askodoxPosInt(paper['due_paise']) == 0 && !cancelled) row(askodoxWords(te, 'పూర్తిగా కట్టారు ✓', 'Fully paid ✓'), '', color: AskodoxLook.tileGreen),
           ]),
         ),
         const SizedBox(height: 6),
         Text(askodoxWords(te, 'ధన్యవాదాలు 🙏 మళ్ళీ రండి', 'Thank you 🙏 visit again'),
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w700)),
-      ]),
+      ])),
     );
   }
 }

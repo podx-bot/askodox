@@ -200,3 +200,31 @@ def test_a_reminder_with_a_clock_time_is_never_a_bill():
                  "meeting 10:30 ki, bill 2 items"):
         assert parse_amounts(text) is None, text
         assert parse_items(text) is None, text
+
+
+# ---------------------------------------------------------------- owner phone test 2026-12-29: a budget became a bill
+def test_a_budget_or_a_wish_is_never_a_bill():
+    c, u = _calc(), _user()
+    for text in ["₹10,000 పైన", "₹10,000", "10,000 రూపాయలు", "₹1,50,000 లోపు", "₹5,000 నుంచి ₹8,000 వరకు", "5000, 10000 పైన", "under ₹10,000",
+                 "budget Rs 5,000 - 10,000", "2 కెమెరాలు ₹10,000", "నాకు 2 కేజీ చికెన్ ₹480 కి కావాలి", "₹10,000 से कम", "₹500 పైన బిల్లులు చూపించు"]:
+        assert c.solve(u, text) is None, text
+    assert c.has_pending(u) is False
+    # a pineapple is no "above", and a real sale stays one
+    assert c.solve(u, "పైనాపిల్ 2 కేజీ 120")["card"]["total_paise"] == 12000
+    assert c.solve(u, "bill మటన్ 800")["card"]["total_paise"] == 80000
+
+
+def test_lakhs_are_one_number():
+    assert parse_amounts("1,50,000 + 500") == [15000000, 50000]
+    assert parse_items("bill gold 1,50,000")["lines"][0]["amount_paise"] == 15000000
+    assert parse_amounts("310, 410, 513 ఎంత?") == [31000, 41000, 51300]
+
+
+def test_the_chats_own_question_is_answered_never_billed():
+    c, u = _calc(), _user()
+    for text in ["2 కేజీ 480", "10000, 15000", "చికెన్ 2 కేజీ 480, మటన్ 1 కేజీ 800"]:
+        assert c.solve(u, text, asked=True) is None, text
+    assert c.solve(u, "310, 410 మొత్తం ఎంత?", asked=True)["card"]["total_paise"] == 72000
+    # a bill left waiting is not saved by a "yes" to another question
+    assert c.solve(u, "అవును", asked=True) is None
+    assert c.solve(u, "ఈ రోజు బిల్లులు")["card"]["bills"] == []

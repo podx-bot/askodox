@@ -890,6 +890,7 @@ def chat_bill(body: ChatBillIn, request: Request) -> dict:
 class CalcBillIn(BaseModel):
     text: str = Field(min_length=1, max_length=600)
     te: bool = True
+    asked: bool = False  # the chat's own question is open: these words answer it
 
 
 def _chat_calc(request: Request):
@@ -928,7 +929,7 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
         except Exception:
             pass
     # Standard measures (SOP) first: "బిర్యానీ 3 ప్లేట్లకి కొలతలు" -> the person's own sheet, scaled.
-    out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te)
+    out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te, body.asked)
     if out is None:
         return {"card": None}
     return _with_pay(request, user, out)

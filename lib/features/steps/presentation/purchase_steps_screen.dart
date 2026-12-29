@@ -12,6 +12,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/domain/pos_tax.dart';
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import 'package:podx/config/theme/askodox_look.dart';
@@ -171,7 +172,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
               AskodoxStepPersonRow(
                 key: ValueKey('askodoxPurchaseStepsProduct-${p['id']}'),
                 name: '${p['name']}',
-                sub: '${p['unit'] ?? ''}${p['track_batches'] == true ? (askodoxWords(te, ' · బ్యాచ్', ' · batch')) : ''}',
+                sub: '${askodoxUnitWord('${p['unit'] ?? ''}', te)}${p['track_batches'] == true ? (askodoxWords(te, ' · బ్యాచ్', ' · batch')) : ''}',
                 amount: '+',
                 amountColor: askodoxStepGreen,
                 onTap: () => Navigator.pop(ctx, p),
@@ -200,7 +201,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${l.product['name']} (${l.product['unit'] ?? ''})', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+              Text('${l.product['name']} (${askodoxUnitWord('${l.product['unit'] ?? ''}', te)})', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               TextField(
                   key: ValueKey('askodoxPurchaseStepsQty-$i'),
@@ -227,7 +228,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
               if (packs.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 4, children: [
-                  ChoiceChip(label: Text('${l.product['unit']}'), selected: l.pack == null, onSelected: (_) => setSheet(() => l.pack = null)),
+                  ChoiceChip(label: Text(askodoxUnitWord('${l.product['unit']}', te)), selected: l.pack == null, onSelected: (_) => setSheet(() => l.pack = null)),
                   for (final k in packs)
                     ChoiceChip(label: Text('${k['name']}'), selected: l.pack == k['name'], onSelected: (_) => setSheet(() => l.pack = '${k['name']}')),
                 ]),

@@ -4,6 +4,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../business/presentation/biz_hub.dart' show AskodoxBizKind, askodoxBizKindOf, askodoxBizRoute, askodoxKitFlows, askodoxKitTools;
 import '../pos/data/pos_repository.dart' show AskodoxJson;
+import '../pos/domain/shop_forms.dart';
 import '../pos/domain/shop_page_names.dart';
 import 'launcher_layout.dart';
 import '../../core/i18n/app_words.dart';
@@ -440,9 +441,9 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.prices', 'pos.prices', 'Change prices at once', 'ధరలు ఒకేసారి మార్చు', Icons.price_change_rounded,
       AskodoxLook.tileOrange, tool: 'items', perm: 'products'),
   _SellerSpec('s.expiry', 'pos.stock-report', 'Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', Icons.timer_outlined,
-      AskodoxLook.tileRust, tool: 'stock', perm: 'stock'),
+      AskodoxLook.tileRust, tool: 'stock', perm: 'stock', need: 'goods'),
   _SellerSpec('s.purchaseorders', 'pos.purchase-orders', 'Purchase orders', 'కొనుగోలు ఆర్డర్లు', Icons.list_alt_rounded,
-      AskodoxLook.tileRust, tool: 'suppliers', perm: 'purchases'),
+      AskodoxLook.tileRust, tool: 'suppliers', perm: 'purchases', need: 'goods'),
   // Owner 2026-12-25 ("why so many options?"): ONE camera page; trial, setup, eyes, racks, photo work, AI and jobs open from it.
   _SellerSpec('s.camera', 'pos.camera', 'Camera', 'కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
@@ -451,7 +452,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.bargains', 'pos.bargains', 'Bargain requests', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
-      who: 'owner'),
+      who: 'owner', need: 'goods'),
   // Owner 2026-12-19: the today board (shop time, today's numbers, month target, savings jar, attendance garden).
   _SellerSpec('s.today', 'pos.today', 'Today board', 'ఈ రోజు బోర్డు', Icons.dashboard_outlined, AskodoxLook.tileTeal),
   _SellerSpec('s.brief', 'pos.brief', 'Today in the shop', 'షాప్‌లో ఈ రోజు', Icons.wb_sunny_outlined,
@@ -515,6 +516,7 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
   final food = askodoxBizKindOf(business) == AskodoxBizKind.food;
   final flows = askodoxKitFlows(business);
   final kitTools = askodoxKitTools(business);
+  final forms = AskodoxShopForms.of(business);
   final role = '${business['my_role'] ?? business['role'] ?? ''}';
   final staff = role != 'owner';
   final marksOthers = (business['permissions'] as List? ?? const []).contains('members');
@@ -526,7 +528,11 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
   for (final s in _sellerSpecs) {
     if (s.food && !food) continue;
     if (s.flow != null && !flows.contains(s.flow)) continue;
-    if (s.need != null && kitTools != null && !kitTools.contains(s.need)) continue;
+    if (s.need == 'goods') {
+      if (forms != null && !forms.goods) continue; // a salon or a doctor keeps no stock, orders none and takes none back
+    } else if (s.need != null && kitTools != null && !kitTools.contains(s.need)) {
+      continue;
+    }
     if (merged && seesMenu && _mergedIntoItems.contains(s.id)) continue;
     // Who may not mark others has one page for their own attendance ("my check in / out"), not two (owner 2026-12-28).
     if (s.id == 's.attendance' && staff && !marksOthers) continue;
