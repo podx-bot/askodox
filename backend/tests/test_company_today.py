@@ -140,7 +140,7 @@ def test_the_page_is_for_who_may_see_money_and_its_boxes_save(client):
     assert got.status_code == 200, got.text
     page = got.json()
     assert page["can"] == {"bills": True, "prices": True, "settings": True, "agents": True} and page["own_bills"]["inr_paise"] is None
-    assert {"online_100", "camera_addon", "shop_gold"} <= {p["code"] for p in page["boxes"]["prices"]}
+    assert {p["code"] for p in page["boxes"]["prices"]} == {"online_100", "online_300", "online_1000", "camera_addon"}, "the old plans are put away"
     assert client.get("/admin/cc/today?day=nonsense", headers=ADMIN).status_code == 422
     saved = client.put("/admin/cc/today", headers=ADMIN, json={"bills": {"month": page["month"], "rupees": {"server": 1300}}, "prices": {"online_100": 3499},
                                                               "online": {"trial.orders": 60, "state": "test"}}).json()

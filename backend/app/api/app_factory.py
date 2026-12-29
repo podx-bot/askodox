@@ -800,7 +800,7 @@ def create_app() -> FastAPI:
     from app.api.routes.cloth_view import router as cloth_view_router
 
     app.include_router(cloth_view_router)
-    # Owner 2026-12-16: Silver / Gold / Platinum / Diamond + trials for a shop (off until he switches them on).
+    # Owner 2026-12-16: the month plans of a shop (off until he switches them on).
     from app.api.routes.shop_plans import admin_router as shop_plans_admin_router
     from app.api.routes.shop_plans import router as shop_plans_router
 
