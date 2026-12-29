@@ -49,13 +49,40 @@ const askodoxServiceWhens = <String, (String, String)>{
   'tomorrow_evening': ('Tomorrow evening', 'రేపు సాయంత్రం'),
 };
 
+/// The measures a tailor or a clothes shop writes, in the reader's words; the key is what is saved.
+const askodoxMeasureWords = <String, (String, String)>{
+  'chest': ('Chest', 'ఛాతీ'),
+  'bust': ('Bust', 'బస్ట్'),
+  'waist': ('Waist', 'నడుము'),
+  'hip': ('Hip', 'హిప్'),
+  'shoulder': ('Shoulder', 'భుజం'),
+  'sleeve': ('Sleeve', 'చేతి పొడవు'),
+  'neck': ('Neck', 'మెడ'),
+  'length': ('Length', 'పొడవు'),
+  'foot': ('Foot', 'పాదం'),
+};
+
+String askodoxMeasureWord(String key, bool te) {
+  final w = askodoxMeasureWords[key];
+  return w == null ? key : (te ? w.$2 : askodoxInWords(w.$1));
+}
+
+/// "నడుము" / "Waist" -> waist, so a shop's chart and a person's own measures meet; an own word stays as written.
+String askodoxMeasureKey(String said) {
+  final word = said.trim().toLowerCase();
+  for (final e in askodoxMeasureWords.entries) {
+    if (word == e.key || word == e.value.$2 || word == askodoxInWords(e.value.$1).toLowerCase()) return e.key;
+  }
+  return word;
+}
+
 /// "chest 36\nwaist 30" (or "chest: 36, waist: 30") -> {chest: 36, waist: 30}; bad lines are skipped.
 Map<String, double> askodoxParseMeasures(String text) {
   final out = <String, double>{};
   for (final part in text.split(RegExp(r'[\n,;]'))) {
     final m = RegExp(r'^\s*([^\d:=]+?)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*$').firstMatch(part);
     if (m == null) continue;
-    final name = m.group(1)!.trim().toLowerCase();
+    final name = askodoxMeasureKey(m.group(1)!);
     final v = double.tryParse(m.group(2)!);
     if (name.isEmpty || v == null || v <= 0 || v > 400 || out.length >= 30) continue;
     out[name] = v;
@@ -88,7 +115,7 @@ List<Map<String, Object>> askodoxParseChartRows(String text, List<String> measur
 List<String> askodoxParseMeasureNames(String text) {
   final out = <String>[];
   for (final p in text.split(RegExp(r'[,\n]'))) {
-    final n = p.trim().toLowerCase();
+    final n = askodoxMeasureKey(p);
     if (n.isNotEmpty && !out.contains(n) && out.length < 8) out.add(n);
   }
   return out;

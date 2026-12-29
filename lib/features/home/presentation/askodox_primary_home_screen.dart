@@ -9,7 +9,8 @@ import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
-import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxListsAfterTalk, askodoxPosRepositoryProvider;
+import '../../pos/data/pos_repository.dart'
+    show AskodoxJson, AskodoxPosException, askodoxListsAfterTalk, askodoxPosList, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
@@ -143,6 +144,7 @@ import 'chat_bill_card.dart';
 import 'chat_status_line.dart';
 import '../domain/make_intent.dart';
 import 'chat_calc_card.dart';
+import 'talk_bill.dart';
 import 'fare_card.dart';
 import '../../services/domain/service_logic.dart';
 import '../../services/presentation/service_card.dart';
@@ -1725,6 +1727,8 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxJson> _chatBillByTurn = {};
   // A spoken sum / bill (owner 2026-11-30): the ready bill under that ASSISTANT turn; _calcPending = one rate asked.
   final Map<int, AskodoxJson> _calcByTurn = {};
+  // Bills just made by the shop talk, drawn as the shop's paper under the answer; key = the person's own turn.
+  final Map<int, List<AskodoxJson>> _madeBillsByTurn = {};
   final Map<int, AskodoxJson> _fareByTurn = {};
   final Map<int, AskodoxJson> _serviceByTurn = {};
   // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
@@ -1753,6 +1757,7 @@ class _AskodoxPrimaryHomeScreenState
   /// The job whose one-line question the words of this turn answer ('' = no question of the app is open).
   String _askedJob = '';
   bool _calcPending = false;
+  int? _calcAskTurn; // the sum's own question ("what rate?")
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
   final Map<int, Map<String, Object?>> _shopMenuByTurn = {};
   /// Smart Answer chips (backend reply_suggestions.py) keyed by the USER turn;
@@ -1776,6 +1781,8 @@ class _AskodoxPrimaryHomeScreenState
     _switchModeByTurn.clear();
     _chatBillByTurn.clear();
     _calcByTurn.clear();
+    _calcAskTurn = null;
+    _madeBillsByTurn.clear();
     _fareByTurn.clear();
     _serviceByTurn.clear();
     _tripByTurn.clear();
@@ -2809,7 +2816,9 @@ class _AskodoxPrimaryHomeScreenState
     // these items (phone test 2026-12-24: said on the Me side, the old page came and asked which of two shops).
     // On the seller side "2 coffee, 3 tea" alone is a sale too (phone test 2026-12-24), but never while ASKODOX's own
     // question is open: "tea 15" may be the answer to it.
-    final asked = _turns.isNotEmpty && !_turns.last.isUser && _turns.last.text.trimRight().endsWith('?');
+    // Also when an example follows the question; a sum's own "save it?" is not another question (owner 2026-12-29).
+    final asked = _turns.isNotEmpty && !_turns.last.isUser && !_calcByTurn.containsKey(_turns.length - 1) &&
+        !(_calcPending && _calcAskTurn == _turns.length - 1) && askodoxAsksBack(_turns.last.text);
     // The app's own one-line question ("which items, what rates?") is open: "tea 15" answers it, so no word rule takes it.
     _askedJob = askodoxWorkNow.asked;
     if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && ref.read(authSessionProvider).user != null &&
@@ -2880,7 +2889,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = true);
       AskodoxJson? calc;
       try {
-        calc = await ref.read(askodoxPosRepositoryProvider).calcBill(typed, te: _te);
+        calc = await ref.read(askodoxPosRepositoryProvider).calcBill(typed, te: _te, asked: asked);
       } catch (_) {
         calc = null;
       }
@@ -2893,6 +2902,7 @@ class _AskodoxPrimaryHomeScreenState
           _calcPending = calc?['pending'] == true;
           _turns.add(ConversationTurnRecord(text: typed, isUser: true));
           _turns.add(ConversationTurnRecord(text: calcReply, isUser: false));
+          _calcAskTurn = _calcPending ? _turns.length - 1 : null;
           if (card is Map) _calcByTurn[_turns.length - 1] = Map<String, Object?>.from(card);
           _sending = false;
         });
@@ -3253,6 +3263,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     final chips = aiUsable ? askodoxSuggestionChips(decision!.suggestions) : const <String>[];
     if (chips.isNotEmpty) _suggestionsByTurn[userTurnIndex] = chips;
+    final madeBills = aiUsable ? askodoxPosList(decision!.entities['made_bills']) : const <AskodoxJson>[];
+    if (madeBills.isNotEmpty) _madeBillsByTurn[userTurnIndex] = madeBills;
     // A bill was just made by talk, on this phone: where the shop stands is learned from it (owner 2026-12-27).
     unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${decision?.entities['billed_shop'] ?? ''}'));
     askodoxListsAfterTalk(ref.read(askodoxPosRepositoryProvider), decision?.action);
@@ -7793,6 +7805,9 @@ class _AskodoxPrimaryHomeScreenState
               ),
             if (_shopMenuByTurn[index - 1] case final shopMenu? when !turn.isUser)
               AskodoxChatShopMenuCard(card: shopMenu, te: te),
+            if (_madeBillsByTurn[index - 1] case final bills? when !turn.isUser)
+              for (final b in bills)
+                AskodoxTalkBill(key: ValueKey('askodoxTalkBill-${b['invoice']}'), businessId: '${b['business']}', invoiceId: '${b['invoice']}', te: te),
             if (_chatBillByTurn[index] case final bill? when !turn.isUser) AskodoxChatBillCard(card: bill, te: te),
             if (_calcByTurn[index] case final calc? when !turn.isUser) AskodoxCalcBillCard(card: calc, te: te),
             if (_serviceByTurn[index] case final service? when !turn.isUser)

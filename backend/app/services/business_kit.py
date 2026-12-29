@@ -23,6 +23,8 @@ import re
 import time
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from app.services import kit_items
+
 FLOWS: Dict[str, Dict[str, str]] = {
     "1": {"en": "Counter sale", "te": "కౌంటర్ అమ్మకం"},
     "2": {"en": "Menu + table + kitchen", "te": "మెనూ + టేబుల్ + వంటగది"},
@@ -2589,6 +2591,9 @@ def shop_kit(category_key: str, subcategory_key: str, more: Any = "", template: 
         "book_mode": "day" if main and main["key"] in DAY_BOOK_SUBS else "slot",
         # Optional tools (owner 2026-12-03): the app shows such a page on "My Business" only when it is listed here.
         "tools": optional_tools(picks) if picks else sorted(OPTIONAL_TOOLS),
+        # What the item pages ask in THIS shop (owner 2026-12-29): units, packs, boxes, size charts. A shop with only a
+        # guessed kind (no pick by the owner) gets the same: a wrong guess is put right by picking the kind.
+        "forms": kit_items.forms(picks),
     }
 
 
