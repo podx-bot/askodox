@@ -32,7 +32,8 @@ void main() {
     expect(pages('orders', false).first, 'b.updates', reason: 'my orders');
     expect(pages('orders', false), contains('b.returns'));
     expect(pages('money', false), isNot(contains('b.returns')));
-    expect(pages('people', false).first, 'b.deliveries');
+    expect(pages('people', false), ['b.hire'], reason: 'who earns is on the business side (owner 2026-12-29)');
+    expect(pages('people', true), containsAll(['s.mydeliveries', 's.mywork', 's.partner']));
     expect(pages('people', true).take(3), ['s.checkin', 's.tasks', 's.mymonth']);
     expect(pages('manager', true).first, 's.brief');
     final shop = pages('shop', true);

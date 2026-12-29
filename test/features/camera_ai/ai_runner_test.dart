@@ -221,6 +221,14 @@ void main() {
     }
     expect(s.alerts.where((a) => a.line == AskodoxAiLine.sleepy), isNotEmpty);
     expect(s.runner.trip.sleepyAlerts, greaterThan(0));
+    // owner 2026-12-29: no GPS speed at all (no permission, no signal) must still alert on closed eyes
+    final noGps = _runner(const AskodoxAiSettings(job: AskodoxAiJob.vehicle, driver: true));
+    for (var t = 0; t <= 3000; t += 500) {
+      noGps.at(1000000 + t);
+      noGps.runner.face(leftOpen: 0.05, rightOpen: 0.05, headX: 0);
+    }
+    expect(noGps.runner.knownKmh, isNull);
+    expect(noGps.alerts.map((a) => a.line), contains(AskodoxAiLine.sleepy));
     expect(const AskodoxAiSettings(job: AskodoxAiJob.vehicle, driver: true).detects, isFalse);
     expect(const AskodoxAiSettings(job: AskodoxAiJob.produce).detects, isFalse);
     expect(const AskodoxAiSettings(job: AskodoxAiJob.home).listens, isTrue);
@@ -300,21 +308,29 @@ void main() {
       expect(find.text('The baby is crying'), findsOneWidget);
       expect(api.calls.containsKey('GET /api/camera-ai/listeners'), isTrue);
 
-      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-vehicle')), matching: find.text('Choose')));
+      await tester.tap(find.byKey(const Key('askodoxCameraAiJob-vehicle')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiAid')), findsOneWidget);
-      // the speed limit is the person's own: Start waits for their yes to it
+      // one question that names the person's own limit; its yes is the yes to the limit too
       final start = find.byKey(const Key('askodoxCameraAiStart'));
-      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+      expect(find.text('Bike, limit 60 km/h. Start?'), findsOneWidget);
+      expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+      expect(find.byKey(const Key('askodoxCameraAiLimitYes')), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxCameraAiEdit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lower'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('askodoxCameraAiLimitYes')));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+      expect(find.text('Bike, limit 50 km/h. Start?'), findsOneWidget);
 
-      await tester.tap(find.text('Back'));
+      await tester.tap(find.byKey(const Key('askodoxCameraAiNo')));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byKey(const Key('askodoxCameraAiJob-home')), matching: find.text('Choose')));
+      await tester.tap(find.byKey(const Key('askodoxCameraAiJob-home')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiAid')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxCameraAiPairOpen')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('askodoxCameraAiPair')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiCode')), findsOneWidget);
@@ -327,7 +343,7 @@ void main() {
       AskodoxTeachBook.instance.reset();
       await _pump(tester);
       Future<void> pick(String job) async {
-        await tester.tap(find.descendant(of: find.byKey(Key('askodoxCameraAiJob-$job')), matching: find.text('Choose')));
+        await tester.tap(find.byKey(Key('askodoxCameraAiJob-$job')));
         await tester.pumpAndSettle();
       }
 
@@ -340,12 +356,39 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Show the pile from above.'), findsNothing);
       expect(find.textContaining('This is a rough count by colour'), findsOneWidget);
-      await tester.tap(find.text('Back'));
+      await tester.tap(find.byKey(const Key('askodoxCameraAiNo')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxCameraAiJoinOpen')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxCameraAiJoinCode')), findsOneWidget);
       await pick('gate');
       expect(find.textContaining('Point the phone at the gate'), findsNothing);
-      expect(find.byKey(const Key('askodoxCameraAiJoinCode')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxCameraAiPairOpen')), findsOneWidget);
+    });
+
+    testWidgets('every job: a small phone with big letters, one question, yes / change / no, nothing cut', (tester) async {
+      await _pump(tester, businessId: 'b1');
+      tester.view.physicalSize = const Size(320, 1400);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      for (final job in askodoxCameraAiJobs(shop: true)) {
+        await tester.ensureVisible(find.byKey(Key('askodoxCameraAiJob-${job.name}')));
+        await tester.tap(find.byKey(Key('askodoxCameraAiJob-${job.name}')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('askodoxCameraAiQuestion')), findsOneWidget, reason: job.name);
+        expect(find.byKey(const Key('askodoxCameraAiStart')), findsOneWidget, reason: job.name);
+        final edit = find.byKey(const Key('askodoxCameraAiEdit'));
+        if (edit.evaluate().isNotEmpty) {
+          await tester.ensureVisible(edit);
+          await tester.tap(edit);
+          await tester.pumpAndSettle();
+        }
+        expect(tester.takeException(), isNull, reason: job.name);
+        await tester.ensureVisible(find.byKey(const Key('askodoxCameraAiNo')));
+        await tester.tap(find.byKey(const Key('askodoxCameraAiNo')));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('the shop page offers the night guard, and the chat hint comes first', (tester) async {

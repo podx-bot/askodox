@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
-import '../money_home/money_home_pages.dart' show AskodoxLaunchPage;
+import '../money_home/money_home_pages.dart' show AskodoxLaunchPage, askodoxEarnPageIds, askodoxEarnPages;
 
 /// ONE SETUP (owner 2026-12-22, docs/designs/one-setup/): every page has exactly one home. Work pages live under the
 /// agent button in the Home chat box; set-once pages live in Settings; the ☰ menu holds no page at all.
@@ -95,6 +95,8 @@ final _sellerSections = <String, List<AskodoxAgentSection>>{
   'people': [
     AskodoxAgentSection((te) => askodoxWords(te, 'నా పని', 'My own work'), ['s.checkin', 's.tasks', 's.mymonth']),
     AskodoxAgentSection((te) => askodoxWords(te, 'సిబ్బంది', 'Staff'), ['s.attendance', 's.salary', 's.split', 's.people', 's.team', 's.kiosk', 's.branches']),
+    // Owner 2026-12-29: who earns is on the business side, who spends is on Me -- these three stood on Me.
+    AskodoxAgentSection((te) => askodoxWords(te, 'నా సంపాదన పనులు', 'Work I earn from'), askodoxEarnPageIds),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camera']),
@@ -122,7 +124,7 @@ final _buyerSections = <String, List<AskodoxAgentSection>>{
     AskodoxAgentSection((te) => askodoxWords(te, 'బుకింగ్స్', 'Bookings'), ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups']),
   ],
   'people': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.deliveries', 'b.work', 'b.hire', 'b.partner']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.hire']),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాతో', 'With the camera'), ['b.cameraai', 'b.creatorcam']),
@@ -153,10 +155,6 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
             route: '/money?owner=me&lock=1'),
         AskodoxLaunchPage('b.notice', 'Send a notification', 'నోటిఫికేషన్ పంపండి', Icons.campaign_rounded, AskodoxLook.accentText,
             route: '/notices/new'),
-        // Owner 2026-12-22: work, not a setting -- it stood in Settings.
-        AskodoxLaunchPage('b.partner', 'Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి',
-            Icons.two_wheeler, AskodoxLook.accentText,
-            route: '/me/join-partner'),
       ]
     : [
         AskodoxLaunchPage('s.payments', 'All shop payments', 'షాప్ పేమెంట్లు అన్నీ', Icons.payments_outlined, AskodoxLook.accentText,
@@ -164,6 +162,7 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
         if (owner)
           AskodoxLaunchPage('s.notice', 'Send an offer', 'ఆఫర్ అందరికీ పంపు', Icons.campaign_rounded, AskodoxLook.accentText,
               route: '/notices/new?shop=$shop'),
+        ...askodoxEarnPages,
         if (rechargeWork)
           AskodoxLaunchPage('s.recharge', 'Recharge requests', 'రీఛార్జ్ రిక్వెస్ట్‌లు', Icons.phone_android_rounded,
               AskodoxLook.accentText,

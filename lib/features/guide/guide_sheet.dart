@@ -290,7 +290,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 key: const Key('askodoxGuideSpeak'),
                 tooltip: _speaking ? (askodoxWords(te, 'ముగించు', 'Stop')) : (askodoxWords(te, 'చదివి వినిపించు', 'Read aloud')),
                 onPressed: _toggleVoice,
-                icon: Icon(_speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
+                icon: Icon(_speaking ? Icons.stop_circle_rounded : Icons.volume_up_outlined),
               ),
             ]),
             // Owner 2026-11-24: second tap = "చెప్పు" -- say a command; it is sent by itself after a short quiet and

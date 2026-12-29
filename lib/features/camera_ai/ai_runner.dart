@@ -33,6 +33,7 @@ class AskodoxAiSettings {
     this.vehicle = AskodoxAiVehicle.bike,
     this.limit,
     this.driver = false,
+    this.both = false,
     this.homeSounds = const {AskodoxAiHomeSound.babyCry, AskodoxAiHomeSound.smokeAlarm},
     this.homeFall = true,
     this.test = false,
@@ -49,8 +50,11 @@ class AskodoxAiSettings {
   /// The person's own limit (km/h); null = the vehicle's default that they said yes to.
   final int? limit;
 
-  /// Vehicle: the FRONT camera watches the driver's eyes instead of the road (the phone can't do both; design 7).
+  /// Vehicle: the FRONT camera watches the driver's eyes instead of the road (a phone that runs one camera at a time).
   final bool driver;
+
+  /// Vehicle: the road and the eyes at the same time (ai_ride.dart).
+  final bool both;
   final Set<AskodoxAiHomeSound> homeSounds;
   final bool homeFall;
 
@@ -85,14 +89,20 @@ AskodoxAiLine askodoxAiHomeLine(AskodoxAiHomeSound s) => switch (s) {
 List<AskodoxAiLine> askodoxAiJobLines(AskodoxAiSettings s) => switch (s.job) {
       AskodoxAiJob.gate => const [AskodoxAiLine.crowded, AskodoxAiLine.herdMissing],
       AskodoxAiJob.birth => const [AskodoxAiLine.birth],
-      AskodoxAiJob.vehicle => s.driver
-          ? const [AskodoxAiLine.sleepy, AskodoxAiLine.teaBreak, AskodoxAiLine.noFace]
-          : const [
-              AskodoxAiLine.slowDown,
-              AskodoxAiLine.closeAhead,
-              AskodoxAiLine.animalOnRoad,
-              AskodoxAiLine.redSignal,
-            ],
+      AskodoxAiJob.vehicle => [
+          AskodoxAiLine.slowDown,
+          if (s.driver || s.both) ...[
+            AskodoxAiLine.sleepy,
+            AskodoxAiLine.teaBreak,
+            AskodoxAiLine.noFace,
+            AskodoxAiLine.onlyEyes,
+          ],
+          if (!s.driver) ...[
+            AskodoxAiLine.closeAhead,
+            AskodoxAiLine.animalOnRoad,
+            AskodoxAiLine.redSignal,
+          ],
+        ],
       AskodoxAiJob.home => [
           for (final h in s.homeSounds) askodoxAiHomeLine(h),
           if (s.homeFall) ...[AskodoxAiLine.areYouOk, AskodoxAiLine.fall],
@@ -155,6 +165,9 @@ class AskodoxAiRunner extends ChangeNotifier {
 
   // gate / line count
   final finder = AskodoxAiPathFinder();
+
+  /// What is really in the picture before anything is counted (the page asks "count these?").
+  final seen = AskodoxAiSeen();
   AskodoxAiGate? gate;
   int out = 0, back = 0;
 
@@ -172,6 +185,10 @@ class AskodoxAiRunner extends ChangeNotifier {
   final trip = AskodoxAiTrip();
   final drowsy = AskodoxAiDrowsy();
   double kmh = 0;
+
+  /// The last GPS fix; with none in 10 s the speed is unknown (no permission, no signal), never "standing still".
+  int? _gpsAt;
+  double? get knownKmh => _gpsAt != null && now - _gpsAt! <= 10000 ? kmh : null;
   bool tripOver = false;
 
   // home
@@ -225,6 +242,7 @@ class AskodoxAiRunner extends ChangeNotifier {
     switch (settings.job) {
       case AskodoxAiJob.gate:
         final g = gate;
+        if (out + back == 0) seen.feed(things);
         if (g == null) {
           finder.feed(things);
           final line = finder.line();
@@ -289,6 +307,7 @@ class AskodoxAiRunner extends ChangeNotifier {
   /// A GPS fix. Speed over the limit + 5 for 4 s -> "slow down".
   void gps(double speedKmh, double lat, double lng) {
     final t = now;
+    _gpsAt = t;
     kmh = speedKmh;
     tripOver = trip.feed(t, speedKmh, lat, lng);
     if (speed.feed(t, speedKmh, limitNow)) {
@@ -307,7 +326,7 @@ class AskodoxAiRunner extends ChangeNotifier {
   /// The driver camera's face (ML Kit): eye-open chances and the head's up / down angle; null = no face.
   void face({double? leftOpen, double? rightOpen, double? headX}) {
     final t = now;
-    for (final d in drowsy.feed(t, leftOpen: leftOpen, rightOpen: rightOpen, headX: headX, kmh: kmh, test: settings.test)) {
+    for (final d in drowsy.feed(t, leftOpen: leftOpen, rightOpen: rightOpen, headX: headX, kmh: knownKmh, test: settings.test)) {
       if (d == AskodoxAiDriver.sleepy) trip.sleepyAlerts++;
       _alert(
           t,

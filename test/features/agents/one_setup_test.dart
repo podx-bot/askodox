@@ -195,9 +195,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('becoming a driver is work: under Staff & jobs, on the Me side', () {
-    expect(askodoxAgentSections('people', seller: false).expand((s) => s.pages), contains('b.partner'));
-    expect(askodoxAgentExtraPages().map((p) => p.id), contains('b.partner'));
+  test('becoming a driver is earning: on the My Business side, with or without a shop', () {
+    expect(askodoxAgentSections('people', seller: true).expand((s) => s.pages), contains('s.partner'));
+    expect(askodoxAgentExtraPages(shop: 'x').map((p) => p.id), contains('s.partner'));
+    expect(askodoxAgentExtraPages(shop: 'x', owner: false).map((p) => p.id), contains('s.partner'), reason: 'staff too');
+    expect(askodoxAgentExtraPages().map((p) => p.route), isNot(contains('/me/join-partner')));
+  });
+
+  testWidgets('each work asks only its own registration', (tester) async {
+    Future<void> form(String kind) => _pump(
+        tester, ListView(children: [AskodoxJoinCard(key: ValueKey(kind), te: false, open: true, kind: kind, name: 'Ravi')]),
+        width: 320, scale: 1.3);
+    await form('driver');
+    expect(find.byKey(const ValueKey('askodoxJoinVehicle-car')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxJoinVehicle-bicycle')), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxJoinService-food')), findsNothing);
+    await form('delivery');
+    expect(find.byKey(const ValueKey('askodoxJoinService-food')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxJoinService-ride_bike')), findsNothing);
+    await form('home');
+    expect(find.byKey(const ValueKey('askodoxJoinTrade-plumber')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxJoinVehicle-any')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an old address opens Home with that work, every time', (tester) async {
