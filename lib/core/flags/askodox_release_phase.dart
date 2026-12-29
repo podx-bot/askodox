@@ -11,6 +11,8 @@
 /// back on with `--dart-define=ASKODOX_PHASE2=true`; nothing is deleted.
 library;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// True only in a Phase 2 build.
 const bool askodoxPhase2 = bool.fromEnvironment('ASKODOX_PHASE2');
 
@@ -89,6 +91,9 @@ const askodoxPhase2Routes = <String>{
 /// a counting machine"; the note check lived inside it. Owner 2026-12-09: Live Work (the walking game and the workout
 /// tracker) moves to the second phase and its code + pictures / sounds left the app to make it smaller.
 /// Owner 2026-12-09 ("Yes remove"): ASKODOX internet calls (WebRTC, about 11 MB of every download) left the app too.
+/// Pages that exist only in the iPhone web app (askodox.com/app/).
+const askodoxWebOnlyRoutes = <String>{'/payment-voice/iphone', '/payment-voice/iphone-setup'};
+
 const askodoxRemovedRoutes = <String>{'/me/cash-count', '/me/note-check', '/work', '/calls', '/call'};
 
 /// ASKODOX'S OWN PAID PLANS (owner 2026-12-29: "hide the word plans for now, free until March, we begin in April"). The server says
@@ -106,6 +111,8 @@ bool askodoxShownNow(String key) => askodoxPhase2 || !askodoxPhase2ProfileKeys.c
 /// under "/business"; a query string is ignored).
 bool askodoxRouteShownNow(String route) {
   final path = route.split('?').first;
+  // The iPhone web app's own pages (owner 2026-12-14): only in a browser, never in the Android app's lists or answers.
+  if (!kIsWeb && askodoxWebOnlyRoutes.any((r) => path == r || path.startsWith('$r/'))) return false;
   if (!askodoxPlansShown && askodoxPlansRoute(path)) return false;
   if (askodoxRemovedRoutes.any((r) => path == r || path.startsWith('$r/'))) return false;
   if (askodoxPhase2) return true;

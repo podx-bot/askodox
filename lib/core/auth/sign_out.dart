@@ -168,6 +168,7 @@ const askodoxAccountScopedPrefixes = <String>[
 /// person said, chose about themselves or owns belongs above. A line that ends with a dot stands for all keys that begin so.
 const askodoxPhoneSettingKeys = <String>[
   'askodox.livecheck.others.front.v1', // which camera of this phone takes a helper's face check
+  'askodox.web.iphone.setup.v1', // this iPhone's browser finished / closed the Home Screen setup strip
   'askodox.locale',
   'askodox.local.language',
   'askodox.local.theme',
