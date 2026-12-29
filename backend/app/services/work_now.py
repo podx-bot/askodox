@@ -55,12 +55,19 @@ def prompt_block(work: str, *, seller: bool, asked: str = "", poster: dict[str, 
                 "In marketing, saying IS making: an occasion, a wish, an offer or a subject said alone ('నూతన సంవత్సర శుభాకాంక్షలు', "
                 "'ఆదివారం ఆఫర్', 'happy new year', 'today's chicken rate board') asks for the poster of it for their shop: make \"poster\", "
                 "never wish them back, never ask what it is for, never ask the shop's name, phone or prices (the app has them). 'Make a "
-                "good one', 'put the shop name and everything', 'change the colour' = make \"poster\" again.")
+                "good one', 'put the shop name and everything', 'change the colour' = make \"poster\" again. A poster with a real or AI "
+                "photo on it ('AI ఫోటోతో పోస్టర్') = make \"poster\" too, never \"real_photo\"; the app tells the price itself.")
     if poster:
         about = " / ".join(str(poster.get(k) or "") for k in ("headline", "shop") if poster.get(k))[:120]
         out.append(f"A POSTER YOU MADE is on their screen ({about}). Words that change it, add to it, take something off it, or say "
                    "it is not good (name, phone, colour, words, prices, size, another design, 'ఇంకా బాగా', 'పేరు పెట్టు') = make "
                    "\"poster\" again, chat_card \"\", never a question back and never a setting page.")
+        from app.services.poster_shop import photo_asked
+
+        if photo_asked(poster) is not None:
+            out.append("THE APP HAS JUST TOLD THEM THE PRICE of an AI photo for that poster and waits for a yes. A plain yes to it in "
+                       "any words ('సరే చెయ్యి', 'ok do it') = make \"real_photo\". A no, a doubt or a question = nothing is made; "
+                       "answer it in one line. Other words are read as they are.")
     if asked in ASKED:
         out.append(f"THE APP HAS JUST ASKED THEM for this: {ASKED[asked]}. Words that answer it go to that job at once (chat_card with "
                    f"its card, entities.skill = \"{asked}\" where the card is skill), however short they are; words about something "

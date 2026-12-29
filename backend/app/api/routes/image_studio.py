@@ -90,6 +90,14 @@ def _start(container: Any, user: str, kind: str, count: int, cap: int | None) ->
     return use_id, used
 
 
+def left_today(container: Any, user: str, cap: int) -> int:
+    """How many pictures this person can still make today while pictures are free."""
+    with closing(_connect(container)) as conn:
+        used = int(conn.execute("SELECT COUNT(*) FROM image_studio_uses WHERE user_id = ? AND status IN ('pending', 'ok') AND "
+                                "substr(created_at, 1, 10) = ?", (user, datetime.now(timezone.utc).date().isoformat())).fetchone()[0])
+    return max(0, cap - used)
+
+
 def _finish(container: Any, use_id: str, status: str, model: str = "", reason: str = "") -> None:
     with closing(_connect(container)) as conn:
         conn.execute("UPDATE image_studio_uses SET status = ?, model = ?, reason = ? WHERE id = ?",

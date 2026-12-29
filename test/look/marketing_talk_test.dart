@@ -184,6 +184,19 @@ void main() {
     expect((sent.last['work']! as Map)['asked'], '', reason: 'the question was answered');
     expect(box.read(askodoxRoleProvider).active, AskodoxUserRole.employer);
 
+    // The AI photo behind the poster (server: poster_shop.CHIPS): every chip and a bare yes / no reach the server as they
+    // are. No bill of "₹10", no card of the phone's own.
+    const yes = 'అవును, AI ఫోటోతో చెయ్యి', no = 'కాదు, ఇప్పటి పోస్టరే చాలు';
+    for (final words in ['AI ఫోటోతో పోస్టర్ చెయ్యి', 'ఇంకో AI ఫోటోతో పోస్టర్', yes, no, 'అవును', 'కాదు']) {
+      final before = sent.length;
+      await say(words, {'reply': 'AI ఫోటో పోస్టర్‌కి ₹10 అవుతుంది, మీ AI Credits నుంచి. చెయ్యనా?', 'action': 'create_poster', 'suggestions': [yes, no]});
+      expect(sent.length, before + 1, reason: '$words went to the server');
+      expect('${sent.last['message']}', contains(words));
+      expect((sent.last['work']! as Map)['agent'], 'marketing');
+      expect(find.widgetWithText(ActionChip, yes), findsOneWidget);
+      if (words.startsWith('AI')) await _save(tester, 'photo_price');
+    }
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
   });

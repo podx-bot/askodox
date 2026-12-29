@@ -24,6 +24,11 @@ ITEMS = 60
 # The chips under a poster. A tap is the person's own words, so each one is answered by code too, never only hoped for.
 CHIPS = {
     "better": {"te": "ఇంకా బాగా చెయ్యి", "hi": "और अच्छा बनाओ", "en": "Make it better"},
+    # An AI photo behind the same poster (owner 2026-12-29): the first two only ask, with the price; "photo_yes" makes it.
+    "photo": {"te": "AI ఫోటోతో పోస్టర్ చెయ్యి", "hi": "AI फ़ोटो वाला पोस्टर बनाओ", "en": "Make it with an AI photo"},
+    "photo_again": {"te": "ఇంకో AI ఫోటోతో పోస్టర్", "hi": "दूसरी AI फ़ोटो वाला पोस्टर", "en": "Poster with another AI photo"},
+    "photo_yes": {"te": "అవును, AI ఫోటోతో చెయ్యి", "hi": "हाँ, AI फ़ोटो से बनाओ", "en": "Yes, make the AI photo poster"},
+    "photo_no": {"te": "కాదు, ఇప్పటి పోస్టరే చాలు", "hi": "नहीं, यही पोस्टर ठीक है", "en": "No, keep this poster"},
     "post": {"te": "దీన్ని నా ఫాలోవర్లకి పోస్ట్ చెయ్యి", "hi": "इसे मेरे फ़ॉलोअर्स को पोस्ट करो", "en": "Post this to my followers"},
 }
 
@@ -33,7 +38,7 @@ def chip(key: str, lang: str) -> str:
 
 
 def tapped(words: str) -> str:
-    """"better" / "post" when the whole message IS that chip, else ""."""
+    """The chip's key when the whole message IS that chip, else ""."""
     said = " ".join(str(words or "").split()).casefold()
     return next((key for key, texts in CHIPS.items() if said in (t.casefold() for t in texts.values())), "")
 
@@ -70,6 +75,7 @@ def shop_of(db_path: str, user: str, in_view: str = "", lang: str = "te") -> dic
 
 
 def _facts(conn: sqlite3.Connection, row: sqlite3.Row, lang: str) -> dict[str, Any]:
+    from app.services.poster_photo import kind_of
     from app.services.shop_links import PUBLIC_BASE, ten_digits
 
     profile: dict[str, Any] = {}
@@ -90,10 +96,11 @@ def _facts(conn: sqlite3.Connection, row: sqlite3.Row, lang: str) -> dict[str, A
                 link_phone = ""
     # Only a number the shop itself shows to customers: never the owner's private sign-in number by itself.
     phone = next((p for p in (ten_digits(x) for x in (profile.get("whatsapp"), link_phone, row["phone"])) if p), "")
+    kind = kind_of(profile, str(row["template"] or ""))
     return {"id": row["id"], "name": " ".join(str(row["name"] or "").split())[:60], "phone": phone,
             "address": " ".join(str(profile.get("address") or row["address"] or "").split())[:80],
             "hours": " ".join(str(profile.get("hours") or "").split())[:60], "link": link,
-            "owner": row["my_role"] == "owner", "items": _items(conn, row["id"], lang)}
+            "kind": kind["name"], "goods": kind["goods"], "owner": row["my_role"] == "owner", "items": _items(conn, row["id"], lang)}
 
 
 def _items(conn: sqlite3.Connection, business_id: str, lang: str) -> list[dict[str, str]]:
@@ -142,9 +149,13 @@ def _ready(conn: sqlite3.Connection) -> None:
                  " poster TEXT NOT NULL, at REAL NOT NULL)")
 
 
-def keep(db_path: str, user: str, poster: dict[str, Any], shop: str = "") -> None:
+def keep(db_path: str, user: str, poster: dict[str, Any], shop: str = "", *, asked: int | None = None) -> None:
+    """``asked`` = the price (paise) of an AI photo just told and waiting for a yes; any other keep closes that question."""
     if not user:
         return
+    poster = {k: v for k, v in poster.items() if k != "photo_asked"}
+    if asked is not None:
+        poster["photo_asked"] = [int(asked), int(time.time())]
     try:
         with closing(_connect(db_path)) as conn, conn:
             _ready(conn)
@@ -170,6 +181,23 @@ def last(db_path: str, user: str, shop: str = "", within: float = KEEP_S) -> dic
         return None
 
 
+def shop_id_of_last(db_path: str, user: str) -> str:
+    try:
+        with closing(_connect(db_path)) as conn:
+            row = conn.execute("SELECT shop FROM poster_last WHERE app_user_id = ?", (user,)).fetchone() if _table(conn, "poster_last") else None
+        return str(row["shop"]) if row else ""
+    except sqlite3.Error:
+        return ""
+
+
+def photo_asked(poster: dict[str, Any] | None) -> int | None:
+    """The price (paise) that waits for their yes, None when no such question is open."""
+    from app.services.poster_photo import WAIT_S
+
+    asked = (poster or {}).get("photo_asked")
+    return int(asked[0]) if isinstance(asked, list) and len(asked) == 2 and time.time() - asked[1] <= WAIT_S else None
+
+
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     if _table(conn, "poster_last"):
         conn.execute("DELETE FROM poster_last WHERE app_user_id = ?", (user,))
@@ -183,12 +211,15 @@ def last_block(poster: dict[str, Any] | None) -> str:
     if not poster:
         return ""
     shown = {k: poster[k] for k in _SHOWN if poster.get(k)}
+    if poster.get("photo"):
+        shown["ai_photo"] = "an AI photo stands behind the words"
     return (
         "\nTHE POSTER YOU MADE JUST NOW: " + json.dumps(shown, ensure_ascii=False) + "\n"
         "When they ask to change it, add something, take something off, make it better / bigger / another design, or another "
         "size: \"same\": true, and write the WHOLE poster again, keeping every word and item they did not ask to change. "
         "\"look\": \"next\" when they want it better, nicer, richer or another design without saying how; \"gold\" for "
-        "premium / black and gold; else \"\". A new subject is a new poster: \"same\": false and nothing from the old one.\n")
+        "premium / black and gold; else \"\". The AI photo behind it stays by itself; \"photo\": \"off\" only when they want it "
+        "gone. A new subject is a new poster: \"same\": false and nothing from the old one.\n")
 
 
 # ---------------------------------------------------------------- nothing invented
@@ -264,6 +295,12 @@ def settle(poster: dict[str, Any], raw: dict[str, Any], said: str, shop: dict[st
             poster["shop"] = before.get("shop") or poster["shop"]
     if poster["shop"] and poster["headline"].casefold() == poster["shop"].casefold():
         poster["headline"] = ""
+
+    want = str(raw.get("photo") or "").strip().lower()
+    if kept.get("photo") and want != "off":  # the same photo under the changed words: nothing is paid again
+        poster["photo"] = kept["photo"]
+    if want == "new":
+        poster["photo_wanted"] = True
 
     look = str(raw.get("look") or "").strip().lower()
     poster["look"] = (poster_looks.after({**poster, "look": kept.get("look") or ""}) if look == "next" and before

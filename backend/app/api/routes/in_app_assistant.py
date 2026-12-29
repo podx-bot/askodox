@@ -402,6 +402,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             return AssistantDecision(reply=str(card.get("headline") or ""), domain="GENERAL", transactional=False, action="create_poster", confidence=1.0,
                                      source="universal_ai", search_ready=False, suggestions=redone["suggestions"], card=card,
                                      reply_language=str(locale or ""))
+    if page is None and work is not None:
+        photo_step = _photo_asked_for(poster_shop.last(db_path, reader), user_words)
+        if photo_step:  # our own chip, or a bare yes / no while the price of the AI photo is the open question
+            card, told = _poster_photo(request, container, service, None, {"reply": "", "suggestions": []}, user_words, locale, payload, photo_step)
+            return AssistantDecision(reply=str((card or {}).get("headline") or told["reply"]), domain="GENERAL", transactional=False,
+                                     action="create_poster", confidence=1.0, source="universal_ai", search_ready=False,
+                                     suggestions=told["suggestions"], card=card, reply_language=str(locale or ""))
     standing = work_now.prompt_block(work.agent, seller="seller_mode" in capabilities, asked=work.asked,
                                      poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
@@ -1531,7 +1538,7 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
     """Owner 2026-12-03: whatever the person asks for, hand it over -- cheap first (Haiku writes, the server draws a
     PDF / Word / drawing / chart), and a photo-like picture only when they want it real (one 'image' use from their
     AI Credits, silently). The person never sees which AI or tool made it, nor what it cost."""
-    from app.services import ai_choice, diagram_file, document_file, poster_file, poster_shop
+    from app.services import ai_choice, diagram_file, document_file, poster_file, poster_photo, poster_shop
 
     try:
         # Owner 2026-12-11: the AI's own choice (make) or a tapped chip ASKODOX showed -- never the words.
@@ -1547,6 +1554,12 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
         telugu = typed_te or te_locale
         db, base = container.settings.database_path, str(request.base_url)
 
+        work_here = getattr(payload, "work", None)
+        if chosen == "real_photo" and work_here is not None and work_here.agent == "marketing":
+            fresh = poster_shop.last(db, _signed_user(request), within=1800)
+            if fresh:  # a real photo asked for while their poster is on the screen = the photo behind that poster
+                return _poster_photo(request, container, service, card, decision, user_words, locale, payload,
+                                     "make" if poster_shop.photo_asked(fresh) is not None else "ask")
         if chosen == "real_photo":
             from app.services import explainer
 
@@ -1567,10 +1580,11 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             said = "\n".join([str(getattr(t, "text", "") or "") for t in list(payload.history or [])[-6:]
                               if str(getattr(t, "role", "user")) == "user"] + [user_words])
             action = poster_file.make_poster(writer, db, base, user_words, reply, context, telugu=telugu, user=user, shop=shop,
-                                             said=said, better=better)
+                                             said=said, better=better, photo=str(decision.get("poster_photo") or ""))
             print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
             if action is not None:
                 size, made = action.pop("format", "square"), action.pop("poster", {})
+                photo_wanted = action.pop("photo_wanted", False)
                 # the chips speak the reply's own letters (owner 2026-12-16: half Telugu, half English letters)
                 from app.services import reply_suggestions
 
@@ -1587,6 +1601,8 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                              if te_locale and not telugu else ". To add a phone number, just say it.")
                 if not te_locale and not typed_te and locale and not str(locale).startswith("en"):
                     done = ""  # another language: the brain's own line stays
+                if made.get("photo") and decision.get("poster_photo"):  # said once, when the photo has just been made
+                    done = poster_photo.line("ready", lang)
                 card = _add_action(card, decision, action)
                 if card and done:
                     card = {**card, "headline": done}
@@ -1596,9 +1612,17 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
                     decision = _chip(decision, ai_choice.chip("poster_a4", typed_te, te_locale))
                 if work is not None:  # an app that knows the chips under a poster
                     letters = "te" if typed_te or telugu else lang
+                    if _photo_ready(container, user) and (shop is None or shop["owner"]):
+                        decision = _chip(decision, poster_shop.chip("photo_again" if made.get("photo") else "photo", letters))
                     if shop and shop["owner"] and made.get("shop"):
                         decision = _chip(decision, poster_shop.chip("post", letters))
                     decision = _chip(decision, poster_shop.chip("better", letters))
+                    if photo_wanted and _photo_ready(container, user):  # the drawn one is there; the photo waits for a yes to its price
+                        _, told = _poster_photo(request, container, service, None, {"reply": "", "suggestions": []}, user_words, locale, payload, "ask")
+                        if card:
+                            card = {**card, "headline": f"{card.get('headline') or ''} {told['reply']}".strip()}
+                        for chip in reversed(told["suggestions"]):
+                            decision = _chip(decision, chip)
                 return card, decision
             # The answer stays; one sorry line is ADDED (owner 2026-12-11: never swap the answer away). Only the
             # sentences that promise the poster go (the AI chose to make it, so they name it).
@@ -1633,6 +1657,103 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
     except Exception:
         logger.exception("in_app_assistant: files failed")
         return card, decision
+
+
+def _photo_asked_for(last: dict | None, user_words: str) -> str:
+    """"ask" / "make" / "keep" for an AI photo behind the last poster, "" = these words are not about it."""
+    from app.services import poster_photo, poster_shop
+
+    if not last:
+        return ""
+    tap = {"photo": "ask", "photo_again": "ask", "photo_yes": "make", "photo_no": "keep"}.get(poster_shop.tapped(user_words), "")
+    if tap or poster_shop.photo_asked(last) is None:
+        return tap
+    return {"yes": "make", "no": "keep"}.get(poster_photo.answer(user_words), "")
+
+
+def _photo_ready(container: Any, user: str) -> bool:
+    from app.services import platform_settings
+
+    return bool(user and getattr(getattr(container, "openai_image_service", None), "configured", False)
+                and int(platform_settings.get("image_edit.daily_per_user")) > 0)
+
+
+def _poster_photo(request: Request, container: Any, service: Any, card: dict | None, decision: dict, user_words: str,
+                  locale: Any, payload: Any, step: str) -> tuple[dict | None, dict]:
+    """The AI photo behind the last poster (owner 2026-12-29): "ask" tells the price, "make" makes ONE photo after their yes
+    (a dearer price than the one told asks again), "keep" leaves the poster as it is."""
+    from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.image_studio import _finish, _start, left_today
+    from app.services import diagram_file, platform_settings, poster_photo, poster_shop
+    from app.services.ai_credits import CreditsError
+
+    db, user = container.settings.database_path, _signed_user(request)
+    lang = "te" if re.search(r"[\u0c00-\u0c7f]", user_words or "") or str(locale or "").startswith("te") else str(locale or "en")[:2].lower()
+
+    def say(key: str, chips: tuple[str, ...] = (), text: str = "") -> tuple[dict | None, dict]:
+        print(f"ASKODOX POSTER PHOTO: {key}", flush=True)
+        return card, {**decision, "reply": text or poster_photo.line(key, lang), "suggestions": [poster_shop.chip(c, lang) for c in chips]}
+
+    last = poster_shop.last(db, user)
+    if not user:
+        return say("sign_in")
+    if last is None:
+        return say("failed")
+    again = "photo_again" if last.get("photo") else "photo"
+    shop_id = poster_shop.shop_id_of_last(db, user)
+    if step == "keep":
+        poster_shop.keep(db, user, last, shop_id)
+        return say("kept", ("post", "better") if shop_id else ("better", again))
+    if not _photo_ready(container, user):
+        return say("failed")
+    shop = poster_shop.shop_of(db, user, shop_id, lang) if shop_id else None
+    if shop_id and (shop is None or shop["id"] != shop_id or not shop["owner"]):
+        return say("owner")
+    credits, cap = ai_credits(container), int(platform_settings.get("image_edit.daily_per_user"))
+    paise = credits.price("image")
+    left = left_today(container, user, cap)
+    if paise <= 0 and left <= 0:
+        return say("limit")
+    told = poster_shop.photo_asked(last)
+    if step == "ask" or told is None or paise > told:
+        poster_shop.keep(db, user, last, shop_id, asked=paise)
+        return say("asked", ("photo_yes", "photo_no"), poster_photo.price_line(paise, left, lang))
+
+    poster_shop.keep(db, user, last, shop_id)  # one yes = one photo: a second tap asks again
+    chat_stages.say("draw")
+    use_id, _used = _start(container, user, "poster_photo", 0, None if paise > 0 else cap)
+    if not use_id:
+        return say("limit")
+    ref = f"image:{use_id}"
+    try:
+        credits.reserve(user, "image", ref, business_id=shop_id)
+    except CreditsError as error:
+        _finish(container, use_id, "refused", reason=error.code)
+        return say("credits" if error.code == "insufficient" else "failed")
+    writer = None
+    if hasattr(service, "write_text") and getattr(service, "any_model", False):
+        writer = lambda prompt: service.write_text(prompt, max_tokens=600)  # noqa: E731
+    images = container.openai_image_service
+    try:
+        result, reason = getattr(images, "generate_fast", images.generate)(poster_photo.prompt_for(writer, last, shop))
+    except Exception as error:  # noqa: BLE001 - never a charge without a photo
+        result, reason = None, type(error).__name__
+    out: tuple[dict | None, dict] | None = None
+    if result is not None:
+        token = diagram_file.store(db, result.data)
+        out = _with_files(request, container, service, card, {**decision, "make": "poster", "poster_photo": token}, user_words, locale, payload)
+        if not (poster_shop.last(db, user) or {}).get("photo") == token:
+            out, reason = None, "the poster could not be drawn"
+        else:
+            out[1].pop("poster_photo", None)
+    if out is None:
+        credits.release(user, ref)
+        _finish(container, use_id, "failed", reason=reason)
+        logger.warning("poster photo failed: %s", reason)
+        return say("failed", (again, "better"))
+    _finish(container, use_id, "ok", model=result.model)
+    print("ASKODOX POSTER PHOTO: made", flush=True)
+    return out
 
 
 def _real_photo(request: Request, container: Any, card: dict | None, decision: dict, writer: Any, user_words: str,
