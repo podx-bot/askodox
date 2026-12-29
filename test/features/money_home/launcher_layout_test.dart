@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/core/flags/askodox_release_phase.dart';
 import 'package:podx/features/money_home/launcher_layout.dart';
 import 'package:podx/features/money_home/money_home_pages.dart';
 import 'package:podx/features/money_home/payment_voice_sheet.dart';
@@ -197,7 +198,23 @@ void main() {
           reason: 'owner 2026-12-25: one camera page, never seven camera buttons');
     });
 
+    test('owner 2026-12-29: no way to ASKODOX\'s own plans until the server shows them; a shop\'s monthly plans stay', () {
+      Set<String> ids() => {for (final p in askodoxSellerPages('k1', {'role': 'owner', 'template': 'kirana'})) p.id};
+      expect(askodoxPlansShown, isFalse, reason: 'hidden is the start');
+      expect(ids().contains('s.plans'), isFalse);
+      for (final route in ['/pos/k1/plans', '/my-shop/plans', '/pos/k1/plans?from=push']) {
+        expect(askodoxRouteShownNow(route), isFalse, reason: route);
+      }
+      expect(askodoxRouteShownNow('/pos/k1/monthly'), isTrue);
+      askodoxPlansShown = true;
+      addTearDown(() => askodoxPlansShown = false);
+      expect(ids().contains('s.plans'), isTrue);
+      expect(askodoxRouteShownNow('/pos/k1/plans'), isTrue);
+    });
+
     test('owner 2026-12-18: pages that only opened from inside other pages have a tile now, gated like the server', () {
+      askodoxPlansShown = true; // as from April
+      addTearDown(() => askodoxPlansShown = false);
       final owner = {for (final p in askodoxSellerPages('k1', {'role': 'owner', 'template': 'kirana'})) p.id: p};
       for (final (id, route) in [
         ('s.collect', '/pos/k1/collect'),

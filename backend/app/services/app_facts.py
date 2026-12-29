@@ -31,6 +31,11 @@ FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('kitchen_stock', ('kitchen stock', 'home kitchen', 'కిచెన్ సరుకులు', 'रसोई का सामान', 'kitchen sarukulu'), 'Kitchen stock page: own items, own units, low / finished, buy list; on the phone only.'),
     ('warranty', ('bills & warranty',), 'Bills & warranty page: photo, the app reads printed dates only, kept on the phone, reminder before the end.'),
     ('credits', ('ai credits', 'ai క్రెడిట్స్', 'ai क्रेडिट'), "Pay-as-you-go for AI uses; shop core (bills, dues, payment voice, reports) is free for ever; do not invent today's price. Rs 1 = 10 credits (Rs 100 = 1,000 credits). Typed questions and the ready pages are free."),
+    ('askodox_price', ('askodox price', 'askodox plan', 'askodox free', 'price of askodox', 'cost of askodox', 'shop plans', 'subscription of askodox',
+                       'askodox ధర', 'askodox ప్లాన్', 'askodox ఫ్రీ', 'ఆస్కోడాక్స్ ధర', 'ఆస్కోడాక్స్ ప్లాన్', 'ఆస్కోడాక్స్ ఫ్రీ', 'షాప్ ప్లాన్', 'షాపు ప్లాన్',
+                       'askodox फ्री', 'askodox का दाम', 'शॉप प्लान'),
+     "ASKODOX is free now, for people and for shops. Asked about its plans, price, subscription or trial: say in one line that it is free now and that nothing is ever taken without "
+     "their yes. There is no plan to offer: never name a plan, an amount, a limit or a trial, and never say until when it is free or what it may cost later."),
     ('recharge', ('recharge ai', 'రీఛార్జ్', 'रिचार्ज'), 'Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.'),
     ('language', ('app language', 'యాప్ భాష', 'ऐप की भाषा', 'app bhasha'), 'Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.'),
     ('delete_account', ('delete my account', 'delete account', 'అకౌంట్ డిలీట్', 'अकाउंट डिलीट', 'account delete'), 'Profile > Settings & Privacy > delete account; data removed; say what is deleted.'),
@@ -118,8 +123,15 @@ def matches(text: str) -> bool:
     return any(w.lower() in low for _id, words, _fact in FACTS for w in words)
 
 
+_PRICE_SHOWN = "ASKODOX's own month plans for shops stand on the shop plans page in the app, with their prices: send them there, never say an amount yourself."
+
+
 def prompt_block() -> str:
-    rows = "\n".join(f"- {fid}: {fact}" for fid, _words, fact in FACTS)
+    from app.services import shop_plans
+
+    # the plans are out of sight (owner 2026-12-29) until staff show them
+    shown = shop_plans.shown_last()
+    rows = "\n".join(f"- {fid}: {_PRICE_SHOWN if shown and fid == 'askodox_price' else fact}" for fid, _words, fact in FACTS)
     return (
         "VERIFIED ASKODOX FACTS (how THIS app really works -- use them whenever the question is about a screen, feature, setting, "
         "payment voice, shop tool or account of this app, even if the user never says the name ASKODOX; answer in the user's "

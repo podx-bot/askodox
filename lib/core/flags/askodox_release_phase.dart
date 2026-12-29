@@ -91,6 +91,14 @@ const askodoxPhase2Routes = <String>{
 /// Owner 2026-12-09 ("Yes remove"): ASKODOX internet calls (WebRTC, about 11 MB of every download) left the app too.
 const askodoxRemovedRoutes = <String>{'/me/cash-count', '/me/note-check', '/work', '/calls', '/call'};
 
+/// ASKODOX'S OWN PAID PLANS (owner 2026-12-29: "hide the word plans for now, free until March, we begin in April"). The server says
+/// whether the app may show them (`plans_shown` in /api/me/tester; the tick is in the Command Center). Until it says yes there is
+/// no page, no button and no word of them. A shop's own monthly plans, reel plans and phone recharge plans are other things: they stay.
+bool askodoxPlansShown = false;
+
+final _plansPage = RegExp(r'^(/my-shop|/pos/[^/]+)/plans$');
+bool askodoxPlansRoute(String path) => _plansPage.hasMatch(path);
+
 /// Whether a Profile row with this key is shown in this build.
 bool askodoxShownNow(String key) => askodoxPhase2 || !askodoxPhase2ProfileKeys.contains(key);
 
@@ -98,6 +106,7 @@ bool askodoxShownNow(String key) => askodoxPhase2 || !askodoxPhase2ProfileKeys.c
 /// under "/business"; a query string is ignored).
 bool askodoxRouteShownNow(String route) {
   final path = route.split('?').first;
+  if (!askodoxPlansShown && askodoxPlansRoute(path)) return false;
   if (askodoxRemovedRoutes.any((r) => path == r || path.startsWith('$r/'))) return false;
   if (askodoxPhase2) return true;
   return !askodoxPhase2Routes.any((r) => path == r || path.startsWith('$r/'));
