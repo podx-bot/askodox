@@ -65,6 +65,12 @@ NAV: List[Dict[str, Any]] = [
              _v("ownbills", "finance:view", "మన బిల్లులు & GST",
                 "ASKODOX కట్టే బిల్లులు (Claude, Google, Railway…): PDF, మొత్తం, GST నెల వారీగా.",
                 "నారింజ రంగు బిల్లులు సరిచూసి, నెల ఫైల్ download చేసి CA కి పంపండి."),
+             _v("costbook", "finance:view", "ఖర్చు, రూపాయల్లో",
+                "మనకి నిజంగా ఎంత ఖర్చు అయింది, మన రేటుకి ఎంత: ఏ పనికి, ఏ గంటలో, రాత్రి, నెల మొత్తం, ఏ ఊరి షాపులు.",
+                "పైన రోజు లేదా నెల ఎంచుకోండి. 'Excel కి' నొక్కితే అవే లెక్కలు file గా వస్తాయి."),
+             _v("joined", "analytics:view", "చేరినవాళ్ళు",
+                "ఎంతమంది ఎలా చేరుతున్నారు, ఎక్కడ ఆగుతున్నారు, మళ్ళీ వస్తున్నారా, ఏం వాడుతున్నారు.",
+                "పైన 7, 30, 90 రోజులు ఎంచుకోండి. 'ఇక్కడ ఆగినవాళ్ళు' ఎక్కువున్న అడుగు ముందు సరిచేయాలి."),
              _v("usage", "analytics:view", "వాడకం రిపోర్ట్",
                 "ఎవరెవరు ఎంత వాడుతున్నారు, సొంతానికా వ్యాపారానికా, ఏ వ్యాపారం ఎంత, రోజూ వాడేవాళ్ళు.",
                 "పైన రోజులు ఎంచుకోండి. 'ఎదగడానికి ప్రశ్నలు' card లో ప్రతి జవాబు కింద ఉన్న button నొక్కండి."),
@@ -488,7 +494,7 @@ _HEADINGS = [
         ("ముందు ఇవి", ["today", "meeting", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
-        ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
+        ("ఎంత వాడుతున్నారు", ["costbook", "joined", "usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
         ("ఎదగడానికి", ["insights", "automations", "demand", "r:demand_alert_rules", "outcomes", "featurerequests"]),
     ]),
     ("support", "🎧", "#B0362A", "కస్టమర్ సపోర్ట్", "సాయం కోసం ఆగినవాళ్ళు, ఫిర్యాదులు, అర్థం కానివి.", [
@@ -556,8 +562,9 @@ def resources() -> List[str]:
 # problem in their own words) finds the pages for it. A typed word also matches every word of its group.
 SEARCH_WORDS: List[List[str]] = [
     ["payment", "payments", "పేమెంట్", "డబ్బు", "డబ్బులు", "money", "paisa", "upi", "razorpay", "gateway", "రావట్లేదు"],
-    ["credits", "క్రెడిట్స్", "recharge", "రీఛార్జ్", "ai", "usage", "వాడకం", "cost", "ఖర్చు", "bill", "బిల్"],
+    ["credits", "క్రెడిట్స్", "recharge", "రీఛార్జ్", "ai", "usage", "వాడకం", "cost", "ఖర్చు", "రూపాయలు", "rupees", "bill", "బిల్"],
     ["shop", "shops", "షాప్", "షాపులు", "seller", "sellers", "అమ్మేవాళ్ళు", "business", "బిజినెస్", "pos", "kit", "కిట్"],
+    ["join", "joined", "చేరినవాళ్ళు", "కొత్తవాళ్ళు", "install", "signup"],
     ["user", "users", "యూజర్", "యూజర్లు", "customer", "customers", "కస్టమర్", "buyer", "కొనేవాళ్ళు", "people"],
     ["complaint", "ఫిర్యాదు", "ticket", "tickets", "care", "support", "help", "సహాయం", "problem", "సమస్య", "issue"],
     ["video", "videos", "వీడియో", "reel", "reels", "youtube", "studio"],
