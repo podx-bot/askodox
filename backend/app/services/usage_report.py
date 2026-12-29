@@ -109,7 +109,7 @@ BACKGROUND: Tuple[str, ...] = (
     r"/api/me$", r"/api/pos/me/payment-alerts/", r"/api/pos/(shop-links/installed|payment-webhooks/)",
     _B + r"payment-alerts/(events|devices$|listening)", _B + r"camera-eyes/(alive|relay|alert|ask|guess|table/|device|live-(look|watch|read)$)",
     _B + r"cameras/\d+/read", r"/api/camera-ai/alert", r"/api/dispatch/trips/[^/]+/[^/]+/location",
-    r"/api/companion/guide/(step|resume|end)", r"/api/(app-integrity|selfheal|diagnostics|eye|inbound|track|test-runs)\b",
+    r"/api/companion/guide/(step|resume|end)", r"/api/(app-counts|app-integrity|selfheal|diagnostics|eye|inbound|track|test-runs)\b",
     r"/api/results/rendered", r"/deals/trace-event", r"/api/videos/[^/]+/event", r"/api/partners/event",
     r"/api/payments/webhook", r"/api/billing/(pay/webhook|razorpay)", r"/api/out/click",
     r"/api/in-app/(voice/speak|assistant/localize|guide)",
