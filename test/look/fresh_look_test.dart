@@ -114,6 +114,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the tagline stands centred under a big enough name, only in the new look', (tester) async {
+    await _pump(tester, const Column(children: [AskodoxBrand(size: 32), AskodoxBrand(size: 16, suffix: 'DESK'), AskodoxBrand(size: 22)]));
+    expect(find.text(AskodoxBrand.tagline), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Under the middle of the name.
+    final name = tester.getRect(find.byKey(const Key('askodoxBrandWord')).first);
+    final line = tester.getRect(find.byKey(const Key('askodoxBrandTagline')));
+    expect(line.center.dx, closeTo(name.center.dx, 0.6));
+    expect(line.width, lessThanOrEqualTo(name.width));
+    AskodoxLook.setFresh(false);
+    await _pump(tester, const Column(children: [AskodoxBrand(size: 33)]));
+    expect(find.text(AskodoxBrand.tagline), findsNothing);
+  });
+
   group('Home', () {
     test('a wish for the time of day and the first name', () {
       DateTime at(int h) => DateTime(2026, 12, 27, h);
@@ -155,7 +169,7 @@ void main() {
       }
     });
 
-    testWidgets("today's sales big, one offer; కాదు shows the next, then the chips", (tester) async {
+    testWidgets("today's sales big, one offer; no shows the next, then the chips", (tester) async {
       final said = <String>[], edited = <String>[];
       await _pump(tester, ListView(children: [_home(said: said, edited: edited)]), seller: true, overrides: _shop());
       await tester.pump();
@@ -168,6 +182,8 @@ void main() {
       await tester.tap(find.byKey(const Key('askodoxHomeOfferNo')));
       await tester.pump();
       expect(find.byKey(const ValueKey('askodoxHomeOffer-stock')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxHomeOfferEdit')), findsNothing, reason: 'only shown, nothing to change');
+      expect(find.text('చూపించు'), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxHomeOfferYes')));
       expect(said, ['స్టాక్ తక్కువ ఉన్నవి ఏవి?']);
       await tester.tap(find.byKey(const Key('askodoxHomeOfferNo')));

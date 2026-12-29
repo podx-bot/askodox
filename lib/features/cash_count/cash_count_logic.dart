@@ -111,7 +111,7 @@ String askodoxCashSlipText(List<AskodoxCashLine> lines, bool te, DateTime at, {S
   return [
     '$head · ${askodoxCashWhen(at)}',
     ...rows,
-    '${askodoxWords(te, 'మొత్తం', 'Total')} ($pieces ${te ? 'పీసులు' : 'pieces'}): ${askodoxCashRupees(askodoxCashTotalPaise(lines))}',
+    '${askodoxWords(te, 'మొత్తం', 'Total')} ($pieces ${te ? 'పీసులు' : askodoxWordsFor('pieces')}): ${askodoxCashRupees(askodoxCashTotalPaise(lines))}',
     askodoxWords(te, '— ASKODOX క్యాష్ లెక్క', '— ASKODOX Cash count'),
   ].join('\n');
 }
@@ -120,7 +120,7 @@ String askodoxCashSlipText(List<AskodoxCashLine> lines, bool te, DateTime at, {S
 String askodoxCashSpoken(List<AskodoxCashLine> lines, bool te) {
   final total = askodoxCashTotalPaise(lines) ~/ 100;
   final pieces = askodoxCashPieces(lines);
-  return te ? 'మొత్తం $total రూపాయలు, $pieces పీసులు.' : 'Total $total rupees, $pieces pieces.';
+  return te ? 'మొత్తం $total రూపాయలు, $pieces పీసులు.' : askodoxFill('Total {0} rupees, {1} pieces.', [total, pieces]);
 }
 
 /// The reader's honest notes (server `hints`). Never says "fake".
@@ -128,7 +128,7 @@ String askodoxCashHintText(String code, bool te) => switch (code) {
       'not_money' => askodoxWords(te, 'ఫోటోలో డబ్బు కనిపించలేదు. నోట్లు పరిచి మళ్ళీ తీయండి.', 'No money seen in the photo. Spread the notes and try again.'),
       'stacked' => askodoxWords(te, 'కొన్ని నోట్లు ఒకదానిమీద ఒకటి ఉన్నాయి — లెక్క సుమారు. విడివిడిగా పరిచి మళ్ళీ తీయండి.', 'Some notes are on top of each other, so this is a rough count. Spread them apart and take it again.'),
       'unclear' => askodoxWords(te, 'కొన్ని పీసుల విలువ చదవలేకపోయాను — చేత్తో సరిచూడండి.', 'Some pieces could not be read. Check them by hand.'),
-      'odd' => askodoxWords(te, 'ఒక నోటు కొంచెం వేరుగా కనిపిస్తోంది — చేత్తో చూడండి. అసలు/నకిలీ ఫోన్ చెప్పలేదు; బ్యాంక్ మెషిన్ చెబుతుంది.', 'A note looks a little different. Check it by hand: a phone cannot say if a note is real; a bank machine can.'),
+      'odd' => askodoxWords(te, 'ఒక నోటు కొంచెం వేరుగా కనిపిస్తోంది — చేత్తో చూడండి. అసలు/నకిలీ ఫోన్ చెప్పలేదు; బ్యాంక్ మెషిన్ చెబుతుంది.', 'One currency note looks a little different. Check it by hand: a phone cannot say if a note is real; a bank machine can.'),
       'unreadable' => askodoxWords(te, 'ఈ వీడియో తెరవలేకపోయాను. ఫోన్ కెమెరాతో మళ్ళీ తీయండి.', 'Could not open this video. Record it again with the phone camera.'),
       'too_long' => askodoxWords(te, 'వీడియో 3 నిమిషాల కంటే పెద్దది — మొదటి 3 నిమిషాలే లెక్కించాను. మిగతాది ఇంకో వీడియోగా కలపండి.', 'The video is over 3 minutes: only the first 3 were counted. Add the rest as another video.'),
       _ => '',

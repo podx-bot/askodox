@@ -11,6 +11,8 @@ import 'pos_common.dart';
 import '../../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import '../../../shared/widgets/guess_chips.dart';
 
 /// Delivery jobs for the shop's own people (owner plan 2026-11-24, design 5wns7Bm9FEEnr4ug3E9PQv, step 1).
 /// Owner: ONE line -> job card -> who goes (free first) -> answers -> give. Person: colour, offers, the job, money.
@@ -39,7 +41,7 @@ String _answerWords(String a, bool te) => switch (a) {
       'now' => askodoxWords(te, 'వెంటనే', 'Now'),
       'no' => askodoxWords(te, 'కుదరదు', "Can't"),
       'waiting' => askodoxWords(te, 'జవాబు రాలేదు', 'No answer yet'),
-      _ => te ? '$a ని.' : '$a min',
+      _ => te ? '$a ని.' : askodoxFill('{0} min', [a]),
     };
 
 /// Owner / cashier: "Send delivery" in 3 steps.
@@ -62,13 +64,15 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   int _step = 1;
   bool _busy = false;
   bool _autoFirst = false;
+  bool _byHand = false;
+  bool get _allEmpty => [_from, _to, _item, _fee, _collect].every((c) => c.text.trim().isEmpty);
   double? _km;
   int? _minutes;
   List<AskodoxJson> _people = const [];
   final Set<String> _chosen = {};
   AskodoxJson? _job;
   List<AskodoxJson> _today = const [];
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
@@ -80,7 +84,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     for (final c in [_line, _from, _to, _item, _fee, _collect]) {
       c.dispose();
     }
@@ -93,6 +97,10 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
       if (mounted) setState(() => _today = jobs);
     } catch (_) {}
   }
+
+  /// The last three different places this shop sent things to.
+  List<String> get _lastPlaces =>
+      {for (final j in _today) '${j['to'] ?? ''}'.trim()}.where((t) => t.isNotEmpty && t.length < 30).take(3).toList();
 
   int _paise(TextEditingController c) => ((double.tryParse(c.text.trim()) ?? 0) * 100).round();
 
@@ -118,8 +126,11 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   }
 
   Future<void> _toPeople() async {
+    // New look: a typed line that was not read yet is read first, so "Next" never asks for what was already said.
+    if (AskodoxLook.fresh && _to.text.trim().isEmpty && _line.text.trim().isNotEmpty) await _read(_line.text);
+    if (!mounted) return;
     if (_to.text.trim().isEmpty) {
-      askodoxPosSnack(context, askodoxPosT(context, 'Say where it goes', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
+      askodoxPosSnack(context, askodoxPosT(context, 'Say where it should go', 'ఎక్కడికి వెళ్ళాలో చెప్పండి'));
       return;
     }
     setState(() => _busy = true);
@@ -168,8 +179,8 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         _job = job;
         _step = 3;
       });
-      _poll?.cancel();
-      _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshJob());
+      _poll?.stop();
+      _poll = AskodoxWhileInFront(const Duration(seconds: 5), _refreshJob, page: this)..start();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
     } finally {
@@ -181,14 +192,19 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     final id = _job?['id'];
     if (id == null) return;
     try {
-      final jobs = await _repo.deliveryJobs(widget.businessId);
+      final jobs = await _repo.deliveryJobs(widget.businessId, only: '$id');
       final job = jobs.where((j) => j['id'] == id).firstOrNull;
       if (!mounted) return;
+      final here = {for (final j in jobs) j['id']: j};
       setState(() {
-        _today = jobs;
+        // Today's list below keeps its other rows: only the one that came is a newer one.
+        _today = [
+          for (final j in jobs) if (!_today.any((t) => t['id'] == j['id'])) j,
+          for (final t in _today) here[t['id']] ?? t,
+        ];
         if (job != null) _job = job;
       });
-      if (job != null && job['status'] != 'asking') _poll?.cancel();
+      if (job != null && job['status'] != 'asking') _poll?.stop();
     } catch (_) {}
   }
 
@@ -198,7 +214,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
     try {
       final job = await _repo.deliveryGive(widget.businessId, id, person);
       if (mounted) setState(() => _job = job);
-      _poll?.cancel();
+      _poll?.stop();
       unawaited(_loadToday());
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.detail.isEmpty ? e.kind : e.detail);
@@ -206,7 +222,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
   }
 
   void _restart() {
-    _poll?.cancel();
+    _poll?.stop();
     for (final c in [_line, _from, _to, _item, _fee, _collect]) {
       c.clear();
     }
@@ -231,7 +247,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         2 => askodoxWords(te, 'ఎవరికి పంపాలి?', 'Who should go?'),
         _ => askodoxWords(te, 'ఎవరు వస్తారు?', 'Who is coming?'),
       },
-      hint: _step == 1 ? (askodoxWords(te, 'ఉదా: ఉయ్యూరు నుంచి పారం కి కేక్ డెలివరీ, 250 రూపాయలు', 'e.g. Uyyuru to Param, one cake, collect 250')) : null,
+      hint: _step == 1 ? (askodoxWords(te, 'ఉదా: ఉయ్యూరు నుంచి పారంకి కేక్ డెలివరీ, 250 రూపాయలు', 'e.g. Uyyuru to Param, one cake, collect 250')) : null,
       onBack: _step == 1 ? null : () => setState(() => _step = _step == 3 ? 1 : _step - 1),
       body: switch (_step) {
         1 => _card(te),
@@ -241,7 +257,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
       bottom: switch (_step) {
         1 => AskodoxStepBottom(
             buttonKey: const Key('askodoxDeliveryNext'),
-            label: askodoxWords(te, 'ఎవరికి పంపాలి →', 'Who goes →'),
+            label: askodoxWords(te, 'ఎవరికి పంపాలి', 'Who goes'),
             icon: Icons.arrow_forward_rounded,
             busy: _busy,
             onPressed: _toPeople,
@@ -252,7 +268,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
           ),
         2 => AskodoxStepBottom(
             buttonKey: const Key('askodoxDeliverySend'),
-            label: te ? 'అడుగు (${_chosen.length})' : 'Ask (${_chosen.length})',
+            label: te ? 'అడుగు (${_chosen.length})' : askodoxFill('Ask ({0})', [_chosen.length]),
             icon: Icons.send_rounded,
             busy: _busy,
             onPressed: _send,
@@ -297,14 +313,30 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         textInputAction: TextInputAction.done,
         onSubmitted: _read,
         decoration: InputDecoration(
-          hintText: askodoxWords(te, 'ఒక్క లైన్ లో చెప్పండి / టైప్ చేయండి', 'Say or type it in one line'),
+          hintText: askodoxWords(te, 'ఒక్క లైన్‌లో చెప్పండి / టైప్ చేయండి', 'Say or type it in one line'),
           suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.auto_fix_high_rounded), 
               key: const Key('askodoxDeliveryRead'),
               icon: const Icon(Icons.auto_fix_high_rounded),
               onPressed: () => _read(_line.text)),
         ),
       ),
+      // New look: the shop's last places, one tap each (the line is read like a spoken one).
+      AskodoxGuessChips(box: _line, te: te, onPick: _read, guesses: [
+        for (final to in _lastPlaces) ('షాప్ నుంచి $to కి డెలివరీ', 'Delivery from the shop to $to'),
+      ]),
       const SizedBox(height: 12),
+      // New look: the six boxes wait until the line is read (or the person wants to fill them by hand).
+      if (AskodoxLook.fresh && !_byHand && _allEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('askodoxDeliveryByHand'),
+            onPressed: () => setState(() => _byHand = true),
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(askodoxWords(te, 'చేతితో నింపుతాను', 'I will fill it by hand')),
+          ),
+        )
+      else
       Container(
         key: const Key('askodoxDeliveryJobCard'),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
@@ -323,7 +355,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             Expanded(child: box(_to, askodoxWords(te, 'ఎక్కడికి', 'To'), const Key('askodoxDeliveryTo'))),
           ]),
           Row(children: [
-            Expanded(child: box(_fee, askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), const Key('askodoxDeliveryFee'), money: true)),
+            Expanded(child: box(_fee, askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), const Key('askodoxDeliveryFee'), money: true)),
             const SizedBox(width: 8),
             Expanded(child: box(_collect, askodoxWords(te, 'కస్టమర్ కట్టాల్సింది', 'Collect'), const Key('askodoxDeliveryCollect'), money: true)),
           ]),
@@ -345,7 +377,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             Icon(Icons.route_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Flexible(
-              child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : 'min'}'}',
+              child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : askodoxWordsFor('min')}'}',
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
           ]),
@@ -363,7 +395,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             subtitle: Text([
               '${j['assignee_label'] ?? ''}',
               _statusWords('${j['status']}', te),
-              if (j['money_mode'] == 'cash') '${askodoxRupee(j['collect_paise'])} ${te ? 'క్యాష్' : 'cash'}',
+              if (j['money_mode'] == 'cash') '${askodoxRupee(j['collect_paise'])} ${te ? 'క్యాష్' : askodoxWordsFor('cash')}',
             ].where((x) => x.isNotEmpty).join(' · ')),
           ),
       ],
@@ -390,12 +422,12 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
         contentPadding: EdgeInsets.zero,
         value: _autoFirst,
         onChanged: (v) => setState(() => _autoFirst = v),
-        title: Text(askodoxWords(te, '"వెంటనే వస్తా" అన్న మొదటివాళ్ళకి దానంతట అదే ఇవ్వు', "Give it to the first 'now' by itself")),
+        title: Text(askodoxWords(te, '"వెంటనే వస్తా" అన్న మొదటివాళ్ళకి దానంతట అదే ఇవ్వు', "Give it by itself to the first person who says 'now'")),
       ),
       if (_people.isEmpty)
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(askodoxWords(te, 'ఇంకా సిబ్బంది లేరు. Staff పేజీలో delivery వాళ్ళను చేర్చండి.', 'No staff yet. Add delivery people on the Staff page.')),
+          child: Text(askodoxWords(te, 'ఇంకా సిబ్బంది లేరు. స్టాఫ్ పేజీలో డెలివరీ వాళ్ళను చేర్చండి.', 'No staff yet. Add delivery people on the Staff page.')),
         ),
       for (final p in _people)
         Card(

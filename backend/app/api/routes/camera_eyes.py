@@ -281,12 +281,113 @@ def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
     return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
 
 
+class LiveMarkIn(BaseModel):
+    n: int = Field(ge=1, le=99)
+    te: str = Field(default="", max_length=60)
+    en: str = Field(default="", max_length=60)
+    seen: bool = True
+
+
+class LiveLookIn(ViewLookIn):
+    marks: List[LiveMarkIn] = Field(default_factory=list, max_length=12)  # older apps: none
+
+
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/live-look")
-def live_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+def live_look(business_id: str, body: LiveLookIn, request: Request) -> dict:
     """The live look (owner 2026-12-27): one picture of what he shows now, faces blurred on the phone -> the scale, the cash
     box ... of this kind of shop with their boxes, the question to ask and what to do. ASKODOX pays (capped); picture dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
-    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+    return _run(_service(request).live_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images,
+                [m.model_dump() for m in body.marks])
+
+
+class LiveCalcIn(BaseModel):
+    """How to work out what he wants from the number (the brain wrote it, the phone does it; since 2026-12-28)."""
+    f: str = Field(default="", max_length=80)
+    only_if: str = Field(default="", max_length=80)
+    show: str = Field(default="", max_length=40)
+    te: str = Field(default="", max_length=80)
+    en: str = Field(default="", max_length=80)
+    adds: bool = False
+
+
+class LiveTalkIn(BaseModel):
+    he: str = Field(default="", max_length=600)
+    you: str = Field(default="", max_length=1200)
+    books: bool = False  # answered by ASKODOX's one brain, not from the picture
+
+
+class LiveOrderRowIn(BaseModel):
+    id: str = Field(min_length=1, max_length=2)
+    te: str = Field(default="", max_length=120)
+    en: str = Field(default="", max_length=120)
+    what: str = Field(default="", max_length=500)
+    n: List[int] = Field(default_factory=list, max_length=12)
+    calc: Optional[LiveCalcIn] = None
+
+
+class LiveOrderIn(BaseModel):
+    words: str = Field(min_length=1, max_length=2000)
+    marks: List[LiveMarkIn] = Field(default_factory=list, max_length=12)
+    orders: List[LiveOrderRowIn] = Field(default_factory=list, max_length=3)
+    facts: List[str] = Field(default_factory=list, max_length=12)
+    asked: Literal["", "names", "what", "fix"] = ""
+    about: int = Field(default=0, ge=0, le=99)
+    changing: str = Field(default="", max_length=2)  # the running order he tapped "change" on
+    sums: bool = False  # this app works sums out (since 2026-12-28)
+    talk: List[LiveTalkIn] = Field(default_factory=list, max_length=4)
+    data: str = Field(default="", max_length=700_000)  # what the camera saw when he spoke, faces blurred on the phone
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/live-order")
+def live_order(business_id: str, body: LiveOrderIn, request: Request) -> dict:
+    """ONE SCREEN (owner 2026-12-28): his own words to the live camera, with what it sees at that moment -> names put right, orders it
+    does from now on, or an answer to whatever he asked. ASKODOX pays (capped); neither words nor picture are kept."""
+    service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
+    writer = (lambda prompt: service.write_text(prompt, max_tokens=800)) if hasattr(service, "write_text") else None
+    return _run(_service(request).live_order, business_id, _user(request), body.words, [m.model_dump() for m in body.marks],
+                [o.model_dump() for o in body.orders], [str(f)[:200] for f in body.facts], body.asked, body.about, writer, body.changing, body.sums,
+                [t.model_dump() for t in body.talk], _picture(body.data) if body.data else b"", getattr(request.app.state.container, "universal_image_service", None))
+
+
+class LiveToldIn(BaseModel):
+    id: str = Field(min_length=1, max_length=2)
+    en: str = Field(default="", max_length=160)
+    ago: int = Field(default=0, ge=0, le=86_400)
+
+
+class LiveWatchIn(BaseModel):
+    pictures: List[str] = Field(min_length=1, max_length=3)
+    ago: List[float] = Field(min_length=1, max_length=3)
+    orders: List[LiveOrderRowIn] = Field(min_length=1, max_length=3)
+    marks: List[LiveMarkIn] = Field(default_factory=list, max_length=12)
+    told: List[LiveToldIn] = Field(default_factory=list, max_length=6)
+    # apps since 2026-12-28: what the phone's own finder counted on each picture (-1 = not looked), whether it was in a hand, and
+    # what he said was not so
+    people: List[int] = Field(default_factory=list, max_length=3)
+    hand: Optional[bool] = None  # None = an older app: it may well be in one
+    wrong: List[str] = Field(default_factory=list, max_length=6)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/live-watch")
+def live_watch(business_id: str, body: LiveWatchIn, request: Request) -> dict:
+    """Did what he ordered happen? Up to three pictures of that spot, faces blurred on the phone. ASKODOX pays (capped);
+    pictures dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).live_watch, business_id, _user(request), [_picture(p) for p in body.pictures], body.ago,
+                [o.model_dump() for o in body.orders], [m.model_dump() for m in body.marks], [t.model_dump() for t in body.told], images, body.people,
+                body.hand, [str(w)[:160] for w in body.wrong])
+
+
+class LiveReadIn(PictureIn):
+    name: str = Field(default="", max_length=60)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/live-read")
+def live_read(business_id: str, body: LiveReadIn, request: Request) -> dict:
+    """One display of the live picture -> its digits ('' = not sure). ASKODOX pays (capped); picture dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).live_read, business_id, _user(request), _picture(body.data), body.mime, body.name, images)
 
 
 @router.get("/admin/cc/camera-costs")

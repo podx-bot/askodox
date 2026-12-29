@@ -15,6 +15,9 @@ import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import '../../core/share/too_big.dart' show askodoxSayTooBig;
+import '../../services/media_picker.dart' show askodoxReadWithin;
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
 /// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
@@ -30,8 +33,8 @@ typedef AskodoxPrintFilePicker = Future<(String, String)?> Function();
 AskodoxPrintFilePicker askodoxPrintFilePicker = () async {
   final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png']);
   if (file == null) return null;
-  final bytes = await file.readAsBytes();
-  if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) return null;
+  final bytes = await askodoxReadWithin(file.path, file.length, file.readAsBytes, 8 << 20, askodoxSayTooBig, video: false);
+  if (bytes == null || bytes.isEmpty) return null;
   return (file.name, base64Encode(bytes));
 };
 
@@ -167,7 +170,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                   icon: Icons.home_repair_service_rounded,
                   color: askodoxStepInfo,
                   title: askodoxServiceKindName(k, te),
-                  sub: askodoxServiceKindName(k, !te),
+                  sub: te ? askodoxServiceKinds[k]!.$1 : askodoxTeluguToo(askodoxServiceKinds[k]!.$2),
                   selected: _kind == k,
                   onTap: () => unawaited(_pickKind(k)),
                 ),
@@ -206,7 +209,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                 key: const Key('askodoxServicePhoto'),
                 onPressed: _photos.length >= 4 ? null : () => unawaited(_photo(true)),
                 icon: const Icon(Icons.photo_camera),
-                label: Text(te ? 'ఫోటో (${_photos.length}/4)' : 'Photo (${_photos.length}/4)'),
+                label: Text(te ? 'ఫోటో (${_photos.length}/4)' : askodoxFill('Photo ({0}/4)', [_photos.length])),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxServiceGallery'),
@@ -273,7 +276,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
               icon: Icons.storefront,
               color: askodoxStepInfo,
               title: askodoxWords(te, 'నేనే షాపుకి ఇస్తాను', 'I will bring it'),
-              sub: askodoxWords(te, 'ధర సరేనంటే మీరు తీసుకెళ్ళండి', 'Take it once the price is fine'),
+              sub: askodoxWords(te, 'ధర సరేనంటే మీరు తీసుకెళ్ళండి', 'Take it to the shop once you agree to the price'),
               selected: !_pickup,
               onTap: () => setState(() => _pickup = false),
             ),
@@ -307,11 +310,11 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
                       ? FilledButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1))
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1)))
                       : OutlinedButton(
                           key: Key('askodoxServiceWhen-${w.key}'),
                           onPressed: () => setState(() => _when = w.key),
-                          child: Text(te ? w.value.$2 : w.value.$1)),
+                          child: Text(te ? w.value.$2 : askodoxInWords(w.value.$1))),
               ]),
             ],
             const SizedBox(height: 12),
@@ -423,7 +426,7 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
       body: _error != null && orders == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : orders == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -637,7 +640,7 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
     if (j == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'పని', 'Work'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final status = '${j['status']}';
@@ -706,14 +709,14 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
           TextField(
             key: const Key('askodoxJobQuoteNote'),
             controller: _note,
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఒక మాట (కావాలంటే)', 'A note (optional)')),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఒక మాట (కావాలంటే)', 'Write a note (optional)')),
           ),
           if (status == 'quoted')
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: AskodoxStepPill(
                   '${askodoxWords(te, 'పంపిన ధర', 'Price sent')} ${askodoxRupeesText(askodoxPosInt(j['estimate_paise']))} — '
-                  '${askodoxWords(te, 'customer జవాబు కోసం', 'waiting for the customer')}',
+                  '${askodoxWords(te, 'కస్టమర్ జవాబు కోసం', 'waiting for the customer')}',
                   kind: 'info'),
             ),
         ],
@@ -875,7 +878,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
       body: _error != null && sets == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : sets == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                   if (_adding) ...[
                     TextField(

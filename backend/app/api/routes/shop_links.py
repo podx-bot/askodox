@@ -11,13 +11,15 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.pos_store import PosError
-from app.services import rate_limit
+from app.services import item_reels, rate_limit, small_picture
 from app.services import shop_link_pages as pages
 from app.services.shop_links import ShopLinks
 
@@ -170,14 +172,14 @@ def _order_error(exc: PosError) -> str:
 
 
 @page_router.post("/s/{slug}/order", response_class=HTMLResponse)
-async def shop_order_send(slug: str, request: Request):
+def shop_order_send(slug: str, request: Request, sent: FormData = Depends(whole_form)):
     """The menu form (POST): "ఆర్డర్ పంపు" -> an order in the shop's ASKODOX app (Live orders) and the customer's own
     status page; "WhatsApp లో" -> the ready WhatsApp message page (nothing is saved)."""
     rate_limit.check(request, "shoplink-send", limit=6)
     page, other = _page_or_redirect(request, slug)
     if other is not None:
         return other
-    form = {key: value for key, value in (await request.form()).items() if isinstance(value, str)}
+    form = {key: value for key, value in sent.items() if isinstance(value, str)}
     service = links(request)
     if form.get("via") == "wa":
         quantities = {key[2:]: value for key, value in form.items() if key.startswith("q_")}
@@ -188,7 +190,7 @@ async def shop_order_send(slug: str, request: Request):
         service.count(page["business_id"], "order_wa")
         return HTMLResponse(pages.after_html(page, order), headers=HEADERS)
     try:
-        placed = service.place_order(page, form)
+        placed = service.place_order(page, form, rate_limit.visitor_tag(request))
     except PosError as exc:
         return HTMLResponse(pages.shop_html(page, error=_order_error(exc), values=form), status_code=200, headers=HEADERS)
     return RedirectResponse(f"/s/{page['slug']}/o/{placed['token']}", status_code=303, headers={"Cache-Control": "no-store"})
@@ -244,13 +246,12 @@ def shop_order_said_paid(slug: str, token: str, request: Request):
 
 
 @page_router.post("/s/{slug}/o/{token}/pack")
-async def shop_order_pack_answer(slug: str, token: str, request: Request):
+def shop_order_pack_answer(slug: str, token: str, request: Request, form: FormData = Depends(whole_form)):
     """అవును / కాదు to the packing photo, from the order page (customer without the app)."""
     rate_limit.check(request, "shoplink-send", limit=6)
     page, other = _page_or_redirect(request, slug)
     if other is not None:
         return other
-    form = await request.form()
     try:
         links(request).pack_answer(page, token, str(form.get("yes") or "") == "1")
     except PosError:
@@ -272,12 +273,13 @@ def shop_order_pack_photo(slug: str, token: str, pid: str, request: Request) -> 
 
 @page_router.get("/s/{slug}/p/{product_id}")
 def shop_item_photo(slug: str, product_id: str, request: Request) -> Response:
-    """One menu item's own photo for the public page (phase 2); the shop's menu must be shown on its link."""
+    """One menu item's own photo for the public page (phase 2); the shop's menu must be shown on its link.
+    The page draws it 56 points wide, so the small copy is sent (full audit 2026-12-28)."""
     rate_limit.check(request, "shoplink-photo", limit=600)
     found = links(request).photo(slug, product_id[:80])
     if found is None:
         return Response(status_code=404)
-    image, mime = found
+    image, mime = small_picture.tile(found[0], small_picture.TILE)
     return Response(content=image, media_type=mime if mime in ("image/png", "image/jpeg") else "image/jpeg",
                     headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
@@ -286,11 +288,11 @@ def shop_item_photo(slug: str, product_id: str, request: Request) -> Response:
 def shop_item_clip(slug: str, product_id: str, request: Request) -> Response:
     """One menu item's own short reel from the shop video (owner 2026-12-04); the menu must be shown on the link."""
     rate_limit.check(request, "shoplink-clip", limit=120)
-    clip = links(request).clip(slug, product_id[:80])
-    if clip is None:
-        return Response(status_code=404)
-    return Response(content=clip, media_type="video/mp4",
-                    headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+    shop_links = links(request)
+    clip = shop_links.clip(slug, product_id[:80])
+    answer = item_reels.shown(shop_links.store.db_path, clip, request, {
+        "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"}) if clip is not None else None
+    return answer or Response(status_code=404)
 
 
 @page_router.get("/s/{slug}/go/{kind}")

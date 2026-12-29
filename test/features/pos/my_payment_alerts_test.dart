@@ -5,7 +5,6 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/presentation/my_payment_alerts_screen.dart';
-import 'package:podx/features/pos/presentation/pay_alert_staff_card.dart';
 
 class _Api implements ApiClient {
   _Api(this.reply);
@@ -94,25 +93,6 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxMyPaymentAlertsLabel-b1')), findsNothing,
         reason: 'staff are added on the shop alert page only (no duplicate form here)');
 
-    // The staff card on the shop's alert page.
-    await tester.pumpWidget(ProviderScope(
-      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
-      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AskodoxPayAlertStaffCard(businessId: 'b1')))),
-    ));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('askodoxMyPaymentAlertsLabel-b1')), 'Bhagya');
-    await tester.enterText(find.byKey(const ValueKey('askodoxMyPaymentAlertsPhone-b1')), '9400000304');
-    await tester.tap(find.byKey(const ValueKey('askodoxMyPaymentAlertsRole-b1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Attendant').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMyPaymentAlertsAdd-b1')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMyPaymentAlertsAdd-b1')));
-    await tester.pumpAndSettle();
-    expect(api.bodies['POST /api/pos/businesses/b1/members'], {'phone': '9400000304', 'role': 'attendant', 'label': 'Bhagya'});
-    expect(find.byKey(const ValueKey('askodoxMyPaymentAlertsStaff-b1-0304')), findsOneWidget);
-    expect(find.text('••••••0304'), findsOneWidget, reason: 'only the last four digits are shown');
-    expect(find.byKey(const Key('askodoxMyPaymentAlertsMessage')), findsOneWidget);
   });
 
   testWidgets('a staff member sees the shop with their role and only the sound switch (no staff list)', (tester) async {

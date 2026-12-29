@@ -55,6 +55,7 @@ on:
       - 'assets/**'
       - 'tool/**'
       - 'pubspec.yaml'
+      - 'pubspec.lock'
       - '.github/workflows/android-live-build.yml'
 
 permissions:
@@ -72,13 +73,9 @@ jobs:
       API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL || 'https://podx-ai-connect-production-3279.up.railway.app' }}
       API_BASE_URL_OVERRIDE: ${{ inputs.api_base_url }}
       ANDROID_ORG: ${{ vars.ANDROID_ORG }}
-      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           # Pinned: Flutter 3.50.0 (stable, 2026-11-12) deprecates package:flutter/material.dart and needs AGP 9.1.1;
           # analyze is fatal on infos, so a floating stable broke every build. Move up deliberately.
@@ -179,7 +176,7 @@ jobs:
 
       - name: Install dependencies and verify
         run: |
-          flutter pub get
+          bash tool/pub_get.sh
           flutter gen-l10n
           flutter analyze --no-fatal-warnings --no-fatal-infos
           flutter test
@@ -225,6 +222,11 @@ jobs:
       - name: Prepare release signing when configured
         id: signing
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [ -n "${KEYSTORE_B64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
@@ -338,7 +340,7 @@ jobs:
         # Owner 2026-12-01: release code is renamed (--obfuscate). The map stays a PRIVATE artifact -- never
         # attach build/debug-info to a public release (it would undo the renaming).
         if: steps.signing.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: askodox-debug-info-${{ github.run_number }}
           path: build/debug-info
@@ -427,7 +429,7 @@ jobs:
             fi
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: askodox-android-${{ github.run_number }}
           path: dist/*
@@ -439,6 +441,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMPARE_RUN_ID: ${{ inputs.compare_run_id }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         shell: bash
         run: |
           set -euo pipefail
@@ -513,9 +517,13 @@ jobs:
           cp VERIFICATION.txt phone-test/
           cp dist/BACKEND.txt phone-test/ 2>/dev/null || true
 
+      - name: Take the signing key off the disk
+        if: ${{ always() }}
+        run: rm -f android/app/askodox-release.jks android/key.properties
+
       - name: Upload verified phone-test APK
         if: steps.signing.outputs.configured == 'true' && steps.verify.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: askodox-phone-test-${{ env.BUILD_NUMBER }}
           path: phone-test/*

@@ -18,6 +18,7 @@ import '../../features/phone_os/phone_os.dart';
 import '../../services/voice_endpointing.dart' show askodoxMergeVoiceDraft, askodoxPageMicMax;
 import 'askodox_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// The Talk button on a page box (owner 2026-12-12): the same hands-free voice conversation as Home -- Home opens and
 /// its talk mode starts (the centre Ask does the same).
@@ -215,7 +216,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
   void _say(String en, String te) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
-    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : en)));
+    messenger?.showSnackBar(SnackBar(content: Text(_te ? te : askodoxInWords(en))));
   }
 
   void _send() {
@@ -251,7 +252,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
       _setPhase(AskodoxBarMicPhase.idle);
       if (error.code == 'mic_denied') {
         _say('Microphone permission is off. Allow it in Settings and try again.',
-            'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.');
+            askodoxTalk('మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.'));
       } else {
         _say('The microphone could not start. Close other apps using it and tap the mic again.',
             'మైక్ మొదలవలేదు. మైక్ వాడుతున్న వేరే యాప్ మూసి, మైక్ మళ్లీ నొక్కండి.');
@@ -355,7 +356,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     if (!started) {
       _timer?.cancel();
       _setPhase(AskodoxBarMicPhase.idle);
-      _say('The microphone could not start. Please try again.', 'మైక్ మొదలవలేదు. మళ్లీ ప్రయత్నించండి.');
+      _say('The microphone could not start. Please try again.', askodoxTalk('మైక్ మొదలవలేదు. మళ్లీ ప్రయత్నించండి.'));
     }
   }
 
@@ -439,7 +440,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     _setPhase(AskodoxBarMicPhase.idle);
     final words = (heard ?? '').trim();
     if (words.isEmpty) {
-      _say('I did not catch that. Please try again or type.', 'మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.');
+      _say('I did not catch that. Please try again or type.', askodoxTalk('మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.'));
       return;
     }
     if (widget.onWords?.call(words) ?? false) return;

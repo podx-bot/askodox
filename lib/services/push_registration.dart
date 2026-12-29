@@ -208,7 +208,14 @@ class AskodoxPushRegistration {
 
   /// Idempotent: call on start / resume. The user's own notification
   /// switches still decide what the server sends.
-  Future<AskodoxPushState> sync() async => _lastState = await _sync();
+  Future<AskodoxPushState> sync() =>
+      _syncing ??= _sync().then((state) => _lastState = state).whenComplete(() => _syncing = null);
+
+  /// One at a time: the app coming to the front and the session coming back ask in the same moment.
+  Future<AskodoxPushState>? _syncing;
+
+  /// A new one was made (another session): this one listens to nothing any more, also when it was still busy.
+  bool _gone = false;
 
   Future<AskodoxPushState> _sync() async {
     if (!configured) return AskodoxPushState.notConfigured;
@@ -219,7 +226,7 @@ class AskodoxPushRegistration {
       // sign-in, when there is something to be notified about.
       if (!await backend.requestPermission()) return AskodoxPushState.permissionDenied;
       final ok = await _register(await backend.token());
-      if (_subs.isEmpty) {
+      if (_subs.isEmpty && !_gone) {
         _subs
           ..add(backend.tokenRefresh.listen((t) => _register(t)))
           ..add(backend.foregroundMessages.listen((m) {
@@ -232,6 +239,13 @@ class AskodoxPushRegistration {
     } catch (_) {
       return AskodoxPushState.failed;
     }
+  }
+
+  /// All at once: while one was waited for, the next could still show a message a second time.
+  Future<void> _deaf() async {
+    final subs = [..._subs];
+    _subs.clear();
+    await Future.wait([for (final s in subs) s.cancel()]);
   }
 
   /// The current FCM token of this phone (diagnostics / sign-out), or null.
@@ -250,10 +264,7 @@ class AskodoxPushRegistration {
   /// (POST /api/me/logout); the token is deleted locally so the next account
   /// gets a fresh one. The account's other phones keep their pushes.
   Future<void> signOutDevice() async {
-    for (final s in _subs) {
-      await s.cancel();
-    }
-    _subs.clear();
+    await _deaf();
     try {
       if (configured && await backend.init()) await backend.deleteToken();
     } catch (_) {}
@@ -273,9 +284,8 @@ class AskodoxPushRegistration {
   String? get lastToken => _lastToken;
 
   Future<void> dispose() async {
-    for (final s in _subs) {
-      await s.cancel();
-    }
+    _gone = true;
+    await _deaf();
   }
 }
 

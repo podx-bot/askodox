@@ -70,7 +70,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
       context: context,
       builder: (d) => AlertDialog(
         key: const Key('askodoxPrintDownloadsNote'),
-        content: Text(askodoxWords(te, 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుస్తుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.', 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.')),
+        content: Text(askodoxWords(te, 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుచుకుంటుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.', 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.')),
         actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],
       ),
     );
@@ -93,8 +93,11 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
     if (p['ready_to_print'] != true && p['pay_mode'] != 'counter') {
       final sure = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxPrintRisk',
-          text: askodoxWords(te, 'డబ్బు ఇంకా రాలేదు. అయినా ప్రింట్ చేయాలా?', 'The money is not in yet. Print anyway?'));
-      // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the money did come -> mark how it came.
+          text: askodoxWords(te, 'డబ్బు ఇంకా రాలేదు. అయినా ప్రింట్ చేయాలా?', 'The money is not in yet. Print anyway?'),
+          yesLabel: askodoxWords(te, 'ప్రింట్ చేయి', 'Print'),
+          editLabel: askodoxWords(te, 'డబ్బు వచ్చింది', 'Money came'),
+          noLabel: askodoxWords(te, 'వద్దు', 'No'));
+      // The money did come -> mark how it came.
       if (sure == 'edit' && mounted) {
         await _money();
         return;

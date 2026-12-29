@@ -14,10 +14,12 @@ import logging
 from types import SimpleNamespace
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _user
 from app.services import ai_usage_meter, order_care_talk, platform_settings, rate_limit
 from app.services import shopkeeper_talk as st
@@ -187,13 +189,10 @@ def shop_answer(business_id: str, case_id: str, body: ShopIn, request: Request) 
 
 # ---------------------------------------------------------------- no app: a plain form on the order page of the shop's link
 @router.post("/s/{slug}/o/{token}/care", include_in_schema=False)
-async def link_care(slug: str, token: str, request: Request):
-    from fastapi.concurrency import run_in_threadpool
-
+def link_care(slug: str, token: str, request: Request, form: FormData = Depends(whole_form)):
     from app.api.routes.shop_links import _page_or_redirect, links
 
     rate_limit.check(request, "shoplink-care", limit=10)
-    form = await request.form()
 
     def save() -> str:
         page, other = _page_or_redirect(request, slug)
@@ -217,7 +216,7 @@ async def link_care(slug: str, token: str, request: Request):
             return f"{back}?care=1"
         return back
 
-    return RedirectResponse(await run_in_threadpool(save) or f"/s/{slug}", status_code=303, headers={"Cache-Control": "no-store"})
+    return RedirectResponse(save() or f"/s/{slug}", status_code=303, headers={"Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------- an ASKODOX person

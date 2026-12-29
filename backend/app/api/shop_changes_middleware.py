@@ -8,15 +8,17 @@ never raises into the request.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any
 
-from app.services.shop_changes import bump
+from app.services.shop_changes import shop_changes
 
 _SHOP_PATH = re.compile(r"^/api/pos/(?:businesses/([^/]+)/(.+)|payment-webhooks/[^/]+/([^/]+)/?)$")
 _READ_ONLY = re.compile(
-    r"^(?:desk/assist|desk/menu/(?:parse|photo|video|video/qa)|agents/[^/]+/ask|ask|purchases/photo|products/photo"
-    r"|changes)/?$")
+    r"^(?:desk/assist|desk/menu/(?:parse|photo|video|video/file|video/qa)|agents/[^/]+/ask|ask|purchases/photo|products/photo"
+    # the live camera looks every few seconds: it changes nothing in the shop (owner 2026-12-28)
+    r"|camera-eyes/live-(?:look|order|watch|read)|changes)/?$")
 _WRITES = {"POST", "PUT", "PATCH", "DELETE"}
 
 
@@ -56,4 +58,8 @@ class ShopChangesMiddleware:
 
         await self.app(scope, receive, watch)
         if status["code"] < 400:
-            bump(bid)
+            changes = shop_changes()
+            if changes.together:  # written into the file all processes share: that can wait, so not here on the event loop
+                await asyncio.to_thread(changes.bump, bid)
+            else:
+                changes.bump(bid)

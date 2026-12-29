@@ -10,11 +10,17 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_models.dart';
+import '../../core/api/file_upload.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../services/media_picker.dart' show askodoxVideoMost;
 import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/i18n/talk_lines.dart';
+import '../../shared/widgets/teach_card.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 const _base = String.fromEnvironment(
@@ -34,15 +40,44 @@ String askodoxDubClock(num seconds) {
   return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }
 
+/// The video goes up from the disk as it is, never the whole of it in memory (audit 2026-12-28, DT-05) -> the draft, or null and
+/// what went wrong.
+Future<(Map<Object?, Object?>?, String)> askodoxDubDraft(ApiClient api, String videoPath, String lang) async {
+  final video = AskodoxUpload.path(videoPath);
+  const options = ApiRequestOptions(timeout: Duration(minutes: 4));
+  final answer = await askodoxSendFileOr<Object?>(api, '/api/me/auto-dub/draft/file',
+      file: video,
+      fields: {'mime': video.mime, 'language': lang},
+      options: options,
+      old: () async => api.post<Object?>('/api/me/auto-dub/draft',
+          body: {'data': base64Encode(await video.read()), 'mime': video.mime, 'language': lang}, options: options));
+  if (answer is ApiSuccess<Object?>) return answer.data is Map ? (answer.data as Map, '') : (null, 'net');
+  final failure = (answer as ApiError<Object?>).failure;
+  return (null, failure.statusCode == null ? 'net' : _codeIn('${failure.cause}', failure.statusCode!));
+}
+
+String _codeIn(String said, int status) {
+  if (status == 413) return 'too_big';
+  try {
+    final body = jsonDecode(said);
+    final d = body is Map ? body['detail'] : null;
+    if (d is String) return d;
+    if (d is Map && d['code'] is String) return d['code'] as String;
+  } catch (_) {}
+  return status == 402 ? 'AI_CREDITS_LOW' : '$status';
+}
+
 /// Shown after a failed step, in the person's language; unknown codes get the plain network line.
 String askodoxDubProblem(String code, bool te) {
   switch (code) {
     case 'AI_CREDITS_LOW':
       return askodoxWords(te, 'AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ "డబ్ చేయి" నొక్కండి.', 'AI Credits are used up. Recharge and tap Dub again.');
+    case 'too_big':
+      return askodoxWords(te, 'ఈ వీడియో చాలా పెద్దది. ఇంకా చిన్న వీడియో పంపండి.', 'This video is too big. Send a shorter one.');
     case 'too_long':
       return askodoxWords(te, 'వీడియో 3 నిమిషాల కంటే చిన్నదిగా ఉండాలి.', 'The video must be under 3 minutes.');
     case 'too_short':
-      return askodoxWords(te, 'గొంతు చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.', 'That was too short. Speak for 10 seconds.');
+      return askodoxWords(te, 'రికార్డింగ్ చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.', 'That was too short. Speak for 10 seconds.');
     case 'voice_unavailable':
     case 'mix_failed':
       return askodoxWords(te, 'ఇప్పుడు డబ్ చేయలేకపోయాను. క్రెడిట్స్ కట్ కాలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.', 'Could not dub now. Nothing was deducted. Try again in a little while.');
@@ -86,7 +121,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   String _saved = '';
 
   bool get _te => widget.te;
-  String _t(String te, String en) => _te ? te : en;
+  String _t(String te, String en) => _te ? te : askodoxInWords(en);
 
   Map<String, String> get _headers {
     final token = ref.read(askodoxSignedApiProvider).token ?? '';
@@ -116,15 +151,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     });
   }
 
-  Future<String> _code(http.Response r) async {
-    try {
-      final body = jsonDecode(utf8.decode(r.bodyBytes));
-      final d = body is Map ? body['detail'] : null;
-      if (d is String) return d;
-      if (d is Map && d['code'] is String) return d['code'] as String;
-    } catch (_) {}
-    return r.statusCode == 402 ? 'AI_CREDITS_LOW' : '${r.statusCode}';
-  }
+  Future<String> _code(http.Response r) async => _codeIn(utf8.decode(r.bodyBytes, allowMalformed: true), r.statusCode);
 
   Future<void> _start() async {
     if ((ref.read(askodoxSignedApiProvider).token ?? '').isEmpty) {
@@ -135,7 +162,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       return;
     }
     try {
-      final r = await http.get(Uri.parse('$_base/api/me/auto-dub/status'), headers: _headers);
+      final r = await http.get(Uri.parse('$_base/api/me/auto-dub/status'), headers: _headers).timeout(const Duration(seconds: 20));
       final has = r.statusCode == 200 && (jsonDecode(r.body) as Map)['has_voice'] == true;
       if (!mounted) return;
       if (has) {
@@ -168,7 +195,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
     if (!mounted) return;
     setState(() {
       _recording = started == true;
-      _note = started == true ? '' : _t('మైక్ అనుమతి ఇవ్వండి.', 'Allow the microphone.');
+      _note = started == true ? '' : _t(askodoxTalk('మైక్ అనుమతి ఇవ్వండి.'), 'Allow the microphone.');
     });
     if (started == true) {
       unawaited(Future<void>.delayed(const Duration(seconds: 25), () {
@@ -205,18 +232,10 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   Future<void> _draft() async {
     if (mounted) setState(() => _step = _Step.working);
     try {
-      final bytes = await File(widget.videoPath).readAsBytes();
-      final r = await http
-          .post(Uri.parse('$_base/api/me/auto-dub/draft'),
-              headers: _headers,
-              body: jsonEncode({'data': base64Encode(bytes), 'mime': 'video/mp4', 'language': _te ? 'te' : 'en'}))
-          .timeout(const Duration(minutes: 4));
-      if (r.statusCode != 200) {
-        final code = await _code(r);
-        _back(_Step.voice, code);
-        return;
-      }
-      final body = jsonDecode(utf8.decode(r.bodyBytes)) as Map;
+      final file = File(widget.videoPath);
+      if (await file.length() > askodoxVideoMost) return _back(_Step.voice, 'too_big'); // the server would refuse it after minutes of sending
+      final (body, code) = await askodoxDubDraft(ref.read(askodoxSignedApiProvider), widget.videoPath, _te ? 'te' : 'en');
+      if (body == null) return _back(_Step.voice, code);
       final raw = (body['lines'] as List?) ?? const [];
       if (!mounted) return;
       setState(() {
@@ -238,6 +257,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
   }
 
   Future<void> _make() async {
+    final library = AskodoxCreatorLibrary(account: ref.read(authSessionProvider).user?.id);
     setState(() {
       _step = _Step.making;
       _note = '';
@@ -264,7 +284,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       final tmp = await getTemporaryDirectory();
       final file = await File('${tmp.path}/askodox-dub-${DateTime.now().millisecondsSinceEpoch}.mp4')
           .writeAsBytes(video.bodyBytes, flush: true);
-      final kept = await AskodoxCreatorLibrary().keep(file.path); // ASKODOX "నా వీడియోలు" (never the gallery)
+      final kept = await library.keep(file.path); // ASKODOX "నా వీడియోలు" (never the gallery)
       final player = VideoPlayerController.file(kept.file);
       if (!mounted) return;
       setState(() {
@@ -333,10 +353,14 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       Text(_t('నా గొంతు సెట్ చేయండి (ఒక్కసారి)', 'Set my voice (one time)'),
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      Text(
-          _t('10-15 సెకన్లు మామూలుగా మాట్లాడండి. ఉదా: "నమస్కారం, నేను ఈ రోజు మీకు ఒక మంచి వస్తువు చూపిస్తాను."',
-              'Speak normally for 10-15 seconds. For example: "Hello, today I will show you something good."'),
-          style: const TextStyle(fontSize: 15)),
+      AskodoxTeach(
+        id: 'auto-dub',
+        te: widget.te,
+        child: Text(
+            _t('10-15 సెకన్లు మామూలుగా మాట్లాడండి. ఉదా: "నమస్కారం, నేను ఈ రోజు మీకు ఒక మంచి వస్తువు చూపిస్తాను."',
+                'Speak normally for 10-15 seconds. For example: "Hello, today I will show you something good."'),
+            style: const TextStyle(fontSize: 15)),
+      ),
       const SizedBox(height: 16),
       SizedBox(
         height: 64,
@@ -385,7 +409,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       Expanded(
         child: ListView(children: [
           if (_title.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-          Text(_t('ఈ మాటలు మీరు చెప్పినట్టు వస్తాయి. మార్చండి.', 'These will be said as if you spoke. Edit them.'), style: const TextStyle(fontSize: 14)),
+          Text(_t('ఈ మాటలు మీరు చెప్పినట్టు వస్తాయి. మార్చండి.', 'These will be spoken as if you said them. Edit them.'), style: const TextStyle(fontSize: 14)),
           const SizedBox(height: 10),
           for (final l in _lines)
             Container(
@@ -415,7 +439,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(14)),
             child: Text(
-                _t('గొంతు: మీ గొంతుకు దగ్గరగా (AI). నోటి కదలికతో సరిపోదు (లిప్-సింక్ లేదు), నేపథ్యంలో వినిపిస్తుంది.',
+                _t('గొంతు: మీ గొంతుకు దగ్గరగా (AI). నోటి కదలికకు సరిపోదు (లిప్-సింక్ లేదు), వీడియో వెనక వినిపిస్తుంది.',
                     'Voice: close to yours (AI). Not synced to your lips; it plays over the video.'),
                 style: const TextStyle(fontSize: 13)),
           ),

@@ -12,6 +12,8 @@ import secrets
 import time
 from typing import Any
 
+from app.services import volume
+
 _ASK = re.compile(r"\b(ppt|pptx|power\s?point|presentation|slides?|slide\s?deck)\b|స్లైడ్|ప్రెజెంటేషన్|प्रेजेंटेशन|स्लाइड",
                   re.IGNORECASE)
 _TOKEN = re.compile(r"^[0-9a-f]{32}$")
@@ -113,17 +115,8 @@ def folder(database_path: str) -> str:
 
 def store(database_path: str, data: bytes) -> str:
     base = folder(database_path)
-    now = time.time()
-    for name in os.listdir(base):  # forget old files
-        full = os.path.join(base, name)
-        try:
-            if now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
     token = secrets.token_hex(16)
-    with open(os.path.join(base, token + ".pptx"), "wb") as handle:
-        handle.write(data)
+    volume.save_for_a_day(base, token + ".pptx", data, KEEP_SECONDS)
     return token
 
 

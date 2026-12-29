@@ -23,6 +23,13 @@ class _Repo extends AskodoxPosRepository {
   _Repo(this.answer) : super(const _NoApi(), authToken: 't');
   final AskodoxJson answer;
   final asked = <List<(int, String)>>[];
+  final told = <Object?>[];
+
+  @override
+  Future<AskodoxJson> eyesLiveOrder(String id, Map<String, Object?> body) async {
+    told.add(body['words']);
+    return const {'read': false};
+  }
 
   @override
   Future<AskodoxJson> eyesClipLook(String id, List<(int, String)> stills, int seconds) async {
@@ -77,11 +84,11 @@ Future<List<String>> _pump(WidgetTester tester, _Repo repo, {bool safe = true}) 
       askodoxPosRepositoryProvider.overrideWithValue(repo),
       askodoxClipSafeProvider.overrideWithValue((jpeg) async => safe ? jpeg : null),
       askodoxGuideSpeakerProvider.overrideWithValue((text, lang) async => spoken.add(text)),
+      askodoxAnswerSpeakerProvider.overrideWithValue((text, lang) async => spoken.add(text)),
     ],
     child: MaterialApp.router(
       routerConfig: GoRouter(routes: [
         GoRoute(path: '/', builder: (_, __) => const AskodoxUnloadLiveScreen(businessId: 'b1', look: true)),
-        GoRoute(path: '/pos/b1/camera', builder: (_, s) => Text('CAMERA ${s.uri.queryParameters['job']}')),
       ]),
     ),
   ));
@@ -117,13 +124,14 @@ void main() {
     expect(AskodoxClipStory.from(null), isNull);
   });
 
-  testWidgets('nothing is sent before his yes; then the place, the moments, and what to watch here', (tester) async {
+  testWidgets('nothing is sent before his tap; then the place, the moments, and what to watch here', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final repo = _Repo(_story);
     final spoken = await _pump(tester, repo);
     expect(repo.asked, isEmpty);
     expect(find.byKey(const Key('askodoxClipKind')), findsNothing, reason: 'one question at a time');
-    await tester.tap(find.byKey(const ValueKey('askodoxClipLookAsk-yes')));
+    expect(find.textContaining('3 pictures from it, faces blurred'), findsOneWidget, reason: 'what goes, under the button');
+    await tester.tap(find.byKey(const ValueKey('askodoxClipLookAsk')));
     await tester.pumpAndSettle();
     expect([for (final s in repo.asked.single) s.$1], [0, 2, 4]);
     expect(find.text('Chicken and mutton stall'), findsOneWidget);
@@ -132,32 +140,26 @@ void main() {
     expect(find.byKey(const Key('askodoxClipKind')), findsNothing);
     expect(spoken.last, contains('What should the camera watch here?'));
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(askodoxClipAiPrefs), 'yes');
     expect(askodoxClipList(prefs.getString(askodoxClipPrefs('b1'))).single.story!.moments.length, 2);
     await tester.tap(find.byKey(const ValueKey('askodoxClipJob-counter_wait')));
     await tester.pumpAndSettle();
-    expect(find.text('CAMERA counter_wait'), findsOneWidget);
+    // the work is given to the camera on this page, after the yes for its pictures
+    expect(repo.told, isEmpty);
+    expect(find.byKey(const Key('askodoxLiveConsent')), findsNothing, reason: 'no camera in this test: nothing to allow');
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('no blurring, no sending; and never a general word', (tester) async {
-    SharedPreferences.setMockInitialValues({askodoxClipAiPrefs: 'yes'});
+    SharedPreferences.setMockInitialValues({});
     final repo = _Repo(_story);
     await _pump(tester, repo, safe: false);
+    expect(find.byKey(const Key('askodoxClipKind')), findsNothing, reason: 'nothing is asked by itself after a video');
+    await tester.tap(find.byKey(const ValueKey('askodoxClipLookAsk')));
+    await tester.pumpAndSettle();
     expect(repo.asked, isEmpty);
     expect(find.byKey(const Key('askodoxClipLookNote')), findsOneWidget);
     expect(find.textContaining('I only saw movement'), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxClipKind-counter')), findsOneWidget, reason: 'he can still say what the video is');
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('no = nothing sent, he can still say what the video is', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final repo = _Repo(_story);
-    await _pump(tester, repo);
-    await tester.tap(find.byKey(const ValueKey('askodoxClipLookAsk-no')));
-    await tester.pumpAndSettle();
-    expect(repo.asked, isEmpty);
-    expect(find.byKey(const ValueKey('askodoxClipKind-counter')), findsOneWidget);
-    expect((await SharedPreferences.getInstance()).getString(askodoxClipAiPrefs), isNull);
   });
 }

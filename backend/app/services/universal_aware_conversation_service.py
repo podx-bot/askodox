@@ -465,7 +465,7 @@ class UniversalAwareConversationService:
             if seller_status == "ACCEPTED":
                 return f"✅ Seller {subject} available అని confirm చేశారు."
             if seller_status == "REJECTED":
-                return f"ఈ seller దగ్గర {subject} ప్రస్తుతం available లేదు."
+                return f"ఈ అమ్మేవారి దగ్గర {subject} ఇప్పుడు లేదు."
             return f"⏳ {subject} availability seller confirmation కోసం wait చేస్తున్నాను."
         if any(w in lowered for w in ("quantity", "weight", "size")):
             if request.get("quantity") is not None:
@@ -474,7 +474,7 @@ class UniversalAwareConversationService:
         if "delivery" in lowered:
             return "🚚 Seller confirm తర్వాత Order Continue ఎంచుకుంటే delivery address తీసుకుని order process చేస్తాను."
         if any(w in lowered for w in ("warranty", "return", "expiry", "feature", "features", "original", "color", "colour", "variant", "details", "ఎలా", "ఏమిటి", "doubt")):
-            return f"🤖 {subject} గురించి ఈ detail seller-confirmed product profileలో ఇంకా లేదు. నేను ఊహించి చెప్పను; seller-confirmed సమాచారం వచ్చిన తర్వాతనే చెప్తాను."
+            return f"🤖 {subject} గురించి ఈ వివరం అమ్మేవారు ఇంకా చెప్పలేదు. నేను ఊహించి చెప్పను; వాళ్ళు చెప్పిన తర్వాతే చెప్తాను."
         return None
 
     @staticmethod
@@ -509,11 +509,11 @@ class UniversalAwareConversationService:
         if language == "telugu":
             wish = {"morning": "శుభోదయం", "afternoon": "శుభ మధ్యాహ్నం", "evening": "శుభ సాయంత్రం"}[period]
             person = f", {name} గారు" if name else ""
-            return f"👋 {wish}{person}! PODXకి మళ్లీ స్వాగతం.\n\nఈరోజు మీకు ఎలా సహాయం చేయగలను? మీకు కావాల్సింది మీ మాటల్లో 🎙️ voiceగా లేదా ⌨️ textగా చెప్పండి."
+            return f"👋 {wish}{person}! PODXకి మళ్ళీ స్వాగతం.\n\nఈరోజు మీకు ఏం సాయం కావాలి? మీకు కావాల్సింది మీ మాటల్లో 🎙️ మాట్లాడి లేదా ⌨️ టైప్ చేసి చెప్పండి."
         if language == "hindi":
             wish = {"morning": "सुप्रभात", "afternoon": "शुभ दोपहर", "evening": "शुभ संध्या"}[period]
             person = f", {name} जी" if name else ""
-            return f"👋 {wish}{person}! PODX में आपका फिर से स्वागत है।\n\nआज मैं आपकी कैसे मदद कर सकता हूँ? जो चाहिए उसे अपनी भाषा में 🎙️ voice या ⌨️ text में बताइए।"
+            return f"👋 {wish}{person}! PODX में आपका फिर से स्वागत है।\n\nआज आपको किस चीज़ में मदद चाहिए? जो चाहिए, अपनी भाषा में 🎙️ बोलकर या ⌨️ लिखकर बताइए।"
         wish = {"morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening"}[period]
         person = f", {name}" if name else ""
         return f"👋 {wish}{person}! Welcome back to PODX.\n\nHow may I help you today? Tell me what you need in your own words by 🎙️ voice or ⌨️ text."

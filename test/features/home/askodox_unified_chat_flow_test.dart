@@ -2136,8 +2136,8 @@ void main() {
         expect(find.byKey(ValueKey('askodoxResultsMode-$m')), findsNothing, reason: 'expand / collapse icon $m');
       }
       expect(find.byKey(const Key('askodoxLocalOnlineCompare')), findsNothing, reason: 'Nearby price / Online strip');
-      expect(find.textContaining('Online from'), findsNothing);
-      expect(find.textContaining('Nearby from'), findsNothing);
+      expect(find.textContaining('Online price from'), findsNothing);
+      expect(find.textContaining('Nearby price from'), findsNothing);
       for (final chip in ['all', 'local', 'deals', 'online', 'videos']) {
         expect(find.byKey(ValueKey('askodoxCompareTab-$chip')), findsNothing, reason: 'filter chip $chip');
       }
@@ -2664,7 +2664,7 @@ void main() {
     await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
-    expect(find.textContaining('ధృవీకరించిన దగ్గరి షాపు దొరకలేదు'), findsOneWidget);
+    expect(find.textContaining('సరిచూసిన షాపు దగ్గర్లో ఇంకా దొరకలేదు'), findsOneWidget);
     expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
   });
@@ -3503,7 +3503,7 @@ void main() {
       expect(cue, findsOneWidget, reason: 'every tap answers, never two lines');
       await tester.pump(const Duration(seconds: 4));
       await tester.pump();
-      expect(cue, findsNothing, reason: 'it goes by itself');
+      expect(cue, findsNothing, reason: 'it will go by itself');
 
       await h.send(tester, 'I need a plumber in Guntur');
       await plus();
@@ -3724,7 +3724,7 @@ void main() {
       await _Harness.settle(tester);
       await tester.tap(find.byKey(const Key('askodoxDealAlternatives')));
       await _Harness.settle(tester);
-      expect(find.textContaining('Your requirement is kept'), findsOneWidget);
+      expect(find.textContaining('Your request is kept'), findsOneWidget);
       expect(find.text('Other 43 inch TV'), findsOneWidget);
       expect(h.matches.deals, hasLength(1), reason: 'no new search, no retyping');
     });
@@ -5902,7 +5902,7 @@ void main() {
       await h.send(tester, 'any advice?');
       await tester.longPress(find.byKey(const ValueKey('askodoxBubble-1')));
       await tester.pumpAndSettle();
-      expect(find.text('Unmute voice replies'), findsOneWidget);
+      expect(find.text('Turn voice replies on'), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxMessageReplay')));
       await _Harness.settle(tester);
       final replay = calls.lastWhere((c) => c.method == 'playReplyAudio');

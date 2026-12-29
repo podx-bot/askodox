@@ -1,30 +1,185 @@
-"""Platform housekeeping run by the existing background runner
-(ScheduledTaskRunner): due promotion windows and Self-Healing scans. Each
-job is best-effort and isolated -- one failing never stops the others."""
+"""Everything the server does by itself, run by three threads of its own (full audit, owner 2026-12-28).
+
+* ``quick``    a person waits for it: an order nobody took, a delivery offer, a payment nobody heard, a camera alarm. Looked
+               at every 5 seconds, and never behind anything below.
+* ``slow``     reminders, reports, tidying up. The first round after a start is spread over the first minutes.
+* ``outside``  asks other websites or the AI: one that answers slowly holds up only this lane.
+
+One thread for all sixty meant: while one website did not answer, no new-order alarm rang. A job that fails is written in the
+log (name and kind of error only, never the text: it can hold people's data) at once and then once an hour, is tried again
+sooner than its next turn, and ``last_results`` says since when and how often, for the owner's alerts (ops_alerts.py)."""
 from __future__ import annotations
 
+import asyncio
+import threading
 import time
-from typing import Any, Callable, Dict, List, Tuple
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+QUICK, SLOW, OUTSIDE, ANY = "quick", "slow", "outside", "any"
+# a new job is `slow` unless it is named here
+LANE_OF: Dict[str, str] = {
+    **{name: QUICK for name in ("dispatch_tick", "desk_escalate", "payalert_missed", "unpaid_watch", "service_requests",
+                                "table_watch", "care_tick", "camera_eyes_watch", "camera_jobs_tick", "followup_nudges",
+                                "ondc_tick", "usage_flush")},
+    **{name: OUTSIDE for name in ("feeds", "site_sync", "skill_runs", "correction_agent", "camera_lessons", "selfheal",
+                                  "availability", "escrow_release", "company_agents", "customer_links")},
+    "ops_alerts": ANY,  # tells the owner that a lane stands still, so whichever lane still moves starts it
+}
+WAKE = {QUICK: 5.0, SLOW: 15.0, OUTSIDE: 30.0}
+FIRST = ("unfinished", "db_backup")  # what the last stop cut off, and the copy of the books: in the first round
+SPREAD = 240.0  # the first round of everything that is not quick takes these seconds, one job after the other
+SLOW_JOB = 5.0
+LOG_AGAIN = 3600.0
+TRY_AGAIN = 600.0  # a failed job: after 10 minutes, then 20, 40 ... never later than its own next turn
+STUCK = 900.0
+PUSH_WAIT = 5.0
+
+Job = Tuple[str, float, Callable[[Any], Any]]
+
+
+def _utc(at: Optional[float]) -> Optional[str]:
+    return None if at is None else datetime.fromtimestamp(at, timezone.utc).isoformat(timespec="seconds")
 
 
 class PeriodicJobs:
-    def __init__(self, container: Any, *, jobs: List[Tuple[str, float, Callable[[Any], Any]]] | None = None) -> None:
+    def __init__(self, container: Any, *, jobs: List[Job] | None = None) -> None:
         self.container = container
         self.jobs = jobs if jobs is not None else default_jobs()
         self._last: Dict[str, float] = {}
-        self.last_results: Dict[str, Any] = {}
+        self._results: Dict[str, Any] = {}
+        self._now: Dict[str, Tuple[str, float]] = {}  # lane -> (the job running there, since when)
+        self.history: Dict[str, Dict[str, Any]] = {}
+        self._pick = threading.Lock()
+        self._stop = threading.Event()
+        self._threads: List[threading.Thread] = []
 
-    def run_once(self) -> Dict[str, Any]:
-        now = time.monotonic()
+    # ------------------------------------------------------------------ one round
+    def run_once(self, lane: str = "") -> Dict[str, Any]:
+        """Every job (of this lane) whose time has come, one after the other."""
         for name, every, job in self.jobs:
-            if now - self._last.get(name, -1e9) < every:
+            if self._stop.is_set():
+                break
+            if lane and LANE_OF.get(name, SLOW) not in (lane, ANY):
                 continue
-            self._last[name] = now
+            with self._pick:
+                now = time.monotonic()
+                if now - self._last.get(name, -1e9) < every:
+                    continue
+                self._last[name] = now
+            self._now[lane] = (name, now)
             try:
-                self.last_results[name] = job(self.container)
+                result, failed = job(self.container), None
             except Exception as error:  # isolated: the next job still runs
-                self.last_results[name] = {"error": type(error).__name__}
+                result, failed = None, type(error).__name__
+            finally:
+                self._now.pop(lane, None)
+            self._note(name, every, result, failed, time.monotonic() - now)
         return self.last_results
+
+    def _note(self, name: str, every: float, result: Any, failed: Optional[str], took: float) -> None:
+        told = self.history.setdefault(name, {"last_ok": None, "since": None, "fails": 0, "logged": 0.0})
+        at = time.time()
+        told["last_run"], told["seconds"] = at, round(took, 1)
+        if took >= SLOW_JOB:
+            print(f"ASKODOX JOB SLOW: {name} s={took:.0f}", flush=True)
+        if failed is None:
+            if told["fails"]:
+                print(f"ASKODOX JOB WORKS AGAIN: {name} after={told['fails']}", flush=True)
+            told.update(last_ok=at, since=None, fails=0, logged=0.0)
+            self._results[name] = result
+            return
+        told["fails"] += 1
+        told["since"] = told["since"] or at
+        if at - told["logged"] >= LOG_AGAIN:
+            told["logged"] = at
+            print(f"ASKODOX JOB FAILED: {name} why={failed} times={told['fails']}", flush=True)
+        self._results[name] = {"error": failed, "fails": told["fails"], "since": _utc(told["since"]), "last_ok": _utc(told["last_ok"])}
+        soon = min(every, TRY_AGAIN * 2 ** min(told["fails"] - 1, 8))
+        self._last[name] -= every - soon
+
+    @property
+    def last_results(self) -> Dict[str, Any]:
+        """job -> what it answered, or ``{"error", "fails", "since", "last_ok"}``. A job that is still running after a quarter
+        of an hour is said too: everything behind it waits."""
+        out = dict(self._results)
+        now = time.monotonic()
+        for name, since in list(self._now.values()):
+            if now - since >= STUCK:
+                told = self.history.get(name) or {}
+                out[name] = {"error": "STUCK", "fails": int(told.get("fails") or 0), "running_s": int(now - since),
+                             "since": _utc(time.time() - (now - since)), "last_ok": _utc(told.get("last_ok"))}
+        return out
+
+    # ------------------------------------------------------------------ the three threads
+    def _spread(self) -> None:
+        """All of them at once made the first minute after a new version the slowest one."""
+        now = time.monotonic()
+        later = [(name, every) for name, every, _ in self.jobs if LANE_OF.get(name, SLOW) != QUICK and name not in FIRST]
+        for at, (name, every) in enumerate(later):
+            self._last.setdefault(name, now - every + 10.0 + SPREAD * at / len(later))
+
+    def start(self) -> None:
+        if self._threads:
+            return
+        self._stop.clear()
+        self._spread()
+        lanes = [lane for lane in WAKE if any(LANE_OF.get(name, SLOW) == lane for name, _every, _job in self.jobs)]
+        self._threads = [threading.Thread(target=self._loop, args=(lane,), name=f"jobs-{lane}", daemon=True) for lane in lanes]
+        for thread in self._threads:
+            thread.start()
+
+    def _loop(self, lane: str) -> None:
+        while not self._stop.is_set():
+            try:
+                self.run_once(lane)
+            except Exception as error:  # the lane must live on
+                print(f"ASKODOX JOB LANE: {lane} why={type(error).__name__}", flush=True)
+            self._stop.wait(WAKE[lane])
+
+    async def stop(self, wait: float = 3.0) -> None:
+        """No new job; the one that is running gets a moment, the server does not wait longer for it."""
+        self._stop.set()
+        threads, self._threads = self._threads, []
+        until = time.monotonic() + wait
+        while any(thread.is_alive() for thread in threads) and time.monotonic() < until:
+            await asyncio.sleep(0.05)
+
+
+def _push_all(push: Any, messages: List[Tuple[str, Dict[str, str]]]) -> int:
+    """Side by side, and waited for only a moment: a push company that does not answer takes 10 seconds for each phone, and the
+    next order alarm must not wait behind that. The late ones still go out in their own threads."""
+    left, sent = list(messages), []
+
+    def work() -> None:
+        while left:
+            try:
+                user, words = left.pop(0)
+                sent.append(bool(push.notify(user, **words)))
+            except Exception:  # noqa: BLE001 - the next person is still told
+                pass
+
+    threads = [threading.Thread(target=work, name="job-push", daemon=True) for _ in range(min(8, len(left)))]
+    until = time.monotonic() + PUSH_WAIT
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(max(0.0, until - time.monotonic()))
+    return sum(sent)
+
+
+def _order_desk(container: Any) -> Any:
+    """The shops' order desk. Made here when nobody opened an order page since the start: an order that waited while a new
+    version started was otherwise told to nobody (full audit 2026-12-28)."""
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None and getattr(container, "settings", None) is not None:
+        from types import SimpleNamespace
+
+        from app.api.routes.pos_frontdesk import _desk
+
+        request: Any = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(container=container)))
+        desk = _desk(request)
+    return desk
 
 
 def _promotions(container: Any) -> Any:
@@ -116,18 +271,16 @@ def _payalert_missed(container: Any) -> Any:
         alerts = PosPaymentAlerts(store)
     push = push_service(container)
     items = alerts.missed_sounds()
-    sent = 0
+    messages: List[Tuple[str, Dict[str, str]]] = []
     for item in items:
         t = missed_texts(item)
         biz = item["business_id"]
-        sent += bool(push.notify(item["owner"], title=t["owner_title"], body=t["owner_body"],
-                                 route=f"/me/payment-alerts/{biz}/who",
-                                 event_key=f"payalert_missed:{item['event_id']}:{item['device_id']}"))
+        messages.append((item["owner"], {"title": t["owner_title"], "body": t["owner_body"], "route": f"/me/payment-alerts/{biz}/who",
+                                         "event_key": f"payalert_missed:{item['event_id']}:{item['device_id']}"}))
         if item["user_id"] != item["owner"]:
-            sent += bool(push.notify(item["user_id"], title=t["phone_title"], body=t["phone_body"],
-                                     route=f"/pos/{biz}/payment-alerts",
-                                     event_key=f"payalert_missed_me:{item['event_id']}:{item['device_id']}"))
-    return {"missed": len(items), "pushed": sent}
+            messages.append((item["user_id"], {"title": t["phone_title"], "body": t["phone_body"], "route": f"/pos/{biz}/payment-alerts",
+                                               "event_key": f"payalert_missed_me:{item['event_id']}:{item['device_id']}"}))
+    return {"missed": len(items), "pushed": _push_all(push, messages)}
 
 
 def _dues_followup(container: Any) -> Any:
@@ -208,8 +361,8 @@ def _ai_cost_guard(container: Any) -> Any:
     if not automations(container).cost_alert_due(guard):
         return {"state": guard["state"], "alerted": False}
     cc = command_center(container)
-    title = (f"AI ఖర్చు ఈ రోజు ₹{guard['today_cost_inr']:.0f} (budget ₹{guard['budget_inr']:.0f} లో {guard['percent']}%)."
-             " AI Credits page లో ఎవరు ఎక్కువ వాడుతున్నారో చూడండి.")
+    title = (f"AI ఖర్చు ఈ రోజు ₹{guard['today_cost_inr']:.0f} (బడ్జెట్ ₹{guard['budget_inr']:.0f} లో "
+             f"{guard['percent']}%). AI Credits పేజీలో ఎవరు ఎక్కువ వాడుతున్నారో చూడండి.")
     cc.notify_once(f"ai_cost:{guard['state']}:{automations(container)._today().isoformat()}", "ai_cost", title)
     pushed = 0
     try:
@@ -227,6 +380,7 @@ def _ai_cost_guard(container: Any) -> Any:
 def _table_watch(container: Any) -> Any:
     """Owner 2026-11-27: a table whose customer sat 5 minutes with nobody going to it -> ONE spoken push to the floor
     staff (owner / manager / waiter / cashier). QR only; one indexed read a minute."""
+    from app.services.pos_restaurant import PosRestaurant
     from app.services.pos_store import PosStore
     from app.services.pos_table_watch import PosTableWatch, alert_text, clean_text
     from app.services.push_service import push_service
@@ -234,21 +388,22 @@ def _table_watch(container: Any) -> Any:
     store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
     watch = getattr(container, "pos_table_watch", None)
     if watch is None or watch.store is not store:
+        PosRestaurant(store)  # the tables themselves: on a new database nobody had made them yet
         watch = PosTableWatch(store)
     items = watch.due_alerts()
-    push = push_service(container)
-    sent = 0
+    messages: List[Tuple[str, Dict[str, str]]] = []
+
+    def say(item: Dict[str, Any], t: Dict[str, str]) -> None:
+        messages.extend((user, {"title": t["title"], "body": t["body"], "route": t["route"], "event_key": f"{t['key']}:{user}"})
+                        for user in item["users"])
+
     for item in items:
-        t = alert_text(item)
-        for user in item["users"]:
-            sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
+        say(item, alert_text(item))
     # Owner 2026-12-09: a finished table nobody cleaned -> ONE push to the waiters / manager (sooner when people wait)
     cleans = watch.due_clean_alerts()
     for item in cleans:
-        t = clean_text(item)
-        for user in item["users"]:
-            sent += bool(push.notify(user, title=t["title"], body=t["body"], route=t["route"], event_key=f"{t['key']}:{user}"))
-    return {"due": len(items), "clean": len(cleans), "pushed": sent}
+        say(item, clean_text(item))
+    return {"due": len(items), "clean": len(cleans), "pushed": _push_all(push_service(container), messages)}
 
 
 def _closing_reminder(container: Any) -> Any:
@@ -278,10 +433,10 @@ def _correction_agent(container: Any) -> Any:
 
 
 def _db_backup(container: Any) -> Any:
-    """Nightly encrypted copy of the database to an off-server bucket (acts once per India day after 02:00)."""
+    """Encrypted copies of the database to an off-server bucket: every night, and when the newest is six hours old."""
     from app.services import auto_backup
 
-    return auto_backup.run(container.settings.database_path)
+    return auto_backup.run_soon(container.settings.database_path)
 
 
 def _tts_cache_trim(container: Any) -> Any:
@@ -298,11 +453,19 @@ def _tts_cache_trim(container: Any) -> Any:
     return result
 
 
+def _tidy_up(container: Any) -> Any:
+    """Old notes, logs and made files go after the days promised, pictures get smaller, the disk gets its room back."""
+    from app.services import tidy_up
+
+    return tidy_up.run_soon(container)
+
+
 def _field_seal(container: Any) -> Any:
-    """Seal personal columns written before encryption existed (a few hundred rows a run)."""
+    """Seal personal columns written before encryption existed (a few hundred rows a run); pack long old ones small."""
     from app.services import field_crypt
 
-    return field_crypt.seal_existing(container.settings.database_path)
+    db = container.settings.database_path
+    return {**field_crypt.seal_existing(db), "packed": field_crypt.pack_existing(db)}
 
 
 def _camera_lessons(container: Any) -> Any:
@@ -359,7 +522,7 @@ def _site_sync(container: Any) -> Any:
 def _desk_escalate(container: Any) -> Any:
     """Load test 2026-12-19: orders nobody accepted in a minute -> the owner is told; safe-pay orders whose money never
     came lapse; steps that move by time move -- for EVERY shop, here, instead of inside each buyer's tracking read."""
-    desk = getattr(container, "pos_frontdesk", None)
+    desk = _order_desk(container)
     if desk is None:
         return {"skipped": "no order desk yet"}
     return {"owners_told": desk.escalate_due()}
@@ -389,7 +552,7 @@ def _unpaid_watch(container: Any) -> Any:
     """Owner 2026-12-24: goods given and the money did not come -> one silent message to the owner and the cashier."""
     from app.services import unpaid_watch
 
-    desk = getattr(container, "pos_frontdesk", None)
+    desk = _order_desk(container)
     if desk is None:
         return {"skipped": "no order desk yet"}
     return unpaid_watch.service(container, desk).tick()
@@ -664,6 +827,20 @@ def _online_plans(container: Any) -> Any:
     return online_plans.tick(container.settings.database_path, datetime.now(timezone.utc), push_service(container).notify_async)
 
 
+def _unfinished(container: Any) -> Any:
+    """What a restart cut in the middle: notifications go on or the money goes back, videos and actions say "again"."""
+    from app.services import unfinished_work
+
+    return unfinished_work.run(container)
+
+
+def _customer_links(_container: Any) -> Any:
+    """Does askodox.com hand our bill pages on? Then the links customers get say askodox.com (customer_links.py)."""
+    from app.services import customer_links
+
+    return {"links": customer_links.look()}
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -675,7 +852,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
             ("tts_cache_trim", 3600.0, _tts_cache_trim), ("media_store", 300.0, _media_store),
-            ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
+            ("tidy_up", 600.0, _tidy_up), ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
             ("unpaid_watch", 30.0, _unpaid_watch),
@@ -693,4 +870,10 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
             ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
-            ("company_agents", 600.0, _company_agents)]
+            ("company_agents", 600.0, _company_agents), ("unfinished", 300.0, _unfinished),
+            ("customer_links", 300.0, _customer_links)]
+
+
+def own_memory_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
+    """What EVERY process of the server must do for itself: write down what it counted, and see what it keeps, in its own memory."""
+    return [("usage_flush", 60.0, _usage_flush), ("customer_links", 300.0, _customer_links)]

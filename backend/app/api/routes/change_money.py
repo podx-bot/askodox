@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.change_money import ChangeMoney
 from app.services.shop_changes import bump
@@ -88,15 +90,13 @@ def shop_gave(business_id: str, order_id: str, request: Request) -> dict:
 
 
 @router.post("/t/{token}/cash", include_in_schema=False)
-async def link_answer(token: str, request: Request):
+def link_answer(token: str, request: Request, form: FormData = Depends(whole_form)):
     """The same answers without the app (plain forms on the tracking page)."""
-    from fastapi.concurrency import run_in_threadpool
     from fastapi.responses import RedirectResponse
     from app.services import rate_limit
     from app.services.pos_store import PosError
 
     rate_limit.check(request, "track-cash", limit=20)
-    form = await request.form()
 
     def number(key: str) -> int:
         try:
@@ -119,4 +119,4 @@ async def link_answer(token: str, request: Request):
         bump(_shop_of(request, order_id))
         return ""
 
-    return RedirectResponse(f"/t/{token}{await run_in_threadpool(save)}", status_code=303)
+    return RedirectResponse(f"/t/{token}{save()}", status_code=303)

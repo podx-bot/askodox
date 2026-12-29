@@ -271,7 +271,7 @@ void commerceTests() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('video-suggestions')), findsOneWidget);
     expect(find.textContaining('Air compressor: 150 PSI (seen in video)'), findsOneWidget);
-    expect(find.textContaining('Not established in the video: warranty'), findsOneWidget);
+    expect(find.textContaining('Not clear in the video: warranty'), findsOneWidget);
     expect(find.textContaining('Products › Car accessories'), findsOneWidget);
     expect(commerce.edits, isEmpty, reason: 'suggestions are never saved automatically');
     final save = find.byKey(const ValueKey('video-save'));

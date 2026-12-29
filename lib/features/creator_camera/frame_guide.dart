@@ -6,6 +6,8 @@
 /// the back camera: a face on the picture's left is the person standing too far to THEIR right.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 /// A face box in the upright camera picture, each side 0..1.
 class AskodoxFrameBox {
   const AskodoxFrameBox(this.left, this.top, this.right, this.bottom);
@@ -207,7 +209,7 @@ String askodoxFrameLine(AskodoxFrameHint hint, String lang) {
   };
   const hi = {
     AskodoxFrameHint.ok: 'आप सही जगह पर हैं',
-    AskodoxFrameHint.out: 'आप फ्रेम से बाहर हैं',
+    AskodoxFrameHint.out: 'आप फ़्रेम से बाहर हैं',
     AskodoxFrameHint.moveLeft: 'थोड़ा अपनी बाईं ओर आइए',
     AskodoxFrameHint.moveRight: 'थोड़ा अपनी दाईं ओर आइए',
     AskodoxFrameHint.closer: 'थोड़ा पास आइए',
@@ -242,34 +244,34 @@ String askodoxCameraLine(String id, String lang, {int count = 0}) {
   return switch (id) {
     'paused_out' => te
         ? 'మీరు బయటికి వెళ్ళారు, రికార్డ్ ఆపాను'
-        : (hi ? 'आप बाहर गए, रिकॉर्डिंग रोकी' : 'You left the frame, recording paused'),
-    'resumed' => te ? 'మళ్ళీ మొదలు' : (hi ? 'फिर से शुरू' : 'Recording again'),
-    'paused' => te ? 'పాజ్' : (hi ? 'रुका' : 'Paused'),
+        : (hi ? 'आप फ़्रेम से बाहर गए, रिकॉर्डिंग रोक दी' : askodoxWordsFor('You left the frame, recording paused')),
+    'resumed' => te ? 'మళ్ళీ మొదలు' : (hi ? 'फिर से शुरू' : askodoxWordsFor('Recording again')),
+    'paused' => te ? 'పాజ్' : (hi ? 'रिकॉर्डिंग रुकी है' : askodoxWordsFor('Paused')),
     'dark' => te
         ? 'వెలుతురు తక్కువగా ఉంది, కిటికీ లేదా లైట్ వైపు తిరగండి'
-        : (hi ? 'रोशनी कम है, खिड़की या लाइट की ओर मुड़िए' : 'It is dark, face a window or a light'),
+        : (hi ? 'रोशनी कम है, खिड़की या लाइट की ओर मुड़िए' : askodoxWordsFor('It is dark, face a window or a light')),
     'bright' => te
         ? 'వెలుతురు మరీ ఎక్కువగా ఉంది, కొంచెం నీడలోకి రండి'
-        : (hi ? 'रोशनी बहुत ज़्यादा है, थोड़ा छाँव में आइए' : 'Too bright, move a little into shade'),
+        : (hi ? 'रोशनी बहुत ज़्यादा है, थोड़ा छाँव में आइए' : askodoxWordsFor('Too bright, move a little into shade')),
     'zoom_high' => te
         ? 'జూమ్ ఎక్కువగా ఉంది, వీడియో బ్లర్ అవ్వొచ్చు. ఫోన్ కొంచెం దగ్గరికి పెట్టి జూమ్ తగ్గించండి'
         : (hi
             ? 'ज़ूम ज़्यादा है, वीडियो धुंधला हो सकता है. फ़ोन थोड़ा पास रखिए और ज़ूम कम कीजिए'
-            : 'Too much zoom, the video may be blurry. Put the phone a little closer and zoom out'),
+            : askodoxWordsFor('Too much zoom, the video may be blurry. Put the phone a little closer and zoom out')),
     'zoom_blur' => te
         ? 'జూమ్ వల్ల బొమ్మ బ్లర్ అవుతోంది, క్లారిటీ రాకపోవచ్చు. ఫోన్ కొంచెం దగ్గరికి పెట్టి జూమ్ తగ్గించండి'
         : (hi
             ? 'ज़ूम से तस्वीर धुंधली हो रही है. फ़ोन थोड़ा पास रखिए और ज़ूम कम कीजिए'
-            : 'The zoom is making it blurry. Put the phone a little closer and zoom out'),
+            : askodoxWordsFor('The zoom is making it blurry. Put the phone a little closer and zoom out')),
     'blur' => te
-        ? 'బొమ్మ క్లియర్ గా లేదు. లెన్స్ తుడిచి, ఫోన్ కదలకుండా పెట్టండి'
-        : (hi ? 'तस्वीर साफ़ नहीं है. लेंस पोंछिए और फ़ोन स्थिर रखिए' : 'The picture is not clear. Wipe the lens and keep the phone still'),
-    'start' => te ? 'రికార్డ్ మొదలైంది' : (hi ? 'रिकॉर्डिंग शुरू' : 'Recording started'),
+        ? 'బొమ్మ క్లియర్‌గా లేదు. లెన్స్ తుడిచి, ఫోన్ కదలకుండా పెట్టండి'
+        : (hi ? 'तस्वीर साफ़ नहीं है. लेंस पोंछिए और फ़ोन हिलाइए मत' : askodoxWordsFor('The picture is not clear. Wipe the lens and keep the phone still')),
+    'start' => te ? 'రికార్డ్ మొదలైంది' : (hi ? 'रिकॉर्डिंग शुरू' : askodoxWordsFor('Recording started')),
     'done' => count == 0
-        ? (te ? 'వీడియో సిద్ధం' : (hi ? 'वीडियो तैयार' : 'Your video is ready'))
+        ? (te ? 'వీడియో సిద్ధం' : (hi ? 'वीडियो तैयार' : askodoxWordsFor('Your video is ready')))
         : (te
             ? 'వీడియో సిద్ధం. $count భాగాలు రికార్డ్ కాకుండా వదిలేశాను'
-            : (hi ? 'वीडियो तैयार. $count हिस्से रिकॉर्ड नहीं किए' : 'Your video is ready. $count parts were left out')),
+            : (hi ? 'वीडियो तैयार. $count हिस्से रिकॉर्ड नहीं किए' : askodoxFill('Your video is ready. {0} parts were left out', [count]))),
     _ => '',
   };
 }

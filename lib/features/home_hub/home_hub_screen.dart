@@ -30,9 +30,9 @@ List<AskodoxHomeReminder> askodoxHomeReminders(
   final out = <AskodoxHomeReminder>[
     for (final p in askodoxVaultEnding(papers, today))
       AskodoxHomeReminder(
-          te ? '${p.item} వారంటీ' : '${p.item} warranty', askodoxVaultStateText(p, today, te), true, '/me/vault'),
+          te ? '${p.item} వారంటీ' : askodoxFill('{0} warranty', [p.item]), askodoxVaultStateText(p, today, te), true, '/me/vault'),
     for (final i in askodoxKitchenBuyList(items))
-      AskodoxHomeReminder(te ? '${i.name} తక్కువ' : '${i.name} is low', askodoxWords(te, 'కొనాలి', 'To buy'), false, '/me/kitchen'),
+      AskodoxHomeReminder(te ? '${i.name} తక్కువ' : askodoxFill('{0} is low', [i.name]), askodoxWords(te, 'కొనాలి', 'To buy'), false, '/me/kitchen'),
   ];
   return out.length > max ? out.sublist(0, max) : out;
 }
@@ -73,14 +73,14 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             childAspectRatio: AskodoxLook.fresh ? 1.35 / MediaQuery.textScalerOf(context).scale(14) * 14 : 1.35,
             children: [
               _tile(context, 'askodoxHomeHubKitchen', askodoxWords(te, 'వంటగది స్టాక్', 'Kitchen stock'),
-                  low > 0 ? (te ? '$low కొనాలి' : '$low to buy') : (askodoxWords(te, 'బియ్యం, పప్పులు, నూనె…', 'Rice, dal, oil…')), low > 0, '/me/kitchen'),
+                  low > 0 ? (te ? '$low కొనాలి' : askodoxFill('{0} to buy', [low])) : (askodoxWords(te, 'బియ్యం, పప్పులు, నూనె…', 'Rice, dal, oil…')), low > 0, '/me/kitchen'),
               _tile(context, 'askodoxHomeHubVault', askodoxWords(te, 'బిల్స్ & వారంటీ', 'Bills & warranty'),
-                  ending > 0 ? (te ? '$ending ముగుస్తున్నాయి' : '$ending ending') : (askodoxWords(te, 'మీ ఫోన్‌లోనే', 'On your phone')), ending > 0, '/me/vault'),
+                  ending > 0 ? (te ? '$ending ముగుస్తున్నాయి' : askodoxFill('{0} ending', [ending])) : (askodoxWords(te, 'మీ ఫోన్‌లోనే', 'On your phone')), ending > 0, '/me/vault'),
               _tile(context, 'askodoxHomeHubSpend', askodoxWords(te, 'ఇంటి ఖర్చులు', 'Home spending'),
-                  spent > 0 ? (te ? 'ఈ నెల కిరాణా ${askodoxKitchenRupees(spent)}' : 'Groceries this month ${askodoxKitchenRupees(spent)}')
+                  spent > 0 ? (te ? 'ఈ నెల కిరాణా ${askodoxKitchenRupees(spent)}' : askodoxFill('Groceries this month {0}', [askodoxKitchenRupees(spent)]))
                       : (askodoxWords(te, 'ఈ నెల కిరాణా రాయండి', 'Note this month\'s groceries')), false, '/me/kitchen'),
               _tile(context, 'askodoxHomeHubFamily', askodoxWords(te, 'కుటుంబ లిస్ట్', 'Family list'),
-                  askodoxWords(te, 'అందరూ కలిసి కొనుగోలు జాబితా', 'One shopping list for the home'), false, '/me/family-list'),
+                  askodoxWords(te, 'అందరికీ ఒకే సరుకుల లిస్ట్', 'One shopping list for the home'), false, '/me/family-list'),
             ],
           ),
           const SizedBox(height: 12),
@@ -88,7 +88,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(askodoxWords(te, 'ఈ వారం గుర్తు చేయాల్సినవి', 'To remember this week'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(askodoxWords(te, 'ఈ వారం గుర్తు చేయాల్సినవి', 'Reminders for this week'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (reminders.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),

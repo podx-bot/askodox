@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// The kinds of shop offered first (the server's own templates; "Other" = general). The kind decides which pages the
 /// Seller side shows (a hotel gets tables + kitchen) and the ready catalogue.
@@ -34,7 +35,7 @@ List<(String, String, String, String, String)> askodoxShopKitItems(String kind) 
       ('dues', 'Baaki reminders', 'బాకీ గుర్తు', 'Before the pay date', 'కట్టాల్సిన రోజు ముందే'),
       ('sound', 'Payment sound', 'పేమెంట్ సౌండ్', 'A voice when money comes', 'డబ్బు రాగానే వాయిస్'),
       if (kind == 'restaurant')
-        ('tables', 'Tables & kitchen', 'టేబుల్స్ & కిచెన్', 'Orders go straight to the kitchen', 'ఆర్డర్ నేరుగా కిచెన్ కి'),
+        ('tables', 'Tables & kitchen', 'టేబుల్స్ & కిచెన్', 'Orders go straight to the kitchen', 'ఆర్డర్ నేరుగా కిచెన్‌కి'),
     ];
 
 /// Seller side, first time (owner 2026-11-22): no shop yet -> one card: the shop's name, its state and its kind. The
@@ -117,7 +118,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           Icon(kind.$4, color: AskodoxLook.accentText, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(te ? '${kind.$3} కిట్' : '${kind.$2} kit',
+            child: Text(te ? '${kind.$3} కిట్' : askodoxFill('{0} kit', [kind.$2]),
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
           ),
         ]),
@@ -132,8 +133,8 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? tel : en, style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-                  Text(te ? lineTe : lineEn, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  Text(te ? tel : askodoxInWords(en), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                  Text(te ? lineTe : askodoxInWords(lineEn), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 ]),
               ),
             ]),
@@ -162,9 +163,13 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
               Text(askodoxWords(te, 'మీ షాప్ మొదలుపెట్టండి', 'Start your shop'),
                   style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w900, fontSize: 18)),
               const SizedBox(height: 2),
-              Text(
-                  askodoxWords(te, 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.', 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.'),
-                  style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+              AskodoxTeach(
+                id: 'shop-setup',
+                te: te,
+                child: Text(
+                    askodoxWords(te, 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.', 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.'),
+                    style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+              ),
             ]),
           ),
         ]),
@@ -215,7 +220,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
             key: ValueKey('askodoxShopKind-$id'),
             selected: _kind == id,
             avatar: Icon(icon, size: 18),
-            label: Text(te ? tel : en),
+            label: Text(te ? tel : askodoxInWords(en)),
             onSelected: (_) => setState(() => _kind = id),
           ),
       ]),
@@ -275,7 +280,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
       ]),
       const SizedBox(height: 10),
       Text(
-          askodoxWords(te, 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.', 'Next: add your QR / UPI and turn on the payment sound -- both are among the shop pages. ASKODOX never holds your money.'),
+          askodoxWords(te, 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.', 'Next: add your QR / UPI and turn on the payment sound -- both are in the shop pages. ASKODOX never holds your money.'),
           style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ]);
   }

@@ -35,10 +35,10 @@ Future<void> askodoxStartSos(BuildContext context, AskodoxPosRepository repo, St
   try {
     out = await repo.dispatchSos(jobId);
   } catch (_) {}
-  final text = '${(te ? out['share_te'] : out['share_en']) ?? ''}';
+  final text = '${(te ? out['share_te'] : askodoxInWords(out['share_en'])) ?? ''}';
   if (text.isNotEmpty) await askodoxShareText(text);
   if (!context.mounted) return;
-  final note = '${(te ? out['note_te'] : out['note_en']) ?? ''}';
+  final note = '${(te ? out['note_te'] : askodoxInWords(out['note_en'])) ?? ''}';
   if (note.isNotEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(duration: const Duration(seconds: 8), content: Text(note)));
   }
@@ -83,7 +83,7 @@ class _SosCountState extends State<_SosCount> {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? '$_left సెకన్లలో 112 కి కాల్' : 'Calling 112 in $_left s',
+          Text(te ? '$_left సెకన్లలో 112 కి కాల్' : askodoxFill('Calling 112 in {0} s', [_left]),
               key: const Key('askodoxRideSosCount'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.bad)),

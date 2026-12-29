@@ -4,7 +4,6 @@
 .packages
 build/
 coverage/
-pubspec.lock
 android/.gradle/
 android/local.properties
 ios/Pods/

@@ -45,7 +45,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
     final rows = forBuyer
         ? <(IconData, String, String)>[
             (Icons.qr_code_2, 'Direct UPI / bank: you pay the seller or provider directly. ASKODOX does not hold, refund or guarantee this money — pay only after you trust the deal, and keep the UTR.',
-                'నేరుగా UPI / బ్యాంక్: మీరు విక్రేత / సర్వీస్ ప్రొవైడర్‌కి నేరుగా కడతారు. ఈ డబ్బుని ASKODOX పట్టుకోదు, తిరిగి ఇవ్వదు, హామీ ఇవ్వదు — నమ్మకం ఉన్నప్పుడే కట్టండి, UTR దాచుకోండి.'),
+                'నేరుగా UPI / బ్యాంక్: మీరు అమ్మేవాళ్ళకి / సర్వీస్ ఇచ్చేవాళ్ళకి నేరుగా కడతారు. ఈ డబ్బుని ASKODOX పట్టుకోదు, తిరిగి ఇవ్వదు, హామీ ఇవ్వదు — నమ్మకం ఉన్నప్పుడే కట్టండి, UTR దాచుకోండి.'),
           ]
         : <(IconData, String, String)>[
             (Icons.notifications_none, 'Your own QR (PhonePe, Google Pay, Paytm, any bank): ASKODOX can only read the payment NOTIFICATION on your phone and say "received". Check your bank app before handing over goods.',
@@ -61,7 +61,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 18, color: AskodoxLook.adapt(const Color(0xFFC54F16))),
             const SizedBox(width: 8),
-            Expanded(child: Text(te ? tel : en, style: const TextStyle(fontSize: 12))),
+            Expanded(child: Text(te ? tel : askodoxInWords(en), style: const TextStyle(fontSize: 12))),
           ]),
         ),
     ];

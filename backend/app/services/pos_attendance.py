@@ -30,6 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.account_identity import phone_key
 from app.services.pos_store import IST, PosError, PosStore
 
@@ -177,10 +178,7 @@ class PosAttendance:
             for stmt in SCHEMA:
                 conn.execute(stmt)
             for stmt in MIGRATIONS:
-                try:
-                    conn.execute(stmt)
-                except Exception:
-                    pass  # the column is already there
+                add_column(conn, stmt)
 
     # ------------------------------------------------------------------------------------------------ helpers
     def _me(self, conn, business_id: str, user: str) -> Dict[str, Any]:
@@ -375,11 +373,11 @@ class PosAttendance:
                 if far:
                     note = "outside"
                     self._tell_bosses(conn, business_id, "📍 బయట నుంచి హాజరు",
-                                      f"{who}: షాప్ కి {distance} m దూరం నుంచి — చూసి ఒప్పుకోండి.", f"att_far:{key}:{today}")
+                                      f"{who}: షాప్‌కి {distance} m దూరం నుంచి — చూసి ఒప్పుకోండి.", f"att_far:{key}:{today}")
                 if st["require_live_face"] and action in ("in", "half") and not (method == "face_live" and photo_b64):
                     # An older app (phone lock / plain photo): kept, marked for the owner -- the shop never stops.
                     note = (note + " old_app").strip()
-                    self._tell_bosses(conn, business_id, "⚠️ పాత యాప్ తో హాజరు",
+                    self._tell_bosses(conn, business_id, "⚠️ పాత యాప్‌తో హాజరు",
                                       f"{who}: ముఖం లైవ్ చెక్ లేకుండా — కొత్త ASKODOX అప్‌డేట్ చేయమనండి.",
                                       f"att_old:{key}:{today}")
             row = conn.execute("SELECT * FROM pos_attendance WHERE business_id = ? AND phone_key = ? AND local_date = ?",
@@ -668,12 +666,14 @@ class PosAttendance:
             self.store._require(conn, business_id, user, "members")
             key = self._staff_key(conn, business_id, ref)
             adv_id = "adv_" + (hashlib.sha1(f"{business_id}|{key}|{txn}".encode()).hexdigest() if txn else uuid.uuid4().hex)[:14]
-            if txn and conn.execute("SELECT 1 FROM pos_staff_advances WHERE id = ?", (adv_id,)).fetchone():
-                return {"id": adv_id}
-            conn.execute("INSERT INTO pos_staff_advances (id, business_id, phone_key, amount_paise, local_date, note, by_user,"
-                         " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                         (adv_id, business_id, key, int(amount_paise), now.strftime("%Y-%m-%d"), str(note or "")[:120], user,
-                          now.isoformat()))
+            was = conn.execute("SELECT amount_paise FROM pos_staff_advances WHERE id = ?", (adv_id,)).fetchone() if txn else None
+            if was is None:
+                conn.execute("INSERT INTO pos_staff_advances (id, business_id, phone_key, amount_paise, local_date, note,"
+                             " by_user, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                             (adv_id, business_id, key, int(amount_paise), now.strftime("%Y-%m-%d"), str(note or "")[:120],
+                              user, now.isoformat()))
+            else:  # said again after a lost answer: the first one counts (its cashbook line is made below if it was cut off)
+                amount_paise = was["amount_paise"]
             name = (conn.execute("SELECT label FROM pos_members WHERE business_id = ? AND phone_key = ?",
                                  (business_id, key)).fetchone() or {"label": ""})["label"]
         PosCashbook(self.store).add(business_id, user, {"kind": "expense", "amount_paise": int(amount_paise),

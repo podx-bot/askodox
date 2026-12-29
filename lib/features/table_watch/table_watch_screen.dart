@@ -11,6 +11,9 @@ import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// How often the open page reads the tables again.
 const askodoxTableWatchRefresh = Duration(seconds: 30);
@@ -28,7 +31,7 @@ class AskodoxTableWatchScreen extends ConsumerStatefulWidget {
 class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScreen> {
   AskodoxJson? _data;
   Object? _error;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   /// Waiting parties the staff said "no" to for now (this page visit), and "stop" = no suggestions this visit.
   final Set<String> _skipped = {};
@@ -41,12 +44,12 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(askodoxTableWatchRefresh, (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(askodoxTableWatchRefresh, _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -168,7 +171,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         await launchUrl(link, mode: LaunchMode.externalApplication);
       } else if (mounted) {
         askodoxPosSnack(context,
-            te ? '${n['name']} గారిని టేబుల్ ${n['table_name']} కి పిలవండి.' : 'Call ${n['name']} to table ${n['table_name']}.');
+            te ? '${n['name']} గారిని టేబుల్ ${n['table_name']} కి పిలవండి.' : askodoxFill('Call {0} to table {1}.', [n['name'], n['table_name']]));
       }
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -188,7 +191,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
             Text(askodoxTableWaitLine('${w['name']}', askodoxPosInt(w['people']), askodoxPosInt(w['waited'])),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             if ('${w['state']}' == 'called')
-              Text(te ? 'టేబుల్ ${w['table_name']} కి పిలిచాం' : 'Called to table ${w['table_name']}',
+              Text(te ? 'టేబుల్ ${w['table_name']} కి పిలిచాం' : askodoxFill('Called to table {0}', [w['table_name']]),
                   style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 12),
             FilledButton(
@@ -288,7 +291,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         child: _error != null && data == null
             ? AskodoxPosError(error: _error!, onRetry: _load)
             : data == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const AskodoxPageLoading()
                 : RefreshIndicator(onRefresh: _load, child: _body(data, te)),
       ),
     );
@@ -362,24 +365,25 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       const SizedBox(height: 4),
       Wrap(spacing: 12, runSpacing: 12, children: [for (final t in tables) _tile(t, te)]),
       const SizedBox(height: 16),
-      Text(
-          te
-              ? 'టేబుల్ మీది QR స్కాన్ చేసిన క్షణం నుంచి సమయం లెక్కిస్తుంది. కెమెరా పెట్టాల్సిన పని ఉండదు. '
-                  '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది. '
-                  'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది; ${askodoxPosInt(data['clean_alert_minutes'])} నిమిషాల్లో '
-                  'శుభ్రం చేయకపోతే వెయిటర్‌కి గుర్తు చేస్తుంది.'
-              : 'The time counts from the moment the table’s QR is scanned. No camera is needed. '
-                  'After ${askodoxPosInt(data['unseen_minutes'])} minutes the staff get a notification. '
-                  'A billed table shows "Clean it"; if it is not cleaned in ${askodoxPosInt(data['clean_alert_minutes'])} '
-                  'minutes the waiter is reminded.',
-          key: const Key('askodoxTableWatchNote'),
-          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      AskodoxTeach(
+        id: 'table-watch',
+        te: te,
+        child: Text(
+            te
+                ? 'టేబుల్ మీది QR స్కాన్ చేసిన క్షణం నుంచి సమయం లెక్కిస్తుంది. కెమెరా పెట్టాల్సిన పని ఉండదు. '
+                    '${askodoxPosInt(data['unseen_minutes'])} నిమిషాలు దాటితే సిబ్బందికి నోటిఫికేషన్ వెళ్తుంది. '
+                    'బిల్లు అయిన టేబుల్ "శుభ్రం చేయాలి" అని చూపిస్తుంది; ${askodoxPosInt(data['clean_alert_minutes'])} నిమిషాల్లో '
+                    'శుభ్రం చేయకపోతే వెయిటర్‌కి గుర్తు చేస్తుంది.'
+                : askodoxFill('The time counts from the moment the table’s QR is scanned. No camera is needed. After {0} minutes the staff get a notification. A billed table shows "Clean it"; if it is not cleaned in {1} minutes the waiter is reminded.', [askodoxPosInt(data['unseen_minutes']), askodoxPosInt(data['clean_alert_minutes'])]),
+            key: const Key('askodoxTableWatchNote'),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      ),
     ]);
   }
 
-  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. అవును / సరిచెయ్యి (the next
-  /// waiting party instead) / కాదు (no suggestions until the list changes). Owner 2026-12-20: no ఆపు.
-  Widget _nextCard(AskodoxJson n, bool te) => Card(
+  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. Call / the next waiting
+  /// party instead / not now (no suggestions until the list changes).
+  Widget _nextCard(AskodoxJson n, bool te, {EdgeInsets pad = const EdgeInsets.symmetric(horizontal: 8, vertical: 4)}) => Card(
         key: const Key('askodoxTableNext'),
         color: AskodoxLook.tealTint,
         child: Padding(
@@ -392,8 +396,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
               Expanded(
                 child: FilledButton(
                   key: const Key('askodoxTableWaitYes'),
+                  style: FilledButton.styleFrom(padding: pad),
                   onPressed: () => unawaited(_callNext(n)),
-                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
+                  child: Text(askodoxWords(te, 'పిలువు', 'Call'), textAlign: TextAlign.center),
                 ),
               ),
               const SizedBox(width: 8),
@@ -403,8 +408,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   key: const Key('askodoxTableWaitNo'),
                   child: OutlinedButton(
                     key: const Key('askodoxTableWaitEdit'),
+                    style: OutlinedButton.styleFrom(padding: pad),
                     onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
-                    child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+                    child: Text(askodoxWords(te, 'తర్వాతి వాళ్ళు', 'Next party'), textAlign: TextAlign.center),
                   ),
                 ),
               ),
@@ -412,8 +418,9 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
               Expanded(
                 child: TextButton(
                   key: const Key('askodoxTableWaitStop'),
+                  style: TextButton.styleFrom(padding: pad),
                   onPressed: () => setState(() => _stopNext = true),
-                  child: Text(askodoxWords(te, 'కాదు', 'No')),
+                  child: Text(askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'), textAlign: TextAlign.center),
                 ),
               ),
             ]),

@@ -26,6 +26,8 @@ import re
 import subprocess
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import video_turns
+
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
 PRESENTER_DIR = os.path.join(ASSETS, "presenters")
 FONT_LATIN = os.path.join(ASSETS, "fonts", "NotoSans-Bold.ttf")
@@ -560,6 +562,7 @@ class Painter:
                             fill=(120, 20, 35), outline=NAVY, width=3)
 
 
+@video_turns.for_later
 def render(photos: List[Any], script: dict, reviews: Dict[str, Any], store: str, price: str, audio: Optional[str],
            out: str, *, exe: str, seconds_without_voice: Optional[float] = None) -> Dict[str, Any]:
     """Write the MP4. Returns {"ok": True, "seconds": n} or {"ok": False, "reason": ...}."""
@@ -593,7 +596,7 @@ def render(photos: List[Any], script: dict, reviews: Dict[str, Any], store: str,
              "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp]
     xf = int(0.3 * FPS)
     try:
-        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(video_turns.polite(args), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for fi in range(total_frames):
             s = next((k for k in range(len(lines)) if bounds[k] <= fi < bounds[k + 1]), len(lines) - 1)
             span = max(1, bounds[s + 1] - bounds[s]) if s + 1 < len(bounds) else FPS

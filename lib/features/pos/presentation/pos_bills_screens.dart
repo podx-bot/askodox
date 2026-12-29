@@ -54,17 +54,17 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
                 for (final m in askodoxBillSettleWays)
                   ListTile(
                     key: Key('askodoxBillSettle-$m'),
-                    title: Text(te ? askodoxBillModeLabel(m).$2 : askodoxBillModeLabel(m).$1),
+                    title: Text(te ? askodoxBillModeLabel(m).$2 : askodoxWordsFor(askodoxBillModeLabel(m).$1)),
                     onTap: () => Navigator.of(sheet).pop(m),
                   ),
               ]),
             ));
     if (pay == null || !context.mounted) return false;
-    final way = te ? askodoxBillModeLabel(pay).$2 : askodoxBillModeLabel(pay).$1;
+    final way = te ? askodoxBillModeLabel(pay).$2 : askodoxWordsFor(askodoxBillModeLabel(pay).$1);
     final answer = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : '$rupees came by $way for bill $number — record it?'),
+        title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : askodoxFill('{0} came by {1} for bill {2} — record it?', [rupees, way, number])),
         actions: [
           TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(askodoxWords(te, 'కాదు', 'No'))),
           TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
@@ -76,7 +76,7 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
     if (answer != 'yes' || !context.mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, askodoxNewTxnId());
+      await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, '');
       messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'కట్టారు అని రాశాం ✓', 'Marked paid ✓'))));
       return true;
     } on AskodoxPosException catch (e) {

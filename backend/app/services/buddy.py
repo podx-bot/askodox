@@ -20,6 +20,8 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services import video_turns
+
 CHARACTERS = ("chick", "calf", "puppy", "elephant")
 MODES = ("fun", "shop", "kids")
 LANGS = ("te", "en", "hi")
@@ -48,7 +50,7 @@ LINES: Dict[str, Dict[str, str]] = {
     "yum": {"te": "ఆహా, చాలా రుచిగా ఉంది!", "en": "Yum, that was tasty!", "hi": "वाह, बहुत स्वादिष्ट था!"},
     "full": {"te": "కడుపు నిండిపోయింది! కాసేపు ఆగి తింటాను.",
              "en": "My tummy is full! I will eat a little later.",
-             "hi": "पेट भर गया! थोड़ी देर बाद खाऊँगा।"},
+             "hi": "पेट भर गया! थोड़ी देर बाद खाऊँगी।"},
     "giggle1": {"te": "హీ హీ! గిలిగింతగా ఉంది!", "en": "Hee hee! That tickles!", "hi": "ही ही! गुदगुदी हो रही है!"},
     "giggle2": {"te": "హహహ! అయ్యో, ఆగు ఆగు!", "en": "Ha ha ha! Oh, wait wait!", "hi": "हा हा हा! अरे, रुको रुको!"},
     "giggle3": {"te": "హహహహ! నవ్వి నవ్వి కడుపు నొప్పి వచ్చింది!",
@@ -56,12 +58,12 @@ LINES: Dict[str, Dict[str, str]] = {
                 "hi": "हा हा हा हा! हँस हँस के पेट दुख गया!"},
     "enough": {"te": "చాలు చాలు! కొంచెం ఊపిరి తీసుకోనివ్వు.",
                "en": "Enough, enough! Let me catch my breath.",
-               "hi": "बस बस! थोड़ा साँस लेने दो।"},
+               "hi": "बस बस! थोड़ी साँस लेने दो।"},
     "pat": {"te": "హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.",
             "en": "That feels so nice! A little more, please.",
             "hi": "बहुत अच्छा लग रहा है! थोड़ा और सहलाओ।"},
     "tired": {"te": "ఈ రోజు చాలా మాట్లాడాను, గొంతు అలసిపోయింది! బిస్కెట్ పెట్టు, తల నిమురు. రేపు మళ్ళీ పాడతాను.",
-              "en": "I talked so much today, my throat is tired! Feed me, stroke me. I will sing again tomorrow.",
+              "en": "I talked so much today, my throat is tired! Feed me, pet me. I will sing again tomorrow.",
               "hi": "आज मैंने बहुत बातें कीं, गला थक गया! बिस्कुट खिलाओ, सिर सहलाओ। कल फिर गाऊँगी।"},
     "morning": {"te": "శుభోదయం! ఈ రోజు నాకు ఏమైనా తినిపిస్తావా?",
                 "en": "Good morning! Will you give me something to eat today?",
@@ -80,9 +82,9 @@ MUSIC_SECONDS = 30.0
 # "answer" costs money (listening + model + voice): a cap per person and one for the whole app ("answer_all").
 DAILY = {"voice": 300, "video": 30, "answer": 60, "answer_all": 500, "answer_team": 400}
 
-# Own render gates (never the reel machine's lock: a long reel must not hold the friend's video, or the other way).
-_VOICE_GATE = threading.BoundedSemaphore(4)
-_VIDEO_GATE = threading.BoundedSemaphore(2)
+# Four voices at once on the whole machine, also with several processes (full audit 2026-12-28); a video takes one of the
+# two places of `video_turns` (a reel for later never takes both).
+_VOICE_PLACES = tuple(f"friend-voice-{n}" for n in range(4))
 _LINE_LOCK = threading.Lock()
 _ENGINE_REST: Dict[str, float] = {"until": 0.0}
 
@@ -128,8 +130,11 @@ def is_m4a(data: bytes) -> bool:
     return len(data) > 12 and data[4:8] == b"ftyp"
 
 
-def _run(args: List[str], timeout: float = 40.0) -> subprocess.CompletedProcess:
-    return subprocess.run(args, capture_output=True, timeout=timeout)
+def _run(args: List[str], timeout: float = 40.0, *, video: bool = False) -> subprocess.CompletedProcess:
+    if not video:
+        return video_turns.run(args, capture_output=True, timeout=timeout, quick=True)
+    with video_turns.turn(wait=15):
+        return video_turns.run(args, capture_output=True, timeout=timeout)
 
 
 def levels_of(path: str) -> List[float]:
@@ -191,8 +196,14 @@ def funny_voice(audio: bytes, character: str, mode: str) -> Dict[str, Any]:
         raise BuddyError(413, "TOO_LONG", "the recording is too long")
     if not is_m4a(audio):
         raise BuddyError(415, "NOT_M4A", "the recording must be the phone's m4a")
-    if not _VOICE_GATE.acquire(timeout=10):
-        raise BuddyError(503, "BUSY", "busy, try again")
+    try:
+        with video_turns.places(_VOICE_PLACES, 10):
+            return _funny_voice(audio, character, mode)
+    except video_turns.Busy as error:
+        raise BuddyError(503, "BUSY", "busy, try again") from error
+
+
+def _funny_voice(audio: bytes, character: str, mode: str) -> Dict[str, Any]:
     work = tempfile.mkdtemp(prefix="buddy_voice_")
     try:
         src = os.path.join(work, "in.m4a")
@@ -214,7 +225,6 @@ def funny_voice(audio: bytes, character: str, mode: str) -> Dict[str, Any]:
         raise BuddyError(503, "BUSY", "took too long") from error
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        _VOICE_GATE.release()
 
 
 def line_text(line: str, lang: str) -> str:
@@ -257,7 +267,8 @@ def fixed_line(line: str, lang: str, character: str, mode: str, cache_dir: str, 
         raise BuddyError(503, "NO_VOICE_ENGINE", "no voice engine")
     made, levels = pitched(result["content"], character, mode)
     with _LINE_LOCK:
-        tmp_audio, tmp_meta = audio_path + ".tmp", meta_path + ".tmp"
+        mine = f".{os.getpid()}.tmp"  # another process of the server may be writing the same line
+        tmp_audio, tmp_meta = audio_path + mine, meta_path + mine
         with open(tmp_audio, "wb") as handle:
             handle.write(made)
         with open(tmp_meta, "w", encoding="utf-8") as meta:
@@ -412,8 +423,6 @@ def make_video(audio: bytes, levels: List[float], seconds: float, character: str
         loop = brownie_loop(pictures_dir)
         if loop:
             return _brownie_video(audio, seconds, name, band, pictures_dir, loop)
-    if not _VIDEO_GATE.acquire(timeout=15):
-        raise BuddyError(503, "BUSY", "busy, try again")
     work = tempfile.mkdtemp(prefix="buddy_video_")
     try:
         frames = []
@@ -435,7 +444,7 @@ def make_video(audio: bytes, levels: List[float], seconds: float, character: str
                     "-safe", "0", "-i", listing, "-protocol_whitelist", "file", "-f", "mp3", "-i", voice,
                     "-map", "0:v", "-map", "1:a", "-vf", "fps=25,format=yuv420p", "-c:v", "libx264",
                     "-profile:v", "main", "-preset", "veryfast", "-crf", "28", "-c:a", "aac", "-b:a", "96k",
-                    "-t", str(min(VIDEO_SECONDS, seconds + 0.6)), "-movflags", "+faststart", out], timeout=60)
+                    "-t", str(min(VIDEO_SECONDS, seconds + 0.6)), "-movflags", "+faststart", out], timeout=60, video=True)
         if run.returncode != 0 or not os.path.isfile(out):
             raise BuddyError(503, "VIDEO_FAILED", "could not make the video")
         with open(out, "rb") as handle:
@@ -444,7 +453,6 @@ def make_video(audio: bytes, levels: List[float], seconds: float, character: str
         raise BuddyError(503, "BUSY", "took too long") from error
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        _VIDEO_GATE.release()
 
 
 def brownie_loop(pictures_dir: str) -> str:
@@ -458,8 +466,6 @@ def brownie_loop(pictures_dir: str) -> str:
 
 def _brownie_video(audio: bytes, seconds: float, name: str, band: str, pictures_dir: str, loop: str) -> bytes:
     """The real dog saying the person's words: his talking loop on the same 540x960 page, with the pitched voice."""
-    if not _VIDEO_GATE.acquire(timeout=15):
-        raise BuddyError(503, "BUSY", "busy, try again")
     work = tempfile.mkdtemp(prefix="buddy_video_")
     try:
         page, voice, out = (os.path.join(work, part) for part in ("page.png", "voice.mp3", "buddy.mp4"))
@@ -471,7 +477,7 @@ def _brownie_video(audio: bytes, seconds: float, name: str, band: str, pictures_
                     "[1:v]scale=500:500,setsar=1[dog];[0:v][dog]overlay=20:190:shortest=0,fps=24,format=yuv420p[v]",
                     "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-profile:v", "main", "-preset", "veryfast",
                     "-crf", "27", "-c:a", "aac", "-b:a", "96k", "-t", f"{min(VIDEO_SECONDS, seconds + 0.2):.2f}",
-                    "-movflags", "+faststart", out], timeout=60)
+                    "-movflags", "+faststart", out], timeout=60, video=True)
         if run.returncode != 0 or not os.path.isfile(out):
             raise BuddyError(503, "VIDEO_FAILED", "could not make the video")
         with open(out, "rb") as handle:
@@ -480,7 +486,6 @@ def _brownie_video(audio: bytes, seconds: float, name: str, band: str, pictures_
         raise BuddyError(503, "BUSY", "took too long") from error
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        _VIDEO_GATE.release()
 
 
 # --- daily caps (kept in the database: a deploy or a second worker never resets them) ---------------------------

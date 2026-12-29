@@ -34,10 +34,10 @@ String askodoxCameraCheckLine(String kind, String maybe, bool te) {
   final other = maybe.isNotEmpty && maybe != kind ? askodoxCameraKindTitle(maybe, te) : '';
   if (te) {
     return 'ఇది $title అనుకుంటున్నాను${other.isEmpty ? '' : ', లేదా $other కావచ్చు'}. $title యేనా? '
-        'అవును అంటే ముందుకు వెళ్తాను, సరిచెయ్యి అంటే ఏమిటో అడుగుతాను, కాదు అంటే వదిలేస్తాను. అవును అనే దాకా ఏమీ సేవ్ చేయను.';
+        'మీరు చెప్పే దాకా ఏమీ సేవ్ చేయను.';
   }
   return 'I think this is ${title.toLowerCase()}${other.isEmpty ? '' : ', or maybe ${other.toLowerCase()}'}. Is it? '
-      'Yes goes on, change asks what it is, no leaves it. Nothing is saved before yes.';
+      'Nothing is saved until you say so.';
 }
 
 /// The question when the bill's names do not say whose bill it is.

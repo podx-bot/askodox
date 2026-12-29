@@ -14,6 +14,7 @@ from datetime import timedelta
 import sqlite3
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import PosError, _clean, _id
 from app.services.shop_changes import bump as shop_changed
 
@@ -100,11 +101,11 @@ class PosDeskRequests:
                 conn.execute(statement)
             for statement in MIGRATIONS:
                 try:
-                    conn.execute(statement)
+                    add_column(conn, statement)
                 except sqlite3.OperationalError:
                     pass
             try:  # the shop's own choice of quick requests: {"off": [keys], "custom": [{key, en, te}]}
-                conn.execute("ALTER TABLE pos_desk_settings ADD COLUMN requests_json TEXT NOT NULL DEFAULT '{}'")
+                add_column(conn, "ALTER TABLE pos_desk_settings ADD COLUMN requests_json TEXT NOT NULL DEFAULT '{}'")
             except sqlite3.OperationalError:
                 pass
 
@@ -179,7 +180,7 @@ class PosDeskRequests:
             raise PosError(404, "order", "Order not found.")
         row = dict(row)
         if row["kind"] != "dine_in":
-            raise PosError(409, "kind", "టేబుల్ సర్వీస్ అభ్యర్థనలు ఇక్కడ తినే ఆర్డర్‌లకే (Table requests are for dine-in orders).")
+            raise PosError(409, "kind", "టేబుల్ పిలుపులు ఇక్కడ తినే ఆర్డర్‌లకే (Table requests are for dine-in orders).")
         if row["stage"] in ("done", "rejected", "cancelled", "placed"):
             raise PosError(409, "stage", "షాప్ ఆర్డర్ అంగీకరించాక అడగవచ్చు (You can ask once the shop has accepted the order).")
         return row
@@ -212,7 +213,7 @@ class PosDeskRequests:
                 if same:  # already waiting: nothing new, the waiter already has it
                     continue
                 if open_now >= MAX_OPEN_PER_ORDER:
-                    raise PosError(429, "too_many", "చాలా అభ్యర్థనలు వేచి ఉన్నాయి (Too many requests are waiting).")
+                    raise PosError(429, "too_many", "చాలా పిలుపులు ముందే ఉన్నాయి (Too many requests are waiting).")
                 rid = _id("req")
                 conn.execute("INSERT INTO pos_desk_requests (id, business_id, order_id, table_id, customer_user, kind, label,"
                              " text, qty, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)",
@@ -255,6 +256,10 @@ class PosDeskRequests:
     def escalate(self, business_id: str) -> int:
         """Owner 2026-11-17: a table request nobody answered in 2 minutes -> the OWNER is told, once."""
         cutoff = (self.desk._now() - timedelta(minutes=2)).isoformat()
+        with self.desk.store._connect() as conn:  # looked at by every open page: nothing is taken for writing without a reason
+            if conn.execute("SELECT 1 FROM pos_desk_requests WHERE business_id = ? AND status = 'open' AND escalated_at IS NULL"
+                            " AND created_at <= ? LIMIT 1", (business_id, cutoff)).fetchone() is None:
+                return 0
         with self.desk.store._tx() as conn:
             rows = conn.execute("SELECT r.id, r.label, r.order_id, t.name AS table_name FROM pos_desk_requests r LEFT JOIN"
                                 " pos_tables t ON t.id = r.table_id WHERE r.business_id = ? AND r.status = 'open' AND"

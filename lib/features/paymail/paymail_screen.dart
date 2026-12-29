@@ -13,16 +13,18 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHus
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'paymail_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX payment mail (owner 2026-12-08, approved canvas screens 5-8), inside నా ఫోన్ పేమెంట్లు:
 ///  5. my random ASKODOX mail address + why  -> అవును / సరిచెయ్యి (pick the banks first) / కాదు (not now)
 ///  6. my banks (found from my own payment rows) + Gmail forward -> అవును / సరిచెయ్యి (all banks) / కాదు (back)
 ///  7. the Gmail forward, one step at a time, spoken; step 3 = "this Gmail wants to send bank mails" -> అవును /
-///     సరిచెయ్యి (not this Gmail: add the address again from the right one) / కాదు (API 'no')
+///     వేరే Gmail (add the address again from the right one) / వద్దు (API 'no')
 ///     (ASKODOX presses Google's Confirm itself; the code shows only if that failed); step 4 = bank-only filter words;
-///     the other steps: అవును (next) / సరిచెయ్యి (the step before) / కాదు (not now, nothing lost)
-///  8. bank mails that reached ASKODOX (real = "ASKODOX mail ✓"), fakes with block -> అవును / సరిచెయ్యి (it is my
-///     bank: change the banks) / కాదు (do not block)
+///     the other steps: done, next / back (the step before) / later (nothing lost)
+///  8. bank mails that reached ASKODOX (real = "ASKODOX mail ✓"), fakes: block it / it is my bank (change the
+///     banks) / no (do not block)
 /// Owner 2026-12-20: no ఆపు. Turning payment mail off for good is its own switch ("పూర్తిగా ముగించు").
 /// No "change e-mail at the bank" option (owner 2026-12-08).
 class AskodoxPayMailScreen extends ConsumerStatefulWidget {
@@ -49,7 +51,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
   bool _failed = false;
   bool _showAllBanks = false;
   String _filter = '';
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   final Set<String> _blocked = {};
   final Set<String> _kept = {};
 
@@ -68,7 +70,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
@@ -123,12 +125,12 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
   }
 
   void _startPoll() {
-    _poll?.cancel();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) async {
+    _poll?.stop();
+    _poll = AskodoxWhileInFront(const Duration(seconds: 4), () async {
       if (!mounted || _screen != 'guide' || _guideStep != 3) return;
       final out = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/me/paymail');
       if (out is ApiSuccess<Map<String, Object?>> && mounted) setState(() => _status = out.data);
-    });
+    }, page: this)..start();
   }
 
   Future<void> _say(String text) async {
@@ -240,30 +242,31 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
 
   // ------------------------------------------------------------------------------------------------- widgets --
 
-  /// అవును / సరిచెయ్యి / కాదు.
+  /// అవును / సరిచెయ్యి / కాదు, or the answers of the question's own ([yesWord], [editWord], [noWord]: keys of the words list).
   Widget _yesEditNo({required String keyBase, required VoidCallback? yes, required VoidCallback? edit,
-      required VoidCallback? no}) {
+      required VoidCallback? no, String yesWord = 'yes', String editWord = 'edit', String noWord = 'no'}) {
+    const pad = EdgeInsets.symmetric(horizontal: 6);
     return Row(children: [
       Expanded(
           child: FilledButton(
               key: Key('${keyBase}Yes'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: FilledButton.styleFrom(padding: pad, minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : yes,
-              child: Text(w('yes')))),
+              child: Text(w(yesWord), textAlign: TextAlign.center))),
       const SizedBox(width: 8),
       Expanded(
           child: OutlinedButton(
               key: Key('${keyBase}Edit'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: OutlinedButton.styleFrom(padding: pad, minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : edit,
-              child: Text(w('edit')))),
+              child: Text(w(editWord), textAlign: TextAlign.center))),
       const SizedBox(width: 8),
       Expanded(
           child: OutlinedButton(
               key: Key('${keyBase}No'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+              style: OutlinedButton.styleFrom(padding: pad, minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : no,
-              child: Text(w('no')))),
+              child: Text(w(noWord), textAlign: TextAlign.center))),
     ]);
   }
 
@@ -436,7 +439,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
             key: const Key('askodoxPayMailPictures'),
             onPressed: () => context.push('/me/guide/gmail-forward?part=$_guideStep', extra: {'address': _address, 'filter': _filter}),
             icon: const Icon(Icons.photo_library_outlined),
-            label: Text(_lang == 'en' ? 'Show in pictures' : (_lang == 'hi' ? 'तस्वीरों में दिखाओ' : 'బొమ్మలతో చూపించు'))),
+            label: Text(_lang == 'en' ? 'Show in pictures' : (_lang == 'hi' ? 'तस्वीरों में दिखाएँ' : 'బొమ్మలతో చూపించు'))),
       ),
       const SizedBox(height: 8),
       if (_guideStep == 4 && _chosen.isNotEmpty) ...[
@@ -475,8 +478,10 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
             ),
           _yesEditNo(
               keyBase: 'askodoxPayMailFwd',
+              editWord: 'otherGmail',
+              noWord: 'notWanted',
               yes: () => _forwardChoice('yes'),
-              // సరిచెయ్యి: not this Gmail -- not confirmed (API 'no'), then add the address again from the right one
+              // not this Gmail -- not confirmed (API 'no'), then add the address again from the right one
               edit: () async {
                 await _forwardChoice('no');
                 if (mounted) setState(() => _guideStep = 2);
@@ -502,8 +507,11 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
         const SizedBox(height: 10),
         _yesEditNo(
             keyBase: 'askodoxPayMailStep',
+            yesWord: 'doneNext',
+            editWord: 'back',
+            noWord: 'doLater',
             yes: _nextStep,
-            // సరిచెయ్యి: the step before (or the banks)
+            // the step before (or the banks)
             edit: () => setState(() {
                   if (_guideStep > 1) {
                     _guideStep--;
@@ -511,7 +519,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
                     _screen = 'banks';
                   }
                 }),
-            // కాదు: not now, nothing lost (the address and the steps done stay)
+            // not now, nothing lost (the address and the steps done stay)
             no: () => Navigator.of(context).maybePop()),
       ],
     ]);
@@ -555,8 +563,11 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
                 const SizedBox(height: 8),
                 _yesEditNo(
                     keyBase: 'askodoxPayMailBlock-${f['id']}-',
+                    yesWord: 'blockIt',
+                    editWord: 'myBank',
+                    noWord: 'notWanted',
                     yes: () => _block('${f['id']}'),
-                    // సరిచెయ్యి: it is my bank's mail -- change the banks so its mails count
+                    // it is my bank's mail -- change the banks so its mails count
                     edit: () => setState(() {
                           _showAllBanks = true;
                           _screen = 'banks';
@@ -604,7 +615,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
     if (_failed) {
       body = Center(child: TextButton(onPressed: _load, child: Text(w('loadFail'))));
     } else if (_status == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const AskodoxPageLoading();
     } else {
       body = switch (_screen) {
         'banks' => _banksScreen(),

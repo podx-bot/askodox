@@ -132,10 +132,11 @@ class OpportunitiesRepository {
     return null;
   }
 
+  /// Throws when the server gave no answer: an empty list means that nothing is there.
   Future<List<AskodoxInboxEntry>> inbox({String language = 'en'}) async {
     if (!_signedIn) return const [];
     final result = await _client.get<Map<String, Object?>>('/api/me/inbox?language=$language', options: _auth);
-    if (result is! ApiSuccess<Map<String, Object?>>) return const [];
+    if (result is! ApiSuccess<Map<String, Object?>>) throw StateError('inbox unavailable');
     return [
       for (final item in (result.data['items'] as List? ?? const []))
         if (item is Map && (item['kind'] == 'opportunity' || item['kind'] == 'notice'))

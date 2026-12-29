@@ -197,6 +197,23 @@ void main() {
       expect((body['address'], body.containsKey('lat')), ('4-12, Temple Street, Vuyyuru', false));
     });
 
+    testWidgets('shop: a return asked for is accepted or not taken, in those words', (tester) async {
+      final api = await _pump(tester, const AskodoxShopReturnsScreen(businessId: 'b1'), (m, p, b) => {
+            'returns': [
+              {'id': 'a', 'shop': 'Kirana', 'number': 'a', 'status': 'asked', 'reason': 'size', 'lines': <Object>[], 'photos': <String>[], 'address': 'Door a'}
+            ],
+            'rules': null,
+          });
+      expect(find.text('I accept'), findsOneWidget);
+      expect(find.text('Yes'), findsNothing);
+      await tester.ensureVisible(find.text('We cannot take it'));
+      await tester.tap(find.text('We cannot take it'));
+      await tester.pumpAndSettle();
+      final sent = api.calls.entries.where((e) => e.key.startsWith('POST')).toList();
+      expect(sent, hasLength(1));
+      expect('${sent.single.value}', contains('false'));
+    });
+
     testWidgets('shop: one map at a time, the way there by pin or by words, nothing once it is done', (tester) async {
       final ways = _ways(tester);
       Map<String, Object?> row(String id, String status, {double? lat, bool bring = false}) => {

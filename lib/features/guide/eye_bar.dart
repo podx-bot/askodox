@@ -14,6 +14,8 @@ import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../shared/widgets/focused_page_box.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
+import '../../core/i18n/talk_lines.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-06 / 12-07 (design canvas JQXW2WFbZKus18Cc6MvVMC): the Home chat's bottom bar (+, a text box with an
 /// eye inside it, mic, send) sits at the bottom of EVERY page and never goes away. People new to such an app should
@@ -126,6 +128,26 @@ class AskodoxEyeBarWords {
   static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
+/// A page with its own talk button where the bar would be a second one (owner 2026-12-28, the live camera: one screen, one button):
+/// the bar is not drawn while that page is there. Register in initState, [back] in dispose.
+class AskodoxEyeBarAway {
+  AskodoxEyeBarAway._();
+  static final Map<Object, String> _pages = {};
+
+  /// The route patterns without the bar: a page pushed over such a page has it again.
+  static final ValueNotifier<Set<String>> now = ValueNotifier(const {});
+
+  static void away(Object page, String pattern) => _set(() => _pages[page] = pattern);
+  static void back(Object page) => _set(() => _pages.remove(page));
+
+  /// Told after this frame: a page registers while it is being built.
+  static void _set(VoidCallback change) {
+    change();
+    WidgetsBinding.instance.addPostFrameCallback((_) => now.value = {..._pages.values});
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
+
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
 class AskodoxEyeSwitch extends StateNotifier<bool> {
   AskodoxEyeSwitch() : super(askodoxEyeShown) {
@@ -192,8 +214,8 @@ String askodoxEyeErrorLine(String reason, bool te) {
   final why = askodoxEyeTechnical(raw) ? '' : raw;
   if (te) {
     return why.isEmpty
-        ? 'అది జరగలేదు. ఒకసారి చూసి మళ్ళీ ప్రయత్నించండి.'
-        : 'అది జరగలేదు. $why ఎరుపులో ఉన్నది సరిచేసి మళ్ళీ ప్రయత్నించండి.';
+        ? askodoxTalk('అది జరగలేదు. ఒకసారి చూసి మళ్ళీ ప్రయత్నించండి.')
+        : 'ఇప్పుడు కాలేదు. $why ఎరుపులో ఉన్నది సరిచేసి మళ్ళీ నొక్కండి.';
   }
   return why.isEmpty ? 'That did not go through. Please check and try again.' : 'That did not go through. $why Fix the part in red and try again.';
 }
@@ -225,8 +247,8 @@ String askodoxEyeBoxLine({required String label, String help = '', String exampl
 
 /// What the eye says when it is opened / closed.
 String askodoxEyeSwitchLine(bool on, bool te) => on
-    ? (te ? 'కన్ను తెరిచాను. ఏదైనా తప్పు జరిగితే వెంటనే చెప్తాను.' : 'Eye open. I will tell you at once if something goes wrong.')
-    : (te ? 'కన్ను మూశాను. అడిగితే మాత్రమే చెప్తాను.' : 'Eye closed. I will only answer when you ask.');
+    ? (te ? 'కన్ను తెరిచాను. ఏదైనా తప్పు జరిగితే వెంటనే చెప్తాను.' : askodoxWordsFor('Eye open. I will tell you at once if something goes wrong.'))
+    : (te ? 'కన్ను మూశాను. అడిగితే మాత్రమే చెప్తాను.' : askodoxWordsFor('Eye closed. I will only answer when you ask.'));
 
 /// The page line in any other language (Hindi, Tamil ...): one short line made once per page + language on the server
 /// (`/api/in-app/guide/ask` mode `page`). "" = none came (the eye then says nothing rather than the wrong language).
@@ -234,7 +256,7 @@ typedef AskodoxGuidePageLine = Future<String> Function(String screen, List<Strin
 
 final askodoxGuidePageLineProvider = Provider<AskodoxGuidePageLine>((ref) => (screen, steps, locale) async {
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': 'what is this page',
           'screen': screen,
           'steps': steps,
@@ -253,7 +275,7 @@ typedef AskodoxGuideSay = Future<String> Function(String english, String locale)
 
 final askodoxGuideSayProvider = Provider<AskodoxGuideSay>((ref) => (english, locale) async {
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': english,
           'locale': locale,
           'mode': 'say',
@@ -275,7 +297,14 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onEye,
     this.onEyeLong,
     this.onFirst,
+    this.hint = '',
   });
+
+  /// Words put into the box for the person to change and send (a sample chip); taken once.
+  static final ValueNotifier<String> draft = ValueNotifier('');
+
+  /// The hint beside the page's chips (page_says.dart); empty = the usual hint.
+  final String hint;
 
   /// Spoken words the page itself takes first (a bill page), before the cursor box and the help. true = taken.
   final bool Function(String words)? onFirst;
@@ -309,7 +338,21 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    AskodoxEyeBar.draft.addListener(_drafted);
+  }
+
+  void _drafted() {
+    final words = AskodoxEyeBar.draft.value;
+    if (words.isEmpty) return;
+    _box.value = TextEditingValue(text: words, selection: TextSelection.collapsed(offset: words.length));
+    AskodoxEyeBar.draft.value = '';
+  }
+
+  @override
   void dispose() {
+    AskodoxEyeBar.draft.removeListener(_drafted);
     _box.dispose();
     super.dispose();
   }
@@ -338,7 +381,9 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           controller: _box,
           focusNode: widget.focusNode,
           lang: lang,
-          hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
+          hint: widget.hint.isNotEmpty
+              ? widget.hint
+              : te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : askodoxWordsFor('Ask anything about this page'),
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
           onEye: askodoxEyeShown ? widget.onEye : null,
@@ -425,7 +470,7 @@ class AskodoxEyeLine extends StatelessWidget {
             if (onFill != null || onAi != null)
               Semantics(
                 button: true,
-                label: te ? 'AI: పేజీ చెప్పు / నేనే నింపుతా' : 'AI: explain the page / fill it for me',
+                label: te ? 'AI: పేజీ చెప్పు / నేనే నింపుతా' : askodoxWordsFor('AI: explain the page / fill it for me'),
                 child: InkWell(
                   key: Key(onFill != null ? 'askodoxEyeLineFill' : 'askodoxEyeLineAi'),
                   customBorder: const CircleBorder(),
@@ -464,13 +509,13 @@ class AskodoxEyeLine extends StatelessWidget {
               children: [
             IconButton(
               key: const Key('askodoxEyeLineHear'),
-              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
+              tooltip: te ? 'మళ్ళీ వినండి' : askodoxWordsFor('Hear again'),
               onPressed: onHear,
               icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
             ),
             IconButton(
               key: const Key('askodoxEyeLineClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
+              tooltip: te ? 'మూసేయి' : askodoxWordsFor('Close'),
               onPressed: onClose,
               icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),

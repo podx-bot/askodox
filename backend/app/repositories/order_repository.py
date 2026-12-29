@@ -16,6 +16,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.deal_lifecycle import ALL_STATUSES, MESSAGE_KINDS, PAYMENT_STATES
 
 # An order moves through this fixed set of statuses. PLACED is the only
@@ -92,7 +93,7 @@ class OrderRepository:
             )
             for column in self._ADDED_COLUMNS:
                 try:
-                    conn.execute(f"ALTER TABLE orders ADD COLUMN {column} TEXT")
+                    add_column(conn, f"ALTER TABLE orders ADD COLUMN {column} TEXT")
                 except sqlite3.OperationalError:
                     pass  # column already exists from a previous startup
 

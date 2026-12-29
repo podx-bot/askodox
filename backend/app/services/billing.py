@@ -38,6 +38,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services import tester_identity
 from app.services.ai_credits import AUDIENCE as CREDITS_AUDIENCE
 from app.services.shop_plans import AUDIENCE as SHOP_AUDIENCE
@@ -83,7 +84,7 @@ class BillingStore:
             have = {r["name"] for r in conn.execute("PRAGMA table_info(billing_purchases)")}
             for column in ("net_paise", "gst_paise"):  # a shop plan: the price and the GST on top of it, apart (``amount`` = both)
                 if column not in have:
-                    conn.execute(f"ALTER TABLE billing_purchases ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+                    add_column(conn, f"ALTER TABLE billing_purchases ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
 
     def _connect(self):
         conn = sqlite3.connect(self.db_path)
@@ -241,7 +242,9 @@ def checkout(container: Any, user_id: str, plan_code: str, business_id: str = ""
                                  order_ref=f"billing:{purchase['id']}", payer_ref=user_id, payee_ref="askodox",
                                  provider=provider, actor=f"user:{user_id}")
     store(container).update(purchase["id"], payment_id=payment["id"])
-    digits = "".join(ch for ch in user_id if ch.isdigit())[-10:]
+    from app.services.account_identity import indian_key
+
+    digits = indian_key(user_id)
     try:
         params = pf.start_checkout(payment, **({"customer_id": purchase["id"], "phone": digits}
                                                if provider == "cashfree" else {}))
@@ -362,7 +365,16 @@ def refresh(container: Any, purchase_id: str, *, actor: str = "system") -> Dict[
 
 
 def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Gateway-confirmed state -> plan / pass state (idempotent)."""
+    """Gateway-confirmed state -> plan / pass state (idempotent). One at a time in all processes: the payment company's two
+    messages and the person's own way back from the pay page come at the same moment, and a plan or pass begins once
+    (full audit 2026-12-28)."""
+    from app.services.shared_memory import one_at_a_time
+
+    with one_at_a_time("billing"):
+        return _on_payment(container, payment)
+
+
+def _on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     from app.api.routes.growth import growth
     from app.api.routes.radio import radio
 

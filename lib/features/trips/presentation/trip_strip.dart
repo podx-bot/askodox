@@ -8,6 +8,7 @@ import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/net/while_in_front.dart';
 import '../../../services/media_picker.dart';
 import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
@@ -34,7 +35,9 @@ class AskodoxTripStrip extends ConsumerStatefulWidget {
 class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   Map<String, Object?> _me = const {};
   DateTime _at = DateTime.now();
-  Timer? _poll, _tick, _gps;
+  Timer? _tick, _gps;
+  bool? _seen;
+  late final _again = AskodoxWhileInFront(askodoxTripPollIdle, _load, page: this);
   bool _stopped = false, _busy = false, _asked = false;
   final Map<String, TextEditingController> _rates = {};
   final Map<String, TextEditingController> _otps = {};
@@ -44,12 +47,23 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _again.start(now: true);
+    askodoxTripBegan.addListener(_again.now);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final seen = TickerMode.valuesOf(context).enabled;
+    // Home is in front again: a ride may have been booked on the page that lay over it.
+    if (seen && _seen == false) _again.now();
+    _seen = seen;
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    askodoxTripBegan.removeListener(_again.now);
+    _again.stop();
     _tick?.cancel();
     _gps?.cancel();
     for (final c in [..._rates.values, ..._otps.values]) {
@@ -77,11 +91,11 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   }
 
   void _plan() {
-    _poll?.cancel();
+    if (_stopped) _again.stop();
     if (_stopped || !mounted) return;
     final live = _list('offers').isNotEmpty || _list('driving').isNotEmpty ||
         ((_me['trip'] as Map?)?['live'] == true) || ((_me['trip'] as Map?)?['step'] == 0 && _me['trip'] != null);
-    _poll = Timer(live ? askodoxTripPollLive : askodoxTripPollIdle, () => unawaited(_load()));
+    _again.every = live ? askodoxTripPollLive : askodoxTripAgain(_me['again_s']);
     _tick?.cancel();
     if (_list('offers').isNotEmpty) {
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -94,7 +108,11 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       _gps = null;
     } else if (_gps == null) {
       unawaited(_sendLocation());
-      _gps = Timer.periodic(askodoxTripLocationEvery, (_) => unawaited(_sendLocation()));
+      _gps = Timer.periodic(askodoxTripLocationEvery, (_) {
+        unawaited(_sendLocation());
+        // The driver looks at the map of another app: the sharing must still end the moment the trip does.
+        if (!_again.inFront) unawaited(_load());
+      });
     }
   }
 
@@ -258,7 +276,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         ),
       ]),
       if (o['fee_paise'] is num && (o['fee_paise'] as num) > 0)
-        Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : 'You get ₹${(o['fee_paise'] as num) ~/ 100}'),
+        Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : askodoxFill('You get ₹{0}', [(o['fee_paise'] as num) ~/ 100])),
       const SizedBox(height: 6),
       if (engine == 'network' && prices != null) ...[
         if (o['pickup'] is Map && (o['pickup'] as Map)['latitude'] is num)
@@ -277,7 +295,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           priceChip(2, prices['p3'] ?? prices['high']),
         ]),
         Text(te ? '₹${prices['minimum']} నుంచి ₹${prices['max']} వరకు ఏదైనా పెట్టుకోవచ్చు (అంచనా)'
-                : 'Any rate from ₹${prices['minimum']} to ₹${prices['max']} (estimate)',
+                : askodoxFill('Any rate from ₹{0} to ₹{1} (estimate)', [prices['minimum'], prices['max']]),
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         Row(children: [
           Expanded(
@@ -288,7 +306,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
               decoration: InputDecoration(
                   isDense: true,
                   prefixText: '₹ ',
-                  hintText: te ? 'నా రేటు (కనీసం ₹${prices['minimum']})' : 'My rate (min ₹${prices['minimum']})'),
+                  hintText: te ? 'నా రేటు (కనీసం ₹${prices['minimum']})' : askodoxFill('My rate (min ₹{0})', [prices['minimum']])),
             ),
           ),
           TextButton(
@@ -318,7 +336,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           for (final a in const ['accept', '10', '20', '30'])
             ActionChip(
               key: ValueKey('askodoxOfferShop-$a-$id'),
-              label: Text(a == 'accept' ? (askodoxWords(te, 'ఇప్పుడే', 'Now')) : (te ? '$a ని.' : '$a min'),
+              label: Text(a == 'accept' ? (askodoxWords(te, 'ఇప్పుడే', 'Now')) : (te ? '$a ని.' : askodoxFill('{0} min', [a])),
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, a, te: te)),
             ),
@@ -359,7 +377,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final id = '${r['job_id']}';
     return _box(key: ValueKey('askodoxRateCustomer-$id'), children: [
-      Text(te ? 'కస్టమర్ ఎలా ఉన్నారు? (${r['to'] ?? ''})' : 'How was the customer? (${r['to'] ?? ''})',
+      Text(te ? 'కస్టమర్ ఎలా ఉన్నారు? (${r['to'] ?? ''})' : askodoxFill('How was the customer? ({0})', [r['to'] ?? '']),
           style: const TextStyle(fontWeight: FontWeight.w800)),
       Row(children: [
         for (var s = 1; s <= 5; s++)
@@ -378,13 +396,14 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final id = '${f['id']}';
     return _box(key: ValueKey('askodoxTripFeeOwed-$id'), children: [
-      Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : 'Did the customer give the ₹${f['amount']} cancel fee?',
+      Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : askodoxFill('Did the customer give the ₹{0} cancel fee?', [f['amount']]),
           style: const TextStyle(fontWeight: FontWeight.w800)),
-      Text(askodoxWords(te, 'సరిచెయ్యి = ఫీజు వదిలేస్తా', 'Change = let the fee go'),
-          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       AskodoxYesNoStop(
         keyPrefix: 'askodoxTripFee-$id',
+        yesLabel: askodoxWords(te, 'ఇచ్చారు', 'Paid'),
+        editLabel: askodoxWords(te, 'ఫీజు వదిలేస్తా', 'Let it go'),
+        noLabel: askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
         busy: _busy,
         onYes: () => _act(() => repo.dispatchSettleFee(id, 'paid')),
         onEdit: () => _act(() => repo.dispatchSettleFee(id, 'waived')),
@@ -417,7 +436,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       if ('${d['pay_text'] ?? ''}'.isNotEmpty)
         Text('${d['pay_text']}', style: const TextStyle(fontWeight: FontWeight.w700)),
       if (d['customer_rating'] is num)
-        Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : 'Customer ★${d['customer_rating']}',
+        Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : askodoxFill('Customer ★{0}', [d['customer_rating']]),
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       if (steps.length == 5)
         Padding(
@@ -498,7 +517,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 foregroundColor: AskodoxLook.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : () => _step(engine, id, next, d),
-            child: Text(te ? word.$1 : word.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            child: Text(te ? word.$1 : askodoxInWords(word.$2), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           ),
         ),
     ]);
@@ -533,7 +552,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI')])
                   ListTile(
                       key: ValueKey('askodoxTripMoney-${m.$1}'),
-                      title: Text(te ? m.$2 : m.$3),
+                      title: Text(te ? m.$2 : askodoxInWords(m.$3)),
                       onTap: () => Navigator.pop(c, m.$1)),
               ]),
             ),

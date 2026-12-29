@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:podx/core/i18n/app_words.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 
@@ -54,6 +55,7 @@ class DemoServerApi implements ApiClient {
   final DemoServer server;
 
   ApiResult<T> _as<T>(int code, Object? body) {
+    askodoxServerWords(body); // as the real client does
     if (code == 200 && body is T && body != null) return ApiSuccess<T>(body as T);
     return ApiError<T>(ApiFailure(code == 0 ? ApiFailureType.network : ApiFailureType.notFound,
         message: 'demo: $code', statusCode: code == 0 ? null : code));

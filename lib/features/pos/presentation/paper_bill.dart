@@ -108,7 +108,7 @@ class AskodoxPaperBill extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
-                      '${l['name']}${askodoxPosInt(l['discount_paise']) > 0 ? '\n${te ? 'తగ్గింపు' : 'less'} ${rupees(askodoxPosInt(l['discount_paise']))}' : ''}',
+                      '${l['name']}${askodoxPosInt(l['discount_paise']) > 0 ? '\n${te ? 'తగ్గింపు' : askodoxWordsFor('less')} ${rupees(askodoxPosInt(l['discount_paise']))}' : ''}',
                       style: cell),
                 ),
                 Padding(

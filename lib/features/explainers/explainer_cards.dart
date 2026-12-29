@@ -66,7 +66,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     problemEn: 'You sell by the plate or piece but buy by weight, so the real cost behind a price is a guess.',
     problemTe: 'అమ్మేది ప్లేట్ / పీస్ లెక్కన, కొనేది తూకం లెక్కన. అందుకే ధర వెనుక అసలు ఖర్చు ఊహే.',
     steps: [
-      AskodoxExplainerStep('Enter your buying rate and what you get after cleaning.', 'కొనే రేటు, శుభ్రం చేశాక వచ్చేది నమోదు చేయండి.', '/pos/:id/yield'),
+      AskodoxExplainerStep('Enter your buying rate and what you get after cleaning.', 'కొనే రేటు, శుభ్రం చేశాక వచ్చేది రాయండి.', '/pos/:id/yield'),
       AskodoxExplainerStep('Add your own measure for one plate or piece. Use your own number.', 'ఒక ప్లేట్ / పీస్‌కి మీ సొంత కొలత వేయండి. మీ సొంత లెక్కే వాడండి.', '/pos/:id/yield'),
       AskodoxExplainerStep('See the cost per portion and set your price.', 'ఒక్కో దానికి ఖర్చు చూసి మీ ధర నిర్ణయించండి.', '/pos/:id/yield'),
     ],
@@ -89,7 +89,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     id: 'money_stuck',
     titleEn: 'Money is stuck with customers',
     titleTe: 'కస్టమర్ల దగ్గర డబ్బు ఆగిపోతే',
-    problemEn: 'Customers owe you, and following up every one takes your time.',
+    problemEn: 'Customers owe you, and following up with every one takes your time.',
     problemTe: 'కస్టమర్లు ఇవ్వాల్సిన బాకీ ఉంది, ప్రతి ఒక్కరినీ అడగడానికి మీ సమయం పోతుంది.',
     steps: [
       AskodoxExplainerStep('Open the dues list and set a pay-by day for each.', 'బాకీల జాబితా తెరిచి ప్రతి ఒక్కరికి చెల్లించే రోజు పెట్టండి.', '/pos/:id/dues'),
@@ -106,7 +106,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     problemTe: 'మూసేటప్పుడు అలసట, స్టాక్ లెక్క, క్యాష్ చెక్ మిస్ అవుతాయి.',
     steps: [
       AskodoxExplainerStep('Set your own closing time. It asks you once at that time.', 'మీ సొంత మూసే సమయం పెట్టండి. ఆ సమయానికి ఒక్కసారి గుర్తు చేస్తుంది.', '/pos/:id/yield'),
-      AskodoxExplainerStep('Save the day end with a photo of the stock.', 'స్టాక్ ఫోటోతో డే ఎండ్ సేవ్ చేయండి.', '/pos/:id/yield'),
+      AskodoxExplainerStep('Save the day-end entry with a photo of the stock.', 'స్టాక్ ఫోటోతో డే ఎండ్ సేవ్ చేయండి.', '/pos/:id/yield'),
     ],
     words: ['close', 'closing', 'forget', 'night', 'మర్చిపో', 'మూసే', 'క్లోజ్', 'రాత్రి'],
   ),
@@ -114,7 +114,7 @@ const askodoxExplainers = <AskodoxExplainer>[
     id: 'prices_change',
     titleEn: 'Rates change and prices are slow to follow',
     titleTe: 'రేట్లు మారుతాయి, ధరలు వెంటనే మారవు',
-    problemEn: 'Your buying rate moves, and updating item prices one by one is slow.',
+    problemEn: 'Your buying rate keeps changing, and updating item prices one by one is slow.',
     problemTe: 'కొనే రేటు మారుతుంది, ఒక్కో వస్తువు ధర మార్చడం నెమ్మది.',
     steps: [
       AskodoxExplainerStep('Change many prices together and check the preview first.', 'చాలా ధరలు కలిపి మార్చండి, ముందు ప్రివ్యూ చూడండి.', '/pos/:id/prices'),
@@ -261,7 +261,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
             for (final g in askodoxExplainerGroups)
               ChoiceChip(
                 key: ValueKey('askodoxExplainerGroup-${g.$1}'),
-                label: Text(te ? g.$3 : g.$2),
+                label: Text(te ? g.$3 : askodoxInWords(g.$2)),
                 selected: group == g.$1,
                 onSelected: (_) => ref.read(askodoxExplainerGroupProvider.notifier).state = g.$1,
               ),
@@ -287,15 +287,15 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-              askodoxWords(te, 'మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We note your request, will get back to you soon and update the app for it.'),
+              askodoxWords(te, 'మీరు చెప్పింది నోట్ చేసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We have noted your request. We will get back to you soon and update the app for it.'),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
-          Text(askodoxWords(te, 'మిమ్మల్ని ఎలా సంప్రదించాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'మీతో ఎలా మాట్లాడాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
             for (final c in [('whatsapp', 'WhatsApp', 'WhatsApp'), ('call', 'Phone call', 'ఫోన్ కాల్'), ('app', 'In the app', 'యాప్‌లో')])
               ChoiceChip(
                 key: ValueKey('askodoxContact-${c.$1}'),
-                label: Text(te ? c.$3 : c.$2),
+                label: Text(te ? c.$3 : askodoxInWords(c.$2)),
                 selected: ref.watch(askodoxContactPrefProvider) == c.$1,
                 onSelected: (_) => ref.read(askodoxContactPrefProvider.notifier).choose(c.$1),
               ),
@@ -311,11 +311,11 @@ class AskodoxExplainersScreen extends ConsumerWidget {
         key: ValueKey('askodoxExplainer-${e.id}'),
         child: ExpansionTile(
           initiallyExpanded: open,
-          title: Text(te ? e.titleTe : e.titleEn, style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(te ? e.titleTe : askodoxInWords(e.titleEn), style: const TextStyle(fontWeight: FontWeight.w800)),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(te ? e.problemTe : e.problemEn, style: TextStyle(color: AskodoxLook.muted)),
+            Text(te ? e.problemTe : askodoxInWords(e.problemEn), style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (var i = 0; i < e.steps.length; i++) _step(context, e, i, te, shopId),
           ],
@@ -330,7 +330,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
       dense: true,
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(radius: 13, child: Text('${i + 1}')),
-      title: Text(te ? s.te : s.en),
+      title: Text(te ? s.te : askodoxInWords(s.en)),
       trailing: route == null ? null : const Icon(Icons.chevron_right),
       subtitle: route == null ? Text(askodoxWords(te, 'ముందు మీ షాప్ సెటప్ చేయండి', 'Set up your shop first')) : null,
       onTap: route == null ? null : () => context.push(route),

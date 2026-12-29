@@ -23,6 +23,8 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/shared/maps/place_row.dart' show AskodoxStillMap, askodoxOpenWay;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
 /// Top = where the order is now (one big line), middle = ONE list (the steps with their times, then the items and the
@@ -43,7 +45,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
   AskodoxJson? _order;
   Object? _error;
   bool _ratingAsked = false;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -52,12 +54,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 8), (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(const Duration(seconds: 8), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -71,6 +73,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
         _order = o;
         _error = null;
       });
+      if (_closed.contains('${o['stage']}')) _timer?.stop(); // nothing on it can change any more (audit 2026-12-28)
       if (o['can_rate'] == true && !_ratingAsked) {
         _ratingAsked = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _rate());
@@ -135,9 +138,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxOrderTrackStepsSays',
         text: answer == 'received'
-            ? askodoxBoth(_te, 'సరుకు అందిందా? అవును అంటే డబ్బు షాప్‌కి వెళ్తుంది.', 'Got it? Yes sends the money to the shop.')
-            : askodoxBoth(_te, 'సమస్య ఉందా? డబ్బు షాప్‌కి వెళ్ళదు, మా దగ్గరే ఉంటుంది.', 'A problem? The money stays held.'));
-    // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the other answer (received <-> problem).
+            ? askodoxBoth(_te, 'సరుకు అందిందా? "అందింది" నొక్కితే డబ్బు షాప్‌కి వెళ్తుంది.', 'Got it? "Received" sends the money to the shop.')
+            : askodoxBoth(_te, 'సమస్య ఉందా? డబ్బు షాప్‌కి వెళ్ళదు, మా దగ్గరే ఉంటుంది.', 'A problem? The money stays held.'),
+        yesLabel: answer == 'received' ? askodoxWords(_te, 'అందింది', 'Received') : askodoxWords(_te, 'సమస్య ఉంది', 'There is a problem'),
+        editLabel: answer == 'received' ? askodoxWords(_te, 'సమస్య ఉంది', 'There is a problem') : askodoxWords(_te, 'అందింది', 'Received'),
+        noLabel: askodoxWords(_te, 'వెనక్కి', 'Back'));
+    // The middle button is the other answer (received <-> problem): asked once more, because it moves the money.
     if (sure == 'edit' && mounted) return _says(basketId, answer == 'received' ? 'problem' : 'received');
     if (sure != 'yes' || !mounted) return;
     try {
@@ -185,7 +191,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
             const SizedBox(height: 4),
             Text(
                 askodoxWords(te, 'డబ్బు నేరుగా షాప్‌కి వెళ్తుంది. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.',
-                    'The money goes straight to the shop. If the shop cannot send it, the shop must return it.'),
+                    'The money goes straight to the shop. If the shop cannot send the goods, it must return the money.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             OutlinedButton(
@@ -226,7 +232,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               onPressed: waiting || payLink == null ? null : () => Navigator.pop(ctx, 'online'),
               icon: const Icon(Icons.qr_code_2),
               label: Text(payLink == null && !waiting
-                  ? (askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Online once billed'))
+                  ? (askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Pay online once the bill is made'))
                   : (askodoxWords(te, 'ఆన్‌లైన్ (UPI)', 'Online (UPI)'))),
             ),
           ]),
@@ -377,7 +383,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     ];
     final title = o == null ? (askodoxWords(te, 'నా ఆర్డర్', 'My order')) : '${o['business_name'] ?? ''}';
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (o == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (o == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final waiting = askodoxOrderAwaitsShop(o);
     final payLink = askodoxOrderPayLink(o);
     final invoice = o['invoice'] is Map ? askodoxPosMap(o['invoice']) : null;
@@ -406,7 +412,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       final amount = askodoxStepPaise(askodoxPosInt(first['amount_paise']));
       bottom = AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderTrackStepsPayNow'),
-        label: te ? 'షాప్‌కి $amount కట్టండి' : 'Pay $amount to the shop',
+        label: te ? 'షాప్‌కి $amount కట్టండి' : askodoxFill('Pay {0} to the shop', [amount]),
         icon: Icons.payments_outlined,
         onPressed: () => _payShop(payLink),
       );
@@ -414,10 +420,10 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       bottom = AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderTrackStepsPay'),
         label: o['pay_choice'] == 'cash'
-            ? (te ? '✓ క్యాష్ · ${askodoxStepPaise(toPay)}' : '✓ Cash · ${askodoxStepPaise(toPay)}')
+            ? (te ? '✓ క్యాష్ · ${askodoxStepPaise(toPay)}' : askodoxFill('✓ Cash · {0}', [askodoxStepPaise(toPay)]))
             : (te
                 ? '${askodoxStepPaise(toPay)}${AskodoxLook.fresh ? ' · ' : ' — '}ఎలా కడతారు?'
-                : '${askodoxStepPaise(toPay)}${AskodoxLook.fresh ? ' · ' : ' — '}how will you pay?'),
+                : askodoxFill('{0}{1}how will you pay?', [askodoxStepPaise(toPay), AskodoxLook.fresh ? ' · ' : ' — '])),
         icon: Icons.payments_outlined,
         onPressed: () => _payChoice(o, toPay, waiting, payLink),
       );
@@ -526,8 +532,8 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                   o['stage'] == 'awaiting_pay'
-                      ? askodoxBoth(te, 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు', 'Safe pay: not held yet')
-                      : askodoxBoth(te, 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది', 'Safe pay: goes to the shop after you get it'),
+                      ? askodoxBoth(te, 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు', 'Safe pay: money not held yet')
+                      : askodoxBoth(te, 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది', 'Safe pay: the money goes to the shop after you get the order'),
                   key: const Key('askodoxOrderTrackStepsSafePay'),
                   style: TextStyle(color: askodoxStepMuted)),
             ),

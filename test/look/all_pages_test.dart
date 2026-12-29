@@ -19,6 +19,7 @@ import 'package:podx/config/router/app_router.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/config/theme/askodox_theme_choice.dart';
+import 'package:podx/core/i18n/app_words.dart';
 import 'package:podx/core/flags/askodox_release_phase.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
@@ -94,6 +95,10 @@ void main() {
     ..sort();
   container.dispose();
   final env = Platform.environment;
+  // LOOK_LANG=hi: the same pages with the words of backend/app/assets/app_words/hi.json.
+  final lang = (env['LOOK_LANG'] ?? '').isEmpty ? 'te' : env['LOOK_LANG']!;
+  final list = File('backend/app/assets/app_words/$lang.json');
+  final words = list.existsSync() ? (jsonDecode(list.readAsStringSync()) as Map).cast<String, String>() : const <String, String>{};
   final only = env['ONLY'] ?? '';
   final shards = int.tryParse(env['SHARDS'] ?? '') ?? 1, shard = int.tryParse(env['SHARD'] ?? '') ?? 0;
   final report = <Map<String, Object?>>[];
@@ -103,6 +108,9 @@ void main() {
     await lookFont('NotoSansTelugu', ['assets/fonts/noto/NotoSansTelugu-Regular.ttf', 'assets/fonts/noto/NotoSansTelugu-Bold.ttf']);
     const files = 'backend/app/assets/app_files';
     await lookFont('AnekTelugu', ['$files/AnekTelugu-Regular.ttf', '$files/AnekTelugu-Bold.ttf']);
+    if (lang == 'hi') {
+      await lookFont('NotoSansDevanagari', ['assets/fonts/noto/NotoSansDevanagari-Regular.ttf', 'assets/fonts/noto/NotoSansDevanagari-Bold.ttf']);
+    }
     await lookFont('AskodoxBrand', ['assets/fonts/brand/AskodoxBrand-Black.otf']);
     final material = '${env['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
     await lookFont('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
@@ -139,11 +147,12 @@ void main() {
             'askodox.auth.token': 'shots-token',
             'askodox.profile.mobile': '919999999999',
             'askodox.profile.name': 'రవి',
-            'askodox.locale': 'te',
+            'askodox.locale': lang,
             askodoxNewLookMayKey: true,
             askodoxThemeChoiceKey: size == 'dark' ? 'dark' : 'light',
           });
           AskodoxStartupHint.onboardingComplete = true;
+          if (lang != 'te') askodoxSetWordsForTest(lang, words);
           await tester.pumpWidget(RepaintBoundary(
             key: shot,
             child: ProviderScope(overrides: [
@@ -169,9 +178,34 @@ void main() {
               File('build/all_pages/${size == 'dark' ? 'd' : 'p'}$name.png').writeAsBytesSync(data!.buffer.asUint8List());
             });
           }
+          // What the page SAYS first, and which boxes stand empty on its first screen (talk_guide.md: a page opens with a
+          // line, not with an empty box).
+          final says = <String>[], empty = <String>[];
+          if (size == 'phone') {
+            bool seen(Element e) {
+              final box = e.renderObject;
+              if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+              final y = box.localToGlobal(Offset.zero).dy;
+              return y >= 0 && y < 780;
+            }
+            for (final e in find.byType(RichText).evaluate()) {
+              final words = (e.widget as RichText).text.toPlainText().trim();
+              if (RegExp(r'[\u0900-\u097F\u0C00-\u0C7Fa-zA-Z]{2}').hasMatch(words) && seen(e)) says.add(words);
+            }
+            for (final e in find.byType(TextField).evaluate()) {
+              final f = e.widget as TextField;
+              final inside = find.descendant(of: find.byWidget(f), matching: find.byType(EditableText)).evaluate();
+              final text = inside.isEmpty ? '' : (inside.first.widget as EditableText).controller.text;
+              if (text.isEmpty && seen(e)) {
+                final y = (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy.round();
+                empty.add('$y ${f.key ?? ''} ${f.decoration?.labelText ?? ''} | ${f.decoration?.hintText ?? ''}');
+              }
+            }
+          }
           final landed = router.routerDelegate.currentConfiguration.uri.path;
           report.add({
-            'page': pattern, 'size': size, if (landed != place) 'went': landed, 'errors': errors.toList(),
+            'page': pattern, 'size': size, if (landed != place) 'went': landed,
+            if (says.isNotEmpty) 'says': says, if (empty.isNotEmpty) 'empty': empty, 'errors': errors.toList(),
           });
         } catch (e) {
           report.add({'page': pattern, 'size': size, 'errors': [...errors, 'shots: ${'$e'.split('\n').first}']});

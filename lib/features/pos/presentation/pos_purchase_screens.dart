@@ -7,6 +7,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// New purchase order dialog (the 3-step purchase orders page). True when an order was saved.
 Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, String businessId) async {
@@ -145,7 +146,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
                 Expanded(child: Text('${l['name']} (${l['unit']})')),
                 SizedBox(width: 70, child: AskodoxPosField(controller: qty[l['line_no']]!, number: true, label: askodoxWords(te, 'వచ్చింది', 'Got'))),
                 const SizedBox(width: 6),
-                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: askodoxWords(te, 'ధర (GST ముందు)', 'Cost ex-GST'))),
+                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: askodoxWords(te, 'ధర (GST ముందు)', 'Cost before GST'))),
               ]),
             Text(askodoxWords(te, 'బ్యాచ్ / సీరియల్ ఉన్న సరుకులకు కొనుగోలు బిల్లు స్క్రీన్ వాడండి.', 'For batch / serial items use the purchase bill screen.'),
                 style: const TextStyle(fontSize: 11.5)),
@@ -160,7 +161,6 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
     if (ok != true || !mounted) return;
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).receivePurchaseOrder(widget.businessId, widget.poId, {
-        'client_txn_id': askodoxNewTxnId(),
         'supplier_bill_no': billNo.text.trim(),
         'lines': [
           for (final l in open)
@@ -187,7 +187,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
         future: _po,
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final po = snap.data!;
           final status = '${po['status']}';
           return ListView(key: const Key('askodoxPosPurchaseOrder'), padding: const EdgeInsets.all(12), children: [

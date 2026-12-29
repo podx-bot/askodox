@@ -1,24 +1,47 @@
 name: Shorebird (Play release + code push)
 
 # Owner 2026-12-10: Dart-only fixes reach installed Play apps without a new upload.
-#   init    -> once: creates the ASKODOX app in Shorebird and prints shorebird.yaml (app_id is not a secret).
-#   release -> a Play bundle (.aab) built through Shorebird; upload it to Play ONCE. Only apps from such a
-#              release can receive patches (older Play builds never do).
-#   patch   -> sends the current main's Dart code to phones on that release; they take it on the next restart.
-#              Native changes (Kotlin, manifest, plugins, gradle) are refused: those still need a release.
+#   init     -> once: creates the ASKODOX app in Shorebird and prints shorebird.yaml (app_id is not a secret).
+#   release  -> a Play bundle (.aab) built through Shorebird; upload it to Play ONCE. Only apps from such a
+#               release can receive patches (older Play builds never do).
+#   patch    -> sends the chosen ref's Dart code to phones on that release; they take it on the next restart.
+#               Native changes (Kotlin, manifest, plugins, gradle) are refused: those still need a release.
+#   rollback -> takes a bad patch off the phones: they return to the patch before it (or to the release) when the app is
+#               opened, usually the second time. About a minute, nothing is built. patch_number empty = the newest one.
+#   promote  -> moves a patch that waits on another track to every phone (track stable).
+#   rollout  -> gives a patch that went to a part of the phones to more of them (rollout = 50, 100 ...). It only goes up.
+# Full audit 2026-12-28: a patch or a release is made only from a commit whose tests are green (tool/checks_green.py waits
+# for tests that are still running); each secret reaches only the step that needs it; outside actions are named by commit.
 # Needs repository secret SHOREBIRD_TOKEN (service account askodox-ci in org ASKODOX). Never print it.
+# Steps in plain words: docs/RELEASE_ROLLBACK.md.
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: init | release | patch
+        description: patch | rollback | promote | rollout | release | init
         required: true
         default: patch
         type: choice
-        options: [init, release, patch]
+        options: [patch, rollback, promote, rollout, release, init]
       release_version:
-        description: Patch only -- release to patch, e.g. 1.0.0+2001 (empty = the newest Shorebird release)
+        description: Patch / rollback / promote / rollout -- release, e.g. 1.0.0+2001 (empty = the newest Shorebird release)
+        required: false
+        default: ''
+        type: string
+      patch_number:
+        description: Rollback / promote / rollout -- which patch (empty = the newest that fits)
+        required: false
+        default: ''
+        type: string
+      track:
+        description: Patch -- stable = every phone; staging / beta = nobody until promote, except phones that ask for it
+        required: false
+        default: stable
+        type: choice
+        options: [stable, staging, beta]
+      rollout:
+        description: Patch / promote / rollout -- percent of the phones. Empty = 100 while the app is only with testers, 10 for a patch once ASKODOX_APP_PUBLIC = yes
         required: false
         default: ''
         type: string
@@ -39,28 +62,88 @@ on:
         type: boolean
 
 permissions:
-  contents: write
-
-concurrency:
-  group: shorebird
-  cancel-in-progress: false
+  contents: read
 
 env:
   FLUTTER_VERSION: 3.47.9
 
 jobs:
-  shorebird:
+  tests-green:
+    if: inputs.mode == 'patch' || inputs.mode == 'release'
     runs-on: ubuntu-latest
+    timeout-minutes: 85
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The tests of this commit are green (waits while they run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tool/checks_green.py --commit "$GITHUB_SHA" --wait-minutes 75
+
+  # no build, no signing key; never waits for a patch that is being built
+  steer:
+    if: inputs.mode == 'rollback' || inputs.mode == 'promote' || inputs.mode == 'rollout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shorebirdtech/setup-shorebird@2735756df02d15fa193960618e941c3d2f22d867 # v1
+        with:
+          cache: true
+      - name: Rollback / promote / rollout
+        shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          RV: ${{ inputs.release_version }}
+          NUMBER: ${{ inputs.patch_number }}
+          ROLLOUT: ${{ inputs.rollout || '100' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SHOREBIRD_TOKEN:-}" ]; then echo 'Repository secret SHOREBIRD_TOKEN is missing.' >&2; exit 1; fi
+          if [ -z "$RV" ]; then
+            RV=$(gh release list --limit 100 --json name --jq '[.[].name | capture("Shorebird release (?<v>[0-9.]+\\+[0-9]+)") | .v] | first // ""')
+          fi
+          [ -n "$RV" ] || { echo 'No Shorebird release found.' >&2; exit 1; }
+          echo "Patches of $RV before:"
+          shorebird patches list --release-version="$RV"
+          shorebird patches list --release-version="$RV" --json > patches.json
+          N=$(python3 tool/shorebird_patch.py --mode "$MODE" --number "$NUMBER" < patches.json)
+          case "$MODE" in
+            rollback) shorebird patches rollback --release-version="$RV" --patch-number="$N" ;;
+            rollout)  shorebird patches rollout --release-version="$RV" --patch-number="$N" --percentage="${ROLLOUT%\%}" ;;
+            promote)
+              SHARE=(); if [ "${ROLLOUT%\%}" != '100' ]; then SHARE=(--rollout="${ROLLOUT%\%}"); fi
+              shorebird patches promote --release-version="$RV" --patch-number="$N" --track=stable "${SHARE[@]}" ;;
+          esac
+          echo "Patches of $RV now:"
+          shorebird patches list --release-version="$RV" | tee now.txt
+          {
+            echo "$MODE: patch $N of $RV"
+            if [ "$MODE" = 'rollback' ]; then
+              echo 'Phones go back when ASKODOX is opened (close it and open it twice to be sure); a phone without the net when it is online again.'
+            fi
+            echo '```'; cat now.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  shorebird:
+    needs: tests-green
+    if: ${{ !cancelled() && ((inputs.mode == 'init') || ((inputs.mode == 'patch' || inputs.mode == 'release') && needs.tests-green.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # the release page that carries the .aab
+    # one build at a time
+    concurrency:
+      group: shorebird
+      cancel-in-progress: false
     env:
-      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-      GH_TOKEN: ${{ github.token }}
       API_BASE_URL: ${{ vars.API_BASE_URL || 'https://podx-ai-connect-production-3279.up.railway.app' }}
       ANDROID_ORG: ${{ vars.ANDROID_ORG }}
-      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
+      MODE: ${{ inputs.mode }}
       FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
       FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
       FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
@@ -68,18 +151,20 @@ jobs:
       INCLUDE_PAYMENT_ALERTS: ${{ inputs.include_payment_alerts }}
       INCLUDE_SCREEN_GUIDE: ${{ inputs.include_screen_guide }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - uses: shorebirdtech/setup-shorebird@v1
+      - uses: shorebirdtech/setup-shorebird@2735756df02d15fa193960618e941c3d2f22d867 # v1
         with:
           cache: true
 
       - name: Token present (value never printed)
         shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
           if [ -z "${SHOREBIRD_TOKEN:-}" ]; then echo 'Repository secret SHOREBIRD_TOKEN is missing.' >&2; exit 1; fi
           shorebird --version
@@ -89,12 +174,14 @@ jobs:
       - name: Init (once)
         if: inputs.mode == 'init'
         shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
           set -euo pipefail
           if [ -f shorebird.yaml ]; then echo 'shorebird.yaml already exists:'; cat shorebird.yaml; exit 0; fi
           # init reads android/gradlew: the host project is generated per build, so make it first.
           flutter create --platforms=android --org "$ANDROID_ORG" --project-name askodox .
-          flutter pub get
+          bash tool/pub_get.sh
           shorebird init --force --display-name ASKODOX
           echo '----- shorebird.yaml (commit this; app_id is not a secret) -----'
           cat shorebird.yaml
@@ -109,11 +196,15 @@ jobs:
       - name: Pick versions
         if: inputs.mode != 'init'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TYPED_BUILD: ${{ inputs.build_number }}
+          TYPED_RELEASE: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
           NAME=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          if [ "${{ inputs.mode }}" = "release" ]; then
-            BN="${{ inputs.build_number }}"
+          if [ "$MODE" = "release" ]; then
+            BN="$TYPED_BUILD"
             if [ -z "$BN" ]; then
               TAGS=$(gh release list --limit 200 --json tagName --jq '[.[].tagName | capture("^play-bundle-(?<n>[0-9]+)$") | .n | tonumber] | max // 0')
               APKS=$(gh release view askodox-latest --json assets --jq '[.assets[].name | capture("^askodox-(?<n>[0-9]+)\\.apk$") | .n | tonumber] | max // 0' 2>/dev/null || echo 0)
@@ -121,7 +212,7 @@ jobs:
             fi
             echo "RELEASE_VERSION=$NAME+$BN" >> "$GITHUB_ENV"
           else
-            RV="${{ inputs.release_version }}"
+            RV="$TYPED_RELEASE"
             if [ -z "$RV" ]; then
               RV=$(gh release list --limit 100 --json name --jq '[.[].name | capture("Shorebird release (?<v>[0-9.]+\\+[0-9]+)") | .v] | first // ""')
             fi
@@ -135,11 +226,19 @@ jobs:
       - name: Prepare Android project (same for release and patch)
         if: inputs.mode != 'init'
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash tool/shorebird_prepare.sh
 
       - name: Shorebird release (Play bundle)
         if: inputs.mode == 'release'
         shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
         run: |
           set -euo pipefail
           shorebird release android --flutter-version="$FLUTTER_VERSION" --no-confirm -- \
@@ -157,6 +256,14 @@ jobs:
             --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
             --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \
             --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
+
+      - name: Put the bundle on its release page
+        if: inputs.mode == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
           mkdir -p dist
           cp build/app/outputs/bundle/release/app-release.aab "dist/askodox-play-$BUILD_NUMBER.aab"
           sha256sum "dist/askodox-play-$BUILD_NUMBER.aab"
@@ -168,10 +275,19 @@ jobs:
       - name: Shorebird patch (Dart only)
         if: inputs.mode == 'patch'
         shell: bash
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          ANDROID_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_API_KEY }}
+          TRACK: ${{ inputs.track }}
+          ROLLOUT: ${{ inputs.rollout || (vars.ASKODOX_APP_PUBLIC == 'yes' && '10' || '100') }}
         run: |
           set -euo pipefail
+          SHARE=(); if [ "${ROLLOUT%\%}" != '100' ]; then SHARE=(--rollout="${ROLLOUT%\%}"); fi
+          if [ "${ROLLOUT%\%}" != '100' ]; then
+            echo "This patch goes to ${ROLLOUT%\%} of 100 phones. An hour later, when no start alert came: mode rollout, rollout 100." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # No --allow-native-diffs: a Kotlin / manifest / plugin change fails here and needs a new release.
-          shorebird patch android --release-version="$RELEASE_VERSION" --no-confirm -- \
+          shorebird patch android --release-version="$RELEASE_VERSION" --track="$TRACK" "${SHARE[@]}" --no-confirm -- \
             --obfuscate --split-debug-info=build/debug-info \
             --build-number="$BUILD_NUMBER" \
             --dart-define=APP_ENV=production \
@@ -186,11 +302,19 @@ jobs:
             --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
             --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \
             --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
-          echo "Patched $RELEASE_VERSION from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Patched $RELEASE_VERSION from $GITHUB_SHA: track $TRACK, ${ROLLOUT%\%} % of its phones."
+            if [ "$TRACK" != 'stable' ]; then echo 'Phones get it only after mode=promote.'; fi
+            echo 'Something wrong on the phones? The same workflow, mode=rollback.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Take the signing key off the disk
+        if: ${{ always() && inputs.mode != 'init' }}
+        run: rm -f android/app/askodox-release.jks android/key.properties
 
       - name: Keep the obfuscation map (private)
         if: inputs.mode != 'init'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: shorebird-debug-info-${{ inputs.mode }}-${{ github.run_number }}
           path: build/debug-info

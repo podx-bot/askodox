@@ -199,7 +199,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
           Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(te ? '$_doneName: ఈరోజు హాజరు వేశాను — వచ్చారు ✓' : '$_doneName: marked present today ✓',
+            child: Text(te ? '$_doneName: ఈరోజు హాజరు వేశాను — వచ్చారు ✓' : askodoxFill('{0}: marked present today ✓', [_doneName]),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
           ),
         ]),
@@ -217,7 +217,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
         padding: const EdgeInsets.all(14),
         decoration: _card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(already ? (te ? '$name ఈరోజు ఇప్పటికే వచ్చారు ✓' : '$name is already present today ✓') : (te ? '$name: వచ్చారు' : '$name: came today'),
+          Text(already ? (te ? '$name ఈరోజు ఇప్పటికే వచ్చారు ✓' : askodoxFill('{0} is already present today ✓', [name])) : (te ? '$name: వచ్చారు' : askodoxFill('{0}: came today', [name])),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
           if (!already) ...[
             const SizedBox(height: 10),
@@ -240,7 +240,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
       padding: const EdgeInsets.all(14),
       decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(askodoxWords(te, 'ఈ పేరు స్టాఫ్ లిస్ట్ లో లేదు. ముందు జోడిద్దాం:', 'This name is not on the staff list. Add them first:'),
+        Text(askodoxWords(te, 'ఈ పేరు స్టాఫ్ లిస్ట్‌లో లేదు. ముందు జోడిద్దాం:', 'This name is not on the staff list. Add them first:'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 10),
         TextField(key: const Key('askodoxSaidAttName'), controller: _name, decoration: box(askodoxWords(te, 'పేరు', 'Name'))),
@@ -255,7 +255,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
           for (final (id, en, tel) in askodoxSaidStaffRoles)
             ChoiceChip(
               key: ValueKey('askodoxSaidAttRole-$id'),
-              label: Text(te ? tel : en),
+              label: Text(te ? tel : askodoxInWords(en)),
               selected: _role == id,
               onSelected: (_) => setState(() => _role = id),
             ),

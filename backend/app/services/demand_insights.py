@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
+
 BUDGET_BANDS = ((0, 500), (500, 1000), (1000, 2000), (2000, 5000), (5000, 10000), (10000, 25000),
                 (25000, 50000), (50000, 100000), (100000, 500000), (500000, None))
 _STOP = {"show", "me", "find", "need", "want", "buy", "a", "an", "the", "for", "in", "near", "i", "to", "of",
@@ -237,7 +239,7 @@ class DemandAlertLog:
             have = {r[1] for r in conn.execute("PRAGMA table_info(demand_alerts)").fetchall()}
             for column in ("expires_at TEXT", "category TEXT NOT NULL DEFAULT ''", "decline_reason TEXT"):
                 if column.split()[0] not in have:
-                    conn.execute(f"ALTER TABLE demand_alerts ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE demand_alerts ADD COLUMN {column}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path)
@@ -433,7 +435,7 @@ def alert_text(opportunity: Dict[str, Any], language: str = "en") -> Dict[str, s
     if language == "te":
         where_te = f" {opportunity['area'].title()}లో" if opportunity.get("area") else ""
         return {"title": "కొత్త డిమాండ్ అవకాశం",
-                "body": f"{n} మంది కస్టమర్లు{where_te} '{subject}' కోసం వెతికారు{band}. మీ ఆఫర్ జోడించండి."}
+                "body": f"{n} మంది కస్టమర్లు{where_te} '{subject}' కోసం వెతికారు{band}. మీ ఆఫర్ పెట్టండి."}
     return {"title": "New demand opportunity",
             "body": f"{n} customers searched for '{subject}'{where}{band}. Add or update your offer."}
 

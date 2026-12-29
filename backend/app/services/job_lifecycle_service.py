@@ -133,8 +133,8 @@ class JobLifecycleService:
 
         if auto_arrived:
             return (
-                f"✅ Job #{job_id}: మీరు job locationకి చేరుకున్నట్లు PODX గుర్తించింది.\n"
-                "Work ప్రారంభించినప్పుడు START " + str(job_id) + " పంపండి."
+                f"✅ పని #{job_id}: మీరు పని చోటికి చేరుకున్నట్లు PODX గుర్తించింది.\nపని మొదలుపెట్టినప్పుడు "
+                "START " + str(job_id) + " పంపండి."
             )
         return (
             f"📍 Job #{job_id} location update save అయింది.\n"
@@ -146,16 +146,16 @@ class JobLifecycleService:
         if not result.get("ok"):
             reason = result.get("reason")
             if reason == "JOB_NOT_FOUND":
-                return f"❌ Job #{job_id} దొరకలేదు."
+                return f"❌ పని #{job_id} దొరకలేదు."
             if reason == "SELF_ACCEPT":
-                return "❌ మీ సొంత Jobను మీరు accept చేయలేరు."
-            return f"⚠️ Job #{job_id} ప్రస్తుతం accept చేయడానికి available లేదు."
+                return "❌ మీ సొంత పనిని మీరే తీసుకోలేరు."
+            return f"⚠️ పని #{job_id} ఇప్పుడు తీసుకోవడానికి లేదు."
 
         assignment = result.get("assignment") or {}
         if result.get("reason") == "ALREADY_ACCEPTED":
             return (
-                f"ℹ️ Job #{job_id} మీరు ఇప్పటికే accept చేశారు.\n"
-                f"Status: {self.STATUS_LABELS.get(assignment.get('status'), assignment.get('status'))}"
+                f"ℹ️ పని #{job_id} మీరు ఇప్పటికే ఒప్పుకున్నారు.\nస్టేటస్: "
+                f"{self.STATUS_LABELS.get(assignment.get('status'), assignment.get('status'))}"
             )
 
         job = result["job"]
@@ -183,7 +183,7 @@ class JobLifecycleService:
     def _reject_invitation(self, worker_mobile: str, job_id: int) -> str:
         result = self.repository.reject_invitation(job_id, worker_mobile)
         if not result.get("ok"):
-            return f"❌ Job #{job_id} దొరకలేదు."
+            return f"❌ పని #{job_id} దొరకలేదు."
         return f"✅ Job #{job_id}ను reject చేశారు."
 
     def _confirm_worker(
@@ -200,7 +200,7 @@ class JobLifecycleService:
         if not result.get("ok"):
             reason = result.get("reason")
             if reason == "NOT_JOB_OWNER":
-                return "❌ ఈ Job మీది కాదు."
+                return "❌ ఈ పని మీది కాదు."
             if reason == "JOB_ALREADY_FULL":
                 return f"⚠️ Job #{job_id} required workers ఇప్పటికే fill అయ్యారు."
             if reason == "ASSIGNMENT_NOT_FOUND":
@@ -287,8 +287,8 @@ class JobLifecycleService:
         )
 
         next_hint = {
-            "ON_THE_WAY": f"Location share చేస్తూ ఉండండి. చేరుకున్నప్పుడు ARRIVED {job_id} పంపండి.",
-            "ARRIVED": f"Work ప్రారంభించినప్పుడు START {job_id} పంపండి.",
+            "ON_THE_WAY": f"లొకేషన్ పంపుతూ ఉండండి. చేరుకున్నప్పుడు ARRIVED {job_id} పంపండి.",
+            "ARRIVED": f"పని మొదలుపెట్టినప్పుడు START {job_id} పంపండి.",
             "WORK_STARTED": f"పని పూర్తయ్యాక COMPLETE {job_id} పంపండి.",
             "COMPLETED": "✅ Job work completed status save అయింది.",
         }.get(new_status, "")
@@ -297,7 +297,7 @@ class JobLifecycleService:
     def _job_status(self, employer_mobile: str, job_id: int) -> str:
         job = self.repository.find_job(job_id)
         if not job:
-            return f"❌ Job #{job_id} దొరకలేదు."
+            return f"❌ పని #{job_id} దొరకలేదు."
         if str(job["employer_mobile"]) != str(employer_mobile):
             return "❌ ఈ Job status చూడడానికి permission లేదు."
         counts = self.repository.job_status_counts(job_id)

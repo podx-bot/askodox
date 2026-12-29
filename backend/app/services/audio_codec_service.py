@@ -4,6 +4,8 @@ from typing import Any
 
 import imageio_ffmpeg
 
+from app.services import video_turns
+
 
 class AudioCodecService:
     """Convert audio formats used by Gemini and WhatsApp."""
@@ -25,10 +27,10 @@ class AudioCodecService:
                 handle.write(audio_bytes); input_path = handle.name
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
                 output_path = handle.name
-            process = subprocess.run(
+            process = video_turns.run(
                 [self._ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-y",
                  "-i", input_path, "-ac", "1", "-ar", "16000", output_path],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=20,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=20, quick=True,
             )
             if process.returncode != 0:
                 return {"success": False, "status": "FFMPEG_NORMALIZE_ERROR",
@@ -73,13 +75,14 @@ class AudioCodecService:
             with tempfile.NamedTemporaryFile(suffix=".audio", delete=False) as handle:
                 handle.write(audio_bytes)
                 path = handle.name
-            process = subprocess.run(
+            process = video_turns.run(
                 [self._ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-i", path,
                  "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "pipe:1"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=False,
                 timeout=30,
+                quick=True,
             )
         except subprocess.TimeoutExpired:
             return {"success": False, "status": "FFMPEG_PCM_TIMEOUT"}
@@ -143,13 +146,14 @@ class AudioCodecService:
                 "ogg",
                 "pipe:1",
             ]
-            process = subprocess.run(
+            process = video_turns.run(
                 command,
                 input=pcm_bytes,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 check=False,
                 timeout=30,
+                quick=True,
             )
         except subprocess.TimeoutExpired:
             return {

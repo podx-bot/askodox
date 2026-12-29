@@ -227,7 +227,7 @@ Future<void> askodoxArrangeSection(
                               } else if (visible <= 1) {
                                 // never an empty section: the last button stays
                                 ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-                                    content: Text(askodoxWords(te, 'కనీసం ఒక బటన్ ఉండాలి.', 'At least one button stays.'))));
+                                    content: Text(askodoxWords(te, 'కనీసం ఒక బటన్ ఉండాలి.', 'At least one button must stay.'))));
                                 return;
                               } else {
                                 hidden.add(id);

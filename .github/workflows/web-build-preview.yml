@@ -19,16 +19,16 @@ jobs:
     env:
       API_BASE_URL: ${{ vars.API_BASE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Use pinned Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: bash tool/pub_get.sh
 
       # Sign-in on the web = Firebase SMS too (owner 2026-12-07: the server has no SMS / WhatsApp sender, so a web
       # build without Firebase could never sign in). Firebase needs a WEB app id (":web:") -- repository variable
@@ -57,7 +57,7 @@ jobs:
       - name: Zip
         run: cd build/web && zip -qr "../../askodox-web-${GITHUB_RUN_NUMBER}.zip" .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: askodox-web
           path: askodox-web-${{ github.run_number }}.zip

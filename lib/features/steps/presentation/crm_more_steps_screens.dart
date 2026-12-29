@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_crm_screens.dart'
     show askodoxCrmAddComplaintDialog, askodoxCrmAddLeadDialog, askodoxCrmComplaintLabel, askodoxCrmPickWhen, askodoxCrmStageLabel, askodoxCrmWhen;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 11): one complaint `/pos/:id/crm/complaint/:cid` and one customer's history
 /// `/pos/:id/crm/customer/:cid`. The complaint's old page was removed 2026-12-11; the customer's stays at `?full=1`. Money is only recorded.
@@ -103,7 +104,7 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxComplaintSteps'),
           title: askodoxWords(te, 'ఫిర్యాదు', 'Complaint'),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final status = '${c['status']}';
     final customerId = '${c['customer_id'] ?? ''}';
@@ -199,7 +200,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxCrmCustomerSteps'),
           title: askodoxWords(te, 'కస్టమర్ హిస్టరీ', 'Customer history'),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final c = askodoxPosMap(d['customer']);
     final s = askodoxPosMap(d['summary']);
@@ -209,7 +210,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       title: '${c['name']}',
       sub: '${c['phone'] ?? ''}',
       more: [
-        AskodoxStepMore('askodoxCrmCustomerStepsLead', askodoxWords(te, 'కొత్త Lead', 'New lead'), Icons.trending_up, () async {
+        AskodoxStepMore('askodoxCrmCustomerStepsLead', askodoxWords(te, 'కొత్త ఎంక్వైరీ', 'New lead'), Icons.trending_up, () async {
           final id = await askodoxCrmAddLeadDialog(context, ref, widget.businessId, customerId: widget.customerId, customerName: '${c['name']}');
           if (id != null && mounted) await _load();
         }),
@@ -221,13 +222,13 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: askodoxWords(te, 'మొత్తం కొన్నది', 'Bought in all'), size: 40),
+          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: askodoxWords(te, 'మొత్తం కొన్నది', 'Total bought'), size: 40),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 te
-                    ? 'బిల్లులు ${s['bills'] ?? 0} · బాకీ ${askodoxPaise(due)} · ఓపెన్ Leads ${s['open_leads'] ?? 0} · ఫిర్యాదులు ${s['open_complaints'] ?? 0}'
-                    : 'Bills ${s['bills'] ?? 0} · Due ${askodoxPaise(due)} · Open leads ${s['open_leads'] ?? 0} · Complaints ${s['open_complaints'] ?? 0}',
+                    ? 'బిల్లులు ${s['bills'] ?? 0} · బాకీ ${askodoxPaise(due)} · ఓపెన్ ఎంక్వైరీలు ${s['open_leads'] ?? 0} · ఫిర్యాదులు ${s['open_complaints'] ?? 0}'
+                    : askodoxFill('Bills {0} · Due {1} · Open leads {2} · Complaints {3}', [s['bills'] ?? 0, askodoxPaise(due), s['open_leads'] ?? 0, s['open_complaints'] ?? 0]),
                 key: const Key('askodoxCrmCustomerStepsSplit'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),

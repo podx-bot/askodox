@@ -8,6 +8,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/camera_work/camera_work_logic.dart';
 import 'package:podx/features/camera_work/camera_work_screen.dart';
+import 'package:podx/features/guide/eye_bar.dart' show AskodoxEyeBarWords;
 import 'package:podx/features/guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/services/chat_attachment_service.dart';
@@ -248,6 +249,84 @@ void main() {
     expect(find.byKey(const Key('askodoxCameraWorkNote')), findsOneWidget);
   });
 
+  // Owner 2026-12-28: a button says its own answer; saying those words is pressing it.
+  void say(String words) => AskodoxEyeBarWords.forPattern('/pos/:id/camera-work')!(words);
+
+  testWidgets('credit asks to add the customer: "no" keeps the bill, "drop the bill" drops it, "add" adds', (tester) async {
+    final sale = _sale();
+    (sale['read']! as Map)
+      ..['pay_proposal'] = 'credit'
+      ..['customer'] = {'name': 'Ravi', 'phone': ''};
+    final api = await _pump(tester, (m, p, b) {
+      if (p == '$_b/read') return sale;
+      if (p.endsWith('/customers')) return {'id': 'c1'};
+      return _kinds(m, p);
+    }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    final ask = find.byKey(const Key('askodoxCameraWorkAskCustomer'));
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change payment'), findsOneWidget);
+    say('Yes, bill it');
+    await tester.pumpAndSettle();
+    expect(ask, findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
+    say('no');
+    await tester.pumpAndSettle();
+    expect(ask, findsNothing);
+    expect(find.text('Yes, bill it'), findsOneWidget); // the bill is still here
+    say('yes');
+    await tester.pumpAndSettle();
+    say('No, back to the bill.');
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, bill it'), findsOneWidget);
+    say('yes');
+    await tester.pumpAndSettle();
+    say('Add');
+    await tester.pumpAndSettle();
+    expect(api.calls.keys.where((k) => k.startsWith('POST') && k.endsWith('/customers')), hasLength(1));
+    expect(ask, findsNothing);
+    say('change payment');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Payment: Cash'), findsOneWidget);
+    expect(api.calls.containsKey('POST $_b/sale'), isFalse);
+  });
+
+  testWidgets('"drop the bill" said leaves the card, nothing saved', (tester) async {
+    final sale = _sale();
+    (sale['read']! as Map)
+      ..['pay_proposal'] = 'credit'
+      ..['customer'] = {'name': 'Ravi', 'phone': ''};
+    final api = await _pump(tester, (m, p, b) => p == '$_b/read' ? sale : _kinds(m, p),
+        files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    say('yes');
+    await tester.pumpAndSettle();
+    say('Drop the bill');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCardTitle')), findsNothing);
+    expect(api.calls.containsKey('POST $_b/sale'), isFalse);
+  });
+
+  testWidgets('a bill number that is not ours: each button says what it does and is heard', (tester) async {
+    await _pump(tester, (m, p, b) => p == '$_b/read' ? {'kind': 'no_bill', 'seen': {'bill_no': '99'}} : _kinds(m, p),
+        files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    expect(find.text('Open bills'), findsOneWidget);
+    say('It is something else');
+    await tester.pumpAndSettle();
+    expect(find.text('What is this?'), findsOneWidget);
+    say('Leave it');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCardTitle')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
+    await tester.pumpAndSettle();
+    say('Open bills');
+    await tester.pumpAndSettle();
+    expect(find.text('BILLS'), findsOneWidget);
+  });
+
   testWidgets('"no" on a guess shows "what is this?" chips and reads again with that hint', (tester) async {
     final hints = <Object?>[];
     final api = await _pump(tester, (m, p, b) {
@@ -331,7 +410,8 @@ void main() {
     }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
     await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('We give ₹120'), findsOneWidget); // only the soap the photo pointed at
+    expect(find.textContaining('We will give ₹120'), findsOneWidget); // only the soap the photo pointed at
+    expect(find.byKey(const Key('askodoxCameraWorkEdit')), findsNothing); // a walk-in has no dues to move it to
     await tester.tap(find.byKey(const Key('askodoxCameraWorkYes')));
     await tester.pumpAndSettle();
     final body = api.calls['POST $_b/return']! as Map;
@@ -451,6 +531,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCameraWorkCheckKind')), findsNothing);
     expect(find.textContaining('I read the supplier bill'), findsOneWidget);
+    for (final w in ['Open', 'It is something else', 'Leave it']) {
+      expect(find.text(w), findsOneWidget);
+    }
+    say('no'); // heard-word: the old answer is still understood
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkCardTitle')), findsNothing);
     expect(api.calls.keys.where((k) => k.startsWith('POST') && !k.endsWith('/read')), isEmpty);
   });
 

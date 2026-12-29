@@ -16,6 +16,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -62,8 +63,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     }
   }
 
-  /// One reason box, shown for a return or a cancel (the record always stays).
-  Future<String?> _reason(String title) async {
+  /// One reason box, shown for a return or a cancel (the record always stays). [yes] says what the button does.
+  Future<String?> _reason(String title, String yes) async {
     final te = _te;
     final c = TextEditingController();
     final ok = await showDialog<bool>(
@@ -76,8 +77,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             autofocus: true,
             decoration: InputDecoration(labelText: askodoxWords(te, 'కారణం', 'Reason'), border: const OutlineInputBorder())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వెనక్కి', 'Back'))),
+          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
         ],
       ),
     );
@@ -87,7 +88,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _creditAll(AskodoxJson inv) async {
     final te = _te;
-    final reason = await _reason(askodoxWords(te, 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)', 'Return the whole bill (credit note)'));
+    final reason = await _reason(askodoxWords(te, 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)', 'Return the whole bill (credit note)'),
+        askodoxWords(te, 'రిటర్న్ చెయ్యి', 'Return it'));
     if (reason == null || !mounted) return;
     final lines = [
       for (final l in askodoxPosList(inv['lines'])) {'line_no': l['line_no'], 'qty_milli': l['qty_milli']},
@@ -96,7 +98,6 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     final refund = inv['customer_id'] == null ? {'method': 'cash', 'amount_paise': total} : null;
     try {
       final note = await _repo.creditNote(widget.businessId, widget.invoiceId, {
-        'client_txn_id': askodoxNewTxnId(),
         'reason': reason,
         'lines': lines,
         if (refund != null) 'refund': refund,
@@ -109,7 +110,8 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _cancel() async {
     final te = _te;
-    final reason = await _reason(askodoxWords(te, 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)', 'Cancel this bill? (the record stays)'));
+    final reason = await _reason(askodoxWords(te, 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)', 'Cancel this bill? (the record stays)'),
+        askodoxWords(te, 'బిల్లు రద్దు చెయ్యి', 'Cancel the bill'));
     if (reason == null || !mounted) return;
     try {
       await _repo.cancel(widget.businessId, widget.invoiceId, reason);
@@ -242,7 +244,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxInvoiceSteps'),
           title: title,
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final receipt = askodoxReceiptLines(inv, columns: 32, asciiOnly: false);
@@ -283,7 +285,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
         if (due > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : 'Baaki ${askodoxBillRupees(due)}',
+            child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : askodoxFill('Baaki {0}', [askodoxBillRupees(due)]),
                 key: const Key('askodoxInvoiceStepsDue'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w800, fontSize: 16)),
@@ -317,7 +319,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
         ),
         for (final p in askodoxPosList(inv['payments']))
           if (!AskodoxLook.fresh && p['verification'] == 'cashier_confirmed')
-            Text(te ? '${p['method']}: క్యాషియర్ నమోదు చేశారు' : '${p['method']}: entered by the cashier', style: const TextStyle(fontSize: 11.5)),
+            Text(te ? '${p['method']}: క్యాషియర్ నమోదు చేశారు' : askodoxFill('{0}: entered by the cashier', [p['method']]), style: const TextStyle(fontSize: 11.5)),
       ]),
       bottom: widget.fresh && issued
           ? AskodoxStepBottom(
@@ -328,7 +330,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
           : canPaid
               ? AskodoxStepBottom(
                   buttonKey: const Key('askodoxInvoiceStepsPaid'),
-                  label: te ? 'కట్టారు (${askodoxBillRupees(due)})' : 'Paid (${askodoxBillRupees(due)})',
+                  label: te ? 'కట్టారు (${askodoxBillRupees(due)})' : askodoxFill('Paid ({0})', [askodoxBillRupees(due)]),
                   icon: Icons.payments_outlined,
                   onPressed: () => _paid(inv, due))
               : AskodoxStepBottom(

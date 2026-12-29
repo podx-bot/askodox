@@ -17,11 +17,14 @@ import json
 import os
 import re
 import secrets
-import subprocess
 import tempfile
 import threading
 import time
 from typing import Any, Callable
+
+from app.services import video_turns
+from app.services import volume
+from app.services.shared_memory import one_at_a_time
 
 KEEP_SECONDS = 24 * 3600
 MAX_PHOTOS = 6
@@ -47,13 +50,13 @@ LINES = {
            "watch": "▶ వీడియో చూడండి",
            "need_photos": "వీడియో తయారు చేస్తాను. ఏ ఫోటోలతో చేయాలో ఆ ఫోటోలు పెట్టి, ఏం జరగాలో ఒక్క మాటలో చెప్పండి.",
            "sign_in": "వీడియో తయారు చేయడానికి ముందు Sign in చేయండి (Profile → Sign in).",
-           "credits": "AI Credits సరిపోవడం లేదు. కొంచెం recharge చేస్తే వీడియో తయారవుతుంది.",
+           "credits": "AI Credits సరిపోవడం లేదు. కొంచెం రీఛార్జ్ చేస్తే వీడియో తయారవుతుంది.",
            "failed": "ఈసారి వీడియో తయారు కాలేదు. ఫోటోలు మళ్లీ పెట్టి ఒకసారి చెప్పండి."},
-    "hi": {"making": "ठीक है, आपकी फोटो से वीडियो बना रहा हूँ। एक मिनट में तैयार — नीचे दबाकर देखें।",
+    "hi": {"making": "ठीक है, आपकी फोटो से वीडियो बना रही हूँ। एक मिनट में तैयार — नीचे दबाकर देखें।",
            "watch": "▶ वीडियो देखें",
-           "need_photos": "वीडियो बना दूँगा। जिन फोटो से बनाना है वे लगाइए और एक लाइन में बताइए क्या होना चाहिए।",
+           "need_photos": "वीडियो बना दूँगी। जिन फोटो से बनाना है वे लगाइए और एक लाइन में बताइए क्या होना चाहिए।",
            "sign_in": "वीडियो बनाने के लिए पहले Sign in करें (Profile → Sign in)।",
-           "credits": "AI Credits कम हैं। थोड़ा recharge करें तो वीडियो बन जाएगा।",
+           "credits": "AI Credits कम हैं। थोड़ा रिचार्ज करें तो वीडियो बन जाएगा।",
            "failed": "इस बार वीडियो नहीं बन पाया। फोटो फिर से लगाकर एक बार बताइए।"},
     "en": {"making": "Okay, making a video from your photos. Ready in about a minute — tap below to watch.",
            "watch": "▶ Watch the video",
@@ -86,17 +89,6 @@ def folder(database_path: str) -> str:
     return base
 
 
-def _purge(base: str) -> None:
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if os.path.isfile(full) and now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
-
-
 def _fresh(path: str) -> bool:
     try:
         return time.time() - os.path.getmtime(path) <= KEEP_SECONDS
@@ -115,11 +107,8 @@ def save_photo(database_path: str, data: bytes) -> str | None:
         image.save(out, format="JPEG", quality=85)
     except Exception:
         return None
-    base = folder(database_path)
-    _purge(base)
     token = secrets.token_hex(16)
-    with open(os.path.join(base, f"photo_{token}.jpg"), "wb") as handle:
-        handle.write(out.getvalue())
+    volume.save_for_a_day(folder(database_path), f"photo_{token}.jpg", out.getvalue(), KEEP_SECONDS)
     return token
 
 
@@ -341,8 +330,8 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
         with open(voice, "wb") as handle:
             handle.write(audio)
         try:
-            done = subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", voice, "-af", "apad=pad_dur=0.5",
-                                   "-ar", "44100", "-ac", "1", wav], timeout=60).returncode == 0
+            done = video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", voice, "-af", "apad=pad_dur=0.5",
+                                    "-ar", "44100", "-ac", "1", wav], timeout=60, quick=True).returncode == 0
             if done:
                 import wave
 
@@ -353,8 +342,8 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
     if seconds <= 0.3:
         seconds = 2.5 + len(scene["line"]) / 14
         try:
-            if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{seconds:.2f}", "-i",
-                               "anullsrc=r=44100:cl=mono", wav], timeout=60).returncode != 0:
+            if video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "lavfi", "-t", f"{seconds:.2f}", "-i",
+                                "anullsrc=r=44100:cl=mono", wav], timeout=60, quick=True).returncode != 0:
                 return None
         except Exception:
             return None
@@ -366,7 +355,7 @@ def _scene_clip(work: str, index: int, photo: bytes, scene: dict[str, Any], mark
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-r", str(FPS),
              "-c:a", "aac", "-ar", "44100", "-ac", "1", "-b:a", "96k", out]
     try:
-        if subprocess.run(args, timeout=180).returncode != 0:
+        if video_turns.run(args, timeout=180).returncode != 0:
             return None
     except Exception:
         return None
@@ -390,7 +379,7 @@ def make_video(container: Any, database_path: str, token: str) -> bytes | None:
     """The MP4 for a job (made once, cached 24 h); None when it cannot be made. A tap while the background maker runs
     waits for the same file."""
     lock = _LOCKS.setdefault(token, threading.Lock())
-    with lock:
+    with lock, one_at_a_time("photo-video-" + token[:1]):  # also in another process of the server
         try:
             return _make(container, database_path, token)
         finally:
@@ -428,13 +417,12 @@ def _make(container: Any, database_path: str, token: str) -> bytes | None:
         with open(listing, "w") as handle:
             handle.write("".join(f"file '{p}'\n" for p in pieces))
         out = os.path.join(work, "video.mp4")
-        if subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
-                           "-c", "copy", "-movflags", "+faststart", out], timeout=120).returncode != 0:
+        if video_turns.run([_ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
+                            "-c", "copy", "-movflags", "+faststart", out], timeout=120, quick=True).returncode != 0:
             return None
         with open(out, "rb") as handle:
             data = handle.read()
-        with open(cached, "wb") as handle:
-            handle.write(data)
+        volume.save_for_a_day(os.path.dirname(cached), os.path.basename(cached), data, KEEP_SECONDS)
         return data
     except Exception:
         return None

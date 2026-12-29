@@ -7,6 +7,7 @@ callers cannot send their own text, so the cost cannot be run up. One background
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import pathlib
@@ -22,7 +23,8 @@ LANGUAGES = {"hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "
              "kok": "Konkani", "mai": "Maithili", "sa": "Sanskrit", "sd": "Sindhi", "ks": "Kashmiri",
              "doi": "Dogri", "mni": "Manipuri (Meetei Mayek)", "sat": "Santali (Ol Chiki)", "brx": "Bodo"}
 BATCH = 60
-KEEP = re.compile(r"\d+|[%₹]|\b(?:ASKODOX|UPI|GST|GSTIN|QR|OTP|SMS|PIN|WhatsApp|KOT|PDF|AI)\b")
+CHECKED = ASSET.parent / "app_words"  # hi.json ...: lines read one by one, they win over the model's (owner 2026-12-28)
+KEEP = re.compile(r"\{\w+\}|\d+|[%₹]|\b(?:ASKODOX|UPI|GST|GSTIN|QR|OTP|SMS|PIN|WhatsApp|KOT|PDF|AI)\b")
 _running: Dict[str, threading.Thread] = {}
 _lock = threading.Lock()
 
@@ -34,6 +36,19 @@ def english() -> List[str]:
         return []
 
 
+@functools.lru_cache(maxsize=None)
+def checked(lang: str) -> Dict[str, str]:
+    """{English: words} read and put right by hand for [lang]; {} when there is no such list yet."""
+    try:
+        return dict(json.loads((CHECKED / f"{lang}.json").read_text(encoding="utf-8")))
+    except Exception:
+        return {}
+
+
+def _mark(words: Dict[str, str]) -> str:
+    return hashlib.sha1(json.dumps(sorted(words.items()), ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+
+
 def _key(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
@@ -41,7 +56,8 @@ def _key(text: str) -> str:
 def ok(en: str, out: str, lang: str = "") -> bool:
     """A line is kept only when every number, ₹, % and brand word of the English is still in it."""
     out = (out or "").strip()
-    if not out or not (0.3 * len(en) <= len(out) <= 3 * len(en) + 12):
+    # A short word may be shorter still ("Yesterday" = "कल"); a long line that comes back short lost something.
+    if not out or not ((0.3 * len(en) if len(en) > 14 else 1) <= len(out) <= 3 * len(en) + 12):
         return False
     if out == en.strip() or not re.search(r"[^\x00-\x7F₹]", out):  # untranslated English is not a translation
         return False
@@ -70,7 +86,7 @@ class AppWords:
                      " NOT NULL, PRIMARY KEY (lang, en_hash))")
         return conn
 
-    def words(self, lang: str, *, start: bool = True, have: int = 0) -> Dict[str, Any]:
+    def words(self, lang: str, *, start: bool = True, have: int = 0, mark: str = "") -> Dict[str, Any]:
         if lang not in LANGUAGES:
             raise KeyError(lang)
         all_en = english()
@@ -79,12 +95,16 @@ class AppWords:
             rows = conn.execute("SELECT en_hash, text FROM app_words WHERE lang=?", (lang,)).fetchall()
             failed = {r[0] for r in conn.execute("SELECT en_hash FROM app_words_failed WHERE lang=?", (lang,))}
         words = {by_hash[h]: t for h, t in rows if h in by_hash}
-        settled = len(words) + len(failed & set(by_hash))
+        words.update({e: t for e, t in checked(lang).items() if _key(e) in by_hash})
+        settled = len(words) + len({h for h in failed if h in by_hash and by_hash[h] not in words})
         if start and settled < len(all_en) and self.write_text:
             self._start(lang)
-        if have and have == len(words):  # the phone already has every line we have: send none again
-            return {"lang": lang, "same": True, "count": len(words), "total": len(all_en), "done": settled}
-        return {"lang": lang, "words": words, "count": len(words), "total": len(all_en), "done": settled}
+        now = _mark(words)
+        # The phone already has every line we have: send none again. A newer app sends the mark of its words, so a line
+        # put right later reaches it; an older one sends only the count.
+        if have and (mark == now if mark else have == len(words)):
+            return {"lang": lang, "same": True, "mark": now, "count": len(words), "total": len(all_en), "done": settled}
+        return {"lang": lang, "words": words, "mark": now, "count": len(words), "total": len(all_en), "done": settled}
 
     def _start(self, lang: str) -> None:
         with _lock:
@@ -118,7 +138,8 @@ class AppWords:
         with self._conn() as conn:
             have = {r[0] for r in conn.execute("SELECT en_hash FROM app_words WHERE lang=? UNION SELECT en_hash FROM"
                                                 " app_words_failed WHERE lang=?", (lang, lang))}
-        todo = [e for e in all_en if _key(e) not in have]
+        ours = checked(lang)
+        todo = [e for e in all_en if _key(e) not in have and e not in ours]
         done = failed = 0
         for i in range(0, len(todo), BATCH):
             batch = todo[i:i + BATCH]
@@ -149,7 +170,11 @@ class AppWords:
             return {}
         prompt = (f"Translate these short phone-app screen lines from English into {LANGUAGES[lang]}, in its own "
                   "script, in plain everyday words a shop owner uses. Keep every number, ₹, %, and the words ASKODOX, "
-                  "UPI, GST, GSTIN, QR, OTP, SMS, PIN, WhatsApp, KOT, PDF, AI exactly, numbers in 0-9 digits. Keep it as short as the English. "
+                  "UPI, GST, GSTIN, QR, OTP, SMS, PIN, WhatsApp, KOT, PDF, AI exactly, numbers in 0-9 digits. {0}, {1} ... "
+                  "are places for a name, a number or an amount: keep each one as it is, where it belongs in the "
+                  "sentence. Speak to the person with respect (the polite \"you\"), as a helpful shop assistant "
+                  "would; buttons are short. Use the everyday word, not a bookish one (bill, stock, order, photo stay "
+                  "as people say them). Keep it as short as the English. "
                   "Answer ONLY a JSON list of strings, same order, same count.\n" + json.dumps(lines, ensure_ascii=False))
         try:
             raw = self.write_text(prompt) or ""

@@ -11,33 +11,23 @@ class AskodoxBillMenu {
   List<AskodoxPosItemRef> get refs =>
       [for (final m in menu) AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no']))];
 
-  static final _kept = Expando<Map<String, (DateTime, Future<AskodoxBillMenu>)>>();
+  static const _again = Duration(minutes: 5);
 
-  static Future<AskodoxBillMenu> of(AskodoxPosRepository repo, String businessId) {
-    final mine = _kept[repo] ??= {};
-    final had = mine[businessId];
-    if (had != null && DateTime.now().difference(had.$1) < const Duration(minutes: 5)) return had.$2;
-    final now = _load(repo, businessId);
-    mine[businessId] = (DateTime.now(), now);
-    now.then((_) {}, onError: (Object _) {
-      mine.remove(businessId);
-    });
-    return now;
-  }
-
-  static Future<AskodoxBillMenu> _load(AskodoxPosRepository repo, String businessId) async {
+  /// From the shop's kept lists (kept_lists.dart): the same ones the bill page and the counter use, and dropped when an item is
+  /// saved on this phone.
+  static Future<AskodoxBillMenu> of(AskodoxPosRepository repo, String businessId) async {
     // Together, not one after another; without the item details the counter page makes the bill.
     final details = () async {
       try {
         final got = await Future.wait<Object?>(
-            [repo.sellableProducts(businessId), repo.combos(businessId), repo.business(businessId)]);
+            [repo.keptItems(businessId, again: _again), repo.keptCombos(businessId, again: _again), repo.keptBusiness(businessId, again: _again)]);
         return (askodoxPosList(got[0]), askodoxPosList(got[1]), askodoxPosMap(got[2]));
       } catch (_) {
         return (const <AskodoxJson>[], const <AskodoxJson>[], const <String, Object?>{});
       }
     }();
     final menu = [
-      for (final m in askodoxPosList((await repo.deskMenu(businessId))['items']))
+      for (final m in await repo.keptMenu(businessId, again: _again))
         if (m['buy_only'] != true && m['available'] != false) m,
     ];
     final (items, combos, biz) = await details;
@@ -156,6 +146,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   List<List<AskodoxHeardLine>> _readings = const [];
   (String, String)? _upiId;
   bool _busy = false;
+  bool _failed = false; // the shop's items did not come: never "add your items first"
   String _error = '';
   String _dueId = ''; // the due's bill: however often it is sent, it is one bill
   final _dueName = TextEditingController();
@@ -194,7 +185,12 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       _hear(widget.said);
       _sure = true; // from here the person has seen the shop's name
     } catch (_) {
-      if (mounted) setState(() => _stage = _Stage.open);
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _stage = _Stage.open;
+        });
+      }
     }
   }
 
@@ -303,7 +299,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   }
 
   static final _cameWords = RegExp(
-      r'^(?:(?:డబ్బు|డబ్బులు|మనీ|money|paisa|पैसा|पैसे)\s+)?(?:అవును|వచ్చింది|వచ్చాయి|వచ్చేసింది|వచ్చినాయి|కట్టారు|yes|came|received|avunu|vachindi|vachesindi|हाँ|हां|आ गया|आ गए)[.!]?$',
+      r'^(?:(?:డబ్బు|డబ్బులు|మనీ|money|paisa|पैसा|पैसे)\s+)?(?:అవును|వచ్చింది|వచ్చాయి|వచ్చేసింది|వచ్చినాయి|కట్టారు|yes|came|it came|received|avunu|vachindi|vachesindi|हाँ|हां|आ गया|आ गए)[.!]?$',
       caseSensitive: false);
 
   String get _saidLines => [
@@ -384,7 +380,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
     final typed = askodoxLatinDigits(_duePhone.text).replaceAll(RegExp(r'\D'), '');
     final phone = typed.length > 10 ? typed.substring(typed.length - 10) : typed;
     if (name.isEmpty && phone.length != 10) {
-      setState(() => _error = askodoxWords(te, 'ఎవరి బాకీ? పేరు చెప్పండి.', 'Whose due is it? Tell the name.'));
+      setState(() => _error = askodoxWords(te, 'ఎవరి బాకీ? పేరు చెప్పండి.', 'Whose due is it? Say the name.'));
       return;
     }
     if (typed.isNotEmpty && phone.length != 10) {
@@ -454,7 +450,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   /// The counter page does what a card cannot (QR, బాకీ, prices by quantity ...), with the same items in it.
   void _toCounter(String pay) {
     final say = [_saidLines, pay].where((s) => s.trim().isNotEmpty).join(' ');
-    unawaited(context.push('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}'));
+    unawaited(context.push(askodoxSaidRoute('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}')));
   }
 
   void _no() => setState(() {
@@ -496,6 +492,15 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
         );
       case _Stage.open:
         break;
+    }
+    if (_failed) {
+      return _notCome(te, const AskodoxPosException('network').message(te), () {
+        setState(() {
+          _failed = false;
+          _stage = _Stage.loading;
+        });
+        unawaited(_load());
+      });
     }
     if (_menu.isEmpty) {
       return _Note(
@@ -632,6 +637,9 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       const SizedBox(height: 8),
       AskodoxYesNoStop(
         keyPrefix: 'askodoxSkillBillQr',
+        yesLabel: askodoxWords(te, 'వచ్చింది', 'It came'),
+        editLabel: askodoxWords(te, 'బిల్లు మార్చు', 'Change the bill'),
+        noLabel: askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet'),
         onYes: _upiCame,
         onEdit: () => setState(() {
           _editing = true;
@@ -661,6 +669,9 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
         const SizedBox(height: 10),
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillBillDue',
+          yesLabel: askodoxWords(te, 'బాకీ రాయి', 'Write the credit'),
+          editLabel: askodoxWords(te, 'బిల్లు మార్చు', 'Change the bill'),
+          noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
           busy: _busy,
           onYes: () => unawaited(_dueYes()),
           onEdit: () => setState(() {

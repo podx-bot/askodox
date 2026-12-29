@@ -5,6 +5,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
+
 
 class ProductCatalogRepository:
     # Columns added after the original schema shipped. Added via ALTER TABLE
@@ -93,7 +95,7 @@ class ProductCatalogRepository:
             )
             for column in self._ADDED_COLUMNS:
                 try:
-                    conn.execute(f"ALTER TABLE seller_products ADD COLUMN {column} TEXT")
+                    add_column(conn, f"ALTER TABLE seller_products ADD COLUMN {column} TEXT")
                 except sqlite3.OperationalError:
                     pass  # column already exists from a previous startup
 

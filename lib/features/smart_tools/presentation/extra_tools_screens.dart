@@ -19,6 +19,7 @@ import 'smart_tool_widgets.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// Picks one photo and its pixel size (null when cancelled / unreadable).
 Future<(ChatAttachment, Size)?> _pickPhoto(WidgetRef ref, String source) async {
@@ -111,15 +112,19 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
       if (angle != null) error = askodoxAngleError(_points[1], _points[0], _points[2], tapErrorPx: 6 * image.width / shown);
     }
     final prompt = switch (_points.length) {
-      0 => askodoxWords(te, '1. కోణం మూల (శీర్షం) నొక్కండి', '1. Tap the corner (vertex)'),
-      1 => askodoxWords(te, '2. మొదటి భుజం మీద ఒక చోట నొక్కండి', '2. Tap a point on the first arm'),
-      2 => askodoxWords(te, '3. రెండో భుజం మీద ఒక చోట నొక్కండి', '3. Tap a point on the second arm'),
+      0 => askodoxWords(te, '1. కోణం మూల (శీర్షం) నొక్కండి', '1. Tap the corner where the two sides meet'),
+      1 => askodoxWords(te, '2. మొదటి భుజం మీద ఒక చోట నొక్కండి', '2. Tap a point on the first side'),
+      2 => askodoxWords(te, '3. రెండో భుజం మీద ఒక చోట నొక్కండి', '3. Tap a point on the second side'),
       _ => askodoxWords(te, 'ఫలితం క్రింద ఉంది', 'Result below'),
     };
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ప్రొట్రాక్టర్', 'Protractor'))),
       body: ListView(key: const Key('askodoxProtractor'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Shoot the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.')),
+        AskodoxTeach(
+            id: 'protractor',
+            te: te,
+            child: _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది).', 'Take the photo of the angle straight on (a slanted photo changes the angle).'))),
+        _note(askodoxWords(te, 'అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Approximate — not a certified measurement.')),
         _photoButtons(context, 'askodoxProtractor', _pick),
         if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (photo != null && image != null) ...[
@@ -158,8 +163,8 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${angle.toStringAsFixed(1)}°', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 Text('${askodoxWords(te, 'ఇతర వైపు', 'Other side')}: ${(360 - angle).toStringAsFixed(1)}° · '
-                    '${askodoxWords(te, 'పూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
-                Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(from tap accuracy)')}', style: const TextStyle(fontSize: 12)),
+                    '${askodoxWords(te, 'సంపూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
+                Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(depends on how exactly you tapped)')}', style: const TextStyle(fontSize: 12)),
               ]),
             ),
           ),
@@ -253,7 +258,10 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
         key: const Key('askodoxMagnifier'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _note(askodoxWords(te, 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.', 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.')),
+          AskodoxTeach(
+              id: 'magnifier',
+              te: te,
+              child: _note(askodoxWords(te, 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.', 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.'))),
           _photoButtons(context, 'askodoxMagnifier', _pick),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (photo != null) ...[
@@ -378,7 +386,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${lux.round()} lux', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-                Text(te ? band.te : band.en, key: const Key('askodoxLightBand')),
+                Text(te ? band.te : askodoxInWords(band.en), key: const Key('askodoxLightBand')),
                 const SizedBox(height: 4),
                 Text(askodoxWords(te, '≈ 300–500 lux: చదువు / ఆఫీస్; 500+ : సన్నని పని.', '≈ 300–500 lux: reading / office; 500+: fine detailed work.'),
                     style: const TextStyle(fontSize: 12)),
@@ -669,8 +677,8 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
                       child: Image.memory(_photos[side.id]!.bytes, width: 48, height: 48, fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Icon(Icons.check_circle, color: AskodoxLook.adapt(const Color(0xFF2B823E)))),
                     ),
-              title: Text(te ? side.te : side.en),
-              subtitle: Text(te ? side.tipTe : side.tipEn, style: const TextStyle(fontSize: 12)),
+              title: Text(te ? side.te : askodoxInWords(side.en)),
+              subtitle: Text(te ? side.tipTe : askodoxInWords(side.tipEn), style: const TextStyle(fontSize: 12)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(tooltip: askodoxIconTip(Icons.photo_camera_outlined), 
                   key: ValueKey('askodoxVehicleShoot-${side.id}'),
@@ -690,7 +698,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
               : const Icon(Icons.fact_check_outlined),
           label: Text(ready
               ? (askodoxWords(te, 'పరిశీలించు (Expert)', 'Inspect (Expert)'))
-              : (te ? '${_photos.length}/4 ఫోటోలు' : '${_photos.length}/4 photos')),
+              : (te ? '${_photos.length}/4 ఫోటోలు' : askodoxFill('{0}/4 photos', [_photos.length]))),
         ),
         if (_error != null)
           Padding(

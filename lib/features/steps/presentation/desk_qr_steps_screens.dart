@@ -10,6 +10,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 12): shop / table QR `/desk/:id/qr`. Top = the shop QR, middle = one row per
 /// table (tap = that table's QR), bottom = ONE big button (send the order code to customers on WhatsApp). Copy and
@@ -54,7 +55,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
     final shop = name.isEmpty ? (askodoxWords(te, 'మా షాప్', 'our shop')) : name;
     return te
         ? '$shop లో ఇప్పుడు ASKODOX తో ఆర్డర్ చేయవచ్చు. ASKODOX యాప్ తెరిచి Profile → "Order at a shop" లో ఈ కోడ్ రాయండి: ${d['shop']}'
-        : 'You can now order from $shop on ASKODOX. Open the ASKODOX app, go to Profile → "Order at a shop" and enter this code: ${d['shop']}';
+        : askodoxFill('You can now order from {0} on ASKODOX. Open the ASKODOX app, go to Profile → "Order at a shop" and enter this code: {1}', [shop, d['shop']]);
   }
 
   Future<void> _copy(AskodoxJson d) async {
@@ -115,7 +116,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
         builder: (ctx) => SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _poster(_te ? 'టేబుల్ ${t['name']}' : 'Table ${t['name']}', '${t['code']}'),
+            child: _poster(_te ? 'టేబుల్ ${t['name']}' : askodoxFill('Table {0}', [t['name']]), '${t['code']}'),
           ),
         ),
       );
@@ -129,7 +130,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxDeskQrSteps'),
           title: title,
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final tables = askodoxPosList(d['tables']);
     return AskodoxStepScaffold(

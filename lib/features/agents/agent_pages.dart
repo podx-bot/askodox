@@ -115,7 +115,7 @@ final _buyerSections = <String, List<AskodoxAgentSection>>{
   ],
   'money': [
     AskodoxAgentSection((te) => askodoxWords(te, 'నా డబ్బు', 'My money'), ['b.payments', 'b.dues', 'b.bills', 'b.qr']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'గుర్తులు & దాచినవి', 'Reminders & kept'), ['b.duephoto', 'b.vault', 'b.advances']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'గుర్తులు & దాచినవి', 'Reminders & saved items'), ['b.duephoto', 'b.vault', 'b.advances']),
   ],
   'orders': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కొనడం', 'Buying'), ['b.updates', 'b.directory', 'b.ordercode', 'b.cart', 'b.returns', 'b.prescription', 'b.following', 'b.shopfeed', 'b.groupbuy', 'b.posts']),

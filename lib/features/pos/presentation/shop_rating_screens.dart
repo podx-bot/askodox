@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/share/small_photo.dart';
 import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../../../services/media_picker.dart';
@@ -17,6 +18,8 @@ import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Ratings, reviews and the shop page (owner 2026-11-17).
 /// - After an order ends: stars for the shop + each item (no writing), asked once (+ once more the next day).
@@ -116,11 +119,11 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
         padding: EdgeInsets.fromLTRB(18, 0, 18, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-              name.isEmpty ? (askodoxWords(te, 'ఎలా ఉంది?', 'How was it?')) : (te ? 'ఎలా ఉంది, $name గారు?' : 'How was it, $name?'),
+              name.isEmpty ? (askodoxWords(te, 'ఎలా ఉంది?', 'How was it?')) : (te ? 'ఎలా ఉంది, $name గారు?' : askodoxFill('How was it, {0}?', [name])),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           Text(
-              askodoxWords(te, 'మీ రేటింగ్ ఇతరులకు సరైనది ఎంచుకోవడానికి సహాయం చేస్తుంది. నక్షత్రాలు మాత్రమే — రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
+              askodoxWords(te, 'మీ రేటింగ్ చూసి మిగతావాళ్ళు సరైనది ఎంచుకుంటారు. స్టార్స్ మాత్రమే, రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           const SizedBox(height: 12),
@@ -244,7 +247,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     final te = askodoxPosTe(context);
     final p = _page;
     if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (p == null) return Scaffold(appBar: AskodoxAppBar(), body: const Center(child: CircularProgressIndicator()));
+    if (p == null) return Scaffold(appBar: AskodoxAppBar(), body: const AskodoxPageLoading());
     final b = askodoxPosMap(p['business']);
     final prof = askodoxPosMap(p['profile']);
     final rating = askodoxPosMap(p['rating']);
@@ -300,11 +303,10 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.network(_photoUrl('${ph['kind']}', '${ph['id']}'),
+                      child: AskodoxNetPicture(_photoUrl('${ph['kind']}', '${ph['id']}'),
                           width: 140,
                           height: 110,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 140, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
+                          fallback: Container(width: 140, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                     ),
                   ),
               ]),
@@ -314,7 +316,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
             askodoxRatingLine(rating, size: 13.5),
             if (_category(prof, te).isNotEmpty) Text('· ${_category(prof, te)}'),
-            Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : 'followers'}'),
+            Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : askodoxWordsFor('followers')}'),
           ]),
           if (address.isNotEmpty) Text(address, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)))),
           if (pin != null) ...[
@@ -403,7 +405,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                     Text(rating['average'] is num ? (rating['average'] as num).toStringAsFixed(1) : '—',
                         style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                     AskodoxStars(value: rating['average'] is num ? rating['average'] as num : 0, size: 14),
-                    Text('$total ${te ? 'రేటింగ్స్' : 'ratings'}', style: const TextStyle(fontSize: 11.5)),
+                    Text('$total ${te ? 'రేటింగ్స్' : askodoxWordsFor('ratings')}', style: const TextStyle(fontSize: 11.5)),
                   ]),
                   const SizedBox(width: 14),
                   Expanded(
@@ -505,6 +507,18 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           ]),
           Padding(padding: const EdgeInsets.only(left: 36), child: AskodoxStars(value: askodoxPosInt(r['stars']), size: 14)),
           if ('${r['text'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 36, top: 2), child: Text('${r['text']}')),
+          // Only the writer gets these two: his words are not out for everybody, and he is told so.
+          if (r['mine'] == true && (r['waits'] == true || r['removed'] == true))
+            Padding(
+              padding: const EdgeInsets.only(left: 36, top: 4),
+              child: Text(
+                  r['waits'] == true
+                      ? askodoxWords(te, 'ఇది ఇప్పుడు మీకు మాత్రమే కనిపిస్తుంది. మా మనిషి చూశాక అందరికీ కనిపిస్తుంది.',
+                          'Only you see this now. Everyone will see it after our person has looked at it.')
+                      : askodoxWords(te, 'ఈ రివ్యూ అందరికీ కనిపించడం లేదు. మార్చి రాస్తే మా మనిషి మళ్ళీ చూస్తారు.',
+                          'Others do not see this review. If you change it, our person will look at it again.'),
+                  key: Key('askodoxReviewWaits-${r['id']}'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            ),
           if ((r['photos'] as List? ?? const []).isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 36, top: 6),
@@ -512,8 +526,10 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                 for (final id in (r['photos'] as List? ?? const []))
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(_photoUrl('review', '$id'), width: 64, height: 52, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(width: 64, height: 52, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
+                    child: AskodoxNetPicture(_photoUrl('review', '$id'),
+                        width: 64,
+                        height: 52,
+                        fallback: Container(width: 64, height: 52, color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
                   ),
               ]),
             ),
@@ -564,11 +580,14 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
     final te = askodoxPosTe(context);
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('photos')).where((a) => a.isImage).toList();
     for (final a in picked.take(3 - _photos.length)) {
-      if (a.bytes.length > 400000) {
-        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో 400 KB కంటే చిన్నది కావాలి.', 'Photos must be under 400 KB.'));
+      // The server keeps review photos up to 400 KB: made smaller here, never refused for it.
+      final fits = a.bytes.length <= 400000 && const {'image/jpeg', 'image/png'}.contains(a.mimeType);
+      final small = fits ? a.bytes : await askodoxSmallPhoto(a.bytes, side: 1280, quality: 75, most: 400000);
+      if (small == null) {
+        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఈ ఫోటో తెరవలేకపోయాను. ఇంకొకటి పెట్టండి.', 'That photo could not be opened. Pick another.'));
         continue;
       }
-      _photos.add({'data': base64Encode(a.bytes), 'mime': a.mimeType});
+      _photos.add({'data': base64Encode(small), 'mime': fits ? a.mimeType : 'image/jpeg'});
     }
     if (mounted) setState(() {});
   }

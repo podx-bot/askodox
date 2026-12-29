@@ -206,9 +206,9 @@ HEAT_MIN_REQUESTS = 3
 HEAT_PICK = {"calm": 0, "busy": 1, "heavy": 2}
 HEAT_HINT = {
     "busy": ("ఈ చోటు ఇప్పుడు కొంచెం బిజీగా ఉంది, మధ్య రేటు పెట్టుకోవచ్చు. ఇది సలహా మాత్రమే.",
-             "This area is a little busy now, the middle price fits. Only a suggestion."),
+             "This area is a little busy now, so the middle price is suitable. Only a suggestion."),
     "heavy": ("ఇక్కడ ఇప్పుడు రద్దీ ఎక్కువ, పై రేటు పెట్టుకోవచ్చు. ఇది సలహా మాత్రమే.",
-              "Very busy here now, the top price fits. Only a suggestion."),
+              "It is very busy here now, so the top price is suitable. Only a suggestion."),
 }
 
 

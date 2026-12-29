@@ -7,7 +7,7 @@ import 'package:podx/features/home/presentation/chat_nothing_found_card.dart';
 import 'package:podx/features/matching/data/universal_match_repository.dart';
 
 /// Owner 2026-12-20 ("కట్టు"): when a search finds nothing to buy, the chat offers the closest item (a real search on
-/// yes) and then asks nearby ASKODOX shops -- every answer is అవును / సరిచెయ్యి / కాదు (no ఆపు); medicines never get a substitute.
+/// yes) and then asks nearby ASKODOX shops -- every answer says what it does; medicines never get a substitute.
 class _Repo implements UniversalMatchRepository {
   _Repo({this.names = const ['Moong dal', 'Masoor dal']});
   final List<String> names;
@@ -95,11 +95,12 @@ void main() {
     expect(find.textContaining('3 షాప్‌లకు తెలిసింది'), findsOneWidget);
   });
 
-  testWidgets('సరిచెయ్యి shows the next close name, and on the ask step goes back to the close names', (tester) async {
+  testWidgets('"another one" shows the next close name, and on the ask step goes back to the close names', (tester) async {
     final repo = _Repo();
     await tester.pumpWidget(_host(repo));
     await tester.pumpAndSettle();
     expect(find.textContaining('Moong dal'), findsWidgets);
+    expect(find.text('వెతుకు'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxSimilarEdit')));
     await tester.pumpAndSettle();
     expect(find.textContaining('ఇలాంటిది: Moong dal'), findsNothing, reason: 'another close name is offered first');
@@ -117,6 +118,7 @@ void main() {
     await tester.pumpWidget(_host(repo));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxSimilarYes')), findsNothing);
+    expect(find.byKey(const Key('askodoxAskSellersEdit')), findsNothing, reason: 'nothing close to show');
     expect(find.textContaining('ఆపు'), findsNothing, reason: 'owner 2026-12-20: no ఆపు word');
     await tester.tap(find.byKey(const Key('askodoxAskSellersNo')));
     await tester.pumpAndSettle();

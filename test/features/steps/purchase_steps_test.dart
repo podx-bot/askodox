@@ -115,7 +115,8 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxSupplierName')), 'New Rice Mill');
     await tester.tap(find.byKey(const Key('askodoxSupplierSave')));
     await tester.pumpAndSettle();
-    expect(api.calls['POST /api/pos/businesses/b1/suppliers'], {'name': 'New Rice Mill', 'phone': ''});
+    // With an id: the same yes after a lost answer is one supplier (full audit 2026-12-28).
+    expect(api.calls['POST /api/pos/businesses/b1/suppliers'], {'name': 'New Rice Mill', 'phone': '', 'client_txn_id': startsWith('pos-')});
     expect(find.byKey(const Key('askodoxPurchaseStepsBillNo')), findsOneWidget, reason: 'the new supplier is picked: step 2');
   });
 

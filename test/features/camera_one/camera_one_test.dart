@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,13 @@ import 'package:podx/features/camera_eyes/eyes_clips.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 import 'package:podx/features/camera_eyes/eyes_plan.dart';
 import 'package:podx/features/camera_eyes/eyes_store.dart';
+import 'package:podx/features/camera_live/live_look.dart';
+import 'package:podx/features/camera_live/live_panel.dart' show askodoxLiveConsentLine;
 import 'package:podx/features/camera_one/camera_one_logic.dart';
 import 'package:podx/features/camera_one/camera_one_screen.dart';
 import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/teach_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// One camera page (owner 2026-12-25): look and report -> this camera must do this -> the moments. Made-up shop data.
@@ -58,7 +62,7 @@ class _Repo extends AskodoxPosRepository {
 }
 
 Future<String Function()> _pump(WidgetTester tester, _Repo repo) async {
-  tester.view.physicalSize = const Size(1080, 3600);
+  tester.view.physicalSize = const Size(1080, 6600);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   var opened = '';
@@ -80,8 +84,17 @@ Future<String Function()> _pump(WidgetTester tester, _Repo repo) async {
 
 Finder _key(String k) => find.byKey(ValueKey(k));
 
+/// "CCTV, an old phone, the report": the camera that stays in the shop.
+Future<void> _unfold(WidgetTester tester) async {
+  await tester.tap(_key('askodoxCameraFold'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AskodoxTeachBook.instance.reset();
+  });
 
   test('the shop side has ONE camera page, and its agent opens it at once', () {
     final pages = [for (final s in askodoxAgentSections('camera', seller: true)) ...s.pages];
@@ -89,8 +102,69 @@ void main() {
     expect(askodoxOnePageAgents, contains('s.camera'));
   });
 
+  testWidgets('one card on top: his tap under the sentence is the yes, and this phone\'s camera opens', (tester) async {
+    final opened = await _pump(tester, _Repo());
+    expect(find.text(askodoxLiveConsentLine(false)), findsOneWidget);
+    expect(_key('askodoxCameraStep1'), findsNothing, reason: 'nothing else to understand first');
+    await tester.tap(_key('askodoxCameraLookVideo'));
+    await tester.pumpAndSettle();
+    expect(opened(), '/pos/b1/unload-live?look=1');
+    expect((await SharedPreferences.getInstance()).getString(askodoxLiveAiPrefs), 'yes');
+  });
+
+  testWidgets('the explaining lines ask once and go away; where the pictures go stays', (tester) async {
+    await _pump(tester, _Repo());
+    await _unfold(tester);
+    expect(find.text('Understood?'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTeachAway-camera-one')));
+    await tester.tap(find.byKey(const Key('askodoxTeachAway-camera-one')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('I tell you what I see'), findsNothing);
+    expect(find.textContaining('Say it in your own words on the mic'), findsNothing);
+    expect(_key('askodoxCameraMoments'), findsNothing, reason: 'that card held only its explaining line');
+    expect(find.text(askodoxLiveConsentLine(false)), findsOneWidget);
+    expect(_key('askodoxCameraStep2'), findsOneWidget);
+  });
+
+  testWidgets('only the camera, no pictures: kept as his no; what it caught stands under the card', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      askodoxLiveMomentsPrefs: jsonEncode({
+        'b1': [for (var i = 0; i < 8; i++) AskodoxLiveMoment(DateTime.now(), 'x$i', 'A customer came $i').toJson()],
+        'b2': [AskodoxLiveMoment(DateTime.now(), 'y', 'Another shop').toJson()],
+      })
+    });
+    final opened = await _pump(tester, _Repo());
+    expect(find.textContaining('A customer came'), findsNWidgets(6));
+    expect(find.textContaining('Another shop'), findsNothing);
+    await tester.tap(_key('askodoxCameraCaughtMore'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A customer came'), findsNWidgets(8));
+    await tester.tap(_key('askodoxCameraNoAi'));
+    await tester.pumpAndSettle();
+    expect(opened(), '/pos/b1/unload-live?look=1');
+    expect((await SharedPreferences.getInstance()).getString(askodoxLiveAiPrefs), 'no');
+  });
+
+  testWidgets('his words on the bar open the camera with them', (tester) async {
+    final repo = _Repo();
+    final opened = await _pump(tester, repo);
+    expect(await AskodoxEyeBarWords.askerFor('/pos/:id/camera')!('tell me when the box opens'), '');
+    await tester.pumpAndSettle();
+    expect(opened(), '/pos/b1/unload-live?look=1&say=tell+me+when+the+box+opens');
+    expect(repo.said, isEmpty);
+    expect((await SharedPreferences.getInstance()).getString(askodoxLiveAiPrefs), isNull, reason: 'words are no yes for pictures');
+  });
+
+  testWidgets('a report waits, or he came for a job: the shop\'s cameras are open by themselves', (tester) async {
+    await _pump(tester, _Repo(trial: const {'state': 'report'}));
+    expect(_key('askodoxCameraStep1'), findsOneWidget);
+    await _unfold(tester);
+    expect(_key('askodoxCameraStep1'), findsNothing);
+  });
+
   testWidgets('step 1 starts the look; not needed folds it and step 2 stays', (tester) async {
     final opened = await _pump(tester, _Repo());
+    await _unfold(tester);
     expect(tester.takeException(), isNull);
     expect(_key('askodoxCameraStep1'), findsOneWidget);
     expect(_key('askodoxCameraStep2'), findsOneWidget);
@@ -116,6 +190,7 @@ void main() {
   testWidgets('his words -> one job -> yes -> which camera -> the setup with that job', (tester) async {
     final repo = _Repo(say: const {'read': true, 'task': _counter, 'near': [_door], 'question': false});
     final opened = await _pump(tester, repo);
+    await _unfold(tester);
     final answer = AskodoxEyeBarWords.askerFor('/pos/:id/camera')!('tell me when people wait');
     await tester.pumpAndSettle();
     expect(await answer, contains('People waiting at the counter'));
@@ -138,6 +213,7 @@ void main() {
 
   testWidgets('nothing fits is said plainly; a question goes on to the page help', (tester) async {
     await _pump(tester, _Repo(say: const {'read': true, 'task': null, 'near': [_door], 'question': false}));
+    await _unfold(tester);
     final a = AskodoxEyeBarWords.askerFor('/pos/:id/camera')!('tell me who came');
     await tester.pumpAndSettle();
     expect(await a, contains('cannot do that'));
@@ -147,6 +223,7 @@ void main() {
     expect(AskodoxEyeBarWords.askerFor('/pos/:id/camera'), isNull, reason: 'the page is gone');
 
     await _pump(tester, _Repo(say: const {'read': true, 'task': null, 'near': [], 'question': true}));
+    await _unfold(tester);
     final q = AskodoxEyeBarWords.askerFor('/pos/:id/camera')!('what is this page');
     await tester.pumpAndSettle();
     expect(await q, isNull);
@@ -154,6 +231,7 @@ void main() {
 
   testWidgets('a photo job needs no camera: yes opens the photo page', (tester) async {
     final opened = await _pump(tester, _Repo());
+    await _unfold(tester);
     await tester.tap(_key('askodoxCameraJob-count_boxes'));
     await tester.pumpAndSettle();
     await tester.tap(_key('askodoxCameraJobAsk-yes'));

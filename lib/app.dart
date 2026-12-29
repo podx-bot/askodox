@@ -15,6 +15,7 @@ import 'shared/widgets/askodox_inner_theme.dart';
 import 'config/theme/askodox_design_tokens.dart';
 import 'core/providers/app_settings_provider.dart';
 import 'core/offline/offline_models.dart';
+import 'core/share/too_big.dart' show askodoxMessengerProvider;
 import 'core/providers/offline_providers.dart';
 import 'l10n_generated/app_localizations.dart';
 import 'shared/widgets/connectivity_banner.dart';
@@ -32,6 +33,7 @@ import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
 import 'features/web_app/web_iphone_layer.dart';
 import 'core/i18n/app_words.dart';
+import 'core/i18n/l10n_words.dart';
 import 'core/api/api_models.dart';
 import 'core/providers/backend_providers.dart';
 
@@ -81,6 +83,7 @@ class PodxApp extends ConsumerWidget {
       ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.voice();
     });
     return MaterialApp.router(
+      scaffoldMessengerKey: ref.watch(askodoxMessengerProvider),
       debugShowCheckedModeBanner: false,
       title: BrandConfig.displayName,
       onGenerateTitle: (_) => BrandConfig.displayName,
@@ -95,7 +98,7 @@ class PodxApp extends ConsumerWidget {
       localeResolutionCallback: (locale, supportedLocales) =>
           askodoxUiLocale(locale, supportedLocales),
       localizationsDelegates: const [
-        AppLocalizations.delegate,
+        AskodoxL10nDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

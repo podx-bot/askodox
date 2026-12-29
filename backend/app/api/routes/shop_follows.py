@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _store, _user
 from app.services.pos_store import PosError
-from app.services import business_kit
+from app.services import business_kit, small_picture
 from app.services.shop_follows import ShopFollows, shop_categories
 
 router = APIRouter(tags=["Shop follows"])
@@ -87,11 +87,51 @@ def post_shop_picture(business_id: str, body: ShopPostIn, request: Request) -> D
     return _call(_service(request).post, business_id, user, body.caption, image)
 
 
+class PostDraftIn(BaseModel):
+    say: str = Field(default="", max_length=600)
+    lang: str = Field(default="te", max_length=8)
+    again: bool = False  # "another design" for the picture on the card
+
+
+@router.post("/api/shops/{business_id}/post-draft")
+def draft_shop_post(business_id: str, body: PostDraftIn, request: Request) -> Dict[str, Any]:
+    """Today's post, ready to look at (owner 2026-12-28: "why these empty boxes?"): the poster made a moment ago, or one
+    from the owner's words, or -- nothing said -- a near day's wish / today's prices. Nothing is posted here."""
+    from app.services import poster_file, poster_shop
+
+    user = _user(request, bucket="shop_post", limit=20)
+    container = request.app.state.container
+    db, lang = container.settings.database_path, str(body.lang or "te")[:2].lower()
+    shop = poster_shop.shop_of(db, user, business_id, lang)
+    if shop is None or shop["id"] != business_id or not shop["owner"]:
+        raise HTTPException(status_code=403, detail={"code": "not_owner", "message": "Only the shop owner can post for this shop."})
+    said = "" if poster_shop.tapped(body.say) else " ".join(body.say.split())
+    last = poster_shop.last(db, user, business_id)
+    if body.again and last:
+        poster = {**last, "look": poster_file.next_look(last)}
+    elif said:
+        ai = getattr(container, "universal_ai_assistant_service", None)
+        writer = (lambda prompt: ai.write_text(prompt, max_tokens=4000)) if callable(getattr(ai, "write_text", None)) else None
+        poster = poster_file.poster_from_model(writer, said, "", "", shop=shop, last=last, said=said)
+        if poster is None:
+            raise HTTPException(status_code=503, detail={"code": "not_made", "message": "The picture could not be made now. Try again."})
+    else:
+        # Only one made just now is "this one"; yesterday's is not today's post.
+        fresh = poster_shop.last(db, user, business_id, within=1800)
+        poster = {**fresh, "format": "square"} if fresh else poster_shop.ready_made(shop, lang)
+    picture = poster_file.build_png(poster)
+    if len(picture) > 1_900_000:
+        picture = poster_file.lighter(picture)
+    poster_shop.keep(db, user, poster, business_id)
+    return {"caption": poster_shop.caption(poster), "image_base64": base64.b64encode(picture).decode(), "shop": shop["name"]}
+
+
 @router.get("/api/me/feed")
-def my_feed(request: Request) -> Dict[str, Any]:
-    """Pictures from the shops this person follows (newest first). Each picture is opened by its own id below."""
+def my_feed(request: Request, pictures: int = 1) -> Dict[str, Any]:
+    """Pictures from the shops this person follows (newest first). ``?pictures=0`` = the list alone, each picture is
+    then opened by its own id below; the apps in use get the pictures inside, as before."""
     user = _user(request, bucket="shop_feed", limit=240)
-    return {"posts": _service(request).feed(user)}
+    return {"posts": _service(request).feed(user, pictures=bool(pictures))}
 
 
 @router.get("/api/shop-posts/{post_id}/image")
@@ -102,7 +142,7 @@ def shop_post_image(post_id: str, request: Request) -> Response:
     except PosError as error:
         raise HTTPException(status_code=error.status,
                             detail={"code": error.code, "message": error.message})
-    return Response(content=data, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=data, media_type=small_picture.mime_of(data), headers={"Cache-Control": "private, max-age=3600"})
 
 
 class ShopProfileIn(BaseModel):

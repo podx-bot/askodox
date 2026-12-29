@@ -15,6 +15,8 @@ import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
 import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 22): a delivery person's own work `/me/deliveries`. Top = my colour (free / on a
 /// job / off), middle = ONE list (the job I am on, then the ones I am asked), bottom = ONE big button (open the first job).
@@ -30,7 +32,7 @@ class AskodoxMyDeliveriesStepsScreen extends ConsumerStatefulWidget {
 class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScreen> {
   AskodoxJson? _data;
   Object? _error;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -39,12 +41,12 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
   void initState() {
     super.initState();
     unawaited(_load());
-    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _load());
+    _poll = AskodoxWhileInFront(const Duration(seconds: 10), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
@@ -80,7 +82,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
         builder: (dialog) => AlertDialog(
               key: const Key('askodoxMyDeliveriesStepsConsent'),
               title: Text(askodoxWords(te, 'డెలివరీ సమయంలో లొకేషన్ చూపించనా?', 'Show your location during a delivery?')),
-              content: Text(askodoxWords(te, 'ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు మాత్రమే మీరు ఎక్కడ ఉన్నారో షాప్‌కి, కస్టమర్‌కి కనబడుతుంది. ఖాళీగా ఉన్నప్పుడు తీసుకోదు. 24 గంటల్లో తీసేస్తుంది. ఇది ఒప్పుకుంటేనే డెలివరీ వస్తుంది.', 'Only from accepting until delivered, the shop and the customer see where you are. Never while you are free. Deleted within 24 hours. Deliveries are given only with this.')),
+              content: Text(askodoxWords(te, 'ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు మాత్రమే మీరు ఎక్కడ ఉన్నారో షాప్‌కి, కస్టమర్‌కి కనబడుతుంది. ఖాళీగా ఉన్నప్పుడు తీసుకోదు. 24 గంటల్లో తీసేస్తుంది. ఇది ఒప్పుకుంటేనే డెలివరీ వస్తుంది.', 'The shop and the customer see where you are only from when you accept until it is delivered. Never while you are free. Deleted within 24 hours. You get deliveries only if you agree to this.')),
               actions: [
                 TextButton(
                     key: const Key('askodoxMyDeliveriesStepsConsentNo'),
@@ -100,7 +102,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
   String _answerWords(String a) => switch (a) {
         'now' => askodoxWords(_te, 'వెంటనే వస్తా', "I'll come now"),
         'no' => askodoxWords(_te, 'కుదరదు', "Can't"),
-        _ => _te ? '$a నిమిషాల్లో' : 'In $a min',
+        _ => _te ? '$a నిమిషాల్లో' : askodoxFill('In {0} min', [a]),
       };
 
   Future<void> _showQr(String id) async {
@@ -152,7 +154,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             if (job['change'] is Map) AskodoxRiderChange(jobId: id, change: askodoxPosMap(job['change']), te: te),
             if (pin != null || wayTo.isNotEmpty) ...[
               Text(
-                  '${given ? askodoxWords(te, 'ఇప్పుడు ఇక్కడ తీసుకోవాలి', 'Pick it up here now') : askodoxWords(te, 'ఇప్పుడు ఇక్కడికి తీసుకెళ్ళాలి', 'Take it here now')}: $now'
+                  '${given ? askodoxWords(te, 'ఇప్పుడు ఇక్కడ తీసుకోవాలి', 'Pick it up here now') : askodoxWords(te, 'ఇప్పుడు ఇక్కడికి తీసుకెళ్ళాలి', 'Take it to this place now')}: $now'
                   '${point['exact'] == false ? ' (${askodoxWords(te, 'సుమారుగా', 'about here')})' : ''}',
                   key: ValueKey('askodoxMyDeliveriesStepsNow-$id'),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -182,8 +184,8 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                     '${job['desk_order_id'] ?? ''}'.isNotEmpty
-                        ? askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు కస్టమర్ దగ్గరికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to the customer comes')
-                        : askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు ఇవ్వాల్సిన చోటికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to where it goes comes'),
+                        ? askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు కస్టమర్ దగ్గరికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then you will see the way to the customer')
+                        : askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు ఇవ్వాల్సిన చోటికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then you will see the way to the drop place'),
                     key: ValueKey('askodoxMyDeliveriesStepsNext-$id'),
                     style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
               ),
@@ -382,7 +384,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final data = _data;
-    if (data == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (data == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final colour = '${askodoxPosMap(data['status'])['colour'] ?? 'unknown'}';
     final offers = askodoxPosList(data['offers']);
     final running = askodoxPosList(data['running']);
@@ -392,13 +394,13 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
       key: const Key('askodoxMyDeliveriesSteps'),
       title: title,
       sub: '',
-      question: colour == 'unknown' ? (askodoxWords(te, 'ఇప్పుడు ఏ రంగు?', 'Which are you now?')) : null,
+      question: colour == 'unknown' ? (askodoxWords(te, 'ఇప్పుడు ఏ రంగు?', 'What is your status now?')) : null,
       more: more,
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepToggle(
-            options: [for (final c in const ['free', 'busy', 'off']) (c, te ? askodoxWorkColours[c]!.$3 : askodoxWorkColours[c]!.$2)],
+            options: [for (final c in const ['free', 'busy', 'off']) (c, te ? askodoxWorkColours[c]!.$3 : askodoxInWords(askodoxWorkColours[c]!.$2))],
             value: colour,
             onChanged: (c) => _do(() => _repo.setWorkStatus(c)),
           ),
@@ -435,7 +437,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
           if (offers.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 14, bottom: 4),
-              child: Text(askodoxWords(te, 'మిమ్మల్ని అడుగుతున్నారు', 'You are asked'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              child: Text(askodoxWords(te, 'మిమ్మల్ని అడుగుతున్నారు', 'Requests for you'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             ),
           for (final j in offers)
             AskodoxStepPersonRow(

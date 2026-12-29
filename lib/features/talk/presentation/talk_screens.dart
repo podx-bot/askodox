@@ -12,6 +12,8 @@ import '../data/talk_repository.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 Color get _green => AskodoxLook.adapt(const Color(0xFF2B8254));
@@ -35,10 +37,10 @@ class AskodoxTalkRules extends StatelessWidget {
             (Icons.visibility_off_rounded, 'ఎవరు ఎవరో ఎవరికీ తెలియదు. ప్రతి చర్చలో మీకు ఒక మారుపేరు వస్తుంది.'),
             (Icons.block_rounded, 'బూతులు ఏ భాషలో ఉన్నా **** గా మారతాయి; వినేటప్పుడు "బీప్" వస్తుంది.'),
             (Icons.phone_disabled_rounded, 'ఫోన్ నంబర్లు, లింకులు, ఐడీలు దాచేస్తాం — ఎవరినీ బయటకు లాగలేరు.'),
-            (Icons.gavel_rounded, 'బెదిరింపు, ద్వేషం, లైంగిక మాటలు, డబ్బు / OTP అడగడం → message పోస్ట్ కాదు. 3 సార్లు → 24 గంటలు ఆగాలి.'),
-            (Icons.flag_rounded, 'ఇబ్బంది పెట్టే message ని Report లేదా Block చేయండి.'),
+            (Icons.gavel_rounded, 'బెదిరింపు, ద్వేషం, లైంగిక మాటలు, డబ్బు / OTP అడగడం → మెసేజ్ పోస్ట్ కాదు. 3 సార్లు → 24 గంటలు ఆగాలి.'),
+            (Icons.flag_rounded, 'ఇబ్బంది పెట్టే మెసేజ్‌ని రిపోర్ట్ లేదా బ్లాక్ చేయండి.'),
             (Icons.person_rounded, '18 ఏళ్లు పైబడిన వారికి మాత్రమే.'),
-            (Icons.payments_outlined, 'ఖర్చు: టెక్స్ట్ చదవడం ఉచితం. ప్రతి message ని ASKODOX వాయిస్‌లో వినాలంటే AI Credits ఖర్చవుతాయి — ఎక్కువగా చదివితే ఖర్చు తక్కువ.'),
+            (Icons.payments_outlined, 'ఖర్చు: టెక్స్ట్ చదవడం ఉచితం. ప్రతి మెసేజ్‌ని ASKODOX వాయిస్‌లో వినాలంటే AI Credits ఖర్చవుతాయి — ఎక్కువగా చదివితే ఖర్చు తక్కువ.'),
           ]
         : const [
             (Icons.visibility_off_rounded, 'Nobody knows who anybody is. You get a made-up name in each discussion.'),
@@ -189,7 +191,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
       body: !signedIn
           ? Center(child: Text(askodoxTalkProblemText('signin', te), key: const Key('askodoxTalkSignIn')))
           : _accepted == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : _accepted == false
                   ? AskodoxTalkRules(te: te, onAccept: _accept)
                   : ListView(padding: const EdgeInsets.all(16), children: [
@@ -215,7 +217,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                             style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(46)),
                             onPressed: _busy ? null : () => _enter(query),
                             icon: const Icon(Icons.add_comment_rounded),
-                            label: Text(te ? '"$query" మీద చర్చ మొదలుపెట్టు' : 'Start a talk on "$query"'),
+                            label: Text(te ? '"$query" మీద చర్చ మొదలుపెట్టు' : askodoxFill('Start a talk on "{0}"', [query])),
                           ),
                         ),
                       if (_problem != null)
@@ -231,7 +233,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                       ),
                       const SizedBox(height: 8),
                       if (_rooms.isEmpty)
-                        Text(askodoxWords(te, 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.', 'No talk yet — be the first.'),
+                        Text(askodoxWords(te, 'ఇంకా ఏ చర్చా లేదు — మొదటి వారు మీరే అవ్వండి.', 'No messages yet — be the first.'),
                             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF624C35)))),
                       for (final room in _rooms)
                         Padding(
@@ -243,7 +245,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
                               key: ValueKey('askodoxTalkRoom-${room.id}'),
                               leading: Icon(Icons.forum_rounded, color: _ink),
                               title: Text(room.topic, style: const TextStyle(fontWeight: FontWeight.w800)),
-                              subtitle: Text(te ? '${room.messages} మాటలు' : '${room.messages} messages'),
+                              subtitle: Text(te ? '${room.messages} మాటలు' : askodoxFill('{0} messages', [room.messages])),
                               trailing: const Icon(Icons.chevron_right_rounded),
                               onTap: () => _enter(room.topic),
                             ),
@@ -276,7 +278,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   final List<AskodoxTalkMessage> _messages = [];
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   AskodoxTalkRoom? _room;
   String? _mutedUntil;
   String? _speaking;
@@ -289,12 +291,12 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
   void initState() {
     super.initState();
     _openAndLoad();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    _poll = AskodoxWhileInFront(const Duration(seconds: 4), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     _text.dispose();
     _scroll.dispose();
     widget.device.invokeMethod<bool>('stopSpeaking').catchError((_) => false);
@@ -353,7 +355,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
       return;
     }
     if (!sent.posted) {
-      _snack(askodoxWords(te, 'ఈ message నియమాలకు విరుద్ధం (బెదిరింపు / ద్వేషం / లైంగిక / డబ్బు / వ్యక్తిగత వివరాలు), అందుకే పోస్ట్ కాలేదు.', 'This message breaks the rules (threat / hate / sexual / money / personal details), so it was not posted.'));
+      _snack(askodoxWords(te, 'ఈ మెసేజ్ రూల్స్ దాటింది (బెదిరింపు / ద్వేషం / లైంగిక / డబ్బు / వ్యక్తిగత వివరాలు), అందుకే పోస్ట్ కాలేదు.', 'This message breaks the rules (threat / hate / sexual / money / personal details), so it was not posted.'));
       if (sent.mutedUntil != null) setState(() => _mutedUntil = sent.mutedUntil);
       return;
     }
@@ -402,15 +404,15 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
           ListTile(
             key: const Key('askodoxTalkReport'),
             leading: const Icon(Icons.flag_rounded),
-            title: Text(askodoxWords(te, 'Report చేయి', 'Report')),
-            subtitle: Text(askodoxWords(te, 'ASKODOX బృందం చూస్తుంది', 'The ASKODOX team will look at it')),
+            title: Text(askodoxWords(te, 'రిపోర్ట్ చేయి', 'Report')),
+            subtitle: Text(askodoxWords(te, 'ASKODOX టీమ్ చూస్తుంది', 'The ASKODOX team will look at it')),
             onTap: () => Navigator.of(sheet).pop('report'),
           ),
           ListTile(
             key: const Key('askodoxTalkBlock'),
             leading: const Icon(Icons.block_rounded),
-            title: Text(askodoxWords(te, 'ఈ వ్యక్తిని Block చేయి', 'Block this person')),
-            subtitle: Text(askodoxWords(te, 'వీరి messages మీకు ఇక కనిపించవు', 'You will not see their messages again')),
+            title: Text(askodoxWords(te, 'ఈ వ్యక్తిని బ్లాక్ చేయి', 'Block this person')),
+            subtitle: Text(askodoxWords(te, 'వీరి మెసేజ్‌లు మీకు ఇక కనిపించవు', 'You will not see their messages again')),
             onTap: () => Navigator.of(sheet).pop('block'),
           ),
         ]),
@@ -420,14 +422,14 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
     final repo = ref.read(talkRepositoryProvider);
     if (choice == 'report') {
       final ok = await repo.report(m.id, 'user_report');
-      if (mounted) _snack(ok ? (askodoxWords(te, 'Report చేశాం. ధన్యవాదాలు.', 'Reported. Thank you.')) : askodoxTalkProblemText('x', te));
+      if (mounted) _snack(ok ? (askodoxWords(te, 'రిపోర్ట్ చేశాం. ధన్యవాదాలు.', 'Reported. Thank you.')) : askodoxTalkProblemText('x', te));
     } else {
       final ok = await repo.block(m.id);
       if (!mounted) return;
       if (ok) {
         final alias = m.alias;
         setState(() => _messages.removeWhere((x) => x.alias == alias && !x.mine));
-        _snack(askodoxWords(te, 'Block చేశాం.', 'Blocked.'));
+        _snack(askodoxWords(te, 'బ్లాక్ చేశాం.', 'Blocked.'));
       } else {
         _snack(askodoxTalkProblemText('x', te));
       }
@@ -449,7 +451,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
           Text(widget.topic.isEmpty ? (askodoxWords(te, 'చర్చ', 'Talk')) : widget.topic,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
           if (_room?.alias != null)
-            Text(te ? 'మీ పేరు: ${_room!.alias}' : 'You are: ${_room!.aliasEn ?? _room!.alias}',
+            Text(te ? 'మీ పేరు: ${_room!.alias}' : askodoxFill('You are: {0}', [_room!.aliasEn ?? _room!.alias]),
                 key: const Key('askodoxTalkYou'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF58432F)))),
         ]),
         actions: [AskodoxHubIcons(current: 'talk')],
@@ -488,7 +490,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             Flexible(
-                              child: Text(te ? m.alias : m.aliasEn,
+                              child: Text(te ? m.alias : askodoxInWords(m.aliasEn),
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _green)),
                             ),
                             if (m.kind == 'voice')

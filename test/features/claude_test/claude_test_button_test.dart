@@ -1,5 +1,10 @@
-import 'package:podx/features/claude_test/claude_test_button.dart';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/claude_test/claude_test_button.dart';
 
 void main() {
   test('the button never shows on sign-in, payment or staff pages', () {
@@ -25,4 +30,34 @@ void main() {
     expect(askodoxClaudeTestReport(said: ' ', path: '/', pages: const [], errors: const [], build: ''),
         startsWith('(no words)'));
   });
+
+  // Owner's phone 2026-12-28: a sixth demo button pushed "Send" under the edge of the screen, and nothing scrolled.
+  for (final size in const [Size(360, 780), Size(360, 640)]) {
+    testWidgets('Send is always on the screen (${size.width.toInt()} x ${size.height.toInt()})', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final picture = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => AskodoxClaudeTestSheet(path: '/', pattern: '/', pages: const ['/'], lang: 'te', picture: Uint8List.fromList(picture))),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('askodoxClaudeTestSend')).hitTestable(), findsOneWidget);
+      expect(find.byKey(const ValueKey('askodoxClaudeTestCamera')).hitTestable(), findsOneWidget);
+    });
+  }
 }

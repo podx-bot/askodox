@@ -5,6 +5,8 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../steps/presentation/marketplace_widgets.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-20 ("కట్టు"; design docs/designs/nothing-found section 8): a chat search found NOTHING to buy.
 ///
@@ -99,7 +101,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
     if (!flags.enabled('results.nothing_found') || _step == _Step.hidden) return const SizedBox.shrink();
     final s = widget.subject;
     final ink = AskodoxLook.text;
-    final head = _t("'$s' ASKODOX లో కొనడానికి దొరకలేదు.", "'$s' was not found to buy on ASKODOX.",
+    final head = _t("'$s' ASKODOX లో కొనడానికి దొరకలేదు.", askodoxSaid("'{0}' was not found for sale on ASKODOX.", [s]),
         "'$s' ASKODOX पर खरीदने के लिए नहीं मिला।");
     final body = <Widget>[];
     switch (_step) {
@@ -109,23 +111,21 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.similar:
         final first = _names.first;
         body
-          ..add(Text(_t('ఇలాంటిది: $first. అది వెతకనా?', 'Something close: $first. Shall I search it?',
-              'इसके जैसा: $first. क्या वह खोजूं?'), style: TextStyle(color: ink, fontWeight: FontWeight.w700)))
+          ..add(Text(_t('ఇలాంటిది: $first. అది వెతకనా?', askodoxSaid('Something close: {0}. Shall I search for it?', [first]),
+              'इसके जैसा: $first। क्या वह खोजूँ?'), style: TextStyle(color: ink, fontWeight: FontWeight.w700)))
           ..add(const SizedBox(height: 8))
           ..add(AskodoxYesNoStop(
             keyPrefix: 'askodoxSimilar',
+            yesLabel: _t('వెతుకు', askodoxSaid('Search'), 'खोजो'),
+            editLabel: _t('ఇంకోటి చూపు', askodoxSaid('Another one'), 'दूसरा दिखाओ'),
+            noLabel: _t('ఇది కాదు', askodoxSaid('Not this'), 'यह नहीं'),
+            noEdit: _names.length < 2,
             onYes: () {
               setState(() => _step = _Step.ask); // the original need can still go to the shops
               widget.onSearchFor(first);
             },
-            // సరిచెయ్యి = the next close name (round the list); with one name it moves on to asking the shops
-            onEdit: () => setState(() {
-              if (_names.length > 1) {
-                _names = [..._names.skip(1), _names.first];
-              } else {
-                _step = _Step.ask;
-              }
-            }),
+            // the next close name (round the list)
+            onEdit: () => setState(() => _names = [..._names.skip(1), _names.first]),
             onNo: () => setState(() => _step = _Step.ask), // not this one: the shops can still be asked
           ));
         if (_names.length > 1) {
@@ -148,7 +148,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.asking:
         if (!widget.signedIn || (widget.dealId ?? '').isEmpty) {
           body.add(Text(
-              _t('మన ASKODOX షాప్‌లకు అడగాలంటే ముందు సైన్ ఇన్ చేయండి.', 'Sign in to ask nearby ASKODOX shops for it.',
+              _t('మన ASKODOX షాప్‌లను అడగాలంటే ముందు సైన్ ఇన్ చేయండి.', askodoxSaid('Sign in to ask nearby ASKODOX shops for it.'),
                   'आस-पास की ASKODOX दुकानों से पूछने के लिए साइन इन करें।'),
               key: const Key('askodoxAskSellersSignIn'),
               style: TextStyle(color: ink, fontWeight: FontWeight.w700)));
@@ -156,16 +156,21 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
         }
         body
           ..add(Text(
-              _t("మన ASKODOX షాప్‌లకు '$s' కావాలి అని అడగనా? మీ పేరు, నంబర్ వెళ్ళవు.",
-                  "Shall I ask nearby ASKODOX shops for '$s'? Your name and number are not shared.",
-                  "क्या आस-पास की ASKODOX दुकानों से '$s' के लिए पूछूं? आपका नाम और नंबर नहीं जाएगा।"),
+              _t("మన ASKODOX షాప్‌లను '$s' కావాలి అని అడగనా? మీ పేరు, నంబర్ వెళ్ళవు.",
+                  askodoxSaid("Shall I ask nearby ASKODOX shops for '{0}'? Your name and number are not shared.", [s]),
+                  "क्या आस-पास की ASKODOX दुकानों से '$s' के लिए पूछूँ? आपका नाम और नंबर नहीं जाएगा।"),
               style: TextStyle(color: ink, fontWeight: FontWeight.w700)))
           ..add(const SizedBox(height: 8))
           ..add(AskodoxYesNoStop(
             keyPrefix: 'askodoxAskSellers',
+            yesLabel: _t('అడుగు', askodoxSaid('Ask'), 'पूछो'),
+            editLabel: _t('దగ్గరివి చూపు', askodoxSaid('Show similar'), 'मिलता-जुलता दिखाओ'),
+            noLabel: _t('వద్దు', askodoxSaid('No'), 'नहीं'),
+            // looked already and nothing is close (a medicine never has one): no button that leads nowhere
+            noEdit: _names.isEmpty && !widget.fromSimilar,
             busy: _step == _Step.asking,
             onYes: _ask,
-            // సరిచెయ్యి = look at close items again instead of asking the shops
+            // look at close items again instead of asking the shops
             onEdit: () {
               if (_names.isNotEmpty) {
                 setState(() => _step = _Step.similar);
@@ -179,18 +184,18 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       case _Step.done:
         body.add(Text(
             _shops > 0
-                ? _t("$_shops షాప్‌లకు తెలిసింది. ఎవరైనా 'ఉంది' అంటే మీ అభ్యర్థనలోనే కనిపిస్తుంది.",
-                    '$_shops shop(s) now know. If one says they have it, you will see it in your request.',
-                    "$_shops दुकानों को बता दिया। कोई 'है' कहे तो आपके अनुरोध में दिखेगा।")
-                : _t('ఇప్పుడు దగ్గర్లో సరిపోయే ASKODOX షాప్ లేదు. మీ అభ్యర్థన సేవ్ అయింది.',
-                    'No matching ASKODOX shop nearby yet. Your request is saved.',
-                    'अभी आस-पास कोई सही ASKODOX दुकान नहीं है। आपका अनुरोध सहेजा गया।'),
+                ? _t("$_shops షాప్‌లకు తెలిసింది. ఎవరైనా 'ఉంది' అంటే మీ రిక్వెస్ట్‌లోనే కనిపిస్తుంది.",
+                    askodoxSaid('{0} shop(s) now know. If one says they have it, you will see it in your request.', [_shops]),
+                    "$_shops दुकानों को बता दिया। कोई 'है' कहे तो आपकी रिक्वेस्ट में दिखेगा।")
+                : _t('ఇప్పుడు దగ్గర్లో సరిపోయే ASKODOX షాప్ లేదు. మీ రిక్వెస్ట్ సేవ్ అయింది.',
+                    askodoxSaid('No matching ASKODOX shop nearby yet. Your request is saved.'),
+                    'अभी आस-पास कोई सही ASKODOX दुकान नहीं है। आपकी रिक्वेस्ट सेव हो गई।'),
             key: const Key('askodoxAskSellersDone'),
             style: TextStyle(color: ink, fontWeight: FontWeight.w700)));
       case _Step.none:
         body.add(Text(
             _failed
-                ? _t('ఇప్పుడు షాప్‌లకు అడగలేకపోయాను. కాసేపయ్యాక మళ్ళీ అడగండి.',
+                ? _t(askodoxTalk('ఇప్పుడు షాప్‌లకు అడగలేకపోయాను. కాసేపయ్యాక మళ్ళీ అడగండి.'),
                     'I could not ask the shops right now. Please try again in a while.',
                     'अभी दुकानों से नहीं पूछ पाया। थोड़ी देर बाद फिर कोशिश करें।')
                 : '',

@@ -8,8 +8,9 @@ import 'package:podx/features/morning_brief/morning_brief_logic.dart';
 import 'package:podx/features/morning_brief/morning_brief_screen.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/estimate_note.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Owner 2026-12-17: the tip takes three answers only (అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు). Made-up
+/// Owner 2026-12-17: the tip takes three answers only (open it / another tip / no tips for now, 2026-12-28). Made-up
 /// data only.
 class _TipRepo extends AskodoxPosRepository {
   _TipRepo() : super(const _NoApi(), authToken: 't');
@@ -41,7 +42,7 @@ void main() {
     expect(askodoxBriefTitle(tasks[0], true), '3 బాకీలు గుర్తు చేయాలి');
     expect(askodoxBriefButton(tasks[0], true), 'పంపు');
     expect(askodoxBriefTitle(tasks[1], false), 'Toor dal +1 running low');
-    expect(askodoxBriefButton(tasks[1], true), 'ఆమోదించు');
+    expect(askodoxBriefButton(tasks[1], true), 'ఓకే');
     expect(askodoxBriefShowsMoney(tasks), isFalse);
   });
 
@@ -53,7 +54,7 @@ void main() {
     expect(askodoxBriefHeadline(3, true), 'ఈ రోజు మీ దగ్గర 3 పనులు');
     expect(askodoxBriefHeadline(0, true), 'ఈ రోజు పనులన్నీ అయిపోయాయి');
     final bill = AskodoxBriefTask.from({'key': 'my_bills', 'count': 1, 'amount_paise': 10000, 'route': '/me/bills'})!;
-    expect(askodoxBriefTitle(bill, true), '1 బిల్లులు కట్టాలి · ₹100');
+    expect(askodoxBriefTitle(bill, true), '1 బిల్లు కట్టాలి · ₹100');
     expect(askodoxBriefShowsMoney([bill]), isTrue);
     // A count the server left out is not shown as 0.
     expect(askodoxBriefHandled({'day': '2026-11-26', 'bills': 12, 'payments': 4}, true),
@@ -108,12 +109,13 @@ void main() {
 
   test('tip ask line names the setup page; no other shop is named', () {
     final tip = {'id': 'shop_link', 'button_te': 'షాప్ లింక్', 'button_en': 'Shop link', 'route': '/x'};
-    expect(askodoxBriefTipAsk(tip, true), 'అవును అంటే "షాప్ లింక్" పేజీ తెరుస్తాను.');
-    expect(askodoxBriefTipAsk(tip, false), 'Yes opens "Shop link".');
-    expect(askodoxBriefTipAsk(const {}, true), 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.');
+    expect(askodoxBriefTipAsk(tip, true), 'పేజీ: షాప్ లింక్');
+    expect(askodoxBriefTipAsk(tip, false), 'Page: Shop link');
+    expect(askodoxBriefTipAsk(const {}, true), isEmpty);
   });
 
-  testWidgets('the tip: అవును opens its setup, సరిచెయ్యి (another tip) is sent and the card asks again', (tester) async {
+  testWidgets('the tip: "open it" opens its setup, "another tip" is sent and the card asks again', (tester) async {
+    SharedPreferences.setMockInitialValues({});
     final repo = _TipRepo();
     var loads = 0;
     final router = GoRouter(initialLocation: '/pos/b1/brief', routes: [
@@ -140,7 +142,9 @@ void main() {
     for (final key in ['askodoxBriefTipNo', 'askodoxBriefTipStop', 'askodoxBriefTipGo']) {
       expect(find.byKey(Key(key)), findsOneWidget);
     }
-    expect(find.text('Change'), findsOneWidget);
+    for (final label in ['Open it', 'Another tip', 'No tips for now']) {
+      expect(find.text(label), findsOneWidget);
+    }
     expect(find.text('Stop'), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxBriefTipNo')), 120);
     await tester.tap(find.byKey(const Key('askodoxBriefTipNo')));

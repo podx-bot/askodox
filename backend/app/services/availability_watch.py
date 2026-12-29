@@ -122,7 +122,14 @@ class AvailabilityWatches:
 
     def delete_user(self, app_user: str) -> int:
         with self._connect() as conn:
-            return conn.execute("DELETE FROM availability_watches WHERE app_user_id=?", (app_user,)).rowcount
+            return erase_in(conn, app_user)
+
+
+def erase_in(conn: sqlite3.Connection, app_user: str) -> int:
+    """Account deletion (in the caller's transaction): what the person asked to be told about."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='availability_watches'").fetchone():
+        return 0
+    return conn.execute("DELETE FROM availability_watches WHERE app_user_id=?", (app_user,)).rowcount
 
 
 Finder = Callable[[dict[str, Any]], Iterable[dict[str, Any]]]

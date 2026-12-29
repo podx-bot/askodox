@@ -121,7 +121,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
         final credit = '${item['credit'] ?? ''}';
         _barcodeNote = te
             ? 'బార్‌కోడ్‌తో నింపాను${credit.isEmpty ? '' : ' ($credit)'}. ఒకసారి చూడండి.'
-            : 'Filled from the barcode${credit.isEmpty ? '' : ' ($credit)'}. Check once.';
+            : askodoxFill('Filled from the barcode{0}. Check once.', [credit.isEmpty ? '' : ' ($credit)']);
       });
     } catch (_) {}
   }
@@ -210,7 +210,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             child: Text(
                 te
                     ? 'ప్యాకెట్ మీద ఎక్స్‌పైరీ: $_photoExpiry. స్టాక్ (కొనుగోలు బిల్లు) చేర్చేటప్పుడు ఈ తేదీ పెట్టండి; దగ్గరపడితే ASKODOX చెబుతుంది.'
-                    : 'Expiry on the pack: $_photoExpiry. Enter it when you add the stock (purchase bill); ASKODOX warns you before it expires.',
+                    : askodoxFill('Expiry on the pack: {0}. Enter it when you add the stock (purchase bill); ASKODOX warns you before it expires.', [_photoExpiry]),
                 key: const Key('askodoxPosItemPhotoExpiry'),
                 style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)))),
           ),
@@ -317,7 +317,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           value: _batches,
           onChanged: (v) => setState(() => _batches = v),
           title: Text(askodoxWords(te, 'బ్యాచ్ / ఎక్స్‌పైరీ లెక్క (మందులు మొదలైనవి)', 'Track batch / expiry (medicines etc.)')),
-          subtitle: Text(askodoxWords(te, 'స్టాక్ కొనుగోలు బిల్లుతో బ్యాచ్ వారీగా వస్తుంది; ఎక్స్‌పైర్ అయినది అమ్మకానికి రాదు.', 'Stock comes in per batch through purchase bills; expired stock is never sold.')),
+          subtitle: Text(askodoxWords(te, 'స్టాక్ కొనుగోలు బిల్లుతో బ్యాచ్ వారీగా వస్తుంది; ఎక్స్‌పైర్ అయినది అమ్మకానికి రాదు.', 'Stock is added batch by batch from purchase bills; expired stock is never sold.')),
         ),
         SwitchListTile(
           key: const Key('askodoxPosTrackSerials'),
@@ -325,7 +325,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           value: _serials,
           onChanged: (v) => setState(() => _serials = v),
           title: Text(askodoxWords(te, 'సీరియల్ / IMEI ప్రతి పీస్‌కి (మొబైల్స్, ఎలక్ట్రానిక్స్)', 'Serial / IMEI per piece (mobiles, electronics)')),
-          subtitle: Text(askodoxWords(te, 'కొనుగోలు బిల్లుతో నంబర్లు వస్తాయి; అమ్మేటప్పుడు ఏ పీస్ అమ్మారో ఎంచుకోవాలి.', 'Numbers come in on purchase bills; each sale picks the exact pieces.')),
+          subtitle: Text(askodoxWords(te, 'కొనుగోలు బిల్లుతో నంబర్లు వస్తాయి; అమ్మేటప్పుడు ఏ పీస్ అమ్మారో ఎంచుకోవాలి.', 'Numbers come in with purchase bills; at each sale, pick the exact pieces.')),
         ),
         if (_serials)
           CheckboxListTile(
@@ -335,7 +335,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             onChanged: (v) => setState(() => _imei = v ?? false),
             title: Text(askodoxWords(te, 'ఇవి IMEI నంబర్లు (15 అంకెలు, చెక్ అంకెతో పరీక్ష)', 'These are IMEIs (15 digits, check digit verified)')),
           ),
-        if (_track && !_batches && !_serials) AskodoxPosField(controller: _opening, number: true, label: te ? 'ప్రస్తుత స్టాక్' : 'Opening stock ($_unit)'),
+        if (_track && !_batches && !_serials) AskodoxPosField(controller: _opening, number: true, label: te ? 'ప్రస్తుత స్టాక్' : askodoxFill('Opening stock ({0})', [_unit])),
         if (_error != null) Text(_error!, key: const Key('askodoxPosItemError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
         FilledButton(key: const Key('askodoxPosSaveItem'), onPressed: _busy ? null : _save, child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
       ]),
@@ -373,18 +373,23 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
     }
   }
 
+  final Set<String> _saving = {};
+
   Future<void> _save(AskodoxJson row) async {
     final te = askodoxPosTe(context);
     final phone = '${row['phone']}';
+    if (!_saving.add(phone)) return; // tapped twice: it is on its way
     final name = '${row['name'] ?? ''}'.trim().isEmpty ? phone : '${row['name']}';
     try {
       await ref.read(askodoxPosRepositoryProvider).addCustomer(widget.businessId, {'name': name, 'phone': phone});
       if (!mounted) return;
       setState(() => _rows = [for (final r in _rows) if ('${r['phone']}' != phone) r]);
-      askodoxPosSnack(context, te ? '✓ $name కస్టమర్ లిస్ట్‌లో చేరారు.' : '✓ $name saved to the customer list.');
+      askodoxPosSnack(context, te ? '✓ $name కస్టమర్ లిస్ట్‌లో చేరారు.' : askodoxFill('✓ {0} saved to the customer list.', [name]));
       widget.onSaved?.call();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
+    } finally {
+      _saving.remove(phone);
     }
   }
 
@@ -408,7 +413,7 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'వీళ్ళని కస్టమర్ లిస్ట్‌లో చేర్చాలా? (${_rows.length})' : 'Save these customers? (${_rows.length})',
+          Text(te ? 'వీళ్ళని కస్టమర్ లిస్ట్‌లో చేర్చాలా? (${_rows.length})' : askodoxFill('Save these customers? ({0})', [_rows.length]),
               style: Theme.of(context).textTheme.titleSmall),
           Text(askodoxWords(te, 'మీ షాప్‌లో ఆర్డర్ చేసినవాళ్ళు / బిల్లు పంపినవాళ్ళు.', 'People who ordered or got a bill from you.'),
               style: Theme.of(context).textTheme.bodySmall),
@@ -434,7 +439,7 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
                           children: [
                         Text(name.isEmpty ? '••${phone.substring(phone.length - 4)}' : name,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text(te ? '${r['times']} సార్లు' : '${r['times']} times', style: Theme.of(context).textTheme.bodySmall),
+                        Text(te ? '${r['times']} సార్లు' : askodoxFill('{0} times', [r['times']]), style: Theme.of(context).textTheme.bodySmall),
                       ]),
                     ),
                     IconButton(

@@ -78,7 +78,7 @@ class FaceWelcomeEnrollmentService:
         if str(state.get("consent_status") or "") != "ACCEPTED":
             return None
         if not image_bytes:
-            return "📸 Photo ఖాళీగా వచ్చింది. Clear face photo మళ్లీ పంపండి."
+            return "📸 ఫోటో ఖాళీగా వచ్చింది. ముఖం బాగా కనిపించే ఫోటో మళ్ళీ పంపండి."
 
         digest = hashlib.sha256(image_bytes).hexdigest()
         self.repository.save_photo_digest(whatsapp_mobile, digest)

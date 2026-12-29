@@ -109,7 +109,7 @@ class AskodoxCourierCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? '📦 $courier కొరియర్‌లో వస్తోంది' : '📦 Coming by $courier', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(te ? '📦 $courier కొరియర్‌లో వస్తోంది' : askodoxFill('📦 Coming by {0}', [courier]), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 4),
           InkWell(
             key: const Key('askodoxCourierAwbCopy'),

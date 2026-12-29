@@ -16,6 +16,7 @@ import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
 /// business, a job seeker / giver, and anyone's own money. The server reads the person's REAL facts (the shop's week,
@@ -136,7 +137,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
       } else if (out is ApiError<Map<String, Object?>>) {
         final low = out.failure.statusCode == 402;
         setState(() => _note = low
-            ? (askodoxWords(_te, 'బిజినెస్ సలహాకి AI Credits అయిపోయాయి. Recharge చేసి మళ్ళీ అడగండి.', 'AI Credits ran out for business advice. Recharge and ask again.'))
+            ? (askodoxWords(_te, 'బిజినెస్ సలహాకి AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ అడగండి.', 'AI Credits ran out for business advice. Recharge and ask again.'))
             : out.failure.localizedMessage(_lang));
       }
     } catch (_) {
@@ -232,7 +233,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
         ]),
       );
     }
-    if (overview == null) return const Center(child: CircularProgressIndicator());
+    if (overview == null) return const AskodoxPageLoading();
     final sides = askodoxMentorSidesOf(overview);
     final topics = askodoxMentorTopics(overview, te: te).where((t) => t.side == _side).toList();
     final shops = (overview['shops'] as List?)?.whereType<Map>().toList() ?? const [];
@@ -337,7 +338,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
           if (a.setup != null) ...[
             const SizedBox(height: 12),
             Text(
-              te ? '${a.setup!.label} -- రెడీ చేయనా?' : '${a.setup!.label} -- shall I get it ready?',
+              te ? '${a.setup!.label} -- రెడీ చేయనా?' : askodoxFill('{0} -- shall I get it ready?', [a.setup!.label]),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),

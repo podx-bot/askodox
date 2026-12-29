@@ -11,10 +11,10 @@ const askodoxTableWatchStates = ['empty', 'seated', 'unseen', 'waiting', 'eating
 String askodoxTableWatchText(String state, bool te) => switch (state) {
       'seated' => askodoxWords(te, 'కూర్చున్నారు', 'Seated'),
       'unseen' => askodoxWords(te, 'వెళ్ళి పలకరించాలి', 'Go to them'),
-      'waiting' => askodoxWords(te, 'ఆర్డర్ వేచి', 'Order waiting'),
+      'waiting' => askodoxWords(te, 'ఆర్డర్ వేచి ఉంది', 'Order waiting'),
       'eating' => askodoxWords(te, 'తింటున్నారు', 'Eating'),
       'dirty' => askodoxWords(te, 'శుభ్రం చేయాలి', 'Clean it'),
-      _ => askodoxWords(te, 'ఖాళీ', 'Free'),
+      _ => askodoxWords(te, 'ఖాళీ', 'Available'),
     };
 
 /// "12m" / "1h 05m"; an empty table shows nothing.
@@ -28,7 +28,7 @@ String askodoxTableWatchTime(String state, int minutes) {
 /// The line of one alert: a table whose people sat and nobody has gone to them yet.
 String askodoxTableWatchAlert(String table, int minutes, bool te) => te
     ? 'టేబుల్ $table · $minutes నిమిషాలుగా కూర్చున్నారు. వెళ్ళి ఆర్డర్ తీసుకోండి.'
-    : 'Table $table · seated $minutes min. Go and take the order.';
+    : askodoxFill('Table {0} · seated {1} min. Go and take the order.', [table, minutes]);
 
 /// Tables that need a person first: unseen, then the longest wait, then the rest as the server ordered them.
 List<Map<String, Object?>> askodoxTableWatchOrder(List<Map<String, Object?>> tables) {
@@ -55,7 +55,7 @@ String askodoxTableWaitLine(String name, int people, int waited) =>
 /// The one question when a table that fits them is free (yes / no / stop).
 String askodoxTableNextAsk(String name, int people, String table, bool te) => te
     ? '$name ($people మంది) వేచి ఉన్నారు. టేబుల్ $table వాళ్ళకి సరిపోతుంది. పిలవాలా?'
-    : '$name ($people people) are waiting. Table $table fits them. Call them?';
+    : askodoxFill('{0} ({1} people) are waiting. Table {2} fits them. Call them?', [name, people, table]);
 
 /// The WhatsApp draft link for the owner's own WhatsApp (never sent by ASKODOX); null without a number.
 Uri? askodoxTableWaitWhatsApp(String to, String text) =>

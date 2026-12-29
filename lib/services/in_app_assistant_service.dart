@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import '../core/net/kept_http.dart';
 import '../core/net/server_restart.dart';
 
 import '../core/flags/askodox_release_phase.dart';
 import '../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../features/home/domain/answer_card.dart';
 import '../shared/widgets/lesson_story.dart' show askodoxRememberStoryPictures;
+import '../core/auth/session_token.dart';
 
 /// Live voice conversation (talk mode): the brain keeps answers to a couple of short spoken sentences.
 bool askodoxTalkBrief = false;
@@ -21,6 +23,27 @@ bool askodoxShoppingMode = false;
 
 /// The buy / sell switch (owner 2026-11-21): true while the person is on the Seller side of the app.
 bool askodoxSellerMode = false;
+
+/// Where the person stands (owner phone test 2026-12-28): the work chosen on the chat box's button, the shop in view and
+/// the job the app itself has just asked about in one line. It goes with their words as context for the AI, which still
+/// chooses every action (rule ai-decides-actions). Set by the chat before each question.
+class AskodoxWorkNow {
+  String agent = '';
+  String shop = '';
+  String _asked = '';
+  DateTime _askedAt = DateTime(0);
+
+  /// The skill key of the question on the screen; '' when none, or when it was asked long ago.
+  String get asked => DateTime.now().difference(_askedAt).inMinutes < 15 ? _asked : '';
+  void ask(String key) {
+    _asked = key;
+    _askedAt = DateTime.now();
+  }
+
+  Map<String, Object?> toJson() => {'agent': agent, 'shop': shop, 'asked': asked};
+}
+
+final askodoxWorkNow = AskodoxWorkNow();
 
 /// The person chose a reply language themselves (header / "reply in English"): the server then never switches the
 /// reply language from how the message is written. Set by the chat before each question.
@@ -344,6 +367,10 @@ class InAppAssistantService {
 
   final http.Client? _client;
 
+  /// The person is about to ask (mic opened, first letters typed): the connection is made while they speak or write, so
+  /// the question itself does not wait for it.
+  static void warmUp() => AskodoxKeptHttp.warm(Uri.parse(_baseUrl));
+
   /// An edge refusal of the streamed question is asked again when it came within this time.
   static const streamResendWithin = Duration(seconds: 25);
 
@@ -366,7 +393,7 @@ class InAppAssistantService {
     final cleanLocation = location?.trim();
 
     final ownClient = _client == null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     final sent = Stopwatch()..start();
     try {
       final response = await client
@@ -398,6 +425,7 @@ class InAppAssistantService {
       if (decoded is! Map<String, dynamic>) return null;
       return InAppAssistantDecision.fromJson(decoded);
     } on TimeoutException {
+      AskodoxKeptHttp.drop(); // it may be the connection that hangs
       return null;
     } on http.ClientException {
       return null;
@@ -445,6 +473,7 @@ class InAppAssistantService {
         if (cleanLocation != null && cleanLocation.isNotEmpty) 'location': cleanLocation,
         if (searchedFor != null && searchedFor.isNotEmpty) 'searched_for': searchedFor,
         if (adviceGiven != null && adviceGiven.isNotEmpty) 'advice_given': adviceGiven,
+        'work': askodoxWorkNow.toJson(),
         // This build renders [ok] / [caution] / [risk] meaning tags and
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
@@ -481,16 +510,16 @@ class InAppAssistantService {
     if (clean.isEmpty) return null;
     final cleanLocation = location?.trim();
     final ownClient = _client == null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     var shown = '';
     try {
       final request = http.Request('POST', Uri.parse('$_baseUrl/api/in-app/assistant/stream'))
         ..headers.addAll(_headers(token, 'application/x-ndjson, application/json'))
         ..body = jsonEncode(_body(clean, locale, history, cleanLocation, searchedFor, adviceGiven));
       final sent = Stopwatch()..start();
-      final response = await client.send(request).timeout(const Duration(seconds: 30));
+      final response = await askodoxSend(client, request, const Duration(seconds: 30));
       if (response.statusCode == 502 || response.statusCode == 503 || response.statusCode == 504) {
-        final text = await response.stream.bytesToString();
+        final text = (await askodoxWholeAnswer(response, const Duration(seconds: 10))).body;
         if (!askodoxEdgeDown(response.statusCode, text)) return null;
         if (!await _waitForRestart(client, sent.elapsed, restartResent, within: streamResendWithin)) return null;
         return await decideStreaming(
@@ -509,7 +538,7 @@ class InAppAssistantService {
       }
       if (AskodoxServerRestart.instance.waiting.value) AskodoxServerRestart.instance.markUp();
       if (response.statusCode == 404 || response.statusCode == 405) {
-        await response.stream.drain<void>();
+        await askodoxWholeAnswer(response, const Duration(seconds: 10));
         return await decide(
           message: message,
           locale: locale,
@@ -520,7 +549,11 @@ class InAppAssistantService {
           authToken: authToken,
         );
       }
-      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        // Read to the end, so the kept connection is free for the next question.
+        unawaited(askodoxWholeAnswer(response, const Duration(seconds: 10)).then((_) {}, onError: (Object _) {}));
+        return null;
+      }
       // Between two pieces at most 45 s (routing + a full answer can take that long before
       // the first piece); no fixed limit for the whole answer while text keeps coming. Read
       // to the end with listen + a Completer: never await a subscription cancel (it hangs
@@ -609,12 +642,12 @@ class InAppAssistantService {
     final key = '$lang|$clean';
     if (_localized[key] case final cached?) return cached;
     final ownClient = _client == null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client
           .post(
             Uri.parse('$_baseUrl/api/in-app/assistant/localize'),
-            headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+            headers: {'Accept': 'application/json', 'Content-Type': 'application/json', ...askodoxTokenHeader()},
             body: jsonEncode({'text': clean, 'language': language}),
           )
           .timeout(const Duration(seconds: 6));

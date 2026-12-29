@@ -26,6 +26,9 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
+from app.services.how_many import how_many
+
+from app.database.columns import add_column
 
 IST = ZoneInfo("Asia/Kolkata")
 LEAD_MINUTES = 20            # made this long before its time, so it is ready at the time
@@ -43,11 +46,11 @@ MAX_WORDS = 400
 KINDS: Dict[str, Dict[str, str]] = {
     "new_items": {"side": "shop", "te": "కొత్తగా వచ్చినవి", "en": "New arrivals", "hi": "नए आइटम"},
     "offers": {"side": "shop", "te": "ఆఫర్లు ఉన్నవి", "en": "Items on offer", "hi": "ऑफर वाले आइटम"},
-    "best_sellers": {"side": "shop", "te": "ఎక్కువ అమ్ముడయ్యేవి", "en": "Best sellers", "hi": "सबसे ज़्यादा बिकने वाले"},
+    "best_sellers": {"side": "shop", "te": "ఎక్కువ అమ్ముడయ్యేవి", "en": "Best sellers", "hi": "सबसे ज़्यादा बिकने वाले आइटम"},
     # Tester 2026-12-11: "వంతుల వారీగా" was not understood -- said plainly now.
-    "all_items": {"side": "shop", "te": "మా items అన్నీ (ప్రతిసారి వేరే items)", "en": "All our items (different ones each time)",
+    "all_items": {"side": "shop", "te": "మా ఐటమ్స్ అన్నీ (ప్రతిసారి వేరే ఐటమ్స్)", "en": "All our items (different ones each time)",
                   "hi": "हमारे सारे आइटम (हर बार अलग)"},
-    "my_photos": {"side": "me", "te": "నా ఫోటోలతో", "en": "From my photos", "hi": "मेरी फोटो से"},
+    "my_photos": {"side": "me", "te": "నా ఫోటోలతో", "en": "From my photos", "hi": "मेरी फोटो"},
 }
 EVERY = ("daily", "weekly", "once")
 DAYS_TE = ("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం")
@@ -444,7 +447,7 @@ def closing_line(shop: str, lang: str) -> str:
     """How to order -- works for a viewer WITHOUT the app too (reply to the status), never a phone number in the video."""
     return {"en": f"To order: reply to this status, or ask for '{shop}' on ASKODOX",
             "hi": f"ऑर्डर: इस स्टेटस पर रिप्लाई करें, या ASKODOX पर '{shop}' पूछें"}.get(
-        lang, f"ఆర్డర్: ఈ status కి reply చేయండి, లేదా ASKODOX లో '{shop}' అని అడగండి")[:150]
+        lang, f"ఆర్డర్: ఈ స్టేటస్‌కి రిప్లై ఇవ్వండి, లేదా ASKODOX లో '{shop}' అని అడగండి")[:150]
 
 
 def named_to_remove(words: str, name: str) -> bool:
@@ -488,6 +491,18 @@ def write_hook(writer: Optional[Callable[..., str]], shop: str, kind: str, area:
 
 # ---------- the store ----------
 
+def erase_in(conn: sqlite3.Connection, user: str) -> int:
+    """Account deletion (in the caller's transaction): plans, reels, the photos given for them and the switch. Before
+    2026-12-28 nobody asked this, so a deleted person's plan went on making reels from their photos."""
+    there = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'reel_%'")}
+    gone = 0
+    for table in ("reel_plans", "reel_drafts", "reel_plan_photos", "reel_switch"):
+        if table in there:
+            count = conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user,)).rowcount
+            gone += count if table == "reel_plans" else 0
+    return gone
+
+
 class ReelMachine:
     def __init__(self, database_path: str, *, write_text: Optional[Callable[..., str]] = None,
                  clock: Callable[[], datetime] = _utc_now) -> None:
@@ -501,7 +516,7 @@ class ReelMachine:
             have = {r[1] for r in conn.execute("PRAGMA table_info(reel_drafts)")}
             for column, ddl in MIGRATIONS:
                 if column not in have:
-                    conn.execute(f"ALTER TABLE reel_drafts ADD COLUMN {column} {ddl}")
+                    add_column(conn, f"ALTER TABLE reel_drafts ADD COLUMN {column} {ddl}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.database_path, timeout=10)
@@ -802,11 +817,7 @@ class ReelMachine:
 
     def forget(self, user: str) -> int:
         with closing(self._connect()) as conn, conn:
-            n = conn.execute("DELETE FROM reel_plans WHERE user_id = ?", (user,)).rowcount
-            conn.execute("DELETE FROM reel_drafts WHERE user_id = ?", (user,))
-            conn.execute("DELETE FROM reel_plan_photos WHERE user_id = ?", (user,))
-            conn.execute("DELETE FROM reel_switch WHERE user_id = ?", (user,))
-            return n
+            return erase_in(conn, user)
 
     # ----- picking what goes in -----
 
@@ -897,8 +908,8 @@ class ReelMachine:
                       f"the end, how to order. {len(items)} items this time.",
                 "hi": f"करीब 30 सेकंड: हर आइटम की फोटो और दाम, आवाज़ में; ऊपर आपकी दुकान का नाम; आखिर में ऑर्डर कैसे करें। "
                       f"इस बार {len(items)} आइटम।"}.get(
-            lang, f"సుమారు 30 సెకన్లు: ఒక్కో item ఫోటో, దాని ధర, వాయిస్ లో చెప్తుంది; పైన మీ షాప్ పేరు; చివర్లో ఆర్డర్ "
-                  f"ఎలా చేయాలో. ఈసారి {len(items)} items.")
+            lang, "సుమారు 30 సెకన్లు: ఒక్కో ఐటమ్ ఫోటో, దాని ధర, వాయిస్‌లో చెప్తుంది; పైన మీ షాప్ పేరు; చివర్లో "
+                  f"ఆర్డర్ ఎలా చేయాలో. ఈసారి {how_many(len(items), 'ఐటమ్', 'ఐటమ్స్')}.")
         return {"items": shown, "reason": "", "flow": flow}
 
     # ----- the clock: claim, make, push -----
@@ -1042,7 +1053,7 @@ class ReelMachine:
                    "all_items": "మా దగ్గర ఉంది"},
             "en": {"new_items": "New here", "offers": "On offer", "best_sellers": "Most bought here",
                    "all_items": "At our shop"},
-            "hi": {"new_items": "नया आया", "offers": "ऑफर पर", "best_sellers": "सबसे ज़्यादा लिया जाता",
+            "hi": {"new_items": "नया आया", "offers": "ऑफर में", "best_sellers": "सबसे ज़्यादा बिकने वाला",
                    "all_items": "हमारे यहाँ"},
         }.get(lang, {}).get(kind, "")
         scenes = [{"photo": 1, "line": f"{reason}: {item_line(items[0], lang)}"[:150], "speaker": "female",
@@ -1054,7 +1065,7 @@ class ReelMachine:
             scenes.append({"photo": 1, "line": where, "speaker": "female", "move": "in"})
         scenes.append({"photo": len(items), "line": closing_line(shop, lang), "speaker": "female", "move": "in"})
         stamp = {"en": f"Prices as on {today.day} {today.strftime('%b')}",
-                 "hi": f"दाम {today.day}/{today.month} तक के"}.get(lang, f"ధరలు {today.day}/{today.month} నాటికి")
+                 "hi": f"{today.day}/{today.month} के दाम"}.get(lang, f"ధరలు {today.day}/{today.month} నాటికి")
         caption = "\n".join([f"{shop}" + (f" — {area}" if area else ""), *(item_line(i, lang) for i in items),
                               stamp, closing_line(shop, lang)])
         mark = (f"{shop} · " + {"en": "shop photos · AI voice", "hi": "दुकान की फोटो · AI आवाज़"}.get(
@@ -1111,34 +1122,34 @@ class ReelMachine:
 # ---------- the push words (tell + the way out) ----------
 
 _WAY_OUT = {
-    "no_photos": ("/my-shop/menu", {"te": "మీ items కి ఫోటోలు లేవు. ఫోటోలు పెడితే వచ్చేసారి రీల్ వస్తుంది.",
-                                    "en": "Your items have no photos yet. Add photos and the next reel comes.",
+    "no_photos": ("/my-shop/menu", {"te": "మీ ఐటమ్స్‌కి ఫోటోలు లేవు. ఫోటోలు పెడితే వచ్చేసారి రీల్ వస్తుంది.",
+                                    "en": "Your items have no photos yet. Add photos and the next reel will be made.",
                                     "hi": "आपके आइटम की फोटो नहीं हैं। फोटो डालें, अगली रील आ जाएगी।"}),
-    "no_offers": ("/my-shop/menu", {"te": "ఇప్పుడు ఏ item కీ ఆఫర్ లేదు. ఒక item కి ఆఫర్ పెడితే ఆఫర్ రీల్ వస్తుంది.",
+    "no_offers": ("/my-shop/menu", {"te": "ఇప్పుడు ఏ ఐటమ్‌కీ ఆఫర్ లేదు. ఒక ఐటమ్‌కి ఆఫర్ పెడితే ఆఫర్ రీల్ వస్తుంది.",
                                     "en": "No item has an offer now. Put an offer on an item for the offer reel.",
                                     "hi": "अभी किसी आइटम पर ऑफर नहीं है। ऑफर लगाएं, रील बनेगी।"}),
     "no_sales": ("/reels/auto", {"te": "గత 7 రోజుల్లో బిల్లులు లేవు, అందుకే 'ఎక్కువ అమ్ముడయ్యేవి' రీల్ చేయలేదు.",
                                  "en": "No bills in the last 7 days, so no best-seller reel this time.",
-                                 "hi": "पिछले 7 दिनों में बिल नहीं, इसलिए बेस्ट-सेलर रील नहीं बनी।"}),
+                                 "hi": "पिछले 7 दिनों में कोई बिल नहीं बना, इसलिए बेस्ट-सेलर रील नहीं बनी।"}),
     "no_my_photos": ("/reels/auto", {"te": "రీల్ కోసం ఫోటోలు పెట్టలేదు. ఫోటోలు పెట్టండి.",
                                      "en": "No photos added for this reel. Add photos.",
                                      "hi": "रील के लिए फोटो नहीं डाली। फोटो डालें।"}),
-    "no_credits": ("/ai-credits", {"te": "AI Credits అయిపోయాయి. కొంచెం recharge చేస్తే రీల్స్ మళ్ళీ వస్తాయి.",
+    "no_credits": ("/ai-credits", {"te": "AI Credits అయిపోయాయి. కొంచెం రీఛార్జ్ చేస్తే రీల్స్ మళ్ళీ వస్తాయి.",
                                    "en": "AI Credits ran out. A small recharge brings the reels back.",
-                                   "hi": "AI Credits खत्म। थोड़ा रिचार्ज करें, रीलें फिर आएंगी।"}),
+                                   "hi": "AI Credits खत्म हो गए। थोड़ा रिचार्ज करें, रीलें फिर आएंगी।"}),
     "no_plan": ("/my-shop/plans", {"te": "మీ ప్లాన్‌లో ఆటో రీల్స్ లేవు లేదా అయిపోయాయి. ప్లాన్‌లు చూడండి.",
                                     "en": "Auto reels are not in your plan, or they are used up. See the plans.",
                                     "hi": "आपके प्लान में ऑटो रील नहीं है या खत्म हो गई। प्लान देखें।"}),
     "not_owner": ("/reels/auto", {"te": "ఈ షాప్ రీల్స్ ఓనర్ మాత్రమే చేయగలరు.", "en": "Only the shop owner can make this shop's reels.",
                                   "hi": "इस दुकान की रील सिर्फ मालिक बना सकते हैं।"}),
-    "paused_quiet": ("/reels/auto", {"te": "చివరి రీల్స్ కి జవాబు రాలేదు, అందుకే ఆపాను. కావాలంటే రీల్ పేజీలో మళ్ళీ ఆన్ చేయండి.",
-                                     "en": "No answer to the last reels, so I paused them. Switch it on again on the reel page.",
-                                     "hi": "पिछली रीलों का जवाब नहीं आया, इसलिए रोक दिया। रील पेज पर फिर चालू करें।"}),
+    "paused_quiet": ("/reels/auto", {"te": "చివరి రీల్స్‌కి జవాబు రాలేదు, అందుకే ఆపాను. కావాలంటే రీల్ పేజీలో మళ్ళీ ఆన్ చేయండి.",
+                                     "en": "No answer to the last reels, so I paused them. Switch them on again on the reel page.",
+                                     "hi": "पिछली रीलों का जवाब नहीं आया, इसलिए रीलें रोक दीं। रील पेज पर फिर चालू करें।"}),
     "shop_closed": ("/reels/auto", {"te": "షాప్ మూసి ఉంది, అందుకే ఈ రీల్ చేయలేదు.",
                                     "en": "The shop is closed, so no reel this time.",
                                     "hi": "दुकान बंद है, इसलिए इस बार रील नहीं बनी।"}),
-    "failed": ("/reels/auto", {"te": "ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ ప్రయత్నిస్తాం.",
-                               "en": "This reel could not be made. We try again at the next time.",
+    "failed": ("/reels/auto", {"te": "ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.",
+                               "en": "This reel could not be made. We will try again next time.",
                                "hi": "इस बार रील नहीं बनी। अगले समय फिर कोशिश करेंगे।"}),
 }
 

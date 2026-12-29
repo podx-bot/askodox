@@ -181,7 +181,7 @@ class AskodoxShopPlaceTaker {
         : (
             askodoxWords(t, 'చోటు గుర్తించాను', 'I found its place'),
             askodoxWords(t, 'కస్టమర్లకు చూపించనా? చూసి చెప్పండి. ఇప్పుడు ఎవరికీ కనిపించడం లేదు.',
-                'Shall I show it to customers? Look and tell me. Nobody sees it now.')
+                'Shall I show it to customers? Take a look and tell me. Nobody can see it yet.')
           );
     return phone().show(
         id: 7400 + shop.hashCode.abs() % 100,

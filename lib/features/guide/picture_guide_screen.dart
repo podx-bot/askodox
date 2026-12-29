@@ -20,7 +20,7 @@ import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14: "ఫోన్ సెట్టింగ్స్ ... ఒరిజినల్ స్క్రీన్ లాంటి బొమ్మలు చూపించి ఇక్కడ మీరు ఆన్ చేయాలి" — the steps outside
 /// ASKODOX (phone notification access, Gmail forwarding) as drawn pictures, one tap per picture, spoken, with
-/// ‹ వెనక్కి / తర్వాత › / ముగించు (owner 2026-12-20: no ఆపు; the test question is అవును / సరిచెయ్యి / కాదు). ASKODOX does what it can itself ("నేనే తెరుస్తా", copy, check) and the person only taps.
+/// ‹ వెనక్కి / తర్వాత › / ముగించు (the test question: play it / later). ASKODOX does what it can itself ("నేనే తెరుస్తా", copy, check) and the person only taps.
 /// kind: 'phone' (notification access), 'gmailapp' (the Gmail app's notifications, owner 2026-12-16) or 'gmail'
 /// (Gmail forwarding, only for people who set it up earlier).
 class AskodoxPictureGuideScreen extends ConsumerStatefulWidget {
@@ -52,7 +52,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   bool get _gmail => widget.kind == 'gmail';
   bool get _gmailApp => widget.kind == 'gmailapp';
   static const _device = MethodChannel('com.askodox.app/device');
-  bool get _te => Localizations.localeOf(context).languageCode != 'en';
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   @override
   void initState() {
@@ -91,7 +91,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       if (s['listenerAllowed'] == true) {
         setState(() {
           _done = true;
-          _note = askodoxWords(_te, 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.', 'This is already on in this phone.');
+          _note = askodoxWords(_te, 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.', 'This is already on on this phone.');
         });
         return;
       }
@@ -245,22 +245,11 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                     } catch (_) {}
                     if (mounted) Navigator.of(context).maybePop();
                   },
-                  child: Text(askodoxWords(_te, 'అవును', 'Yes'))),
-              // సరిచెయ్యి: back to the first picture to change the setting.
-              OutlinedButton(
-                  key: const Key('askodoxPicGuideTestEdit'),
-                  onPressed: () {
-                    setState(() {
-                      _done = false;
-                      _at = 0;
-                    });
-                    _speak();
-                  },
-                  child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change'))),
+                  child: Text(askodoxWords(_te, 'వినిపించు', 'Play it'))),
               TextButton(
                   key: const Key('askodoxPicGuideTestNo'),
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(askodoxWords(_te, 'కాదు', 'No'))),
+                  child: Text(askodoxWords(_te, 'తర్వాత', 'Later'))),
             ])
           else
             FilledButton(
@@ -279,7 +268,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: Row(children: [
-          Text(_te ? 'బొమ్మ ${_at + 1} / ${_steps.length}' : 'Picture ${_at + 1} of ${_steps.length}',
+          Text(_te ? 'బొమ్మ ${_at + 1} / ${_steps.length}' : askodoxFill('Picture {0} of {1}', [_at + 1, _steps.length]),
               key: const Key('askodoxPicGuideCount'), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600)),
           const Spacer(),
           IconButton(

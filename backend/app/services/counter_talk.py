@@ -290,8 +290,8 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
             "saved": rupees(sum(max(0, round(x["marked"] * 100) - round(x["price"] * 100)) * x["qty"] for x in shown)), "saved_all": 0,
             "total": rupees(total), "total_paise": total, "way": way, "delivery": bool(fee), "delivery_fee": rupees(fee), "needs_place": way == "delivery", "needs_person": False,
             "buyer": None, "details": [], "turn": None, "keep_paper": False, "person_called": "", "paper_called": "", "state": "open", "real": True,
-            "note": {"here": "ఇక్కడే తింటారు" if te else "Eaten here", "pickup": ("పార్సిల్" if te else "Packed") if door == "desk" else ("మీరే వచ్చి తీసుకుంటారు" if te else "You come for it"),
-                     "delivery": ("ఇంటికి డెలివరీ." if te else "To your home.") if fee else ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "To your home. If there is a charge, the shop tells it.")}[way]}
+            "note": {"here": "ఇక్కడే తింటారు" if te else "Eat here", "pickup": ("పార్సిల్" if te else "Packed") if door == "desk" else ("మీరే వచ్చి తీసుకుంటారు" if te else "You will pick it up"),
+                     "delivery": ("ఇంటికి డెలివరీ." if te else "Home delivery.") if fee else ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "Home delivery. If there is a charge, the shop will tell you.")}[way]}
 
 
 def way_for(shop: dict[str, Any], way: str) -> str:
@@ -319,7 +319,7 @@ def place(desk: Any, shop: dict[str, Any], user: str, bill: dict[str, Any], talk
 
 
 _HI = {"placed": "ऑर्डर भेज दिया। दुकान के मानने का इंतज़ार है।", "accepted": "दुकान ने ऑर्डर मान लिया।", "preparing": "तैयार हो रहा है।", "ready": "तैयार है।", "packed": "पैक हो गया।",
-       "served": "परोस दिया।", "handed": "दे दिया गया। धन्यवाद!", "out_for_delivery": "आपकी तरफ़ निकल गया है।", "delivered": "पहुँच गया। धन्यवाद!",
+       "served": "परोस दिया।", "handed": "दे दिया गया। धन्यवाद!", "out_for_delivery": "आपके पास आने के लिए निकल गया है।", "delivered": "पहुँच गया। धन्यवाद!",
        "done": "पूरा हुआ। धन्यवाद!", "rejected": "दुकान यह ऑर्डर नहीं ले पाई।", "cancelled": "रद्द हो गया।"}
 _CLOSED = ("done", "rejected", "cancelled")
 
@@ -406,6 +406,18 @@ def _care_news(state: dict[str, Any], view: dict[str, Any], language: str) -> st
     now = {c["id"]: f"{c['state']}:{c['paise']}" for c in view.get("care") or []}
     before, state["care_told"] = state.get("care_told") or {}, now
     return " ".join(c.get(language) or c["en"] for c in view.get("care") or [] if before.get(c["id"]) != now[c["id"]])
+
+
+_STAR_WORDS = {"ఒక": 1, "ఒక్క": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5, "అయిదు": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+               "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "oka": 1, "rendu": 2, "moodu": 3, "nalugu": 4, "aidu": 5, "ayidu": 5}
+_STARS = re.compile(rf"(?<![\w\u0900-\u0d7f])([1-5]|{'|'.join(sorted(_STAR_WORDS, key=len, reverse=True))})\s*(?:స్టార్|స్టారు|నక్షత్ర|स्टार|star)", re.IGNORECASE)
+_NO_STARS = re.compile(r"\?|ఇవ్వను|ఇవ్వలే|ఇవ్వం|వద్దు|కూడా\s+(?:లేదు|ఎక్కువ)|नहीं|\b(?:not|no|never|hotel)\b|హోటల్", re.IGNORECASE)
+
+
+def stars_said(words: str) -> int:
+    """"ఐదు స్టార్లు", "5 stars", "पाँच स्टार" -> 5; 0 = none, or a question."""
+    found = {_STAR_WORDS.get(n.casefold()) or int(n) for n in _STARS.findall(st.plain(words or ""))}
+    return found.pop() if len(found) == 1 and not _NO_STARS.search(words) else 0
 
 
 def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
@@ -498,7 +510,7 @@ _SAID = {
            "well": "అంతా బాగుందా అండీ?",
            "again": "సరిగ్గా వినలేదండి, ఇంకోసారి చెప్తారా?"},
     "hi": {"well": "सब ठीक है न?", "place": "कहाँ भेजना है? पता और 6 अंकों का पिन कोड बताइए, या बिल में लिखिए।", "changed": "एक मिनट, दाम अभी बदला है। नया बिल देखिए, कुल ₹{total}। ठीक है?",
-           "sent": "आपका ऑर्डर {shop} को भेज दिया। {stage} कुछ बदलेगा तो मैं ख़ुद बताऊँगा।", "token": "आपका टोकन {token}। कुल ₹{total}।", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
+           "sent": "आपका ऑर्डर {shop} को भेज दिया। {stage} कुछ बदलेगा तो मैं ख़ुद बताऊँगी।", "token": "आपका टोकन {token}। कुल ₹{total}।", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
     "en": {"place": "Where should it go? Tell me the address and the 6-digit PIN code, or write it on the bill.",
            "changed": "One moment, the price changed just now. Here is the new bill, ₹{total} in all. Is that all right?",
            "well": "Is everything all right?",
@@ -636,8 +648,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     after = after if order and shop["door"] == "phone" and (order["stage"] not in ("rejected", "cancelled") or getattr(after, "care", None)) else None
     if after:
         tools = [*tools, AFTER]
-        seen = after.view(order["id"])
-        state["order_facts"] = order_facts(seen)
+        seen, stars = after.view(order["id"]), stars_said(words)
+        if stars and seen.get("can_rate"):  # written whatever the model does with it: "five stars" was only thanked for (real model 2026-12-28)
+            after.rate(order["id"], stars)
+            seen = after.view(order["id"])
+        state["order_facts"] = order_facts(seen) + ([f"They just gave {stars} of 5 stars; it is written. " + ("Thank them in a few words." if stars > 3 else "Ask kindly what was not good, once.")] if stars else [])
         _care_news(state, seen, language)  # the talk knows it from here
     for pid, asked in list((state.get("asked") or {}).items()):  # has the owner answered an earlier price?
         got = bargain.mine(asked["id"]) if bargain else {}

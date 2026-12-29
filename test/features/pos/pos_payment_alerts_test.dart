@@ -261,7 +261,8 @@ void main() {
       }
       if (p.endsWith('/payment-alerts/events') && m == 'GET') {
         round++;
-        return {'events': round == 1 ? <Object?>[] : [_event('e9', mine: false)], 'last_24h': {'count': 1, 'notified_total_paise': 50000}};
+        // it comes NOW: a payment of long ago is written down, not said (full audit 2026-12-28)
+        return {'events': round == 1 ? <Object?>[] : [{..._event('e9', mine: false), 'detected_at': DateTime.now().toUtc().toIso8601String()}], 'last_24h': {'count': 1, 'notified_total_paise': 50000}};
       }
       if (p.endsWith('/ack')) return _event('e9', mine: false);
       return <String, Object?>{};
@@ -404,7 +405,7 @@ void main() {
     final line = askodoxPayAlertTimeline(e, false);
     expect(line, startsWith('Paid '));
     expect(line, contains(' → Server '));
-    expect(line, contains(' → Phone got '));
+    expect(line, contains(' → Reached the phone '));
     expect(askodoxPayAlertClock('2026-10-27T01:31:05Z'), matches(RegExp(r'^\d{1,2}:\d{2}:05 (AM|PM)$')));
     expect(askodoxPayAlertTimeline({'detected_at': '2026-10-27T01:31:05Z'}, false), isEmpty);
   });

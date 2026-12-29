@@ -218,6 +218,13 @@ class AskLinks:
                 return None
             return self._public(link, self._turns(conn, token))
 
+    def open_for_words(self, token: str) -> bool:
+        """May this link still take the person's words? (asked before a recording is written down for money)"""
+        with closing(self._connect()) as conn:
+            link = conn.execute("SELECT state, expires_at FROM ask_links WHERE token = ?", (token,)).fetchone()
+            return bool(link and link["state"] == "open" and link["expires_at"] > _now().isoformat()
+                        and sum(1 for t in self._turns(conn, token) if t["who"] == "person") < MAX_AI * 2)
+
     def say(self, token: str, text: str, *, charge: Optional[Callable[[str], bool]] = None,
             refund: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
         """The person's words (typed, spoken or a ready reply) -> ASKODOX's answer from the sender's facts."""

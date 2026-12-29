@@ -23,7 +23,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import rate_limit
+from app.services import rate_limit, volume
 from app.services.page_feedback import FeedbackError, PageFeedback
 
 router = APIRouter(tags=["page-feedback"])
@@ -116,11 +116,12 @@ def submit(body: FeedbackBody, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/api/me/page-feedback/{feedback_id}/media")
-async def add_media(feedback_id: int, request: Request, kind: str = Form(default=""),
-                    file: UploadFile = File(...)) -> Dict[str, Any]:
+def add_media(feedback_id: int, request: Request, kind: str = Form(default=""),
+              file: UploadFile = File(...)) -> Dict[str, Any]:
     """The app's plain upload sends only the file (often as octet-stream): the type comes from the file name then."""
     user = _user(request, "page-feedback-media", 12)
-    data = await file.read(8 * 1024 * 1024 + 1)
+    data = file.file.read(8 * 1024 * 1024 + 1)
+    volume.need_room(request.app.state.container.settings.database_path, len(data))
     mime = (file.content_type or "").split(";")[0].strip().lower()
     if not mime or mime == "application/octet-stream":
         mime = (mimetypes.guess_type(file.filename or "")[0] or "").lower()

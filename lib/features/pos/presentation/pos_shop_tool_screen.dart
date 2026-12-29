@@ -10,6 +10,7 @@ import '../domain/shop_page_names.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Shop tool -> its page inside the shop (`<id>` is filled in) + the page's ONE name (`shop_page_names.dart`). Owner
 /// 2026-11-19: a shop person opens ANY shop tool by talking ("counter bill", "my AI agents", "stock") or from a pin,
@@ -50,12 +51,12 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
     final te = askodoxPosTe(context);
     final names = askodoxShopTools[widget.tool];
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(names == null ? (askodoxWords(te, 'నా షాప్', 'My shop')) : (te ? names.$3 : names.$2))),
+      appBar: AskodoxAppBar(title: Text(names == null ? (askodoxWords(te, 'నా షాప్', 'My shop')) : (te ? names.$3 : askodoxInWords(names.$2)))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _shops,
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final shops = snap.data!;
           // Several shops: the one the person works in now, never the same question each time (phone test 2026-12-24).
           final chosen = ref.watch(askodoxMoneyShopProvider);
@@ -67,7 +68,7 @@ class _AskodoxShopToolScreenState extends ConsumerState<AskodoxShopToolScreen> {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) context.replace(_route(straight));
             });
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (shops.isEmpty && widget.tool == 'catalog-video') return const AskodoxShopFromVideoStart();
           if (shops.isEmpty) {

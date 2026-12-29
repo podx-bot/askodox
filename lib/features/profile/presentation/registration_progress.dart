@@ -17,14 +17,14 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final reg = ref.watch(registrationProvider).valueOrNull;
     if (reg == null || (reg.roles.isEmpty && reg.basicsMissing.isEmpty)) return const SizedBox.shrink();
     String verificationText(String v) => switch (v) {
-          'verified' => t('Verified', 'ధృవీకరించబడింది'),
-          'pending' => t('Verification requested', 'ధృవీకరణ కోరారు'),
-          'rejected' => t('Verification not approved', 'ధృవీకరణ ఆమోదం కాలేదు'),
-          _ => t('Not verified', 'ధృవీకరణ లేదు'),
+          'verified' => t('Verified', 'సరిచూశాం'),
+          'pending' => t('Verification requested', 'వెరిఫై అడిగారు'),
+          'rejected' => t('Verification not approved', 'వెరిఫికేషన్ కాలేదు'),
+          _ => t('Not verified', 'వెరిఫై కాలేదు'),
         };
     return Card(
       key: const Key('askodoxRegistrationProgress'),
@@ -58,7 +58,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
                       ? TextButton(
                           key: ValueKey('askodoxRequestVerification-${r.role}'),
                           onPressed: () => _request(context, ref, r.role, te),
-                          child: Text(t('Verify', 'ధృవీకరించండి')),
+                          child: Text(t('Verify', 'వెరిఫై చేయండి')),
                         )
                       : null,
             ),
@@ -74,7 +74,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (dialog, setState) => AlertDialog(
-          title: Text(askodoxWords(te, 'ధృవీకరణ కోరండి', 'Request verification')),
+          title: Text(askodoxWords(te, 'వెరిఫై అడగండి', 'Request verification')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButton<String>(
               key: const Key('askodoxVerificationKind'),
@@ -110,6 +110,6 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(state == null
             ? (askodoxWords(te, 'ఇప్పుడు పంపలేకపోయాం.', 'Could not send right now.'))
-            : (askodoxWords(te, 'ధృవీకరణ కోరబడింది.', 'Verification requested.')))));
+            : (askodoxWords(te, 'వెరిఫై అడిగాం.', 'Verification requested.')))));
   }
 }

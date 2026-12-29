@@ -10,6 +10,7 @@ import '../../core/diagnostics/test_mode.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/startup/after_start.dart';
 import '../../core/update/patch_status.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../../shared/widgets/back_arrow.dart';
@@ -127,6 +128,7 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    AskodoxAfterStart.now(); // the staff row is looked for here
     final code = Localizations.localeOf(context).languageCode;
     final te = code == 'te';
     final seller = ref.watch(askodoxSellerModeProvider);
@@ -280,7 +282,7 @@ class AskodoxSetupHelpScreen extends ConsumerWidget {
       key: const Key('askodoxSetupHelp'),
       title: askodoxWords(te, 'సహాయం', 'Help'),
       children: [AskodoxSetupCard([
-        AskodoxSetupRow('care', Icons.support_agent_rounded, askodoxWords(te, 'సమస్య చెప్పండి', 'Tell a problem'),
+        AskodoxSetupRow('care', Icons.support_agent_rounded, askodoxWords(te, 'సమస్య చెప్పండి', 'Report a problem'),
             () => go(askodoxCareMenuValue), line: askodoxWords(te, 'చాట్‌లో వెంటనే జవాబు', 'Answered at once in the chat')),
         AskodoxSetupRow('phone', Icons.health_and_safety_outlined, askodoxWords(te, 'ఫోన్ ఆరోగ్యం', 'Phone health'),
             () => go('/phone-health'), line: askodoxWords(te, 'సౌండ్, నోటిఫికేషన్ రాకపోతే', 'When a sound or notification does not come')),

@@ -21,11 +21,13 @@ import hashlib
 import json
 import re
 import sqlite3
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import error_words
 from app.services.pos_crm import PosCrm
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
+from app.services.how_many import how_many
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_agent_actions (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, agent TEXT NOT NULL,"
@@ -42,7 +44,7 @@ APPROVERS = ("owner", "owner_manager")
 AGENTS: Dict[str, Dict[str, Any]] = {
     "owner": {"perm": "settings", "en": "Owner agent", "te": "ఓనర్ ఏజెంట్",
               "about_en": "The whole shop today: sales, dues, follow-ups, complaints, stock, approvals.",
-              "about_te": "ఈరోజు షాప్ మొత్తం: అమ్మకాలు, బాకీలు, follow-ups, ఫిర్యాదులు, స్టాక్, మీ అనుమతి కోసం ఆగినవి.",
+              "about_te": "ఈరోజు షాప్ మొత్తం: అమ్మకాలు, బాకీలు, ఫాలో-అప్‌లు, ఫిర్యాదులు, స్టాక్, మీ అనుమతి కోసం ఆగినవి.",
               "skills": ["today_sales", "followups_due", "pipeline", "complaints_active", "dues", "low_stock",
                          "pending_approvals"],
               "actions": ["crm_followup", "crm_stage", "complaint_note", "complaint_resolve", "record_payment",
@@ -59,7 +61,7 @@ AGENTS: Dict[str, Dict[str, Any]] = {
                 "actions": ["complaint_note", "complaint_resolve", "crm_followup"]},
     "finance": {"perm": "reports", "en": "Finance agent", "te": "డబ్బు లెక్కల ఏజెంట్",
                 "about_en": "Today's sales and payments by method, and who owes the shop.",
-                "about_te": "ఈరోజు అమ్మకాలు, ఏ విధంగా డబ్బు వచ్చింది, షాప్ కి ఎవరు బాకీ.",
+                "about_te": "ఈరోజు అమ్మకాలు, ఏ విధంగా డబ్బు వచ్చింది, షాప్‌కి ఎవరు బాకీ.",
                 "skills": ["today_sales", "dues"],
                 "actions": ["record_payment"]},
     "inventory": {"perm": "stock", "en": "Inventory agent", "te": "స్టాక్ ఏజెంట్",
@@ -107,6 +109,8 @@ _SKILL_WORDS = {
 }
 
 MAX_PAYMENT_PAISE = 10_000_000  # Rs 1 lakh per agent-proposed payment record
+STOPPED_AFTER_S = 600  # an action takes a second; longer = the server stopped in the middle
+NOT_DONE = "This was not finished. Please check once and do it again."
 
 
 def _short(value: Any) -> str:
@@ -126,6 +130,11 @@ class PosAgents:
     def _role(self, business_id: str, user: str) -> str:
         with self.store._connect() as conn:
             return self.store._require(conn, business_id, user, "view")
+
+    def _perms(self, business_id: str, user: str) -> frozenset:
+        """What this person may do here: his role, less what the owner did not tick for him (full audit 2026-12-28)."""
+        with self.store._connect() as conn:
+            return self.store.permissions_of(conn, business_id, user, self.store._require(conn, business_id, user, "view"))
 
     # ------------------------------------------------------------ settings
     def _settings_row(self, business_id: str) -> Dict[str, Any]:
@@ -188,10 +197,8 @@ class PosAgents:
 
     def agents(self, business_id: str, user: str) -> List[Dict[str, Any]]:
         """The agents this caller's role may use (an agent never adds a permission)."""
-        from app.services.pos_store import PERMISSIONS
-
         role = self._role(business_id, user)
-        perms = PERMISSIONS[role]
+        perms = self._perms(business_id, user)
         off = set(self._settings_row(business_id)["agents_off"])
         out = []
         for key, a in AGENTS.items():
@@ -206,14 +213,11 @@ class PosAgents:
         return out
 
     def _agent(self, business_id: str, user: str, agent: str) -> Dict[str, Any]:
-        from app.services.pos_store import PERMISSIONS
-
         spec = AGENTS.get(agent)
         if spec is None:
             raise PosError(404, "agent", "Unknown agent.")
-        role = self._role(business_id, user)
-        if spec["perm"] not in PERMISSIONS[role]:
-            raise PosError(403, "permission", f"Your role ({role}) cannot use the {agent} agent.", role=role)
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, spec["perm"])
         if agent in self._settings_row(business_id)["agents_off"]:
             raise PosError(409, "agent_off", "The owner switched this agent off.")
         return spec
@@ -275,16 +279,16 @@ class PosAgents:
         t = (lambda en, tel: tel if te else en)
         for skill, data in facts.items():
             if "unavailable" in data:
-                lines.append(t(f"{skill}: not allowed for your role.", f"{skill}: మీ role కి అనుమతి లేదు."))
+                lines.append(t(f"{skill}: not allowed for your role.", f"{skill}: మీ పాత్రకి అనుమతి లేదు."))
                 continue
             if skill == "today_sales":
                 pay = ", ".join(f"{m} {self._rs(v['net_paise'])}" for m, v in (data.get("payments") or {}).items()) or "-"
-                lines.append(t(f"Today: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; received {pay}.",
-                               f"ఈరోజు: {data['invoices']} bills, sales {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
+                lines.append(t(f"Today: bills {data['invoices']}, sales {self._rs(data['sales_paise'])}; received {pay}.",
+                               f"ఈరోజు: {how_many(data['invoices'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {self._rs(data['sales_paise'])}; వచ్చింది {pay}."))
             elif skill == "followups_due":
                 f = data["followups"]
                 late = sum(1 for x in f if x.get("overdue"))
-                lines.append(t(f"Follow-ups due: {len(f)} ({late} overdue).", f"చేయాల్సిన follow-ups: {len(f)} ({late} ఆలస్యం)."))
+                lines.append(t(f"Follow-ups due: {len(f)} ({late} overdue).", f"చేయాల్సిన ఫాలో-అప్‌లు: {len(f)} ({late} ఆలస్యం)."))
                 lines += [f"• {x['note']} — {x.get('lead_name') or x.get('customer_name') or ''} ({str(x['due_at'])[:16]})"
                           for x in f[:5]]
             elif skill == "my_leads":
@@ -292,13 +296,13 @@ class PosAgents:
                 lines += [f"• {x['name']} · {x['stage']} · {self._rs(x['value_paise'])}" for x in data["leads"][:5]]
             elif skill == "pipeline":
                 open_n = sum(s["count"] for s in data["stages"] if s["stage"] not in ("won", "lost"))
-                lines.append(t(f"Pipeline: {open_n} open leads worth {self._rs(data['open_value_paise'])} (your estimates).",
+                lines.append(t(f"Pipeline: open leads {open_n}, worth {self._rs(data['open_value_paise'])} (your estimates).",
                                f"Pipeline: {open_n} open leads, విలువ {self._rs(data['open_value_paise'])} (మీ అంచనాలు)."))
             elif skill == "quotations":
                 q = data["quotations"]
                 waiting = sum(1 for x in q if x["status"] in ("draft", "sent"))
                 lines.append(t(f"Quotations: {len(q)} recent, {waiting} waiting for an answer.",
-                               f"Quotations: {len(q)} ఇటీవలివి, {waiting} జవాబు కోసం ఆగాయి."))
+                               f"కొటేషన్లు: {len(q)} ఇటీవలివి, {waiting} జవాబు కోసం ఆగాయి."))
             elif skill == "complaints_active":
                 c = data["complaints"]
                 urgent = sum(1 for x in c if x["priority"] in ("urgent", "high"))
@@ -308,17 +312,17 @@ class PosAgents:
             elif skill == "dues":
                 d = data["dues"]
                 total = sum(int(x["due_paise"]) for x in d)
-                lines.append(t(f"Top dues: {len(d)} customers, {self._rs(total)}.", f"ఎక్కువ బాకీలు: {len(d)} customers, {self._rs(total)}."))
+                lines.append(t(f"Top dues: customers {len(d)}, total {self._rs(total)}.", f"ఎక్కువ బాకీలు: {how_many(len(d), 'కస్టమర్', 'కస్టమర్లు')}, {self._rs(total)}."))
                 lines += [f"• {x['name']} {self._rs(x['due_paise'])}" for x in d[:5]]
             elif skill == "low_stock":
                 s = data["low_stock"]
-                lines.append(t(f"Low stock: {len(s)} items.", f"తక్కువ stock: {len(s)} items."))
+                lines.append(t(f"Low stock items: {len(s)}.", f"తక్కువ stock: {len(s)} items."))
                 lines += [f"• {x['name']} ({(x['stock_milli'] or 0) / 1000:g} {x['unit']})" for x in s[:5]]
             elif skill == "expiry":
                 e = data["expiring"]
                 expired = sum(1 for x in e if x["expired"])
                 lines.append(t(f"Batches expiring in 30 days: {len(e)} ({expired} already expired — never sold).",
-                               f"30 రోజుల్లో expire అయ్యే batches: {len(e)} ({expired} ఇప్పటికే expire — అమ్మము)."))
+                               f"30 రోజుల్లో ఎక్స్‌పైర్ అయ్యే బ్యాచ్‌లు: {len(e)} ({expired} ఇప్పటికే ఎక్స్‌పైర్, అమ్మం)."))
             elif skill == "staff":
                 lines.append(t(f"Staff: {len(data['staff'])} ({', '.join(s['role'] for s in data['staff'])}).",
                                f"Staff: {len(data['staff'])} ({', '.join(s['role'] for s in data['staff'])})."))
@@ -331,7 +335,7 @@ class PosAgents:
                                + ". File చేసే ముందు accountant తో check చేయండి."))
             elif skill == "pending_approvals":
                 p = data["pending"]
-                lines.append(t(f"Waiting for your approval: {len(p)}.", f"మీ approval కోసం ఆగినవి: {len(p)}."))
+                lines.append(t(f"Waiting for your approval: {len(p)}.", f"మీ అనుమతి కోసం ఆగినవి: {len(p)}."))
                 lines += [f"• {x['summary']}" for x in p[:5]]
         return lines
 
@@ -369,7 +373,7 @@ class PosAgents:
         for c in (facts.get("complaints_active") or {}).get("complaints", [])[:3]:
             if "complaint_note" in allowed:
                 out.append({"action": "complaint_note", "label_en": f"Add a note to '{c['subject']}'",
-                            "label_te": f"'{c['subject']}' కి note రాయండి", "params": {"complaint_id": c["id"]}})
+                            "label_te": f"'{c['subject']}' కి నోట్ రాయండి", "params": {"complaint_id": c["id"]}})
         return out
 
     # ------------------------------------------------------------- actions
@@ -454,15 +458,12 @@ class PosAgents:
         raise PosError(404, "action", "Unknown action.")
 
     def propose(self, business_id: str, user: str, agent: str, action: str, params: Dict[str, Any]) -> Dict[str, Any]:
-        from app.services.pos_store import PERMISSIONS
-
         spec = self._agent(business_id, user, agent)
         if action not in spec["actions"] or action not in ACTIONS:
             raise PosError(400, "action", f"The {agent} agent does not do {action}.")
         rule = ACTIONS[action]
-        role = self._role(business_id, user)
-        if rule["perm"] not in PERMISSIONS[role]:
-            raise PosError(403, "permission", f"Your role ({role}) cannot propose this.", role=role)
+        with self.store._connect() as conn:
+            self.store._require(conn, business_id, user, rule["perm"])
         p = self._params(action, params)
         action_id = _id("agt")
         now = self.store.clock().isoformat()
@@ -486,12 +487,39 @@ class PosAgents:
             status, error = "DONE", None
         except PosError as failure:
             result, status, error = None, "FAILED", failure.message
+        except Exception as failure:  # a busy database must not leave it "running" for ever (full audit 2026-12-28)
+            print(f"ASKODOX AGENT ACTION failed: {row['action']} {type(failure).__name__}", flush=True)
+            result, status, error = None, "FAILED", NOT_DONE
         now = self.store.clock().isoformat()
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_agent_actions SET status = ?, result = ?, error = ? WHERE id = ?",
                          (status, json.dumps(result, default=str) if result is not None else None, error, action_id))
             self.store._audit(conn, business_id, actor, "agent.execute", action_id, {"status": status}, now)
         return self.action(business_id, actor, action_id)
+
+    def unfinished(self, now: Optional[datetime] = None) -> int:
+        """Actions the server stopped in the middle of. Never run by themselves: what the shop's books already hold is
+        done, the rest is said to have failed and the person decides again."""
+        now = now or self.store.clock()
+        before = (now - timedelta(seconds=STOPPED_AFTER_S)).isoformat()
+        stopped = ("SELECT id, business_id, action FROM pos_agent_actions WHERE status IN ('RUNNING', 'APPROVED')"
+                   " AND COALESCE(decided_at, proposed_at) < ? LIMIT 200")
+        with self.store._connect() as conn:  # nearly always there is none: then no bill waits for this look
+            if conn.execute(stopped, (before,)).fetchone() is None:
+                return 0
+        with self.store._tx() as conn:
+            rows = conn.execute(stopped, (before,)).fetchall()
+            for row in rows:
+                table, key = {"record_payment": ("pos_payments", "payment_id"),
+                              "stock_adjust": ("pos_stock_moves", "move_id")}.get(row["action"], ("", ""))
+                found = conn.execute(f"SELECT id FROM {table} WHERE business_id = ? AND client_txn_id = ?",
+                                     (row["business_id"], f"agent-{row['id']}")).fetchone() if table else None
+                conn.execute("UPDATE pos_agent_actions SET status = ?, result = ?, error = ? WHERE id = ?",
+                             ("DONE" if found else "FAILED", json.dumps({key: found["id"]}) if found else None,
+                              None if found else NOT_DONE, row["id"]))
+                self.store._audit(conn, row["business_id"], "system:unfinished", "agent.execute", row["id"],
+                                  {"status": "DONE" if found else "FAILED", "after": "restart"}, now.isoformat())
+        return len(rows)
 
     def decide(self, business_id: str, user: str, action_id: str, approve: bool, note: str = "") -> Dict[str, Any]:
         """Owner / manager approve or reject a sensitive proposal; approving runs it as the approver."""
@@ -531,19 +559,30 @@ class PosAgents:
         item["mine"] = item["proposed_by"] == user
         item["proposed_by"] = "…" + _short(item["proposed_by"])[-4:]
         item["decided_by"] = "…" + _short(item["decided_by"])[-4:] if item.get("decided_by") else None
+        # Why it did not happen, in the reader's language (full audit 2026-12-28): older apps go on reading ``error``.
+        item["reason"] = item.get("error") or ""
+        item["reason_te"] = error_words.telugu(item["reason"]) or item["reason"]
         return item
 
+    def _seen_by(self, business_id: str, user: str) -> Callable[[sqlite3.Row], bool]:
+        """Which work of the team this person is shown: who decides sees all of it, the others what their own agents did and what they
+        asked for. Every helper read who paid how much and whose role changes (full audit 2026-12-28)."""
+        perms, role = self._perms(business_id, user), self._role(business_id, user)
+        if role == "owner" or (role == "manager" and self._settings_row(business_id)["approvers"] != "owner"):
+            return lambda row: True
+        return lambda row: user in (row["proposed_by"], row["decided_by"]) or AGENTS.get(row["agent"], {}).get("perm") in perms
+
     def action(self, business_id: str, user: str, action_id: str) -> Dict[str, Any]:
-        self._role(business_id, user)
+        seen = self._seen_by(business_id, user)
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_agent_actions WHERE id = ? AND business_id = ?",
                                (action_id, business_id)).fetchone()
-        if row is None:
+        if row is None or not seen(row):
             raise PosError(404, "action", "Agent action not found.")
         return self._out(row, user)
 
     def actions(self, business_id: str, user: str, *, status: str = "") -> List[Dict[str, Any]]:
-        self._role(business_id, user)
+        seen = self._seen_by(business_id, user)
         with self.store._connect() as conn:
             sql = "SELECT * FROM pos_agent_actions WHERE business_id = ?"
             args: List[Any] = [business_id]
@@ -551,7 +590,7 @@ class PosAgents:
                 sql += " AND status = ?"
                 args.append(status)
             rows = conn.execute(sql + " ORDER BY proposed_at DESC LIMIT 100", args).fetchall()
-        return [self._out(r, user) for r in rows]
+        return [self._out(r, user) for r in rows if seen(r)]
 
 
 # ------------------------------------------------------------- buyer agent
@@ -587,7 +626,7 @@ def buyer_answer(facts: Dict[str, Any], te: bool) -> List[str]:
     if methods is not None:
         lines.append(t(f"Your saved ways to be paid: {methods}.", f"మీ payment methods: {methods}."))
     lines.append(t("Ask in ASKODOX chat to find or compare things to buy; I never pay or approve for you.",
-                   "కొనాల్సినవి వెతకడానికి / పోల్చడానికి ASKODOX chat లో అడగండి; మీ తరఫున నేను pay / approve చేయను."))
+                   "కొనాల్సినవి వెతకడానికి / పోల్చడానికి ASKODOX చాట్‌లో అడగండి; మీ తరఫున నేను డబ్బు కట్టను, ఒప్పుకోను."))
     return lines
 
 

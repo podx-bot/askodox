@@ -18,9 +18,10 @@ import '../money_home/payment_voice_sheet.dart' show askodoxOpenPaymentVoice;
 import '../money_home/shop_setup_card.dart';
 import '../pos/presentation/pos_queue_card.dart';
 import 'agent_pages.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
-/// The agent chosen on the chat box's button. Never saved: the app opens on Auto. It only decides what the person SEES;
-/// it is never sent to the brain and never limits a question (rule ai-decides-actions).
+/// The agent chosen on the chat box's button. Never saved: the app opens on Auto. It decides what the person SEES, and it
+/// goes to the AI with their words as context (`askodoxWorkNow`): never a limit, never an action by itself.
 final askodoxAgentProvider = StateProvider<String>((ref) => askodoxAutoAgent);
 
 /// An old link chose an agent while a chat is on the screen: Home opens the list on that agent (the number only grows).
@@ -387,7 +388,7 @@ class AskodoxAgentPanel extends ConsumerWidget {
     final seller = ref.watch(askodoxSellerModeProvider);
     final color = askodoxSideColor(seller);
     return ref.watch(askodoxSidePagesProvider).when(
-          loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          loading: () => const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading()),
           error: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(askodoxWords(te, 'మీ షాప్ వివరాలు ఇప్పుడు రాలేదు.', 'Your shop details did not come just now.'),
                 style: TextStyle(color: AskodoxLook.text)),

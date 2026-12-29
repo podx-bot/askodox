@@ -18,6 +18,7 @@ import '../pos/data/pos_repository.dart';
 import '../shops/application/shop_place_taker.dart';
 import '../shops/domain/shop_pin.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../shared/widgets/card_away.dart';
 
 /// Does this shop still need its owner to say where it is? Only on the server's plain "no place"; a failed read says
 /// nothing.
@@ -118,23 +119,31 @@ class _AskodoxShopPlaceCardState extends ConsumerState<AskodoxShopPlaceCard> {
     final te = Localizations.localeOf(context).languageCode == 'te';
     // Small phone, big letters: the question alone.
     final tight = MediaQuery.sizeOf(context).height < 700 && MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    return _box(const Key('askodoxShopPlaceCard'), widget.margin, [
-      Text(askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది? మ్యాప్‌లో చూపిస్తారా?', 'Where is your shop? Will you show it on the map?'),
-          style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-      if (!tight) ...[
-        const SizedBox(height: 2),
-        Text(askodoxWords(te, 'కస్టమర్లు, డెలివరీ వాళ్ళు సరిగ్గా మీ షాప్‌కే వస్తారు.', 'Customers and delivery people then come right to your shop.'),
-            style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
-      ],
-      const SizedBox(height: 8),
-      AskodoxYesNoStop(
-        keyPrefix: 'askodoxShopPlace',
-        busy: _busy,
-        onYes: () => unawaited(_show(te)),
-        onEdit: () => unawaited(_details()),
-        onNo: () => unawaited(_notNow()),
-      ),
-    ]);
+    return AskodoxCardAway(
+      id: 'shop-place-$_shop',
+      te: te,
+      builder: (context, away) => _box(const Key('askodoxShopPlaceCard'), widget.margin, [
+        Text(askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది? మ్యాప్‌లో చూపిస్తారా?', 'Where is your shop? Will you show it on the map?'),
+            style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+        if (!tight) ...[
+          const SizedBox(height: 2),
+          Text(askodoxWords(te, 'కస్టమర్లు, డెలివరీ వాళ్ళు సరిగ్గా మీ షాప్‌కే వస్తారు.', 'Customers and delivery people then come right to your shop.'),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+        ],
+        const SizedBox(height: 8),
+        AskodoxYesNoStop(
+          keyPrefix: 'askodoxShopPlace',
+          busy: _busy,
+          yesLabel: askodoxWords(te, 'మ్యాప్‌లో చూపిస్తా', 'Show on the map'),
+          editLabel: askodoxWords(te, 'అడ్రస్ రాస్తా', 'Write the address'),
+          noLabel: askodoxWords(te, 'తర్వాత', 'Later'),
+          onYes: () => unawaited(_show(te)),
+          onEdit: () => unawaited(_details()),
+          onNo: () => unawaited(_notNow()),
+        ),
+        away,
+      ]),
+    );
   }
 }
 
@@ -256,7 +265,7 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
           size: 17,
           strong: true),
       if (found.words.isNotEmpty) line(found.words, strong: true),
-      if (found.address.isNotEmpty && !found.shown) line(te ? 'మీరు రాసిన అడ్రస్: ${found.address}' : 'The address you wrote: ${found.address}'),
+      if (found.address.isNotEmpty && !found.shown) line(te ? 'మీరు రాసిన అడ్రస్: ${found.address}' : askodoxFill('The address you wrote: {0}', [found.address])),
       Padding(
         padding: const EdgeInsets.only(top: 8),
         child: AskodoxStillMap(

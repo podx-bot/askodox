@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxLead, growthRepositoryProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/presentation/customer_picker.dart' show AskodoxCustomerFinder;
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_crm_screens.dart'
     show
@@ -30,7 +31,10 @@ import 'crm_steps_screens.dart' show askodoxCrmQuoteStatus;
 import 'step_kit.dart';
 import 'supplier_sheet.dart' show askodoxGstStateChoices;
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
 /// `/pos/:id/crm`, Workers & team `/pos/:id/team`. One number on top, one list in the middle, ONE big button at the
@@ -48,7 +52,9 @@ class AskodoxCustomersStepsScreen extends ConsumerStatefulWidget {
 
 class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
   int _step = 0; // 0 = the list, 1..3 = a new customer
-  List<AskodoxJson>? _list;
+  late final _finder = AskodoxCustomerFinder(_repo, widget.businessId, () {
+    if (mounted) setState(() {});
+  });
   Object? _error;
   final _search = TextEditingController();
   final _name = TextEditingController();
@@ -75,6 +81,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
 
   @override
   void dispose() {
+    _finder.stop();
     _search.dispose();
     _name.dispose();
     _phone.dispose();
@@ -83,15 +90,10 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
 
   Future<void> _load() async {
     try {
-      final l = await _repo.customers(widget.businessId);
-      if (mounted) {
-        setState(() {
-          _list = l;
-          _error = null;
-        });
-      }
+      await _finder.load(again: Duration.zero);
+      if (mounted) setState(() => _error = null);
     } catch (e) {
-      if (mounted && _list == null) setState(() => _error = e);
+      if (mounted && _finder.all == null) setState(() => _error = e);
     }
   }
 
@@ -165,7 +167,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
             ChoiceChip(
               key: Key('askodoxCustomersStepsState-$code'),
               visualDensity: VisualDensity.compact,
-              label: Text(te ? tel : en),
+              label: Text(te ? tel : askodoxInWords(en)),
               selected: _state == code,
               onSelected: (on) => setState(() => _state = on ? code : ''),
             ),
@@ -266,9 +268,8 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
           ),
         );
     }
-    final all = _list;
-    final q = _search.text.trim().toLowerCase();
-    final shown = all == null ? const <AskodoxJson>[] : [for (final c in all) if (q.isEmpty || '${c['name']}'.toLowerCase().contains(q)) c];
+    final all = _finder.all;
+    final shown = _finder.shown;
     final owed = all?.fold<int>(0, (s, c) => s + (askodoxPosInt(c['balance_paise']) > 0 ? askodoxPosInt(c['balance_paise']) : 0)) ?? 0;
     return AskodoxStepScaffold(
       key: const Key('askodoxCustomersSteps0'),
@@ -277,7 +278,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
       body: _error != null && all == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : all == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -287,11 +288,12 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
                     AskodoxStepSearch(
                       fieldKey: const Key('askodoxCustomersStepsSearch'),
                       controller: _search,
-                      hint: askodoxWords(te, 'పేరు వెతకండి', 'Search a name'),
-                      onChanged: (_) => setState(() {}),
+                      hint: askodoxWords(te, 'పేరు / ఫోన్ నంబర్', 'Name / phone number'),
+                      onChanged: _finder.type,
                     ),
                     const SizedBox(height: 6),
-                    if (shown.isEmpty)
+                    if (_finder.looking) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                    if (shown.isEmpty && !_finder.looking)
                       AskodoxStepEmpty(title: askodoxWords(te, 'కస్టమర్లు లేరు', 'No customers'), titleKey: const Key('askodoxCustomersStepsNone'), why: askodoxWords(te, 'బాకీ ఉన్నవాళ్లను, తరచూ వచ్చేవాళ్లను ఇక్కడ చేర్చితే గుర్తు చేయడం సులువు. కింద "కొత్త కస్టమర్" నొక్కండి.', 'Add people who owe you or come often, so reminders are easy. Tap "New customer" below.')),
                     for (final c in shown)
                       AskodoxStepPersonRow(
@@ -379,10 +381,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
         _ => _leads != null,
       };
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
-    final view = _view;
+    final turn = _latest.next();
+    bool now() => mounted && _latest.isNow(turn);
     try {
-      switch (view) {
+      switch (_view) {
         case 'today':
           final pipe = await _repo.crmPipeline(_id);
           final due = await _repo.crmFollowups(_id);
@@ -391,7 +396,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           try {
             requests = await ref.read(growthRepositoryProvider).leads();
           } catch (_) {}
-          if (mounted) {
+          if (now()) {
             setState(() {
               _pipe = pipe;
               _due = due;
@@ -400,20 +405,20 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           }
         case 'quotations':
           final q = await _repo.crmQuotations(_id);
-          if (mounted) setState(() => _quotes = q);
+          if (now()) setState(() => _quotes = q);
         case 'complaints':
           final c = await _repo.crmComplaints(_id, status: _allComplaints ? '' : 'active');
-          if (mounted) setState(() => _complaints = c);
+          if (now()) setState(() => _complaints = c);
         case 'reports':
           final r = await _repo.crmReport(_id, _from, _to);
-          if (mounted) setState(() => _report = r);
+          if (now()) setState(() => _report = r);
         default:
           final l = await _repo.crmLeads(_id, stage: _filter == 'all' ? '' : _filter, mine: _mine);
-          if (mounted) setState(() => _leads = l);
+          if (now()) setState(() => _leads = l);
       }
-      if (mounted && view == _view) setState(() => _error = null);
+      if (now()) setState(() => _error = null);
     } catch (e) {
-      if (mounted && view == _view) setState(() => _error = e);
+      if (now()) setState(() => _error = e);
     }
   }
 
@@ -465,6 +470,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       _from = askodoxPosToday(picked.start);
       _to = askodoxPosToday(picked.end);
       _report = null;
+      _error = null;
     });
     await _load();
   }
@@ -651,7 +657,11 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
               label: Text(askodoxWords(te, 'నావి', 'Mine')),
               selected: _mine,
               onSelected: (v) {
-                setState(() => _mine = v);
+                setState(() {
+                  _mine = v;
+                  _leads = null;
+                  _error = null;
+                });
                 unawaited(_load());
               }),
           const SizedBox(width: 6),
@@ -696,14 +706,14 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       AskodoxStepBigNumber('${due.length}', label: askodoxWords(te, 'ఈరోజు ఫాలో-అప్‌లు (ఆలస్యం + ఈరోజు)', 'Follow-ups due (late + today)'), size: 44),
       const SizedBox(height: 10),
       AskodoxStepBlocks([
-        (askodoxWords(te, 'ఓపెన్ విలువ', 'Open value'), askodoxPaise(askodoxPosInt(pipe['open_value_paise'])), askodoxStepGreen),
+        (askodoxWords(te, 'ఓపెన్ విలువ', 'Value of open enquiries'), askodoxPaise(askodoxPosInt(pipe['open_value_paise'])), askodoxStepGreen),
         (askodoxWords(te, 'ఆలస్యం', 'Late'), '${pipe['followups_overdue'] ?? 0}', askodoxStepBad),
         (askodoxWords(te, 'కొత్త ఎంక్వైరీలు', 'New enquiries'), '${pipe['new_enquiries'] ?? 0}', askodoxStepInfo),
       ]),
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
-            te ? 'ఓపెన్ ఫిర్యాదులు ${pipe['complaints_active'] ?? 0}' : 'Open complaints ${pipe['complaints_active'] ?? 0}',
+            te ? 'ఓపెన్ ఫిర్యాదులు ${pipe['complaints_active'] ?? 0}' : askodoxFill('Open complaints {0}', [pipe['complaints_active'] ?? 0]),
             key: const Key('askodoxCrmTodayComplaints'),
             textAlign: TextAlign.center,
             style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -726,13 +736,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
         AskodoxStepPersonRow(
           key: Key('askodoxCrmStage-${s['stage']}'),
           name: askodoxCrmStageLabel('${s['stage']}', te),
-          sub: te ? '${s['count'] ?? 0} ఎంక్వైరీలు' : '${s['count'] ?? 0} enquiries',
+          sub: te ? '${s['count'] ?? 0} ఎంక్వైరీలు' : askodoxFill('{0} enquiries', [s['count'] ?? 0]),
           amount: askodoxPaise(askodoxPosInt(s['value_paise'])),
           amountColor: askodoxStepInk,
           onTap: () => _go('leads', filter: '${s['stage']}'),
         ),
       if (_requests.isNotEmpty) ...[
-        _head(askodoxWords(te, 'ASKODOX లో మీకు వచ్చిన requests', 'Requests to you in ASKODOX')),
+        _head(askodoxWords(te, 'ASKODOX లో మీకు వచ్చిన రిక్వెస్ట్‌లు', 'Requests to you in ASKODOX')),
         for (final r in _requests.take(10))
           AskodoxStepPersonRow(
             key: Key('askodoxCrmRequest-${r.requestId}'),
@@ -755,13 +765,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       AskodoxStepBigNumber('${open.length}', label: askodoxWords(te, 'జవాబు రావాల్సిన కొటేషన్లు', 'Quotations waiting for an answer'), size: 44),
       Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text('${askodoxWords(te, 'వాటి విలువ', 'Worth')} ${askodoxPaise(openValue)} · ${te ? 'మొత్తం' : 'all'} ${quotes.length}',
+        child: Text('${askodoxWords(te, 'వాటి విలువ', 'Worth')} ${askodoxPaise(openValue)} · ${te ? 'మొత్తం' : askodoxWordsFor('all')} ${quotes.length}',
             textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
       ),
       const SizedBox(height: 10),
       if (quotes.isEmpty)
         _none('askodoxCrmQuotesNone',
-            askodoxWords(te, 'ఇంకా కొటేషన్లు లేవు. బిల్లు స్క్రీన్‌లో ఐటమ్స్ వేసి "Quotation" నొక్కండి.', 'No quotations yet. Add items on the bill screen, then "Quotation".')),
+            askodoxWords(te, 'ఇంకా కొటేషన్లు లేవు. బిల్లు స్క్రీన్‌లో ఐటమ్స్ వేసి "కొటేషన్" నొక్కండి.', 'No quotations yet. Add items on the bill screen, then "Quotation".')),
       for (final q in quotes)
         AskodoxStepPersonRow(
           key: Key('askodoxCrmQuote-${q['draft_id']}'),
@@ -785,12 +795,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       AskodoxStepBigNumber('${items.length}', label: _allComplaints ? (askodoxWords(te, 'అన్ని ఫిర్యాదులు', 'All complaints')) : (askodoxWords(te, 'ఓపెన్ ఫిర్యాదులు', 'Open complaints')), size: 44),
       const SizedBox(height: 10),
       AskodoxStepToggle(
-        options: [('active', askodoxWords(te, 'ఓపెన్ ఉన్నవి', 'Open')), ('all', askodoxWords(te, 'అన్నీ', 'All'))],
+        options: [('active', askodoxWords(te, 'ఓపెన్ ఉన్నవి', 'Still open')), ('all', askodoxWords(te, 'అన్నీ', 'All'))],
         value: _allComplaints ? 'all' : 'active',
         onChanged: (v) {
           setState(() {
             _allComplaints = v == 'all';
             _complaints = null;
+            _error = null;
           });
           unawaited(_load());
         },
@@ -863,7 +874,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
         AskodoxStepPersonRow(
           key: Key('askodoxCrmReportTop-${c['customer_id']}'),
           name: '${c['name'] ?? ''}',
-          sub: te ? 'బిల్లులు ${c['bills']}' : '${c['bills']} bills',
+          sub: te ? 'బిల్లులు ${c['bills']}' : askodoxFill('{0} bills', [c['bills']]),
           amount: askodoxPaise(askodoxPosInt(c['billed_paise'])),
           amountColor: askodoxStepGreen,
           onTap: () => context.push('/pos/$_id/crm/customer/${c['customer_id']}'),
@@ -890,11 +901,11 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
     final Widget list;
     if (noReports) {
       list = _none('askodoxCrmReportsLocked',
-          askodoxWords(te, 'రిపోర్ట్స్ ఓనర్ / మేనేజర్ / అకౌంటెంట్ కి మాత్రమే.', 'Reports are for the owner, manager or accountant.'));
+          askodoxWords(te, 'రిపోర్ట్స్ ఓనర్ / మేనేజర్ / అకౌంటెంట్‌కి మాత్రమే.', 'Reports are for the owner, manager or accountant.'));
     } else if (_error != null && !_loaded) {
       list = AskodoxPosError(error: _error!, onRetry: _load);
     } else if (!_loaded) {
-      list = const Center(child: CircularProgressIndicator());
+      list = const AskodoxPageLoading();
     } else {
       list = RefreshIndicator(
         onRefresh: _load,
@@ -1191,7 +1202,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 Text(
                     [
                       if (works.isNotEmpty) works,
-                      '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+                      (te ? askodoxHowMany(w['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [w['jobs'] ?? 0])),
                       if (w['rating'] != null) '${w['rating']} ⭐',
                     ].join(' · '),
                     style: TextStyle(color: askodoxStepMuted)),
@@ -1230,7 +1241,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                       key: Key('askodoxTeamPost-$user'),
                       style: OutlinedButton.styleFrom(minimumSize: big),
                       icon: const Icon(Icons.place_rounded),
-                      label: Text(askodoxWords(te, 'నెలవారీ పోస్టింగ్', 'Monthly posting')),
+                      label: Text(askodoxWords(te, 'నెలవారీ పోస్టింగ్', 'Monthly duty posting')),
                       onPressed: () => Navigator.pop(ctx, 'post'),
                     ),
                 ]),
@@ -1269,7 +1280,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                     onPressed: () => Navigator.pop(ctx, 'remove'),
                     child: Text(joined
                         ? (askodoxWords(te, 'టీమ్ నుంచి తీసేయి', 'Remove from the team'))
-                        : (askodoxWords(te, 'అడగడం వెనక్కి తీసుకో', 'Take back the ask'))),
+                        : (askodoxWords(te, 'అడగడం వెనక్కి తీసుకో', 'Take back the request'))),
                   ),
                 ],
               ]),
@@ -1300,7 +1311,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     await _load();
   }
 
-  /// Remove a team member (or take back an ask): అవును / సరిచెయ్యి (back to their sheet) / కాదు (nothing changes).
+  /// Remove a team member (or take back an ask): yes / back to their sheet / no (nothing changes).
   Future<void> _remove(AskodoxJson w) async {
     final te = _te;
     final name = '${w['name'] ?? ''}';
@@ -1308,12 +1319,12 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     final answer = await _askYesNoStop(
       keyPrefix: 'askodoxTeamRemove',
       title: joined
-          ? (te ? '$nameని టీమ్ నుంచి తీసేయాలా?' : 'Remove $name from your team?')
-          : (te ? '$nameని అడగడం వెనక్కి తీసుకోవాలా?' : 'Take back the ask to $name?'),
+          ? (te ? '$nameని టీమ్ నుంచి తీసేయాలా?' : askodoxFill('Remove {0} from your team?', [name]))
+          : (te ? '$nameని అడగడం వెనక్కి తీసుకోవాలా?' : askodoxFill('Take back the request to {0}?', [name])),
       body: askodoxWords(te, 'మీ పనులు, ఆర్డర్లు ఇక వాళ్ళకి రావు. పాత లెక్కలు మీ దగ్గరే ఉంటాయి.', 'Your work and orders stop going to them. Old records stay with you.'),
       yes: joined ? (askodoxWords(te, 'అవును, తీసేయి', 'Yes, remove')) : (askodoxWords(te, 'అవును, వెనక్కి తీసుకో', 'Yes, take it back')),
-      edit: askodoxWords(te, 'సరిచెయ్యి, వెనక్కి', 'Change, go back'),
-      no: askodoxWords(te, 'కాదు', 'No'),
+      edit: askodoxWords(te, 'వెనక్కి', 'Back'),
+      no: askodoxWords(te, 'వద్దు', 'No'),
     );
     if (!mounted) return;
     if (answer == 'edit') return _tapWorker(w);
@@ -1340,7 +1351,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(te ? '$name చెప్పే 6 అంకెల కోడ్' : "$name's 6-digit code",
+              Text(te ? '$name చెప్పే 6 అంకెల కోడ్' : askodoxFill("{0}'s 6-digit code", [name]),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 4),
               Text(
@@ -1390,7 +1401,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             if (pages.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(te ? '$name ఇంకా పత్రాలు పెట్టలేదు.' : '$name has not added documents yet.',
+                child: Text(te ? '$name ఇంకా పత్రాలు పెట్టలేదు.' : askodoxFill('{0} has not added documents yet.', [name]),
                     textAlign: TextAlign.center),
               ),
             for (final (title, picture) in pages) ...[
@@ -1408,7 +1419,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
       askodoxPosSnack(
           context,
           e.code == 'code'
-              ? (te ? 'కోడ్ తప్పు లేదా పాతది. $nameని కొత్త కోడ్ అడగండి.' : 'Wrong or old code. Ask $name for a new one.')
+              ? (te ? 'కోడ్ తప్పు లేదా పాతది. $nameని కొత్త కోడ్ అడగండి.' : askodoxFill('Wrong or old code. Ask {0} for a new one.', [name]))
               : e.message(te));
     } on FormatException {
       if (mounted) askodoxPosSnack(context, askodoxWords(te, 'పత్రం తెరవలేకపోయాం.', 'Could not open the document.'));
@@ -1430,7 +1441,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(te ? '$name నెలవారీ పోస్టింగ్' : 'Monthly posting for $name',
+                Text(te ? '$name నెలవారీ పోస్టింగ్' : askodoxFill('Monthly duty posting for {0}', [name]),
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 const SizedBox(height: 4),
                 Text(
@@ -1446,7 +1457,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   onChanged: (v) => setSheet(() => site = v),
                 ),
                 AskodoxStepToggle(
-                  options: [('day', askodoxWords(te, 'పగలు', 'Day')), ('night', askodoxWords(te, 'రాత్రి', 'Night'))],
+                  options: [('day', askodoxWords(te, 'పగలు', 'Daytime')), ('night', askodoxWords(te, 'రాత్రి', 'Night'))],
                   value: shift,
                   onChanged: (v) => setSheet(() => shift = v),
                 ),
@@ -1496,7 +1507,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+              Text('${o['label'] ?? ''} ${(te ? o['work_te'] : askodoxInWords(o['work_en'])) ?? ''}'.trim(),
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               Text(
                   [
@@ -1511,7 +1522,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
               if (o['taken_by'] == 'worker')
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(askodoxWords(te, 'పని వాళ్ళు తనే ఒప్పుకున్నారు — డబ్బు క్యాష్, వాళ్ళ దగ్గర.', 'The worker took it himself — the money is cash, with him.')),
+                  child: Text(askodoxWords(te, 'పని వాళ్ళే ఒప్పుకున్నారు. డబ్బు క్యాష్, వాళ్ళ దగ్గరే.', 'The worker accepted it directly — the money is in cash, with the worker.')),
                 )
               else if (o['taken_by'] == 'authority' && '${o['money_mode'] ?? ''}'.isNotEmpty)
                 Padding(
@@ -1563,7 +1574,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(te
                       ? '${askodoxStepRupees(share)} ఇచ్చారు — ${o['share_ack'] == true ? 'వాళ్ళు అందిందని చెప్పారు ✓' : 'వాళ్ళు ఇంకా చెప్పలేదు'}'
-                      : 'You gave ${askodoxStepRupees(share)} — ${o['share_ack'] == true ? 'they said received ✓' : 'not confirmed yet'}'),
+                      : askodoxFill('You gave {0} — {1}', [askodoxStepRupees(share), o['share_ack'] == true ? askodoxWordsFor('they said received ✓') : askodoxWordsFor('not confirmed yet')])),
                 ),
             ]),
           ),
@@ -1615,7 +1626,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     while (true) {
       if (!mounted) return;
       final got = await askodoxAskAmount(context,
-          title: te ? '$nameకి ఎంత ఇచ్చారు? (రికార్డ్ మాత్రమే)' : 'How much did you give $name? (record only)',
+          title: te ? '$nameకి ఎంత ఇచ్చారు? (రికార్డ్ మాత్రమే)' : askodoxFill('How much did you give {0}? (record only)', [name]),
           initialPaise: paise);
       if (got == null || got <= 0 || !mounted) return;
       paise = got;
@@ -1624,7 +1635,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         title: askodoxWords(te, 'ఇది రాయాలా?', 'Write this down?'),
         body: te
             ? '${o['label']}: $nameకి ${askodoxStepRupees(paise)} ఇచ్చారు.\nఇది రికార్డ్ మాత్రమే — ASKODOX ద్వారా డబ్బు వెళ్ళదు. "అందిందా?" అని వాళ్ళని అడుగుతాం.'
-            : '${o['label']}: you gave $name ${askodoxStepRupees(paise)}.\nA record only — no money moves through ASKODOX. We ask them "received?".',
+            : askodoxFill('{0}: you gave {1} {2}.\nA record only — no money moves through ASKODOX. We ask them "received?".', [o['label'], name, askodoxStepRupees(paise)]),
         yes: askodoxWords(te, 'అవును, రాయి', 'Yes, write it'),
         edit: askodoxWords(te, 'సరిచెయ్యి, మొత్తం మార్చు', 'Change the amount'),
         no: askodoxWords(te, 'కాదు', 'No'),
@@ -1677,7 +1688,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         _teamWorks(c['work_types'], te),
         '${c['town'] ?? ''}',
         if (c['km_away'] != null) '${c['km_away']} km',
-        '${c['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
+        (te ? askodoxHowMany(c['jobs'] ?? 0, 'పని', 'పనులు') : askodoxFill('{0} jobs', [c['jobs'] ?? 0])),
       ].where((x) => x.isNotEmpty).join(' · ');
 
   String _cardName(AskodoxJson c, bool te) =>
@@ -1692,7 +1703,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         key: const Key('askodoxTeamStepsFind2'),
         title: title,
         step: 2,
-        question: te ? '${card['name']}ని మీ టీమ్‌లోకి అడగాలా?' : 'Ask ${card['name']} to join your team?',
+        question: te ? '${card['name']}ని మీ టీమ్‌లోకి అడగాలా?' : askodoxFill('Ask {0} to join your team?', [card['name']]),
         hint: askodoxWords(te, 'వాళ్ళు ఒప్పుకుంటేనే చేరతారు. చేరాకే వాళ్ళ ఫోన్ నంబర్ మీకు కనిపిస్తుంది.', 'They join only if they say yes. Their phone number shows only after they join.'),
         onBack: () => setState(() => _step = 1),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -1727,7 +1738,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 key: const Key('askodoxTeamStepsInviteEdit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                 onPressed: () => setState(() => _step = 1),
-                child: Text(askodoxWords(te, 'సరిచెయ్యి, వేరేవాళ్ళు', 'Change, someone else')),
+                child: Text(askodoxWords(te, 'వేరేవాళ్ళు', 'Someone else')),
               ),
             ),
             const SizedBox(width: 8),
@@ -1738,7 +1749,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   key: const Key('askodoxTeamStepsInviteNo'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                   onPressed: () => setState(() => _flow = ''),
-                  child: Text(askodoxWords(te, 'కాదు', 'No')),
+                  child: Text(askodoxWords(te, 'వద్దు', 'No')),
                 ),
               ),
             ),
@@ -1795,7 +1806,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     if (!canBrowse) {
       body = ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         Text(
-            askodoxWords(te, 'GST లేదా Udyam నంబర్ ఉన్న businesses మాత్రమే కొత్త పని వాళ్ళను చూడగలవు. మీ సిబ్బందిని Staff పేజీలో ఫోన్ నంబర్ తో చేర్చుకోవచ్చు.', 'Only businesses with a GST or Udyam number can find new workers. Add your own staff by phone on the Staff page.'),
+            askodoxWords(te, 'GST లేదా Udyam నంబర్ ఉన్న బిజినెస్‌లే కొత్త పని వాళ్ళను చూడగలవు. మీ సిబ్బందిని స్టాఫ్ పేజీలో ఫోన్ నంబర్‌తో చేర్చుకోవచ్చు.', 'Only businesses with a GST or Udyam number can find new workers. Add your own staff by phone on the Staff page.'),
             key: const Key('askodoxTeamStepsGate'),
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
         const SizedBox(height: 10),
@@ -1819,14 +1830,14 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           child: OutlinedButton(
             key: const Key('askodoxTeamStepsGateStaff'),
             onPressed: () => context.push('/pos/$_id/staff'),
-            child: Text(askodoxWords(te, 'Staff పేజీ', 'Staff page')),
+            child: Text(askodoxWords(te, 'స్టాఫ్ పేజీ', 'Staff page')),
           ),
         ),
       ]);
     } else if (cards == null) {
       body = _cardsError != null
           ? AskodoxPosError(error: _cardsError!, onRetry: _loadCards)
-          : const Center(child: CircularProgressIndicator());
+          : const AskodoxPageLoading();
     } else {
       body = RefreshIndicator(
         onRefresh: _loadCards,
@@ -1900,7 +1911,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
   String _regProblem(AskodoxPosException e, bool te) => switch (e.code) {
         'gstin' => askodoxWords(te, 'GST నంబర్ తప్పుగా ఉంది. 15 అక్షరాలు / అంకెలు చూడండి.', 'The GST number looks wrong. Check the 15 letters / digits.'),
         'udyam' => askodoxWords(te, 'Udyam నంబర్ తప్పుగా ఉంది (UDYAM-AP-00-0000000).', 'The Udyam number looks wrong (UDYAM-AP-00-0000000).'),
-        'address' => askodoxWords(te, 'సర్టిఫికేట్ లోని అడ్రస్ రాయండి.', 'Write the address on the certificate.'),
+        'address' => askodoxWords(te, 'సర్టిఫికేట్‌లోని అడ్రస్ రాయండి.', 'Write the address on the certificate.'),
         _ => e.message(te),
       };
 
@@ -1977,8 +1988,8 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           key: const Key('askodoxTeamStepsReg2'),
           title: title,
           step: 2,
-          question: askodoxWords(te, 'మీరు ఇచ్చే ఆర్డర్ల డబ్బు ఎలా?', 'Money for the orders YOU give?'),
-          hint: askodoxWords(te, 'పని వాళ్ళు తనే ఒప్పుకున్న ఆర్డర్ = ఎప్పుడూ క్యాష్, వాళ్ళ దగ్గర.', 'An order the worker takes himself = always cash, with him.'),
+          question: askodoxWords(te, 'మీరు ఇచ్చే ఆర్డర్ల డబ్బు ఎలా?', 'How is money handled for the orders YOU give?'),
+          hint: askodoxWords(te, 'పని వాళ్ళే ఒప్పుకున్న ఆర్డర్ = ఎప్పుడూ క్యాష్, వాళ్ళ దగ్గర.', 'An order the worker takes on their own = always cash, and it stays with them.'),
           onBack: () => setState(() => _step = 1),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
             for (final (money, icon, colour, sub) in [
@@ -2020,13 +2031,13 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           key: const Key('askodoxTeamStepsReg3'),
           title: title,
           step: 3,
-          question: askodoxWords(te, 'మీ ధరలు (కస్టమర్ కి కనిపిస్తాయి)', 'Your prices (customers see them)'),
+          question: askodoxWords(te, 'మీ ధరలు (కస్టమర్‌కి కనిపిస్తాయి)', 'Your prices (customers see them)'),
           onBack: () => setState(() => _step = 2),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
             if (types.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(askodoxWords(te, 'ఈ business కి ఇంకా పని రకాలు లేవు. మ్యాన్‌పవర్ / HR టిక్ పెట్టి సేవ్ చేసి మళ్ళీ రండి.', 'No kinds of work for this business yet. Tick Manpower / HR, save and come back.')),
+                child: Text(askodoxWords(te, 'ఈ బిజినెస్‌కి ఇంకా పని రకాలు లేవు. మ్యాన్‌పవర్ / HR టిక్ పెట్టి సేవ్ చేసి మళ్ళీ రండి.', 'No kinds of work for this business yet. Tick Manpower / HR, save and come back.')),
               ),
             if (_agency != savedAgency)
               Padding(
@@ -2082,7 +2093,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           key: const Key('askodoxAuthorityAddress'),
           controller: _address,
           maxLength: 200,
-          decoration: look(askodoxWords(te, 'సర్టిఫికేట్ లోని అడ్రస్', 'Address on the certificate'),
+          decoration: look(askodoxWords(te, 'సర్టిఫికేట్‌లోని అడ్రస్', 'Address on the certificate'),
               helper: askodoxWords(te, 'కస్టమర్ వచ్చి అడగగలిగే చోటు', 'Where a customer can come and ask')),
         ),
         const SizedBox(height: 6),
@@ -2095,7 +2106,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         onPressed: () {
           final hasNumber = _gst.text.trim().isNotEmpty || _udyam.text.trim().isNotEmpty;
           if (hasNumber && _address.text.trim().isEmpty) {
-            askodoxPosSnack(context, askodoxWords(te, 'సర్టిఫికేట్ లోని అడ్రస్ కూడా రాయండి.', 'Write the address on the certificate too.'));
+            askodoxPosSnack(context, askodoxWords(te, 'సర్టిఫికేట్‌లోని అడ్రస్ కూడా రాయండి.', 'Write the address on the certificate too.'));
             return;
           }
           setState(() => _step = 2);
@@ -2131,7 +2142,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
       ];
 
   List<Widget> _orderRows(bool te, int waiting) => [
-        AskodoxStepBigNumber('$waiting', label: askodoxWords(te, 'ఎవరికీ ఇవ్వని ఆర్డర్లు', 'Orders nobody has yet'), size: 44),
+        AskodoxStepBigNumber('$waiting', label: askodoxWords(te, 'ఎవరికీ ఇవ్వని ఆర్డర్లు', 'Orders not given to anyone yet'), size: 44),
         const SizedBox(height: 10),
         if (_orders.isEmpty)
           Padding(
@@ -2142,7 +2153,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
         for (final o in _orders)
           AskodoxStepPersonRow(
             key: Key('askodoxAuthorityOrder-${o['id']}'),
-            name: '${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
+            name: '${o['label'] ?? ''} ${(te ? o['work_te'] : askodoxInWords(o['work_en'])) ?? ''}'.trim(),
             sub: [
               if ('${o['place'] ?? ''}'.isNotEmpty) '${o['place']}',
               _teamOrderStatus('${o['status']}', te),
@@ -2180,7 +2191,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

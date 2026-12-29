@@ -9,6 +9,7 @@ import '../../pos/domain/escpos.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 17): the bill printer `/pos/:id/printer`. Top = the printer in use (or none),
 /// bottom = ONE big button (Test print, or Find a printer when none). Finding one is 3 steps: how it connects (Bluetooth
@@ -249,7 +250,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
-          AskodoxStepBigNumber(p?.name ?? '', label: te ? 'ప్రింటర్ సేవ్ అయింది · ${p?.paperMm} mm' : 'Printer saved · ${p?.paperMm} mm', size: 30),
+          AskodoxStepBigNumber(p?.name ?? '', label: te ? 'ప్రింటర్ సేవ్ అయింది · ${p?.paperMm} mm' : askodoxFill('Printer saved · {0} mm', [p?.paperMm]), size: 30),
           if (_testNote != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_testNote!, textAlign: TextAlign.center)),
         ]),
         bottom: AskodoxStepBottom(
@@ -267,7 +268,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
       title: title,
       more: _more(),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
               Icon(Icons.print, size: 72, color: p == null ? askodoxStepMuted : askodoxStepGreen),
               const SizedBox(height: 14),

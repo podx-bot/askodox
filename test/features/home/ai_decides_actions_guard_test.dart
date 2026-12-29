@@ -39,6 +39,7 @@ const _beforeTheAi = <String, String>{
 /// Private helpers `_sendTurn` may call before the AI (each answers something ASKODOX itself asked, or is plumbing).
 const _helpersBeforeTheAi = <String>{
   '_answerOpenConfirm', // the open confirm row (yes / no / stop)
+  '_openCardHears', // the open card's own button words said aloud (yes / its middle answer / no)
   '_cardFare', // the fare card's own question (A2)
   '_cardBusiness', // seller side free core
   '_shopIsTalked', // the server's own mark: this person's shop is talked about, so no bill card before the AI (2026-12-25)
@@ -46,6 +47,7 @@ const _helpersBeforeTheAi = <String>{
   '_reviewDraft', // the price ASKODOX asked for a photo draft (A2)
   '_catalogueAnswer', // the yes / no to ASKODOX's own catalogue offer (A2)
   '_answerFromVideo', '_imageStudioTurn', '_offlineTurn', // video study / photo AI / no net (held questions)
+  '_workShop', // which shop is in view, told to the AI as a fact with their words; reads nothing they said (2026-12-28)
   '_finishCardTurn', '_speakReply', '_saveSnapshot', '_scrollBottom', '_stopSpeaking', '_liveReset',
   '_attachmentNotice', '_send', '_sendTurn',
 };

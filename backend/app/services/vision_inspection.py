@@ -29,10 +29,9 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import threading
-import time
-from collections import deque
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from app.services.shared_memory import shared
 
 MODES: Dict[str, Dict[str, Any]] = {
     "quick": {"max_images": 1, "max_px": 1024, "max_models": 1, "second_provider": False},
@@ -102,7 +101,7 @@ DOMAIN_PROFILES: Dict[str, Dict[str, Any]] = {
         ],
     },
     "vehicle": {
-        "label": ("Vehicle exterior inspection", "వాహన బాహ్య పరిశీలన"),
+        "label": ("Vehicle exterior inspection", "వాహనం బయటి చెక్"),
         "focus": ("body panels, scratches, dents, paint mismatch, rust, lights, glass, mirrors, tyre appearance and "
                   "any dashboard warning lights or document text visible"),
         "forbidden": [
@@ -122,7 +121,7 @@ DOMAIN_PROFILES: Dict[str, Dict[str, Any]] = {
         "warnings": ["Photo inspection does not certify roadworthiness or mechanical condition."],
         "guidance": [
             ("Take front, rear, left and right in daylight.", "ముందు, వెనుక, ఎడమ, కుడి వైపులు పగటి వెలుతురులో తీయండి."),
-            ("Add close-ups of damage and the dashboard with engine on.", "దెబ్బలు, ఇంజిన్ ఆన్‌లో డ్యాష్‌బోర్డ్ దగ్గరగా తీయండి."),
+            ("Add close-ups of damage and the dashboard with the engine on.", "దెబ్బలు, ఇంజిన్ ఆన్‌లో డ్యాష్‌బోర్డ్ దగ్గరగా తీయండి."),
         ],
     },
     "tyre": {
@@ -465,12 +464,8 @@ def report_facts(report: Dict[str, Any]) -> str:
 
 # ---------------------------------------------------------------- global budget
 
-_budget_lock = threading.Lock()
-_budget_hits: deque = deque()
-
-
 def hourly_cap() -> int:
-    """Process-wide inspections per hour (env ASKODOX_VISION_INSPECT_HOURLY_CAP,
+    """Inspections per hour for the whole server (env ASKODOX_VISION_INSPECT_HOURLY_CAP,
     default 120). Independent of the per-client limit, which keys on a
     spoofable header."""
     try:
@@ -479,20 +474,12 @@ def hourly_cap() -> int:
         return 120
 
 
-def global_budget_allows(now: float | None = None) -> bool:
-    now = time.monotonic() if now is None else now
-    with _budget_lock:
-        while _budget_hits and now - _budget_hits[0] > 3600:
-            _budget_hits.popleft()
-        if len(_budget_hits) >= hourly_cap():
-            return False
-        _budget_hits.append(now)
-        return True
+def global_budget_allows() -> bool:
+    return not shared().count("budget", "vision-inspect", 3600, limit=hourly_cap())[1]
 
 
 def reset_budget_for_tests() -> None:
-    with _budget_lock:
-        _budget_hits.clear()
+    shared().clear()
 
 
 # ---------------------------------------------------------------- service

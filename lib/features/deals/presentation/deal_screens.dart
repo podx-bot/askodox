@@ -10,6 +10,8 @@ import '../../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
@@ -25,17 +27,17 @@ String _errorWords(BuildContext context, Object? error) {
   if (error is ApiFailure && error.statusCode == 404) return askodoxWords(te, 'ఈ డీల్ కనబడలేదు.', 'This deal was not found.');
   return askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not load right now. Please try again.');
 }
-String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
+String _t(BuildContext context, String en, String te) => _te(context) ? te : askodoxWordsFor(en);
 String _statusLabel(BuildContext context, String raw) {
   final value = raw.toUpperCase();
   if (!_te(context)) return value.replaceAll('_', ' ');
   return switch (value) {
     'NEGOTIATING' => 'చర్చలో ఉంది',
-    'CONFIRMED' => 'నిర్ధారించబడింది',
+    'CONFIRMED' => 'ఖాయం అయింది',
     'READY_FOR_PICKUP' => 'పికప్‌కు సిద్ధం',
     'OUT_FOR_DELIVERY' => 'డెలివరీలో ఉంది',
-    'COMPLETED' => 'పూర్తైంది',
-    'CANCELLED' => 'రద్దు చేయబడింది',
+    'COMPLETED' => 'పూర్తయింది',
+    'CANCELLED' => 'రద్దు అయింది',
     _ => raw.replaceAll('_', ' '),
   };
 }
@@ -123,7 +125,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(_t(context, 'Deals & conversations', 'డీల్స్ & సంభాషణలు')),
+        title: Text(_t(context, 'Deals & conversations', 'డీల్స్ & చాట్‌లు')),
         actions: [
           IconButton(
             onPressed: _reload,
@@ -136,7 +138,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _reload);
@@ -154,7 +156,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
                 child: Text(_t(
                   context,
                   'No accepted deals yet. When a buyer accepts a seller response, the conversation will appear here.',
-                  'ఇంకా అంగీకరించిన డీల్స్ లేవు. బయ్యర్ సెల్లర్ స్పందనను అంగీకరించిన తర్వాత సంభాషణ ఇక్కడ కనిపిస్తుంది.',
+                  askodoxTalk('ఇంకా అంగీకరించిన డీల్స్ లేవు. బయ్యర్ సెల్లర్ స్పందనను అంగీకరించిన తర్వాత సంభాషణ ఇక్కడ కనిపిస్తుంది.'),
                 )),
               ),
             );
@@ -196,7 +198,7 @@ class _DealTile extends StatelessWidget {
     final unread = (item['unread_count'] as num?)?.toInt() ?? 0;
     final rawStatus = '${item['deal_status'] ?? 'NEGOTIATING'}';
     final latestRaw = '${item['latest_message'] ?? 'Deal accepted'}';
-    final latest = _te(context) && latestRaw == 'Deal accepted' ? 'డీల్ అంగీకరించబడింది' : latestRaw;
+    final latest = _te(context) && latestRaw == 'Deal accepted' ? 'డీల్ ఒప్పుకున్నారు' : latestRaw;
     return Card(
       child: ListTile(
         onTap: () => context.push('/deal/$requestId?user=${Uri.encodeComponent(userId)}&other=${Uri.encodeComponent(other)}'),
@@ -309,7 +311,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const AskodoxPageLoading();
                 }
                 if (snapshot.hasError) return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _refresh);
                 final data = snapshot.data ?? const <String, Object?>{};
@@ -356,7 +358,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
                 keyPrefix: 'askodoxDealChat',
                 controller: _message,
                 lang: _te(context) ? 'te' : 'en',
-                hint: _t(context, 'Message buyer or seller', 'బయ్యర్ లేదా సెల్లర్‌కు సందేశం పంపండి'),
+                hint: _t(context, 'Message buyer or seller', 'బయ్యర్ లేదా సెల్లర్‌కు మెసేజ్ పంపండి'),
                 enabled: !_sending,
                 talk: false,
                 multiline: true,

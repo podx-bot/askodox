@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../money_home/pay_voice_memory.dart';
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/card_away.dart';
 
 /// Why this phone would stay silent for a payment (owner 2026-11-16: the app must SAY it, not stay quiet).
 enum AskodoxAlertHealth { unknown, ok, off, needsAccess, noListener, noApps, noVoice }
@@ -65,11 +68,11 @@ String askodoxAlertHealthWire(AskodoxAlertHealth h) => switch (h) {
 Duration askodoxAlertSnooze(AskodoxAlertHealth h) => h == AskodoxAlertHealth.off ? const Duration(days: 7) : const Duration(days: 1);
 
 String askodoxAlertHealthText(AskodoxAlertHealth h, bool te) => switch (h) {
-      AskodoxAlertHealth.off => askodoxWords(te, 'ఈ ఫోన్ లో పేమెంట్ శబ్దం ఆఫ్ లో ఉంది. ఒక్క నొక్కుతో ఆన్ చేయండి.', 'Payment voice is off on this phone. Turn it on in one tap.'),
-      AskodoxAlertHealth.needsAccess => askodoxWords(te, 'పేమెంట్ శబ్దం రావడానికి నోటిఫికేషన్ యాక్సెస్ ఇవ్వాలి. ఇప్పుడు ఇవ్వండి.', 'Payment voice needs notification access. Allow it now.'),
+      AskodoxAlertHealth.off => askodoxWords(te, 'ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్‌లో ఉంది. ఒక్క నొక్కుతో ఆన్ చేయండి.', 'Payment voice is off on this phone. Turn it on in one tap.'),
+      AskodoxAlertHealth.needsAccess => askodoxWords(te, 'పేమెంట్ సౌండ్ రావడానికి నోటిఫికేషన్ యాక్సెస్ ఇవ్వాలి. ఇప్పుడు ఇవ్వండి.', 'Payment voice needs notification access. Allow it now.'),
       AskodoxAlertHealth.noListener => askodoxWords(te, 'ఈ యాప్ వెర్షన్ నోటిఫికేషన్లు చదవలేదు. Play Store నుంచి అప్‌డేట్ చేయండి.', 'This app version cannot read payment notifications. Update it from Play Store.'),
       AskodoxAlertHealth.noApps => askodoxWords(te, 'చదవడానికి ఏ పేమెంట్ / SMS యాప్ ఎంచుకోలేదు. ఎంచుకోండి.', 'No payment / SMS app is chosen to listen to. Choose them.'),
-      AskodoxAlertHealth.noVoice => askodoxWords(te, 'ఈ ఫోన్ లో మాట్లాడే వాయిస్ (Text-to-speech) సిద్ధంగా లేదు. సరిచేయండి.', 'The phone voice (text-to-speech) is not ready. Fix it.'),
+      AskodoxAlertHealth.noVoice => askodoxWords(te, 'ఈ ఫోన్‌లో మాట్లాడే వాయిస్ (Text-to-speech) సిద్ధంగా లేదు. సరిచేయండి.', 'The phone voice (text-to-speech) is not ready. Fix it.'),
       _ => '',
     };
 
@@ -172,6 +175,14 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
     if (health == AskodoxAlertHealth.ok || health == AskodoxAlertHealth.unknown) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
     final broken = health != AskodoxAlertHealth.off;
+    if (broken) return _strip(health, te);
+    // Only "never turned on" can be taken away for good; a broken alert is a live fault and always says so.
+    return AskodoxCardAway(
+        id: 'payment-voice-off', te: te, onAway: () => unawaited(_dismiss(health)), builder: (context, away) => _strip(health, te, away: away));
+  }
+
+  Widget _strip(AskodoxAlertHealth health, bool te, {Widget? away}) {
+    final broken = health != AskodoxAlertHealth.off;
     return Material(
       key: const Key('askodoxPaymentAlertBanner'),
       color: broken ? AskodoxLook.adapt(const Color(0xFFEADEDE)) : AskodoxLook.adapt(const Color(0xFFF9F3DB)),
@@ -184,8 +195,11 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
                 color: broken ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : AskodoxLook.adapt(const Color(0xFFC15315)), size: 20),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(askodoxAlertHealthText(health, te),
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))))),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(askodoxAlertHealthText(health, te),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+              if (away != null) away,
+            ])),
             TextButton(
                 key: const Key('askodoxPaymentAlertBannerFix'),
                 onPressed: () => context.push('/me/payments/phone'),

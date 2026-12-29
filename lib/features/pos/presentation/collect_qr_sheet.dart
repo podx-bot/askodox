@@ -43,7 +43,7 @@ class _CollectQrSheetState extends State<_CollectQrSheet> {
   bool _busy = false;
 
   Future<void> _refresh() async {
-    final list = await widget.repo.collectRequests(widget.businessId);
+    final list = await widget.repo.collectRequests(widget.businessId, only: '${_req['id'] ?? ''}');
     for (final r in list) {
       if (r['id'] == _req['id'] && mounted) setState(() => _req = r);
     }
@@ -86,9 +86,9 @@ class _CollectQrSheetState extends State<_CollectQrSheet> {
           const SizedBox(height: 8),
           Text(
               done
-                  ? (askodoxWords(te, '✓ ఓనర్ నిర్ధారించారు, రికార్డ్ అయింది', '✓ Owner confirmed, recorded'))
+                  ? (askodoxWords(te, '✓ ఓనర్ కన్ఫర్మ్ చేశారు, రికార్డ్ అయింది', '✓ Owner confirmed, recorded'))
                   : got
-                      ? (askodoxWords(te, '✓ డబ్బు వచ్చిన నోటీసు వచ్చింది. బ్యాంక్ లో చూసి నిర్ధారించండి.', '✓ Payment notice arrived. Check your bank, then confirm.'))
+                      ? (askodoxWords(te, '✓ డబ్బు వచ్చిన నోటీసు వచ్చింది. బ్యాంక్‌లో చూసి కన్ఫర్మ్ చేయండి.', '✓ Payment notice arrived. Check your bank, then confirm.'))
                       : (askodoxWords(te, 'కస్టమర్ ఈ QR స్కాన్ చేసి కట్టాలి. డబ్బు ఓనర్ UPI కే వెళ్తుంది.', 'Customer scans and pays. Money goes to the owner\'s UPI.')),
               textAlign: TextAlign.center,
               key: const Key('askodoxCollectQrState')),

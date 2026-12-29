@@ -24,6 +24,8 @@ import time
 from collections import OrderedDict
 from typing import Callable, Optional, Tuple
 
+from app.services import shared_memory
+
 CAPABILITY = "voice_tags"
 # The app builds that speak answers send these (answer_card = every current build); WhatsApp / other callers send
 # neither, so they never get tags.
@@ -94,6 +96,8 @@ def _remember(sentence_start: str, tag: str) -> None:
         _remembered.move_to_end(key)
         while len(_remembered) > _MAX_KEYS:
             _remembered.popitem(last=False)
+    if shared_memory.many():  # the voice may be asked from another process of the server
+        shared_memory.shared().put("voice-tag", key, tag, _TTL_SECONDS)
 
 
 def _lookup(sentence_start: str) -> Optional[str]:
@@ -109,9 +113,9 @@ def _lookup(sentence_start: str) -> Optional[str]:
                 if len(key) >= 12 and known.startswith(key):
                     hit = value
                     break
-        if hit is None or now - hit[1] > _TTL_SECONDS:
-            return None
-        return hit[0]
+        if hit is not None and now - hit[1] <= _TTL_SECONDS:
+            return hit[0]
+    return shared_memory.shared().get("voice-tag", key) if shared_memory.many() else None
 
 
 def take(reply: str) -> str:

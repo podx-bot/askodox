@@ -92,18 +92,24 @@ int askodoxEyesFreeHelperNo(Iterable<int> taken) {
 /// How the main phone reaches one old phone: its id (kept when the Wi-Fi gives it a new address), the address
 /// it was last seen at, the pairing token (only these two phones know it) and the phone's model name.
 class AskodoxEyesHelperLink {
-  const AskodoxEyesHelperLink({required this.id, required this.host, required this.token, this.name = ''});
+  const AskodoxEyesHelperLink({required this.id, required this.host, required this.token, this.name = '', this.proves = false});
   final String id, host, token, name;
 
-  AskodoxEyesHelperLink moved(String host) => AskodoxEyesHelperLink(id: id, host: host, token: token, name: name);
+  /// This old phone can show that it holds the key without sending it (its app is of 2026-12-28 or later). From then on the
+  /// key goes only to an address that showed it: the id alone is told to everybody on the Wi-Fi.
+  final bool proves;
 
-  Map<String, Object?> toJson() => {'id': id, 'host': host, 'token': token, 'name': name};
+  AskodoxEyesHelperLink moved(String host) =>
+      AskodoxEyesHelperLink(id: id, host: host, token: token, name: name, proves: proves);
+  AskodoxEyesHelperLink proven() => AskodoxEyesHelperLink(id: id, host: host, token: token, name: name, proves: true);
+
+  Map<String, Object?> toJson() => {'id': id, 'host': host, 'token': token, 'name': name, if (proves) 'proves': true};
 
   static AskodoxEyesHelperLink? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final id = '${raw['id'] ?? ''}', host = '${raw['host'] ?? ''}', token = '${raw['token'] ?? ''}';
     if (id.isEmpty || host.isEmpty || token.isEmpty) return null;
-    return AskodoxEyesHelperLink(id: id, host: host, token: token, name: '${raw['name'] ?? ''}');
+    return AskodoxEyesHelperLink(id: id, host: host, token: token, name: '${raw['name'] ?? ''}', proves: raw['proves'] == true);
   }
 }
 
@@ -168,14 +174,14 @@ class AskodoxEyesCam {
                   // the main phone is phone 1, the old phones are 2, 3, ...
                   ? (te
                       ? 'ఫోన్ కెమెరా ${no - askodoxEyesHelperFirst + 2}'
-                      : 'Phone camera ${no - askodoxEyesHelperFirst + 2}')
+                      : askodoxFill('Phone camera {0}', [no - askodoxEyesHelperFirst + 2]))
                   : askodoxEyesIsOnvif(no)
                       // IP camera 3, or 2.3 when there is more than one ONVIF device
-                      ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : 'IP camera ${_onvifNo(no)}')
+                      ? (te ? 'IP కెమెరా ${_onvifNo(no)}' : askodoxFill('IP camera {0}', [_onvifNo(no)]))
                       : askodoxEyesIsRtsp(no)
                           // RTSP 2 · ch 3 (the second RTSP device's channel 3)
                           ? 'RTSP ${(no - askodoxEyesRtspBase - 1) ~/ 64 + 1} · ch ${(no - askodoxEyesRtspBase - 1) % 64 + 1}'
-                          : (te ? 'కెమెరా $no' : 'Camera $no'));
+                          : (te ? 'కెమెరా $no' : askodoxFill('Camera {0}', [no])));
 
   static String _onvifNo(int no) {
     final source = (no - 1000) ~/ 100, ch = no % 100;

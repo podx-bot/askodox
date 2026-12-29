@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.services import company_agents as agents
@@ -57,14 +56,13 @@ def company_agents(request: Request) -> Dict[str, Any]:
 
 
 @router.post("/proposals/{proposal_id}")
-async def answer(proposal_id: str, body: AnswerIn, request: Request) -> Dict[str, Any]:
+def answer(proposal_id: str, body: AnswerIn, request: Request) -> Dict[str, Any]:
     principal = _staff(request, owner=True)
     container = request.app.state.container
     ai = getattr(container, "universal_ai_assistant_service", None)
     has_model = ai is not None and getattr(ai, "any_model", False)
     try:
-        out = await run_in_threadpool(
-            agents.answer, container.settings.database_path, proposal_id, body.answer, words=body.words, who=principal["id"], names=True,
+        out = agents.answer(container.settings.database_path, proposal_id, body.answer, words=body.words, who=principal["id"], names=True,
             writer=(lambda prompt, top: ai.write_text(prompt, max_tokens=top)) if has_model else None,
             model=str(getattr(ai, "anthropic_model", "") or "claude-haiku-5-5"))
     except agents.CompanyError as error:

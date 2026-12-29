@@ -2,6 +2,7 @@ import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/result_board_tabs.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// ONE horizontal row at the top of the Result Board:
 /// Result Board | Local | Online | Deals | Reviews | Videos, then Expand and
@@ -49,7 +50,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
         ),
         IconButton(
           key: const Key('askodoxResultBoardMega'),
-          tooltip: expanded ? (te ? 'తక్కువ' : 'Less') : (te ? 'పూర్తిగా చూపు' : 'Expand'),
+          tooltip: expanded ? (te ? 'తక్కువ' : askodoxSaid('Less')) : (te ? 'పూర్తిగా చూపు' : askodoxSaid('Expand')),
           visualDensity: VisualDensity.compact,
           iconSize: 20,
           onPressed: onExpand,
@@ -57,7 +58,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
         ),
         IconButton(
           key: const Key('askodoxResultBoardMinimize'),
-          tooltip: te ? 'చిన్నదిగా చేయి' : 'Minimize',
+          tooltip: te ? 'చిన్నదిగా చేయి' : askodoxSaid('Minimize'),
           visualDensity: VisualDensity.compact,
           iconSize: 20,
           onPressed: onMinimize,

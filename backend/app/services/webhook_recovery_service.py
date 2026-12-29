@@ -21,15 +21,15 @@ class WebhookRecoveryService:
     NOTICES = {
         "audio": RecoveryNotice(
             "audio",
-            "🎙️ Voice process పూర్తికాలేదు. దయచేసి చిన్న voice note మళ్లీ పంపండి లేదా textలో పంపండి.",
+            "🎙️ మీ వాయిస్ వినలేకపోయాను. చిన్నగా మళ్ళీ పంపండి, లేదా టైప్ చేసి పంపండి.",
         ),
         "image": RecoveryNotice(
             "image",
-            "📷 Photo process పూర్తికాలేదు. దయచేసి photo మళ్లీ పంపండి లేదా వివరాలు textలో పంపండి.",
+            "📷 ఫోటో చదవలేకపోయాను. మళ్ళీ పంపండి, లేదా వివరాలు టైప్ చేసి పంపండి.",
         ),
         "document": RecoveryNotice(
             "document",
-            "📄 Document process పూర్తికాలేదు. దయచేసి file మళ్లీ పంపండి లేదా details textలో పంపండి.",
+            "📄 డాక్యుమెంట్ చదవలేకపోయాను. మళ్ళీ పంపండి, లేదా వివరాలు టైప్ చేసి పంపండి.",
         ),
         "location": RecoveryNotice(
             "location",

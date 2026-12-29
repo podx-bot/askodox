@@ -6,7 +6,8 @@ an opening, staff wanted, admissions, an event, a menu card, a WhatsApp status: 
 poster's WORDS as JSON (only the facts the person gave: names, prices, phone, dates), ``poster_draw`` draws the PNG
 with its own pictures (no image AI, so it always works and costs one cheap text call). Sizes: square (WhatsApp share, default),
 story (WhatsApp / Instagram status), a4 (print). Kept 24 h under an unguessable token (same store as diagram_file),
-opened by the card's button; newer apps show it inside the answer. Nothing about the person is stored."""
+opened by the card's button; newer apps show it inside the answer. The shop's own name, phone, address and prices come from
+its records and the last poster is kept a day so talk can change it (``poster_shop``)."""
 from __future__ import annotations
 
 import json
@@ -14,7 +15,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.services import diagram_file, poster_draw
+from app.services import diagram_file, poster_draw, poster_shop
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -61,9 +62,9 @@ words. Return ONLY one JSON object, no markdown fence:
 {"make": true, "format": "square" | "story" | "a4", "theme": "teal" | "saffron" | "red" | "green" | "blue" |
  "purple" | "pink" | "black_gold" | "", "occasion": "", "art": [], "shop": "business or sender name", "tagline": "", "headline": "big top line",
  "items": [{"name": "Chicken", "price": "₹220 / kg", "art": "chicken"}], "lines": ["one short line"], "badge": "",
- "footer": "phone / address / timings", "show_date": false}
+ "footer": "phone / address / timings", "show_date": false, "for_shop": true, "same": false, "look": "", "leave_out": []}
 Rules:
-- Use ONLY facts the person gave in USER MESSAGE or CONVERSATION: names, items, prices, units, phone, address,
+- Use ONLY facts the person gave in USER MESSAGE or CONVERSATION, or that stand in THE PERSON'S OWN SHOP below: names, items, prices, units, phone, address,
   dates, offer numbers. NEVER invent a phone number, address, price, unit, discount or date. If a price unit was
   not said, write the price alone ("₹220"); "220 kg" / "₹220 kg" said for a meat or a vegetable = the rate per kg.
 - items = things with a price (at most 14); lines = other short sentences (at most 4, e.g. the offer, "Fresh daily",
@@ -83,11 +84,14 @@ Rules:
 - shop: the NAME on the board. "maa / mana / naa / మా / మన / నా / hamara / mera / our / my" before a kind of business
   means "our", it is not a name: "maa tiffin center ki" -> "Tiffin Center". A real name stays whole ("Maa Durga
   Tiffins", "Amma Hotel"). No name and no kind said = "".
+- A wish (festival, New Year, thanks): tagline = who it is for ("To all our customers"), lines = ONE short warm wish
+  that fits the occasion, no items and no prices unless they asked for them.
+- look: "gold" when they want premium / black and gold, else "" (the app picks the design).
 - headline carries the occasion or the offer ("Sankranti Offer"), not the item and not the shop name.
 - If it is not a poster at all, return {"make": false}.
 
 PICTURES: %(pictures)s
-
+%(shop)s%(last)s
 USER MESSAGE:
 %(user)s
 
@@ -200,6 +204,7 @@ def clean(data: dict[str, Any] | None, now: datetime | None = None) -> dict[str,
         "shop": _board_name(_s(data.get("shop"), 60)), "tagline": _s(data.get("tagline"), 70),
         "headline": _s(data.get("headline"), 60), "items": items, "lines": lines,
         "badge": _s(data.get("badge"), 18), "footer": _s(data.get("footer"), 110), "date": "",
+        "phone": "", "address": "", "link": "", "look": "",  # poster_shop.settle fills them from the shop's records
     }
     _say_once(poster)
     if data.get("show_date"):
@@ -209,7 +214,10 @@ def clean(data: dict[str, Any] | None, now: datetime | None = None) -> dict[str,
     return poster
 
 
-def poster_from_model(writer: Any, user_text: str, reply: str, context: str = "") -> dict[str, Any] | None:
+def poster_from_model(writer: Any, user_text: str, reply: str, context: str = "", *, shop: dict[str, Any] | None = None,
+                      last: dict[str, Any] | None = None, said: str = "") -> dict[str, Any] | None:
+    """``shop`` = the open shop's own records, ``last`` = the poster made a moment ago, ``said`` = only the person's words
+    of this talk (what the chat itself wrote is no proof of a price)."""
     if writer is None:
         return None
     # Phone test 2026-12-17: asked in Telugu script with a few English words in it ("tiffin center", the mic writes them
@@ -223,11 +231,14 @@ def poster_from_model(writer: Any, user_text: str, reply: str, context: str = ""
             "badge, and the shop name too, spelled as it sounds (English only when they ask for English).\n" if native else "")
     try:
         raw = writer(rule + _PROMPT % {"occasions": ", ".join(poster_draw.OCCASIONS),
-                                "pictures": ", ".join(poster_draw.art_keys()), "user": str(user_text or "")[:1500], "reply": str(reply or "")[:2000],
+                                "pictures": ", ".join(poster_draw.art_keys()), "shop": poster_shop.shop_block(shop),
+                                "last": poster_shop.last_block(last), "user": str(user_text or "")[:1500], "reply": str(reply or "")[:2000],
                                 "context": str(context or "")[-3000:]})
     except Exception:
         return None
-    return clean(_parse(raw))
+    data = _parse(raw)
+    poster = clean(data)
+    return poster_shop.settle(poster, data or {}, said or f"{context}\n{user_text}", shop, last) if poster else None
 
 
 def build_png(poster: dict[str, Any]) -> bytes:
@@ -235,9 +246,15 @@ def build_png(poster: dict[str, Any]) -> bytes:
 
 
 def make_poster(writer: Any, database_path: str, base_url: str, user_text: str, reply: str, context: str = "",
-                *, telugu: bool = False) -> dict[str, str] | None:
-    """A card action {kind, label, value} that opens the poster, or None when nothing could be made."""
-    poster = poster_from_model(writer, user_text, reply, context)
+                *, telugu: bool = False, user: str = "", shop: dict[str, Any] | None = None, said: str = "",
+                better: bool = False) -> dict[str, Any] | None:
+    """A card action {kind, label, value, format, poster} that opens the poster, or None when nothing could be made.
+    ``better`` = the person tapped "make it better": the same words in the next look, no AI asked."""
+    last = poster_shop.last(database_path, user)
+    if better and last:
+        poster: dict[str, Any] | None = {**last, "look": next_look(last)}
+    else:
+        poster = poster_from_model(writer, user_text, reply, context, shop=shop, last=last, said=said)
     if poster is None:
         return None
     try:
@@ -245,5 +262,23 @@ def make_poster(writer: Any, database_path: str, base_url: str, user_text: str, 
     except Exception:
         return None
     token = diagram_file.store(database_path, data)
+    poster_shop.keep(database_path, user, poster, (shop or {}).get("id") or "")
     return {"kind": "open_url", "label": "పోస్టర్ చూడు" if telugu else "Open poster",
-            "value": diagram_file.url_for(base_url, token), "format": poster["format"]}
+            "value": diagram_file.url_for(base_url, token), "format": poster["format"], "poster": poster}
+
+
+def next_look(poster: dict[str, Any]) -> str:
+    from app.services import poster_looks
+
+    return poster_looks.after(poster)
+
+
+def lighter(png: bytes) -> bytes:
+    """The same picture with fewer colours, for a place that takes only a small PNG."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.open(io.BytesIO(png)).convert("RGB").quantize(256).save(out, "PNG", optimize=True)
+    return out.getvalue()

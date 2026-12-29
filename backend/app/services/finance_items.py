@@ -43,15 +43,15 @@ MAX_OPEN_CALLBACKS_PER_USER = 3
 
 NOT_IN_DOCUMENT = {
     "en": "This is not in the company's document, so I will not guess.",
-    "te": "ఇది కంపెనీ document లో లేదు, కాబట్టి నేను ఊహించి చెప్పను.",
+    "te": "ఇది కంపెనీ డాక్యుమెంట్‌లో లేదు, కాబట్టి నేను ఊహించి చెప్పను.",
 }
 GENERAL_NOTE = {
     "en": "General information, not from this company's document: confirm it with the company.",
-    "te": "ఇది సాధారణ సమాచారం, ఈ కంపెనీ document నుంచి కాదు: కంపెనీతో ఒకసారి నిర్ధారించుకోండి.",
+    "te": "ఇది సాధారణ సమాచారం, ఈ కంపెనీ డాక్యుమెంట్ నుంచి కాదు: కంపెనీని ఒకసారి అడిగి చూసుకోండి.",
 }
 NOT_ADVICE = {
     "en": "This is what the company's document says, not advice. Read the full terms before you take it.",
-    "te": "ఇది సలహా కాదు — కంపెనీ document లో ఉన్నది మాత్రమే. తీసుకునే ముందు పూర్తి terms చదవండి.",
+    "te": "ఇది సలహా కాదు. కంపెనీ డాక్యుమెంట్‌లో ఉన్నది మాత్రమే. తీసుకునే ముందు పూర్తి షరతులు చదవండి.",
 }
 
 SCHEMA = [
@@ -108,9 +108,11 @@ def _json(text: str) -> Any:
 
 
 def phone_of(user_id: str) -> str:
-    """The customer's own sign-in number (``app-phone-<10 digits>``); '' for any other kind of account."""
-    match = re.fullmatch(r"app-phone-(\d{10})", user_id or "")
-    return match.group(1) if match else ""
+    """The customer's own sign-in number (``app-phone-<number>``); '' for any other kind of account."""
+    from app.services.account_identity import indian_key
+
+    # Whoever signed in by Firebase is app-phone-91<number>: "exactly ten digits" refused everybody (2026-12-28).
+    return indian_key(user_id) if str(user_id or "").startswith("app-phone-") else ""
 
 
 def mask(phone: str) -> str:
@@ -532,13 +534,11 @@ def _clean_page(text: Any) -> str:
 
 
 def pdf_pages(data: bytes) -> List[str]:
-    """Text of each page of a PDF (pypdf); a scanned PDF gives empty pages -- the caller says so."""
-    import io
+    """Text of each page of a PDF, read in the small limited process (universal_document_service.py); a scanned PDF gives
+    empty pages -- the caller says so."""
+    from app.services import universal_document_service
 
-    from pypdf import PdfReader
-
-    reader = PdfReader(io.BytesIO(data))
-    return [(page.extract_text() or "") for page in list(reader.pages)[:MAX_PAGES]]
+    return universal_document_service.pdf_pages(data, MAX_PAGES)
 
 
 IMAGE_PROMPT = (

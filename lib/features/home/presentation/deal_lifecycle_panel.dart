@@ -105,13 +105,13 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
   }
 
   Future<void> _askSeller() async {
-    final text = await _ask(askodoxWords(_te, 'విక్రేతను అడగండి', 'Ask the seller'), askodoxWords(_te, 'మీ ప్రశ్న', 'Your question'));
+    final text = await _ask(askodoxWords(_te, 'సెల్లర్‌ని అడగండి', 'Ask the seller'), askodoxWords(_te, 'మీ ప్రశ్న', 'Your question'));
     if (text == null || text.isEmpty) return;
     await _run(() => _repo.message(widget.orderId, 'QUESTION', text: text));
   }
 
   Future<void> _offer() async {
-    final text = await _ask(askodoxWords(_te, 'మీ ధర ప్రతిపాదన', 'Propose a price'), '₹', number: true);
+    final text = await _ask(askodoxWords(_te, 'మీ ధర చెప్పండి', 'Propose a price'), '₹', number: true);
     final amount = double.tryParse((text ?? '').replaceAll(',', ''));
     if (amount == null || amount <= 0) return;
     await _run(() => _repo.message(widget.orderId, 'OFFER', amount: amount));
@@ -119,14 +119,14 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
 
   Future<void> _payment() async {
     final reference = await _ask(
-        askodoxWords(_te, 'చెల్లింపు రిఫరెన్స్', 'Payment reference'), askodoxWords(_te, 'UPI UTR నంబర్', 'UPI UTR number'));
+        askodoxWords(_te, 'పేమెంట్ రిఫరెన్స్', 'Payment reference'), askodoxWords(_te, 'UPI UTR నంబర్', 'UPI UTR number'));
     if (reference == null || reference.isEmpty) return;
     await _run(() => _repo.payment(widget.orderId, 'submit_reference', reference: reference));
   }
 
   Future<void> _problem() async {
     final issue = await _ask(
-        askodoxWords(_te, 'సమస్యను తెలపండి', 'Report a problem'),
+        askodoxWords(_te, 'సమస్య చెప్పండి', 'Report a problem'),
         askodoxWords(_te, 'ఏమి జరిగింది?', 'What went wrong? (not received, damaged, not completed...)'));
     if (issue == null || issue.length < 3) return;
     final lower = issue.toLowerCase();
@@ -203,7 +203,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
   }
 
   Future<void> _counter() async {
-    final text = await _ask(askodoxWords(_te, 'కౌంటర్ ఆఫర్', 'Counter-offer'), '₹', number: true);
+    final text = await _ask(askodoxWords(_te, 'కౌంటర్ ఆఫర్', 'Offer another price'), '₹', number: true);
     final amount = double.tryParse((text ?? '').replaceAll(',', ''));
     if (amount == null || amount <= 0) return;
     await _run(() => _repo.message(widget.orderId, 'COUNTER_OFFER', amount: amount));
@@ -229,12 +229,12 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         'DISPATCHED' => askodoxWords(_te, 'పంపించాం', 'Dispatched'),
         'DELIVERED' => askodoxWords(_te, 'డెలివర్ చేశాం', 'Delivered'),
         'SCHEDULED' => askodoxWords(_te, 'షెడ్యూల్ చేశాం', 'Scheduled'),
-        'PROVIDER_ASSIGNED' => askodoxWords(_te, 'ప్రొవైడర్ కేటాయింపు', 'Provider assigned'),
+        'PROVIDER_ASSIGNED' => askodoxWords(_te, 'ప్రొవైడర్‌ని పెట్టాం', 'Provider assigned'),
         'ARRIVED' => askodoxWords(_te, 'చేరుకున్నాం', 'Arrived'),
-        'IN_PROGRESS' => askodoxWords(_te, 'పని ప్రారంభం', 'Started'),
+        'IN_PROGRESS' => askodoxWords(_te, 'పని మొదలైంది', 'Started'),
         'SERVICE_COMPLETED' => askodoxWords(_te, 'సేవ పూర్తి', 'Service completed'),
-        'ACCEPTED' => askodoxWords(_te, 'అంగీకరించు', 'Accept'),
-        'REJECTED' => askodoxWords(_te, 'తిరస్కరించు', 'Decline'),
+        'ACCEPTED' => askodoxWords(_te, 'ఒప్పుకో', 'Accept'),
+        'REJECTED' => askodoxWords(_te, 'వద్దు', 'Decline'),
         _ => status,
       };
 
@@ -248,34 +248,34 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
     if (widget.sellerView) {
       switch (d.order.status) {
         case 'PLACED':
-          return askodoxWords(te, 'కొత్త అభ్యర్థన — అంగీకరించండి లేదా తిరస్కరించండి', 'New request — accept or decline');
+          return askodoxWords(te, 'కొత్త రిక్వెస్ట్ వచ్చింది, ఒప్పుకోండి లేదా వద్దనండి', 'New request — accept or decline');
         case 'REJECTED':
-          return askodoxWords(te, 'మీరు తిరస్కరించారు', 'You declined this request');
+          return askodoxWords(te, 'మీరు వద్దన్నారు', 'You declined this request');
         case 'DELIVERED':
         case 'SERVICE_COMPLETED':
         case 'FULFILLED':
-          return askodoxWords(te, 'పూర్తయిందని మీరు తెలిపారు — కస్టమర్ నిర్ధారణ కోసం వేచి ఉంది', 'You marked it done — waiting for the customer to confirm');
+          return askodoxWords(te, 'పూర్తయిందని మీరు చెప్పారు, కస్టమర్ అవును అనే వరకు ఆగాలి', 'You marked it done — waiting for the customer to confirm');
         case 'RESOLVED':
-          return askodoxWords(te, 'సపోర్ట్ పరిష్కరించింది — కస్టమర్ నిర్ధారణ కోసం వేచి ఉంది', 'Support resolved it — waiting for the customer to confirm');
+          return askodoxWords(te, 'సపోర్ట్ పరిష్కరించింది, కస్టమర్ అవును అనే వరకు ఆగాలి', 'Support resolved it — waiting for the customer to confirm');
       }
     }
     return switch (d.order.status) {
-      'PLACED' => askodoxWords(te, 'అభ్యర్థన పంపబడింది — విక్రేత/ప్రొవైడర్ స్పందన కోసం వేచి ఉంది', 'Request sent — waiting for the seller/provider'),
-      'ACCEPTED' => askodoxWords(te, 'అంగీకరించారు', 'Accepted'),
-      'REJECTED' => askodoxWords(te, 'విక్రేత అంగీకరించలేదు', 'Declined by the seller/provider'),
+      'PLACED' => askodoxWords(te, 'రిక్వెస్ట్ వెళ్ళింది, సెల్లర్/ప్రొవైడర్ జవాబు కోసం ఆగాలి', 'Request sent — waiting for the seller/provider'),
+      'ACCEPTED' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
+      'REJECTED' => askodoxWords(te, 'సెల్లర్ ఒప్పుకోలేదు', 'Declined by the seller/provider'),
       'CANCELLED' => askodoxWords(te, 'రద్దు చేశారు', 'Cancelled'),
       'PREPARING' => askodoxWords(te, 'సిద్ధం చేస్తున్నారు', 'Preparing'),
       'READY' => askodoxWords(te, 'సిద్ధంగా ఉంది', 'Ready'),
       'DISPATCHED' => askodoxWords(te, 'పంపించారు', 'Dispatched'),
-      'DELIVERED' => askodoxWords(te, 'డెలివర్ అయిందని విక్రేత తెలిపారు — దయచేసి నిర్ధారించండి', 'Seller marked delivered — please confirm'),
+      'DELIVERED' => askodoxWords(te, 'డెలివరీ అయిందని సెల్లర్ చెప్పారు, అందిందో లేదో చెప్పండి', 'Seller marked delivered — please confirm'),
       'SCHEDULED' => askodoxWords(te, 'షెడ్యూల్ అయింది', 'Scheduled'),
-      'PROVIDER_ASSIGNED' => askodoxWords(te, 'ప్రొవైడర్ కేటాయించబడ్డారు', 'Provider assigned'),
+      'PROVIDER_ASSIGNED' => askodoxWords(te, 'ప్రొవైడర్‌ని పెట్టారు', 'Provider assigned'),
       'ARRIVED' => askodoxWords(te, 'ప్రొవైడర్ వచ్చారు', 'Provider arrived'),
       'IN_PROGRESS' => askodoxWords(te, 'సేవ జరుగుతోంది', 'Service in progress'),
-      'SERVICE_COMPLETED' => askodoxWords(te, 'సేవ పూర్తయిందని ప్రొవైడర్ తెలిపారు — దయచేసి నిర్ధారించండి', 'Provider marked completed — please confirm'),
-      'FULFILLED' => askodoxWords(te, 'పూర్తయిందని తెలిపారు — దయచేసి నిర్ధారించండి', 'Marked done — please confirm'),
+      'SERVICE_COMPLETED' => askodoxWords(te, 'పని పూర్తయిందని ప్రొవైడర్ చెప్పారు, అయిందో లేదో చెప్పండి', 'Provider marked completed — please confirm'),
+      'FULFILLED' => askodoxWords(te, 'పూర్తయిందని చెప్పారు, అయిందో లేదో చెప్పండి', 'Marked done — please confirm'),
       'DISPUTED' => askodoxWords(te, 'సమస్య నమోదైంది — కస్టమర్ కేర్ చూస్తోంది', 'Problem reported — Customer Care is handling it'),
-      'RESOLVED' => askodoxWords(te, 'సపోర్ట్ పరిష్కరించింది — దయచేసి నిర్ధారించండి', 'Support resolved it — please confirm'),
+      'RESOLVED' => askodoxWords(te, 'సపోర్ట్ పరిష్కరించింది, సరేనో కాదో చెప్పండి', 'Support resolved it — please confirm'),
       'CLOSED' => askodoxWords(te, 'డీల్ పూర్తయింది', 'Deal closed'),
       final other => other,
     };
@@ -288,7 +288,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFE2EFE7)), borderRadius: BorderRadius.circular(10)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'విక్రేతకు నేరుగా కట్టండి (ASKODOX డబ్బు పట్టుకోదు)', 'Pay the seller directly (ASKODOX never holds money)'),
+          Text(askodoxWords(te, 'సెల్లర్‌కి నేరుగా కట్టండి (ASKODOX డబ్బు పట్టుకోదు)', 'Pay the seller directly (ASKODOX never holds money)'),
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
           for (final m in methods)
             if (m['kind'] == 'upi')
@@ -311,7 +311,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
                       ClipboardData(text: '${m['account_holder']}\nA/c ${m['account_number'] ?? ''}\nIFSC ${m['ifsc']}')),
                 ),
               ),
-          Text(askodoxWords(te, 'కట్టాక "చెల్లింపు రిఫరెన్స్" లో UTR పంపండి.', 'After paying, send the UTR under "Payment reference".'),
+          Text(askodoxWords(te, 'కట్టాక "పేమెంట్ రిఫరెన్స్" లో UTR పంపండి.', 'After paying, send the UTR under "Payment reference".'),
               style: const TextStyle(fontSize: 11.5)),
           const SizedBox(height: 6),
           const AskodoxPaymentOptionsNotice(forBuyer: true),
@@ -319,22 +319,22 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
       );
 
   String? _paymentLabel(String state) => switch (state) {
-        'AWAITING_PAYMENT' => askodoxWords(_te, 'చెల్లింపు: నేరుగా విక్రేతకు; ఇంకా జరగలేదు', 'Payment: direct to the seller — not made yet'),
-        'PROOF_SUBMITTED' => askodoxWords(_te, 'చెల్లింపు రిఫరెన్స్ పంపారు — నిర్ధారణ కోసం వేచి ఉంది', 'Payment reference sent — awaiting confirmation'),
-        'VERIFIED' => askodoxWords(_te, 'చెల్లింపు నిర్ధారించబడింది', 'Payment confirmed'),
-        'FAILED' => askodoxWords(_te, 'చెల్లింపు అందలేదని తెలిపారు', 'Payment not received'),
-        'DISPUTED' => askodoxWords(_te, 'చెల్లింపు వివాదంలో ఉంది', 'Payment under review'),
+        'AWAITING_PAYMENT' => askodoxWords(_te, 'పేమెంట్: నేరుగా సెల్లర్‌కి; ఇంకా కట్టలేదు', 'Payment: direct to the seller — not made yet'),
+        'PROOF_SUBMITTED' => askodoxWords(_te, 'పేమెంట్ రిఫరెన్స్ పంపారు, ఇంకా ఖాయం కాలేదు', 'Payment reference sent — awaiting confirmation'),
+        'VERIFIED' => askodoxWords(_te, 'పేమెంట్ ఖాయం అయింది', 'Payment confirmed'),
+        'FAILED' => askodoxWords(_te, 'పేమెంట్ అందలేదని చెప్పారు', 'Payment not received'),
+        'DISPUTED' => askodoxWords(_te, 'పేమెంట్ గొడవ చూస్తున్నారు', 'Payment under review'),
         _ => null,
       };
 
   String _messageLabel(OrderMessage m) {
-    final who = m.fromRole == 'seller' ? (askodoxWords(_te, 'విక్రేత', 'Seller')) : (askodoxWords(_te, 'మీరు', 'You'));
+    final who = m.fromRole == 'seller' ? (askodoxWords(_te, 'సెల్లర్', 'Seller')) : (askodoxWords(_te, 'మీరు', 'You'));
     final amount = m.amount == null ? '' : ' ₹${m.amount!.toStringAsFixed(0)}';
     final what = switch (m.kind) {
-      'OFFER' => _te ? 'ధర ప్రతిపాదన' : 'offered',
+      'OFFER' => _te ? 'చెప్పిన ధర' : 'offered',
       'COUNTER_OFFER' => askodoxWords(_te, 'కౌంటర్ ఆఫర్', 'counter-offer'),
-      'ACCEPT_OFFER' => askodoxWords(_te, 'ఆఫర్ అంగీకరించారు', 'accepted the offer'),
-      'DECLINE_OFFER' => askodoxWords(_te, 'ఆఫర్ తిరస్కరించారు', 'declined the offer'),
+      'ACCEPT_OFFER' => askodoxWords(_te, 'ఆఫర్ ఒప్పుకున్నారు', 'accepted the offer'),
+      'DECLINE_OFFER' => askodoxWords(_te, 'ఆఫర్ వద్దన్నారు', 'declined the offer'),
       _ => '',
     };
     final text = m.text?.trim().isNotEmpty == true ? m.text!.trim() : '';
@@ -348,14 +348,14 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
     final buttons = <Widget>[
       if (d != null) ...[
         if (d.can('ask_seller'))
-          OutlinedButton(key: const Key('askodoxDealAsk'), onPressed: _busy ? null : _askSeller, child: Text(askodoxWords(te, 'విక్రేతను అడగండి', 'Ask seller'))),
+          OutlinedButton(key: const Key('askodoxDealAsk'), onPressed: _busy ? null : _askSeller, child: Text(askodoxWords(te, 'సెల్లర్‌ని అడగండి', 'Ask the seller'))),
         if (d.can('offer_price'))
-          OutlinedButton(key: const Key('askodoxDealOffer'), onPressed: _busy ? null : _offer, child: Text(askodoxWords(te, 'ధర ప్రతిపాదించండి', 'Propose price'))),
+          OutlinedButton(key: const Key('askodoxDealOffer'), onPressed: _busy ? null : _offer, child: Text(askodoxWords(te, 'ధర చెప్పండి', 'Propose price'))),
         if (d.can('accept_offer'))
           FilledButton(
             key: const Key('askodoxDealAcceptOffer'),
             onPressed: _busy ? null : () => _run(() => _repo.message(widget.orderId, 'ACCEPT_OFFER')),
-            child: Text(askodoxWords(te, 'ఆఫర్ అంగీకరించండి', 'Accept offer')),
+            child: Text(askodoxWords(te, 'ఆఫర్ ఒప్పుకోండి', 'Accept offer')),
           ),
         if (d.can('decline_offer'))
           OutlinedButton(
@@ -363,11 +363,11 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
             child: Text(askodoxWords(te, 'వద్దు', 'Decline offer')),
           ),
         if (d.can('submit_payment_reference'))
-          OutlinedButton(key: const Key('askodoxDealPay'), onPressed: _busy ? null : _payment, child: Text(askodoxWords(te, 'చెల్లింపు రిఫరెన్స్', 'Payment reference'))),
+          OutlinedButton(key: const Key('askodoxDealPay'), onPressed: _busy ? null : _payment, child: Text(askodoxWords(te, 'పేమెంట్ రిఫరెన్స్', 'Payment reference'))),
         if (d.can('confirm_completion'))
-          FilledButton(key: const Key('askodoxDealConfirm'), onPressed: _busy ? null : _confirm, child: Text(askodoxWords(te, 'నిర్ధారించండి', 'Confirm completion'))),
+          FilledButton(key: const Key('askodoxDealConfirm'), onPressed: _busy ? null : _confirm, child: Text(askodoxWords(te, 'అవును, అయింది', 'Confirm completion'))),
         if (d.can('report_problem'))
-          OutlinedButton(key: const Key('askodoxDealProblem'), onPressed: _busy ? null : _problem, child: Text(askodoxWords(te, 'సమస్య తెలపండి', 'Report problem'))),
+          OutlinedButton(key: const Key('askodoxDealProblem'), onPressed: _busy ? null : _problem, child: Text(askodoxWords(te, 'సమస్య చెప్పండి', 'Report problem'))),
         if (d.can('see_alternatives') && widget.onAlternatives != null)
           FilledButton(key: const Key('askodoxDealAlternatives'), onPressed: _busy ? null : _alternatives, child: Text(askodoxWords(te, 'ఇతర ఎంపికలు', 'See other options'))),
         if (d.can('contact_support') && widget.onSupport != null)
@@ -378,7 +378,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         if (d.can('answer'))
           OutlinedButton(key: const Key('askodoxDealAnswer'), onPressed: _busy ? null : _answer, child: Text(askodoxWords(te, 'సమాధానం', 'Answer'))),
         if (d.can('counter_offer'))
-          OutlinedButton(key: const Key('askodoxDealCounter'), onPressed: _busy ? null : _counter, child: Text(askodoxWords(te, 'కౌంటర్ ఆఫర్', 'Counter-offer'))),
+          OutlinedButton(key: const Key('askodoxDealCounter'), onPressed: _busy ? null : _counter, child: Text(askodoxWords(te, 'కౌంటర్ ఆఫర్', 'Offer another price'))),
         for (final action in d.actions.where((a) => a.startsWith('status:')))
           if (widget.showAcceptDecline || !const {'status:ACCEPTED', 'status:REJECTED'}.contains(action))
             OutlinedButton(
@@ -390,17 +390,17 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
           FilledButton(
             key: const Key('askodoxDealPaymentReceived'),
             onPressed: _busy ? null : () => _run(() => _repo.payment(widget.orderId, 'confirm_received')),
-            child: Text(askodoxWords(te, 'చెల్లింపు అందింది', 'Payment received')),
+            child: Text(askodoxWords(te, 'పేమెంట్ అందింది', 'Payment received')),
           ),
         if (d.can('payment_not_received'))
           OutlinedButton(
             onPressed: _busy ? null : () => _run(() => _repo.payment(widget.orderId, 'not_received')),
-            child: Text(askodoxWords(te, 'చెల్లింపు అందలేదు', 'Not received')),
+            child: Text(askodoxWords(te, 'పేమెంట్ అందలేదు', 'Not received')),
           ),
         if (d.can('cancel'))
           TextButton(
             onPressed: _busy ? null : () => _run(() => _repo.cancel(widget.orderId)),
-            child: Text(askodoxWords(te, 'అభ్యర్థన రద్దు', 'Cancel request')),
+            child: Text(askodoxWords(te, 'రిక్వెస్ట్ రద్దు', 'Cancel request')),
           ),
       ],
     ];
@@ -451,7 +451,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
             child: Text(
               widget.sellerView
                   ? (askodoxWords(te, 'కస్టమర్ మీ సమాధానం కోసం వేచి ఉన్నారు.', 'The customer is waiting for your reply.'))
-                  : (askodoxWords(te, 'విక్రేత ఇంకా స్పందించలేదు.', 'The seller has not responded yet.')),
+                  : (askodoxWords(te, 'సెల్లర్ ఇంకా జవాబు ఇవ్వలేదు.', 'The seller has not responded yet.')),
               style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFCF2F17))),
             ),
           ),

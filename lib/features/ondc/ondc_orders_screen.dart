@@ -9,6 +9,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'ondc_order_sheet.dart' show askodoxOndcStateWords, askodoxRupees;
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "నా ONDC ఆర్డర్లు" (owner 2026-12-19; backend /api/ondc/orders). Each order: the shop, the items, the total paid
 /// on delivery, where it is now. Refresh asks the shop afresh; cancel (while the shop allows it) asks for one reason
@@ -95,7 +96,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
       body: _error != null && orders == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : orders == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -122,7 +123,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${o['shop'] ?? ''}${o['test'] == true ? (askodoxWords(te, ' · పరీక్ష', ' · test')) : ''}',
+          Text('${o['shop'] ?? ''}${o['test'] == true ? (askodoxWords(te, ' · టెస్ట్', ' · test')) : ''}',
               style: TextStyle(color: askodoxStepMuted)),
           for (final l in lines)
             Text('${l['name']} × ${askodoxPosInt(l['qty'])}',
@@ -131,7 +132,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
           Text(
               te
                   ? '${askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])} · సరుకు వచ్చినప్పుడు కట్టాలి'
-                  : '${askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])} · pay when it comes',
+                  : askodoxFill('{0} · pay when it comes', [askodoxRupees(askodoxPosMap(o['quote'])['total_paise'])]),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           AskodoxStepPill(askodoxOndcStateWords(state, '${o['seller_state'] ?? ''}', te),
@@ -159,10 +160,12 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
             const SizedBox(height: 8),
             AskodoxYesNoStop(
               keyPrefix: 'askodoxOndcCancel',
+              yesLabel: askodoxWords(te, 'రద్దు చేయి', 'Cancel the order'),
+              noLabel: askodoxWords(te, 'వద్దు, ఉంచు', 'Keep it'),
+              noEdit: true, // another reason is one tap above
               busy: _busy == id,
               onYes: _reason.isEmpty ? null : () => _cancel(id),
-              // సరిచెయ్యి: clear the picked reason so another one is picked (owner 2026-12-20: no ఆపు).
-              onEdit: () => setState(() => _reason = ''),
+              onEdit: null,
               onNo: () => setState(() => _cancelling = ''),
             ),
           ] else

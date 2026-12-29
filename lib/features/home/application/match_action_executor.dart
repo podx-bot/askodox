@@ -4,6 +4,8 @@ import '../../../core/providers/backend_providers.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../../orders/data/order_repository.dart';
 import '../domain/chat_result_policy.dart';
+import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// The ONE implementation of "act on this option", used by the result
 /// card's Send request / Connect button AND by a typed confirmation in chat
@@ -49,7 +51,7 @@ Future<OrderActionResult> _execute(
     success: false,
     needsSignIn: true,
     message: telugu
-        ? 'అభ్యర్థన పంపడానికి మీ ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి. ఫలితాలు చూడడానికి సైన్ ఇన్ అవసరం లేదు.'
+        ? 'రిక్వెస్ట్ పంపడానికి మీ ఫోన్ నంబర్‌తో సైన్ ఇన్ చేయండి. చూడటానికి సైన్ ఇన్ అక్కర్లేదు.'
         : 'Sign in with your phone number to send this request. Browsing results never needs sign-in.',
   );
   // Only acting needs identity; a guest is asked to sign in, never shown a
@@ -74,7 +76,7 @@ Future<OrderActionResult> _execute(
     return OrderActionResult(
       success: false,
       message: telugu
-          ? 'ఇది ASKODOX లో నమోదు కాని ఎంపిక -- దాన్ని తెరిచి నేరుగా సంప్రదించండి.'
+          ? 'ఇది ASKODOX లో చేరనిది. దాన్ని తెరిచి నేరుగా మాట్లాడండి.'
           : 'This option is not on ASKODOX, so a request cannot be sent here -- open it to contact them directly.',
     );
   } catch (error) {
@@ -82,7 +84,7 @@ Future<OrderActionResult> _execute(
     if (_isSignInError(message ?? '$error')) return signInResult;
     return OrderActionResult(
       success: false,
-      message: message ?? (telugu ? 'అభ్యర్థన పంపడం సాధ్యం కాలేదు.' : 'Unable to send this request.'),
+      message: message ?? (telugu ? askodoxTalk('అభ్యర్థన పంపడం సాధ్యం కాలేదు.') : askodoxWordsFor('Unable to send this request.')),
     );
   }
 }

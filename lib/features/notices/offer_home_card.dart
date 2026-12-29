@@ -12,6 +12,7 @@ import '../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../home/domain/shopping_mode.dart';
 import '../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import 'notice_repository.dart';
+import '../../shared/widgets/card_away.dart';
 
 /// OFFER CARD on the shop's Home (owner 2026-12-22, docs/designs/offer-notices/): ASKODOX found an offer worth telling and
 /// counted who is near; or how the last offer did; or, with nobody to tell yet, "send your shop link". One card, one
@@ -98,7 +99,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
     final small = TextStyle(fontSize: 14, height: 1.4, color: AskodoxLook.muted);
     final big = TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w800, color: AskodoxLook.text);
 
-    Widget three(String prefix, String yes, VoidCallback onYes, VoidCallback onEdit, VoidCallback onNo) =>
+    Widget three(String prefix, String yes, VoidCallback onYes, VoidCallback? onEdit, VoidCallback onNo, {String? no}) =>
         Row(children: [
           Expanded(
             child: FilledButton(
@@ -107,8 +108,8 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
                 onPressed: onYes,
                 child: Text(yes, maxLines: 1)),
           ),
-          const SizedBox(width: 8),
-          Expanded(
+          if (onEdit != null) const SizedBox(width: 8),
+          if (onEdit != null) Expanded(
             child: OutlinedButton(
                 key: Key('${prefix}Edit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
@@ -121,7 +122,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
                 key: Key('${prefix}No'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
                 onPressed: onNo,
-                child: Text(askodoxWords(te, 'కాదు', 'No'))),
+                child: Text(no ?? askodoxWords(te, 'కాదు', 'No'))),
           ),
         ]);
 
@@ -133,7 +134,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
             ? '${askodoxWords(te, 'మొత్తం', 'Total')} ${askodoxNoticeRupees(n('cost_paise'))}'
             : askodoxWords(te, 'ఇప్పుడు ఉచితం', 'Free for now');
         inside = [
-          Text(te ? 'మీ ఆఫర్ ${n('people')} మందికి చెప్పనా?' : 'Tell ${n('people')} people about your offer?', style: big),
+          Text(te ? 'మీ ఆఫర్ ${n('people')} మందికి చెప్పనా?' : askodoxFill('Tell {0} people about your offer?', [n('people')]), style: big),
           const SizedBox(height: 2),
           Text('${d['title']} · $cost', style: small),
           const SizedBox(height: 10),
@@ -170,16 +171,22 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
           const SizedBox(height: 10),
           three(
               'askodoxOfferGrow',
-              askodoxWords(te, 'అవును', 'Yes'),
+              askodoxWords(te, 'పంపు', 'Send'),
               () => unawaited(_answer(d, 'yes', open: '/pos/$shop/link')),
-              () => unawaited(_answer(d, 'edit', open: '/pos/$shop/link')),
-              () => unawaited(_answer(d, 'no'))),
+              null, // nothing to change here: the link page is the same for both
+              () => unawaited(_answer(d, 'no')),
+              no: askodoxWords(te, 'తర్వాత', 'Later')),
         ];
+        // It comes back every few days: this one can be taken away for good (the link page is in the shop's own menu).
+        return AskodoxCardAway(id: 'offer-grow', te: te, builder: (context, away) => _box('grow', [...inside, away]));
       default:
         return const SizedBox.shrink();
     }
-    return Container(
-      key: Key('askodoxOfferCard-${d['card']}'),
+    return _box('${d['card']}', inside);
+  }
+
+  Widget _box(String card, List<Widget> inside) => Container(
+      key: Key('askodoxOfferCard-$card'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -187,8 +194,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AskodoxLook.accentInk, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: inside),
-    );
-  }
+      );
 }
 
 /// reached · opened · orders, three big numbers (Home card and the sender's own offer page).

@@ -128,7 +128,7 @@ void main() {
     });
   });
 
-  testWidgets('pickup pin shows the nearest junction; "Pin here" moves to it; the label carries the landmark',
+  testWidgets('pickup pin shows the nearest junction; "Put the pin here" moves to it; the label carries the landmark',
       (tester) async {
     AskodoxPlace? picked;
     var calls = 0;
@@ -199,7 +199,7 @@ void main() {
     expect(picked!.label, 'Temple Street, Vuyyuru');
   });
 
-  testWidgets('"Pin here" moves the pin onto the junction; no junction = nothing shown', (tester) async {
+  testWidgets('"Put the pin here" moves the pin onto the junction; no junction = nothing shown', (tester) async {
     AskodoxPlace? picked;
     Future<void> open(AskodoxJunction? junction) async {
       await tester.pumpWidget(ProviderScope(

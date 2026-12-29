@@ -226,7 +226,7 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
           )
         else ...[
           ListTile(
-              title: Text(te ? '$askodoxChatPinsMax పిన్‌లు ఉన్నాయి — దేని బదులు పెట్టాలి?' : '$askodoxChatPinsMax pins already — replace which one?')),
+              title: Text(te ? '$askodoxChatPinsMax పిన్‌లు ఉన్నాయి — దేని బదులు పెట్టాలి?' : askodoxFill('{0} pins already — replace which one?', [askodoxChatPinsMax]))),
           for (final p in current)
             ListTile(
               key: ValueKey('askodoxChatPinReplace-${p.id}'),
@@ -314,7 +314,7 @@ Future<void> _showReservation(BuildContext context, WidgetRef ref, AskodoxJson r
         ListTile(
           leading: const Icon(Icons.event_seat_outlined),
           title: Text('${r['shop']} · ${r['table_name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-          subtitle: Text('$when · ${r['people']} ${te ? 'మంది' : 'people'}'),
+          subtitle: Text('$when · ${r['people']} ${te ? 'మంది' : askodoxWordsFor('people')}'),
         ),
         ListTile(
           key: const Key('askodoxReservationCancel'),
@@ -422,7 +422,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
                         size: 16, color: AskodoxLook.adapt(const Color(0xFF2B8251))),
                     label: Text(
                         o['shop_orders'] == true
-                            ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : 'Running orders (${o['count']})')
+                            ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : askodoxFill('Running orders ({0})', [o['count']]))
                             : o['reservation'] == true
                             ? '${o['table_name']} · ${askodoxWords(te, 'రిజర్వ్', 'Reserved')}'
                             : '${o['table_name'] ?? o['business_name'] ?? ''} · ${'${o['kind']}' == 'dine_in' ? (askodoxWords(te, 'అడగండి', 'Ask')) : (askodoxWords(te, 'ఆర్డర్', 'Order'))}',

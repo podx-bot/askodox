@@ -211,4 +211,4 @@ class AskodoxVisionInspectionRepository {
 }
 
 final askodoxVisionInspectionRepositoryProvider =
-    Provider<AskodoxVisionInspectionRepository>((ref) => AskodoxVisionInspectionRepository(ref.watch(apiClientProvider)));
+    Provider<AskodoxVisionInspectionRepository>((ref) => AskodoxVisionInspectionRepository(ref.watch(askodoxSignedApiProvider)));

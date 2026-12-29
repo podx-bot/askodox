@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../home/application/conversation_archive.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// History filter chips. `null` is "All".
 typedef _Filter = AskodoxConversationStatus?;
@@ -37,7 +38,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   @override
   Widget build(BuildContext context) {
     final isTelugu = Localizations.localeOf(context).languageCode == 'te';
-    String t(String english, String telugu) => isTelugu ? telugu : english;
+    String t(String english, String telugu) => isTelugu ? telugu : askodoxInWords(english);
     final all = ref.watch(askodoxConversationArchiveProvider);
     final visible = _filter == null
         ? all
@@ -46,7 +47,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
     String statusLabel(AskodoxConversationStatus status) => switch (status) {
           AskodoxConversationStatus.active => t('Active', 'యాక్టివ్'),
           AskodoxConversationStatus.matched => t('Matched', 'మ్యాచ్ అయింది'),
-          AskodoxConversationStatus.completed => t('Completed', 'పూర్తైంది'),
+          AskodoxConversationStatus.completed => t('Completed', 'పూర్తయింది'),
         };
 
     return Scaffold(
@@ -64,14 +65,14 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 96),
         children: [
           Text(
-            t('Continue where you left off', 'మీరు ఆపిన చోటు నుంచే కొనసాగించండి'),
+            t('Continue where you left off', 'మీరు వదిలిన చోటి నుంచే మళ్ళీ మొదలు'),
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF2B1A0B))),
           ),
           const SizedBox(height: 6),
           Text(
             t(
-              'Every ask, clarification, result and deal stays together as one ASKODOX timeline.',
-              'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం మరియు డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో కలిసి ఉంటాయి.',
+              'Every request, question, result and deal stays together in one ASKODOX timeline.',
+              'మీ ప్రతి ప్రశ్న, వివరణ, ఫలితం, డీల్ అన్నీ ఒకే ASKODOX టైమ్‌లైన్‌లో ఉంటాయి.',
             ),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F)), height: 1.4),
           ),
@@ -101,7 +102,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
               child: Text(
                 all.isEmpty
                     ? t('No conversations yet. Ask ASKODOX anything to get started.',
-                        'ఇంకా సంభాషణలు లేవు. ASKODOXని ఏదైనా అడగండి.')
+                        askodoxTalk('ఇంకా సంభాషణలు లేవు. ASKODOXని ఏదైనా అడగండి.'))
                     : t('Nothing here for this filter.', 'ఈ ఫిల్టర్‌లో ఏమీ లేవు.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF57432F))),
@@ -133,7 +134,7 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
         foregroundColor: AskodoxLook.fresh ? AskodoxLook.onAccent : AskodoxLook.sheet,
         onPressed: _newAsk,
         icon: const Icon(Icons.add_rounded),
-        label: Text(t('New ask', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(t('New request', 'కొత్త ప్రశ్న'), style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
   }
@@ -141,10 +142,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
   static String _relativeTime(DateTime time, bool te) {
     final diff = DateTime.now().difference(time);
     if (diff.inMinutes < 1) return askodoxWords(te, 'ఇప్పుడే', 'Just now');
-    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : '${diff.inMinutes} min ago';
-    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : '${diff.inHours} h ago';
+    if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : askodoxFill('{0} min ago', [diff.inMinutes]);
+    if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : askodoxFill('{0} h ago', [diff.inHours]);
     if (diff.inDays == 1) return askodoxWords(te, 'నిన్న', 'Yesterday');
-    return te ? '${diff.inDays} రోజుల క్రితం' : '${diff.inDays} days ago';
+    return te ? '${diff.inDays} రోజుల క్రితం' : askodoxFill('{0} days ago', [diff.inDays]);
   }
 }
 

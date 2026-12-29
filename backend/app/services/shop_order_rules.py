@@ -164,7 +164,7 @@ def describe(rules: Dict[str, Any], te: bool = True) -> str:
                  f". Payment first for {which} (the customer pays after you accept)")
     steps = ("" if rules.get("auto_steps", True) is False else
              (" ఒప్పుకున్నాక తయారవుతోంది / సిద్ధం / అందజేశారు ఆటోగా మారుతాయి." if te else
-              " After the yes, Preparing / Ready / Handed over move by themselves."))
+              " After your yes, Preparing / Ready / Handed over move by themselves."))
     return head + (": " + ", ".join(bits) if bits else "") + "." + steps
 
 

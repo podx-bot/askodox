@@ -10,6 +10,7 @@ import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProv
 import 'buddy_logic.dart';
 import 'buddy_store.dart';
 import 'buddy_widgets.dart';
+import '../../core/i18n/app_words.dart';
 
 const askodoxBuddyCornerSize = 40.0;
 
@@ -110,32 +111,20 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           ),
         ]),
         actions: [
-          TextButton(
-              key: const Key('askodoxBuddyHelloEdit'),
-              onPressed: () => Navigator.pop(context, 'edit'),
-              child: Text(_t('Change', 'సరిచెయ్యి', 'बदलें'))),
           OutlinedButton(
               key: const Key('askodoxBuddyHelloNo'),
               onPressed: () => Navigator.pop(context, 'no'),
-              child: Text(_t('No', 'కాదు', 'नहीं'))),
+              child: Text(_t(askodoxWordsFor('Later'), 'తర్వాత', 'बाद में'))),
           FilledButton(
               key: const Key('askodoxBuddyHelloYes'),
               onPressed: () => Navigator.pop(context, 'yes'),
-              child: Text(_t('Yes', 'అవును', 'हाँ'))),
+              child: Text(_t(askodoxWordsFor('Yes, feed'), 'తినిపిస్తా', 'हाँ, खिलाएँ'))),
         ],
       ),
     );
     final latest = ref.read(askodoxBuddyProvider);
-    if (choice == 'edit') {
-      // సరిచెయ్యి: no feeding now; the friend's page opens to change the friend (asked again tomorrow).
-      await notifier.update(latest.copy(helloDay: today));
-      if (mounted) unawaited(context.push('/me/buddy'));
-    } else if (choice == 'no' || choice == null) {
-      await notifier.update(latest.copy(helloDay: today));
-    } else {
-      await notifier.update(latest.copy(helloDay: today));
-      if (mounted) unawaited(context.push('/me/buddy?start=feed'));
-    }
+    await notifier.update(latest.copy(helloDay: today)); // later = asked again tomorrow
+    if (choice == 'yes' && mounted) unawaited(context.push('/me/buddy?start=feed'));
   }
 
   @override
@@ -171,7 +160,7 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           ),
         ),
         child: Tooltip(
-          message: me.picked ? me.nameIn(widget.lang) : _t('Pick your friend', 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो'),
+          message: me.picked ? me.nameIn(widget.lang) : _t(askodoxWordsFor('Pick your friend'), 'నీ బొమ్మను ఎంచుకో', 'अपना दोस्त चुनो'),
           child: InkWell(
             key: const Key('askodoxBuddyCorner'),
             customBorder: const CircleBorder(),

@@ -124,6 +124,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
   Map<String, String> _marks = {};
   String _date = '';
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _editing = false;
   bool _adding = false;
   bool _busy = false;
@@ -147,6 +148,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
         _people = askodoxPosList(d['people']);
         _date = '${d['date'] ?? ''}'.isEmpty ? askodoxPosToday() : '${d['date']}';
         _loaded = true;
+        _failed = null;
         if (first) {
           _marks = askodoxSaidAttendance(_people, widget.said);
           _editing = _marks.isEmpty;
@@ -155,7 +157,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
+          if (!_loaded) _failed = e;
           _line = e.message(_te);
         });
       }
@@ -196,7 +198,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
         saved++;
       }
     } on AskodoxPosException catch (e) {
-      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతాది పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
+      line = mounted ? askodoxWords(te, '$saved మందికి పడింది. మిగతావాళ్ళకి పడలేదు: ${e.message(te)}', '$saved saved. The rest failed: ${e.message(te)}') : '';
     }
     await _load();
     if (!mounted) return;
@@ -218,6 +220,15 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load(first: true));
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillAttendance'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -362,6 +373,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
   bool _advance = false;
   final _amount = TextEditingController();
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _editing = false;
   bool _busy = false;
   String _line = '';
@@ -369,6 +381,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
 
   /// Till the 10th the salary being given is last month's.
   late String _month = _today.day <= 10 ? _lastMonth : _thisMonth;
+  late String _shownMonth = _month;
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   static String _ym(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
@@ -390,13 +403,16 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
   }
 
   Future<void> _load({bool first = false}) async {
+    final month = _month;
     try {
-      final d = await _repo.teamSalary(widget.businessId, month: _month);
-      if (!mounted) return;
+      final d = await _repo.teamSalary(widget.businessId, month: month);
+      if (!mounted || month != _month) return; // the other month was tapped meanwhile
+      _shownMonth = month;
       final id = _person?['ref'];
       setState(() {
         _people = askodoxPosList(d['people']);
         _loaded = true;
+        _failed = null;
         if (id != null) _person = _people.where((p) => p['ref'] == id).firstOrNull;
         if (first) {
           final said = askodoxSaidPay(_people, widget.said);
@@ -409,9 +425,10 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
         }
       });
     } on AskodoxPosException catch (e) {
-      if (mounted) {
+      if (mounted && month == _month) {
         setState(() {
-          _loaded = true;
+          if (!_loaded) _failed = e;
+          _month = _shownMonth; // the salaries on the card are still that month's
           _line = e.message(_te);
         });
       }
@@ -462,7 +479,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
         // An advance that was cut off may already be written: a second yes would write it twice.
         _line = _advance && e.retryable
             ? askodoxWords(te, 'నెట్ మధ్యలో ఆగింది. మళ్ళీ రాసే ముందు కింద "పెద్దగా చూడు" లో పడిందో లేదో చూడండి.',
-                'The network broke off. Before writing it again, check in "See it big" whether it was saved.')
+                'The internet was cut off. Before writing it again, check in "See it big" whether it was saved.')
             : e.message(te);
       });
     }
@@ -473,6 +490,15 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
     final te = _te;
     final p = _person;
     final due = _people.where((x) => x['paid'] == null && _set(x));
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load(first: true));
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillSalary'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -497,7 +523,11 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
                 onSelected: _busy
                     ? null
                     : (_) {
-                        setState(() => _month = m);
+                        setState(() {
+                          _month = m;
+                          _loaded = false; // never the old month's salary under the new month's name
+                          _line = '';
+                        });
                         unawaited(_load());
                       },
               ),
@@ -580,7 +610,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             : Text(askodoxStepRupees(_paise), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900))
       else if (canPay) ...[
         Text(askodoxStepRupees(_net(p)), key: const Key('askodoxSkillSalaryNet'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-        fact(askodoxWords(te, '${s['days']} రోజులు', '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
+        fact(askodoxWords(te, askodoxHowMany(s['days'], 'రోజు', 'రోజులు'), '${s['days']} days'), askodoxPosInt(s['base_paise']), ''),
         fact(askodoxWords(te, 'ఎక్కువ గంటలు', 'Overtime'), askodoxPosInt(s['ot_paise']), '+ '),
         fact(askodoxWords(te, 'బోనస్', 'Bonus'), askodoxPosInt(s['bonus_paise']), '+ '),
         fact(askodoxWords(te, 'అడ్వాన్స్', 'Advance'), askodoxPosInt(s['advance_paise']), '- '),
@@ -590,7 +620,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
                 askodoxWords(te, 'ఈ నెల ఇంకా అవ్వలేదు. ఇది ఈ రోజు వరకు లెక్క; ఇప్పుడు ఇస్తే ఈ నెల జీతం ముగిసినట్టే.',
-                    'This month is not over. This is the count up to today; paying now closes the salary of this month.'),
+                    "This month is not over. This is the count up to today; paying now closes this month's salary."),
                 key: const Key('askodoxSkillSalaryEarly'),
                 style: TextStyle(fontSize: 14, color: AskodoxLook.bad)),
           ),

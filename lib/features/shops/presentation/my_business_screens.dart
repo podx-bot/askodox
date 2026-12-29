@@ -23,6 +23,8 @@ import '../domain/name_change_rule.dart';
 import '../domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 bool _bizTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -154,7 +156,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   }
 
   String _statusText(bool te) => switch (_status) {
-        'verified' => askodoxWords(te, 'ASKODOX నిర్ధారించింది', 'Verified by ASKODOX'),
+        'verified' => askodoxWords(te, 'ASKODOX సరిచూసింది', 'Verified by ASKODOX'),
         'submitted' => askodoxWords(te, 'వివరాలు ఇచ్చారు · ASKODOX చూస్తుంది', 'Details given · ASKODOX will check'),
         _ => askodoxWords(te, 'వివరాలు పూర్తి చేయండి', 'Complete your details'),
       };
@@ -200,7 +202,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   String _statusLabel(String status, bool te) => switch (status) {
         'paused' => askodoxWords(te, 'విరామంలో', 'Paused'),
         'closed' => askodoxWords(te, 'మూసివేశారు', 'Closed'),
-        _ => askodoxWords(te, 'తెరిచి ఉంది', 'Open'),
+        _ => askodoxWords(te, 'తెరిచి ఉంది', 'Open now'),
       };
 
   Future<void> _setStatus(String id, String status, bool te) async {
@@ -214,7 +216,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                   ? (askodoxWords(te, 'బిజినెస్‌కు విరామం ఇవ్వాలా?', 'Pause this business?'))
                   : (askodoxWords(te, 'బిజినెస్ మూసివేయాలా?', 'Close this business?'))),
               content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(askodoxWords(te, 'కస్టమర్లకు కొత్త ఆర్డర్లు ఆగిపోతాయి (ఆన్‌లైన్ లిస్టింగ్లు దాగుతాయి, QR / కోడ్ పనిచేయదు). మీ బిల్లులు, లెక్కలు, కస్టమర్లు అలాగే ఉంటాయి. ఎప్పుడైనా మళ్ళీ తెరవవచ్చు.', 'New customer orders stop (online listings hide, the QR / code stops working). Your bills, accounts and customers stay. You can open it again any time.')),
+                Text(askodoxWords(te, 'కస్టమర్లకు కొత్త ఆర్డర్లు ఆగిపోతాయి (ఆన్‌లైన్ లిస్టింగ్‌లు దాగుతాయి, QR / కోడ్ పనిచేయదు). మీ బిల్లులు, లెక్కలు, కస్టమర్లు అలాగే ఉంటాయి. ఎప్పుడైనా మళ్ళీ తెరవవచ్చు.', 'New customer orders stop (online listings hide, the QR / code stops working). Your bills, accounts and customers stay. You can open it again any time.')),
                 const SizedBox(height: 8),
                 TextField(
                   key: const Key('askodoxBizStatusNote'),
@@ -229,7 +231,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 FilledButton(
                     key: const Key('askodoxBizStatusConfirm'),
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(status == 'paused' ? (askodoxWords(te, 'విరామం', 'Pause')) : (askodoxWords(te, 'మూసివేయి', 'Close')))),
+                    child: Text(status == 'paused' ? (askodoxWords(te, 'విరామం', 'Pause')) : (askodoxWords(te, 'మూసేయి', 'Close')))),
               ],
             ),
           );
@@ -251,7 +253,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(te ? 'బిజినెస్ స్థితి: ${_statusLabel(status, te)}' : 'Business status: ${_statusLabel(status, te)}',
+            Text(te ? 'బిజినెస్ స్థితి: ${_statusLabel(status, te)}' : askodoxFill('Business status: {0}', [_statusLabel(status, te)]),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 4, children: [
@@ -280,7 +282,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 TextButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించండి', 'Try again'))),
               ]),
             )
-          : const Center(child: CircularProgressIndicator());
+          : const AskodoxPageLoading();
     } else if (shops.isEmpty || _adding) {
       // Adding = only these boxes on screen; they used to sit far below the old shop's whole page.
       body = ListView(
@@ -293,7 +295,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 padding: const EdgeInsets.all(12),
                 child: Text(te
                     ? 'మీరు ${_helping.join(', ')} లో సిబ్బందిగా ఉన్నారు. ఆ బిజినెస్ వివరాలు యజమాని మాత్రమే మారుస్తారు. మీ సొంత బిజినెస్ ఉంటే కింద మొదలుపెట్టండి.'
-                    : 'You help at ${_helping.join(', ')}. Only its owner changes that business. If you have your own business, start it below.'),
+                    : askodoxFill('You help at {0}. Only its owner changes that business. If you have your own business, start it below.', [_helping.join(', ')])),
               ),
             ),
             const SizedBox(height: 12),
@@ -406,7 +408,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                             Text.rich(TextSpan(children: [
                               TextSpan(text: '● ${_statusLabel(status, te)}',
                                   style: TextStyle(color: statusColor, fontWeight: FontWeight.w800)),
-                              TextSpan(text: te ? ' · ${_statusText(te)} · మార్చు' : ' · ${_statusText(te)} · change'),
+                              TextSpan(text: te ? ' · ${_statusText(te)} · మార్చు' : askodoxFill(' · {0} · change', [_statusText(te)])),
                             ]), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                           ]),
                         ),
@@ -643,7 +645,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                   child: FilledButton(
                     key: const Key('askodoxBusinessMoreDone'),
                     onPressed: () => Navigator.of(sheet).pop(chosen),
-                    child: Text(te ? 'సరే (${chosen.length})' : 'Done (${chosen.length})'),
+                    child: Text(te ? 'సరే (${chosen.length})' : askodoxFill('Done ({0})', [chosen.length])),
                   ),
                 ),
               ),
@@ -740,8 +742,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       final left = missing is List ? missing.length : 0;
       if (mounted) {
         setState(() => _message = left == 0
-            ? (askodoxWords(te, 'సేవ్ అయింది. ASKODOX చూసి నిర్ధారిస్తుంది.', 'Saved. ASKODOX will check and verify.'))
-            : (te ? 'సేవ్ అయింది. ఇంకా $left తప్పనిసరి వివరాలు మిగిలాయి.' : 'Saved. $left required details are still empty.'));
+            ? (askodoxWords(te, 'సేవ్ అయింది. ASKODOX సరిచూస్తుంది.', 'Saved. ASKODOX will check and verify.'))
+            : (te ? 'సేవ్ అయింది. ఇంకా $left తప్పనిసరి వివరాలు మిగిలాయి.' : askodoxFill('Saved. {0} required details are still empty.', [left])));
       }
     } on AskodoxPosException catch (e) {
       // The server's own reason (for example "name can be changed after 12 Dec") is shown as it is.
@@ -782,7 +784,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxBusinessPlace',
         title: askodoxWords(te, 'అడ్రస్ మారింది', 'The address changed'),
-        text: askodoxWords(te, 'మ్యాప్‌లో పెట్టిన చోటు ఇంకా సరైనదేనా?', 'Is the place on the map still right?'));
+        text: askodoxWords(te, 'మ్యాప్‌లో పెట్టిన చోటు ఇంకా సరైనదేనా?', 'Is the place on the map still right?'),
+        yesLabel: askodoxWords(te, 'సరైనదే', 'Still right'),
+        editLabel: askodoxWords(te, 'మ్యాప్‌లో మారుస్తా', 'Change on the map'),
+        noLabel: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయి', 'Take it off the map'));
     if (!mounted) return false;
     switch (answer) {
       case 'yes':
@@ -838,7 +843,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         keyPrefix: 'askodoxBusinessPlaceOff',
         title: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయనా?', 'Take your shop off the map?'),
         text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. స్టాఫ్ ఉంటే వాళ్ల హాజరు అక్కడే నడుస్తుంది. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
-            'Customers no longer see your place on the map. If you have staff, their attendance goes on there. The address written above stays; to hide it too, clear it and save.'));
+            'Customers no longer see your place on the map. If you have staff, their attendance still uses that place. The address written above stays; to hide it too, clear it and save.'),
+        yesLabel: askodoxWords(te, 'తీసేయి', 'Take it off'),
+        editLabel: askodoxWords(te, 'వేరే చోటు పెడతా', 'Put another place'),
+        noLabel: askodoxWords(te, 'వద్దు', 'No'));
     if (!mounted || answer == null || answer == 'no') return;
     if (answer == 'edit') return _elsewhere(te);
     if (await _offTheMap(te) && mounted) {
@@ -887,7 +895,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           mapKey: const Key('askodoxBusinessMapPick'),
           title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
           te: te,
-          label: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
+          label: '${f.must ? '★ ' : ''}${te ? f.te : askodoxInWords(f.en)}',
           point: _point,
           showMap: !_found(ref), // one map on a page: the found card shows it, where it asks
           // Other words do not drop the shop's place by themselves: Save asks (see [_placeRight]).
@@ -933,7 +941,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           key: Key(key),
           controller: box,
           decoration: InputDecoration(
-              labelText: te ? teLabel : en,
+              labelText: te ? teLabel : askodoxInWords(en),
               border: const OutlineInputBorder(),
               suffixIcon: askodoxBoxMic(context, box)),
         ),
@@ -941,7 +949,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   /// What you sell: category, then sub-category, both picked from the ready list; "Others" = type your own.
   List<Widget> _categoryPickers(bool te) {
-    String label(AskodoxJson m) => '${te ? m['te'] : m['en']}';
+    String label(AskodoxJson m) => '${te ? m['te'] : askodoxInWords(m['en'])}';
     final others = askodoxWords(te, 'ఇతరాలు (మీరే రాయండి)', 'Others (type your own)');
     final subs = _subsOf(_cat);
     return [
@@ -984,7 +992,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         ),
       if (_cat == 'other' || _sub == 'other')
         _otherBox('askodoxBusinessSubcategoryOther', _subOther, 'What exactly (e.g. country chicken)',
-            'ఏమిటి సరిగ్గా (ఉదా: నాటు కోడి)', te),
+            'సరిగ్గా ఏమిటి (ఉదా: నాటు కోడి)', te),
     ];
   }
 
@@ -994,7 +1002,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిజినెస్ వివరాలు', 'Business details'))),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -1043,7 +1051,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                     onPressed: _busy ? null : () => _openQuestions(),
                     icon: const Icon(Icons.forum_outlined),
                     label: Text(_waiting > 0
-                        ? (te ? 'కస్టమర్లు అడిగేవి · $_waiting జవాబు కావాలి' : 'What customers ask · $_waiting need an answer')
+                        ? (te ? 'కస్టమర్లు అడిగేవి · $_waiting జవాబు కావాలి' : askodoxFill('What customers ask · {0} need an answer', [_waiting]))
                         : (askodoxWords(te, 'కస్టమర్లు అడిగేవి · ఒక్కసారి జవాబు రాయండి', 'What customers ask · answer once'))),
                   ),
                 ),
@@ -1056,7 +1064,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                       maxLines: f.lines,
                       keyboardType: _keyboard(f.fill, f.lines),
                       decoration: InputDecoration(
-                          labelText: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
+                          labelText: '${f.must ? '★ ' : ''}${te ? f.te : askodoxInWords(f.en)}',
                           border: const OutlineInputBorder(),
                           suffixIcon: _suffix(f, te)),
                     ),
@@ -1128,7 +1136,7 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
     if (!mounted) return;
     setState(() {
       _loaded = true;
-      if (failed) _message = _bizTe(context) ? 'లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not load. Try again.';
+      if (failed) _message = _bizTe(context) ? askodoxTalk('లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.') : 'Could not load. Try again.';
     });
   }
 
@@ -1163,14 +1171,14 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కస్టమర్లు అడిగేవి', 'What customers ask'))),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
                 Text(askodoxWords(te, 'ఒక్కసారి జవాబు రాయండి. చాట్‌లో మీ షాప్ గురించి అడిగిన ప్రతి ఒక్కరికీ ASKODOX ఇదే చెప్తుంది. తెలియనివి ఖాళీగా వదిలేయండి.', 'Answer once. ASKODOX tells everyone who asks about your shop in the chat. Leave blank what you do not know.')),
                 const SizedBox(height: 12),
                 if (_questions.isEmpty)
-                  Text(askodoxWords(te, 'ముందు "ఏం అమ్ముతారు / చేస్తారు" ఎంచుకుని సేవ్ చేయండి.', 'First pick what you sell / do and save.')),
+                  Text(askodoxWords(te, 'ముందు "ఏం అమ్ముతారు / చేస్తారు" ఎంచుకుని సేవ్ చేయండి.', 'First pick what you sell / do, then save.')),
                 for (final q in _questions)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -1183,7 +1191,7 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
                       decoration: InputDecoration(
                         labelText: '${q['question']}',
                         helperText: askodoxPosInt(q['asked']) > 0
-                            ? (te ? '${askodoxPosInt(q['asked'])} సార్లు అడిగారు' : 'Asked ${askodoxPosInt(q['asked'])} times')
+                            ? (te ? '${askodoxPosInt(q['asked'])} సార్లు అడిగారు' : askodoxFill('Asked {0} times', [askodoxPosInt(q['asked'])]))
                             : null,
                         border: const OutlineInputBorder(),
                         suffixIcon: askodoxBoxMic(context, _boxes['${q['key']}']!),

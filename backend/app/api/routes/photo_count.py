@@ -10,7 +10,6 @@ from typing import Any
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.api.routes.ai_credits import ai_credits
@@ -29,7 +28,7 @@ class PhotoCountIn(BaseModel):
 
 
 @router.post("/api/me/photo-count/read")
-async def photo_count_read(body: PhotoCountIn, request: Request) -> dict:
+def photo_count_read(body: PhotoCountIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "photo-count", limit=30)
     if len(body.data) > 6_000_000:
@@ -52,8 +51,8 @@ async def photo_count_read(body: PhotoCountIn, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    out = await run_in_threadpool(photo_count.count, getattr(container, "universal_image_service", None), (data, mime),
-                                 body.what[:60], photo_count.grades_of(body.grades))
+    out = photo_count.count(getattr(container, "universal_image_service", None), (data, mime),
+                            body.what[:60], photo_count.grades_of(body.grades))
     if not out["read"]:
         credits.release(user, ref)
     return out

@@ -22,7 +22,10 @@ import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxShortPaise;
+import '../pos/presentation/pos_common.dart' show askodoxPosSnack;
+import '../steps/presentation/step_kit.dart' show AskodoxStepOlder;
 import 'history_data.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// `/me/history`: "చరిత్ర అంతా" of the menu. Chats, bills, payments, orders of the side in view, by day.
 class AskodoxHistoryScreen extends ConsumerStatefulWidget {
@@ -167,6 +170,31 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
       _cutRest = cutRest;
       _loading = false;
     });
+  }
+
+  bool _askingBills = false;
+
+  /// One answer holds 300 bills: a tap brings the ones before them, from the last one here on.
+  Future<void> _moreBills() async {
+    final shop = _for?.shop;
+    if (shop == null || _bills.isEmpty || _askingBills) return;
+    final turn = _turn;
+    final now = widget.clock();
+    setState(() => _askingBills = true);
+    try {
+      final d = await ref.read(askodoxPosRepositoryProvider).olderBills(shop,
+          skip: _bills.length, before: _bills.last.id.substring('bill:'.length), from: askodoxDay(DateTime(now.year, now.month, now.day - _days + 1)), to: askodoxDay(now));
+      if (!mounted || turn != _turn) return;
+      final have = {for (final b in _bills) b.id};
+      setState(() {
+        _bills = [..._bills, ...askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, _te).where((b) => !have.contains(b.id))];
+        _cutBills = d['more'] == true && (d['before'] != null || d['skipped'] != null);
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    } finally {
+      if (mounted) setState(() => _askingBills = false);
+    }
   }
 
   void _reload() {
@@ -369,7 +397,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                         ),
                       )
                     else if ((_loading || waiting || _searching) && !onlyChats)
-                      const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator()))
+                      const Padding(padding: EdgeInsets.all(28), child: AskodoxPageLoading())
                     else if (items.isEmpty && _failed.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 28),
@@ -378,6 +406,12 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.muted)),
                       ),
+                    if (_cutBills && !onlyChats && words.isEmpty && !_loading)
+                      AskodoxStepOlder(
+                          key: const Key('askodoxHistoryMoreBills'),
+                          label: askodoxWords(te, 'ఇంకా పాత బిల్లులు', 'Older bills'),
+                          busy: _askingBills,
+                          onTap: () => unawaited(_moreBills())),
                     for (final note in [
                       if (_cutBills)
                         askodoxWords(te, 'బిల్లులు చాలా ఉన్నాయి. పాతది కావాలంటే పేరు లేదా నంబర్‌తో వెతకండి.',
@@ -441,9 +475,9 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
             child: Text(
                 switch (s) {
                   _Source.shop => askodoxWords(te, 'మీ షాప్ వివరాలు ఇప్పుడు రాలేదు.', 'Your shop details did not come just now.'),
-                  _Source.bills => askodoxWords(te, 'బిల్లులు ఇప్పుడు రాలేదు.', 'Bills did not come just now.'),
-                  _Source.payments => askodoxWords(te, 'పేమెంట్లు ఇప్పుడు రాలేదు.', 'Payments did not come just now.'),
-                  _Source.orders => askodoxWords(te, 'ఆర్డర్లు ఇప్పుడు రాలేదు.', 'Orders did not come just now.'),
+                  _Source.bills => askodoxWords(te, 'బిల్లులు ఇప్పుడు రాలేదు.', 'Could not get the bills just now.'),
+                  _Source.payments => askodoxWords(te, 'పేమెంట్లు ఇప్పుడు రాలేదు.', 'The payments list could not be loaded now.'),
+                  _Source.orders => askodoxWords(te, 'ఆర్డర్లు ఇప్పుడు రాలేదు.', 'Orders could not be loaded now.'),
                 },
                 style: TextStyle(fontSize: 16, color: AskodoxLook.text)),
           ),

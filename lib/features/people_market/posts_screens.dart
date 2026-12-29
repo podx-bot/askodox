@@ -16,8 +16,10 @@ import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/within.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): person-to-person posts -- a used item, a house / shop to rent, property for
 /// sale, a vehicle. ASKODOX fills the title and details from the photos; the poster says yes / no / stop. Buyers look
@@ -38,18 +40,18 @@ const askodoxPostFields = <String, List<(String, String, String)>>{
     ('age_years', 'Years used', 'ఎన్నేళ్ళు వాడారు')],
   'rent': [('property_type', 'House / shop / room', 'ఇల్లు / షాప్ / రూమ్'), ('bhk', 'BHK', 'BHK'),
     ('deposit_rupees', 'Deposit ₹', 'అడ్వాన్స్ ₹'), ('area_sqft', 'Area (sq ft)', 'విస్తీర్ణం (sq ft)'),
-    ('furnishing', 'Furnishing', 'ఫర్నిచర్'), ('floor', 'Floor', 'అంతస్తు'), ('available_from', 'Free from', 'ఎప్పటి నుండి'),
+    ('furnishing', 'Furnishing', 'ఫర్నిచర్'), ('floor', 'Floor', 'అంతస్తు'), ('available_from', 'Available from', 'ఎప్పటి నుండి'),
     ('for_whom', 'For whom', 'ఎవరికి')],
   'sale': [('property_type', 'House / plot / flat', 'ఇల్లు / స్థలం / ఫ్లాట్'), ('bhk', 'BHK', 'BHK'),
     ('area_sqft', 'Area (sq ft)', 'విస్తీర్ణం (sq ft)'), ('facing', 'Facing', 'ఫేసింగ్'), ('age_years', 'Age (years)', 'ఎన్నేళ్ళ నాటిది'),
     ('approval', 'Approval', 'అనుమతి')],
   'vehicle': [('vehicle_type', 'Bike / car / auto…', 'బైక్ / కార్ / ఆటో…'), ('brand', 'Brand', 'బ్రాండ్'), ('model', 'Model', 'మోడల్'),
-    ('year', 'Year', 'సంవత్సరం'), ('km', 'Km run', 'తిరిగిన km'), ('fuel', 'Fuel', 'ఫ్యూయల్'), ('owners', 'Owners', 'ఓనర్లు')],
+    ('year', 'Year', 'సంవత్సరం'), ('km', 'Km driven', 'తిరిగిన km'), ('fuel', 'Fuel', 'ఫ్యూయల్'), ('owners', 'Number of owners', 'ఓనర్లు')],
 };
 
 String askodoxPostKindName(String k, bool te) {
   final v = askodoxPostKinds[k];
-  return v == null ? k : (te ? v.$2 : v.$1);
+  return v == null ? k : (te ? v.$2 : askodoxInWords(v.$1));
 }
 
 String _priceLabel(String kind, bool te) => kind == 'rent' ? (askodoxWords(te, 'నెల అద్దె ₹', 'Rent a month ₹')) : (askodoxWords(te, 'ధర ₹', 'Price ₹'));
@@ -103,8 +105,11 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
     super.dispose();
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
     if (!mounted) return;
+    final turn = _latest.next(); // another chip tapped meanwhile: only the last question's answer is shown
     setState(() => _loading = true);
     try {
       final max = askodoxParsePaise(_max.text) ?? 0;
@@ -116,16 +121,16 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
         if (max > 0) 'max_paise': '$max',
         if (_q.text.trim().isNotEmpty) 'q': _q.text.trim(),
       });
-      if (mounted) {
+      if (mounted && _latest.isNow(turn)) {
         setState(() {
           _out = out;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted && _latest.isNow(turn)) setState(() => _loading = false);
   }
 
   @override
@@ -194,7 +199,7 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
         if (_error != null && _out == null)
           AskodoxPosError(error: _error!, onRetry: _load)
         else if (_loading && _out == null)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+          const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())
         else if (posts.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
@@ -499,8 +504,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                   key: Key('askodoxPostNewKind-${k.key}'),
                   icon: k.value.$3,
                   color: askodoxStepInfo,
-                  title: te ? k.value.$2 : k.value.$1,
-                  sub: te ? k.value.$1 : k.value.$2,
+                  title: te ? k.value.$2 : askodoxInWords(k.value.$1),
+                  sub: te ? k.value.$1 : askodoxTeluguToo(k.value.$2),
                   selected: _kind == k.key,
                   onTap: () => setState(() {
                     _kind = k.key;
@@ -525,7 +530,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                 key: const Key('askodoxPostNewPhoto'),
                 onPressed: _photos.length >= 6 ? null : () => unawaited(_photo(true)),
                 icon: const Icon(Icons.photo_camera),
-                label: Text(te ? 'ఫోటో (${_photos.length}/6)' : 'Photo (${_photos.length}/6)'),
+                label: Text(te ? 'ఫోటో (${_photos.length}/6)' : askodoxFill('Photo ({0}/6)', [_photos.length])),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxPostNewGallery'),
@@ -583,7 +588,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                 child: TextField(
                   key: Key('askodoxPostNewField-${f.$1}'),
                   controller: _d(f.$1),
-                  decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? f.$3 : f.$2),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? f.$3 : askodoxInWords(f.$2)),
                 ),
               ),
             TextField(
@@ -675,7 +680,7 @@ class _MyPostsState extends ConsumerState<AskodoxMyPostsScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -694,7 +699,7 @@ class _MyPostsState extends ConsumerState<AskodoxMyPostsScreen> {
                           subtitle: Text([
                             _statusName('${p['status']}', '${p['kind']}', te),
                             '${p['price'] ?? ''}',
-                            if (askodoxPosInt(p['threads']) > 0) te ? '${p['threads']} మంది అడిగారు' : '${p['threads']} asked',
+                            if (askodoxPosInt(p['threads']) > 0) te ? '${p['threads']} మంది అడిగారు' : askodoxFill('{0} asked', [p['threads']]),
                           ].where((x) => x.isNotEmpty).join(' · ')),
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () async {
@@ -858,8 +863,11 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                 final answer = await askodoxAskYesNoStop(sheet,
                     keyPrefix: 'askodoxPostPlaceMoved',
                     title: askodoxWords(te, 'మ్యాప్‌లో చోటు కూడా మారిందా?', 'Has the place on the map changed too?'),
-                    text: [if (before.isNotEmpty) before, words].join(' → '));
-                if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // సరిచెయ్యి: the boxes are still open
+                    text: [if (before.isNotEmpty) before, words].join(' → '),
+                    yesLabel: askodoxWords(te, 'మారింది', 'Yes, moved'),
+                    noLabel: askodoxWords(te, 'లేదు, అదే చోటు', 'No, same place'),
+                    noEdit: true);
+                if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // closed: the boxes are still open
                 if (answer == 'yes') {
                   final place = await AskodoxMapPinPicker.open(sheet, title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'), here: true);
                   if (place == null || !sheet.mounted) return;
@@ -986,7 +994,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                     onPressed: _busy
                         ? null
                         : () => unawaited(_run(() => _repo.answerVisit(widget.postId, '${askodoxPosMap(t['visit'])['id']}', 'no'))),
-                    child: Text(askodoxWords(te, 'కుదరదు', 'Not then')),
+                    child: Text(askodoxWords(te, 'కుదరదు', 'Not possible then')),
                   ),
                 ]),
               ],
@@ -1017,7 +1025,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
         sendKey: const Key('askodoxPostMsgSend'),
         controller: _msg,
         lang: te ? 'te' : 'en',
-        hint: askodoxWords(te, 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ దాచబడుతుంది)', 'Message the owner (phone numbers stay hidden)'),
+        hint: askodoxWords(te, 'ఓనర్‌కి మెసేజ్ (ఫోన్ నంబర్ కనిపించదు)', 'Message the owner (phone numbers stay hidden)'),
         maxLength: 500,
         multiline: true,
         maxLines: 2,
@@ -1028,7 +1036,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
       ),
       if (property) ...[
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'చూడటానికి సమయం అడగండి', 'Ask a time to see it'), style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'చూడటానికి సమయం అడగండి', 'Ask for a time to see it'), style: const TextStyle(fontWeight: FontWeight.w800)),
         if (visit != null)
           Text('${visit['day']} · ${switch ('${visit['status']}') {
                 'asked' => te ? 'జవాబు కోసం' : 'waiting',
@@ -1078,7 +1086,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
       body: _error != null && p == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : p == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   SizedBox(
                     height: 150,
@@ -1105,7 +1113,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                   const SizedBox(height: 8),
                   for (final f in askodoxPostFields['${p['kind']}'] ?? const <(String, String, String)>[])
                     if ('${askodoxPosMap(p['details'])[f.$1] ?? ''}'.isNotEmpty)
-                      Text('${te ? f.$3 : f.$2}: ${askodoxPosMap(p['details'])[f.$1]}'),
+                      Text('${te ? f.$3 : askodoxInWords(f.$2)}: ${askodoxPosMap(p['details'])[f.$1]}'),
                   if ('${p['about'] ?? ''}'.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text('${p['about']}'),
@@ -1185,11 +1193,11 @@ class _TalkState extends ConsumerState<AskodoxPostTalkScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxPostTalk'),
       title: t == null ? (askodoxWords(te, 'మెసేజ్‌లు', 'Messages')) : '${t['title']}',
-      sub: askodoxWords(te, 'ఫోన్ నంబర్లు దాచబడతాయి', 'Phone numbers stay hidden'),
+      sub: askodoxWords(te, 'ఫోన్ నంబర్లు కనిపించవు', 'Phone numbers stay hidden'),
       body: _error != null && t == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : t == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

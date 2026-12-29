@@ -52,7 +52,7 @@ class AskodoxEyesView {
     );
   }
 
-  String words(List<(String, String)> of, bool te) => [for (final p in of) te ? p.$1 : p.$2].join(', ');
+  String words(List<(String, String)> of, bool te) => [for (final p in of) te ? p.$1 : askodoxInWords(p.$2)].join(', ');
 }
 
 double _changed(List<int> a, List<int> b) {
@@ -113,7 +113,7 @@ String askodoxEyesViewMove(AskodoxEyesView v, bool te) {
   if (ways.isEmpty) {
     return askodoxWords(te, 'కనిపిస్తోంది కానీ స్పష్టంగా లేదు. అడ్డు లేకుండా, వెలుతురు ఉండేలా పెట్టండి.', 'I see it, but not clearly. Keep it uncovered and in good light.');
   }
-  return te ? '$ways జరపండి.' : 'Move the phone $ways.';
+  return te ? '$ways జరపండి.' : askodoxFill('Move the phone {0}.', [ways]);
 }
 
 /// What is said aloud after a look.
@@ -122,10 +122,10 @@ String askodoxEyesViewSay(AskodoxEyesView v, bool te, {String job = ''}) {
     final sees = v.words(v.sees, te);
     return te
         ? 'ఇక్కడి నుంచి నాకు కనిపించేవి: $sees. దీని నుంచి మీరు ఏం తెలుసుకోవాలి?'
-        : 'From here I see: $sees. What do you want to know from this?';
+        : askodoxFill('From here I see: {0}. What do you want to know from this?', [sees]);
   }
   if (v.fits == true) return askodoxEyesViewMove(v, te);
-  return te ? 'ఈ చోటు నుంచి "$job" సరిగ్గా కుదరదు. ${askodoxEyesViewMove(v, te)}' : '"$job" cannot be done well from here. ${askodoxEyesViewMove(v, te)}';
+  return te ? 'ఈ చోటు నుంచి "$job" సరిగ్గా కుదరదు. ${askodoxEyesViewMove(v, te)}' : askodoxFill('"{0}" cannot be done well from here. {1}', [job, askodoxEyesViewMove(v, te)]);
 }
 
 /// The question card of the view talk. [preview] = what the camera shows now.
@@ -163,7 +163,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const id = ValueKey('askodoxEyesView');
-    final v = view, name = job == null ? '' : (te ? job!.te : job!.en);
+    final v = view, name = job == null ? '' : (te ? job!.te : askodoxInWords(job!.en));
     // an old answer is never passed off as the new one
     final state = [
       if (looking) const LinearProgressIndicator(key: ValueKey('askodoxEyesViewLooking')),
@@ -183,6 +183,9 @@ class AskodoxEyesViewCard extends StatelessWidget {
         line: looking
             ? askodoxWords(te, 'ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, ఒక్క ఫోటో చూస్తాను. ఫోటో దాచను.', 'Faces are blurred on this phone first. I look at one picture and do not keep it.')
             : (note.isEmpty ? askodoxWords(te, 'చూడలేకపోయాను. ఇలాగే ముందుకు వెళ్ళనా?', 'I could not look. Shall I go on like this?') : note),
+        // a slow net never holds the setup: these two stand while it still looks, in words that say what they do
+        yesLabel: askodoxWords(te, 'ఇలాగే ముందుకు', 'Go on like this'),
+        noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
         yes: onKeep,
         no: onBack,
         chips: [again],
@@ -196,18 +199,19 @@ class AskodoxEyesViewCard extends StatelessWidget {
         title: askodoxWords(te, 'ఇక్కడి నుంచి నాకు కనిపించేవి', 'What I see from here'),
         line: v.words(v.sees, te),
         yesLabel: askodoxWords(te, 'పని ASKODOX ఎంచుకోవాలి', 'Let ASKODOX choose'),
+        noLabel: askodoxWords(te, 'వెనక్కి', 'Back'),
         yes: onKeep,
         no: onBack,
         chips: [
           for (final o in jobs)
-            ActionChip(key: ValueKey('askodoxEyesViewJob-${o.key}'), label: Text(te ? o.te : o.en), onPressed: () => onJob(o)),
+            ActionChip(key: ValueKey('askodoxEyesViewJob-${o.key}'), label: Text(te ? o.te : askodoxInWords(o.en)), onPressed: () => onJob(o)),
           again,
         ],
         child: column([
           ...state,
           if (preview != null) preview!,
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCan'), title: askodoxWords(te, 'ఇవి చూడగలను', 'I can catch'), lines: v.can, te: te, good: true)),
+            Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCan'), title: askodoxWords(te, 'ఇవి చూడగలను', 'What I can spot'), lines: v.can, te: te, good: true)),
             const SizedBox(width: 8),
             Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCannot'), title: askodoxWords(te, 'ఇవి చూడలేను', 'I cannot see'), lines: v.cannot, te: te, good: false)),
           ]),
@@ -229,7 +233,13 @@ class AskodoxEyesViewCard extends StatelessWidget {
           : showing
               ? askodoxEyesViewMove(v, te)
               : askodoxWords(te, 'ఈ చోటు నుంచి ఇది సరిగ్గా కుదరదు. ఎక్కడ పెట్టాలో చూపించనా?', 'This cannot be done well from here. Shall I show where to put the phone?'),
-      yesLabel: !fits && showing ? askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here') : null,
+      yesLabel: fits
+          ? askodoxWords(te, 'మొదలుపెట్టు', 'Start')
+          : showing
+              ? askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here')
+              : askodoxWords(te, 'చూపించు', 'Show me'),
+      editLabel: askodoxWords(te, 'వేరే పని', 'Another job'),
+      noLabel: fits || showing ? askodoxWords(te, 'వెనక్కి', 'Back') : askodoxWords(te, 'ఇలాగే ఉంచు', 'Keep it here'),
       yes: fits || showing ? onKeep : onShow,
       edit: onOther,
       no: fits || showing ? onBack : onKeep,
@@ -245,7 +255,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16), border: Border.all(color: fits ? AskodoxLook.good : AskodoxLook.bad, width: 4)),
               child: preview),
         if (showing && !fits)
-          Text(askodoxWords(te, 'ఫోన్ జరపండి. ఆగగానే నేనే మళ్ళీ చూస్తాను.', 'Move the phone. When it stands still I look again by myself.'),
+          Text(askodoxWords(te, 'ఫోన్ జరపండి. ఆగగానే నేనే మళ్ళీ చూస్తాను.', 'Move the phone. When it is still, I will look again by myself.'),
               style: TextStyle(color: AskodoxLook.muted)),
       ]),
     );
@@ -266,7 +276,7 @@ class _Box extends StatelessWidget {
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: c, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: TextStyle(color: c, fontWeight: FontWeight.w800)),
-        for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: Text(te ? l.$1 : l.$2)),
+        for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: Text(te ? l.$1 : askodoxInWords(l.$2))),
       ]),
     );
   }

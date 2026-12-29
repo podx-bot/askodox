@@ -2,6 +2,8 @@
 /// what the person says; only the topic names, the time choices and the "why we ask" words are fixed here.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 /// The minutes a person can pick. Any other number is fine too: "a little time" is never refused.
 const askodoxGuideTimeChoices = <int>[5, 10, 30, 60];
 
@@ -9,7 +11,7 @@ const askodoxGuideTimeChoices = <int>[5, 10, 30, 60];
 const askodoxGuideTopicNames = <String, (String, String)>{
   'who': ('About you', 'మీ గురించి'),
   'work': ('Your work', 'మీ పని'),
-  'wants': ('What you need from the app', 'యాప్ లో మీకు కావాల్సినవి'),
+  'wants': ('What you need from the app', 'యాప్‌లో మీకు కావాల్సినవి'),
   'pages': ('Arranging your pages', 'మీ పేజీల అమరిక'),
   'team': ('Your team', 'మీ టీమ్'),
   'routine': ('Your day', 'మీ రోజు'),
@@ -28,7 +30,7 @@ const askodoxGuideTopicNames = <String, (String, String)>{
 String askodoxGuideTopicName(String key, {required bool te}) {
   final n = askodoxGuideTopicNames[key];
   if (n == null) return key;
-  return te ? n.$2 : n.$1;
+  return te ? n.$2 : askodoxInWords(n.$1);
 }
 
 /// The topic keys of a server list (`done` / `remaining` ...), as plain strings.
@@ -45,18 +47,18 @@ bool askodoxGuideTimeUp(DateTime started, int minutes, DateTime now) => now.diff
 String askodoxGuideMinutesLabel(int minutes, {required bool te}) {
   if (minutes >= 60 && minutes % 60 == 0) {
     final h = minutes ~/ 60;
-    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : '$h hour${h > 1 ? 's' : ''}';
+    return te ? '$h గంట${h > 1 ? 'లు' : ''}' : askodoxFill(h > 1 ? '{0} hours' : '{0} hour', [h]);
   }
-  return te ? '$minutes నిమిషాలు' : '$minutes minutes';
+  return te ? '$minutes నిమిషాలు' : askodoxFill('{0} minutes', [minutes]);
 }
 
 /// Why the questions are asked, said before the person agrees. The same points the server enforces: kept only with
 /// consent, never sold or given, deleted when asked, anything can be left out.
 List<String> askodoxGuideWhyPoints({required bool te}) => te
     ? const [
-        'రేపు మీరు చాట్ లో ఏదైనా అడిగినప్పుడు, ఈ వివరాలతో కలిపి మీ సొంత అసిస్టెంట్ లాగా సరైన సలహా ఇవ్వడానికి.',
-        'మీ వివరాలు ఎవరికీ ఇవ్వము, అమ్మము. మీ యాప్ లో, మీకు సహాయం కోసమే.',
-        'మీరు కోరితే డిలీట్ చేస్తాం. డిలీట్ చేస్తే మా డేటాబేస్ లో ఉండదు.',
+        'రేపు మీరు చాట్‌లో ఏదైనా అడిగినప్పుడు, ఈ వివరాలతో కలిపి మీ సొంత అసిస్టెంట్ లాగా సరైన సలహా ఇవ్వడానికి.',
+        'మీ వివరాలు ఎవరికీ ఇవ్వము, అమ్మము. మీ యాప్‌లో, మీకు సహాయం కోసమే.',
+        'మీరు కోరితే డిలీట్ చేస్తాం. డిలీట్ చేస్తే మా డేటాబేస్‌లో ఉండదు.',
         'అప్పులు, ఆస్తులు, ఆదాయం చెప్పాలనుకుంటే చెప్పొచ్చు. ఇష్టం లేనిది వదిలేయొచ్చు.',
       ]
     : const [

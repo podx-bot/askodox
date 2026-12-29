@@ -113,9 +113,8 @@ class InsuranceAssistantService:
     def _generic_answer(topic: str, category: str = "general") -> str:
         if topic == "general_guidance" and category == "health":
             return (
-                "Health insurance అని అర్థమైంది ✅ అదే detail మళ్లీ అడగను. "
-                "Familyకి సరైన options compare చేయడానికి ముందుగా cover చేయాల్సిన సభ్యుల సంఖ్య మరియు వారి వయసులు చెప్పండి. "
-                "తర్వాత అవసరమైన missing details మాత్రమే అడుగుతాను."
+                "హెల్త్ ఇన్సూరెన్స్ అని అర్థమైంది ✅ అది మళ్ళీ అడగను. ఫ్యామిలీకి సరిపోయే ప్లాన్‌లు పోల్చడానికి, "
+                "ముందు ఎంతమందికి కవర్ కావాలో, వాళ్ళ వయసులు చెప్పండి. తర్వాత మిగిలిన వివరాలు మాత్రమే అడుగుతాను."
             )
         if topic == "general_guidance" and category != "general":
             labels = {
@@ -127,7 +126,7 @@ class InsuranceAssistantService:
                 "business": "Business insurance",
             }
             label = labels.get(category, "Insurance")
-            return f"{label} అని అర్థమైంది ✅ అదే category మళ్లీ అడగను. ఇప్పుడు అవసరమైన missing details మాత్రమే అడుగుతాను."
+            return f"{label} అని అర్థమైంది ✅ అది మళ్ళీ అడగను. ఇప్పుడు మిగిలిన వివరాలు మాత్రమే అడుగుతాను."
 
         answers = {
             "premium": "Premium age, coverage amount, term, health/risk details, add-ons and insurer pricingపై మారుతుంది. Exact quote కోసం customer details + verified product quote అవసరం.",

@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+import '../core/auth/session_token.dart';
+
 /// Main Chat speech-to-text through the backend's Sarvam-first
 /// `POST /api/in-app/voice/transcribe` (see in_app_assistant.py). This is
 /// the ASKODOX voice pipeline for Telugu, English and mixed speech; the
@@ -43,23 +46,31 @@ class VoiceTranscriptionService {
 
   Future<String?> transcribeBytes(List<int> bytes, {required String locale}) async {
     if (bytes.isEmpty) return null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
-      final request = http.MultipartRequest(
-        'POST',
-        Uri.parse('$_baseUrl/api/in-app/voice/transcribe'),
-      )
-        ..fields['locale'] = locale
-        ..files.add(http.MultipartFile.fromBytes(
-          'audio',
-          bytes,
-          filename: 'askodox_voice.m4a',
-        ));
-      request.headers['Accept'] = 'application/json';
-      final streamed = await client.send(request).timeout(uploadTimeout);
-      final body = await streamed.stream.bytesToString();
-      if (streamed.statusCode < 200 || streamed.statusCode >= 300) return null;
-      final decoded = jsonDecode(body);
+      http.MultipartRequest question() => http.MultipartRequest(
+            'POST',
+            Uri.parse('$_baseUrl/api/in-app/voice/transcribe'),
+          )
+            ..fields['locale'] = locale
+            ..files.add(http.MultipartFile.fromBytes(
+              'audio',
+              bytes,
+              filename: 'askodox_voice.m4a',
+            ))
+            ..headers.addAll({'Accept': 'application/json', ...askodoxTokenHeader()});
+      // No limit used to stand on reading the answer: a net that died in the middle left the mic on "reading your voice".
+      Future<http.Response> ask() async => askodoxWholeAnswer(
+          await askodoxSend(client, question(), askodoxSendTime(uploadTimeout, bytes.length)), const Duration(seconds: 20));
+      http.Response answer;
+      try {
+        answer = await ask();
+      } on http.ClientException {
+        if (_client != null) rethrow;
+        answer = await ask(); // the kept connection had gone stale: the same words once more on a new one
+      }
+      if (answer.statusCode < 200 || answer.statusCode >= 300) return null;
+      final decoded = jsonDecode(utf8.decode(answer.bodyBytes));
       if (decoded is! Map) return null;
       final transcript = decoded['transcript']?.toString().trim() ?? '';
       // Sizes/counts only -- never audio or transcript text.

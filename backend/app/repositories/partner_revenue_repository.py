@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
 from zoneinfo import ZoneInfo
 
+from app.database.columns import add_column
 from app.services.secret_box import SecretBox
 
 CONVERSION_STATES = ("PENDING", "CONFIRMED", "PAYABLE", "PAID", "REJECTED", "REVERSED")
@@ -194,7 +195,7 @@ class PartnerRevenueRepository:
             for column, ddl in (("event", "TEXT NOT NULL DEFAULT 'sale'"), ("flags_json", "TEXT NOT NULL DEFAULT '[]'"),
                                 ("state_changed_at", "TEXT")):
                 try:  # commission engine columns (migration for older databases)
-                    conn.execute(f"ALTER TABLE partner_conversions ADD COLUMN {column} {ddl}")
+                    add_column(conn, f"ALTER TABLE partner_conversions ADD COLUMN {column} {ddl}")
                 except sqlite3.OperationalError:
                     pass
             conn.execute("CREATE TABLE IF NOT EXISTS partner_conversion_events (id INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -427,6 +428,9 @@ class PartnerRevenueRepository:
         state = normalize_status(status)
         now = _now()
         with self._connect() as conn:
+            # A partner's server sends the same report twice in the same instant: the second one waits here, then finds the
+            # first one's row, instead of both adding it and one of them failing (audit 2026-12-28).
+            conn.execute("BEGIN IMMEDIATE")
             existing = conn.execute(
                 "SELECT * FROM partner_conversions WHERE partner_id = ? AND external_id = ?", (partner_id, external_id)
             ).fetchone()

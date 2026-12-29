@@ -259,7 +259,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
         'no_location' => askodoxWords(te, 'లొకేషన్ ఆన్ చేయండి', 'Turn on location'),
         'set_pin' => askodoxWords(te, 'ఇదే షాప్ లొకేషనా?', 'Is this the shop?'),
         'no_pin' => askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా లేదు', 'The shop location is not set'),
-        'far' => askodoxWords(te, 'మీరు షాప్ కి దూరంగా ఉన్నారు', 'You are away from the shop'),
+        'far' => askodoxWords(te, 'మీరు షాప్‌కి దూరంగా ఉన్నారు', 'You are away from the shop'),
         'face' => askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check'),
         'saving' => askodoxWords(te, 'రాస్తున్నాం…', 'Saving…'),
         'error' => askodoxWords(te, 'హాజరు పడలేదు', 'Not marked'),
@@ -293,7 +293,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       'no_location' => note(
           Icons.location_off_rounded,
           AskodoxLook.adapt(const Color(0xFFC15315)),
-          askodoxWords(te, 'హాజరుకి మీరు ఎక్కడ ఉన్నారో కావాలి. ఫోన్ లొకేషన్ ఆన్ చేసి ASKODOX కి అనుమతి ఇవ్వండి.', 'Attendance needs where you are. Turn on the phone\'s location and allow ASKODOX.'),
+          askodoxWords(te, 'హాజరుకి మీరు ఎక్కడ ఉన్నారో కావాలి. ఫోన్ లొకేషన్ ఆన్ చేసి ASKODOX కి అనుమతి ఇవ్వండి.', "Attendance needs to know where you are. Turn on the phone's location and allow ASKODOX."),
           [
             button('askodoxCheckInOpenLocation', askodoxWords(te, 'లొకేషన్ సెట్టింగ్స్ తెరువు', 'Open location settings'),
                 () => unawaited(ref.read(deviceLocationGatewayProvider).openLocationSettings())),
@@ -302,7 +302,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       'set_pin' => note(
           Icons.add_location_alt_rounded,
           _purple,
-          askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా పెట్టలేదు. మీరు ఇప్పుడు షాప్ లోనే ఉంటే, ఇదే షాప్ లొకేషన్ గా పెడతాం — ఒక్కసారే.', 'The shop location is not set. If you are in the shop now, this place becomes the shop — once.'),
+          askodoxWords(te, 'షాప్ లొకేషన్ ఇంకా పెట్టలేదు. మీరు ఇప్పుడు షాప్‌లోనే ఉంటే, ఇదే షాప్ లొకేషన్‌గా పెడతాం — ఒక్కసారే.', 'The shop location is not set. If you are in the shop now, this place becomes the shop — once.'),
           [
             button('askodoxCheckInPinHere', askodoxWords(te, 'అవును, ఇదే షాప్', 'Yes, this is the shop'), _setPinHere),
             button('askodoxCheckInPinNo', askodoxWords(te, 'కాదు', 'No'), () => setState(() => _step = 1), main: false),
@@ -318,16 +318,16 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       'no_pin' => note(
           Icons.wrong_location_rounded,
           AskodoxLook.adapt(const Color(0xFFC15315)),
-          askodoxWords(te, 'ఓనర్ ఇంకా షాప్ లొకేషన్ పెట్టలేదు. ఓనర్ కి చెప్పండి — హాజరు సెటప్ లో ఒక్కసారి పెడితే చాలు.', 'The owner has not set the shop location yet. Tell the owner — once in Attendance setup.'),
+          askodoxWords(te, 'ఓనర్ ఇంకా షాప్ లొకేషన్ పెట్టలేదు. ఓనర్‌కి చెప్పండి — హాజరు సెటప్‌లో ఒక్కసారి పెడితే చాలు.', 'The owner has not set the shop location yet. Tell the owner — once in Attendance setup.'),
           [button('askodoxCheckInBack', askodoxWords(te, 'సరే', 'OK'), () => setState(() => _step = 1), main: false)]),
       'far' => note(
           Icons.near_me_disabled_rounded,
           AskodoxLook.adapt(const Color(0xFFC15315)),
           te
-              ? 'షాప్ కి ${askodoxDistanceText(_distance ?? 0)} దూరం (అనుమతి $radius m). బయట పని అయితే ఓనర్ ని అడగండి — ఓనర్ కి వెంటనే తెలుస్తుంది.'
-              : '${askodoxDistanceText(_distance ?? 0)} from the shop (allowed $radius m). Field work? Ask the owner — they are told at once.',
+              ? 'షాప్‌కి ${askodoxDistanceText(_distance ?? 0)} దూరం (అనుమతి $radius m). బయట పని అయితే ఓనర్‌ని అడగండి — ఓనర్‌కి వెంటనే తెలుస్తుంది.'
+              : askodoxFill('{0} from the shop (allowed {1} m). Field work? Ask the owner — they are told at once.', [askodoxDistanceText(_distance ?? 0), radius]),
           [
-            button('askodoxCheckInAskOwner', askodoxWords(te, 'బయట పని — ఓనర్ ని అడుగు', 'Field work — ask the owner'), () {
+            button('askodoxCheckInAskOwner', askodoxWords(te, 'బయట పని — ఓనర్‌ని అడుగు', 'Field work — ask the owner'), () {
               _outside = true;
               unawaited(_face());
             }),
@@ -359,7 +359,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
             const SizedBox(height: 18),
             Text(
                 _distance != null
-                    ? (te ? 'షాప్ నుంచి ${askodoxDistanceText(_distance!)} ✓' : '${askodoxDistanceText(_distance!)} from the shop ✓')
+                    ? (te ? 'షాప్ నుంచి ${askodoxDistanceText(_distance!)} ✓' : askodoxFill('{0} from the shop ✓', [askodoxDistanceText(_distance!)]))
                     : (askodoxWords(te, 'GPS తో చూస్తున్నా…', 'Reading GPS…')),
                 key: const Key('askodoxCheckInPlace'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
@@ -388,7 +388,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
         : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][_now.weekday - 1];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 16), children: [
       AskodoxStepBigNumber(_hm(_now, te),
-          label: [dayName, if (start.isNotEmpty) (te ? 'షిఫ్ట్ $start కి' : 'shift at $start')].join(' · '), size: 46),
+          label: [dayName, if (start.isNotEmpty) (te ? 'షిఫ్ట్ $start కి' : askodoxFill('shift at {0}', [start]))].join(' · '), size: 46),
       const SizedBox(height: 36),
       if (finished)
         Column(children: [
@@ -399,7 +399,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                   ? (askodoxWords(te, 'ఈ రోజు సెలవు రాశాం', 'On leave today'))
                   : (te
                       ? '${_clockOf(inAt, te)} వచ్చారు · ${_clockOf(outAt, te)} వెళ్ళారు'
-                      : 'In ${_clockOf(inAt, te)} · out ${_clockOf(outAt, te)}'),
+                      : askodoxFill('In {0} · out {1}', [_clockOf(inAt, te), _clockOf(outAt, te)])),
               key: const Key('askodoxCheckInStepsFinished'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: askodoxStepInk)),
@@ -428,7 +428,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                     Text(action == 'out' ? (askodoxWords(te, 'వెళ్తున్నా', "I'm leaving")) : (askodoxWords(te, 'వచ్చాను', "I'm in")),
                         style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)),
                     if (inAt != null)
-                      Text(te ? '${_clockOf(inAt, te)} కి వచ్చారు' : 'In at ${_clockOf(inAt, te)}',
+                      Text(te ? '${_clockOf(inAt, te)} కి వచ్చారు' : askodoxFill('In at {0}', [_clockOf(inAt, te)]),
                           style: TextStyle(fontSize: 13, color: ink.withValues(alpha: .85))),
                   ]),
                 ),
@@ -457,16 +457,16 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
     final distance = out['distance_m'];
     final late = askodoxPosInt(out['late_min']);
     final when = switch (_action) {
-      'out' => te ? '${_clockOf(out['out_at'], te)} కి వెళ్ళారు' : 'Left at ${_clockOf(out['out_at'], te)}',
-      'leave' => askodoxWords(te, 'ఈ రోజు సెలవు రాశాం', 'Leave noted for today'),
+      'out' => te ? '${_clockOf(out['out_at'], te)} కి వెళ్ళారు' : askodoxFill('Left at {0}', [_clockOf(out['out_at'], te)]),
+      'leave' => askodoxWords(te, 'ఈ రోజు సెలవు రాశాం', 'Today noted as a leave day'),
       'half' => askodoxWords(te, 'ఈ రోజు హాఫ్ డే రాశాం', 'Half day noted'),
-      _ => te ? '${_clockOf(out['in_at'], te)} కి వచ్చారు' : 'In at ${_clockOf(out['in_at'], te)}',
+      _ => te ? '${_clockOf(out['in_at'], te)} కి వచ్చారు' : askodoxFill('In at {0}', [_clockOf(out['in_at'], te)]),
     };
     return ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
       Center(child: AskodoxStepDoneMark(color: _purple)),
       const SizedBox(height: 26),
       AskodoxStepBigNumber(out['already'] == true ? (askodoxWords(te, 'ముందే వేశారు ✓', 'Already done ✓')) : when,
-          label: _action == 'in' && late > 0 ? (te ? '$late ని. లేట్' : '$late min late') : null, size: 30),
+          label: _action == 'in' && late > 0 ? (te ? '$late ని. లేట్' : askodoxFill('{0} min late', [late])) : null, size: 30),
       const SizedBox(height: 12),
       if (distance != null)
         Center(
@@ -474,8 +474,8 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
               out['far'] == true
                   ? (te
                       ? 'షాప్‌కి ${askodoxPosInt(distance)} మీ. దూరం — ఓనర్‌కి తెలుస్తుంది'
-                      : '${askodoxPosInt(distance)} m from the shop — the owner will see it')
-                  : (te ? 'షాప్ దగ్గరే ఉన్నారు · ${askodoxPosInt(distance)} మీ.' : 'At the shop · ${askodoxPosInt(distance)} m'),
+                      : askodoxFill('{0} m from the shop — the owner will see it', [askodoxPosInt(distance)]))
+                  : (te ? 'షాప్ దగ్గరే ఉన్నారు · ${askodoxPosInt(distance)} మీ.' : askodoxFill('At the shop · {0} m', [askodoxPosInt(distance)])),
               kind: out['far'] == true ? 'warn' : 'good'),
         )
       else if (_action != 'leave')
@@ -486,7 +486,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       ],
       if (out['method'] == 'face_live') ...[
         const SizedBox(height: 8),
-        Center(child: AskodoxStepPill(askodoxWords(te, 'ముఖం లైవ్ గా చెక్ అయింది', 'Live face checked'), kind: 'good')),
+        Center(child: AskodoxStepPill(askodoxWords(te, 'ముఖం లైవ్‌గా చెక్ అయింది', 'Live face checked'), kind: 'good')),
       ],
       const SizedBox(height: 18),
       Text(

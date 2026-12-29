@@ -3,6 +3,9 @@ import threading
 from pathlib import Path
 from typing import Iterable, Optional
 
+from app.database.columns import add_column
+from app.database import sqlite_defaults
+
 
 class Database:
     def __init__(self, database_path: str) -> None:
@@ -10,7 +13,8 @@ class Database:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         self._lock = threading.RLock()
-        self.connection = sqlite3.connect(
+        # Its own connection for as long as the server runs, never one of the pool's (pool.py).
+        self.connection = sqlite_defaults._original(
             str(path),
             check_same_thread=False
         )
@@ -29,6 +33,11 @@ class Database:
         parameters: Iterable = ()
     ) -> sqlite3.Cursor:
         with self._lock:
+            if query.lstrip()[:6].upper() == "CREATE" and "IF NOT EXISTS" in query.upper():
+                # A table made on another connection is not on this one's list yet: it would be taken for new, and a page
+                # that only shows something would wait for somebody else's save. The same care as pool._know_the_tables.
+                self.connection.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone()
+                self.connection.execute(query, tuple(parameters))  # may really make it; the next one keeps the plan "it is there"
             cursor = self.connection.execute(
                 query,
                 tuple(parameters)
@@ -74,10 +83,7 @@ class Database:
     ) -> None:
         if self._column_exists(table_name, column_name):
             return
-        self.execute(
-            f"ALTER TABLE {table_name} "
-            f"ADD COLUMN {column_name} {column_definition}"
-        )
+        add_column(self, f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_definition}")
 
     def create_tables(self) -> None:
         self.execute(

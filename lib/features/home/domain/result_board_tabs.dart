@@ -9,6 +9,7 @@ library;
 
 import '../../matching/data/universal_match_repository.dart';
 import 'chat_result_policy.dart';
+import '../../../core/i18n/app_words.dart';
 
 enum AskodoxBoardTab { all, local, online, deals, reviews, videos }
 
@@ -119,15 +120,15 @@ String askodoxBoardTabEmptyText(AskodoxBoardTab tab, String lang) {
   final te = lang == 'te';
   return switch (tab) {
     AskodoxBoardTab.local =>
-      te ? 'ఈ అవసరానికి దగ్గరలో ఇంకా ఫలితాలు లేవు.' : 'No nearby results for this yet.',
-    AskodoxBoardTab.online => te ? 'ఆన్‌లైన్ ఫలితాలు లేవు.' : 'No online results for this.',
+      te ? 'ఈ అవసరానికి దగ్గరలో ఇంకా ఫలితాలు లేవు.' : askodoxSaid('No nearby results for this yet.'),
+    AskodoxBoardTab.online => te ? 'ఆన్‌లైన్ ఫలితాలు లేవు.' : askodoxSaid('No online results for this.'),
     AskodoxBoardTab.deals =>
-      te ? 'ధృవీకరించిన ఆఫర్లు ఏవీ లేవు.' : 'No verified offers for these results.',
+      te ? 'సరిచూసిన ఆఫర్లు ఏవీ లేవు.' : askodoxSaid('No verified offers for these results.'),
     AskodoxBoardTab.reviews => te
-        ? 'ఈ ఫలితాలకు ధృవీకరించిన రివ్యూలు లేవు -- రేటింగ్‌లు ఊహించము.'
-        : 'No verified reviews for these results -- ratings are never guessed.',
-    AskodoxBoardTab.videos => te ? 'ఈ అవసరానికి వీడియోలు లేవు.' : 'No videos for this.',
-    AskodoxBoardTab.all => te ? 'ఫలితాలు లేవు.' : 'No results.',
+        ? 'ఈ ఫలితాలకు సరిచూసిన రివ్యూలు లేవు. రేటింగ్‌లు ఊహించి చెప్పను.'
+        : askodoxSaid('No verified reviews for these results -- ratings are never guessed.'),
+    AskodoxBoardTab.videos => te ? 'ఈ అవసరానికి వీడియోలు లేవు.' : askodoxSaid('No videos for this.'),
+    AskodoxBoardTab.all => te ? 'ఫలితాలు లేవు.' : askodoxSaid('No results.'),
   };
 }
 

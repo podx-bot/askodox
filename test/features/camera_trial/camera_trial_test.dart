@@ -205,6 +205,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxTrialNo')));
     await tester.pumpAndSettle();
     expect(repo.calls, isEmpty, reason: 'no asks first');
+    expect(find.text('End and delete'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxTrialSure')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['answer no 0']);

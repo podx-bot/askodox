@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.services.pos_store import PERMISSIONS, PosStore
+from app.services.pos_store import PosStore
 
 _BILL_WORD = re.compile(r"\bbill\b|\bbilling\b|బిల్(?:లు)?|बिल", re.IGNORECASE)
 _MARK = r"(?:#|\bno\.?|\bnumber\b|\bitem\b|నంబర్|నెంబర్|నంబరు|नंबर)"
@@ -101,7 +101,7 @@ class PosChatBill:
 
     def _shop(self, user: str) -> Optional[Dict[str, Any]]:
         """The shop this person bills for: one they may sell in, the one with the latest bill first."""
-        shops = [s for s in self.store.my_businesses(user) if "sell" in PERMISSIONS.get(str(s.get("role")), ())]
+        shops = [s for s in self.store.my_businesses(user) if "sell" in s["permissions"]]  # the owner's ticks too
         if not shops:
             return None
         if len(shops) == 1:

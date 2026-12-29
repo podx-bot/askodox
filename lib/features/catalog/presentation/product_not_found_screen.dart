@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'widgets/product_request_actions.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class ProductNotFoundScreen extends StatelessWidget {
   const ProductNotFoundScreen({super.key});
@@ -11,14 +12,14 @@ class ProductNotFoundScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     return Scaffold(
       appBar: AskodoxAppBar(
         leading: IconButton(tooltip: askodoxIconTip(Icons.arrow_back), 
           onPressed: () => context.canPop() ? context.pop() : context.go('/search'),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Text(t('Product not found', 'ఉత్పత్తి కనబడలేదు')),
+        title: Text(t('Product not found', 'ఈ వస్తువు దొరకలేదు')),
       ),
       body: SafeArea(
         child: Center(
@@ -42,7 +43,7 @@ class ProductNotFoundScreen extends StatelessWidget {
                   Text(
                     t(
                       'This product is not available in the ASKODOX catalog yet.',
-                      'ఈ ఉత్పత్తి ఇంకా ASKODOX కాటలాగ్‌లో అందుబాటులో లేదు.',
+                      'ఈ వస్తువు ఇంకా ASKODOX కేటలాగ్‌లో లేదు.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -51,7 +52,7 @@ class ProductNotFoundScreen extends StatelessWidget {
                   Text(
                     t(
                       'Tell us what you’re looking for. A photo helps local sellers identify it faster.',
-                      'మీకు కావాల్సింది ఏమిటో చెప్పండి. ఫోటో ఉంటే స్థానిక సెల్లర్లు దాన్ని త్వరగా గుర్తించగలరు.',
+                      'మీకు ఏం కావాలో చెప్పండి. ఫోటో ఉంటే దగ్గరి సెల్లర్లు త్వరగా గుర్తుపడతారు.',
                     ),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge,

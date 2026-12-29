@@ -226,13 +226,15 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
   }
 
   Future<void> _cancel() async {
+    final canChange = widget.onChange != null; // a card with nowhere to change the list offers no change
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxChatOrderCancel',
-        text: widget.onChange == null
-            ? askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా?', 'Cancel this order?')
-            : askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా? సరిచెయ్యి అంటే ఇది రద్దు చేసి, అవే ఐటమ్స్ మార్చి మళ్ళీ పంపవచ్చు.',
-                'Cancel this order? Change = cancel it, then change the same items and send again.'));
-    if (!mounted || (answer != 'yes' && answer != 'edit')) return;
+        text: askodoxWords(_te, 'ఈ ఆర్డర్ రద్దు చేయాలా?', 'Cancel this order?'),
+        yesLabel: askodoxWords(_te, 'అవును, రద్దు చేయి', 'Yes, cancel'),
+        editLabel: askodoxWords(_te, 'రద్దు చేసి మార్చు', 'Cancel and change'),
+        noLabel: askodoxWords(_te, 'వద్దు, ఉంచు', 'No, keep it'),
+        noEdit: !canChange);
+    if (!mounted || (answer != 'yes' && !(answer == 'edit' && canChange))) return;
     final said = await _do(() => _repo.deskCancelMine(widget.orderId), askodoxWords(_te, 'ఆర్డర్ రద్దయింది.', 'The order is cancelled.'));
     if (!mounted) return;
     _say(said);
@@ -320,7 +322,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
       if (done.isNotEmpty && askodoxClockWords(done.last.at, te).isNotEmpty)
         _line('${askodoxOrderStepName(done.last.stage, te)} · ${askodoxClockWords(done.last.at, te)}', color: AskodoxLook.muted),
       if (_offline)
-        _line(askodoxWords(te, 'నెట్ లేదు. వచ్చాక కొత్త వివరం చూపిస్తాను.', 'No internet. It updates when the net is back.'),
+        _line(askodoxWords(te, 'నెట్ లేదు. వచ్చాక కొత్త వివరం చూపిస్తాను.', 'No internet. It updates when the internet is back.'),
             color: AskodoxLook.warnText),
       if (reason.isNotEmpty && reason != 'null') _line(reason, color: AskodoxLook.warnText, strong: true),
       if ('${promise[te ? 'te' : 'en'] ?? promise['te'] ?? ''}'.isNotEmpty && !_isOver)
@@ -344,7 +346,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
         if (first['state'] == 'pay') ...[
           _line(
               askodoxWords(te, 'డబ్బు నేరుగా షాప్‌కి వెళ్తుంది. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.',
-                  'The money goes straight to the shop. If the shop cannot send it, the shop must return it.'),
+                  'The money goes straight to the shop. If the shop cannot send the goods, it must return the money.'),
               color: AskodoxLook.muted),
           if (link != null)
             _big('askodoxChatOrderPayNow',
@@ -375,7 +377,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
               child: link == null
                   ? Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Online once billed'),
+                      child: Text(askodoxWords(te, 'బిల్లు రాగానే ఆన్‌లైన్', 'Pay online once the bill is made'),
                           textAlign: TextAlign.center, style: TextStyle(fontSize: AskodoxLook.fresh ? 15 : 13, color: AskodoxLook.muted)))
                   : _big('askodoxChatOrderOnline', askodoxWords(te, 'ఆన్‌లైన్ (UPI)', 'Online (UPI)'), _online)),
         ]),

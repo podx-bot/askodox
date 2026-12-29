@@ -43,18 +43,18 @@ const askodoxPhase1ProfileRoles = [AskodoxUserRole.buyer, AskodoxUserRole.seller
 String askodoxUserRoleLabel(AskodoxUserRole role, {bool telugu = false}) {
   if (telugu) {
     return switch (role) {
-      AskodoxUserRole.buyer => 'కొనుగోలుదారు',
-      AskodoxUserRole.seller => 'విక్రేత',
+      AskodoxUserRole.buyer => 'బయ్యర్',
+      AskodoxUserRole.seller => 'సెల్లర్',
       AskodoxUserRole.serviceProvider => 'సర్వీస్ ప్రొవైడర్',
       AskodoxUserRole.jobSeeker => 'ఉద్యోగార్థి',
-      AskodoxUserRole.deliveryPartner => 'డెలివరీ భాగస్వామి',
+      AskodoxUserRole.deliveryPartner => 'డెలివరీ పార్ట్‌నర్',
       AskodoxUserRole.employer => 'యజమాని',
       AskodoxUserRole.driver => 'డ్రైవర్',
       AskodoxUserRole.influencer => 'ఇన్‌ఫ్లుయెన్సర్',
       AskodoxUserRole.advisor => 'సలహాదారు',
       AskodoxUserRole.referrer => 'సూచించినవారు',
       AskodoxUserRole.agent => 'ఏజెంట్/మధ్యవర్తి',
-      AskodoxUserRole.partner => 'భాగస్వామి',
+      AskodoxUserRole.partner => 'పార్ట్‌నర్',
       AskodoxUserRole.distributor => 'పంపిణీదారు',
       AskodoxUserRole.farmer => 'రైతు',
     };
@@ -131,11 +131,16 @@ const askodoxParticipationRoles = {
 /// never switch it back to Buyer. Only an explicit request to buy ("I want
 /// to buy", "కొనాలి", "switch to buyer") or another role the user states
 /// moves it.
+///
+/// [atWork] = the person stands on their shop's side or in a work they chose: a misheard line there ("poster create" heard
+/// as custard cream biscuits, owner phone test 2026-12-28) never moves them. Only their own plain words do.
 AskodoxUserRole? askodoxContextRole({
   required AskodoxRoleDetection? spoken,
   required AskodoxUserRole? fromIntent,
   AskodoxUserRole? current,
+  bool atWork = false,
 }) {
+  if (atWork && current != null && (spoken == null || (spoken.role == AskodoxUserRole.buyer && !spoken.explicitBuy))) return current;
   if (current != null && askodoxSupplyRoles.contains(current)) {
     if (spoken == null) return current;
     if (spoken.role == AskodoxUserRole.buyer) return spoken.explicitBuy ? AskodoxUserRole.buyer : current;
@@ -286,7 +291,7 @@ String askodoxRoleChangedMessage(
   required bool telugu,
 }) =>
     telugu
-        ? 'యాక్టివ్ పాత్ర మారింది: ${askodoxUserRoleLabel(from, telugu: true)} → ${askodoxUserRoleLabel(to, telugu: true)}'
+        ? 'మోడ్ మారింది: ${askodoxUserRoleLabel(from, telugu: true)} → ${askodoxUserRoleLabel(to, telugu: true)}'
         : 'Active role changed: ${askodoxUserRoleLabel(from)} → ${askodoxUserRoleLabel(to)}';
 
 String askodoxRoleSwitchQuestion(AskodoxUserRole to, {required bool telugu}) =>

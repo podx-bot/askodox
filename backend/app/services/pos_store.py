@@ -30,6 +30,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from app.database.columns import build
+from app.database.pool import _POOLS, WRITE_TURN, _ConnectionPool, _Lease, pool_for as _pool_for  # noqa: F401 - one pool for all
 from app.services import food_gst, name_change_policy, pos_tax
 from app.services.account_identity import phone_key
 
@@ -86,6 +88,15 @@ TOOL_PERMISSIONS: Dict[str, frozenset] = {
 TOOLS = tuple(TOOL_PERMISSIONS)
 # Pages anyone in the shop may LOOK at (view): the tick shows the page; changing still needs the role.
 VIEW_TOOLS = frozenset({"items", "bills", "day"})
+FLOOR = frozenset({"tables", "kitchen", "sell", "deliver"})  # who works the live orders, see works_desk
+# Who may READ the shop's people and money. These lists asked only for "view", which every role has: a delivery person or a helper
+# read all customers with their numbers, who owes how much, every bill and the day's sales (full audit 2026-12-28).
+# what -> (one of these permissions, or one of these pages the owner ticked for this person himself).
+SEE: Dict[str, tuple] = {
+    "customers": (frozenset({"customers", "sell", "collect", "crm", "reports"}), frozenset()),
+    "bills": (frozenset({"sell", "collect", "return", "cancel", "reports", "day_close"}), frozenset({"bills"})),
+    "day": (frozenset({"day_close", "reports", "sell"}), frozenset({"day"})),
+}
 
 
 def role_tools(role: str) -> List[str]:
@@ -102,6 +113,11 @@ ROLE_START_TOOLS: Dict[str, tuple] = {
 ALERT_DEFAULT_ROLES = ("owner", "manager", "cashier")
 
 
+# The owner turned a person's payment sound on again: a phone of his that the owner had removed may register itself once more
+# (pos_payment_alerts.register_device).
+WELCOME_BACK = "UPDATE pos_alert_devices SET revoked_by = '' WHERE business_id = ? AND user_id = ? AND revoked = 1"
+
+
 def start_tools(role: str) -> List[str]:
     return list(ROLE_START_TOOLS.get(role, ("payalerts",)))
 
@@ -115,6 +131,9 @@ VERIFICATION = {"cash": "cash_counted", "upi": "cashier_confirmed", "card": "cas
                 # Paid from a shop advance: approved by the customer in their own app (pos_advance.py).
                 "advance": "customer_approved"}
 MAX_OFFLINE_AGE = timedelta(days=7)
+# Customers / items in one answer. The phones search INSIDE the list they got, so with the old 500 the shop's 501st customer "was not
+# there" and got added again, and nothing said so (full audit 2026-12-28). A list that is this long says `more`.
+LIST_MOST = 5000
 DISCLAIMER = ("Prepared from invoices recorded in ASKODOX for accountant review. It is not a filed GST return; "
               "check every figure and classification with your accountant before filing.")
 # Owner 2026-12-04 (app audit): the Telugu screen showed this note in English.
@@ -210,12 +229,10 @@ SCHEMA = [
     " customer_id TEXT NOT NULL, kind TEXT NOT NULL, ref_id TEXT NOT NULL, debit_paise INTEGER NOT NULL DEFAULT 0,"
     " credit_paise INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, local_date TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',"
     " created_by TEXT NOT NULL)",
-    "CREATE INDEX IF NOT EXISTS idx_pos_ledger_cust ON pos_ledger(business_id, customer_id)",
     "CREATE TABLE IF NOT EXISTS pos_stock_moves (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT NOT NULL,"
     " product_id TEXT NOT NULL, qty_milli INTEGER NOT NULL, kind TEXT NOT NULL, ref_id TEXT NOT NULL DEFAULT '',"
     " reason TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, created_by TEXT NOT NULL, client_txn_id TEXT,"
     " UNIQUE (business_id, client_txn_id))",
-    "CREATE INDEX IF NOT EXISTS idx_pos_stock_prod ON pos_stock_moves(business_id, product_id)",
     "CREATE TABLE IF NOT EXISTS pos_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT NOT NULL,"
     " actor TEXT NOT NULL, action TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '{}',"
     " at TEXT NOT NULL)",
@@ -309,6 +326,27 @@ EXTRA_SCHEMA = [
     "CREATE INDEX IF NOT EXISTS idx_pos_bill_timing_day ON pos_bill_timing(business_id, local_date)",
 ]
 
+# Made after the columns of MIGRATIONS are there. Without them the dues page, the meeting and the morning brief read the bills and
+# payments of ALL shops once for every unpaid bill (full audit 2026-12-28: 2 s with 1,000 dues, and slower with every shop that joins).
+INDEXES = [
+    "CREATE INDEX IF NOT EXISTS idx_pos_payments_bill ON pos_payments(invoice_id)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_invoices_original ON pos_invoices(original_invoice_id) WHERE original_invoice_id IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_pos_invoices_customer ON pos_invoices(business_id, customer_id, local_date)",
+    # The newest bills first (every open of the bill list): without it all bills the shop ever made were read and sorted for the first 300.
+    "CREATE INDEX IF NOT EXISTS idx_pos_invoices_newest ON pos_invoices(business_id, issued_at)",
+    # Only the bills that were not fully paid when they were made: few, whatever the shop sells.
+    "CREATE INDEX IF NOT EXISTS idx_pos_invoices_unpaid ON pos_invoices(business_id, issued_at) WHERE balance_paise > 0",
+    "CREATE INDEX IF NOT EXISTS idx_pos_members_user ON pos_members(app_user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_members_phone ON pos_members(phone_key)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_businesses_owner ON pos_businesses(owner_user_id)",
+    # The sums are read from the index alone: a stock, an item's sales of the last days or an account is added up without opening
+    # each row (the day is in it for the running-out list, which is asked at every Home open of an owner).
+    "CREATE INDEX IF NOT EXISTS idx_pos_stock_item ON pos_stock_moves(business_id, product_id, at, kind, qty_milli)",
+    "DROP INDEX IF EXISTS idx_pos_stock_prod",
+    "CREATE INDEX IF NOT EXISTS idx_pos_ledger_sum ON pos_ledger(business_id, customer_id, debit_paise, credit_paise)",
+    "DROP INDEX IF EXISTS idx_pos_ledger_cust",
+]
+
 # Counter camera P0: the ways a bill can be made; anything else is not timed.
 BILL_WAYS = ("tap", "pad", "voice", "photo", "camera")
 MAX_BILL_MS = 15 * 60 * 1000
@@ -329,131 +367,6 @@ def imei_valid(value: str) -> bool:
     return (10 - total % 10) % 10 == int(value[14])
 
 
-class _Lease:
-    """A pooled connection while somebody uses it. ``close()`` gives it back; so does simply letting go of it: most code
-    writes ``with store._connect() as conn:`` and never closes, and each of those threw its connection away (load test
-    2026-12-26: 818 of 1,472 connections in ten seconds were new ones, 3.5 ms each). An open transaction is rolled back
-    first, as a real close would."""
-
-    __slots__ = ("_conn", "_pool", "__weakref__")
-
-    def __init__(self, conn: sqlite3.Connection, pool: "_ConnectionPool") -> None:
-        object.__setattr__(self, "_conn", conn)
-        object.__setattr__(self, "_pool", pool)
-
-    def _real(self) -> sqlite3.Connection:
-        if self._conn is None:
-            raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
-        return self._conn
-
-    def execute(self, *args: Any) -> sqlite3.Cursor:
-        return self._real().execute(*args)
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._real(), name)
-
-    def __setattr__(self, name: str, value: Any) -> None:
-        setattr(self._real(), name, value)
-
-    def __enter__(self) -> "_Lease":
-        self._real()
-        return self
-
-    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any:
-        return self._real().__exit__(exc_type, exc, tb)
-
-    def close(self) -> None:
-        conn = self._conn
-        if conn is None:
-            return
-        object.__setattr__(self, "_conn", None)
-        try:
-            if conn.in_transaction:
-                conn.execute("ROLLBACK")
-            conn.row_factory = sqlite3.Row
-            if self._pool.put(conn):
-                return
-        except sqlite3.Error:
-            pass
-        self._pool.out.pop(id(conn), None)
-        conn.close()
-
-    def __del__(self) -> None:
-        try:
-            self.close()
-        except Exception:  # noqa: BLE001 - while Python itself is closing down
-            pass
-
-
-class _ConnectionPool:
-    """Idle connections of ONE database file (load test 2026-12-19: every new connection reads the whole schema --
-    hundreds of tables -- before its first query, about 2.5 ms, 6-10 times a request). A connection is used by one
-    thread at a time (taken out, given back on close). The file's identity is checked so a removed / replaced file
-    never gets old connections."""
-
-    SIZE = 48
-
-    def __init__(self, path: str) -> None:
-        self.path = path
-        self.idle: List[Tuple[Any, sqlite3.Connection]] = []
-        # Every connection somebody holds. Without this a refused request (its traceback keeps the lease in a circle) let the garbage collector
-        # finish the lease AND the connection together: from Python 3.12 on a closed connection went back into the pool (review 2026-12-26).
-        self.out: Dict[int, sqlite3.Connection] = {}
-        self.lock = threading.RLock()  # a lease let go by the garbage collector may come back while this thread is in here
-
-    def _ident(self) -> Any:
-        try:
-            st = os.stat(self.path)
-            return (st.st_dev, st.st_ino)
-        except OSError:
-            return None
-
-    def get(self) -> _Lease:
-        ident = self._ident()
-        conn = None
-        stale: List[sqlite3.Connection] = []
-        with self.lock:
-            while self.idle:
-                have, c = self.idle.pop()
-                if ident is not None and have == ident:
-                    conn = c
-                    break
-                stale.append(c)
-        if conn is None:
-            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False)
-            conn.row_factory = sqlite3.Row
-        for c in stale:  # after the new file is there: else it could get the old file's number and pass for it
-            try:
-                c.close()
-            except sqlite3.Error:
-                pass
-        self.out[id(conn)] = conn
-        return _Lease(conn, self)
-
-    def put(self, conn: sqlite3.Connection) -> bool:
-        ident = self._ident()
-        if ident is None:
-            return False
-        with self.lock:
-            if len(self.idle) >= self.SIZE:
-                return False
-            self.idle.append((ident, conn))
-            self.out.pop(id(conn), None)
-            return True
-
-
-_POOLS: Dict[str, _ConnectionPool] = {}
-_POOLS_LOCK = threading.Lock()
-
-
-def _pool_for(path: str) -> _ConnectionPool:
-    with _POOLS_LOCK:
-        pool = _POOLS.get(path)
-        if pool is None:
-            pool = _POOLS[path] = _ConnectionPool(path)
-        return pool
-
-
 _SCHEMA_DONE: set = set()
 _SCHEMA_DONE_LOCK = threading.Lock()
 
@@ -462,6 +375,21 @@ def schema_once(store: Any, name: str, build: Callable[[sqlite3.Connection], Non
     """Build a service's tables ONCE per database file instead of on every request (load test 2026-12-19: ratings
     built its tables inside a write lock each time a page made it, 75 ms of everyone's wait). The file is known by
     path AND identity, so a file replaced at the same path is built again."""
+    def locked() -> None:
+        with store._tx() as conn:
+            build(conn)
+
+    _once(store, name, locked)
+
+
+def tables_once(store: Any, name: str, tables: Iterable[str], columns: Iterable[Tuple[str, str, str]] = ()) -> None:
+    """The same for a plain list of tables and new columns; the database is taken for writing only when one is missing. A service
+    that is made for every page (returns, bargains, bookings, tickets, delivery ...) made all of them wait while one save was slow
+    (full audit 2026-12-28)."""
+    _once(store, name, lambda: build(store._connect, list(tables), list(columns)))
+
+
+def _once(store: Any, name: str, work: Callable[[], None]) -> None:
     path = str(getattr(store, "db_path", "") or "")
 
     def key() -> Any:
@@ -478,8 +406,7 @@ def schema_once(store: Any, name: str, build: Callable[[sqlite3.Connection], Non
         k = key()
         if k is not None and k in _SCHEMA_DONE:
             return
-        with store._tx() as conn:
-            build(conn)
+        work()
         k = key()
         if k is not None:
             _SCHEMA_DONE.add(k)
@@ -489,46 +416,79 @@ class PosStore:
     def __init__(self, db_path: str, clock: Callable[[], datetime] = _now) -> None:
         self.db_path = db_path
         self.clock = clock
-        with self._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            for statement in EXTRA_SCHEMA:
-                conn.execute(statement)
-            for table, column, decl in MIGRATIONS:
-                have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
-                if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
-                    if (table, column) == ("pos_members", "tools"):
-                        # Owner 2026-11-20: staff added before per-staff ticks see only payment alerts (+ their one
-                        # job screen) until the owner ticks more; managers keep everything.
-                        for row in conn.execute("SELECT business_id, phone_key, role FROM pos_members"
-                                                " WHERE role NOT IN ('owner', 'manager')").fetchall():
-                            conn.execute("UPDATE pos_members SET tools = ? WHERE business_id = ? AND phone_key = ?",
-                                         (json.dumps(start_tools(row["role"])), row["business_id"], row["phone_key"]))
+        build(self._connect, [*SCHEMA, *EXTRA_SCHEMA], MIGRATIONS, INDEXES, self._first_ticks)
+
+    @staticmethod
+    def _first_ticks(conn: sqlite3.Connection, added: List[Tuple[str, str, str]]) -> None:
+        """Owner 2026-11-20: staff added before per-staff ticks see only payment alerts (+ their one job screen) until the owner
+        ticks more; managers keep everything. Once, together with the column itself."""
+        if not any(table == "pos_members" and column == "tools" for table, column, _ in added):
+            return
+        for row in conn.execute("SELECT business_id, phone_key, role FROM pos_members WHERE role NOT IN ('owner', 'manager')").fetchall():
+            conn.execute("UPDATE pos_members SET tools = ? WHERE business_id = ? AND phone_key = ?",
+                         (json.dumps(start_tools(row["role"])), row["business_id"], row["phone_key"]))
 
     # ------------------------------------------------------------------ basics
     def _connect(self) -> sqlite3.Connection:
-        """A connection from the pool of this database file (load test 2026-12-19: every new connection reads the
-        whole schema -- hundreds of tables -- before its first query, about 2.5 ms each, 6-10 times a request; that
-        was most of the server's time). ``close()`` gives it back (see ``_Lease``)."""
+        """A connection from the pool of this database file (app/database/pool.py; load test 2026-12-19: every new
+        connection reads the whole schema before its first query). ``close()`` gives it back."""
         return _pool_for(self.db_path).get()
 
+    class SomebodySaves(Exception):
+        """``_tx(wait=False)``: somebody else is saving at this moment. Nothing was done."""
+
     class _Tx:
-        def __init__(self, store: "PosStore") -> None:
-            self.conn = store._connect()
+        def __init__(self, store: "PosStore", wait: bool = True) -> None:
+            pool = _pool_for(store.db_path)
+            self.wait = wait
+            self.conn = store._connect() if wait else pool.get(timeout=0)
+            self.turn = pool.writing  # who saves next in this process, see pool.py
+            self.mine = False
 
         def __enter__(self) -> sqlite3.Connection:
-            self.conn.execute("BEGIN IMMEDIATE")
+            if not self.wait:
+                return self._now_or_never()
+            self.mine = self.turn.acquire(timeout=WRITE_TURN)  # no turn in time: ask the file itself, as before
+            try:
+                self.conn.execute("BEGIN IMMEDIATE")
+            except BaseException:
+                self._leave()
+                raise
             return self.conn
+
+        def _now_or_never(self) -> sqlite3.Connection:
+            self.mine = self.turn.acquire(blocking=False)
+            try:
+                if self.mine:
+                    self.conn.execute("BEGIN IMMEDIATE")
+                    return self.conn
+            except sqlite3.OperationalError as error:
+                self._leave()
+                if "locked" in str(error) or "busy" in str(error):
+                    raise PosStore.SomebodySaves() from None
+                raise
+            self._leave()
+            raise PosStore.SomebodySaves()
 
         def __exit__(self, exc_type, exc, tb) -> None:
             try:
                 self.conn.execute("ROLLBACK" if exc_type else "COMMIT")
             finally:
-                self.conn.close()
+                self._leave()
 
-    def _tx(self) -> "PosStore._Tx":
-        return PosStore._Tx(self)
+        def _leave(self) -> None:
+            try:
+                self.conn.close()
+            finally:
+                if self.mine:
+                    self.mine = False
+                    self.turn.release()
+
+    def _tx(self, wait: bool = True) -> "PosStore._Tx":
+        """``wait=False`` = for the steps a page that only SHOWS something takes on its way: when somebody else is saving, it raises
+        ``SomebodySaves`` at once and the page shows what there is; a job does the step (full audit 2026-12-28: a customer following
+        an order stood still for as long as any save of any shop took)."""
+        return PosStore._Tx(self, wait)
 
     def _local(self, at: datetime) -> str:
         return at.astimezone(IST).date().isoformat()
@@ -640,6 +600,37 @@ class PosStore:
         if permission != "view" and permission not in self.permissions_of(conn, business_id, user, role):
             raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.",
                            role=role)
+        return role
+
+    def may_see(self, conn: sqlite3.Connection, business_id: str, user: str, role: str, what: str) -> bool:
+        """May this member of the shop read ``what`` (a key of ``SEE``)? A role with no ticks yet has its permissions only: "no list"
+        is not a tick."""
+        perms, pages = SEE[what]
+        return bool(perms & self.permissions_of(conn, business_id, user, role)
+                    or pages & set(self._member_tools(conn, business_id, user, role) or ()))
+
+    def works_desk(self, conn: sqlite3.Connection, business_id: str, user: str, role: str) -> bool:
+        """May this member work the live orders? His role is one of the floor's AND the owner gave it to him: a tick of a desk, table,
+        kitchen or billing page, "accepts orders", or his name on a step of the desk's own settings. Only the role was looked at, so
+        what the owner had taken off the staff member still opened every customer's number and address (full audit 2026-12-28)."""
+        if not PERMISSIONS.get(role, frozenset()) & FLOOR:
+            return False
+        if self.permissions_of(conn, business_id, user, role) & FLOOR:
+            return True
+        row = conn.execute("SELECT accepts_orders FROM pos_members WHERE business_id = ? AND active = 1 AND (app_user_id = ? OR phone_key = ?)",
+                           (business_id, user, phone_key(user))).fetchone()
+        if row is not None and row["accepts_orders"]:
+            return True
+        try:
+            told = conn.execute("SELECT routing_json FROM pos_desk_settings WHERE business_id = ?", (business_id,)).fetchone()
+            return told is not None and any(user in (people or []) for people in json.loads(told["routing_json"] or "{}").values())
+        except (sqlite3.OperationalError, ValueError, AttributeError, TypeError):  # no order desk in this shop yet
+            return False
+
+    def _require_see(self, conn: sqlite3.Connection, business_id: str, user: str, what: str) -> str:
+        role = self._require(conn, business_id, user, "view")
+        if not self.may_see(conn, business_id, user, role, what):
+            raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.", role=role)
         return role
 
     def business(self, business_id: str, user: str) -> Dict[str, Any]:
@@ -776,7 +767,7 @@ class PosStore:
             raise PosError(400, "role", "Ownership cannot be transferred here.")
         with self._tx() as conn:
             self._require(conn, business_id, user, "members")
-            current = conn.execute("SELECT role FROM pos_members WHERE business_id = ? AND phone_key = ?",
+            current = conn.execute("SELECT role, tools, app_user_id FROM pos_members WHERE business_id = ? AND phone_key = ?",
                                    (business_id, key)).fetchone()
             if current and current["role"] == "owner":
                 raise PosError(400, "role", "The owner's role cannot be changed.")
@@ -804,6 +795,11 @@ class PosStore:
                         raise PosError(400, "tools", f"Unknown tool: {unknown[0]}")
                     conn.execute("UPDATE pos_members SET tools = ? WHERE business_id = ? AND phone_key = ?",
                                  (json.dumps(list(dict.fromkeys(tools))), business_id, key))
+                    if "payalerts" in tools and current and current["app_user_id"] and '"payalerts"' not in str(current["tools"] or '"payalerts"'):
+                        try:
+                            conn.execute(WELCOME_BACK, (business_id, current["app_user_id"]))
+                        except sqlite3.OperationalError:  # no payment alerts in this shop yet
+                            pass
             self._audit(conn, business_id, user, "member.set", key[-4:],
                         {"role": role, "accepts_orders": accepts_orders, "paused": paused, "tools": tools}, now)
             row = conn.execute("SELECT label, accepts_orders, paused, tools FROM pos_members WHERE business_id = ?"
@@ -935,24 +931,34 @@ class PosStore:
         return out
 
     def add_product(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        from app.services import said_once
+
         with self._tx() as conn:
             self._require(conn, business_id, user, "products")
-            business = self._business_row(conn, business_id)
-            fields = self._product_fields(data, business, partial=False)
-            now = self.clock().isoformat()
-            product_id = _id("prd")
-            cols = ["id", "business_id", *fields.keys(), "created_at", "updated_at"]
-            conn.execute(f"INSERT INTO pos_products ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
-                         (product_id, business_id, *fields.values(), now, now))
-            conn.execute("INSERT INTO pos_product_history (product_id, business_id, version, changes, changed_by, at)"
-                         " VALUES (?, ?, 1, ?, ?, ?)", (product_id, business_id, json.dumps(fields), user, now))
-            self._audit(conn, business_id, user, "product.add", product_id, fields, now)
-            opening = int(data.get("opening_stock_milli") or 0)
-            if opening and fields.get("track_stock"):
-                conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, reason, at,"
-                             " created_by) VALUES (?, ?, ?, 'opening', 'opening stock', ?, ?)",
-                             (business_id, product_id, opening, now, user))
+            was = said_once.seen(conn, business_id, "product", "", data.get("client_txn_id"))
+            # The same yes after a lost answer: never a second item with a second opening stock.
+            product_id = was["id"] if was is not None else self._new_product(conn, business_id, user, data)
+            if was is None:
+                said_once.keep(conn, business_id, "product", "", data.get("client_txn_id"), {"id": product_id}, self.clock().isoformat())
         return self.product(business_id, user, product_id)
+
+    def _new_product(self, conn: sqlite3.Connection, business_id: str, user: str, data: Dict[str, Any]) -> str:
+        business = self._business_row(conn, business_id)
+        fields = self._product_fields(data, business, partial=False)
+        now = self.clock().isoformat()
+        product_id = _id("prd")
+        cols = ["id", "business_id", *fields.keys(), "created_at", "updated_at"]
+        conn.execute(f"INSERT INTO pos_products ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+                     (product_id, business_id, *fields.values(), now, now))
+        conn.execute("INSERT INTO pos_product_history (product_id, business_id, version, changes, changed_by, at)"
+                     " VALUES (?, ?, 1, ?, ?, ?)", (product_id, business_id, json.dumps(fields), user, now))
+        self._audit(conn, business_id, user, "product.add", product_id, fields, now)
+        opening = int(data.get("opening_stock_milli") or 0)
+        if opening and fields.get("track_stock"):
+            conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, reason, at,"
+                         " created_by) VALUES (?, ?, ?, 'opening', 'opening stock', ?, ?)",
+                         (business_id, product_id, opening, now, user))
+        return product_id
 
     def update_product(self, business_id: str, user: str, product_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """Edits apply to FUTURE invoices only (issued lines keep their snapshot)."""
@@ -981,6 +987,13 @@ class PosStore:
                 self._audit(conn, business_id, user, "product.update", product_id,
                             {"before": before, "after": changes}, now)
         return self.product(business_id, user, product_id)
+
+    @staticmethod
+    def _stock_of(conn: sqlite3.Connection, business_id: str, product_id: str) -> int:
+        """The stock of ONE item: adding up the whole shop to read one number grew with every sale ever made (full audit 2026-12-28)."""
+        row = conn.execute("SELECT COALESCE(SUM(qty_milli), 0) AS q FROM pos_stock_moves WHERE business_id = ? AND product_id = ?",
+                           (business_id, product_id)).fetchone()
+        return int(row["q"])
 
     def _stock_map(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, int]:
         return {r["product_id"]: r["qty"] for r in conn.execute(
@@ -1204,24 +1217,28 @@ class PosStore:
                                (product_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "product", "Item not found.")
-            stock = self._stock_map(conn, business_id).get(product_id, 0)
+            stock = self._stock_of(conn, business_id, product_id)
             packs = self._packs(conn, business_id).get(product_id, [])
             tiers = self._tiers(conn, business_id).get(product_id, [])
         return {**self._product_out(row, stock), "packs": packs, "tiers": tiers}
 
     def products(self, business_id: str, user: str, query: str = "", include_inactive: bool = False) -> List[Dict[str, Any]]:
+        from app.services.pos_bills import PosBills
+
         # Owner 2026-11-20 ("number typed, item did not come"): every item carries its ONE menu number on every screen,
         # so a new item gets its number the first time any list is read (not only when the quick bill opens).
-        with self._tx() as conn:
-            self._require(conn, business_id, user, "view")
-            try:
-                from app.services.pos_bills import PosBills
-
-                PosBills.number_items(conn, business_id)
-            except Exception:  # noqa: BLE001 -- an older database without numbers still lists its items
-                pass
+        # The database is taken for writing only when an item really has none: the counter's item list stood still while another
+        # shop's save was slow (full audit 2026-12-28).
         with self._connect() as conn:
             self._require(conn, business_id, user, "view")
+            unnumbered = PosBills.unnumbered(conn, business_id)
+        if unnumbered:
+            with self._tx() as conn:
+                try:
+                    PosBills.number_items(conn, business_id)
+                except Exception:  # noqa: BLE001 -- the list comes without the new number
+                    pass
+        with self._connect() as conn:
             sql = "SELECT * FROM pos_products WHERE business_id = ?"
             args: List[Any] = [business_id]
             if not include_inactive:
@@ -1233,7 +1250,7 @@ class PosStore:
                 sql += (" AND (name LIKE ? OR name_te LIKE ? OR sku = ? OR barcode = ?" + by_number + " OR id IN (SELECT"
                         " product_id FROM pos_product_packs WHERE business_id = ? AND barcode = ?))")
                 args += [f"%{q}%", f"%{q}%", q, q] + ([int(number)] if by_number else []) + [business_id, q]
-            rows = conn.execute(sql + " ORDER BY name LIMIT 500", args).fetchall()
+            rows = conn.execute(sql + " ORDER BY name LIMIT ?", (*args, LIST_MOST)).fetchall()
             stock = self._stock_map(conn, business_id)
             packs = self._packs(conn, business_id)
             tiers = self._tiers(conn, business_id)
@@ -1271,7 +1288,7 @@ class PosStore:
                                    (data.get("product_id"), business_id)).fetchone()
             if product is None:
                 raise PosError(404, "product", "Item not found or stock is not tracked for it.")
-            current = self._stock_map(conn, business_id).get(product["id"], 0)
+            current = self._stock_of(conn, business_id, product["id"])
             qty = int(data.get("qty_milli") or 0)
             batch_no = _clean(data.get("batch_no"), 40) or None
             expiry = str(data.get("expiry_date") or "") or None
@@ -1361,7 +1378,32 @@ class PosStore:
         return out
 
     # ------------------------------------------------------------- customers
+    @staticmethod
+    def _same_customer(conn: sqlite3.Connection, business_id: str, name: str, gstin: Optional[str], state: Optional[str],
+                       data: Dict[str, Any], now: str) -> str:
+        """The customer this shop already has: the same yes sent again after a lost answer, or the same name with the same
+        number (else one person's dues are split over two names). What the old card lacks is filled in."""
+        from app.services import said_once
+        from app.services.account_identity import indian_key
+
+        was = said_once.seen(conn, business_id, "customer", "", data.get("client_txn_id"))
+        if was is not None:
+            return str(was["id"])
+        key = indian_key(data.get("phone"))
+        if not key:
+            return ""
+        for row in conn.execute("SELECT * FROM pos_customers WHERE business_id = ? AND name = ? COLLATE NOCASE ORDER BY created_at",
+                                (business_id, name)).fetchall():
+            if indian_key(row["phone"]) == key and not (gstin and row["gstin"] and row["gstin"] != gstin):
+                conn.execute("UPDATE pos_customers SET gstin = COALESCE(gstin, ?), state_code = COALESCE(state_code, ?), address ="
+                             " CASE WHEN COALESCE(address, '') = '' THEN ? ELSE address END, updated_at = ? WHERE id = ?",
+                             (gstin, state, _clean(data.get("address"), 240), now, row["id"]))
+                return str(row["id"])
+        return ""
+
     def add_customer(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        from app.services import said_once
+
         name = _clean(data.get("name"), 80)
         if not name:
             raise PosError(400, "name", "Customer name is required.")
@@ -1377,13 +1419,16 @@ class PosStore:
         with self._tx() as conn:
             self._require(conn, business_id, user, "customers")
             now = self.clock().isoformat()
-            customer_id = _id("cus")
-            conn.execute("INSERT INTO pos_customers (id, business_id, name, phone, gstin, address, state_code,"
-                         " credit_limit_paise, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                         (customer_id, business_id, name, _clean(data.get("phone"), 20), gstin,
-                          _clean(data.get("address"), 240), state, max(0, int(data.get("credit_limit_paise") or 0)),
-                          now, now))
-            self._audit(conn, business_id, user, "customer.add", customer_id, {"b2b": bool(gstin)}, now)
+            customer_id = self._same_customer(conn, business_id, name, gstin, state, data, now)
+            if not customer_id:
+                customer_id = _id("cus")
+                conn.execute("INSERT INTO pos_customers (id, business_id, name, phone, gstin, address, state_code,"
+                             " credit_limit_paise, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                             (customer_id, business_id, name, _clean(data.get("phone"), 20), gstin,
+                              _clean(data.get("address"), 240), state, max(0, int(data.get("credit_limit_paise") or 0)),
+                              now, now))
+                said_once.keep(conn, business_id, "customer", "", data.get("client_txn_id"), {"id": customer_id}, now)
+                self._audit(conn, business_id, user, "customer.add", customer_id, {"b2b": bool(gstin)}, now)
         return self.customer(business_id, user, customer_id)
 
     def _balance(self, conn: sqlite3.Connection, business_id: str, customer_id: str) -> int:
@@ -1393,7 +1438,7 @@ class PosStore:
 
     def customer(self, business_id: str, user: str, customer_id: str) -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             row = conn.execute("SELECT * FROM pos_customers WHERE id = ? AND business_id = ?",
                                (customer_id, business_id)).fetchone()
             if row is None:
@@ -1421,13 +1466,13 @@ class PosStore:
 
     def customers(self, business_id: str, user: str, query: str = "") -> List[Dict[str, Any]]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             q = _clean(query, 60)
             rows = conn.execute(
                 "SELECT c.*, COALESCE((SELECT SUM(debit_paise - credit_paise) FROM pos_ledger l WHERE l.business_id ="
                 " c.business_id AND l.customer_id = c.id), 0) AS balance_paise FROM pos_customers c WHERE"
-                " c.business_id = ? AND (? = '' OR c.name LIKE ? OR c.phone LIKE ?) ORDER BY c.name LIMIT 500",
-                (business_id, q, f"%{q}%", f"%{q}%")).fetchall()
+                " c.business_id = ? AND (? = '' OR c.name LIKE ? OR c.phone LIKE ?) ORDER BY c.name LIMIT ?",
+                (business_id, q, f"%{q}%", f"%{q}%", LIST_MOST)).fetchall()
         return [dict(r) for r in rows]
 
     def set_customer_price(self, business_id: str, user: str, customer_id: str, product_id: str,
@@ -1456,7 +1501,7 @@ class PosStore:
 
     def customer_prices(self, business_id: str, user: str, customer_id: str) -> Dict[str, int]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             rows = conn.execute("SELECT product_id, price_paise FROM pos_price_lists WHERE business_id = ? AND"
                                 " customer_id = ?", (business_id, customer_id)).fetchall()
         return {r["product_id"]: r["price_paise"] for r in rows}
@@ -1541,7 +1586,8 @@ class PosStore:
             at = at.replace(tzinfo=IST)
         if at > now + timedelta(minutes=5) or now - at > MAX_OFFLINE_AGE:
             raise PosError(400, "issued_at", "Offline sale time is in the future or older than 7 days.")
-        return at
+        # Kept like every other time, in UTC: lists compare the text, and "+05:30" put a bill made without net 5 1/2 hours too new.
+        return at.astimezone(timezone.utc)
 
     def create_invoice(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         txn = _clean(data.get("client_txn_id"), 64)
@@ -1608,7 +1654,7 @@ class PosStore:
 
     def bill_speed(self, business_id: str, user: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             return self._bill_speed(conn, business_id, days=days, local_date=local_date)
 
     def _bill_speed(self, conn: sqlite3.Connection, business_id: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
@@ -1711,7 +1757,7 @@ class PosStore:
             if asks_price and pack is None:
                 source = "asked_price"  # no fixed price (owner 2026-12-04): the price typed for this sale IS the price
             elif price != listed:
-                if "price_override" not in PERMISSIONS[role]:
+                if "price_override" not in self.permissions_of(conn, business_id, user, role):
                     raise PosError(403, "price_override", f"Line {index}: only a manager / owner can change the price.")
                 source = "manual_override"
             if product["min_qty_milli"] and base_qty < product["min_qty_milli"]:
@@ -1960,8 +2006,13 @@ class PosStore:
                      (business_id, customer_id, kind, ref, debit, credit, at.isoformat(), self._local(at), note, user))
 
     def invoice(self, business_id: str, user: str, invoice_id: str) -> Dict[str, Any]:
+        """One bill in full. How it stands NOW: ``due_paise`` / ``paid_now_paise``. ``paid_paise`` is what came on the day it was made.
+        ``balance_paise`` still holds the later payments (kind ``bill_settle``): the phones out there take those off themselves
+        (invoice_steps_screens.dart ``_dueOf``) and must come to the same due (full audit 2026-12-28)."""
+        from app.services.pos_bills import PosBills
+
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             row = conn.execute("SELECT * FROM pos_invoices WHERE id = ? AND business_id = ?",
                                (invoice_id, business_id)).fetchone()
             if row is None:
@@ -1977,7 +2028,10 @@ class PosStore:
                 o = conn.execute("SELECT number, issued_at FROM pos_invoices WHERE id = ?",
                                  (row["original_invoice_id"],)).fetchone()
                 original = {"id": row["original_invoice_id"], "number": o["number"], "issued_at": o["issued_at"]}
-        out = dict(row)
+            paid, due = PosBills.money_now(conn, business_id, [row])[row["id"]]
+            out = {**dict(row), "due_paise": due, "paid_now_paise": paid}
+            if row["doc_kind"] == "invoice" and row["status"] == "issued":
+                out["balance_paise"] = due + PosBills._settled(conn, row["id"])
         out.pop("payload_digest", None)
         for key in ("customer_snapshot", "business_snapshot", "totals", "rate_summary"):
             out[key] = json.loads(out[key])
@@ -1998,10 +2052,17 @@ class PosStore:
                         "credit_note": "Credit Note"}[out["document_type"]]
         return out
 
-    def invoices(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "",
-                 customer_id: str = "", limit: int = 200) -> List[Dict[str, Any]]:
+    def invoices(self, business_id: str, user: str, **which: Any) -> List[Dict[str, Any]]:
+        return self.invoice_list(business_id, user, **which)["invoices"]
+
+    def invoice_list(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "",
+                     customer_id: str = "", limit: int = 200, before: str = "") -> Dict[str, Any]:
+        """The newest bills and credit notes; ``more`` = there are older ones: asked again with ``before`` = the last one the phone
+        has (a day with more than 1,000 bills ended without a word, full audit 2026-12-28). ``count`` = all that fit."""
+        from app.services.pos_bills import PosBills
+
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "bills")
             sql = ("SELECT id, doc_kind, document_type, number, issued_at, local_date, customer_id, customer_snapshot,"
                    " totals, status, paid_paise, balance_paise, offline FROM pos_invoices WHERE business_id = ?")
             args: List[Any] = [business_id]
@@ -2014,15 +2075,22 @@ class PosStore:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
-            rows = conn.execute(sql + " ORDER BY issued_at DESC LIMIT ?", (*args, max(1, min(limit, 1000)))).fetchall()
+            limit = max(1, min(limit, 1000))
+            count = conn.execute("SELECT COUNT(*) FROM pos_invoices" + sql[sql.index(" WHERE "):], args).fetchone()[0]
+            if before:
+                sql, args, _ = PosBills.older_than(conn, business_id, before, sql, args)
+            rows = conn.execute(sql + " ORDER BY issued_at DESC, rowid DESC LIMIT ?", (*args, limit + 1)).fetchall()
+            more, rows = len(rows) > limit, rows[:limit]
+            money = PosBills.money_now(conn, business_id, rows)
         out = []
         for r in rows:
             item = dict(r)
+            item["paid_paise"], item["balance_paise"] = money[r["id"]]
             item["customer_name"] = json.loads(item.pop("customer_snapshot")).get("name")
             item["grand_total_paise"] = json.loads(item.pop("totals"))["grand_total_paise"]
             item["offline"] = bool(item["offline"])
             out.append(item)
-        return out
+        return {"invoices": out, "more": more, "count": count, **({"before": before} if before else {})}
 
     # ---------------------------------------------------------- credit notes
     def create_credit_note(self, business_id: str, user: str, invoice_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -2224,17 +2292,21 @@ class PosStore:
                               move["batch_no"], move["expiry_date"]))
             conn.execute("UPDATE pos_serials SET status = 'in_stock', invoice_id = NULL, updated_at = ? WHERE business_id = ?"
                          " AND invoice_id = ? AND status = 'sold'", (now, business_id, invoice_id))
-            for pay in conn.execute("SELECT method, amount_paise, customer_id FROM pos_payments WHERE invoice_id = ? AND"
-                                    " kind = 'sale'", (invoice_id,)).fetchall():
+            # Also money taken for this bill later the same day: left out, the customer's account kept a credit he does not have, and
+            # that credit then wiped his next unpaid bill off the dues (full audit 2026-12-28).
+            taken = conn.execute("SELECT method, amount_paise, customer_id FROM pos_payments WHERE invoice_id = ? AND"
+                                 " kind IN ('sale', 'bill_settle')", (invoice_id,)).fetchall()
+            for pay in taken:
                 self._insert_payment(conn, business_id, invoice_id, pay["customer_id"], pay["method"],
                                      -pay["amount_paise"], "cancelled", "reversal", user, at)
+            back = sum(int(pay["amount_paise"]) for pay in taken)
             if row["customer_id"]:
                 totals = json.loads(row["totals"])
                 self._ledger(conn, business_id, row["customer_id"], "cancel", invoice_id,
                              credit=totals["grand_total_paise"], at=at, note=f"cancelled {row['number']}", user=user)
-                if row["paid_paise"]:
+                if back:
                     self._ledger(conn, business_id, row["customer_id"], "cancel_payment", invoice_id,
-                                 debit=row["paid_paise"], at=at, note=f"payment returned {row['number']}", user=user)
+                                 debit=back, at=at, note=f"payment returned {row['number']}", user=user)
             from app.services import fair_deal
 
             fair_deal.on_cancel(self, conn, business_id, row, user, at)
@@ -2282,7 +2354,7 @@ class PosStore:
         year, mon = int(month[:4]), int(month[5:])
         end = f"{year + (mon // 12)}-{(mon % 12) + 1:02d}-01"
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "customers")
             customer = conn.execute("SELECT name, gstin, address FROM pos_customers WHERE id = ? AND business_id = ?",
                                     (customer_id, business_id)).fetchone()
             if customer is None:
@@ -2305,7 +2377,7 @@ class PosStore:
     # ------------------------------------------------------------- day close
     def day_summary(self, business_id: str, user: str, local_date: str) -> Dict[str, Any]:
         with self._connect() as conn:
-            self._require(conn, business_id, user, "view")
+            self._require_see(conn, business_id, user, "day")
             return self._day(conn, business_id, local_date)
 
     def _day(self, conn: sqlite3.Connection, business_id: str, local_date: str) -> Dict[str, Any]:
@@ -2468,6 +2540,8 @@ class PosStore:
                 conn.execute("UPDATE pos_drafts SET title = ?, payload = ?, updated_at = ? WHERE id = ?",
                              (_clean(data.get("title"), 80) or kind, json.dumps(payload), now, draft_id))
             else:
+                if conn.execute("SELECT 1 FROM pos_drafts WHERE id = ?", (draft_id,)).fetchone():
+                    draft_id = _id("drf")  # taken by another shop's draft: saved under a new id, the answer says which (full audit 2026-12-28)
                 conn.execute("INSERT INTO pos_drafts (id, business_id, kind, title, payload, created_by, created_at,"
                              " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                              (draft_id, business_id, kind, _clean(data.get("title"), 80) or kind, json.dumps(payload),

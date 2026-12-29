@@ -12,6 +12,9 @@ import 'cash_count_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
+import '../../core/net/while_in_front.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -58,7 +61,9 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
       }
       _camera = controller;
       setState(() {});
-      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) => unawaited(_read()));
+      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+        if (AskodoxWhileInFront.appInFront) unawaited(_read()); // nothing is read behind another app
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -70,7 +75,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
     _busy = true;
     try {
       final shot = await camera.takePicture();
-      final bytes = await shot.readAsBytes();
+      final bytes = await askodoxReadPicked(shot);
       final out = await ref.read(askodoxPosRepositoryProvider).cashCountOne({'data': base64Encode(bytes), 'mime': 'image/jpeg'});
       _errors = 0;
       final value = out['value'] is num ? (out['value'] as num).toInt() : 0;
@@ -122,7 +127,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(askodoxWords(te, 'Live లెక్క', 'Live count')),
+        title: Text(askodoxWords(te, 'లైవ్ లెక్క', 'Live count')),
       ),
       body: SafeArea(
         child: Column(children: [
@@ -178,10 +183,25 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-                askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
+            // Its own light card on the dark camera page, so the answers under the words can be read. On a small phone it
+            // scrolls inside itself: the camera and the total keep their room.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.24),
+              child: Material(
+              color: AskodoxLook.cardA,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(child: AskodoxTeach(
+                id: 'cash-live',
+                te: te,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: Text(
+                      askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one currency note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
+                      style: TextStyle(color: AskodoxLook.text, fontSize: 13)),
+                ),
+              )),
+            )),
           ),
           Expanded(
             flex: 3,
@@ -208,7 +228,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                 const Divider(color: AskodoxLook.camLine),
                 Row(children: [
                   Expanded(
-                      child: Text('${askodoxCashPieces(lines)} ${te ? 'పీసులు' : 'pieces'}',
+                      child: Text('${askodoxCashPieces(lines)} ${te ? 'పీసులు' : askodoxWordsFor('pieces')}',
                           style: const TextStyle(color: AskodoxLook.camMuted))),
                   Text(askodoxCashRupees(askodoxCashTotalPaise(lines)),
                       key: const Key('askodoxCashLiveTotal'),

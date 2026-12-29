@@ -35,7 +35,7 @@ Future<Uint8List> askodoxVehicleReportPdf({
         [for (final f in report.observed) '${f.finding}${f.detail == null ? '' : ' - ${f.detail}'}']),
     (label('Likely (not confirmed)', 'అవకాశం ఉంది (నిర్ధారణ కాదు)'),
         [for (final f in report.inferred) '${f.finding}${f.detail == null ? '' : ' - ${f.detail}'}']),
-    (label('Cannot be confirmed from photos', 'ఫోటోల నుండి నిర్ధారించలేము'), report.notVerifiable),
+    (label('Cannot be confirmed from photos', 'ఫోటోలు చూసి చెప్పలేనివి'), report.notVerifiable),
     (label('Get these checked', 'ఇవి తనిఖీ చేయించండి'), report.recommendedChecks),
     (label('Safety warnings', 'భద్రతా హెచ్చరికలు'), report.safetyWarnings),
     (label('Photos that would help', 'ఇంకా ఈ ఫోటోలు సహాయపడతాయి'), report.needsMoreEvidence),
@@ -44,7 +44,7 @@ Future<Uint8List> askodoxVehicleReportPdf({
   final disclaimer = label(
     'Visual observation from four photos by an AI model. NOT a roadworthiness, fitness, emission or insurance '
         'certificate. Have the vehicle inspected by a qualified mechanic before buying, selling or driving it.',
-    'నాలుగు ఫోటోల నుండి AI చేసిన దృశ్య పరిశీలన మాత్రమే. ఇది రోడ్ యోగ్యత, ఫిట్‌నెస్, కాలుష్య లేదా ఇన్సూరెన్స్ సర్టిఫికెట్ కాదు. '
+    'నాలుగు ఫోటోలు చూసి AI చెప్పింది మాత్రమే. ఇది రోడ్ యోగ్యత, ఫిట్‌నెస్, పొల్యూషన్ లేదా ఇన్సూరెన్స్ సర్టిఫికెట్ కాదు. '
         'కొనే / అమ్మే / నడిపే ముందు అర్హత ఉన్న మెకానిక్‌తో తనిఖీ చేయించండి.',
   );
 

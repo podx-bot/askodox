@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../pos/domain/money_ledger.dart';
+import '../../../core/i18n/app_words.dart';
 
 // ------------------------------------------------------------------ what was asked
 
@@ -161,9 +162,9 @@ String _l(String lang, String te, String hi, String en) => lang == 'te' ? te : (
 /// Where the answer comes from -- said every time, so nobody takes it for the bank's own balance.
 String askodoxOfflineSourceNote(String lang) => _l(
       lang,
-      'ఇది ఈ phone చూసిన payment messages లెక్క మాత్రమే (bank balance కాదు).',
-      'यह सिर्फ़ इस phone ने देखे payment messages का हिसाब है (bank balance नहीं).',
-      'This is only what this phone\'s payment messages showed (not the bank balance).',
+      'ఇది ఈ ఫోన్ చూసిన పేమెంట్ మెసేజ్‌ల లెక్క మాత్రమే (బ్యాంక్ బ్యాలెన్స్ కాదు).',
+      'यह सिर्फ़ इस phone में आए payment messages का हिसाब है (bank balance नहीं).',
+      askodoxSaid("This is only what this phone's payment messages showed (not the bank balance)."),
     );
 
 /// The answer to [ask] from the phone's own payment [events]. Never a guess: no rows -> it says there are none.
@@ -175,16 +176,16 @@ String askodoxOfflineAnswer(AskodoxOfflineAsk ask, Iterable<Map<String, Object?>
 
   if (ask.last) {
     if (all.isEmpty) {
-      return '${_l(lang, 'ఈ phone లో ఇంకా ఏ payment record లేదు.', 'इस phone में अभी कोई payment record नहीं है.', 'This phone has no payment record yet.')} $note';
+      return '${_l(lang, 'ఈ ఫోన్‌లో ఇంకా పేమెంట్ రికార్డులు లేవు.', 'इस phone में अभी कोई payment record नहीं है.', 'This phone has no payment record yet.')} $note';
     }
     final i = all.first;
     final how = askodoxHowLabel(i.how).$1;
     final sure = i.confirmed.isNotEmpty
         ? ''
-        : _l(lang, ' Bank SMS ఇంకా నిర్ధారించలేదు.', ' Bank SMS ने अभी पक्का नहीं किया.', ' Not confirmed by a bank SMS yet.');
+        : _l(lang, ' బ్యాంక్ SMS ఇంకా ఖాయం చేయలేదు.', ' Bank SMS ने अभी पक्का नहीं किया.', askodoxSaid(' Not confirmed by a bank SMS yet.'));
     final head = ask.out
-        ? _l(lang, 'ఆఖరిగా వెళ్ళింది', 'आख़िरी बार गया', 'Last money out')
-        : _l(lang, 'ఆఖరి payment', 'आख़िरी payment', 'Last payment');
+        ? _l(lang, 'ఆఖరిగా వెళ్ళింది', 'आख़िरी बार गया', askodoxSaid('Last money out'))
+        : _l(lang, 'ఆఖరి పేమెంట్', 'आख़िरी payment', askodoxSaid('Last payment'));
     return '$head: ${askodoxRupeesIn(i.amountPaise)} · ${i.title} · ${_clock(i.at, now, lang)} · $how.$sure $note';
   }
 
@@ -193,10 +194,10 @@ String askodoxOfflineAnswer(AskodoxOfflineAsk ask, Iterable<Map<String, Object?>
   final span = _spanWord(ask.span, lang);
   if (rows.isEmpty) {
     final none = ask.out
-        ? _l(lang, '$span వెళ్ళిన payment record ఈ phone లో లేదు.', '$span गए payment का record इस phone में नहीं है.',
-            '$span: no money-out record on this phone.')
-        : _l(lang, '$span వచ్చిన payment record ఈ phone లో లేదు.', '$span आए payment का record इस phone में नहीं है.',
-            '$span: no payment-received record on this phone.');
+        ? _l(lang, '$span వెళ్ళిన పేమెంట్ రికార్డ్ ఈ ఫోన్‌లో లేదు.', '$span भेजे गए payment का record इस phone में नहीं है.',
+            askodoxSaid('{0}: no money-out record on this phone.', [span]))
+        : _l(lang, '$span వచ్చిన పేమెంట్ రికార్డ్ ఈ ఫోన్‌లో లేదు.', '$span आए payment का record इस phone में नहीं है.',
+            askodoxSaid('{0}: no payment-received record on this phone.', [span]));
     return '$none $note';
   }
   final total = rows.fold<int>(0, (s, i) => s + i.amountPaise);
@@ -210,30 +211,30 @@ String askodoxOfflineAnswer(AskodoxOfflineAsk ask, Iterable<Map<String, Object?>
     }
     final top = by.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final list = top.take(5).map((e) => '${e.key} ${askodoxRupeesIn(e.value)}').join(', ');
-    final more = top.length > 5 ? _l(lang, ', ఇంకా ${top.length - 5} మంది', ', और ${top.length - 5} लोग', ', and ${top.length - 5} more') : '';
+    final more = top.length > 5 ? _l(lang, ', ఇంకా ${top.length - 5} మంది', ', और ${top.length - 5} लोग', askodoxSaid(', and {0} more', [top.length - 5])) : '';
     final head = ask.out
-        ? _l(lang, '$span ఎవరికి వెళ్ళింది', '$span किसे गया', '$span, paid to')
-        : _l(lang, '$span ఎవరు కట్టారు', '$span किसने दिया', '$span, paid by');
+        ? _l(lang, '$span ఎవరికి వెళ్ళింది', '$span किसे गया', askodoxSaid('{0}, paid to', [span]))
+        : _l(lang, '$span ఎవరు కట్టారు', '$span किसने दिया', askodoxSaid('{0}, paid by', [span]));
     return '$head: $list$more. ${_l(lang, 'మొత్తం', 'कुल', 'Total')} ${askodoxRupeesIn(total)}. $note';
   }
 
   final top = rows.reduce((a, b) => b.amountPaise > a.amountPaise ? b : a);
   final head = ask.out
-      ? _l(lang, '$span వెళ్ళింది', '$span गया', '$span, money out')
-      : _l(lang, '$span వచ్చింది', '$span आया', '$span, received');
+      ? _l(lang, '$span వెళ్ళింది', '$span गया', askodoxSaid('{0}, money out', [span]))
+      : _l(lang, '$span వచ్చింది', '$span आया', askodoxSaid('{0}, received', [span]));
   final count = _l(lang, '$n payments', '$n payments', n == 1 ? '1 payment' : '$n payments');
   final big = n > 1
       ? ' ${_l(lang, 'ఎక్కువ', 'सबसे बड़ा', 'Biggest')}: ${top.title} ${askodoxRupeesIn(top.amountPaise)}, ${_clock(top.at, now, lang)}.'
       : '';
   final wait = unsure > 0
-      ? ' ${_l(lang, 'వీటిలో $unsure bank SMS ఇంకా నిర్ధారించలేదు.', 'इनमें $unsure को bank SMS ने अभी पक्का नहीं किया.', '$unsure of them not confirmed by a bank SMS yet.')}'
+      ? ' ${_l(lang, 'వీటిలో $unsure బ్యాంక్ SMS ఇంకా ఖాయం చేయలేదు.', 'इनमें $unsure को bank SMS ने अभी पक्का नहीं किया.', '$unsure of them not confirmed by a bank SMS yet.')}'
       : '';
   return '$head: ${askodoxRupeesIn(total)} ($count).$big$wait $note';
 }
 
 /// The ready questions shown while there is no net (tap = asked).
 List<String> askodoxOfflineReadyQuestions(String lang) => switch (lang) {
-      'te' => const ['ఈరోజు ఎంత వచ్చింది?', 'నిన్న ఎంత వచ్చింది?', 'ఈరోజు ఎవరు ఎంత కట్టారు?', 'ఈ వారం ఎంత వచ్చింది?', 'ఆఖరి payment'],
+      'te' => const ['ఈరోజు ఎంత వచ్చింది?', 'నిన్న ఎంత వచ్చింది?', 'ఈరోజు ఎవరు ఎంత కట్టారు?', 'ఈ వారం ఎంత వచ్చింది?', 'ఆఖరి పేమెంట్'],
       'hi' => const ['आज कितना आया?', 'कल कितना आया?', 'आज किसने कितना दिया?', 'इस हफ्ते कितना आया?', 'आख़िरी payment'],
       _ => const ['How much came today?', 'How much came yesterday?', 'Who paid today?', 'How much came this week?', 'Last payment'],
     };
@@ -241,12 +242,11 @@ List<String> askodoxOfflineReadyQuestions(String lang) => switch (lang) {
 /// What the chat says when a question has to wait for the net.
 String askodoxOfflineKeptText(String lang, int waiting) => _l(
       lang,
-      'ఈ ప్రశ్నకు internet కావాలి. మర్చిపోకుండా దాచాను — net రాగానే నేనే అడిగి జవాబు చెప్తాను ✓'
+      'ఈ ప్రశ్నకు ఇంటర్నెట్ కావాలి. మర్చిపోకుండా దాచాను, నెట్ రాగానే నేనే అడిగి జవాబు చెప్తాను ✓'
           '${waiting > 1 ? ' ($waiting ప్రశ్నలు ఆగి ఉన్నాయి)' : ''}',
       'इस सवाल के लिए internet चाहिए. मैंने इसे रख लिया है — net आते ही जवाब दूँगा ✓'
           '${waiting > 1 ? ' ($waiting सवाल रुके हैं)' : ''}',
-      'This question needs the internet. I have kept it — the answer comes by itself when the net is back ✓'
-          '${waiting > 1 ? ' ($waiting questions waiting)' : ''}',
+      askodoxSaid('This question needs the internet. I have kept it — the answer will come by itself when the internet is back ✓{0}', [waiting > 1 ? askodoxSaid(' ({0} questions waiting)', [waiting]) : '']),
     );
 
 // ------------------------------------------------------------------ questions that wait for the net

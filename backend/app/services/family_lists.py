@@ -9,13 +9,14 @@ No money, no shop, no AI here -- "find nearby" in the app hands the open items t
 """
 from __future__ import annotations
 
-import hashlib
 import re
 import sqlite3
 import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
+
+from app.database import look_first
 
 MAX_ITEMS = 200
 MAX_MEMBERS = 12
@@ -61,7 +62,10 @@ def phone_of_user(user_id: str) -> str:
 
 def member_ref(list_id: str, key: str) -> str:
     """A member's handle in answers: never the number (other people see only the last 4 digits)."""
-    return hashlib.sha256(f"{list_id}:{key}".encode()).hexdigest()[:12]
+    from app.services.person_ref import ref
+
+    # A plain hash beside the last four digits leaves 400,000 numbers to try: found in a blink (full audit 2026-12-28).
+    return ref(key, f"family:{list_id}")
 
 
 def _clean(value: Any, limit: int) -> str:
@@ -94,7 +98,7 @@ class FamilyLists:
             row = conn.execute("SELECT phone_key FROM auth_accounts WHERE user_id = ?", (user,)).fetchone()
             key = row["phone_key"] if row else key
         if key:
-            conn.execute("UPDATE family_list_members SET user_id = ? WHERE phone_key = ? AND user_id = ''", (user, key))
+            look_first.update(conn, "family_list_members", "user_id = ?", (user,), "phone_key = ? AND user_id = ''", (key,))
 
     def _member(self, conn: sqlite3.Connection, list_id: str, user: str) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM family_list_members WHERE list_id = ? AND user_id = ?", (list_id, user)).fetchone()

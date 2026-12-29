@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_home_screen.dart' show AskodoxPosSetupForm;
 import 'step_kit.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 34): "which shop?" pages — `/pos` (shop billing) and `/crm` (Business CRM).
 /// Top = ONE question (which shop?), middle = ONE list of my shops (tap = open it), bottom = ONE big button (add a shop).
@@ -82,11 +83,11 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? widget.titleTe : widget.titleEn;
+    final title = te ? widget.titleTe : askodoxInWords(widget.titleEn);
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final shops = _shops;
-    if (shops == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (shops == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     return AskodoxStepScaffold(
       key: const Key('askodoxShopChooserSteps'),
       title: title,

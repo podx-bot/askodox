@@ -28,23 +28,32 @@ container.scheduled_task_worker = ScheduledTaskWorker(
     condition_evaluator=container.scheduled_task_condition_evaluator,
 )
 container.scheduled_task_runner = ScheduledTaskRunner(container.scheduled_task_worker)
-# Platform housekeeping (due promotions, Self-Healing scans) on the same runner.
-from app.services.periodic_jobs import PeriodicJobs  # noqa: E402
+# What the server does by itself (order alarms, reminders, tidying up) has its own three threads (periodic_jobs.py).
+# With several processes of the server (serve.py) only the first one runs the jobs; the others only write down what
+# they counted in their own memory.
+from app.services.periodic_jobs import PeriodicJobs, own_memory_jobs  # noqa: E402
+from app.services.shared_memory import first_process  # noqa: E402
 
-container.periodic_jobs = PeriodicJobs(container)
-container.periodic_runner = ScheduledTaskRunner(container.periodic_jobs, interval_seconds=30.0)
+container.periodic_jobs = PeriodicJobs(container, jobs=None if first_process() else own_memory_jobs())
 
 
 @app.on_event("startup")
 async def start_scheduled_task_runner() -> None:
-    container.scheduled_task_runner.start()
-    container.periodic_runner.start()
+    if first_process():
+        container.scheduled_task_runner.start()
+    container.periodic_jobs.start()
+    # The new version looks at itself once; until that passed /health says 503 (full audit 2026-12-28).
+    from app.services import start_check
+
+    container.start_check_task = start_check.begin(app)
 
 
 @app.on_event("shutdown")
 async def stop_scheduled_task_runner() -> None:
+    if getattr(container, "start_check_task", None) is not None:
+        container.start_check_task.cancel()
     await container.scheduled_task_runner.stop()
-    await container.periodic_runner.stop()
+    await container.periodic_jobs.stop()
     try:  # usage counts still in memory are written before the process ends
         await asyncio.to_thread(container.usage_report.flush)
     except Exception:

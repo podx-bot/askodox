@@ -39,14 +39,14 @@ String askodoxTrialMoney(Map<String, Object?> plan, {required bool te}) {
   final monthly = int.tryParse('${plan['monthly'] ?? ''}');
   parts.add(monthly == null
       ? (askodoxWords(te, 'నెల ఫీజు: ఇంకా నిర్ణయించలేదు', 'Monthly fee: not decided yet'))
-      : (te ? 'నెలకు ₹$monthly' : '₹$monthly a month'));
+      : (te ? 'నెలకు ₹$monthly' : askodoxFill('₹{0} a month', [monthly])));
   final once = plan['one_time'];
   final buy = int.tryParse('${plan['buy'] ?? 0}') ?? 0;
   if (buy > 0) {
     if (once is List && once.length == 2) {
-      parts.add(te ? 'కొనడానికి సుమారు ₹${once[0]} - ₹${once[1]}' : 'To buy about ₹${once[0]} - ₹${once[1]}');
+      parts.add(te ? 'కొనడానికి సుమారు ₹${once[0]} - ₹${once[1]}' : askodoxFill('To buy about ₹{0} - ₹{1}', [once[0], once[1]]));
     } else {
-      parts.add(askodoxWords(te, 'కొనే ధర: మీ CCTV వ్యక్తి చెప్తారు', 'Buying price: your CCTV person will tell'));
+      parts.add(askodoxWords(te, 'కొనే ధర: మీ CCTV వ్యక్తి చెప్తారు', 'Buying price: your CCTV person will tell you'));
     }
   }
   return parts.join(' · ');

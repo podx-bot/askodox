@@ -25,6 +25,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
 from app.services import ai_usage_meter, camera_plan_look
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -52,7 +53,11 @@ CLIPS_A_SHOP_DAY = 30
 # "what I see from here" while a phone is being stood (owner 2026-12-25): it looks again until the place is right
 VIEWS_A_SHOP_DAY = 80
 # the live look (owner 2026-12-27): one picture each time the held phone shows something else
-LIVES_A_SHOP_DAY = 80
+LIVES_A_SHOP_DAY = 400
+# ONE SCREEN (owner 2026-12-28): what he says to the live camera, looks at the spot he ordered, one display's digits
+ORDERS_A_SHOP_DAY = 200
+WATCHES_A_SHOP_DAY = 1500
+READS_A_SHOP_DAY = 2000
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -66,10 +71,10 @@ WEIGH_BEFORE_MIN = 2        # a bill line matches a weighing from 2 min before .
 WEIGH_AFTER_MIN = 30        # ... to 30 min after it
 HINTS = {
     "arrival": ("కెమెరా కళ్ళు: సరుకు వచ్చింది", "Camera eyes: stock arrived"),
-    "practice": ("కెమెరా కళ్ళు: practice లెక్క వచ్చింది", "Camera eyes: practice count ready"),
-    "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR went out of sight"),
-    "day_report": ("కెమెరా కళ్ళు: ఈ రోజు report సిద్ధం", "Camera eyes: today's report is ready"),
-    "counter_wait": ("కెమెరా కళ్ళు: counter దగ్గర వేచి ఉన్నారు", "Camera eyes: people are waiting at the counter"),
+    "practice": ("కెమెరా కళ్ళు: ప్రాక్టీస్ లెక్క వచ్చింది", "Camera eyes: practice count ready"),
+    "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR cannot be reached"),
+    "day_report": ("కెమెరా కళ్ళు: ఈ రోజు రిపోర్ట్ సిద్ధం", "Camera eyes: today's report is ready"),
+    "counter_wait": ("కెమెరా కళ్ళు: కౌంటర్ దగ్గర వేచి ఉన్నారు", "Camera eyes: people are waiting at the counter"),
 }
 DAY_HINTS = ("day_report",)
 
@@ -79,8 +84,8 @@ PIECES: Tuple[Dict[str, Any], ...] = (
     {"key": "zone", "ready": True, "te": "ఒక చోట ఎంతమంది", "en": "How many in a spot"},
     {"key": "display", "ready": True, "te": "కాటా అంకె", "en": "Scale display"},
     {"key": "motion", "ready": True, "te": "రాత్రి కదలిక", "en": "Night movement"},
-    {"key": "ask", "ready": True, "te": "సందేహం ఉంటే AI కి ఒక ఫోటో", "en": "One doubt picture to the AI"},
-    {"key": "fill", "ready": True, "te": "rack నిండిందా (ఇప్పటికే ఉంది)", "en": "Rack fullness (already there)"},
+    {"key": "ask", "ready": True, "te": "సందేహం ఉంటే AI కి ఒక ఫోటో", "en": "When in doubt, one picture to the AI"},
+    {"key": "fill", "ready": True, "te": "ర్యాక్ నిండిందా (ఇప్పటికే ఉంది)", "en": "Rack fullness (already there)"},
     # Phase 2 (owner 2026-12-11): a spot's own empty picture -> busy / free, how long (design camera-eyes-2 R3).
     {"key": "dwell", "ready": True, "te": "ఎంతసేపు ఉన్నారు", "en": "How long a spot is busy"},
     {"key": "occupy", "ready": True, "te": "చోటు ఖాళీనా, నిండిందా", "en": "Is a spot free or taken"},
@@ -90,34 +95,34 @@ PIECES: Tuple[Dict[str, Any], ...] = (
 PLACES: Dict[str, Dict[str, Any]] = {
     "unload_meat": {"key": "unload", "pieces": ["line", "display"], "te": "కాటా + బండి దించే చోటు",
                     "en": "Scale + unloading spot",
-                    "what_te": "ఎన్ని trips దించారు, కాటా అంకె", "what_en": "Trips unloaded and the scale number",
+                    "what_te": "ఎన్ని ట్రిప్స్ దించారు, కాటా అంకె", "what_en": "Trips unloaded and the scale number",
                     "fills_te": "సరుకు వచ్చింది -> yield / purchase card", "fills_en": "Arrivals -> yield / purchase card"},
     "unload": {"key": "unload", "pieces": ["line"], "te": "సరుకు దించే చోటు", "en": "Unloading spot",
-               "what_te": "బస్తాలు / బాక్సులు ఎన్ని trips", "what_en": "Trips of sacks / boxes",
-               "fills_te": "సరుకు వచ్చింది -> purchase రాయనా?", "fills_en": "Arrivals -> write the purchase?"},
+               "what_te": "బస్తాలు / బాక్సులు ఎన్ని ట్రిప్స్", "what_en": "Trips of sacks / boxes",
+               "fills_te": "సరుకు వచ్చింది -> కొనుగోలు రాయనా?", "fills_en": "Arrivals -> enter the purchase?"},
     "cut": {"key": "cut", "pieces": ["line"], "te": "కోసే చోటు", "en": "Cutting spot",
-            "what_te": "కోసే చోటుకి ఎన్ని trips", "what_en": "Trips to the cutting spot",
+            "what_te": "కోసే చోటుకి ఎన్ని ట్రిప్స్", "what_en": "Trips to the cutting spot",
             "fills_te": "రోజు report లో trips", "fills_en": "Trips in the day report"},
     "door": {"key": "door", "pieces": ["line"], "te": "లోపలికి వచ్చే దారి", "en": "Door",
              "what_te": "లోపలికి / బయటకి ఎంతమంది (సుమారు)", "what_en": "About how many came in / went out",
-             "fills_te": "shop తెరిచిన సమయం, వచ్చినవాళ్లు vs bills", "fills_en": "Opening time, visitors vs bills"},
+             "fills_te": "షాప్ తెరిచిన సమయం, వచ్చినవాళ్లు vs బిల్లులు", "fills_en": "Opening time, visitors vs bills"},
     "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "బిల్లింగ్ కౌంటర్", "en": "Billing counter",
-                "what_te": "counter దగ్గర ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait at the counter, how long",
-                "fills_te": "వేచి ఉంటే చెబుతుంది, రోజు report", "fills_en": "Tells when people wait; day report"},
+                "what_te": "కౌంటర్ దగ్గర ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait at the counter, how long",
+                "fills_te": "వేచి ఉంటే చెబుతుంది, రోజు రిపోర్ట్", "fills_en": "Tells when people wait; day report"},
     "counter_scale": {"key": "counter_scale", "pieces": ["display", "dwell"], "te": "అమ్మే కాటా", "en": "Selling scale",
                       "what_te": "అమ్మిన ప్రతి కాటా (kg)", "what_en": "Every weighing sold (kg)",
-                      "fills_te": "bill లో లేని కాటాలు -> bills చేయనా?", "fills_en": "Weighings with no bill -> make bills?"},
+                      "fills_te": "బిల్లులో లేని కాటాలు -> బిల్లులు చేయనా?", "fills_en": "Weighings with no bill -> make bills?"},
     "kitchen": {"key": "kitchen", "pieces": ["motion"], "te": "వంటగది", "en": "Kitchen",
-                "what_te": "shop మూసిన తర్వాత కదలిక", "what_en": "Movement after closing",
+                "what_te": "షాప్ మూసిన తర్వాత కదలిక", "what_en": "Movement after closing",
                 "fills_te": "రాత్రి కాపలా", "fills_en": "Night guard"},
     "night": {"key": "night", "pieces": ["motion"], "te": "రాత్రి కాపలా", "en": "Night guard",
-              "what_te": "shop మూసిన తర్వాత కదలిక వస్తే alert", "what_en": "Alert on movement after closing",
-              "fills_te": "రాత్రి alarm", "fills_en": "Night alarm"},
+              "what_te": "షాప్ మూసిన తర్వాత కదలిక వస్తే అలర్ట్", "what_en": "Alert on movement after closing",
+              "fills_te": "రాత్రి అలారం", "fills_en": "Night alarm"},
     "staff": {"key": "staff", "pieces": ["dwell"], "te": "పని చేసే చోటు", "en": "Staff spot", "opt_in": True,
-              "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (shop లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
-              "fills_te": "counter దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when the counter waits"},
+              "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (షాప్ లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
+              "fills_te": "కౌంటర్ దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when people wait at the counter"},
     "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "గల్లా పెట్టె", "en": "Cash drawer", "opt_in": True,
-               "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
+               "what_te": "డ్రాయర్ ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
     # counter camera (owner 2026-12-18): goods put down for a customer -> "bill it?" on the owner's phone. Never on by
     # itself; not offered where children / patients / private rooms are (design counter-camera 2).
@@ -128,19 +133,19 @@ PLACES: Dict[str, Dict[str, Any]] = {
                      "fills_te": "మీ ఫోన్‌లో అవును / సరిచెయ్యి / కాదు", "fills_en": "Yes / change / no on your phone"},
     "queue": {"key": "queue", "pieces": ["dwell", "zone"], "te": "వేచి ఉండే చోటు", "en": "Waiting area",
               "what_te": "ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait and for how long",
-              "fills_te": "రోజు report: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
+              "fills_te": "రోజు రిపోర్ట్: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
     "table": {"key": "table", "pieces": ["occupy", "dwell"], "te": "టేబుల్స్", "en": "Tables", "many": True,
               "what_te": "ఏ టేబుల్ నిండింది, ఎంతసేపు", "what_en": "Which table is taken, for how long",
-              "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు table watch లో (మీ అవును తర్వాత)",
-              "fills_en": "Sat / left in table watch (after your yes)"},
+              "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు టేబుల్ వాచ్‌లో (మీ అవును తర్వాత)",
+              "fills_en": "Marks seated / left in table watch (after your yes)"},
     "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "కుర్చీలు", "en": "Chairs", "many": True,
               "what_te": "ఏ chair ఎంతసేపు busy", "what_en": "How long each chair is busy",
               "fills_te": "రోజు report: chair busy గంటలు", "fills_en": "Day report: chair busy hours"},
     "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "బండి పని చేసే చోట్లు", "en": "Work bays", "many": True,
-            "what_te": "ఏ bay లో బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
+            "what_te": "ఏ చోట బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
             "fills_te": "రోజు report: bay busy గంటలు", "fills_en": "Day report: bay busy hours"},
     "floor": {"key": "floor", "pieces": ["zone", "dwell"], "te": "హాల్ / floor", "en": "Hall / floor",
-              "what_te": "ఒకేసారి ఎక్కువమంది ఎప్పుడు", "what_en": "When the most people were in",
+              "what_te": "ఒకేసారి ఎక్కువమంది ఎప్పుడు", "what_en": "When the most people were inside",
               "fills_te": "రోజు report: busy గంటలు", "fills_en": "Day report: busy hours"},
 }
 
@@ -473,15 +478,16 @@ class CameraEyes:
             # event clips (2026-12-22): older databases get the day's event-picture count
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
             if "says" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             if "clips" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             if "views" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
-            if "lives" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN lives INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+            for name in ("lives", "orders", "watches", "reads"):
+                if name not in cols:
+                    add_column(conn, f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1022,7 +1028,8 @@ class CameraEyes:
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
         cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
-               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY, "lives": LIVES_A_SHOP_DAY}[what]
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY, "lives": LIVES_A_SHOP_DAY,
+               "orders": ORDERS_A_SHOP_DAY, "watches": WATCHES_A_SHOP_DAY, "reads": READS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1040,6 +1047,12 @@ class CameraEyes:
                              (who, day))
             conn.execute(f"UPDATE camera_eye_usage SET {what} = {what} + 1 WHERE business_id = ? AND day = ?",
                          (business_id, day))
+
+    def _unuse(self, business_id: str, what: str) -> None:
+        """The AI was busy: that was no look, tomorrow's count must not suffer for it."""
+        with self._connect() as conn:
+            conn.execute(f"UPDATE camera_eye_usage SET {what} = MAX(0, {what} - 1) WHERE business_id = ? AND day = ?",
+                         (business_id, _now().date().isoformat()))
 
     @staticmethod
     def _picture(picture: bytes) -> None:
@@ -1151,30 +1164,119 @@ class CameraEyes:
               f"moves={','.join(out['moves']) or '-'}", flush=True)
         return out
 
-    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+    def live_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any,
+                  marks: Sequence[Dict[str, Any]] = ()) -> Dict[str, Any]:
         """The live look (owner 2026-12-27): ONE picture of what he shows right now (faces blurred on the phone) -> where the
         things of this kind of shop are, what to ask and what to do. ASKODOX pays (capped). Picture dropped."""
         from app.services import camera_live_look
 
-        self._role(business_id, user, "reports")
+        plan = self._open_shop(business_id, user)
         self._picture(picture)
-        plan = self._plan(business_id)
-        if plan["no_guess"] or plan.get("private_rooms"):
-            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
         rows = camera_live_look.things_of(plan)
         if images is None:
             return camera_live_look.clean({}, rows)
         self._use(business_id, user, "lives")
         out = camera_live_look.clean(
-            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want), think=False), rows)
-        if not out["read"]:  # the AI was busy: that was no look, tomorrow's count must not suffer for it
-            with self._connect() as conn:
-                conn.execute("UPDATE camera_eye_usage SET lives = MAX(0, lives - 1) WHERE business_id = ? AND day = ?",
-                             (business_id, _now().date().isoformat()))
+            self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want, marks), think=False), rows,
+            [int(m["n"]) for m in marks])
+        if not out["read"]:
+            self._unuse(business_id, "lives")
         print("ASKODOX LIVE LOOK: read=%s dark=%s %s others=%d" % (
             out["read"], out["dark"], " ".join(f"{p['key']}={p['state']}{'' if p['sure'] else '?'}" for p in out["places"]
                                                if p["box"]) or "-", len(out["things"])), flush=True)
         return out
+
+    # ONE SCREEN (owner 2026-12-28, docs/designs/live-camera/one_screen.md): he speaks to the live camera, it watches and reads
+    def _open_shop(self, business_id: str, user: str) -> Dict[str, Any]:
+        """The owner or a manager, and a kind of shop whose pictures may go to an AI."""
+        self._reader(business_id, user)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        return plan
+
+    def live_order(self, business_id: str, user: str, words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]],
+                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "", sums: bool = False,
+                   talk: Sequence[Dict[str, Any]] = (), picture: bytes = b"", images: Any = None) -> Dict[str, Any]:
+        """What he said to the live camera -> names put right, orders for it, or an answer to whatever he asked. ``picture`` = what
+        the camera saw when he spoke (faces blurred on the phone); neither it nor the words are kept."""
+        from app.services import camera_live_look, camera_live_order as lo
+
+        plan = self._open_shop(business_id, user)
+        words = " ".join(str(words or "").split())[:lo.WORDS]
+        if not words:
+            raise EyesError(422, "words", "Say what the camera should do.")
+        things = camera_live_look.things_of(plan)
+        if picture:
+            self._picture(picture)
+        if writer is None and (images is None or not picture):
+            return lo.clean_order(None, marks, [], [])
+        self._use(business_id, user, "orders")
+
+        def answer(seen: bool) -> Dict[str, Any]:
+            def ask(prompt: str) -> Any:
+                if seen:
+                    return self._ask(business_id, "live_order", images, [(picture, "image/jpeg")], prompt, think=False)
+                with ai_usage_meter.collect() as rows:
+                    try:
+                        raw = writer(prompt)
+                    except Exception:
+                        raw = ""
+                camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
+                return raw
+
+            return lo.understood(ask, lo.order_prompt(words, marks, orders, facts, asked, things, about, changing, talk, seen), marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
+                                  [f"{(o.get('calc') or {}).get('f') or ''} {(o.get('calc') or {}).get('only_if') or ''}" for o in orders], sums, seen, [str(t.get(k) or "") for t in talk for k in ("he", "you")], facts)
+
+        seen = bool(picture) and images is not None
+        out = answer(seen)
+        if seen and not out["read"] and writer is not None:
+            out = answer(False)  # the one who looks was busy: the words alone are still understood
+        if not out["read"]:
+            self._unuse(business_id, "orders")
+        print("ASKODOX LIVE ORDER: read=%s seen=%s sums=%d yes=%s names=%d orders=%s stop=%d look=%s other=%s" % (
+            out["read"], seen, sum(1 for o in out["orders"] if o.get("calc")), out["yes"], len(out["names"]), ",".join(o["kind"] for o in out["orders"]) or "-", len(out["stop"]), out["look"],
+            out["not_camera"]), flush=True)
+        return out
+
+    def live_watch(self, business_id: str, user: str, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]],
+                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any, people: Sequence[int] = (),
+                   hand: Optional[bool] = None, wrong: Sequence[str] = ()) -> Dict[str, Any]:
+        """Up to three pictures of the ordered spot, in time order (faces blurred on the phone) -> what happened there, what goes
+        on now. Whatever is claimed is looked at a second time before he hears it. Pictures dropped."""
+        from app.services import camera_live_order as lo
+
+        self._open_shop(business_id, user)
+        if (not pictures or len(pictures) > lo.PICTURES or len(ago) != len(pictures) or any(not p or len(p) > lo.MAX_BYTES for p in pictures)
+                or list(ago) != sorted(ago, reverse=True) or not orders):
+            raise EyesError(422, "picture", "The pictures could not be read.")
+        if any(lo.about_looks(o.get("what")) or not str(o.get("what") or "").strip() for o in orders):
+            raise EyesError(422, "order", "A camera does not tell who somebody is.")
+        ids = [str(o.get("id") or "") for o in orders]
+        if images is None:
+            return lo.clean_watch(None, ids)
+        self._use(business_id, user, "watches")
+        out = lo.watch(lambda some, prompt: self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in some], prompt, think=False),
+                       pictures, ago, orders, marks, told, people, hand, wrong)
+        if not out["read"]:
+            self._unuse(business_id, "watches")
+        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s hand=%s people=%s claimed=%d told=%d" % (
+            len(pictures), len(orders), out["read"], hand, "/".join(str(n) for n in people) or "-", out.pop("claimed", 0), len(out["events"])), flush=True)
+        return out
+
+    def live_read(self, business_id: str, user: str, picture: bytes, mime: str, name: str, images: Any) -> Dict[str, str]:
+        """One display the phone could not read itself -> its digits, or ''. Trusted only when two reads in a row agree (the
+        phone compares). Picture dropped."""
+        from app.services import camera_live_order as lo
+
+        self._open_shop(business_id, user)
+        self._picture(picture)
+        if images is None:
+            return {"shown": ""}
+        self._use(business_id, user, "reads")
+        shown = lo.clean_read(self._ask(business_id, "live_read", images, [(picture, mime)], lo.read_prompt(name), think=False))
+        print(f"ASKODOX LIVE READ: read={bool(shown)}", flush=True)
+        return {"shown": shown}
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""

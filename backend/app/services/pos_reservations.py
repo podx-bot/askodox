@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database import look_first
 from app.services.pos_store import IST, PosError
 
 SLOT_MINUTES = 90
@@ -59,8 +60,8 @@ class PosReservations:
 
     def _expire(self, conn: sqlite3.Connection, business_id: str) -> None:
         cut = (self.clock() - timedelta(minutes=HOLD_MINUTES)).isoformat()
-        conn.execute("UPDATE pos_table_reservations SET status = 'no_show', updated_at = ? WHERE business_id = ? AND"
-                     " status = 'booked' AND at_utc < ?", (self.clock().isoformat(), business_id, cut))
+        look_first.update(conn, "pos_table_reservations", "status = 'no_show', updated_at = ?", (self.clock().isoformat(),),
+                          "business_id = ? AND status = 'booked' AND at_utc < ?", (business_id, cut))
 
     def _free(self, conn: sqlite3.Connection, business_id: str, at: datetime, people: int) -> List[Dict[str, Any]]:
         low, high = (at - timedelta(minutes=SLOT_MINUTES)).isoformat(), (at + timedelta(minutes=SLOT_MINUTES)).isoformat()
@@ -138,7 +139,7 @@ class PosReservations:
         return out
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             rows = conn.execute("SELECT * FROM pos_table_reservations WHERE customer_user = ? ORDER BY at_utc DESC LIMIT 20",
                                 (user,)).fetchall()
             for biz in {r["business_id"] for r in rows}:
@@ -164,7 +165,7 @@ class PosReservations:
 
     # ------------------------------------------------------------------ shop
     def for_business(self, business_id: str, user: str) -> List[Dict[str, Any]]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "tables")
             self._expire(conn, business_id)
             since = (self.clock() - timedelta(hours=12)).isoformat()

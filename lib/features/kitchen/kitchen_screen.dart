@@ -9,6 +9,7 @@ import 'kitchen_store.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Kitchen stock (design "kitchen stock"): the person's own home items with what is left, a "finished" button, a
 /// buy list of what runs low, and the month's grocery spend the person noted. Phone only; nothing is preset.
@@ -83,7 +84,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
         appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వంటగది స్టాక్', 'Kitchen stock'))),
         body: SafeArea(
           child: !state.loaded
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: _adding ? _form(te) : _main(te, state.book)),
         ),
       ),
@@ -196,7 +197,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
             key: const Key('askodoxKitchenLow'),
             controller: _low,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)', 'Put on the list at or below (your own level)'))),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)', 'Add to the list at or below this (you set it)'))),
         const SizedBox(height: 16),
         FilledButton(key: const Key('askodoxKitchenSave'), onPressed: _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         if (_editId.isNotEmpty)

@@ -190,15 +190,18 @@ class LocationController extends StateNotifier<LocationState> {
 
   Future<void> restoreAndRefresh() async {
     await _restore();
+    if (!mounted) return;
     // Location already allowed: read where the phone is NOW and name it
     // (no prompt). A place the user picked by hand is kept as chosen.
     if (state.followsDevice && await _deviceLocation.checkPermission() == LocationPermissionStatus.granted) {
       await requestPermission();
       return;
     }
-    _markStaleIfDetected(await _deviceLocation.checkPermission());
+    final allowed = await _deviceLocation.checkPermission();
+    if (!mounted) return;
+    _markStaleIfDetected(allowed);
     await refresh();
-    await moveIfAway();
+    if (mounted) await moveIfAway();
   }
 
   /// A place detected in an earlier session cannot be refreshed now (GPS

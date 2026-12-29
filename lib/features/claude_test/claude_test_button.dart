@@ -19,6 +19,8 @@ import '../home/presentation/question_mic.dart';
 import '../page_feedback/page_feedback.dart';
 import '../staff/askodox_staff_access.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
+import '../../core/i18n/talk_lines.dart';
 
 /// "Claude కి చూపించు" (owner 2026-12-09: "we test together; I press, you see, you fix and merge").
 ///
@@ -210,7 +212,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
       file = null;
     }
     if (file == null || !mounted) return;
-    final bytes = await file.readAsBytes();
+    final bytes = await askodoxReadPicked(file);
     if (!mounted) return;
     if (bytes.length > 690 * 1024) {
       setState(() => _note = askodoxWords(_te, 'ఫోటో చాలా పెద్దది. వేరేది ఎంచుకోండి.', 'That photo is too big. Pick another.'));
@@ -257,26 +259,50 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     if (id == null) {
       setState(() {
         _sending = false;
-        _note = askodoxWords(_te, 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.', 'Could not send. Check the net and try again.');
+        _note = askodoxWords(_te, 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.', 'Could not send. Check the internet and try again.');
       });
       return;
     }
     Navigator.of(context).pop();
     messenger?.showSnackBar(SnackBar(
         content: Text(_te
-            ? (ok ? 'Claude కి పంపాం ✓  ఇప్పుడు chat లో "చూడు" అని చెప్పండి.' : 'మాటలు పంపాం, ఫోటో వెళ్లలేదు.')
+            ? (ok ? 'Claude కి పంపాం ✓  ఇప్పుడు చాట్‌లో "చూడు" అని చెప్పండి.' : askodoxTalk('మాటలు పంపాం, ఫోటో వెళ్లలేదు.'))
             : (ok ? 'Sent to Claude ✓  Now say "check" in the chat.' : 'Words sent, the picture did not go.'))));
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom),
+      // the demos grow with every round: they scroll, "Send" never leaves the screen
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: _above(context)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: const ValueKey('askodoxClaudeTestSend'),
+          onPressed: _sending ? null : _send,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          child: Text(_sending ? (askodoxWords(_te, 'పంపుతున్నాం…', 'Sending…')) : (askodoxWords(_te, 'పంపు', 'Send'))),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _above(BuildContext context) => [
         Text(askodoxWords(_te, 'Claude కి చూపించు', 'Show Claude'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(askodoxWords(_te, 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.', 'Say what is wrong and how it should be.')),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestCamera'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/my-shop/live-camera'),
+          child: Text(askodoxWords(_te, 'కెమెరా డెమో: మీ ఫోన్‌తో', 'Camera demo: with your phone')),
+        ),
         const SizedBox(height: 8),
         OutlinedButton(
           key: const ValueKey('askodoxClaudeTestShop'),
@@ -287,7 +313,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
         OutlinedButton(
           key: const ValueKey('askodoxClaudeTestOpen'),
           onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=open'),
-          child: Text(askodoxWords(_te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+          child: Text(askodoxWords(_te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Open a real shop: by talking')),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
@@ -346,7 +372,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           key: const ValueKey('askodoxClaudeTestGallery'),
           onPressed: _photos.length >= 3 || _sending ? null : _addPhoto,
           icon: const Icon(Icons.photo_library_rounded),
-          label: Text(_te ? 'గ్యాలరీ స్క్రీన్‌షాట్ జోడించు (${_photos.length}/3)' : 'Add a gallery screenshot (${_photos.length}/3)'),
+          label: Text(_te ? 'గ్యాలరీ స్క్రీన్‌షాట్ జోడించు (${_photos.length}/3)' : askodoxFill('Add a gallery screenshot ({0}/3)', [_photos.length])),
         ),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -379,14 +405,5 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           const SizedBox(height: 8),
           Text(_note, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ],
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const ValueKey('askodoxClaudeTestSend'),
-          onPressed: _sending ? null : _send,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          child: Text(_sending ? (askodoxWords(_te, 'పంపుతున్నాం…', 'Sending…')) : (askodoxWords(_te, 'పంపు', 'Send'))),
-        ),
-      ]),
-    );
-  }
+      ];
 }

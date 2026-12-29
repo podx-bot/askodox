@@ -141,7 +141,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    te ? 'మీకోసం రెడీ చేశాం ($waiting)' : 'Made ready for you ($waiting)',
+                    te ? 'మీకోసం రెడీ చేశాం ($waiting)' : askodoxFill('Made ready for you ({0})', [waiting]),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               IconButton(
@@ -165,19 +165,19 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
                   unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'yes'));
                   context.push('${page['route']}');
                 },
-                child: Text(askodoxWords(te, 'అవును, చూపించు', 'Yes, show me')),
+                child: Text(askodoxWords(te, 'చూపించు', 'Show me')),
               ),
-              // సరిచెయ్యి (registry key 'askodoxReadyForYouLater' kept: its job): this page back to 🚧, the next one shows.
+              // Another one (registry key 'askodoxReadyForYouLater'): this page back to 🚧, the next one shows.
               OutlinedButton(
                 key: const Key('askodoxReadyForYouLater'),
                 onPressed: () => unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'no')),
-                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+                child: Text(waiting > 1 ? askodoxWords(te, 'ఇంకోటి', 'Another one') : askodoxWords(te, 'ఇది వద్దు', 'Not this')),
               ),
-              // కాదు (registry key 'askodoxReadyForYouStop' moved here): no card until tomorrow, nothing lost.
+              // Later (registry key 'askodoxReadyForYouStop'): no card until tomorrow, nothing lost.
               TextButton(
                 key: const Key('askodoxReadyForYouStop'),
                 onPressed: _stop,
-                child: Text(askodoxWords(te, 'కాదు', 'No')),
+                child: Text(askodoxWords(te, 'తర్వాత', 'Later')),
               ),
             ]),
           ]),

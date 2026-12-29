@@ -57,6 +57,9 @@ class AskodoxShorebirdPatchSource implements AskodoxPatchSource {
   Future<void> download() => _u.update();
 }
 
+/// Where the watcher reads (tests replace it).
+AskodoxPatchSource Function() askodoxPatchSource = AskodoxShorebirdPatchSource.new;
+
 const askodoxPatchSeenKey = 'askodox.patch.seen.v1';
 
 /// One watcher for the whole app; [start] is called only from main() (tests and builds without Shorebird stay silent).
@@ -72,18 +75,24 @@ class AskodoxPatchWatcher {
   /// The patch this app runs now (null = no patch / not a Shorebird build).
   int? runningPatch;
 
+  /// [runningPatch] has been read (null then means: the app as it came from the store).
+  bool known = false;
+
   Future<void> start([AskodoxPatchSource? source]) async {
     try {
-      _source = source ?? AskodoxShorebirdPatchSource();
+      _source = source ?? askodoxPatchSource();
       if (!_source!.available) return;
       runningPatch = await _source!.current();
-      final prefs = await SharedPreferences.getInstance();
-      final seen = prefs.getInt(askodoxPatchSeenKey);
-      final now = runningPatch ?? 0;
-      if (now > 0 && (seen ?? 0) < now) {
-        await prefs.setInt(askodoxPatchSeenKey, now);
-        view.value = AskodoxPatchView(AskodoxPatchStage.installed, patch: now);
-      }
+      known = true;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final seen = prefs.getInt(askodoxPatchSeenKey);
+        final now = runningPatch ?? 0;
+        if (now > 0 && (seen ?? 0) < now) {
+          await prefs.setInt(askodoxPatchSeenKey, now);
+          view.value = AskodoxPatchView(AskodoxPatchStage.installed, patch: now);
+        }
+      } catch (_) {} // settings that cannot be read never stop the search for a newer patch
       await checkNow();
     } catch (_) {
       // Never let the patch strip break the app.
@@ -109,7 +118,11 @@ class AskodoxPatchWatcher {
         }
         await _askRestart(await s.next());
       } else if (status == 'restart') {
-        await _askRestart(await s.next());
+        final next = await s.next();
+        // The patch that runs was taken back (rolled back) on the server: the one before it, or the app as it came from the
+        // store (no number), is ready. Until 2026-12-28 nobody was told, and a phone whose process stays alive kept the bad one.
+        final back = runningPatch != null && (next ?? 0) < runningPatch!;
+        await _askRestart(next, back: back);
       }
     } catch (_) {
       if (view.value.stage == AskodoxPatchStage.downloading) {
@@ -126,22 +139,23 @@ class AskodoxPatchWatcher {
   static const maxAsks = 2;
   static const askedKey = 'askodox.patch.asked.v1';
 
-  Future<void> _askRestart(int? next) async {
-    if (next == null || next <= (runningPatch ?? 0)) {
+  Future<void> _askRestart(int? next, {bool back = false}) async {
+    if (!back && (next == null || next <= (runningPatch ?? 0))) {
       if (view.value.stage == AskodoxPatchStage.downloading) view.value = const AskodoxPatchView(AskodoxPatchStage.none);
       return;
     }
     final prefs = await SharedPreferences.getInstance();
     final mark = prefs.getString(askedKey) ?? '';
     final parts = mark.split(':');
-    final times = parts.length == 2 && parts[0] == '$next' ? (int.tryParse(parts[1]) ?? 0) : 0;
+    final which = back ? 'back$runningPatch' : '$next';
+    final times = parts.length == 2 && parts[0] == which ? (int.tryParse(parts[1]) ?? 0) : 0;
     if (times >= maxAsks) {
       if (view.value.stage == AskodoxPatchStage.downloading) view.value = const AskodoxPatchView(AskodoxPatchStage.none);
       return;
     }
-    if (view.value.stage == AskodoxPatchStage.ready && view.value.patch == next) return;
-    await prefs.setString(askedKey, '$next:${times + 1}');
-    view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: next);
+    if (view.value.stage == AskodoxPatchStage.ready && view.value.patch == (back ? null : next)) return;
+    await prefs.setString(askedKey, '$which:${times + 1}');
+    view.value = AskodoxPatchView(AskodoxPatchStage.ready, patch: back ? null : next);
   }
 
   void hide() => view.value = const AskodoxPatchView(AskodoxPatchStage.none);
@@ -152,22 +166,23 @@ class AskodoxPatchWatcher {
     _busy = false;
     _lastCheck = null;
     runningPatch = null;
+    known = false;
     view.value = const AskodoxPatchView(AskodoxPatchStage.none);
   }
 }
 
 /// The words of the strip, Telugu screens in Telugu, others in English.
 String askodoxPatchLine(AskodoxPatchView v, {required bool te}) {
-  final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : ' (patch ${v.patch})');
+  final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : askodoxFill(' (patch {0})', [v.patch]));
   switch (v.stage) {
     case AskodoxPatchStage.downloading:
-      return askodoxWords(te, 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…', 'New changes are downloading…');
+      return askodoxWords(te, 'కొత్త మార్పులు డౌన్‌లోడ్ అవుతున్నాయి…', 'New changes are downloading…');
     case AskodoxPatchStage.ready:
       return te
           ? 'కొత్త మార్పులు వచ్చాయి$n. "ఇప్పుడే మార్చు" నొక్కి, ASKODOX మళ్ళీ తెరవండి.'
-          : 'New changes are ready$n. Tap "Update now", then open ASKODOX again.';
+          : askodoxFill('New changes are ready{0}. Tap "Update now", then open ASKODOX again.', [n]);
     case AskodoxPatchStage.installed:
-      return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : 'New changes are in$n ✓';
+      return te ? 'కొత్త మార్పులు వచ్చేశాయి$n ✓' : askodoxFill('New changes are in{0} ✓', [n]);
     case AskodoxPatchStage.none:
       return '';
   }
@@ -268,12 +283,12 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
                 // The strip stands above every page's overlay, where a press-and-hold tooltip has nowhere to be drawn.
                 MergeSemantics(
                   child: Semantics(
-                    label: askodoxWords(te, 'మూసివేయి', 'Close'),
+                    label: askodoxWords(te, 'మూసేయి', 'Close'),
                     child: TooltipVisibility(
                       visible: false,
                       child: IconButton(
                         key: const ValueKey('askodoxPatchBannerClose'),
-                        tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
+                        tooltip: askodoxWords(te, 'మూసేయి', 'Close'),
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         icon: const Icon(Icons.close, size: 18),
                         onPressed: AskodoxPatchWatcher.instance.hide,

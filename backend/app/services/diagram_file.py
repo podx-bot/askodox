@@ -15,6 +15,8 @@ import secrets
 import time
 from typing import Any
 
+from app.services import volume
+
 # A word that asks for a picture (a plan alone is answered in text) (any main language; English letters too).
 _DRAW = re.compile(
     r"\b(image|picture|pic|drawing|draw|sketch|diagram|flow\s?chart|chart|graph|blueprint|map|bomma|chitram)\b|"
@@ -430,26 +432,23 @@ def kept_folder(database_path: str) -> str:
 
 def store(database_path: str, data: bytes, *, keep: bool = False) -> str:
     base = folder(database_path)
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if os.path.isfile(full) and now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
     token = secrets.token_hex(16)
-    with open(os.path.join(kept_folder(database_path) if keep else base, token + ".png"), "wb") as handle:
-        handle.write(data)
+    if keep:
+        volume.save_whole(os.path.join(kept_folder(database_path), token + ".png"), data)  # its end: explainer.trim_kept
+    else:
+        volume.save_for_a_day(base, token + ".png", data, KEEP_SECONDS)
     return token
 
 
 def read(database_path: str, token: str) -> bytes | None:
     if not _TOKEN.match(str(token or "")):
         return None
+    kept = os.path.join(kept_folder(database_path), token + ".png")
     try:
-        with open(os.path.join(kept_folder(database_path), token + ".png"), "rb") as handle:
-            return handle.read()
+        with open(kept, "rb") as handle:
+            data = handle.read()
+        os.utime(kept)  # looked at now: a story somebody still opens is the last to go (explainer.trim_kept)
+        return data
     except OSError:
         pass
     full = os.path.join(folder(database_path), token + ".png")

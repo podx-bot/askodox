@@ -168,7 +168,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
       if (_box.text.isEmpty) _box.text = text;
       _note = switch (failure?.statusCode) {
         403 => askodoxWords(te, 'ఈ డెమో ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo is only for ASKODOX staff and testers.'),
-        404 || 409 => askodoxWords(te, 'ఈ సంభాషణ ముగిసింది. పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This talk is over. Tap "Start again" on top.'),
+        404 || 409 => askodoxWords(te, 'ఈ సంభాషణ ముగిసింది. పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This talk is over. Tap "Start again" at the top.'),
         422 when photo.isNotEmpty => askodoxWords(te, 'ఆ ఫోటో చదవలేకపోయాను. దగ్గరగా, వెలుతురులో ఇంకోటి తీయండి.', 'That photo could not be read. Take another one, near and in good light.'),
         _ => askodoxWords(te, 'జవాబు రాలేదు. మళ్ళీ పంపండి.', 'No answer came. Send it again.'),
       };
@@ -377,7 +377,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
               key: const Key('askodoxJoinGoIn'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: _in,
-              child: Text(te ? '${called.isEmpty ? 'కస్టమర్' : called}\u200cగా లోపలికి వెళ్ళి చూడండి' : 'Go in and see it as a ${called.isEmpty ? 'customer' : called}', textAlign: TextAlign.center),
+              child: Text(te ? '${called.isEmpty ? 'కస్టమర్' : called}\u200cగా లోపలికి వెళ్ళి చూడండి' : askodoxFill('Go in and see it as a {0}', [called.isEmpty ? askodoxWordsFor('customer') : called]), textAlign: TextAlign.center),
             ),
           ],
         ],
@@ -448,7 +448,7 @@ class AskodoxJoinPaper extends StatelessWidget {
               [
                 of(p, 'days'),
                 of(p, 'hours'),
-                if (n(p, 'minutes') > 0) te ? 'ఒక్కొక్కరికి ${n(p, 'minutes')} నిమిషాలు' : '${n(p, 'minutes')} minutes each',
+                if (n(p, 'minutes') > 0) te ? 'ఒక్కొక్కరికి ${n(p, 'minutes')} నిమిషాలు' : askodoxFill('{0} minutes each', [n(p, 'minutes')]),
                 if (of(p, 'room').isNotEmpty) '${askodoxWords(te, 'రూమ్', 'Room')} ${of(p, 'room')}',
                 of(p, 'note'),
               ].where((t) => t.isNotEmpty).join('  •  '),
@@ -479,7 +479,7 @@ class AskodoxJoinPaper extends StatelessWidget {
         ],
         if (open.isNotEmpty) ...[
           const Divider(height: 20),
-          Text(askodoxWords(te, 'ఇవి తర్వాత చెప్పినా చాలు', 'These can be told later'), style: soft),
+          Text(askodoxWords(te, 'ఇవి తర్వాత చెప్పినా చాలు', 'You can tell these later'), style: soft),
           for (final o in open) Text(o, style: soft),
         ],
       ]),

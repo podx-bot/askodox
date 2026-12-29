@@ -6,6 +6,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Combo offers (owner 2026-11-20): 2-6 of the shop's own items for one price. The bill takes the saving off by itself
 /// when all of a combo's items are on it (counter, table, parcel and delivery orders).
@@ -113,7 +114,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
             if (_error != null)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117))))),
             if (combos == null)
-              const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+              const Padding(padding: EdgeInsets.all(16), child: AskodoxPageLoading())
             else ...[
               for (final c in combos)
                 ListTile(
@@ -163,7 +164,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                         labelText: askodoxWords(te, 'కాంబో ధర ₹', 'Combo price ₹'),
                         helperText: _picked.isEmpty
                             ? null
-                            : '${askodoxWords(te, 'విడిగా', 'Separately')}: ${askodoxPaise(_itemsTotal(_picked))}',
+                            : '${askodoxWords(te, 'విడిగా', 'If bought separately')}: ${askodoxPaise(_itemsTotal(_picked))}',
                         isDense: true,
                         border: const OutlineInputBorder())),
                 const SizedBox(height: 8),

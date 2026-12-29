@@ -10,11 +10,14 @@ on:
       - '.github/workflows/oasat-solutions-engine-gate.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify strict OASAT multi-domain production gate
         working-directory: backend
         run: |

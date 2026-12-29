@@ -4,6 +4,7 @@ import hmac
 from typing import Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 from app.api.routes.webhook import (
@@ -25,9 +26,9 @@ from app.whatsapp.payload_parser import (
 router = APIRouter(tags=["WhatsApp"])
 logger = logging.getLogger("podx.whatsapp.fast_webhook")
 
-VOICE_ACK_TEXT = "🎙️ మీ voice అందింది. అర్థం చేసుకుంటున్నాను..."
-IMAGE_ACK_TEXT = "📷 మీ photo అందింది. అర్థం చేసుకుంటున్నాను..."
-DOCUMENT_ACK_TEXT = "📄 మీ document అందింది. అర్థం చేసుకుంటున్నాను..."
+VOICE_ACK_TEXT = "🎙️ మీ వాయిస్ అందింది. అర్థం చేసుకుంటున్నాను..."
+IMAGE_ACK_TEXT = "📷 మీ ఫోటో అందింది. అర్థం చేసుకుంటున్నాను..."
+DOCUMENT_ACK_TEXT = "📄 మీ డాక్యుమెంట్ అందింది. అర్థం చేసుకుంటున్నాను..."
 
 
 def _elapsed_ms(started_at: float) -> int:
@@ -85,7 +86,7 @@ def _process_audio_background(container, incoming) -> None:
             f"VOICE LATENCY: id={request_id} stage=media_download ms={_elapsed_ms(stage_started)} success={bool(media_result.get('success'))}"
         )
         if not media_result.get("success"):
-            reply_text = "🎙️ మీ voice message తీసుకోలేకపోయాను. దయచేసి చిన్న voice note మళ్లీ పంపండి లేదా textలో పంపండి."
+            reply_text = "🎙️ మీ వాయిస్ మెసేజ్ తీసుకోలేకపోయాను. చిన్నగా మళ్ళీ పంపండి, లేదా టైప్ చేసి పంపండి."
         else:
             stage_started = time.perf_counter()
             transcription = container.voice_assistant_service.transcribe(
@@ -96,7 +97,7 @@ def _process_audio_background(container, incoming) -> None:
                 f"VOICE LATENCY: id={request_id} stage=stt ms={_elapsed_ms(stage_started)} success={bool(transcription.get('success'))} path={transcription.get('transcription_path') or 'unknown'} status={transcription.get('status')}"
             )
             if not transcription.get("success"):
-                reply_text = "🎙️ మీ మాట స్పష్టంగా అర్థం కాలేదు. దయచేసి మళ్లీ చిన్నగా చెప్పండి లేదా textలో పంపండి."
+                reply_text = "🎙️ మీ మాట అర్థం కాలేదు. చిన్నగా ఇంకోసారి చెప్పండి, లేదా టైప్ చేసి పంపండి."
             else:
                 transcript = container.voice_assistant_service.normalize_spoken_choice(transcription["transcript"])
                 visible_log(f"VOICE TRANSCRIPT: sender={incoming.sender_mobile} transcript={transcript}")
@@ -135,7 +136,7 @@ def _process_image_background(container, incoming) -> None:
             f"IMAGE LATENCY: id={request_id} stage=media_download ms={_elapsed_ms(stage_started)} success={bool(media_result.get('success'))}"
         )
         if not media_result.get("success"):
-            reply_text = "📷 Photo download కాలేదు. దయచేసి image మళ్లీ పంపండి."
+            reply_text = "📷 ఫోటో రాలేదు. మళ్ళీ పంపండి."
         else:
             content = media_result.get("content") or b""
             if len(content) > 12 * 1024 * 1024:
@@ -191,11 +192,11 @@ def _process_document_background(container, incoming) -> None:
             f"DOCUMENT LATENCY: id={request_id} stage=media_download ms={_elapsed_ms(stage_started)} success={bool(media_result.get('success'))}"
         )
         if not media_result.get("success"):
-            reply_text = "📄 Document download కాలేదు. దయచేసి మళ్లీ పంపండి."
+            reply_text = "📄 డాక్యుమెంట్ రాలేదు. మళ్ళీ పంపండి."
         else:
             content = media_result.get("content") or b""
             if len(content) > 16 * 1024 * 1024:
-                reply_text = "📄 Document size చాలా పెద్దగా ఉంది. చిన్న PDF/menu file పంపండి."
+                reply_text = "📄 ఈ డాక్యుమెంట్ చాలా పెద్దది. చిన్న PDF / మెనూ ఫైల్ పంపండి."
             else:
                 mime_type = media_result.get("mime_type") or incoming.mime_type or "application/pdf"
                 reply_text = container.catering_menu_ai_service.process_media(
@@ -250,9 +251,9 @@ def verify_webhook(
 
 def _signature_ok(container: Any, body: bytes, header: str) -> bool:
     """Meta signs every webhook: X-Hub-Signature-256 = sha256=HMAC_SHA256(app secret, raw body).
-    Enforced once the WhatsApp app secret is configured (Command Center or
-    WHATSAPP_APP_SECRET); without it the endpoint behaves exactly as before and
-    the Command Center shows inbound messages as unverified."""
+    On the real server a message without a right signature is refused, also when no app secret is set: anybody could
+    write as any number before (full audit 2026-12-28; the GET check already refuses without its word). ASKODOX does
+    not use WhatsApp now; to listen again put WHATSAPP_APP_SECRET (or the Command Center field)."""
     import hashlib
     import hmac
 
@@ -263,7 +264,9 @@ def _signature_ok(container: Any, body: bytes, header: str) -> bool:
     except Exception:
         secret = ""
     if not secret:
-        return True
+        from app.api.app_factory import on_real_server
+
+        return not on_real_server()
     expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
     return bool(header) and hmac.compare_digest(expected, header.strip())
 
@@ -288,12 +291,12 @@ async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -
     """Fast-path media events while preserving the legacy handler for other events."""
     container = request.app.state.container
     raw = await request.body()
-    if not _signature_ok(container, raw, request.headers.get("x-hub-signature-256") or ""):
+    if not await run_in_threadpool(_signature_ok, container, raw, request.headers.get("x-hub-signature-256") or ""):
         visible_log("WHATSAPP WEBHOOK REJECTED: bad or missing X-Hub-Signature-256")
         raise HTTPException(status_code=401, detail="Invalid signature")
     try:
         payload = await request.json()
-        _record_receipts(container, payload)
+        await run_in_threadpool(_record_receipts, container, payload)
         audio_messages = extract_audio_messages(payload)
         image_messages = extract_image_messages(payload)
         document_messages = extract_document_messages(payload)
@@ -304,10 +307,39 @@ async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -
         visible_log(f"WHATSAPP FAST PARSER ERROR: {type(error).__name__}: {error}")
         return await legacy_receive_webhook(request)
 
-    has_fast_media = bool(audio_messages or image_messages or document_messages)
+    from app.api.routes.webhook import auto_reply_on
+
+    # Photos and voice were answered even when answering is switched off; now one switch for all.
+    has_fast_media = bool(audio_messages or image_messages or document_messages) and auto_reply_on()
     if not has_fast_media:
         return await legacy_receive_webhook(request)
 
+    accepted_audio, accepted_images, accepted_documents = await run_in_threadpool(
+        _accept_media, container, background_tasks, audio_messages, image_messages, document_messages)
+
+    legacy_followup = None
+    if text_messages or location_messages or statuses:
+        try:
+            legacy_followup = await legacy_receive_webhook(request)
+        except Exception as error:
+            visible_log(f"WHATSAPP FAST LEGACY FOLLOWUP ERROR: {type(error).__name__}: {error}")
+            legacy_followup = {"status": "followup_error", "error": str(error)}
+
+    return {
+        "status": "accepted",
+        "incoming_audio_count": len(audio_messages),
+        "background_audio_count": accepted_audio,
+        "incoming_image_count": len(image_messages),
+        "background_image_count": accepted_images,
+        "incoming_document_count": len(document_messages),
+        "background_document_count": accepted_documents,
+        "legacy_followup_status": legacy_followup.get("status") if isinstance(legacy_followup, dict) else None,
+    }
+
+
+def _accept_media(container: Any, background_tasks: BackgroundTasks, audio_messages: list, image_messages: list,
+                  document_messages: list) -> tuple:
+    """Kept once each, "got it" sent, the reading itself put behind the answer. Database + messages: in a thread."""
     accepted_audio = 0
     accepted_images = 0
     accepted_documents = 0
@@ -360,21 +392,4 @@ async def receive_webhook(request: Request, background_tasks: BackgroundTasks) -
             visible_log(f"WHATSAPP FAST DOCUMENT ACCEPT ERROR: {type(error).__name__}: {error}")
             _recover(container, incoming, "document")
 
-    legacy_followup = None
-    if text_messages or location_messages or statuses:
-        try:
-            legacy_followup = await legacy_receive_webhook(request)
-        except Exception as error:
-            visible_log(f"WHATSAPP FAST LEGACY FOLLOWUP ERROR: {type(error).__name__}: {error}")
-            legacy_followup = {"status": "followup_error", "error": str(error)}
-
-    return {
-        "status": "accepted",
-        "incoming_audio_count": len(audio_messages),
-        "background_audio_count": accepted_audio,
-        "incoming_image_count": len(image_messages),
-        "background_image_count": accepted_images,
-        "incoming_document_count": len(document_messages),
-        "background_document_count": accepted_documents,
-        "legacy_followup_status": legacy_followup.get("status") if isinstance(legacy_followup, dict) else None,
-    }
+    return accepted_audio, accepted_images, accepted_documents

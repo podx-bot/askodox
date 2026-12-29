@@ -32,8 +32,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
-from app.services.pos_store import IST, PosError
+from app.services.account_identity import account_of, indian_key
+from app.services.pos_store import IST, PosError, tables_once
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_seat_units (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, name TEXT NOT NULL,"
@@ -53,8 +53,8 @@ SCHEMA = [
 ]
 # Added after the first release: safe on an existing database (duplicate column = already there).
 COLUMNS = [
-    "ALTER TABLE pos_seat_tickets ADD COLUMN entry_token TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE pos_seat_tickets ADD COLUMN used_at TEXT NOT NULL DEFAULT ''",
+    ("pos_seat_tickets", "entry_token", "TEXT NOT NULL DEFAULT ''"),
+    ("pos_seat_tickets", "used_at", "TEXT NOT NULL DEFAULT ''"),
 ]
 ENTRY_PREFIX = "ASKODOX-TICKET:"
 DEFAULT_CANCEL_HOURS, MAX_CANCEL_HOURS = 1, 72
@@ -146,14 +146,7 @@ class PosSeats:
         self.store = store
         self.notify = notify or (lambda user, title, body, route, key: None)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            for statement in COLUMNS:
-                try:
-                    conn.execute(statement)
-                except sqlite3.OperationalError:
-                    pass
+        tables_once(store, "pos_seats", SCHEMA, COLUMNS)
 
     def _now(self) -> str:
         return self.clock().isoformat()
@@ -188,6 +181,8 @@ class PosSeats:
             self.store._require(conn, business_id, user, "settings")
             existing = conn.execute("SELECT * FROM pos_seat_units WHERE id = ? AND business_id = ?",
                                     (unit_id, business_id)).fetchone()
+            if data.get("id") and existing is None:  # an id of another shop: the public shows page names them (full audit 2026-12-28)
+                raise PosError(404, "unit", "Pick a screen / bus first.")
             if existing is not None and (rows, per_row) != (existing["rows"], existing["per_row"]):
                 busy = conn.execute("SELECT COUNT(*) AS n FROM pos_seat_shows WHERE unit_id = ? AND status = 'open'",
                                     (unit_id,)).fetchone()["n"]
@@ -196,7 +191,8 @@ class PosSeats:
             conn.execute(
                 "INSERT INTO pos_seat_units(id, business_id, name, rows, per_row, classes, active, updated_at) "
                 "VALUES (?,?,?,?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, rows = excluded.rows, "
-                "per_row = excluded.per_row, classes = excluded.classes, updated_at = excluded.updated_at",
+                "per_row = excluded.per_row, classes = excluded.classes, updated_at = excluded.updated_at "
+                "WHERE pos_seat_units.business_id = excluded.business_id",
                 (unit_id, business_id, name, rows, per_row, _clean(data.get("classes"), 200), self._now()))
             row = conn.execute("SELECT * FROM pos_seat_units WHERE id = ?", (unit_id,)).fetchone()
             return self._unit_view(row)
@@ -315,9 +311,8 @@ class PosSeats:
                                   " AND status = 'booked'", (user, show_id)).fetchone()["n"]
             if open_n >= MAX_OPEN_PER_SHOW:
                 raise PosError(409, "too_many", "You already have tickets for this show.")
-            key = phone_key(user)
             ticket = self._hold(conn, business_id, show_id, seats, by=user, customer_user=user, name="",
-                                phone=key[-10:] if key else "")
+                                phone=indian_key(user))
             owner = shop["owner_user_id"]
         self.notify(owner, f"టికెట్ బుక్ / Ticket booked: {ticket['title']}",
                     f"{', '.join(ticket['seats'])} · {ticket['when']}", f"/biz/{business_id}/seats", f"ticket:{ticket['id']}")
@@ -330,7 +325,7 @@ class PosSeats:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
             return self._hold(conn, business_id, show_id, seats, by=user,
-                              customer_user=f"app-phone-{digits}" if len(digits) == 10 else "",
+                              customer_user=account_of(conn, digits),
                               name=_clean(name, 60), phone=digits if len(digits) == 10 else "")
 
     def _set(self, conn: sqlite3.Connection, ticket: sqlite3.Row, status: str) -> None:
@@ -357,11 +352,11 @@ class PosSeats:
         Each says where to go: the venue's name, address and place on the map."""
         from app.services.shop_follows import profile_place
 
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             rows = conn.execute("SELECT t.*, s.title, s.starts_at, b.name AS venue, b.address AS venue_address FROM"
                                 " pos_seat_tickets t JOIN pos_seat_shows s ON s.id = t.show_id LEFT JOIN pos_businesses b"
-                                " ON b.id = t.business_id WHERE t.customer_user = ? ORDER BY s.starts_at DESC LIMIT 50",
-                                (user,)).fetchall()
+                                " ON b.id = t.business_id WHERE t.customer_user = ? OR (? != '' AND t.phone = ?) ORDER BY"
+                                " s.starts_at DESC LIMIT 50", (user, indian_key(user), indian_key(user))).fetchall()
             places = {b: profile_place(conn, b) for b in {r["business_id"] for r in rows}}
             out = []
             for r in rows:
@@ -375,8 +370,9 @@ class PosSeats:
                     token = r["entry_token"]
                     if not token:
                         token = _token()
-                        conn.execute("UPDATE pos_seat_tickets SET entry_token = ? WHERE id = ? AND entry_token = ''",
-                                     (token, r["id"]))
+                        if not conn.execute("UPDATE pos_seat_tickets SET entry_token = ? WHERE id = ? AND entry_token = ''",
+                                            (token, r["id"])).rowcount:  # another look at the same moment gave it one
+                            token = conn.execute("SELECT entry_token FROM pos_seat_tickets WHERE id = ?", (r["id"],)).fetchone()[0]
                     item["qr"] = entry_code(r["id"], token)
                 out.append(item)
             return out
@@ -384,7 +380,8 @@ class PosSeats:
     def cancel_mine(self, user: str, ticket_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
             row = conn.execute("SELECT t.*, s.starts_at FROM pos_seat_tickets t JOIN pos_seat_shows s ON s.id ="
-                               " t.show_id WHERE t.id = ? AND t.customer_user = ?", (ticket_id, user)).fetchone()
+                               " t.show_id WHERE t.id = ? AND (t.customer_user = ? OR (? != '' AND t.phone = ?))",
+                               (ticket_id, user, indian_key(user), indian_key(user))).fetchone()
             if row is None:
                 raise PosError(404, "ticket", "Ticket not found.")
             if row["status"] != "booked":
@@ -393,7 +390,7 @@ class PosSeats:
             if datetime.fromisoformat(row["starts_at"]) < self.clock() + timedelta(hours=hours):
                 raise PosError(409, "too_late",
                                f"Online cancel closes {hours} hour(s) before the show: ask the business to cancel.",
-                               te=f"షోకి {hours} గంట(ల) ముందు వరకే online లో రద్దు. షాప్‌ని అడగండి.", hours=hours)
+                               te=f"షోకి {hours} గంట(ల) ముందు వరకే ఆన్‌లైన్‌లో రద్దు. షాప్‌ని అడగండి.", hours=hours)
             self._set(conn, row, "cancelled")
             return {"id": ticket_id, "status": "cancelled"}
 
@@ -430,7 +427,7 @@ class PosSeats:
                          "(business_id) DO UPDATE SET cancel_hours = excluded.cancel_hours, updated_at ="
                          " excluded.updated_at", (business_id, value, self._now()))
         return {"cancel_hours": value,
-                "reply": f"సరే: షోకి {value} గంట(ల) ముందు వరకు customers online లో రద్దు చేయవచ్చు."}
+                "reply": f"సరే: షోకి {value} గంట(ల) ముందు వరకు కస్టమర్లు ఆన్‌లైన్‌లో రద్దు చేయవచ్చు."}
 
     # ---------------------------------------------------------------- repeat shows (owner 2026-12-11)
     def add_shows_repeat(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -570,7 +567,7 @@ class PosSeats:
                 break
             out.append({**p, "partner": True})
         out.sort(key=lambda v: (v.get("starts_at") or "", v.get("distance_km") or 0))
-        reply = (f"మీ దగ్గర {len(out)} షోలు ఉన్నాయి." if out else "మీ దగ్గర ఇప్పుడు ఖాళీ seats ఉన్న షోలు లేవు.")
+        reply = (f"మీ దగ్గర {len(out)} షోలు ఉన్నాయి." if out else "మీ దగ్గర ఇప్పుడు ఖాళీ సీట్లు ఉన్న షోలు లేవు.")
         return {"shows": out, "radius_km": radius, "reply": reply}
 
     # ---------------------------------------------------------------- gate entry check (owner 2026-12-11)
@@ -586,7 +583,7 @@ class PosSeats:
         parsed = parse_entry(code)
         if parsed is None:
             raise PosError(400, "not_ticket", "That is not an ASKODOX ticket QR.",
-                           te="ఇది ASKODOX టికెట్ QR కాదు. Customer ఫోన్‌లోని టికెట్ QR చూపమనండి.")
+                           te="ఇది ASKODOX టికెట్ QR కాదు. కస్టమర్ ఫోన్‌లోని టికెట్ QR చూపమనండి.")
         ticket_id, token = parsed
         row = conn.execute("SELECT t.*, s.title, s.starts_at, u.name AS unit FROM pos_seat_tickets t JOIN"
                            " pos_seat_shows s ON s.id = t.show_id JOIN pos_seat_units u ON u.id = s.unit_id"
@@ -594,10 +591,10 @@ class PosSeats:
         # Another venue's ticket answers like a missing one: never reveal what another shop sold.
         if row is None or row["business_id"] != business_id:
             raise PosError(404, "ticket", "This ticket is not for this venue.",
-                           te="ఈ టికెట్ ఈ venue ది కాదు. లోపలికి పంపవద్దు.")
+                           te="ఈ టికెట్ ఇక్కడిది కాదు. లోపలికి పంపవద్దు.")
         if not row["entry_token"] or not hmac.compare_digest(row["entry_token"], token):
             raise PosError(403, "bad_code", "This QR does not match the ticket.",
-                           te="ఈ QR టికెట్‌తో సరిపోలలేదు (copy కావచ్చు). లోపలికి పంపవద్దు.")
+                           te="ఈ QR టికెట్‌తో సరిపోలలేదు (కాపీ కావచ్చు). లోపలికి పంపవద్దు.")
         if row["status"] == "used":
             at = _when(row["used_at"]) if row["used_at"] else ""
             raise PosError(409, "used", "This ticket was already used.",
@@ -644,5 +641,5 @@ class PosSeats:
             if changed != 1:
                 raise PosError(409, "used", "This ticket was already used.", te="ఈ టికెట్ ఇప్పటికే వాడేశారు.")
         view.update({"status": "used", "let_in": True,
-                     "reply": f"లోపలికి పంపండి: seats {', '.join(view['seats'])}."})
+                     "reply": f"లోపలికి పంపండి: సీట్లు {', '.join(view['seats'])}."})
         return view

@@ -16,6 +16,7 @@ import 'vault_logic.dart';
 import 'vault_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// On only in `main()`: the "warranty ending" chip above the Home chat.
 bool askodoxVaultChip = false;
@@ -217,7 +218,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         appBar: AskodoxAppBar(title: Text(_editing ? (askodoxWords(te, 'బిల్ + వారంటీ వివరాలు', 'Bill + warranty details')) : (askodoxWords(te, 'బిల్స్ & వారంటీ', 'Bills & warranty')))),
         body: SafeArea(
           child: !state.loaded
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: _editing ? _fields(te) : _list(te, state.papers),
@@ -231,7 +232,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
   List<Widget> _list(bool te, List<AskodoxVaultPaper> papers) {
     final today = _today;
     final shown = askodoxVaultShow(papers, today, query: _search.text, filter: _filter);
-    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending', 'ముగుస్తున్నవి')];
+    const filters = [('all', 'All', 'అన్నీ'), ('warranty', 'With warranty', 'వారంటీ ఉన్నవి'), ('ending', 'Ending soon', 'ముగుస్తున్నవి')];
     return [
       AskodoxDataNote('photos', telugu: te),
       TextField(
@@ -246,7 +247,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         for (final f in filters)
           ChoiceChip(
             key: ValueKey('askodoxVaultFilter-${f.$1}'),
-            label: Text(te ? f.$3 : f.$2),
+            label: Text(te ? f.$3 : askodoxInWords(f.$2)),
             selected: _filter == f.$1,
             onSelected: (_) => setState(() => _filter = f.$1),
           ),
@@ -351,7 +352,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           for (final m in const [6, 12, 24, 36])
             ActionChip(
               key: ValueKey('askodoxVaultMonths-$m'),
-              label: Text(m < 12 ? (te ? '$m నెలలు' : '$m months') : (te ? '${m ~/ 12} సం.' : '${m ~/ 12} yr')),
+              label: Text(m < 12 ? (te ? '$m నెలలు' : askodoxFill('{0} months', [m])) : (te ? '${m ~/ 12} సం.' : askodoxFill('{0} yr', [m ~/ 12]))),
               onPressed: () => _addMonths(m),
             ),
         ]),
@@ -369,7 +370,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         FilledButton(key: const Key('askodoxVaultSave'), onPressed: _reading ? null : _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         const SizedBox(height: 12),
         Text(
-            askodoxWords(te, 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీ నిబంధనలు తయారీదారు కార్డ్‌లో ఉన్నవే సరైనవి.', 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.'),
+            askodoxWords(te, 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీకి కంపెనీ కార్డ్‌లో ఉన్నదే సరైనది.', 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.'),
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ];
 

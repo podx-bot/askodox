@@ -6,13 +6,13 @@ enum AskodoxAutoSetupStage { name, filling, preview, done }
 
 /// What ASKODOX fills, shown ticking one by one while it works (en, te).
 const askodoxAutoSetupSteps = <(String, String)>[
-  ('Location from GPS', 'Location — GPS నుంచి'),
+  ('Location from GPS', 'లొకేషన్ — GPS నుంచి'),
   ('Kind of business from the name', 'షాప్ రకం — పేరు చూసి'),
   ('Description written', 'వివరణ రాశాం'),
   ('Opening hours', 'తెరిచే సమయం'),
-  ('Phone from your sign-in', 'ఫోన్ — మీ sign-in నంబర్'),
+  ('Phone from your sign-in', 'ఫోన్ — మీ సైన్-ఇన్ నంబర్'),
   ('Pages and tools for this kind', 'ఈ రకానికి పేజీలు, టూల్స్'),
-  ('Agents ready', 'Agents రెడీ'),
+  ('Agents ready', 'ఏజెంట్లు రెడీ'),
 ];
 
 class AskodoxAutoSetupChoice {
@@ -65,11 +65,11 @@ class AskodoxAutoSetupDraft {
   /// The person told the place in their own words: the map adds only its point.
   final bool placeSaid;
 
-  String description({required bool te}) => te ? descriptionTe : descriptionEn;
+  String description({required bool te}) => te ? descriptionTe : askodoxInWords(descriptionEn);
 
   String kindLabel({required bool te}) {
     for (final c in choices) {
-      if (c.key == subcategory) return te ? c.te : c.en;
+      if (c.key == subcategory) return te ? c.te : askodoxInWords(c.en);
     }
     return askodoxWords(te, 'షాప్', 'Shop');
   }

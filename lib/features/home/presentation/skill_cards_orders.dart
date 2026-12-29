@@ -68,6 +68,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
   final Set<String> _skipped = {};
   final Set<String> _finished = {};
   bool _loaded = false;
+  AskodoxPosException? _failed;
   bool _busy = false;
   bool _editing = false;
   bool _refusing = false;
@@ -91,6 +92,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
       setState(() {
         _orders = askodoxPosList(d['orders']);
         _loaded = true;
+        _failed = null;
         _editing = false;
         _refusing = false;
         _finished.clear();
@@ -101,7 +103,8 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
-          _loaded = true;
+          // Orders already on the card stay; a card that never got its answer says so.
+          if (!_loaded) _failed = e;
           _line = e.message(_te);
         });
       }
@@ -230,6 +233,15 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
     final ask = askodoxOrdersToAsk(_orders, said: widget.said, skipped: _skipped);
     final o = ask.firstOrNull;
     final fresh = _orders.where((x) => x['stage'] == 'placed').length;
+    if (_failed case final e? when !_loaded) {
+      return _notCome(te, e.message(te), () {
+        setState(() {
+          _failed = null;
+          _line = '';
+        });
+        unawaited(_load());
+      }, retry: e.retryable);
+    }
     return Container(
       key: const Key('askodoxSkillOrders'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -244,7 +256,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
         if (_loaded && o == null)
           Text(
               _skipped.isNotEmpty && _orders.isNotEmpty
-                  ? askodoxWords(te, 'మిగతా ఆర్డర్లు అన్నీ చూశాం.', 'That was every order.')
+                  ? askodoxWords(te, 'మిగతా ఆర్డర్లు అన్నీ చూశాం.', 'You have seen all the orders.')
                   : askodoxWords(te, 'ఇప్పుడు ఆర్డర్లు లేవు.', 'No orders right now.'),
               key: const Key('askodoxSkillOrdersNone'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -336,7 +348,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
         Text(_ask(o, step), key: const Key('askodoxSkillOrdersAsk'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         if (step.kind == 'accept' && _editing) ...[
           const SizedBox(height: 4),
-          Text(askodoxWords(te, 'అయిపోయిన ఐటమ్ టిక్ తీసేయండి.', 'Untick what is finished.'), style: TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'అయిపోయిన ఐటమ్ టిక్ తీసేయండి.', 'Untick the items that have run out.'), style: TextStyle(color: AskodoxLook.muted)),
           Wrap(spacing: 8, children: [
             for (final m in const [5, 10, 15, 20, 30, 45])
               ChoiceChip(
@@ -352,7 +364,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
             for (final (way, label) in [
               ('cash', askodoxWords(te, 'క్యాష్', 'Cash')),
               ('upi', 'UPI'),
-              if (step.stage.isNotEmpty) ('later', askodoxWords(te, 'డబ్బు తర్వాత', 'Money later')),
+              if (step.stage.isNotEmpty) ('later', askodoxWords(te, 'డబ్బు తర్వాత', 'Pay later')),
             ])
               ChoiceChip(
                 key: Key('askodoxSkillOrdersWay-$way'),
@@ -372,6 +384,16 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
           AskodoxYesNoStop(
             keyPrefix: 'askodoxSkillOrders',
             busy: _busy,
+            // Taking an order and an amount are proposals (they may be changed); "is it ready?" is a plain question.
+            yesLabel: canEdit ? null : askodoxWords(te, 'అవును', 'Yes'),
+            editLabel: canEdit ? null : askodoxWords(te, 'ఆర్డర్ తెరువు', 'Open the order'),
+            noLabel: step.kind == 'accept'
+                ? askodoxWords(te, 'తీసుకోను', 'Refuse')
+                : canEdit
+                    ? null
+                    : step.kind == 'ride'
+                        ? askodoxWords(te, 'వద్దు', 'No')
+                        : askodoxWords(te, 'ఇంకా లేదు', 'Not yet'),
             onYes: () => unawaited(_yes(o, step)),
             // Nothing to change on a plain step in the card = the order itself, on its page.
             editing: canEdit && _editing,
@@ -396,7 +418,6 @@ class AskodoxSendSkillCard extends ConsumerStatefulWidget {
 }
 
 class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
-  final _words = TextEditingController();
   final _item = TextEditingController();
   final _from = TextEditingController();
   final _to = TextEditingController();
@@ -410,7 +431,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
   bool _no = false;
   AskodoxJson? _job;
   String _line = '';
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   int _looks = 0;
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
@@ -424,8 +445,8 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
 
   @override
   void dispose() {
-    _poll?.cancel();
-    for (final c in [_words, _item, _from, _to, _fee, _collect]) {
+    _poll?.stop();
+    for (final c in [_item, _from, _to, _fee, _collect]) {
       c.dispose();
     }
     super.dispose();
@@ -457,7 +478,6 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
         _km = d['km'] as num?;
         _minutes = d['minutes'] as num?;
         _read = _to.text.trim().isNotEmpty;
-        if (!_read) _line = askodoxWords(_te, 'ఎక్కడికి పంపాలో చెప్పండి. ఉదా: "ఉయ్యూరు కి కేక్ పంపు".', 'Say where it goes. Example: "send a cake to Uyyuru".');
       });
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -497,7 +517,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
         _line = '';
       });
       widget.onDone?.call(_state(job));
-      if (job['status'] == 'asking') _poll = Timer.periodic(const Duration(seconds: 5), (_) => unawaited(_look()));
+      if (job['status'] == 'asking') _poll = AskodoxWhileInFront(const Duration(seconds: 5), _look, page: this)..start();
     } on AskodoxPosException catch (e) {
       if (mounted) {
         setState(() {
@@ -513,14 +533,14 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
   /// Who said yes; looked at for 5 minutes only, the page shows the rest.
   Future<void> _look() async {
     if (++_looks > 60) {
-      _poll?.cancel();
+      _poll?.stop();
       return;
     }
     try {
-      final job = (await _repo.deliveryJobs(widget.businessId)).where((j) => j['id'] == _job?['id']).firstOrNull;
+      final job = (await _repo.deliveryJobs(widget.businessId, only: '${_job?['id'] ?? ''}')).where((j) => j['id'] == _job?['id']).firstOrNull;
       if (!mounted || job == null) return;
       setState(() => _job = job);
-      if (job['status'] != 'asking') _poll?.cancel();
+      if (job['status'] != 'asking') _poll?.stop();
     } on AskodoxPosException {
       // the next look tries again
     }
@@ -568,6 +588,9 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
     final te = _te;
     if (_no) return _Note(askodoxWords(te, 'సరే, ఏమీ పంపలేదు.', 'Okay, nothing was sent.'), key: const Key('askodoxSkillSendNo-done'));
     final job = _job;
+    if (job == null && !_read && !_busy) {
+      return _AskInChat('shop_send', askodoxSkillQuestion('shop_send', te: te), line: _line);
+    }
     String rs(TextEditingController c) => _paise(c) > 0 ? askodoxStepRupees(_paise(c)) : '';
     return Container(
       key: const Key('askodoxSkillSend'),
@@ -577,37 +600,21 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (job != null)
           Text(_state(job), key: const Key('askodoxSkillSendState'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))
-        else if (!_read) ...[
-          Text(askodoxWords(te, 'ఏం, ఎక్కడికి పంపాలి?', 'What goes where?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('askodoxSkillSendWords'),
-            controller: _words,
-            minLines: 1,
-            maxLines: 3,
-            decoration: InputDecoration(hintText: askodoxWords(te, 'ఉయ్యూరు కి కేక్ పంపు, 250 రూపాయలు', 'cake to Uyyuru, 250 rupees')),
-            onSubmitted: (w) => unawaited(_readLine(w)),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-              key: const Key('askodoxSkillSendRead'),
-              onPressed: _busy ? null : () => unawaited(_readLine(_words.text)),
-              child: Text(askodoxWords(te, 'చూపించు', 'Show'))),
-        ] else ...[
+        else if (_read) ...[
           Text(askodoxWords(te, 'ఇలా పంపనా?', 'Send it like this?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           if (_editing) ...[
             _field(_item, 'askodoxSkillSendItem', askodoxWords(te, 'ఏమిటి', 'What')),
             _field(_from, 'askodoxSkillSendFrom', askodoxWords(te, 'ఎక్కడి నుంచి (ఖాళీ = షాప్)', 'From (empty = shop)')),
             _field(_to, 'askodoxSkillSendTo', askodoxWords(te, 'ఎక్కడికి', 'To')),
-            _field(_fee, 'askodoxSkillSendFee', askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), money: true),
+            _field(_fee, 'askodoxSkillSendFee', askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), money: true),
             _field(_collect, 'askodoxSkillSendCollect', askodoxWords(te, 'కస్టమర్ దగ్గర తీసుకోవాల్సింది', 'Collect from the customer'), money: true),
           ] else ...[
             _fact(askodoxWords(te, 'ఏమిటి', 'What'), _item.text),
             _fact(askodoxWords(te, 'ఎక్కడి నుంచి', 'From'), _from.text.trim().isEmpty ? askodoxWords(te, 'షాప్', 'Shop') : _from.text),
             _fact(askodoxWords(te, 'ఎక్కడికి', 'To'), _to.text),
             if (_km != null) _fact(askodoxWords(te, 'దూరం', 'Distance'), askodoxWords(te, '$_km కి.మీ', '$_km km')),
-            _fact(askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'To the rider'), rs(_fee)),
+            _fact(askodoxWords(te, 'వెళ్ళేవాళ్ళకి', 'Fee for the rider'), rs(_fee)),
             _fact(askodoxWords(te, 'కస్టమర్ దగ్గర తీసుకోవాల్సింది', 'Collect from the customer'), rs(_collect)),
           ],
           const SizedBox(height: 10),

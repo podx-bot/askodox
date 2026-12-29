@@ -11,6 +11,8 @@ import '../domain/geo_models.dart';
 import 'map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/talk_lines.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Location in one step: "Use my location" OR search a place. Done -- the
 /// chat uses it for every nearby request. Recently used places are one tap
@@ -31,7 +33,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
   String? _searchMessage;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
-  String _t(String en, String te) => _te ? te : en;
+  String _t(String en, String te) => _te ? te : askodoxInWords(en);
 
   @override
   void initState() {
@@ -83,7 +85,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
     setState(() {
       _searching = false;
       _results = results;
-      _searchMessage = results.isEmpty ? _t('No place found. Try an area or landmark name.', 'ప్రాంతం కనిపించలేదు. ప్రాంతం లేదా ల్యాండ్‌మార్క్ పేరు ప్రయత్నించండి.') : null;
+      _searchMessage = results.isEmpty ? _t('No place found. Try an area or landmark name.', askodoxTalk('ప్రాంతం కనిపించలేదు. ప్రాంతం లేదా ల్యాండ్‌మార్క్ పేరు ప్రయత్నించండి.')) : null;
     });
   }
 
@@ -138,7 +140,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                   _t('Approximate location allowed -- nearby results are right to about 1-3 km. Allow "Precise" for exact distances.',
-                      'సుమారు లొకేషన్ మాత్రమే అనుమతించారు -- దగ్గరి ఫలితాలు 1-3 కి.మీ. వరకు సరిగ్గా ఉంటాయి. ఖచ్చితమైన దూరానికి "Precise" అనుమతించండి.'),
+                      'సుమారు లొకేషన్‌కే అనుమతి ఉంది. దగ్గరివి 1-3 కి.మీ. తేడాతో కనిపిస్తాయి. సరైన దూరానికి "Precise" ఆన్ చేయండి.'),
                   key: const Key('askodoxApproximateLocation'),
                   style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF594430)))),
             ),
@@ -163,9 +165,9 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
                       'ఫోన్‌లో లొకేషన్ (GPS) ఆఫ్‌లో ఉంది. ఆన్ చేయండి, లేదా కింద మీ ప్రాంతం వెతకండి.'),
                   LocationPermissionStatus.deniedPermanently => _t(
                       'Location permission is blocked for ASKODOX. Allow it in settings, or search your area below.',
-                      'ASKODOX కి లొకేషన్ అనుమతి బ్లాక్ అయింది. సెట్టింగ్స్‌లో అనుమతించండి, లేదా కింద వెతకండి.'),
+                      askodoxTalk('ASKODOX కి లొకేషన్ అనుమతి బ్లాక్ అయింది. సెట్టింగ్స్‌లో అనుమతించండి, లేదా కింద వెతకండి.')),
                   _ => _t('Location access was not allowed. Tap "Use my location" to allow, or search your area below.',
-                      'లొకేషన్ అనుమతి ఇవ్వలేదు. అనుమతికి "నా లొకేషన్ వాడండి" నొక్కండి, లేదా కింద వెతకండి.'),
+                      askodoxTalk('లొకేషన్ అనుమతి ఇవ్వలేదు. అనుమతికి "నా లొకేషన్ వాడండి" నొక్కండి, లేదా కింద వెతకండి.')),
                 }),
                 trailing: state.permission == LocationPermissionStatus.deniedPermanently ||
                         state.permission == LocationPermissionStatus.servicesDisabled
@@ -215,7 +217,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
             ),
           if (_results.isEmpty && _recent.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text(_t('Recent places', 'ఇటీవలి ప్రాంతాలు'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(_t('Recent places', 'ఈమధ్య చూసిన చోట్లు'), style: const TextStyle(fontWeight: FontWeight.w800)),
             for (final place in _recent)
               ListTile(
                 key: ValueKey('askodoxRecentPlace-${place.id}'),

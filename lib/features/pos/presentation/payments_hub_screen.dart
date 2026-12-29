@@ -10,6 +10,8 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../shared/widgets/card_away.dart';
 
 /// The Payments tab (redesign, owner 2026-11-13): one page for money that reaches the person's
 /// OWN account -- today's alerts, the last week, the latest payments and one tap to the QR,
@@ -192,7 +194,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
       body: SafeArea(
         top: false,
         child: shops == null
-            ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
+            ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading())
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(
@@ -212,7 +214,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
                     if (shops.isNotEmpty && !widget.mineOnly) ...[_sources(te, shops), const SizedBox(height: 12)],
                     _qrCard(te),
                     const SizedBox(height: 12),
-                    if (_mine && _events.isEmpty) ...[_start(te), const SizedBox(height: 12)],
+                    if (_mine && _events.isEmpty) _start(te),
                     _doors(te, shops),
                     const SizedBox(height: 16),
                     _recent(te, _source),
@@ -240,8 +242,12 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
         borderRadius: BorderRadius.circular(20),
       );
 
-  Widget _start(bool te) => Container(
+  /// Taken away = gone for good: the "Payment voice" door below opens the same page.
+  Widget _start(bool te) => AskodoxCardAway(id: 'payments-start', te: te, builder: (context, away) => _startCard(te, away));
+
+  Widget _startCard(bool te, Widget away) => Container(
         key: const Key('askodoxPaymentsHubStart'),
+        margin: const EdgeInsets.only(bottom: 12),
         decoration: _card,
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -266,6 +272,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
               child: Text(askodoxWords(te, 'షాప్ కోసం అలర్ట్స్', 'Alerts for my shop')),
             ),
           ],
+          away,
         ]),
       );
 
@@ -338,7 +345,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           hasToday
               ? (te
                   ? 'ఈ రోజు ${askodoxRupees(week.todayPaise)} · ${week.todayCount} పేమెంట్లు'
-                  : 'Today ${askodoxRupees(week.todayPaise)} · ${week.todayCount} payments')
+                  : askodoxFill('Today {0} · {1} payments', [askodoxRupees(week.todayPaise), week.todayCount]))
               : (askodoxWords(te, 'అన్నీ ఒకే చోట: వచ్చినవి, ఖర్చులు, బిల్లులు', 'All in one place: in, out, bills')),
           '/money',
           subKey: hasToday ? const Key('askodoxPaymentsHubToday') : null,
@@ -346,7 +353,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
       door('askodoxPaymentsHubBill', Icons.calculate_outlined, askodoxWords(te, 'బిల్ వేయి', 'Make a bill'),
           askodoxWords(te, 'నంబర్ / పేరుతో, WhatsApp కి', 'By number / name, to WhatsApp'), '/me/business/$_source/bill'),
       door('askodoxPaymentsHubDues', Icons.event_note_outlined, askodoxWords(te, 'రాబోయే చెల్లింపులు', 'Coming up'),
-          askodoxWords(te, 'EMI, కరెంట్ బిల్, అద్దె', 'EMI, current bill, rent'), '/money'),
+          askodoxWords(te, 'EMI, కరెంట్ బిల్, అద్దె', 'EMI, electricity bill, rent'), '/money'),
       door('askodoxPaymentsHubMyBills', Icons.receipt_long_outlined, askodoxWords(te, 'నా బిల్లులు', 'My bills'),
           askodoxWords(te, 'షాపుల నుంచి వచ్చినవి', 'Bills shops sent you'), '/me/bills'),
       door(
@@ -354,7 +361,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           Icons.volume_up_rounded,
           askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
           hasToday
-              ? (te ? 'ఈ రోజు ${week.todaySpoken} సార్లు చెప్పింది' : 'spoke ${week.todaySpoken} times today')
+              ? (te ? 'ఈ రోజు ${week.todaySpoken} సార్లు చెప్పింది' : askodoxFill('spoke {0} times today', [week.todaySpoken]))
               : (askodoxWords(te, 'డబ్బు రాగానే చెప్తుంది', 'Says it when money comes')),
           alerts),
     ];
@@ -390,7 +397,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
       final now = _now;
       final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
       if (days <= 0) return clock;
-      if (days == 1) return te ? 'నిన్న · $clock' : 'Yesterday · $clock';
+      if (days == 1) return te ? 'నిన్న · $clock' : askodoxFill('Yesterday · {0}', [clock]);
       return '${t.day}/${t.month} · $clock';
     }
 
@@ -463,7 +470,7 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(
-            askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్, సిబ్బంది ఫోన్లు — అధునాతనం ›', 'ASKODOX payment profile, staff phones — Advanced ›'),
+            askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్, సిబ్బంది ఫోన్లు, మరిన్ని ›', 'ASKODOX payment profile, staff phones — Advanced ›'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _muted),
           ),

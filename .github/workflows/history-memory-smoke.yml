@@ -6,14 +6,12 @@ on:
       - main
     paths:
       - backend/app/repositories/purchase_history_repository.py
-      - backend/app/services/oasat_history_context.py
       - .github/workflows/history-memory-smoke.yml
   pull_request:
     branches:
       - main
     paths:
       - backend/app/repositories/purchase_history_repository.py
-      - backend/app/services/oasat_history_context.py
       - .github/workflows/history-memory-smoke.yml
   workflow_dispatch:
 
@@ -27,15 +25,14 @@ jobs:
       PYTHONPATH: backend
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Verify structured purchase recall and OASAT context
+      - name: Verify structured purchase recall
         run: |
           python - <<'PY'
           import tempfile
 
           from app.repositories.purchase_history_repository import PurchaseHistoryRepository
-          from app.services.oasat_history_context import OASATHistoryContext
 
           with tempfile.NamedTemporaryFile(suffix='.db') as tmp:
               repo = PurchaseHistoryRepository(tmp.name)
@@ -62,23 +59,10 @@ jobs:
               assert row['total_price'] == 1450.0
               assert row['seller_name'] == 'Demo Grocery'
 
-              context = OASATHistoryContext(repo).for_item('user-1', 'rice')
-              assert context['has_history'] is True
-              assert context['last_purchase']['last_quantity'] == 25.0
-              assert context['last_purchase']['usage_days'] == 52
-              assert 'last_purchase_finished' in context['signals']
-              assert 'repeat_cycle_55_days' in context['signals']
-              assert 'saved_preference_available' in context['signals']
-              assert 'saved_purchase_rationale_available' in context['signals']
-              assert 'baseline' in context['reasoning_hint']
-
               assert repo.update_usage(purchase_id, remaining_status='REMAINING', usage_days=40)
-              updated = OASATHistoryContext(repo).for_item('user-1', 'rice')
-              assert 'last_purchase_has_remaining_stock' in updated['signals']
-              assert 'avoid automatically increasing' in updated['reasoning_hint']
+              row = repo.latest_item_purchase('user-1', 'rice')
+              assert row['remaining_status'] == 'REMAINING' and row['usage_days'] == 40
+              assert repo.latest_item_purchase('user-1', 'oil') is None
 
-              missing = OASATHistoryContext(repo).for_item('user-1', 'oil')
-              assert missing['has_history'] is False
-
-          print('structured purchase history + OASAT recall passed')
+          print('structured purchase history recall passed')
           PY

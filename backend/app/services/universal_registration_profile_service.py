@@ -119,19 +119,19 @@ class UniversalRegistrationProfileService:
     @staticmethod
     def _area_prompt(language: str) -> str:
         if language == "English": return "Tell me your area or town."
-        if language == "Hindi": return "अपना क्षेत्र या शहर बताएं।"
+        if language == "Hindi": return "अपना इलाका या शहर बताएं।"
         return "మీ ప్రాంతం లేదా పట్టణం పేరు చెప్పండి."
 
     @staticmethod
     def _area_retry(language: str) -> str:
         if language == "English": return "Please enter a valid area or town name."
-        if language == "Hindi": return "कृपया सही क्षेत्र या शहर का नाम बताएं।"
+        if language == "Hindi": return "कृपया इलाके या शहर का सही नाम बताएं।"
         return "దయచేసి సరైన ప్రాంతం లేదా పట్టణం పేరు చెప్పండి."
 
     @staticmethod
     def _complete_prompt(language: str) -> str:
         if language == "English": return "✅ Your PODX profile is ready. Tell me what you want to do."
-        if language == "Hindi": return "✅ आपका PODX प्रोफ़ाइल तैयार है। अब बताएं आपको क्या चाहिए।"
+        if language == "Hindi": return "✅ आपकी PODX प्रोफ़ाइल तैयार है। अब बताएं आपको क्या चाहिए।"
         return "✅ మీ PODX ప్రొఫైల్ సిద్ధమైంది. ఇప్పుడు మీకు ఏం కావాలో చెప్పండి."
 
     @staticmethod

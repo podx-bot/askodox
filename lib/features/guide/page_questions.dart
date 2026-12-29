@@ -1,4 +1,5 @@
 import 'screen_help.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-16 (help modes): ready questions of a page with the answer already on the phone, so a tap answers at
 /// once. The words come only from the page's own checked help (`screen_help.dart`): change a page = change its help and
@@ -15,9 +16,9 @@ class AskodoxPageQuestion {
   final List<String> stepsEn;
   final List<String> stepsTe;
 
-  String ask(bool te) => te ? askTe : askEn;
-  String lead(bool te) => te ? leadTe : leadEn;
-  List<String> steps(bool te) => te ? stepsTe : stepsEn;
+  String ask(bool te) => te ? askTe : askodoxInWords(askEn);
+  String lead(bool te) => te ? leadTe : askodoxInWords(leadEn);
+  List<String> steps(bool te) => te ? stepsTe : askodoxInWords(stepsEn);
 }
 
 typedef _Q = AskodoxPageQuestion;
@@ -131,12 +132,12 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
     _Q('What do I do with a new order?', 'కొత్త ఆర్డర్ వస్తే ఏం చేయాలి?', 'Tap how many minutes it takes. That accepts it.',
         'ఎన్ని నిమిషాలు పడుతుందో నొక్కండి. ఒప్పుకున్నట్టే.', [
       'One button on the same row is the next step: Ready, Given, Delivered. The customer is told.',
-      'Given + cash makes the bill too. To reject, tap the order itself.',
+      'Tapping "Given" with cash also makes the bill. To reject, tap the order itself.',
     ], [
       'అదే వరుసలో ఒక్క బటన్ తర్వాతి పని: రెడీ, ఇచ్చాను, డెలివరీ అయింది. కస్టమర్‌కి తెలుస్తుంది.',
       'ఇచ్చాను · క్యాష్ నొక్కితే బిల్లు కూడా అవుతుంది. వద్దు అనడానికి ఆర్డర్ మీద నొక్కండి.',
     ]),
-    _Q('Some items are not there', 'కొన్ని ఐటమ్స్ లేవు', 'Tap "Some are not there" on the order. They are removed and the customer is told.',
+    _Q('Some items are not available', 'కొన్ని ఐటమ్స్ లేవు', 'Tap "Some are not there" on the order. They are removed and the customer is told.',
         'ఆర్డర్‌లో "కొన్ని లేవు" నొక్కండి. వాటిని తీసేసి కస్టమర్‌కి చెప్తాం.'),
   ],
   '/pos/:id/day': [
@@ -144,7 +145,7 @@ const askodoxPageQuestions = <String, List<AskodoxPageQuestion>>{
         'ఆన్‌లైన్ డబ్బు సరిచూసి, డ్రాయర్‌లో ఉన్న క్యాష్ రాయండి.', [
       'Compare today\'s online money with your bank app.',
       'Type the cash in the drawer. The difference shows at once.',
-      'Close, and send today\'s sales on WhatsApp.',
+      "Close the day, and send today's sales on WhatsApp.",
     ], [
       'ఈ రోజు ఆన్‌లైన్ డబ్బు బ్యాంక్ యాప్‌తో పోల్చండి.',
       'డ్రాయర్‌లో క్యాష్ రాయండి. తేడా వెంటనే కనిపిస్తుంది.',
@@ -201,4 +202,13 @@ List<AskodoxPageQuestion> askodoxQuestionsFor(String pattern) {
       AskodoxPageQuestion('What can I do here?', 'ఇక్కడ ఏం చేయొచ్చు?', 'You can do these here.', 'ఇక్కడ ఇవి చేయొచ్చు.',
           help.stepsEn, help.stepsTe),
   ];
+}
+
+/// "అర్థం కాలేదు" (owner 2026-12-28): what the page is for, then everything one can do on it, one short step each. Null = a page
+/// with no help of its own.
+AskodoxPageQuestion? askodoxExplainPage(String pattern) {
+  final help = askodoxEyeHelpFor(pattern);
+  if (help == null || help.stepsEn.isEmpty) return null;
+  return AskodoxPageQuestion('I did not understand this page', 'ఈ పేజీ అర్థం కాలేదు', 'This is ${help.titleEn}. You can do these here.',
+      'ఇది ${help.titleTe}. ఇక్కడ ఇవి చేయొచ్చు.', help.stepsEn, help.stepsTe);
 }

@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../pos/data/save_once.dart';
 
 /// ASKODOX mobility (rides, parcels, local delivery, carpool) -- the ONE
 /// backend system at `/api/delivery/*`. Nothing here is "confirmed" until
@@ -221,13 +222,13 @@ const askodoxFulfilmentModes = ['SELLER_DELIVERY', 'CUSTOMER_PICKUP', 'ASKODOX_N
   'NOT_REQUIRED', 'TO_BE_DECIDED'];
 
 String askodoxFulfilmentLabel(String mode, bool te) => switch (mode) {
-      'SELLER_DELIVERY' => askodoxWords(te, 'విక్రేత డెలివరీ చేస్తారు', 'Seller delivers'),
+      'SELLER_DELIVERY' => askodoxWords(te, 'అమ్మేవాళ్ళు డెలివరీ చేస్తారు', 'Seller delivers'),
       'CUSTOMER_PICKUP' => askodoxWords(te, 'నేనే తీసుకుంటాను', 'I will pick it up'),
       'ASKODOX_NETWORK_DRIVER' => askodoxWords(te, 'ASKODOX డ్రైవర్', 'ASKODOX network driver'),
-      'SELLER_ARRANGED_DRIVER' => askodoxWords(te, 'విక్రేత డ్రైవర్‌ను ఏర్పాటు చేస్తారు', 'Seller arranges a driver'),
+      'SELLER_ARRANGED_DRIVER' => askodoxWords(te, 'అమ్మేవాళ్ళు డ్రైవర్‌ను పెడతారు', 'Seller arranges a driver'),
       'CUSTOMER_ARRANGED_DRIVER' => askodoxWords(te, 'నేను డ్రైవర్‌ను ఏర్పాటు చేస్తాను', 'I arrange my own driver'),
       'COURIER_PARCEL_PROVIDER' => askodoxWords(te, 'కొరియర్', 'Courier / parcel company'),
-      'THIRD_PARTY_PROVIDER' => askodoxWords(te, 'ఇతర డెలివరీ సంస్థ', 'Another delivery provider'),
+      'THIRD_PARTY_PROVIDER' => askodoxWords(te, 'వేరే డెలివరీ కంపెనీ', 'Another delivery provider'),
       'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery needed'),
       _ => askodoxWords(te, 'ఇంకా నిర్ణయించలేదు', 'Not decided yet'),
     };
@@ -235,7 +236,7 @@ String askodoxFulfilmentLabel(String mode, bool te) => switch (mode) {
 String askodoxDeliveryStatusLabel(String status, bool te) => switch (status) {
       'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery'),
       'TO_BE_DECIDED' => askodoxWords(te, 'ఎవరు డెలివరీ చేస్తారో ఇంకా నిర్ణయించలేదు', 'Who delivers is not decided yet'),
-      'NOT_STARTED' => askodoxWords(te, 'డెలివరీ ఇంకా ప్రారంభం కాలేదు', 'Delivery not started'),
+      'NOT_STARTED' => askodoxWords(te, 'డెలివరీ ఇంకా మొదలవ్వలేదు', 'Delivery not started'),
       'NEEDS_DRIVER' => askodoxWords(te, 'డ్రైవర్ దొరకలేదు', 'No driver yet'),
       'SEARCHING' || 'OFFERED' => askodoxWords(te, 'డ్రైవర్ కోసం వెతుకుతున్నాం -- ఇంకా కన్ఫర్మ్ కాలేదు', 'Looking for a driver -- not confirmed yet'),
       'DRIVER_ACCEPTED' => askodoxWords(te, 'డ్రైవర్ అంగీకరించారు', 'Driver accepted'),
@@ -252,11 +253,20 @@ final mobilityRepositoryProvider = Provider<MobilityRepository>((ref) {
       authToken: session.user == null ? null : session.tokenPlaceholder);
 });
 
+/// No answer came (no net, timed out, the server fell over): the request may be there already.
+class _NoAnswer implements Exception, AskodoxSaveFailure {
+  const _NoAnswer(this.result);
+  final MobilityResult<MobilityJob> result;
+  @override
+  bool get retryable => true;
+}
+
 class ApiMobilityRepository implements MobilityRepository {
   ApiMobilityRepository(this._client, {this.authToken});
 
   final ApiClient _client;
   final String? authToken;
+  final _asked = AskodoxSaveOnce();
 
   ApiRequestOptions get _auth => ApiRequestOptions(timeout: const Duration(seconds: 30), authToken: authToken);
 
@@ -284,19 +294,28 @@ class ApiMobilityRepository implements MobilityRepository {
           required Map<String, Object?> drop,
           Map<String, Object?> details = const {},
           String scheduleAt = '',
-          List<Map<String, Object?>> stops = const []}) async =>
-      _map(
-          await _client.post<Map<String, Object?>>('$_base/jobs',
-              body: {
-                'kind': kind,
-                'pickup': pickup,
-                'drop': drop,
-                'details': details,
-                if (scheduleAt.isNotEmpty) 'schedule_at': scheduleAt,
-                if (stops.isNotEmpty) 'stops': stops,
-              },
-              options: _auth),
-          MobilityJob.fromJson);
+          List<Map<String, Object?>> stops = const []}) async {
+    final body = {
+      'kind': kind,
+      'pickup': pickup,
+      'drop': drop,
+      'details': details,
+      if (scheduleAt.isNotEmpty) 'schedule_at': scheduleAt,
+      if (stops.isNotEmpty) 'stops': stops,
+    };
+    // One id for one yes: asked again after a lost answer, the server gives the same request, never a second one.
+    try {
+      return await _asked.save(body, (id) async {
+        final out = _map(
+            await _client.post<Map<String, Object?>>('$_base/jobs', body: {...body, 'client_txn_id': id}, options: _auth),
+            MobilityJob.fromJson);
+        if (!out.ok && (out.code == null || out.code! >= 500)) throw _NoAnswer(out);
+        return out;
+      });
+    } on _NoAnswer catch (e) {
+      return e.result;
+    }
+  }
 
   @override
   Future<MobilityResult<MobilityJob>> bid(String id, double amount, {required String partnerId, String note = ''}) async =>

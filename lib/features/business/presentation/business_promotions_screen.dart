@@ -9,6 +9,8 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// My Business -> Promotions & Coupons: the seller's own offers
 /// (/api/merchant/offers). Every new offer is reviewed by ASKODOX before
@@ -31,8 +33,8 @@ class BusinessPromotionsScreen extends ConsumerWidget {
   static String statusLabel(String status, bool te) => switch (status.toUpperCase()) {
         'PENDING_REVIEW' => askodoxWords(te, 'ASKODOX రివ్యూలో ఉంది', 'Waiting for ASKODOX review'),
         'ACTIVE' || 'LIVE' || 'APPROVED' => askodoxWords(te, 'కస్టమర్లకు కనిపిస్తుంది', 'Live for customers'),
-        'PAUSED' => askodoxWords(te, 'విరామంలో ఉంది', 'Paused'),
-        'REJECTED' => askodoxWords(te, 'తిరస్కరించబడింది', 'Not approved'),
+        'PAUSED' => askodoxWords(te, 'ఆగి ఉంది', 'Paused'),
+        'REJECTED' => askodoxWords(te, 'ఒప్పుకోలేదు', 'Not approved'),
         'EXPIRED' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
         _ => status,
       };
@@ -40,7 +42,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final offers = ref.watch(_offersProvider);
     final session = ref.watch(authSessionProvider);
     final client = ref.read(apiClientProvider);
@@ -49,7 +51,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
     Future<void> action(String id, String verb) async {
       final r = await client.post<Map<String, Object?>>('/api/merchant/offers/$id/$verb', options: auth);
       ref.invalidate(_offersProvider);
-      if (r is! ApiSuccess && context.mounted) say(t('Could not update the offer.', 'ఆఫర్ మార్చలేకపోయాం.'));
+      if (r is! ApiSuccess && context.mounted) say(t('Could not update the offer.', askodoxTalk('ఆఫర్ మార్చలేకపోయాం.')));
     }
 
     return Scaffold(
@@ -70,21 +72,21 @@ class BusinessPromotionsScreen extends ConsumerWidget {
                 if (r case ApiError(:final failure)) {
                   say(failure.statusCode == 409
                       ? t('Merchant offers are not open yet.', 'మర్చంట్ ఆఫర్లు ఇంకా తెరవలేదు.')
-                      : t('Could not save the offer.', 'ఆఫర్ సేవ్ కాలేదు.'));
+                      : t('Could not save the offer.', askodoxTalk('ఆఫర్ సేవ్ కాలేదు.')));
                 } else {
                   say(t('Sent for ASKODOX review -- customers see it after approval.',
-                      'ASKODOX రివ్యూకి పంపాం -- ఆమోదం తర్వాత కస్టమర్లకు కనిపిస్తుంది.'));
+                      'ASKODOX రివ్యూకి పంపాం. ఒప్పుకున్నాక కస్టమర్లకు కనిపిస్తుంది.'));
                 }
               },
             ),
       body: session.user == null
           ? Center(child: Text(t('Sign in to manage offers.', 'సైన్ ఇన్ చేయండి.')))
           : offers.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AskodoxPageLoading(),
               error: (_, __) => Center(
                   child: TextButton(
                       onPressed: () => ref.invalidate(_offersProvider),
-                      child: Text(t('Could not load. Retry', 'లోడ్ కాలేదు. మళ్లీ')))),
+                      child: Text(t('Could not load. Retry', askodoxTalk('లోడ్ కాలేదు. మళ్లీ'))))),
               data: (items) => ListView(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 96 + MediaQuery.paddingOf(context).bottom),
                 children: [
@@ -93,7 +95,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
                       key: const Key('askodoxOffersEmpty'),
                       padding: const EdgeInsets.symmetric(vertical: 24),
                       child: Text(t('No offers yet. Create one -- ASKODOX reviews it before customers see it.',
-                          'ఇంకా ఆఫర్లు లేవు. ఒకటి సృష్టించండి -- కస్టమర్లకు చూపించే ముందు ASKODOX రివ్యూ చేస్తుంది.')),
+                          askodoxTalk('ఇంకా ఆఫర్లు లేవు. ఒకటి సృష్టించండి -- కస్టమర్లకు చూపించే ముందు ASKODOX రివ్యూ చేస్తుంది.'))),
                     ),
                   for (final offer in items)
                     Card(
@@ -106,7 +108,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
                           AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
                             AskodoxOpenAction(t('Pause', 'కొన్నాళ్లు విరామం'), () => action('${offer['id']}', 'pause'),
                                 key: ValueKey('askodoxOfferPause-${offer['id']}')),
-                            AskodoxOpenAction(t('Resume', 'మళ్లీ ప్రారంభించు'), () => action('${offer['id']}', 'resume'),
+                            AskodoxOpenAction(t('Resume', 'మళ్ళీ మొదలుపెట్టు'), () => action('${offer['id']}', 'resume'),
                                 key: ValueKey('askodoxOfferResume-${offer['id']}')),
                             AskodoxOpenAction(t('Archive', 'ఆర్కైవ్'), () => action('${offer['id']}', 'archive'),
                                 key: ValueKey('askodoxOfferArchive-${offer['id']}')),
@@ -137,7 +139,7 @@ class _OfferFormState extends State<_OfferForm> {
 
   @override
   Widget build(BuildContext context) {
-    String t(String en, String tel) => widget.te ? tel : en;
+    String t(String en, String tel) => widget.te ? tel : askodoxInWords(en);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

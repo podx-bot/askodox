@@ -5,6 +5,9 @@ POST /api/attachments/analyze
   -> {status, attachment: {id, kind, mime_type, size, filename, sha256},
       analysis, facts, language}
 
+POST /api/attachments/analyze/file -- the same with the file sent as it is (a form: file, filename, mime_type, user_text,
+language, conversation_id), a third less to send (audit 2026-12-28).
+
 The MIME type decides the processor: image/* -> image brain, video/* ->
 video brain, documents -> document reader. Unsupported types are refused
 with 415 and a clear reason; a processor that is not available returns 503
@@ -21,11 +24,12 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.api import uploaded
 from app.services.attachment_facts import attachment_facts
 
 router = APIRouter(prefix="/api/attachments", tags=["attachments"])
@@ -84,6 +88,33 @@ def _store(container: Any) -> str:
 
 @router.post("/analyze")
 def analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
+    """The file as text inside JSON (the installed phones)."""
+    def data(kind: str) -> bytes:
+        try:
+            out = base64.b64decode(payload.file_base64, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise HTTPException(status_code=400, detail="invalid file data") from error
+        payload.file_base64 = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
+        return out
+
+    return _counted(payload, request, data)
+
+
+@router.post("/analyze/file")
+def analyze_attachment_file(request: Request, file: UploadFile = File(...), filename: str = Form("attachment", max_length=255),
+                            mime_type: str = Form("application/octet-stream", max_length=120),
+                            user_text: str = Form("", max_length=4000), language: str = Form("en", max_length=12),
+                            conversation_id: str = Form("", max_length=80)) -> dict:
+    payload = AttachmentRequest.model_construct(file_base64="", filename=filename, mime_type=mime_type, user_text=user_text,
+                                                language=language, conversation_id=conversation_id)
+    return _counted(payload, request, lambda kind: uploaded.in_memory(file, LIMITS[kind], _too_large(kind)))
+
+
+def _too_large(kind: str) -> str:
+    return f"{kind} too large (max {LIMITS[kind] // (1024 * 1024)} MB)"
+
+
+def _counted(payload: AttachmentRequest, request: Request, data: Callable[[str], bytes]) -> dict:
     """Records the real outcome for the Command Center (media_analysis):
     understood, or the processor failed / was unavailable. A refused file
     (unsupported type, too large, bad data) is the user's input, not a
@@ -91,7 +122,7 @@ def analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     from app.services import assistant_health
 
     try:
-        result = _analyze_attachment(payload, request)
+        result = _analyze_attachment(payload, request, data)
     except HTTPException as error:
         if error.status_code in (422, 502, 503):
             assistant_health.observe("media_analysis", False,
@@ -101,23 +132,20 @@ def analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     return result
 
 
-def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
-    from app.services import rate_limit
+def _analyze_attachment(payload: AttachmentRequest, request: Request, take: Callable[[str], bytes]) -> dict:
+    from app.services import paid_guard
 
-    rate_limit.check(request, "attachments", limit=20)
+    paid_guard.allow(request, "read")  # signed in = by the person, a guest = by the address, with a daily limit
     container = request.app.state.container
     kind, mime = resolve_kind(payload.filename, payload.mime_type)
     if kind == "unsupported":
         raise HTTPException(status_code=415, detail=f"ASKODOX cannot read this file type yet ({mime}). "
                                                     "Send a photo, a short video, PDF, Word, Excel, CSV or text file.")
-    try:
-        data = base64.b64decode(payload.file_base64, validate=True)
-    except (binascii.Error, ValueError) as error:
-        raise HTTPException(status_code=400, detail="invalid file data") from error
+    data = take(kind)
     if not data:
         raise HTTPException(status_code=400, detail="empty file")
     if len(data) > LIMITS[kind]:
-        raise HTTPException(status_code=413, detail=f"{kind} too large (max {LIMITS[kind] // (1024 * 1024)} MB)")
+        raise HTTPException(status_code=413, detail=_too_large(kind))
     caption = payload.user_text.strip() or None
     analysis: dict | None
     if kind == "document":
@@ -173,7 +201,7 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     # Owner 2026-12-11: what to do with the photo is the photo AI's own choice (image_request), never a word list.
     photo_intent = str((analysis or {}).get("image_request") or "").strip().upper() if isinstance(analysis, dict) else ""
     guide = _use_guide(container, request, kind, data, mime, caption, payload.language, wanted=photo_intent == "STEPS")
-    photo_token = _video_photo(container, kind, data, caption, wanted=photo_intent == "VIDEO")
+    photo_token = _video_photo(container, kind, data, caption, wanted=photo_intent == "VIDEO", request=request)
     if photo_intent in ("VIDEO", "STEPS") and isinstance(analysis, dict):
         analysis = {**analysis, "image_request": "NONE"}  # never the photo-edit studio
     if photo_token:
@@ -210,14 +238,24 @@ def _analyze_attachment(payload: AttachmentRequest, request: Request) -> dict:
     return response
 
 
-def _video_photo(container: Any, kind: str, data: bytes, caption: str | None, *, wanted: bool = False) -> str | None:
+KEPT_PHOTOS_A_DAY = 40  # for a video, from one person or one address; all of them share one small folder (volume.py)
+
+
+def _video_photo(container: Any, kind: str, data: bytes, caption: str | None, *, wanted: bool = False,
+                 request: Request | None = None) -> str | None:
     """Owner 2026-12-05: a photo sent to be made into a video (the photo AI said VIDEO, or the words ask for one) is
     KEPT (24 h) for the photo video; else None. Storage only (design 2026-12-11 §9): nothing is made here -- the
     video is made only when the routing AI chose ``make = video``."""
-    from app.services import photo_video
+    from app.services import paid_guard, photo_video, rate_limit
 
     if kind != "image" or not caption or not (wanted or photo_video.asks_to_make(caption)):
         return None
+    try:
+        if request is not None:
+            who = paid_guard.person(request) or rate_limit.client_key(request)
+            rate_limit.check_key(who, "photo_for_video", limit=KEPT_PHOTOS_A_DAY, window_seconds=86400)
+    except HTTPException:
+        return None  # the photo is still read and answered, only not kept
     token = photo_video.save_photo(container.settings.database_path, data)
     print(f"ASKODOX PHOTO VIDEO: photo kept={token is not None}", flush=True)
     return token

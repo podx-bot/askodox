@@ -30,10 +30,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.database.columns import add_column
 from app.services import fair_deal, online_plans
 from app.services.account_identity import phone_key
-from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
+from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, tables_once
 from app.services.shop_directory import pin
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -229,7 +228,7 @@ def reason_text(reason: str, te: bool) -> str:
         item = reason.split(":", 1)[1]
         return f"'{item}' ఈ షాపు రిటర్న్ తీసుకోదు." if te else f"This shop does not take back '{item}'."
     return {"no_returns": ("ఈ షాపు రిటర్న్స్ తీసుకోదు." if te else "This shop does not take returns."),
-            "rules": ("షాపు నియమాల ప్రకారం అంగీకరించింది." if te else "Accepted under the shop's own rules."),
+            "rules": ("షాపు నియమాల ప్రకారం ఒప్పుకుంది." if te else "Accepted under the shop's own rules."),
             "owner": ("షాపు యజమాని చూస్తారు." if te else "The shop owner will decide."),
             "photo_doubt": ("ఫోటోలో చెప్పిన సమస్య కనిపించలేదు — షాపు యజమాని చూస్తారు." if te
                             else "The photo does not show the problem named -- the shop owner will decide.")}.get(
@@ -257,13 +256,7 @@ class PosReturns:
         self.deliveries = deliveries
         self.photo_reader = photo_reader
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
-            have = {r["name"] for r in conn.execute("PRAGMA table_info(pos_returns)")}
-            for table, column, ddl in MIGRATIONS:
-                if column not in have:
-                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+        tables_once(store, "pos_returns", SCHEMA, MIGRATIONS)
 
     # ------------------------------------------------------------------ rules
     def rules(self, conn, business_id: str) -> Optional[Dict[str, Any]]:
@@ -528,7 +521,7 @@ class PosReturns:
             self._push(owner, f"↩️ రిటర్న్ అడిగారు · Return asked: {items}", body,
                        f"/pos/{share['business_id']}/returns", f"ret:{rid}:asked")
         elif status == "accepted":
-            self._push(owner, f"↩️ రిటర్న్ అంగీకరించాను · Return accepted: {items}",
+            self._push(owner, f"↩️ రిటర్న్ ఒప్పుకున్నాను · Return accepted: {items}",
                        "మీ నియమాల ప్రకారం · Under your rules", f"/pos/{share['business_id']}/returns", f"ret:{rid}:auto")
         return rid
 
@@ -581,7 +574,7 @@ class PosReturns:
                                            "owner" if yes else (_clean(reason, 160) or "owner_no"),
                                            self.clock().isoformat(), rid))
             customer = row["customer_user"]
-        self._push(customer, "↩️ రిటర్న్ అంగీకరించారు · Return accepted" if yes else "↩️ రిటర్న్ తీసుకోలేము · Return declined",
+        self._push(customer, "↩️ రిటర్న్ ఒప్పుకున్నారు · Return accepted" if yes else "↩️ రిటర్న్ తీసుకోలేము · Return declined",
                    ("షాపు తీసుకెళ్తుంది · The shop will pick it up" if yes else (_clean(reason, 120) or "షాపు నిర్ణయం · Shop's decision")),
                    "/me/returns", f"ret:{rid}:{'yes' if yes else 'no'}")
         return self.shop_one(business_id, user, rid)

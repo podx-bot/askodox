@@ -48,10 +48,10 @@ List<String> askodoxCrmStageMoves(String from, {required bool canReopen}) {
 String askodoxCrmStageLabel(String stage, bool te) => switch (stage) {
       'new' => askodoxWords(te, 'కొత్తది', 'New'),
       'contacted' => askodoxWords(te, 'మాట్లాడాం', 'Contacted'),
-      'quoted' => askodoxWords(te, 'Quotation ఇచ్చాం', 'Quoted'),
+      'quoted' => askodoxWords(te, 'కొటేషన్ ఇచ్చాం', 'Quoted'),
       'negotiation' => askodoxWords(te, 'బేరం జరుగుతోంది', 'Negotiation'),
-      'won' => askodoxWords(te, 'Won (ఫైనల్)', 'Won'),
-      'lost' => askodoxWords(te, 'Lost (పోయింది)', 'Lost'),
+      'won' => askodoxWords(te, 'ఫైనల్ అయింది', 'Won'),
+      'lost' => askodoxWords(te, 'పోయింది', 'Lost'),
       _ => stage,
     };
 
@@ -70,14 +70,14 @@ String askodoxCrmQuoteLabel(String status, bool te) => switch (status) {
       'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
       'rejected' => askodoxWords(te, 'వద్దన్నారు', 'Rejected'),
       'expired' => askodoxWords(te, 'గడువు అయిపోయింది', 'Expired'),
-      'billed' => askodoxWords(te, 'Bill అయింది', 'Billed'),
+      'billed' => askodoxWords(te, 'బిల్లు అయింది', 'Billed'),
       _ => te ? 'Draft' : 'Draft',
     };
 
 String askodoxCrmComplaintLabel(String status, bool te) => switch (status) {
       'in_progress' => askodoxWords(te, 'పని జరుగుతోంది', 'In progress'),
       'resolved' => askodoxWords(te, 'పరిష్కారం అయింది', 'Resolved'),
-      'closed' => askodoxWords(te, 'Close చేశాం', 'Closed'),
+      'closed' => askodoxWords(te, 'క్లోజ్ చేశాం', 'Closed'),
       _ => te ? 'Open' : 'Open',
     };
 
@@ -116,14 +116,14 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text(askodoxWords(te, 'కొత్త Lead / Enquiry', 'New lead / enquiry')),
+        title: Text(askodoxWords(te, 'కొత్త లీడ్ / ఎంక్వైరీ', 'New lead / enquiry')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 6, children: [
               for (final k in const ['lead', 'enquiry'])
                 ChoiceChip(
                   key: ValueKey('askodoxCrmKind-$k'),
-                  label: Text(k == 'lead' ? (askodoxWords(te, 'Lead (అమ్మే అవకాశం)', 'Lead (sale chance)')) : (askodoxWords(te, 'Enquiry (ప్రశ్న)', 'Enquiry (question)'))),
+                  label: Text(k == 'lead' ? (askodoxWords(te, 'లీడ్ (అమ్మే అవకాశం)', 'Lead (sale chance)')) : (askodoxWords(te, 'ఎంక్వైరీ (ప్రశ్న)', 'Enquiry (question)'))),
                   selected: kind == k,
                   onSelected: (_) => setLocal(() => kind = k),
                 ),
@@ -138,7 +138,7 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
                 label: askodoxWords(te, 'ఏం కావాలి', 'What they need'),
                 maxLength: 500,
                 exampleEn: '6-seater dining table, teak',
-                exampleTe: '6 మంది dining table, teak'),
+                exampleTe: '6 మంది డైనింగ్ టేబుల్, టేకు'),
             AskodoxPosField(controller: value, number: true, label: askodoxWords(te, 'అంచనా విలువ ₹', 'Estimated value ₹')),
             Text(askodoxWords(te, 'ఎక్కడ నుండి వచ్చారు', 'Where they came from'), style: Theme.of(ctx).textTheme.labelMedium),
             Wrap(spacing: 6, runSpacing: 4, children: [
@@ -156,7 +156,7 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
                 if (when != null) setLocal(() => followup = when);
               },
               icon: const Icon(Icons.alarm_add),
-              label: Text(followup == null ? (askodoxWords(te, 'Follow-up reminder పెట్టండి', 'Set a follow-up reminder')) : askodoxCrmWhen(followup)),
+              label: Text(followup == null ? (askodoxWords(te, 'ఫాలో-అప్ రిమైండర్ పెట్టండి', 'Set a follow-up reminder')) : askodoxCrmWhen(followup)),
             ),
           ]),
         ),
@@ -165,7 +165,7 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
           FilledButton(
               key: const Key('askodoxCrmSaveLead'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(askodoxWords(te, 'Save చేయండి', 'Save'))),
+              child: Text(askodoxWords(te, 'సేవ్ చేయండి', 'Save'))),
         ],
       ),
     ),
@@ -203,19 +203,19 @@ Future<String?> askodoxCrmAddComplaintDialog(BuildContext context, WidgetRef ref
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text(askodoxWords(te, 'కొత్త Complaint', 'New complaint')),
+        title: Text(askodoxWords(te, 'కొత్త కంప్లైంట్', 'New complaint')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (customerId == null) ...[
-              AskodoxPosField(controller: name, label: askodoxWords(te, 'Customer పేరు', 'Customer name'), maxLength: 80),
+              AskodoxPosField(controller: name, label: askodoxWords(te, 'కస్టమర్ పేరు', 'Customer name'), maxLength: 80),
               AskodoxPosField(controller: phone, number: true, decimal: false, label: askodoxWords(te, 'ఫోన్', 'Phone'), maxLength: 15),
             ],
             AskodoxPosField(
                 controller: subject,
-                label: askodoxWords(te, 'సమస్య (ఒక line)', 'Problem (one line)'),
+                label: askodoxWords(te, 'సమస్య (ఒక లైన్)', 'Problem (one line)'),
                 maxLength: 120,
                 exampleEn: 'Table leg loose',
-                exampleTe: 'Table కాలు వదులుగా ఉంది'),
+                exampleTe: 'టేబుల్ కాలు వదులుగా ఉంది'),
             AskodoxPosField(controller: detail, label: askodoxWords(te, 'వివరాలు', 'Details'), maxLength: 1000),
             Wrap(spacing: 6, children: [
               for (final p in const ['low', 'normal', 'high', 'urgent'])
@@ -237,7 +237,7 @@ Future<String?> askodoxCrmAddComplaintDialog(BuildContext context, WidgetRef ref
           FilledButton(
               key: const Key('askodoxCrmSaveComplaint'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(askodoxWords(te, 'Save చేయండి', 'Save'))),
+              child: Text(askodoxWords(te, 'సేవ్ చేయండి', 'Save'))),
         ],
       ),
     ),

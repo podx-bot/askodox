@@ -20,6 +20,10 @@ import 'reel_machine_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/net_picture.dart';
+import '../../core/net/kept_http.dart' show askodoxFetchTo;
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -47,7 +51,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   bool _busy = false;
   String _note = '';
   String _priceChanged = ''; // draft id whose yes was refused because a price changed
-  Timer? _poll;
+  late final _poll = AskodoxWhileInFront(const Duration(seconds: 8), _load, page: this);
   bool _spokeIntro = false;
   final _box = TextEditingController();
 
@@ -65,7 +69,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   @override
   void dispose() {
     AskodoxEyeBarWords.release(_pattern, _onWords);
-    _poll?.cancel();
+    _poll.stop();
     _box.dispose();
     super.dispose();
   }
@@ -156,10 +160,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   }
 
   void _pollWhileMaking() {
-    _poll?.cancel();
-    if (_drafts.any((d) => d.making)) {
-      _poll = Timer(const Duration(seconds: 8), () => unawaited(_load()));
-    }
+    _drafts.any((d) => d.making) ? _poll.start() : _poll.stop();
   }
 
   Future<void> _speak(String text) async {
@@ -267,7 +268,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (choice == 'yes') {
           final share = '${out.data['share_text'] ?? d.caption}';
           final published = out.data['published'] == true;
-          setState(() => _note = (askodoxWords(_te, 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. Caption copy అయింది, paste చేయండి.', 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.')) +
+          setState(() => _note = (askodoxWords(_te, 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. క్యాప్షన్ కాపీ అయింది, పేస్ట్ చేయండి.', 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.')) +
               (published ? (askodoxWords(_te, ' ASKODOX Videos కి కూడా పంపాను (చెక్ అయ్యాక కనిపిస్తుంది).', ' Also sent to ASKODOX Videos (shows after review).')) : ''));
           unawaited(_speak(_note));
           await Clipboard.setData(ClipboardData(text: share));
@@ -281,7 +282,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (askodoxReelPriceChanged(out.failure.statusCode, out.failure.message)) {
           setState(() {
             _priceChanged = d.id;
-            _note = (askodoxWords(_te, 'ఈ రీల్ చేశాక ధర / item మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? ', 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ')) +
+            _note = (askodoxWords(_te, 'ఈ రీల్ చేశాక ధర / ఐటమ్ మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? ', 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ')) +
                 (out.failure.message ?? '');
           });
           unawaited(_speak(askodoxWords(_te, 'ధర మారింది. ఈ రోజు ధరలతో మళ్ళీ చేయనా?', 'A price changed. Make it again with today\'s prices?')));
@@ -357,11 +358,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     try {
       final tmp = await getTemporaryDirectory();
       final file = File('${tmp.path}/askodox-reel-${DateTime.now().millisecondsSinceEpoch}.mp4');
-      final client = HttpClient();
-      final request = await client.getUrl(_videoUri(path));
-      final response = await request.close();
-      await response.pipe(file.openWrite());
-      client.close();
+      await askodoxFetchTo(file, _videoUri(path));
       await _device.invokeMethod<bool>('shareFile', {
         'path': file.path,
         'mime': 'video/mp4',
@@ -390,9 +387,19 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
 
   Future<void> _addPhotos(Map plan) async {
     final picked = await ref.read(askodoxMediaPickerProvider).pick('photos');
-    for (final photo in picked.where((p) => p.isImage).take(6)) {
-      await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/photos',
+    final photos = picked.where((p) => p.isImage).take(6).toList();
+    final lost = <int>[];
+    for (final (i, photo) in photos.indexed) {
+      if (!mounted) return;
+      final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(
+          '/api/me/reels/auto/plans/${plan['id']}/photos',
           body: {'data': base64Encode(photo.bytes)});
+      if (out is! ApiSuccess) lost.add(i + 1);
+    }
+    if (lost.isNotEmpty && mounted) {
+      setState(() => _note = _te
+          ? 'ఫోటో ${lost.join(', ')} వెళ్ళలేదు (మొత్తం ${photos.length}). ఆ ఫోటో మళ్ళీ ఎంచుకోండి.'
+          : askodoxFill('Photo {0} of {1} did not go. Please choose it again.', [lost.join(', '), photos.length]));
     }
     await _load();
   }
@@ -432,7 +439,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         ]),
       );
     }
-    if (_data == null) return const Center(child: CircularProgressIndicator());
+    if (_data == null) return const AskodoxPageLoading();
     final ready = _drafts.where((d) => d.ready).toList()
       ..sort((a, b) => (b.id == widget.draftId ? 1 : 0) - (a.id == widget.draftId ? 1 : 0));
     final making = _drafts.where((d) => d.making).toList();
@@ -443,7 +450,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         _switchCard(),
         if (_note.isNotEmpty) Text(_note, style: TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
         if (_plans.isNotEmpty)
-          Text(te ? 'ఆగిన plans: ${_plans.length}' : 'Plans kept: ${_plans.length}',
+          Text(te ? 'ఆగిన ప్లాన్‌లు: ${_plans.length}' : askodoxFill('Paused plans: {0}', [_plans.length]),
               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
       ]);
     }
@@ -491,7 +498,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       for (final d in problems) _problemCard(d, te),
       if (_plans.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'నా రీల్ plans', 'My reel plans'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'నా రీల్ ప్లాన్‌లు', 'My reel plans'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         for (final p in _plans) _planRow(p, te),
       ],
@@ -572,8 +579,8 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
                 height: 52,
                 child: item.photo.isEmpty
                     ? ColoredBox(color: AskodoxLook.line)
-                    : Image.network(_videoUri(item.photo).toString(),
-                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.line)),
+                    : AskodoxNetPicture(_videoUri(item.photo).toString(),
+                        width: 52, height: 52, fallback: ColoredBox(color: AskodoxLook.line)),
               ),
             ),
             const SizedBox(width: 10),
@@ -588,7 +595,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         key: Key('askodoxReelReady-${d.id}'),
         strong: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(askodoxWords(te, 'మీ రీల్ రెడీ — చూసి చెప్పండి', 'Your reel is ready — watch and say'),
+          Text(askodoxWords(te, 'మీ రీల్ రెడీ — చూసి చెప్పండి', 'Your reel is ready — watch it and tell us'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
@@ -600,7 +607,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           const SizedBox(height: 8),
           Text(d.caption, style: const TextStyle(fontSize: 14, height: 1.4)),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.', 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.'),
+          Text(askodoxWords(te, 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్‌కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.', 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.'),
               style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesEditNo(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),
@@ -647,7 +654,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         Text('${card['what'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         Text('${card['when'] ?? ''}${on ? '' : (askodoxWords(te, ' · విరామంలో ఉంది', ' · paused'))}',
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
-        if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : 'Photos: ${p['photos'] ?? 0}', style: const TextStyle(fontSize: 13)),
+        if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : askodoxFill('Photos: {0}', [p['photos'] ?? 0]), style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 6, children: [
           ActionChip(

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/async/within.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/image_studio_service.dart';
 import '../../services/media_picker.dart';
@@ -21,6 +22,7 @@ import '../../core/i18n/app_words.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../home/domain/shopping_mode.dart';
 import 'offer_home_card.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -87,6 +89,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
 
   /// The shop this page is about: its own address, or the shop in view on the My Business side (opened from the chat).
   Future<void> _start() async {
+    if (!mounted) return; // closed before its first frame ended
     if (widget.shopId.isEmpty && !ref.read(askodoxSellerModeProvider)) {
       if (widget.say.trim().isNotEmpty) _subject.text = widget.say.trim();
       return _refreshCount();
@@ -153,6 +156,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       final km = (d['radius_km'] as num?)?.toDouble() ?? 0;
       if (km > 0) _km = km;
       _noPin = d['no_pin'] == true;
+      _latest.next(); // a count still on its way was for another choice
       _count = answer;
     });
     return '';
@@ -199,14 +203,18 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     return place.hasPlace ? (place.centre.latitude, place.centre.longitude) : (null, null);
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _refreshCount() async {
+    final turn = _latest.next();
     final (lat, lon) = _where;
     final answer = await ref.read(askodoxNoticeRepositoryProvider).preview(
         audience: _audience, shopId: '${_shop?['id'] ?? ''}', km: _km, lat: lat, lon: lon);
-    if (mounted) setState(() => _count = answer);
+    if (mounted && _latest.isNow(turn)) setState(() => _count = answer);
   }
 
   void _choose(String audience, [double? km]) {
+    _latest.next();
     setState(() {
       _audience = audience;
       if (km != null) _km = km;
@@ -294,7 +302,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     final cost = (answer.data['cost_paise'] as num?)?.toInt() ?? 0;
     _say(_te
         ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది' : ''}.'
-        : '✓ Sending to $people people${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. Not delivered = money back' : ''}.');
+        : askodoxFill('✓ Sending to {0} people{1}.', [people, cost > 0 ? askodoxFill(' · {0}. Not delivered = money back', [askodoxNoticeRupees(cost)]) : '']));
     setState(() {
       _txn = 'ntc-${DateTime.now().microsecondsSinceEpoch}';
       _subject.clear();
@@ -408,7 +416,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
               chip('followers', askodoxWords(te, 'నా షాప్ ఫాలోవర్స్', 'My shop followers'), _audience == 'followers',
                   () => _choose('followers')),
             for (final km in const [1.0, 3.0, 5.0, 10.0])
-              chip('nearby-${km.toInt()}', te ? '${km.toInt()} కి.మీ లోపు' : 'Within ${km.toInt()} km',
+              chip('nearby-${km.toInt()}', te ? '${km.toInt()} కి.మీ లోపు' : askodoxFill('Within {0} km', [km.toInt()]),
                   _audience == 'nearby' && _km == km, () => _choose('nearby', km)),
             if (shop != null)
               chip('both', askodoxWords(te, 'రెండూ', 'Both'), _audience == 'both', () => _choose('both')),
@@ -425,13 +433,13 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
                       ? askodoxNoticeReason(count.code, te)
                       : te
                           ? '$people మందికి చేరుతుంది'
-                          : 'Reaches $people people'),
+                          : askodoxFill('Reaches {0} people', [people])),
               subtitle: count == null || !count.ok
                   ? null
                   : Text(charging
                       ? (te
                           ? '${askodoxNoticeRupees((count.data['rate_paise'] as num?)?.toInt() ?? 0)} ఒక్కొక్కరికి = ${askodoxNoticeRupees(cost)} (AI Credits నుంచి). చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది.'
-                          : '${askodoxNoticeRupees((count.data['rate_paise'] as num?)?.toInt() ?? 0)} each = ${askodoxNoticeRupees(cost)} from AI Credits. Not delivered = money back.')
+                          : askodoxFill('{0} each = {1} from AI Credits. Not delivered = money back.', [askodoxNoticeRupees((count.data['rate_paise'] as num?)?.toInt() ?? 0), askodoxNoticeRupees(cost)]))
                       : (askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్).', 'Free for now (testing).'))),
             ),
           ),
@@ -444,7 +452,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           ),
           const SizedBox(height: 6),
           Text(
-            askodoxWords(te, 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆపేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.', 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.'),
+            askodoxWords(te, 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆఫ్ చేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.', 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const Divider(height: 28),
@@ -500,7 +508,7 @@ extension on _AskodoxNoticeCreateScreenState {
     }
     final stop = _stopReason(count);
     final who = [
-      if (_audience != 'followers') te ? '${_km.toInt()} కి.మీ లోపు' : 'within ${_km.toInt()} km',
+      if (_audience != 'followers') te ? '${_km.toInt()} కి.మీ లోపు' : askodoxFill('within {0} km', [_km.toInt()]),
       if (_audience != 'nearby') askodoxWords(te, 'ఫాలోవర్స్', 'followers'),
     ].join(' + ');
     Widget line(String a, String b) => Container(
@@ -535,7 +543,7 @@ extension on _AskodoxNoticeCreateScreenState {
           const SizedBox(height: 6),
           line(askodoxWords(te, 'ఎవరికి', 'Who'), who),
           line(askodoxWords(te, 'ఎంతమంది', 'How many'), '$people'),
-          line(askodoxWords(te, 'ఖర్చు', 'Price'),
+          line(askodoxWords(te, 'ఖర్చు', 'Cost'),
               charging ? askodoxNoticeRupees(cost) : askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్)', 'Free for now (testing)')),
           if (_noPin)
             TextButton(
@@ -628,7 +636,7 @@ class _AskodoxMyNotices extends ConsumerWidget {
           title: Text('${r['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(te
               ? '${r['reached']} మందికి చేరింది · ${r['opened']} మంది తెరిచారు · ${askodoxNoticeRupees((r['cost_paise'] as num?)?.toInt() ?? 0)}'
-              : 'Reached ${r['reached']} · opened ${r['opened']} · ${askodoxNoticeRupees((r['cost_paise'] as num?)?.toInt() ?? 0)}'),
+              : askodoxFill('Reached {0} · opened {1} · {2}', [r['reached'], r['opened'], askodoxNoticeRupees((r['cost_paise'] as num?)?.toInt() ?? 0)])),
           onTap: () => context.push('/notice/${r['id']}'),
         ),
     ]);
@@ -656,7 +664,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
       body: answer.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(child: Text(askodoxNoticeReason('failed', te))),
         data: (a) {
           if (!a.ok) return Center(child: Text(askodoxNoticeReason(a.code, te)));

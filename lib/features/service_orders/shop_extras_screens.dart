@@ -12,6 +12,8 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): category extras for every shop that sells clothes, shoes, phones,
 /// electronics, appliances or vehicles.
@@ -184,7 +186,7 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 8),
-          AskodoxStepPill(te ? '${rows.length} సైజులు అర్థమయ్యాయి' : '${rows.length} sizes read', kind: rows.isEmpty ? 'warn' : 'good'),
+          AskodoxStepPill(te ? '${rows.length} సైజులు అర్థమయ్యాయి' : askodoxFill('{0} sizes read', [rows.length]), kind: rows.isEmpty ? 'warn' : 'good'),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxSizeChartSave'),
@@ -202,7 +204,7 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
       body: _error != null && charts == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : charts == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                   if (charts.isEmpty)
                     Padding(
@@ -289,7 +291,7 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
     if (out == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'నా సైజు', 'My size'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final chart = askodoxPosMap(out['chart']);
@@ -346,7 +348,7 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
           AskodoxYesNoStop(
             keyPrefix: 'askodoxBuyerSize',
             onYes: () {
-              askodoxPosSnack(context, te ? 'ఆర్డర్‌లో $size ఎంచుకోండి.' : 'Pick $size when you order.');
+              askodoxPosSnack(context, te ? 'ఆర్డర్‌లో $size ఎంచుకోండి.' : askodoxFill('Pick {0} when you order.', [size]));
               context.pop();
             },
             // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the full chart to pick another size.
@@ -475,7 +477,7 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
       body: _error != null && menu == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : menu == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   for (final m in menu)
                     ListTile(
@@ -501,7 +503,7 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
                 ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCompareGo'),
-        label: te ? 'పోల్చు (${_picked.length})' : 'Compare (${_picked.length})',
+        label: te ? 'పోల్చు (${_picked.length})' : askodoxFill('Compare ({0})', [_picked.length]),
         icon: Icons.compare_arrows,
         busy: _busy,
         onPressed: _picked.length >= 2 ? () => unawaited(_compare()) : null,
@@ -598,13 +600,19 @@ class _ExchangeAskState extends ConsumerState<AskodoxExchangeAskScreen> {
             decoration: InputDecoration(border: const OutlineInputBorder(), hintText: askodoxWords(te, 'Redmi Note 9, 32 అంగుళాల LG TV', 'Redmi Note 9, 32 inch LG TV')),
             onChanged: (_) => setState(() {}),
           ),
+          AskodoxGuessChips(box: _model, te: te, guesses: const [
+            ('ఫోన్', 'Phone'),
+            ('టీవీ', 'TV'),
+            ('ఫ్రిజ్', 'Fridge'),
+            ('వాషింగ్ మెషీన్', 'Washing machine'),
+          ], onPick: (_) => setState(() {})),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
               key: const Key('askodoxExchangePhoto'),
               onPressed: _photos.length >= 4 ? null : () => unawaited(_photo(true)),
               icon: const Icon(Icons.photo_camera),
-              label: Text(te ? 'ఫోటో (${_photos.length}/4)' : 'Photo (${_photos.length}/4)'),
+              label: Text(te ? 'ఫోటో (${_photos.length}/4)' : askodoxFill('Photo ({0}/4)', [_photos.length])),
             ),
             OutlinedButton.icon(
               key: const Key('askodoxExchangeGallery'),
@@ -748,14 +756,14 @@ class _MyExchangesState extends ConsumerState<AskodoxMyExchangesScreen> {
       body: _error != null && rows == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : rows == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     if (rows.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'ఇంకా ఏ మార్పిడీ అడగలేదు.', 'No exchange asks yet.'), textAlign: TextAlign.center),
+                        child: Text(askodoxWords(te, 'ఇంకా ఏ మార్పిడీ అడగలేదు.', 'No exchange requests yet.'), textAlign: TextAlign.center),
                       ),
                     for (final r in rows)
                       Card(
@@ -892,7 +900,7 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
     if (d == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final asks = askodoxPosList(d['asks']);
@@ -902,8 +910,8 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
       return AskodoxStepScaffold(
         key: const Key('askodoxShopExchangeTable'),
         title: askodoxWords(te, 'మార్పిడి ధరల పట్టిక', 'Exchange price table'),
-        question: askodoxWords(te, 'మంచి స్థితిలో ఉంటే ఎంత ఇస్తారు?', 'What do you give for one in good shape?'),
-        hint: askodoxWords(te, 'స్క్రీన్ / బాడీ / బ్యాటరీ బాగాలేకపోతే యాప్ తగ్గించి సుమారు ధర చూపిస్తుంది.', 'The app takes some off for screen / body / battery and shows a rough range.'),
+        question: askodoxWords(te, 'మంచి స్థితిలో ఉంటే ఎంత ఇస్తారు?', 'How much do you pay for one in good condition?'),
+        hint: askodoxWords(te, 'స్క్రీన్ / బాడీ / బ్యాటరీ బాగాలేకపోతే యాప్ తగ్గించి సుమారు ధర చూపిస్తుంది.', 'The app lowers the price if the screen / body / battery is not good, and shows a rough price.'),
         onBack: () => setState(() => _table = false),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
           TextField(
@@ -972,7 +980,7 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
           if (asks.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(askodoxWords(te, 'ఇంకా ఎవరూ అడగలేదు.', 'No exchange asks yet.'), textAlign: TextAlign.center),
+              child: Text(askodoxWords(te, 'ఇంకా ఎవరూ అడగలేదు.', 'No exchange requests yet.'), textAlign: TextAlign.center),
             ),
           for (final a in asks)
             Card(

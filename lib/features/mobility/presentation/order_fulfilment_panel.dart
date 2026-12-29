@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../location/presentation/map_pin_picker.dart';
 import '../data/mobility_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Who delivers this order and where the delivery is -- shown next to the
 /// order's own status, never mixed with it (a seller accepting the order is
@@ -27,7 +28,7 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
   String? _error;
   bool _busy = false;
 
-  String t(String en, String te) => widget.te ? te : en;
+  String t(String en, String te) => widget.te ? te : askodoxInWords(en);
 
   @override
   void initState() {

@@ -43,7 +43,7 @@ const Map<String, (String, String)> askodoxDataNotes = {
 String askodoxDataNoteText(String id, {required bool telugu}) {
   final note = askodoxDataNotes[id];
   if (note == null) return '';
-  return telugu ? note.$2 : note.$1;
+  return telugu ? note.$2 : askodoxInWords(note.$1);
 }
 
 /// A small lock line + "Details" link to the Privacy Center. Never more than one line of its own.

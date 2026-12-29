@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Union
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _payment_alerts, _store, _user
 from app.api.routes.pos_frontdesk import StaffOrderIn
 from app.services.pos_delivery_jobs import PosDeliveryJobs
@@ -51,6 +53,7 @@ class JobIn(BaseModel):
     note: str = Field(default="", max_length=200)
     # Owner 2026-12-11: the buyer's order this delivery is for -> the buyer's order page shows the live tracking
     desk_order_id: str = Field(default="", max_length=64)
+    client_txn_id: str = Field(default="", max_length=64)  # the same tap sent twice asks for one person, not two
 
     model_config = {"populate_by_name": True}
 
@@ -89,8 +92,8 @@ def create(business_id: str, payload: JobIn, request: Request) -> dict:
 
 
 @router.get("/api/pos/businesses/{business_id}/delivery-jobs")
-def jobs(business_id: str, request: Request) -> dict:
-    return _call(_jobs(request).jobs, business_id, _user(request))
+def jobs(business_id: str, request: Request, id: str = "") -> dict:
+    return _call(_jobs(request).jobs, business_id, _user(request), id[:40])
 
 
 @router.get("/api/pos/businesses/{business_id}/delivery-jobs/people")
@@ -186,9 +189,8 @@ def where_js():
 
 
 @router.post("/t/{token}/where", include_in_schema=False)
-async def track_place(token: str, request: Request):
+def track_place(token: str, request: Request, form: FormData = Depends(whole_form)):
     """The customer marks their own place (one tap on the phone's location, or the address in words)."""
-    from fastapi.concurrency import run_in_threadpool
     from fastapi.responses import RedirectResponse
     from app.api.routes.pos_frontdesk import _desk
     from app.services import rate_limit
@@ -196,7 +198,6 @@ async def track_place(token: str, request: Request):
     from app.services.shop_changes import bump
 
     rate_limit.check(request, "track-place", limit=10)
-    form = await request.form()
 
     def number(key: str) -> Optional[float]:
         try:
@@ -217,7 +218,7 @@ async def track_place(token: str, request: Request):
         bump(order["business_id"])
         return ""
 
-    return RedirectResponse(f"/t/{token}{await run_in_threadpool(save)}", status_code=303)
+    return RedirectResponse(f"/t/{token}{save()}", status_code=303)
 
 
 @router.get("/t/{token}", include_in_schema=False)
@@ -238,8 +239,8 @@ def track_page(token: str, request: Request):
 
 
 @router.get("/api/me/delivery-jobs")
-def mine(request: Request) -> dict:
-    return _call(_jobs(request).mine, _user(request))
+def mine(request: Request, id: str = "") -> dict:
+    return _call(_jobs(request).mine, _user(request), id[:40])
 
 
 @router.post("/api/me/delivery-jobs/{job_id}/answer")
@@ -329,9 +330,9 @@ def _near_them(request: Request, start: str, body: "FareIn") -> str:
 @router.post("/api/mobility/estimate")
 def fare_estimate(body: FareIn, request: Request) -> dict:
     from app.services import fare_estimate as fares
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "fare_estimate", limit=30)
+    paid_guard.allow(request, "map")
     text = body.text.strip()
     a, b = fares.places(text)
     km = body.km if body.km is not None else fares.km_said(text)

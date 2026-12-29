@@ -13,6 +13,7 @@ import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 /// Supplier bill PHOTO -> one review screen -> saved (owner 2026-11-19): the photo fills the supplier, the bill number
 /// and every line; items the shop does not have yet are marked NEW and are added with the bill. Only what the photo
@@ -164,7 +165,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       final p = askodoxParsePaise(l.price.text);
       // Owner 2026-11-26: the selling price is the shop's own choice -- never demanded (birds bought, meat sold).
       if (q == null || q <= 0 || c == null) {
-        setState(() => _error = te ? '${l.name.text}: పరిమాణం, కొన్న ధర నింపండి.' : '${l.name.text}: fill the quantity and the cost.');
+        setState(() => _error = te ? '${l.name.text}: ఎన్ని, కొన్న ధర నింపండి.' : askodoxFill('{0}: fill the quantity and the cost.', [l.name.text]));
         return;
       }
       lines.add({
@@ -192,7 +193,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
           te,
           te
               ? 'బిల్లు మీద మొత్తం ${_BillLine._milli(written)} $unit అని ఉంది. లైన్లు కలిపితే ${_BillLine._milli(sum)} $unit. ఇలాగే సేవ్ చేయాలా?'
-              : 'The bill says ${_BillLine._milli(written)} $unit in total. The rows add up to ${_BillLine._milli(sum)} $unit. Save as it is?');
+              : askodoxFill('The bill says {0} {1} in total. The rows add up to {2} {3}. Save as it is?', [_BillLine._milli(written), unit, _BillLine._milli(sum), unit]));
       if (!ok || !mounted) return;
     }
     setState(() {
@@ -219,7 +220,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
           context,
           te
               ? 'బిల్లు సేవ్ అయింది ✓ స్టాక్ పెరిగింది${created > 0 ? ' · $created కొత్త ఐటమ్స్ చేరాయి' : ''}'
-              : 'Bill saved ✓ stock added${created > 0 ? ' · $created new items added' : ''}');
+              : askodoxFill('Bill saved ✓ stock added{0}', [created > 0 ? askodoxFill(' · {0} new items added', [created]) : '']));
       if (another) {
         _startAnother();
       } else {
@@ -234,7 +235,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
             te,
             te
                 ? 'లైన్లు కలిపితే ₹${_BillLine._rupees(_amountSum)}. బిల్లు మీద ₹${_BillLine._rupees(_totalPaise)} అని ఉంది. లైన్ల మొత్తంతో సేవ్ చేయాలా?'
-                : 'The rows add up to ₹${_BillLine._rupees(_amountSum)}. The bill says ₹${_BillLine._rupees(_totalPaise)}. Save with the rows\' total?');
+                : askodoxFill("The rows add up to ₹{0}. The bill says ₹{1}. Save with the rows' total?", [_BillLine._rupees(_amountSum), _BillLine._rupees(_totalPaise)]));
         if (ok && mounted) {
           _skipPrintedTotal = true;
           return _save(another: another);
@@ -338,9 +339,13 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'))),
       body: ListView(key: const Key('askodoxPosBillPhoto'), padding: const EdgeInsets.all(12), children: [
-        Text(
-            askodoxWords(te, 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.', 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.'),
-            style: const TextStyle(fontSize: 13)),
+        AskodoxTeach(
+          id: 'bill-photo',
+          te: te,
+          child: Text(
+              askodoxWords(te, 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.', 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.'),
+              style: const TextStyle(fontSize: 13)),
+        ),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(
@@ -492,7 +497,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                             controller: _lines[i].price,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             onChanged: (_) => setState(() {}),
-                            decoration: _box(askodoxWords(te, 'అమ్మే ధర ₹ (ఉంటే)', 'Sell ₹ (if any)'))),
+                            decoration: _box(askodoxWords(te, 'అమ్మే ధర ₹ (ఉంటే)', 'Selling price ₹ (if any)'))),
                       ),
                     ],
                   ]),

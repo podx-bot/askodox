@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:http/http.dart' as http;
 
 import 'eyes_store.dart';
@@ -59,6 +60,10 @@ bool _same(String a, String b) {
   }
   return d == 0;
 }
+
+/// What only a holder of [token] can answer to a question [n] made up a moment ago. The token itself is not in it.
+String askodoxEyesHelperProof(String token, String id, String n) =>
+    Hmac(sha256, utf8.encode(token)).convert(utf8.encode('$_app|$id|$n')).toString();
 
 /// The OLD PHONE's side: a small server on the shop Wi-Fi that answers only the paired main phone.
 class AskodoxEyesHelperServer {
@@ -132,7 +137,11 @@ class AskodoxEyesHelperServer {
   Future<void> _handle(HttpRequest r) async {
     final path = r.uri.path;
     if (path == '/$_app/hello') {
-      return _json(r, 200, {'app': _app, 'v': 1, 'id': id, 'name': name, 'paired': paired, ...await status()});
+      final n = r.uri.queryParameters['n'] ?? '';
+      return _json(r, 200, {
+        'app': _app, 'v': 1, 'id': id, 'name': name, 'paired': paired, ...await status(),
+        if (paired && n.length >= 16 && n.length <= 100) 'proof': askodoxEyesHelperProof(token, id, n),
+      });
     }
     if (path == '/$_app/pair' && r.method == 'POST') {
       if (_asking) return _json(r, HttpStatus.conflict, {'error': 'busy'});
@@ -209,6 +218,22 @@ class AskodoxEyesHelperClient {
     }
   }
 
+  /// Does the phone at [link]'s address hold the key of [link]? Asked with a question of this moment; the key is not sent.
+  /// True = yes; false = somebody else, or an old phone whose app cannot answer yet; null = nobody answers.
+  Future<bool?> holdsKey(AskodoxEyesHelperLink link, {Duration timeout = const Duration(milliseconds: 1500)}) async {
+    try {
+      final n = askodoxEyesHelperSecret(18);
+      final res = await _c.get(_u(link.host, 'hello', {'n': n})).timeout(timeout);
+      if (res.statusCode != 200) return false;
+      final body = jsonDecode(res.body);
+      return body is Map && _same('${body['proof'] ?? ''}', askodoxEyesHelperProof(link.token, link.id, n));
+    } on FormatException {
+      return false;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Looks for old phones on each of this phone's networks (/24), [batch] addresses at a time.
   Future<List<AskodoxEyesHelperFound>> scan({List<String>? own, int port = askodoxEyesHelperPort, int batch = 32}) async {
     final mine = own ?? await askodoxEyesOwnAddresses();
@@ -239,13 +264,34 @@ class AskodoxEyesHelperClient {
       if (res.statusCode != 200) return null;
       final body = jsonDecode(res.body);
       if (body is! Map || '${body['token'] ?? ''}'.isEmpty) return null;
-      return AskodoxEyesHelperLink(id: f.id, host: f.host, token: '${body['token']}', name: f.name);
+      final link = AskodoxEyesHelperLink(id: f.id, host: f.host, token: '${body['token']}', name: f.name);
+      return await holdsKey(link) == true ? link.proven() : link;
     } catch (_) {
       return null;
     }
   }
 
-  Future<List<int>?> look(AskodoxEyesHelperLink link, int w, int h) async {
+  /// Addresses that showed that they hold the key; asked again after every miss.
+  final _shown = <String>{};
+
+  /// May the key of [link] be sent to its address? A phone that can show that it holds it must have done so first.
+  Future<bool> _itself(AskodoxEyesHelperLink link) async {
+    if (!link.proves || _shown.contains('${link.id}@${link.host}')) return true;
+    if (await holdsKey(link) != true) return false;
+    _shown.add('${link.id}@${link.host}');
+    return true;
+  }
+
+  /// [got] itself; nothing came = whoever answers at that address next has to show the key again.
+  T? _came<T>(AskodoxEyesHelperLink link, T? got) {
+    if (got == null) _shown.remove('${link.id}@${link.host}');
+    return got;
+  }
+
+  Future<List<int>?> look(AskodoxEyesHelperLink link, int w, int h) async => _came(link, await _look(link, w, h));
+
+  Future<List<int>?> _look(AskodoxEyesHelperLink link, int w, int h) async {
+    if (!await _itself(link)) return null;
     try {
       final res = await _c
           .get(_u(link.host, 'look', {'w': '$w', 'h': '$h'}), headers: {_tokenHeader: link.token})
@@ -257,7 +303,10 @@ class AskodoxEyesHelperClient {
     }
   }
 
-  Future<List<int>?> picture(AskodoxEyesHelperLink link, {bool sub = true}) async {
+  Future<List<int>?> picture(AskodoxEyesHelperLink link, {bool sub = true}) async => _came(link, await _picture(link, sub));
+
+  Future<List<int>?> _picture(AskodoxEyesHelperLink link, bool sub) async {
+    if (!await _itself(link)) return null;
     try {
       final res = await _c
           .get(_u(link.host, 'picture', {'sub': sub ? '1' : '0'}), headers: {_tokenHeader: link.token})
@@ -269,6 +318,7 @@ class AskodoxEyesHelperClient {
   }
 
   Future<Map<String, Object?>?> status(AskodoxEyesHelperLink link) async {
+    if (!await _itself(link)) return null;
     try {
       final res = await _c.get(_u(link.host, 'status'), headers: {_tokenHeader: link.token}).timeout(
           const Duration(seconds: 2));
@@ -298,23 +348,21 @@ List<String> askodoxEyesLoadLines({
   final out = <String>[];
   if (squeezedAt != null && now.difference(squeezedAt) < const Duration(hours: 1)) {
     out.add(te
-        ? 'ఫోన్ లో స్థలం సరిపోవట్లేదు: $days రోజుల recording మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
-            'రోజులు తగ్గించండి లేదా ఈ ఫోన్ లో స్థలం ఖాళీ చేయండి.'
-        : 'Not enough space on this phone: $days days of recording do not fit, the oldest hours go early. '
-            'Choose fewer days or free some space on this phone.');
+        ? 'ఫోన్‌లో స్థలం సరిపోవట్లేదు: $days రోజుల రికార్డింగ్ మొత్తం ఉండట్లేదు, పాత గంటలు ముందే పోతున్నాయి. '
+            'రోజులు తగ్గించండి లేదా ఈ ఫోన్‌లో స్థలం ఖాళీ చేయండి.'
+        : askodoxFill('Not enough space on this phone: {0} days of recording do not fit, so the oldest hours are deleted early. Choose fewer days or free some space on this phone.', [days]));
   }
   if (wifiBusy) {
-    out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల picture ఆలస్యంగా వస్తోంది. Router ని ఫోన్లకు దగ్గరగా పెట్టండి, '
+    out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల బొమ్మ ఆలస్యంగా వస్తోంది. రౌటర్‌ని ఫోన్లకు దగ్గరగా పెట్టండి, '
             'లేదా కొన్ని ఫోన్లు తీసేయండి.', 'The Wi-Fi is busy with many phones: some pictures come late. Move the router closer to the phones, '
             'or take a few phones off.'));
   }
   if (helpers > batch) {
     final secs = ((helpers + batch - 1) ~/ batch * 0.6).toStringAsFixed(1);
     out.add(te
-        ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్ ని $secs సెకన్లకు ఒకసారి). '
+        ? '$helpers పాత ఫోన్లు: ఒకేసారి $batch చూస్తోంది, మిగతావి వంతులవారీగా (ఒక్కో ఫోన్‌ని $secs సెకన్లకు ఒకసారి). '
             'తలుపు దగ్గర లెక్క తప్పుతుంటే ఫోన్లు తగ్గించండి.'
-        : '$helpers old phones: $batch looked at at once, the rest take turns (each about every $secs s). '
-            'If the door count misses people, use fewer phones.');
+        : askodoxFill('{0} old phones: {1} are watched at the same time, the rest take turns (each about every {2} s). If the door count misses people, use fewer phones.', [helpers, batch, secs]));
   }
   return out;
 }

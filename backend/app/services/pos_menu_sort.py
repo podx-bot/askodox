@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Optional
+
+from app.services import shared_memory
 
 PROMPT = (
     "You sort the items of ONE shop's menu. For each numbered item name (any language), give the menu section it "
@@ -164,6 +166,20 @@ class MenuSortJobs:
         self.keep_s = keep_s
         self.clock = clock or time.time
 
+    # Several processes of the server: the phone's next question may reach another one, so what a job has to say is
+    # also in the memory they share.
+    def _tell(self, business_id: str, job: Optional[Dict[str, Any]]) -> None:
+        if shared_memory.many():
+            if job is None:
+                shared_memory.shared().pop("menu-sort", business_id)
+            else:
+                shared_memory.shared().put("menu-sort", business_id, job, self.keep_s if job.get("finished_at") else 900)
+
+    def _job(self, business_id: str) -> Optional[Dict[str, Any]]:
+        if shared_memory.many():
+            return shared_memory.shared().get("menu-sort", business_id)
+        return self._jobs.get(business_id)
+
     def _view(self, job: Dict[str, Any]) -> Dict[str, Any]:
         out: Dict[str, Any] = {"status": job["status"],
                                "seconds": int((job.get("finished_at") or self.clock()) - job["started_at"])}
@@ -173,7 +189,7 @@ class MenuSortJobs:
 
     def get(self, business_id: str) -> Dict[str, Any]:
         with self._lock:
-            job = self._jobs.get(business_id)
+            job = self._job(business_id)
             if job and job.get("finished_at") and self.clock() - job["finished_at"] > self.keep_s:
                 self._jobs.pop(business_id, None)
                 job = None
@@ -182,6 +198,7 @@ class MenuSortJobs:
     def clear(self, business_id: str) -> None:
         with self._lock:
             self._jobs.pop(business_id, None)
+            self._tell(business_id, None)
 
     def start(self, business_id: str, run: Callable[[], Dict[str, Any]],
               on_done: Callable[[Dict[str, Any]], None] = None, wait: bool = False) -> Dict[str, Any]:
@@ -189,11 +206,12 @@ class MenuSortJobs:
         import threading
 
         with self._lock:
-            job = self._jobs.get(business_id)
+            job = self._job(business_id)
             if job and job["status"] == "running":
                 return self._view(job)
             job = {"status": "running", "started_at": self.clock()}
             self._jobs[business_id] = job
+            self._tell(business_id, job)
 
         def work() -> None:
             try:
@@ -203,6 +221,7 @@ class MenuSortJobs:
                 result, status = {}, "failed"
             with self._lock:
                 job.update(status=status, result=result, finished_at=self.clock())
+                self._tell(business_id, job)
             if on_done:
                 try:
                     on_done(self._view(job))

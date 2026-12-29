@@ -9,6 +9,8 @@ import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Price talk with the shop (owner 2026-12-05, problem 10 of the e-commerce list). The buyer offers a price; the
 /// owner's own rule (said once in words) answers by itself -- accept, or the best price it allows -- otherwise the
@@ -252,14 +254,14 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
 
   String _rulesLine(bool te) {
     final r = _rules;
-    if (r == null) return askodoxWords(te, 'నియమం లేదు: ప్రతి బేరానికి మీరే అవును / కాదు చెబుతారు.', 'No rule: you answer each price ask.');
+    if (r == null) return askodoxWords(te, 'నియమం లేదు: ప్రతి బేరానికి మీరే అవును / కాదు చెబుతారు.', 'No rule: you answer each price request.');
     if (r['enabled'] == false) return askodoxWords(te, 'బేరం లేదు.', 'No bargaining.');
     final parts = <String>[
-      if (askodoxPosInt(r['max_off_bp']) > 0) te ? '${askodoxPosInt(r['max_off_bp']) / 100}% వరకు' : 'Up to ${askodoxPosInt(r['max_off_bp']) / 100}%',
+      if (askodoxPosInt(r['max_off_bp']) > 0) te ? '${askodoxPosInt(r['max_off_bp']) / 100}% వరకు' : askodoxFill('Up to {0}%', [askodoxPosInt(r['max_off_bp']) / 100]),
       if (askodoxPosInt(r['bulk_qty_milli']) > 0)
         te
             ? '${askodoxPosInt(r['bulk_qty_milli']) ~/ 1000} పైన ${askodoxPosInt(r['bulk_off_bp']) / 100}%'
-            : '${askodoxPosInt(r['bulk_off_bp']) / 100}% from ${askodoxPosInt(r['bulk_qty_milli']) ~/ 1000}',
+            : askodoxFill('{0}% from {1}', [askodoxPosInt(r['bulk_off_bp']) / 100, askodoxPosInt(r['bulk_qty_milli']) ~/ 1000]),
     ];
     return parts.join(' · ');
   }
@@ -269,7 +271,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
     final te = askodoxPosTe(context);
     return Scaffold(
       key: const Key('askodoxShopBargains'),
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బేరాలు', 'Price asks'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బేరాలు', 'Price requests'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -298,13 +300,18 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
                     ),
                   ),
                 ),
+                AskodoxGuessChips(box: _say, te: te, guesses: const [
+                  ('5% వరకు తగ్గించు', 'up to 5% off'),
+                  ('10 kg పైన 8%', '8% above 10 kg'),
+                  ('బేరం లేదు', 'no bargaining'),
+                ]),
               ]),
             ),
           ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
-          if (_loading) const Center(child: CircularProgressIndicator()),
-          if (!_loading && _rows.isEmpty) Text(askodoxWords(te, 'బేరాలు ఏవీ లేవు.', 'No price asks.'), style: TextStyle(color: AskodoxLook.muted)),
+          if (_loading) const AskodoxPageLoading(),
+          if (!_loading && _rows.isEmpty) Text(askodoxWords(te, 'బేరాలు ఏవీ లేవు.', 'No price requests.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             Card(
               margin: const EdgeInsets.only(bottom: 10),

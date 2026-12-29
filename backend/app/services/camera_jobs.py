@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from app.database.columns import add_column
+from app.services.how_many import how_many
 
 IST = timezone(timedelta(hours=5, minutes=30))
 BOSSES = ("owner", "manager")
@@ -187,7 +188,14 @@ def _checks(value: Any) -> Dict[str, Any]:
 
 
 def member_id(business_id: str, key: str) -> str:
-    """The API never carries a staff member's full number: an opaque id per shop."""
+    """The API never carries a staff member's full number: an opaque id per shop, made with the server's secret."""
+    from app.services.person_ref import ref
+
+    return ref(key, f"camera-jobs:{business_id}")
+
+
+def _older_id(business_id: str, key: str) -> str:
+    """The id a page got before 2026-12-28 (a plain hash: beside the last four digits it gives the number away). Only read."""
     return hashlib.sha1(f"{business_id}:{key}".encode("utf-8")).hexdigest()[:12]
 
 
@@ -208,7 +216,7 @@ def night_words(items: Sequence[Any]) -> Optional[str]:
         for i in passed:
             lag[i["job"]] = lag.get(i["job"], 0) + 1
         job = max(lag, key=lambda j: (lag[j], j))
-        te.append(f"{len(passed)} పనులు మేనేజర్ / మీ దాకా వెళ్ళాయి (ఎక్కువగా {JOBS[job]['te']}).")
+        te.append(f"{how_many(len(passed), 'పని', 'పనులు')} మేనేజర్ / మీ దాకా వెళ్ళాయి (ఎక్కువగా {JOBS[job]['te']}).")
         en.append(f"{len(passed)} went on to a manager or you (mostly {JOBS[job]['en']}).")
     took = []
     for i in items:
@@ -379,7 +387,8 @@ class CameraJobs:
                              " business_id = ? AND status IN ('open', 'going')", (now, business_id))
             return self.view(business_id, user)
         offered = set(self._offered(business_id)["jobs"])
-        by_id = {member_id(business_id, m["key"]): m for m in self._members(business_id) if m["role"] != "owner"}
+        by_id = {code(business_id, m["key"]): m for m in self._members(business_id) if m["role"] != "owner"
+                 for code in (member_id, _older_id)}
         changes: Dict[str, List[str]] = {}
         for mid, jobs in (members or {}).items():
             m = by_id.get(str(mid))
@@ -621,7 +630,7 @@ class CameraJobs:
                     " WHERE i.business_id = p.business_id AND l.product_id = p.id AND i.local_date >= ?"
                     " AND i.status != 'cancelled')", (business_id, start, start)).fetchone()[0])
         held = [str(b["expiry_date"]) for b in batches if int(b["qty"] or 0) > 0]
-        return {"key": "goods_age", "te": "ఎక్స్‌పైరీ, అమ్ముడుపోని సరుకు", "en": "Expiry and slow goods",
+        return {"key": "goods_age", "te": "ఎక్స్‌పైరీ, అమ్ముడుపోని సరుకు", "en": "Expiry and slow-selling goods",
                 "ready": True, "route": "stock-report", "need_te": "", "need_en": "",
                 "dates": bool(batches), "expired": sum(1 for d in held if d < day),
                 "soon": sum(1 for d in held if day <= d <= soon_until), "soon_days": EXPIRY_SOON_DAYS,

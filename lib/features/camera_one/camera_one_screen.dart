@@ -10,24 +10,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/early_access.dart' show askodoxEarlyAccessSoon;
 import '../../core/i18n/app_words.dart';
+import '../../core/navigation/said_words.dart';
+import '../../shared/widgets/teach_card.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../camera_eyes/eyes_clips.dart';
 import '../camera_eyes/eyes_recordings.dart';
 import '../camera_eyes/eyes_store.dart';
 import '../camera_eyes/eyes_widgets.dart';
+import '../camera_live/live_look.dart' show askodoxLiveAiPrefs;
+import '../camera_live/live_moments.dart';
+import '../camera_live/live_panel.dart' show AskodoxLiveMomentRow, askodoxLiveConsentLine;
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../pos/data/pos_repository.dart';
 import '../yield/clip_story.dart';
 import '../yield/clip_watch.dart';
 import 'camera_one_logic.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "అవసరం లేదు" on step 1: folded on this phone.
 const askodoxCameraNoLookPrefs = 'askodox.camera.nolook.v1';
 
 /// ONE CAMERA PAGE (owner 2026-12-25: "why so many options? step 1 look and report, step 2 this camera must do this,
-/// then the moments"): the only camera button of the shop side. Step 1 = the camera trial, step 2 = the owner's words
-/// (bottom bar) or one tap -> the setup with that job, then the moments kept on this phone. The engines behind it are
-/// the old pages'. Design: docs/designs/one-camera-page.
+/// then the moments"): the only camera button of the shop side. Owner 2026-12-28 ("I understood nothing; the camera is on: tell
+/// me what you see, I say yes or no, then I tell you what to watch"): ONE card on top = this phone's live camera, his words on
+/// the bar go to it, what it caught stands under it. The camera that stays in the shop (step 1 = the trial, step 2 = its work,
+/// CCTV, an old phone) is folded below. Design: docs/designs/one-camera-page, docs/designs/live-camera/one_screen.md.
 class AskodoxCameraOneScreen extends ConsumerStatefulWidget {
   const AskodoxCameraOneScreen({super.key, required this.businessId, this.clipDir, this.want = ''});
   final String businessId;
@@ -62,6 +69,12 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   /// Moments: only the work he asked for, or every movement.
   bool _every = false;
   bool _wanted = false;
+
+  /// The camera that stays in the shop: open when he came for its work or its report waits.
+  bool _fold = false, _folded = false;
+  String _consent = '';
+  List<AskodoxLiveMoment> _caught = const [];
+  int _shownCaught = _few;
 
   AskodoxCameraJob? _job;
   bool _where = false;
@@ -104,7 +117,9 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       final prefs = await SharedPreferences.getInstance();
       _noLook = (prefs.getStringList(askodoxCameraNoLookPrefs) ?? const []).contains(_id);
       _videos = askodoxClipList(prefs.getString(askodoxClipPrefs(_id)));
+      _consent = prefs.getString(askodoxLiveAiPrefs) ?? '';
     } catch (_) {}
+    _caught = await ref.read(askodoxLiveMomentStoreProvider).load(_id, DateTime.now());
     if (mounted) {
       setState(() {
         _boss = boss;
@@ -113,6 +128,11 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
         if (boss && !_wanted && widget.want.isNotEmpty) {
           _wanted = true;
           _job = askodoxCameraJobs(_plan).where((j) => j.key == widget.want).firstOrNull;
+          _fold = _job != null;
+        }
+        if (!_folded && boss) {
+          _folded = true; // once; then as he leaves it
+          _fold = _fold || !_liveHere || const {AskodoxCameraLook.watching, AskodoxCameraLook.report}.contains(askodoxCameraLook(_trial['state']));
         }
       });
     }
@@ -158,9 +178,14 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 
   // ------------------------------------------------------------------------------------------------ step 2: his words
 
-  /// The bar's words. null = not a wish for a camera (the page help answers).
+  /// The bar's words: the live camera takes them and answers there. With the shop's own cameras open they are about those (null = not
+  /// a wish for a camera, the page help answers).
   Future<String?> _said(String words) async {
     if (!_boss || _busy) return null;
+    if (!_fold && _liveHere) {
+      unawaited(_openLive(say: words));
+      return '';
+    }
     setState(() => _busy = true);
     Map<String, Object?> out;
     try {
@@ -228,12 +253,74 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget _words(String s) => Padding(
       padding: const EdgeInsets.only(top: 8), child: Text(s, style: TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)));
 
-  /// Owner 2026-12-27: the live picture that looks and tells, the first door of the page in every state of step 1.
-  List<Widget> _live() => [
-        if (!askodoxEarlyAccessSoon('/pos/$_id/unload-live'))
-          _button('askodoxCameraLookVideo', askodoxWords(_te, 'లైవ్‌లో చూసి చెప్పు', 'Look live and tell me'),
-              () => unawaited(_open('/pos/$_id/unload-live?look=1'))),
-      ];
+  /// The page's explaining lines share one id; the card on top asks "అర్థమైందా?", without it step 2.
+  Widget _teach(Widget child, {bool ask = false}) => AskodoxTeach(id: 'camera-one', te: _te, ask: ask, child: child);
+
+  bool get _liveHere => !askodoxEarlyAccessSoon('/pos/$_id/unload-live');
+
+  Future<void> _openLive({String say = '', String consent = ''}) async {
+    if (consent.isNotEmpty) {
+      // the sentence stands under the button he taps: his tap is the yes
+      try {
+        await (await SharedPreferences.getInstance()).setString(askodoxLiveAiPrefs, consent);
+      } catch (_) {}
+      if (!mounted) return;
+    }
+    await _open(askodoxSaidRoute('/pos/$_id/unload-live?look=1${say.isEmpty ? '' : '&say=${Uri.encodeQueryComponent(say)}'}'));
+  }
+
+  /// This phone's camera, the page's first and biggest thing; under it what it caught.
+  Widget _live() => _card(key: const ValueKey('askodoxCameraLive'), children: [
+        Text(askodoxWords(_te, 'కెమెరాని షాప్ వైపు పెట్టండి', 'Point the camera at your shop'),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+        _teach(
+            _words(askodoxWords(_te, 'ఏం కనిపిస్తుందో నేను చెప్తాను. తర్వాత మీరు చెప్పింది చూస్తాను.',
+                'I tell you what I see. Then I watch what you tell me.')),
+            ask: true),
+        _button('askodoxCameraLookVideo', askodoxWords(_te, 'కెమెరా ఆన్ చెయ్యి', 'Turn the camera on'), () => unawaited(_openLive(consent: 'yes'))),
+        if (_consent != 'yes') ...[
+          _words(askodoxLiveConsentLine(_te)),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+                key: const ValueKey('askodoxCameraNoAi'),
+                onPressed: () => unawaited(_openLive(consent: 'no')),
+                child: Text(askodoxWords(_te, 'ఫోటోలు పంపకుండా, కెమెరా మాత్రమే', 'Send no pictures, only the camera'))),
+          ),
+        ],
+        if (_caught.isNotEmpty) ...[
+          const Divider(height: 28),
+          Text(askodoxWords(_te, 'పట్టుకున్నవి', 'What it caught'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+          for (final (i, m) in _caught.take(_shownCaught).indexed)
+            AskodoxLiveMomentRow(
+                key: ValueKey('askodoxCameraCaught-$i'),
+                moment: m,
+                te: _te,
+                day: !DateUtils.isSameDay(m.at, DateTime.now()),
+                picture: ref.read(askodoxLiveMomentStoreProvider).picture),
+          if (_caught.length > _shownCaught)
+            TextButton(
+                key: const ValueKey('askodoxCameraCaughtMore'),
+                onPressed: () => setState(() => _shownCaught += 20),
+                child: Text(askodoxWords(_te, 'పాతవి చూపించు', 'Show older ones'))),
+        ],
+      ]);
+
+  /// Everything about a camera that stays in the shop: one row until he wants it.
+  Widget _foldRow() => Card(
+        color: AskodoxLook.cardA,
+        margin: const EdgeInsets.only(bottom: 14),
+        child: ListTile(
+          key: const ValueKey('askodoxCameraFold'),
+          leading: Icon(Icons.camera_outdoor_rounded, color: AskodoxLook.accentText),
+          title: Text(askodoxWords(_te, 'CCTV, పాత ఫోన్, రిపోర్ట్', 'CCTV, an old phone, the report'),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+          subtitle: Text(askodoxWords(_te, 'షాప్‌లోనే ఉండి రోజంతా చూసే కెమెరా', 'A camera that stays in the shop and watches all day'),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          trailing: Icon(_fold ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: AskodoxLook.muted),
+          onTap: () => setState(() => _fold = !_fold),
+        ),
+      );
 
   Widget _button(String key, String label, VoidCallback tap) => Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -249,21 +336,17 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
     final look = askodoxCameraLook(_trial['state']);
     void trial() => unawaited(_open('/pos/$_id/camera-trial'));
     if (look == AskodoxCameraLook.start && _noLook) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ..._live(),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-              key: const ValueKey('askodoxCameraLookAgain'),
-              onPressed: () => unawaited(_setNoLook(false)),
-              child: Text(askodoxWords(_te, '1. ముందు చూసి రిపోర్ట్ ఇవ్వమను', '1. Look first and give a report'))),
-        ),
-      ]);
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+            key: const ValueKey('askodoxCameraLookAgain'),
+            onPressed: () => unawaited(_setNoLook(false)),
+            child: Text(askodoxWords(_te, '1. ముందు చూసి రిపోర్ట్ ఇవ్వమను', '1. Look first and give a report'))),
+      );
     }
     final day = '${_trial['day_n'] ?? 0}', days = '${_trial['days'] ?? 3}';
     return _card(key: const ValueKey('askodoxCameraStep1'), children: [
-      _head('1', askodoxWords(_te, 'కెమెరా పెట్టండి, నేను చూసి చెప్తాను', 'Put a camera, I look and tell you')),
-      ..._live(),
+      _head('1', askodoxWords(_te, 'కొన్ని రోజులు చూసి రిపోర్ట్', 'Looks for a few days, then gives a report')),
       ...switch (look) {
         AskodoxCameraLook.start => [
             _words(askodoxWords(_te, 'మీ షాప్‌లో ఏం జరుగుతుందో కొన్ని రోజులు చూసి, ఏ కెమెరా ఏ పని చేయగలదో ఒక రిపోర్ట్ ఇస్తాను.',
@@ -275,7 +358,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
                 child: Text(askodoxWords(_te, 'అవసరం లేదు, పని నేనే చెప్తాను', 'Not needed, I will tell you the work'))),
           ],
         AskodoxCameraLook.watching => [
-            _words(_te ? 'చూస్తున్నాను: రోజు $day / $days' : 'Watching: day $day of $days'),
+            _words(_te ? 'చూస్తున్నాను: రోజు $day / $days' : askodoxFill('Watching: day {0} of {1}', [day, days])),
             _button('askodoxCameraLookOpen', askodoxWords(_te, 'ఇప్పటి వరకు చూసింది', 'What I saw so far'), trial),
           ],
         AskodoxCameraLook.report => [
@@ -319,9 +402,11 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       _head('2', askodoxWords(_te, 'కెమెరా ఏ పని చూడాలి?', 'What should the camera watch?')),
       if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
       if (j == null) ...[
-        _words(_note.isNotEmpty
-            ? _note
-            : askodoxWords(_te, 'కింద మైక్‌లో మీ మాటల్లో చెప్పండి, లేదా ఒకటి నొక్కండి.', 'Say it in your own words on the mic below, or tap one.')),
+        if (_note.isNotEmpty)
+          _words(_note)
+        else
+          _teach(_words(askodoxWords(_te, 'కింద మైక్‌లో మీ మాటల్లో చెప్పండి, లేదా ఒకటి నొక్కండి.', 'Say it in your own words on the mic below, or tap one.')),
+              ask: !_liveHere),
         const SizedBox(height: 10),
         _chips(_near.isNotEmpty && !_all ? _near : (_all ? jobs : jobs.take(_few).toList())),
         if (!_all && jobs.length > (_near.isEmpty ? _few : 0))
@@ -343,7 +428,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             yes: _yes,
             edit: () => setState(() {
               _job = null;
-              _note = askodoxWords(_te, 'ఎలా కావాలో మైక్‌లో చెప్పండి, లేదా ఇంకొకటి నొక్కండి.', 'Say how you want it on the mic, or tap another.');
+              _note = askodoxWords(_te, 'ఎలా కావాలో మైక్‌లో చెప్పండి, లేదా ఇంకొకటి నొక్కండి.', 'Say on the mic how you want it, or tap another.');
               _all = _near.isEmpty;
             }),
             no: () => setState(() {
@@ -355,10 +440,10 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
           ),
         )
       else ...[
-        _words(_te ? '"${j.te}": ఏ కెమెరాతో చూడాలి?' : '"${j.en}": which camera?'),
+        _words(_te ? '"${j.te}": ఏ కెమెరాతో చూడాలి?' : askodoxFill('"{0}": which camera?', [j.en])),
         if (_phone.cams.any((c) => c.no == 0 && c.on))
           _words(askodoxWords(_te, 'ఈ ఫోన్ ఇప్పుడు చూసే పనికి బదులు కొత్తది చూస్తుంది; ముందు మీకు చూపించి అడుగుతాను.',
-              'This phone will watch the new work instead of its present one; I show you and ask first.')),
+              'This phone will watch the new work instead of what it watches now; I will show you and ask first.')),
         _fromTile(AskodoxCameraFrom.phone, Icons.phone_android_rounded, askodoxWords(_te, 'ఈ ఫోన్', 'This phone'),
             askodoxWords(_te, 'ఈ ఫోన్‌ని అక్కడ ఉంచుతాను', 'I will keep this phone there')),
         _fromTile(AskodoxCameraFrom.oldPhone, Icons.videocam_rounded, askodoxWords(_te, 'పాత ఫోన్', 'An old phone'),
@@ -387,15 +472,20 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             _shown = _page;
           }),
         );
-    return _card(key: const ValueKey('askodoxCameraMoments'), children: [
+    final elsewhere = !_phone.registered && (_plan['device'] != null || _paired);
+    final soon = _words(askodoxWords(_te, 'కెమెరా పని మొదలుపెట్టాక, అక్కడ జరిగినవి చిన్న బొమ్మలుగా ఇక్కడ వస్తాయి.',
+        'Once a camera is watching, what happens there comes here as small pictures.'));
+    final onlyTells = _clips.isEmpty && !elsewhere && _videos.isEmpty; // nothing in the card but that line
+    final card = _card(key: const ValueKey('askodoxCameraMoments'), children: [
       Text(askodoxWords(_te, 'మూమెంట్స్', 'Moments'),
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
       if (_clips.isEmpty)
-        _words(!_phone.registered && (_plan['device'] != null || _paired)
-            ? askodoxWords(_te, 'మూమెంట్స్ షాప్‌లో చూస్తున్న ఫోన్‌లో ఉంటాయి. ఆ ఫోన్‌లో ఇదే పేజీ తెరవండి.',
-                'The moments are on the phone that watches at the shop. Open this same page there.')
-            : askodoxWords(_te, 'కెమెరా పని మొదలుపెట్టాక, అక్కడ జరిగినవి చిన్న బొమ్మలుగా ఇక్కడ వస్తాయి.',
-                'Once a camera is watching, what happens there comes here as small pictures.'))
+        elsewhere
+            ? _words(askodoxWords(_te, 'మూమెంట్స్ షాప్‌లో చూస్తున్న ఫోన్‌లో ఉంటాయి. ఆ ఫోన్‌లో ఇదే పేజీ తెరవండి.',
+                'The moments are on the phone that watches at the shop. Open this same page there.'))
+            : onlyTells
+                ? soon
+                : _teach(soon)
       else ...[
         if (asked.isNotEmpty)
           Wrap(spacing: 8, children: [
@@ -421,6 +511,15 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
               onPressed: () => setState(() => _shown += _page),
               child: Text(askodoxWords(_te, 'పాతవి చూపించు', 'Show older ones'))),
       ],
+      ..._videosTaken(),
+    ]);
+    return onlyTells ? _teach(card) : card;
+  }
+
+  /// The videos he recorded himself, with what happened in them.
+  Widget _taken() => _card(key: const ValueKey('askodoxCameraVideos'), children: _videosTaken());
+
+  List<Widget> _videosTaken() => [
       for (final v in _videos.take(3))
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -430,8 +529,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             if (v.story != null) AskodoxClipStoryView(clip: v.clip, story: v.story!, te: _te),
           ]),
         ),
-    ]);
-  }
+      ];
 
   Widget _watching() => Card(
         color: AskodoxLook.tealTint,
@@ -464,23 +562,28 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా', 'Camera'))),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(key: const ValueKey('askodoxCameraOne'), padding: const EdgeInsets.all(16), children: [
                   if (_noNet) ...[
-                    _words(askodoxWords(_te, 'ఇప్పుడు తెరవలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not open it just now. Check the net and try again.')),
+                    _words(askodoxWords(_te, 'ఇప్పుడు తెరవలేకపోయాను. నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not open it just now. Check the internet and try again.')),
                     _button('askodoxCameraRetry', askodoxWords(_te, 'మళ్లీ ప్రయత్నించండి', 'Try again'), () => unawaited(_load())),
                   ] else if (!_boss)
                     ..._staff()
                   else ...[
-                    if (_phone.registered || _paired || _plan['device'] != null) _watching(),
-                    if (_wanted && _job != null) ...[_stepTwo(), _stepOne()] else ...[_stepOne(), _stepTwo()],
-                    _moments(),
-                    TextButton(
-                        key: const ValueKey('askodoxCameraWho'),
-                        onPressed: () => unawaited(_open('/pos/$_id/camera-jobs')),
-                        child: Text(askodoxWords(_te, 'కెమెరా చెప్పిన పనులు ఎవరికి వెళ్ళాలి?', 'Who gets the work the camera finds?'))),
+                    if (_liveHere) _live(),
+                    if (_liveHere) _foldRow(),
+                    if (_fold) ...[
+                      if (_phone.registered || _paired || _plan['device'] != null) _watching(),
+                      if (_wanted && _job != null) ...[_stepTwo(), _stepOne()] else ...[_stepOne(), _stepTwo()],
+                      _moments(),
+                      TextButton(
+                          key: const ValueKey('askodoxCameraWho'),
+                          onPressed: () => unawaited(_open('/pos/$_id/camera-jobs')),
+                          child: Text(askodoxWords(_te, 'కెమెరా చెప్పిన పనులు ఎవరికి వెళ్ళాలి?', 'Who gets the work the camera finds?'))),
+                    ] else if (_videos.isNotEmpty)
+                      _taken(),
                   ],
                 ]),
               ),
@@ -488,7 +591,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 }
 
 extension AskodoxCameraJobName on AskodoxCameraJob {
-  String name(bool te) => te ? this.te : en;
+  String name(bool te) => te ? this.te : askodoxInWords(en);
 }
 
 /// The box of small squares: what happened, newest first. A tap plays that moment.

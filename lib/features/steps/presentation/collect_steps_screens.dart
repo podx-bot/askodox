@@ -14,6 +14,8 @@ import '../../../config/theme/askodox_look.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 8): collect by the shop's OWN UPI `/pos/:id/collect`.
 /// 1 how much (+ which of the owner's UPI IDs, an optional note) -> 2 the QR (send the link to a number, copy it;
@@ -36,7 +38,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   String _typed = '';
   String _note = '';
   bool _busy = false;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -45,12 +47,12 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
-    if (widget.pollEvery != Duration.zero) _timer = Timer.periodic(widget.pollEvery, (_) => _poll());
+    if (widget.pollEvery != Duration.zero) _timer = AskodoxWhileInFront(widget.pollEvery, _poll, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -145,7 +147,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     if (picked == null || !mounted) return;
     final (channel, digits) = picked;
     final amount = askodoxStepRupees(askodoxPosInt(cur['amount_paise']));
-    final text = te ? '$amount కట్టడానికి ఈ లింక్ నొక్కండి: $url' : 'Tap to pay $amount by UPI: $url';
+    final text = te ? '$amount కట్టడానికి ఈ లింక్ నొక్కండి: $url' : askodoxFill('Tap to pay {0} by UPI: {1}', [amount, url]);
     final number = digits.isEmpty ? '' : (digits.length == 10 ? '91$digits' : digits);
     final uri = channel == 'sms'
         ? Uri.parse('sms:${number.isEmpty ? '' : '+$number'}?body=${Uri.encodeComponent(text)}')
@@ -153,7 +155,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరవలేదు — లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరుచుకోలేదు. లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));
     }
   }
 
@@ -240,7 +242,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
               key: Key('askodoxCollectStepsReq-${r['id']}'),
               name: askodoxStepRupees(askodoxPosInt(r['amount_paise'])),
               sub: '${r['label'] ?? ''}',
-              amount: _received(r) ? (askodoxWords(te, 'అందింది', 'Received')) : (r['status'] == 'cancelled' ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'వేచి', 'Waiting'))),
+              amount: _received(r) ? (askodoxWords(te, 'అందింది', 'Received')) : (r['status'] == 'cancelled' ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'రావాలి', 'Waiting'))),
               amountColor: _received(r) ? askodoxStepDone : askodoxStepMuted,
               onTap: () {
                 Navigator.pop(ctx);
@@ -262,7 +264,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           key: const Key('askodoxCollectSteps'),
           title: title,
           more: _more(),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final method = askodoxPosMap(s['method']);
     final cur = _current;

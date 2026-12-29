@@ -66,7 +66,7 @@ void main() {
       expect(text, contains('online stores: search quota used up'));
       expect(text, contains('job sites: service key problem'));
       expect(text, isNot(contains('ASKODOX')), reason: 'an honest empty source is not a failure');
-      expect(askodoxProviderProblemText(failing, telugu: true), contains('సర్వీస్ సమస్య'));
+      expect(askodoxProviderProblemText(failing, telugu: true), contains('మా వైపు సమస్య'));
     });
     test('no failing source -> no provider notice', () {
       const ok = AskodoxChatResults(searched: true, sourceStatus: {'online': 'no_results', 'nearby': 'ok'});

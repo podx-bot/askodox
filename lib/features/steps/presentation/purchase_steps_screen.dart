@@ -16,6 +16,7 @@ import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 35): record a supplier's bill `/pos/:id/purchase/new`.
 /// 1 which supplier? (or the bill photo, which fills everything by itself) -> 2 the bill number (+ the printed total to
@@ -78,9 +79,11 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
-    unawaited(_repo.products(widget.businessId).then((p) {
+    void show(List<AskodoxJson> p) {
       if (mounted) setState(() => _products = p);
-    }, onError: (_) {}));
+    }
+
+    unawaited(_repo.keptProducts(widget.businessId, meanwhile: show).then(show, onError: (_) {}));
     if (widget.eyes.isNotEmpty) unawaited(_eyesStart());
   }
 
@@ -288,7 +291,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
       final q = askodoxParseMilli(l.qty.text);
       final c = askodoxParsePaise(l.cost.text);
       if (q == null || q <= 0 || c == null) {
-        askodoxPosSnack(context, te ? '${l.product['name']}: పరిమాణం, ధర నమోదు చేయండి.' : '${l.product['name']}: enter quantity and cost.');
+        askodoxPosSnack(context, te ? '${l.product['name']}: పరిమాణం, ధర నమోదు చేయండి.' : askodoxFill('{0}: enter quantity and cost.', [l.product['name']]));
         return;
       }
       lines.add({
@@ -328,13 +331,14 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
     final te = _te;
     final title = askodoxWords(te, 'కొనుగోలు బిల్లు', 'Purchase bill');
     final more = [
-      AskodoxStepMore('askodoxPurchaseStepsPhoto', askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'), Icons.photo_camera_outlined, _photo),
+      if (_step != 1 || _error != null || _suppliers == null) // the first step has the photo as its own big tile
+        AskodoxStepMore('askodoxPurchaseStepsPhoto', askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'), Icons.photo_camera_outlined, _photo),
       AskodoxStepMore('askodoxPurchaseStepsSuppliers', askodoxWords(te, 'సప్లయర్లు', 'Suppliers'), Icons.local_shipping_outlined,
           () => context.push('/pos/${widget.businessId}/suppliers').then((_) => _load())),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final suppliers = _suppliers;
-    if (suppliers == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (suppliers == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     return switch (_step) {
       2 => _bill(title, more, suppliers),
       3 => _linesStep(title, more),
@@ -489,10 +493,10 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
           AskodoxStepBigNumber(computed == null ? '—' : askodoxPaise(computed),
               key: const Key('askodoxPurchaseStepsComputed'),
               label: printed == null || computed == null
-                  ? (askodoxWords(te, 'లెక్క', 'Computed'))
+                  ? (askodoxWords(te, 'లెక్క', 'Worked out'))
                   : (printed == computed
                       ? (askodoxWords(te, 'బిల్లుతో సరిపోయింది ✓', 'Matches the bill ✓'))
-                      : (te ? 'బిల్లుపై ${askodoxPaise(printed)} — సరిచూడండి' : 'Bill says ${askodoxPaise(printed)} — check')),
+                      : (te ? 'బిల్లుపై ${askodoxPaise(printed)} — సరిచూడండి' : askodoxFill('Bill says {0} — check', [askodoxPaise(printed)]))),
               color: printed != null && computed != null && printed != computed ? askodoxStepWarn : askodoxStepInk),
         for (final l in _lines)
           AskodoxStepPersonRow(
@@ -513,7 +517,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          askodoxWords(te, 'GST నమోదైన సప్లయర్ బిల్లుకే GST లెక్కిస్తాం. ఇన్‌పుట్ ట్యాక్స్ క్రెడిట్ అర్హత మీ అకౌంటెంట్ నిర్ణయం.', 'GST is counted only for a registered supplier. Input tax credit eligibility is your accountant\'s call.'),
+          askodoxWords(te, 'GST నమోదైన సప్లయర్ బిల్లుకే GST లెక్కిస్తాం. ఇన్‌పుట్ ట్యాక్స్ క్రెడిట్ అర్హత మీ అకౌంటెంట్ నిర్ణయం.', 'GST is counted only for a registered supplier. Your accountant decides if you can take input tax credit.'),
           style: TextStyle(fontSize: 12, color: askodoxStepMuted),
         ),
       ]),

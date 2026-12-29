@@ -8,9 +8,9 @@ import time
 from typing import Any, Dict, Optional
 
 import httpx
-from google import genai
 from google.genai import types
 
+from app.services.gemini_client import LONG, gemini_client, wait
 from app.services.image_normalization_service import ImageNormalizationService
 from app.services import openai_models
 
@@ -85,14 +85,15 @@ class UniversalImageService:
     ) -> None:
         self.pending = pending_repository
         self.live = live_capture_service
-        self.client = client or (genai.Client(api_key=api_key) if api_key else None)
+        self.client = client or (gemini_client(api_key) if api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
         self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
         # Owner 2026-11-29: the photo reader asks Claude FIRST, then OpenAI, then Gemini.
         self.anthropic_api_key = str(anthropic_api_key or "").strip()
         self.anthropic_model = str(anthropic_model or "claude-haiku-5-5").strip()
         self.min_confidence = max(0.0, min(float(min_confidence or 0.65), 1.0))
-        self.http = http_client or httpx.Client(timeout=20.0)
+        self.http = http_client or httpx.Client(timeout=20.0, limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
+                                                                                 keepalive_expiry=30))
         self.image_normalizer = image_normalizer or ImageNormalizationService()
 
     def analyze(
@@ -196,8 +197,8 @@ class UniversalImageService:
                 try:
                     response = self.client.models.generate_content(
                         model=model,
-                        contents=[part, prompt],
-                        config=types.GenerateContentConfig(response_mime_type="application/json"),
+                        contents=[part, prompt],  # a video / a long file: it may take minutes, a photo may not
+                        config=types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(LONG)),
                     )
                 except Exception as error:
                     print(f"ASKODOX MEDIA BRAIN: model={model} mime={mime_type} status=failed "
@@ -224,7 +225,7 @@ class UniversalImageService:
         if files is None:
             return None
         try:
-            uploaded = files.upload(file=io.BytesIO(data), config={"mime_type": mime_type})
+            uploaded = files.upload(file=io.BytesIO(data), config={"mime_type": mime_type, "http_options": wait(LONG)})
             deadline = time.monotonic() + self.FILE_ACTIVE_TIMEOUT_SECONDS
             while str(getattr(getattr(uploaded, "state", None), "name", getattr(uploaded, "state", ""))
                       ).upper().endswith("PROCESSING"):
@@ -248,7 +249,7 @@ class UniversalImageService:
         caption: str | None = None,
     ) -> str:
         if not image_bytes:
-            return "Image data రాలేదు. దయచేసి photo మళ్లీ పంపండి."
+            return "ఫోటో రాలేదు. మళ్ళీ పంపండి."
 
         normalized = None
         normalize_started = time.perf_counter()
@@ -277,11 +278,11 @@ class UniversalImageService:
             flush=True,
         )
         if payload is None:
-            return "Photo అర్థం చేసుకోవడంలో సమస్య వచ్చింది. దయచేసి మళ్లీ పంపండి లేదా చిన్న caption పెట్టండి."
+            return "ఫోటో అర్థం కాలేదు. మళ్ళీ పంపండి, లేదా అది ఏమిటో ఒక మాట రాయండి."
 
         subject = " ".join(str(payload.get("subject") or "").strip().split())
         if not subject:
-            return "ఈ photoలో product/service స్పష్టంగా గుర్తించలేకపోయాను. మరో clear photo పంపండి."
+            return "ఫోటో చదవలేకపోయాను. దగ్గరగా, వెలుతురులో తీయండి."
 
         constraints = payload.get("constraints") if isinstance(payload.get("constraints"), list) else []
         constraints = [str(item).strip() for item in constraints if str(item).strip()]
@@ -327,7 +328,7 @@ class UniversalImageService:
                 f"ms={round((time.perf_counter() - match_started) * 1000)}",
                 flush=True,
             )
-            return reply or f"'{subject}' photo అర్థమైంది. మీ requirementను process చేయలేకపోయాను; textలో ఒకసారి చెప్పండి."
+            return reply or f"'{subject}' ఫోటో అర్థమైంది, కానీ మీరు అడిగింది ఇప్పుడు కాలేదు. ఒకసారి టైప్ చేసి చెప్పండి."
 
         self.pending.save(sender_mobile, media_ref, request)
         print(
@@ -335,7 +336,7 @@ class UniversalImageService:
             f"ms={round((time.perf_counter() - match_started) * 1000)}",
             flush=True,
         )
-        return f"📷 Photoలో '{subject}' అని అర్థమైంది. ఇది మీకు కావాలా, లేక మీరు అమ్మాలా/ఇవ్వాలా?"
+        return f"📷 ఫోటోలో '{subject}' అని అర్థమైంది. ఇది మీకు కావాలా, లేక మీరు అమ్మాలా/ఇవ్వాలా?"
 
     def _analyze_multi_ai(self, image_bytes: bytes, mime_type: str, caption: str | None) -> Optional[Dict[str, Any]]:
         # Owner 2026-11-29 order: Claude first, OpenAI second, Gemini third. The first answer that is
@@ -431,7 +432,7 @@ class UniversalImageService:
                         config=(types.GenerateContentConfig(response_mime_type="application/json",
                                                             max_output_tokens=PHOTO_MAX_OUTPUT_TOKENS,
                                                             thinking_config=types.ThinkingConfig(thinking_budget=0))
-                                if fast else types.GenerateContentConfig(response_mime_type="application/json",
+                                if fast else types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(60),
                                                                          max_output_tokens=PHOTO_MAX_OUTPUT_TOKENS)),
                     )
                     payload = self._parse_json(str(getattr(response, "text", "") or ""))
@@ -500,6 +501,10 @@ class UniversalImageService:
                                          "data": base64.b64encode(data).decode("ascii")}}
             for data, mime in parts
         ]
+        if not think and len(content) > 1:
+            # the live camera compares picture with picture: without a number before each, first and last were mixed up
+            # (real model, 2026-12-28)
+            content = [b for i, picture in enumerate(content, 1) for b in ({"type": "text", "text": f"Picture {i}:"}, picture)]
         content.append({"type": "text", "text": prompt + "\nReturn ONLY the JSON object, no markdown."})
 
         def ask(**extra: Any) -> Any:
@@ -678,7 +683,7 @@ class UniversalImageService:
             source="image",
             media_ref=str(pending.get("media_ref") or ""),
         )
-        return reply or "Photo requirementను save చేయలేకపోయాను. చిన్నగా textలో మళ్లీ చెప్పండి."
+        return reply or "సేవ్ కాలేదు. మీకు ఏం కావాలో చిన్నగా టైప్ చేసి చెప్పండి."
 
     @classmethod
     def _side_from_text(cls, message: str) -> Optional[str]:

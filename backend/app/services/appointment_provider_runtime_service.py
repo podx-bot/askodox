@@ -178,7 +178,7 @@ class AppointmentProviderRuntimeService:
     def _customer_confirm(self, customer_mobile: str, request_id: int) -> str:
         request = self.appointments.get_request(request_id)
         if not request or str(request.get("customer_mobile")) != str(customer_mobile):
-            return "ఈ appointment మీది కాదు లేదా దొరకలేదు."
+            return "ఈ అపాయింట్‌మెంట్ మీది కాదు లేదా దొరకలేదు."
         assignment = self.appointments.get_assignment(request_id)
         if not assignment:
             return "ఇంకా provider accept చేయలేదు. Provider accept చేసిన తర్వాత final confirm చేయండి."
@@ -210,7 +210,7 @@ class AppointmentProviderRuntimeService:
     def _customer_cancel(self, customer_mobile: str, request_id: int) -> str:
         request = self.appointments.get_request(request_id)
         if not request or str(request.get("customer_mobile")) != str(customer_mobile):
-            return "ఈ appointment మీది కాదు లేదా దొరకలేదు."
+            return "ఈ అపాయింట్‌మెంట్ మీది కాదు లేదా దొరకలేదు."
         was_cancelled = str(request.get("status") or "").upper() == "CANCELLED"
         assignment = self.appointments.get_assignment(request_id)
         if not self.appointments.cancel_request(request_id, customer_mobile):
@@ -225,7 +225,7 @@ class AppointmentProviderRuntimeService:
     def _customer_reschedule(self, customer_mobile: str, request_id: int, preferred_date: str, preferred_time: str) -> str:
         request = self.appointments.get_request(request_id)
         if not request or str(request.get("customer_mobile")) != str(customer_mobile):
-            return "ఈ appointment మీది కాదు లేదా దొరకలేదు."
+            return "ఈ అపాయింట్‌మెంట్ మీది కాదు లేదా దొరకలేదు."
         assignment = self.appointments.get_assignment(request_id)
         if not assignment:
             return "Provider accept అయిన తర్వాత reschedule చేయండి."

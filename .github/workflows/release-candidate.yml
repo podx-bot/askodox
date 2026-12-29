@@ -6,17 +6,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: read
-  checks: write
+  contents: write # the candidate's prerelease page
 
 env:
-  FLUTTER_VERSION: 3.47.0
+  FLUTTER_VERSION: 3.47.9 # the one the phones get (shorebird.yml)
   API_BASE_URL: ${{ secrets.API_BASE_URL }}
-  KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-  KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-  KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-  KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
 jobs:
   signed-release-candidate:
@@ -24,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Use pinned Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -35,6 +29,11 @@ jobs:
 
       - name: Fail fast if release credentials are missing
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
@@ -55,15 +54,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          flutter pub get
+          flutter create --platforms=android --org com.askodox --project-name askodox .
+          bash tool/pub_get.sh
           flutter analyze --no-fatal-warnings --no-fatal-infos
           flutter test
-          flutter create --platforms=android --org com.askodox --project-name askodox .
           bash tool/apply_android_askodox_branding.sh
           bash tool/apply_android_live_device_bridge.sh
 
       - name: Configure stable release signing
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -108,8 +112,12 @@ jobs:
             --package com.askodox.askodox --forbid-host staging.askodox.com
           cp "$APK" askodox-candidate.apk
 
+      - name: Take the signing key off the disk
+        if: ${{ always() }}
+        run: rm -f android/app/askodox-release.jks android/key.properties
+
       - name: Upload signed candidate artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: askodox-signed-release-candidate
           path: askodox-candidate.apk

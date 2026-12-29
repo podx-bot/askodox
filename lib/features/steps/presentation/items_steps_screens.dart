@@ -14,6 +14,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_records_screens.dart' show AskodoxPosItemForm;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 13): the shop's items `/pos/:id/items`. Top = how many items (and how many are
 /// low), middle = ONE list with a search (tap = that item's own page), bottom = ONE big button (add an item). Ready
@@ -51,14 +52,16 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
   }
 
   Future<void> _load() async {
+    void show(List<AskodoxJson> items) {
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+      });
+    }
+
     try {
-      final items = await _repo.products(widget.businessId);
-      if (mounted) {
-        setState(() {
-          _items = items;
-          _error = null;
-        });
-      }
+      show(await _repo.keptProducts(widget.businessId, meanwhile: show, again: Duration.zero)); // here the items are worked on
     } catch (e) {
       if (mounted && _items == null) setState(() => _error = e);
     }
@@ -118,7 +121,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
   /// The stock value page's ONE name (`askodoxShopPageNames`).
   static String _stockPageName(bool te) {
     final names = askodoxShopPageNames['/pos/<id>/stock-report']!;
-    return te ? names.$2 : names.$1;
+    return te ? names.$2 : askodoxInWords(names.$1);
   }
 
   @override
@@ -130,7 +133,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxItemsSteps'),
           title: title,
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');
@@ -163,7 +166,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                 AskodoxStepBigNumber('${items.length}',
-                    label: low > 0 ? (te ? 'సరుకులు · $low తక్కువ స్టాక్' : 'items · $low low on stock') : (te ? 'సరుకులు' : 'items'), size: 44),
+                    label: low > 0 ? (te ? 'సరుకులు · $low తక్కువ స్టాక్' : askodoxFill('items · {0} low on stock', [low])) : (te ? 'సరుకులు' : 'items'), size: 44),
                 const SizedBox(height: 10),
                 AskodoxStepSearch(
                     fieldKey: const Key('askodoxItemsStepsSearch'),
@@ -177,7 +180,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
                     name: '${askodoxItemIcon('${p['name'] ?? ''}', nameTe: '${p['name_te'] ?? ''}', category: '${p['category'] ?? ''}')} '
                         '${askodoxPosInt(p['item_no']) > 0 ? '${p['item_no']}. ' : ''}${p['name']}',
                     sub: [
-                      if (p['stock_milli'] != null) '${te ? 'స్టాక్' : 'stock'} ${askodoxQty(askodoxPosInt(p['stock_milli']), '${p['unit']}')}',
+                      if (p['stock_milli'] != null) '${te ? 'స్టాక్' : askodoxWordsFor('stock')} ${askodoxQty(askodoxPosInt(p['stock_milli']), '${p['unit']}')}',
                       if (p['low_stock'] == true) (askodoxWords(te, 'తక్కువ', 'LOW')),
                       if (askodoxOfferLabel(p, te).isNotEmpty) '🏷 ${askodoxOfferLabel(p, te)}',
                     ].join(' · '),

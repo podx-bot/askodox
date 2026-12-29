@@ -1,5 +1,6 @@
 import json
 
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
 from app.services.appointment_location_service import AppointmentLocationService
@@ -35,12 +36,14 @@ class AppointmentLocationMiddleware:
             body_parts.append(message.get("body", b""))
             more_body = bool(message.get("more_body", False))
         body = b"".join(body_parts)
+        replayed = False
 
         async def replay_receive():
-            nonlocal body
-            replay = body
-            body = b""
-            return {"type": "http.request", "body": replay, "more_body": False}
+            nonlocal replayed
+            if replayed:
+                return await receive()  # "the caller is gone" must still arrive
+            replayed = True
+            return {"type": "http.request", "body": body, "more_body": False}
 
         try:
             payload = json.loads(body.decode("utf-8")) if body else {}
@@ -48,6 +51,29 @@ class AppointmentLocationMiddleware:
         except Exception:
             locations = []
 
+        # The answers read and write the database and send a message: never on the event loop, where everybody else
+        # waits for them (full audit 2026-12-28).
+        handled = await run_in_threadpool(self._answer, scope, body, locations) if locations else []
+
+        if handled:
+            response = JSONResponse(
+                {
+                    "status": "location_processed",
+                    "incoming_location_count": len(handled),
+                    "replies": handled,
+                }
+            )
+            await response(scope, replay_receive, send)
+            return
+
+        await self.app(scope, replay_receive, send)
+
+    def _answer(self, scope, body: bytes, locations: list) -> list:
+        from app.api.routes.fast_webhook import _signature_ok
+
+        sent = next((v.decode("latin-1") for k, v in scope.get("headers") or [] if k == b"x-hub-signature-256"), "")
+        if not _signature_ok(self.container, body, sent):
+            return []  # not from Meta: the route behind refuses it (anybody could speak as any number here before)
         handled = []
         for incoming in locations:
             reply_text = self.service.handle(incoming)
@@ -98,16 +124,4 @@ class AppointmentLocationMiddleware:
                     "send_result": send_result,
                 }
             )
-
-        if handled:
-            response = JSONResponse(
-                {
-                    "status": "location_processed",
-                    "incoming_location_count": len(handled),
-                    "replies": handled,
-                }
-            )
-            await response(scope, replay_receive, send)
-            return
-
-        await self.app(scope, replay_receive, send)
+        return handled

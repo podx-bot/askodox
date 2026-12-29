@@ -14,6 +14,8 @@ import '../domain/photo_count.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/guess_chips.dart';
+import '../../../shared/widgets/teach_card.dart';
 
 class _CountPhoto {
   _CountPhoto(this.bytes, this.ratio, this.dots);
@@ -160,9 +162,23 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
           controller: _what,
           decoration: InputDecoration(
             labelText: askodoxWords(te, 'ఏం లెక్కపెట్టాలి? (ఉదా: ఇటుకలు, బాటిల్స్, బస్తాలు)', 'What to count? (e.g. bricks, bottles, sacks)'),
-            helperText: askodoxWords(te, 'ఖాళీగా ఉంచితే ఫోటోలో ఎక్కువగా ఉన్నవి లెక్కపెడతాం.', 'Leave empty to count what repeats most.'),
           ),
         ),
+        AskodoxTeach(
+          id: 'photo-count',
+          te: te,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(askodoxWords(te, 'ఖాళీగా ఉంచితే ఫోటోలో ఎక్కువగా ఉన్నవి లెక్కపెడతాం.', 'Leave empty to count what repeats most.'),
+                style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          ),
+        ),
+        AskodoxGuessChips(box: _what, te: te, guesses: const [
+          ('ఇటుకలు', 'Bricks'),
+          ('బాటిల్స్', 'Bottles'),
+          ('బస్తాలు', 'Sacks'),
+          ('ట్రేలు', 'Trays'),
+        ], onPick: (_) => setState(() {})),
         const SizedBox(height: 12),
         Container(
           key: const ValueKey('askodoxPhotoCountTotal'),
@@ -192,7 +208,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
               for (var i = 0; i < _photos.length; i++)
                 ChoiceChip(
                   key: ValueKey('askodoxPhotoCountPhoto-$i'),
-                  label: Text(te ? 'ఫోటో ${i + 1}: ${_photos[i].dots.length}' : 'Photo ${i + 1}: ${_photos[i].dots.length}'),
+                  label: Text(te ? 'ఫోటో ${i + 1}: ${_photos[i].dots.length}' : askodoxFill('Photo {0}: {1}', [i + 1, _photos[i].dots.length])),
                   selected: _shown == i,
                   onSelected: (_) => setState(() => _shown = i),
                 ),
@@ -200,8 +216,13 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
           const SizedBox(height: 8),
           ClipRRect(borderRadius: BorderRadius.circular(16), child: _photoView(_photos[_shown])),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'తప్పు చుక్క మీద టచ్ = తీసేయి. మిస్ అయిన దాని మీద టచ్ = కలుపు.', 'Tap a wrong dot to remove it; tap a missed one to add it.'),
-              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          AskodoxTeach(
+            id: 'photo-count',
+            te: te,
+            ask: false,
+            child: Text(askodoxWords(te, 'తప్పు చుక్క మీద టచ్ = తీసేయి. మిస్ అయిన దాని మీద టచ్ = కలుపు.', 'Tap a wrong dot to remove it; tap a missed one to add it.'),
+                style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          ),
         ],
         const SizedBox(height: 12),
         Row(children: [
@@ -248,8 +269,13 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
           ]),
         ],
         const SizedBox(height: 8),
-        Text(askodoxWords(te, 'పొడవు కొలవాలంటే: Tools → ఫోటోతో కొలత.', 'To measure lengths: Tools → Measure from a photo.'),
-            style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+        AskodoxTeach(
+          id: 'photo-count',
+          te: te,
+          ask: false,
+          child: Text(askodoxWords(te, 'పొడవు కొలవాలంటే: టూల్స్ → ఫోటోతో కొలత.', 'To measure lengths: Tools → Measure from a photo.'),
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+        ),
       ]),
     );
   }

@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/i18n/how_many.dart';
 
 /// "ASKODOX గమనించింది" for one shop (owner 2026-11-25, automations 3 + 4): items running low grouped by the supplier
 /// they were last bought from, and regular customers who have not come for a while. DRAFTS ONLY: a purchase order is
@@ -35,9 +37,9 @@ String askodoxStockLineText(AskodoxJson l, bool te) {
   } else if (days < 1.5) {
     when = askodoxWords(te, ' · రేపటికి అయిపోతుంది', ' · runs out by tomorrow');
   } else {
-    when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : ' · runs out in ${days.toInt()} days';
+    when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : askodoxFill(' · runs out in {0} days', [days.toInt()]);
   }
-  return te ? '${l['name']}: ఉన్నది $have$when · ఆర్డర్ $order' : '${l['name']}: have $have$when · order $order';
+  return te ? '${l['name']}: ఉన్నది $have$when · ఆర్డర్ $order' : askodoxFill('{0}: have {1}{2} · order {3}', [l['name'], have, when, order]);
 }
 
 /// A fast mover: how much goes a day and how long the shelf lasts.
@@ -46,9 +48,9 @@ String askodoxFastText(AskodoxJson f, bool te) {
   final day = '${askodoxQtyText(f['per_day_milli'])} $unit'.trim();
   final days = f['days_left'];
   final last = days is num
-      ? (te ? ' · ${days.toInt()} రోజులకు సరిపోతుంది' : ' · lasts ${days.toInt()} days')
+      ? (te ? ' · ${days.toInt()} రోజులకు సరిపోతుంది' : askodoxFill(' · lasts {0} days', [days.toInt()]))
       : '';
-  return te ? '${f['name']}: రోజుకు $day$last' : '${f['name']}: $day a day$last';
+  return te ? '${f['name']}: రోజుకు $day$last' : askodoxFill('{0}: {1} a day{2}', [f['name'], day, last]);
 }
 
 /// An item that did not sell at all in the window: what sits on the shelf and its worth; an offer is only suggested.
@@ -58,7 +60,7 @@ String askodoxSlowText(AskodoxJson s, int days, bool te) {
   final rupees = askodoxPosInt(s['value_paise']) ~/ 100;
   return te
       ? '${s['name']}: $days రోజులుగా ఒక్కటీ అమ్ముడుపోలేదు. $have ఉన్నాయి (₹$rupees). ధర తగ్గించి ఆఫర్ పెట్టొచ్చు.'
-      : '${s['name']}: not one sold in $days days. $have on the shelf (₹$rupees). A lower price could move it.';
+      : askodoxFill('{0}: not one sold in {1} days. {2} on the shelf (₹{3}). A lower price could help sell it.', [s['name'], days, have, rupees]);
 }
 
 /// The 10-digit number as a WhatsApp link with the draft text; null when the number cannot be dialled.
@@ -105,7 +107,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     try {
       await ref.read(askodoxPosRepositoryProvider).lowStockDraft(widget.businessId, '${group['supplier_id']}');
       if (!mounted) return;
-      _say(askodoxWords(te, 'Order draft సిద్ధం. Purchase orders లో చూసి మీరే పంపండి.', 'Order draft is ready. Check it in Purchase orders and send it yourself.'));
+      _say(askodoxWords(te, 'ఆర్డర్ డ్రాఫ్ట్ సిద్ధం. కొనుగోలు ఆర్డర్లలో చూసి మీరే పంపండి.', 'Order draft is ready. Check it in Purchase orders and send it yourself.'));
       ref.invalidate(askodoxShopAutomationsProvider(widget.businessId));
     } on AskodoxPosException catch (e) {
       if (mounted) _say(e.message(te));
@@ -129,7 +131,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ASKODOX గమనించింది', 'ASKODOX noticed'))),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => Center(
             child: Padding(
           padding: const EdgeInsets.all(24),
@@ -160,7 +162,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           }
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             if (suppliers.isNotEmpty || loose.isNotEmpty)
-              Text(askodoxWords(te, 'Stock తక్కువ', 'Running low'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'స్టాక్ తక్కువ', 'Running low'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             for (final g in suppliers) _supplierCard(g, te),
             if (loose.isNotEmpty)
               Card(
@@ -169,9 +171,8 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   padding: const EdgeInsets.all(12),
                   child: Text(te
                       ? 'ఇవి తక్కువ ఉన్నాయి, కానీ ఎవరి దగ్గర కొన్నారో తెలియదు: '
-                          '${loose.map((l) => '${l['name']}').join(', ')}. ఒకసారి purchase bill ఎక్కిస్తే తర్వాత draft వస్తుంది.'
-                      : 'Low, but no supplier is known yet: ${loose.map((l) => '${l['name']}').join(', ')}. '
-                          'Record one purchase bill and the next draft comes by itself.'),
+                          '${loose.map((l) => '${l['name']}').join(', ')}. ఒకసారి కొనుగోలు బిల్లు ఎక్కిస్తే తర్వాత డ్రాఫ్ట్ వస్తుంది.'
+                      : askodoxFill('Stock is low, but the supplier is not known yet: {0}. Record one purchase bill and the next order draft will come by itself.', [loose.map((l) => '${l['name']}').join(', ')])),
                 ),
               ),
             if (fast.isNotEmpty) ...[
@@ -199,8 +200,8 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               const SizedBox(height: 12),
               Text(
                   te
-                      ? '${back['days']} రోజులుగా రాని regular customers'
-                      : 'Regular customers not seen for ${back['days']} days',
+                      ? '${back['days']} రోజులుగా రాని రెగ్యులర్ కస్టమర్లు'
+                      : askodoxFill('Regular customers not seen for {0} days', [back['days']]),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               TextField(
@@ -210,7 +211,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   maxLength: 300,
                   decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: askodoxWords(te, 'Message draft (మార్చుకోవచ్చు)', 'Message draft (you can change it)'),
+                      labelText: askodoxWords(te, 'మెసేజ్ డ్రాఫ్ట్ (మార్చుకోవచ్చు)', 'Message draft (you can change it)'),
                       helperText: askodoxWords(te, 'ASKODOX తనంతట పంపదు. WhatsApp లో తెరుస్తాం, మీరే పంపాలి.', 'ASKODOX never sends it. It opens in WhatsApp for you to send.'))),
               for (final p in people) _personCard(p, te),
             ],
@@ -237,7 +238,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           FilledButton(
               key: ValueKey('askodoxAutoDraft-${group['supplier_id']}'),
               onPressed: _busy ? null : () => _draft(group, te),
-              child: Text(askodoxWords(te, 'Order draft చేయి (పంపదు)', 'Make an order draft (not sent)'))),
+              child: Text(askodoxWords(te, 'ఆర్డర్ డ్రాఫ్ట్ చేయి (పంపదు)', 'Make an order draft (not sent)'))),
           _putAwayRow('low_stock', '${group['ref']}', te),
         ]),
       ),
@@ -270,8 +271,8 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${person['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te
-              ? '${person['days']} రోజులుగా రాలేదు · ముందు ${person['bills']} బిల్లులు'
-              : 'Not seen for ${person['days']} days · ${person['bills']} bills before'),
+              ? '${person['days']} రోజులుగా రాలేదు · ముందు ${askodoxHowMany(person['bills'], 'బిల్లు', 'బిల్లులు')}'
+              : askodoxFill('Not seen for {0} days · {1} bills before', [person['days'], person['bills']])),
           const SizedBox(height: 6),
           FilledButton.tonalIcon(
               key: ValueKey('askodoxAutoWhatsApp-${person['customer_id']}'),

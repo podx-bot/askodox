@@ -12,6 +12,7 @@ import 'pos_payment_alerts_screen.dart';
 import 'pos_queue_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
   'general': ('General shop', 'సాధారణ షాపు'),
@@ -129,7 +130,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         isExpanded: true,
         decoration: InputDecoration(labelText: askodoxWords(te, 'వ్యాపార రకం', 'Business type'), border: const OutlineInputBorder(), isDense: true),
         items: [
-          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : e.value.$1)),
+          for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : askodoxInWords(e.value.$1))),
         ],
         onChanged: (v) => setState(() => _template = v ?? _template),
       ),
@@ -145,7 +146,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
           dense: true,
           contentPadding: EdgeInsets.zero,
           leading: Icon(_registration == value ? Icons.radio_button_checked : Icons.radio_button_off),
-          title: Text(te ? tel : en),
+          title: Text(te ? tel : askodoxInWords(en)),
           onTap: () => setState(() => _registration = value),
         ),
       if (_registration != 'unregistered')
@@ -166,7 +167,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         value: _above5cr,
         onChanged: (v) => setState(() => _above5cr = v),
         title: Text(askodoxWords(te, 'గత సంవత్సరం టర్నోవర్ ₹5 కోట్లు దాటిందా?', 'Last year\'s turnover above ₹5 crore?')),
-        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing apply (e-invoicing not built yet).')),
+        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing are needed (e-invoicing is not built yet).')),
       ),
       if (_error != null) Text(_error!, key: const Key('askodoxPosSetupError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       const SizedBox(height: 8),
@@ -177,7 +178,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
       ),
       const SizedBox(height: 8),
       Text(
-        askodoxWords(te, 'HSN / GST రేటు మీ స్వంత వర్గీకరణ నుండి నమోదు చేయండి — ASKODOX ఊహించదు. నివేదికలు అకౌంటెంట్ సమీక్ష కోసం మాత్రమే.', 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.'),
+        askodoxWords(te, 'HSN / GST రేటు మీరే చూసి రాయండి. ASKODOX ఊహించదు. రిపోర్టులు మీ అకౌంటెంట్ చూడటానికి మాత్రమే.', 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.'),
         style: const TextStyle(fontSize: 12),
       ),
     ]);
@@ -210,7 +211,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
         ],
       ),
       body: data.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxPosBusinessProvider(widget.businessId))),
         data: (b) {
           final id = widget.businessId;
@@ -276,7 +277,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
                     AskodoxTile(
                       id: key,
                       icon: icon,
-                      title: te ? tel : en,
+                      title: te ? tel : askodoxInWords(en),
                       pinRoute: route.contains(':') ? null : route,
                       onTap: () async {
                         await context.push(route);

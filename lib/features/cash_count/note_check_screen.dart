@@ -10,6 +10,7 @@ import '../pos/data/pos_repository.dart';
 import 'note_check_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Note check (owner 2026-12-01): ONE note in 3 photos (flat, tilted, against light) + an optional UV torch photo ->
 /// which RBI security marks were seen. The answer is "looks right" / "doubt" / "not clear" -- never genuine / fake.
@@ -149,14 +150,18 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
     final result = _result;
     return Scaffold(
       key: const Key('askodoxNoteCheck'),
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటు చెక్', 'Note check'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటు చెక్', 'Currency note check'))),
       body: SafeArea(
         child: Column(children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), children: [
-              Text(
-                  askodoxWords(te, 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.', 'One note, 3 photos. I look for the marks the RBI lists.'),
-                  style: TextStyle(color: AskodoxLook.muted)),
+              AskodoxTeach(
+                id: 'note-check',
+                te: te,
+                child: Text(
+                    askodoxWords(te, 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.', 'One note, 3 photos. I look for the marks the RBI lists.'),
+                    style: TextStyle(color: AskodoxLook.muted)),
+              ),
               const SizedBox(height: 12),
               for (final kind in askodoxNoteCheckKinds) _step(kind, te),
               if (_note.isNotEmpty)
@@ -167,7 +172,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
               if (result != null) _resultCard(result, te),
               const SizedBox(height: 10),
               Text(
-                  askodoxWords(te, 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ magnetic / infra-red గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.', 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.'),
+                  askodoxWords(te, 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ మాగ్నెటిక్ / ఇన్‌ఫ్రారెడ్ గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.', 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.'),
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),

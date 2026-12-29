@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../core/net/while_in_front.dart';
 
 /// Change at the door (owner 2026-12-25; server `change_money.py`): the customer says with the order which amount they will
 /// hand over, the delivery person brings the change, and at the door both phones show the same figures. Nobody is blamed,
@@ -124,7 +124,7 @@ class _ChangeCardState extends ConsumerState<AskodoxChangeCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     try {
       await widget.onChanged();
@@ -164,10 +164,10 @@ class _ChangeCardState extends ConsumerState<AskodoxChangeCard> {
           _sum(askodoxWords(te, 'మీకు తిరిగి వచ్చేది', 'You get back'), note - due, big: true),
         ],
         if (has == 'yes' || has == 'shop')
-          Text(askodoxWords(te, 'చిల్లర తెస్తున్నారు ✓', 'They are bringing the change ✓'),
+          Text(askodoxWords(te, 'చిల్లర తెస్తున్నారు ✓', 'They are bringing your change money ✓'),
               key: const Key('askodoxChangeComing'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w800)),
         if (has == 'no')
-          Text(askodoxWords(te, 'చిల్లర దొరకలేదు. యూపీఐ చేస్తారా?', 'No change could be found. Can you pay by UPI?'),
+          Text(askodoxWords(te, 'చిల్లర దొరకలేదు. యూపీఐ చేస్తారా?', 'No small change was found. Can you pay by UPI?'),
               key: const Key('askodoxChangeNone'), style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w800)),
       ]);
     }
@@ -211,19 +211,32 @@ class _ChangeCardState extends ConsumerState<AskodoxChangeCard> {
             child: Text(askodoxWords(te, 'వచ్చాయి', 'I got it'))),
       ]);
     }
+    final later = door == 'owed_ask', came = door == 'settled' || (!later && back > 0);
     return _box(key: key, children: [
       ...figures,
       Text(
           switch (door) {
-            'owed_ask' => askodoxWords(te, 'చిల్లర లేదు. షాప్ తర్వాత ఇస్తుంది, సరేనా?', 'No change now. The shop gives it later, ok?'),
-            'settled' => askodoxWords(te, 'షాప్ ఇచ్చేశామంటోంది. వచ్చాయా?', 'The shop says it gave it. Did you get it?'),
-            _ when back > 0 => askodoxWords(te, 'చిల్లర మీ చేతికి వచ్చిందా?', 'Is the change in your hand?'),
+            'owed_ask' => askodoxWords(te, 'చిల్లర లేదు. షాప్ తర్వాత ఇస్తుంది, సరేనా?', 'No small change now. The shop will give it later, OK?'),
+            'settled' => askodoxWords(te, 'షాప్ ఇచ్చేశామంటోంది. వచ్చిందా?', 'The shop says it gave it. Did you get it?'),
+            _ when back > 0 => askodoxWords(te, 'చిల్లర మీ చేతికి వచ్చిందా?', 'Is the cash change in your hand?'),
             _ => askodoxWords(te, 'ఈ లెక్క సరిగ్గా ఉందా?', 'Is this right?'),
           },
           style: _bold),
       const SizedBox(height: 10),
       AskodoxYesNoStop(
           keyPrefix: 'askodoxChange',
+          // "Is this right?" is ours to approve; did the money come / is later OK is theirs to say.
+          yesLabel: later
+              ? askodoxWords(te, 'సరే', 'OK')
+              : came
+                  ? askodoxWords(te, 'వచ్చింది', 'Got it')
+                  : null,
+          editLabel: later || came ? askodoxWords(te, 'నేను ఇచ్చింది వేరే', 'I gave another amount') : null,
+          noLabel: later
+              ? askodoxWords(te, 'వద్దు', 'No')
+              : came
+                  ? askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet')
+                  : null,
           busy: _busy,
           editing: _edit,
           onYes: () => _answer('yes'),
@@ -283,9 +296,9 @@ class _RiderChangeState extends ConsumerState<AskodoxRiderChange> {
         );
     return _box(key: const Key('askodoxRiderChange'), children: [
       _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చేది', 'Customer gives'), _n(_c, 'note_paise')),
-      _sum(askodoxWords(te, 'మీరు తీసుకెళ్ళాల్సిన చిల్లర', 'Change to carry'), carry, big: true),
+      _sum(askodoxWords(te, 'మీరు తీసుకెళ్ళాల్సిన చిల్లర', 'Cash change to carry'), carry, big: true),
       const SizedBox(height: 8),
-      Text(askodoxWords(te, 'చిల్లర ఉందా?', 'Do you have the change?'), style: _bold),
+      Text(askodoxWords(te, 'చిల్లర ఉందా?', 'Do you have the cash change?'), style: _bold),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         pick('yes', askodoxWords(te, 'ఉంది', 'I have it')),
@@ -321,7 +334,7 @@ class _DoorSheet extends ConsumerStatefulWidget {
 class _DoorSheetState extends ConsumerState<_DoorSheet> {
   late AskodoxJson _c = widget.change;
   bool _busy = false;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
   String get _door => '${_c['door'] ?? ''}';
@@ -334,21 +347,21 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
   void _watch() {
-    _poll ??= Timer.periodic(const Duration(seconds: 3), (_) async {
+    _poll ??= AskodoxWhileInFront(const Duration(seconds: 3), () async {
       try {
-        final d = await _repo.myDeliveryJobs();
+        final d = await _repo.myDeliveryJobs(only: widget.jobId);
         for (final j in [...askodoxPosList(d['running']), ...askodoxPosList(d['change_open'])]) {
           if ('${j['id']}' == widget.jobId && j['change'] is Map && mounted && !_busy) {
             setState(() => _c = askodoxPosMap(j['change']));
           }
         }
       } catch (_) {}
-    });
+    }, page: this)..start();
   }
 
   Future<void> _write(int given, {bool noChange = false}) async {
@@ -391,8 +404,8 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: claim > 0
-                    ? _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చానంటున్నది', 'The customer says they gave'), claim)
-                    : Text(askodoxWords(te, 'చిల్లర ఇంకా చేతికి రాలేదంటున్నారు. ఇచ్చాక మళ్ళీ నొక్కండి.', 'The change is not in their hand yet. Give it and tap again.'),
+                    ? _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చామన్న డబ్బు', 'The customer says they paid'), claim)
+                    : Text(askodoxWords(te, 'చిల్లర ఇంకా చేతికి రాలేదంటున్నారు. ఇచ్చాక మళ్ళీ నొక్కండి.', 'They say they have not got the change money yet. Give it and tap again.'),
                         key: const Key('askodoxDoorNotYet'), style: _bold),
               ),
             const SizedBox(height: 8),
@@ -412,7 +425,7 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
                 switch (_door) {
                   'agreed' => askodoxWords(te, 'కస్టమర్ ఒప్పుకున్నారు ✓', 'The customer agreed ✓'),
                   'owed' => askodoxWords(te, 'షాప్ తర్వాత ఇస్తుంది. కస్టమర్ ఒప్పుకున్నారు ✓', 'The shop gives it later. The customer agreed ✓'),
-                  _ => askodoxWords(te, 'కస్టమర్ ఫోన్‌లో ఇదే లెక్క కనిపిస్తోంది. చిల్లర ఇవ్వండి.', 'The customer sees the same figures. Give the change.'),
+                  _ => askodoxWords(te, 'కస్టమర్ ఫోన్‌లో ఇదే లెక్క కనిపిస్తోంది. చిల్లర ఇవ్వండి.', 'The customer sees the same figures. Give back the change money.'),
                 },
                 key: Key('askodoxDoor-$_door'),
                 style: _bold),
@@ -422,13 +435,13 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 onPressed: _busy ? null : () => Navigator.pop(context, true),
                 child: Text(_door == 'asked'
-                    ? askodoxWords(te, 'చిల్లర ఇచ్చాను', 'I gave the change')
+                    ? askodoxWords(te, 'చిల్లర ఇచ్చాను', 'I gave the cash change')
                     : askodoxWords(te, 'అయింది', 'Done'))),
             if (_door == 'asked' && back > 0)
               TextButton(
                   key: const Key('askodoxDoorNoChange'),
                   onPressed: _busy ? null : () => _write(given, noChange: true),
-                  child: Text(askodoxWords(te, 'చిల్లర లేదు, షాప్ తర్వాత ఇస్తుంది', 'No change, the shop gives it later'))),
+                  child: Text(askodoxWords(te, 'చిల్లర లేదు, షాప్ తర్వాత ఇస్తుంది', 'No small change, the shop will give it later'))),
           ],
         ]),
       ),
@@ -472,12 +485,12 @@ class _ShopChangeLineState extends ConsumerState<AskodoxShopChangeLine> {
     if (door.isEmpty && carry > 0) {
       return _box(key: Key('askodoxShopChange-${widget.orderId}'), children: [
         _sum(askodoxWords(te, 'కస్టమర్ ఇచ్చేది', 'Customer gives'), _n(c, 'note_paise')),
-        _sum(askodoxWords(te, 'పంపాల్సిన చిల్లర', 'Change to send'), carry, big: true),
+        _sum(askodoxWords(te, 'పంపాల్సిన చిల్లర', 'Cash change to send'), carry, big: true),
       ]);
     }
     if (back <= 0 || (door != 'owed' && door != 'not_yet')) return const SizedBox.shrink();
     return _box(key: Key('askodoxShopChange-${widget.orderId}'), children: [
-      _sum(askodoxWords(te, 'కస్టమర్‌కి ఇవ్వాల్సిన చిల్లర', 'Change to give the customer'), back, big: true),
+      _sum(askodoxWords(te, 'కస్టమర్‌కి ఇవ్వాల్సిన చిల్లర', 'Cash change to give the customer'), back, big: true),
       const SizedBox(height: 8),
       if (_done)
         Text(askodoxWords(te, 'కస్టమర్‌ని అడిగాం ✓', 'The customer was asked ✓'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w800))

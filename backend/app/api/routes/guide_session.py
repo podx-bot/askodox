@@ -56,7 +56,7 @@ def requests_inbox(container: Any) -> FeatureRequests:
         def notify(user: str, text: str) -> None:
             push = getattr(container, "push_service", None)
             if push is not None:
-                push.notify(user, title="మీరు అడిగింది సిద్ధం", body="మీరు కోరినది ఇప్పుడు ASKODOX లో ఉంది. చూడండి.",
+                push.notify(user, title="మీరు అడిగింది సిద్ధం", body="మీరు అడిగింది ఇప్పుడు ASKODOX లో ఉంది. చూడండి.",
                             route="/", event_key="feature_ready")
 
         service = FeatureRequests(container.settings.database_path, notify=notify)
@@ -197,6 +197,6 @@ def staff_list(request: Request) -> Dict[str, Any]:
 
 @admin_router.post("/feature-requests/{request_id}")
 def staff_set(request_id: int, body: StatusBody, request: Request) -> Dict[str, Any]:
-    _require(request, "analytics:view")
+    _require(request, "growth:manage")
     return _call(requests_inbox(request.app.state.container).set_status, request_id, body.status, note=body.note,
                  push_similar=body.push_similar)

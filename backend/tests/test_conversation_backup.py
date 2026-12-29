@@ -48,6 +48,21 @@ def test_backup_restore_and_privacy(monkeypatch):
     assert conversation_backup.list_all(container.settings.database_path, deleted) == []
 
 
+def test_a_phone_asks_only_for_what_it_does_not_have(monkeypatch):
+    """Full audit 2026-12-28: every start of the app brought all 50 chats again. Older apps still get them all."""
+    client, _, auth = _client(monkeypatch)
+    me, other = "app-phone-9440000721", "app-phone-9440000722"
+    for n in range(3):
+        client.put(f"/api/me/conversations/k{n}", headers=auth(me), json={"snapshot": _snap(f"k{n}", f"chat {n}", f"2026-10-2{n}T10:00:00")})
+    assert client.get("/api/me/conversations?known=1").status_code == 401
+    short = client.get("/api/me/conversations?known=1", headers=auth(me)).json()
+    assert short == {"known": [{"id": f"k{n}", "updated_at": f"2026-10-2{n}T10:00:00"} for n in (2, 1, 0)]}
+    some = client.get("/api/me/conversations?ids=k0,k2,nobody", headers=auth(me)).json()["conversations"]
+    assert [c["title"] for c in some] == ["chat 2", "chat 0"]
+    assert client.get("/api/me/conversations?ids=k0", headers=auth(other)).json()["conversations"] == [], "only one's own"
+    assert len(client.get("/api/me/conversations", headers=auth(me)).json()["conversations"]) == 3
+
+
 def test_the_brain_gets_this_users_earlier_requests(monkeypatch):
     client, container, auth = _client(monkeypatch)
     me = "app-phone-9440000711"

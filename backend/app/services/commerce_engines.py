@@ -34,6 +34,11 @@ _STOP = {"the", "a", "an", "in", "near", "me", "for", "to", "of", "and", "i", "w
          "best", "with", "my", "on", "at", "is", "it", "some", "any", "please", "find", "get"}
 
 
+def _in_script(value: Any) -> str:
+    """A value inside <script>: "</script>" in a link must not end it."""
+    return json.dumps(value).replace("</", "<\\/")
+
+
 def words(*texts: Any) -> set[str]:
     out: set[str] = set()
     for text in texts:
@@ -132,7 +137,7 @@ class SmartLinkEngine:
 </head><body><main><h1>{title}</h1><p id="s">Opening…</p><ul>{links}</ul>
 <p style="font-size:12px;color:#667">If nothing opens, choose a link above.</p></main>
 <script>
-var first={json.dumps(first)}, second={json.dumps(second)};
+var first={_in_script(first)}, second={_in_script(second)};
 function go(u){{ if(u) window.location.href=u; }}
 if(first){{ var t=setTimeout(function(){{ document.getElementById('s').textContent='Opening in the browser…'; go(second); }}, 1400);
   document.addEventListener('visibilitychange',function(){{ if(document.hidden) clearTimeout(t); }}); go(first); }}
@@ -513,7 +518,7 @@ class VideoEngine:
         if not transcript:
             return {
                 "video_id": video_id, "analyzed": False,
-                "answer": ("ఈ వీడియోలోని మాటలను నేను విశ్లేషించలేదు. శీర్షిక, వివరణ మాత్రమే చెప్పగలను."
+                "answer": ("ఈ వీడియోలోని మాటలు నేను వినలేదు. టైటిల్, వివరణ మాత్రమే చెప్పగలను."
                            if te else "I haven't analyzed what is said in this video. I can only go by its title and "
                                       "description."),
                 "from_source": [s for s in (d.get("title"), d.get("description")) if s],
@@ -543,7 +548,7 @@ class VideoEngine:
     @staticmethod
     def _next(d: Dict[str, Any], te: bool) -> List[Dict[str, str]]:
         subject = (d.get("products") or d.get("services") or [d.get("title")])[0]
-        actions = [("find_local", "దగ్గరలో కనుగొనండి" if te else "Find near me", f"{subject} near me"),
+        actions = [("find_local", "దగ్గర్లో వెతకండి" if te else "Find near me", f"{subject} near me"),
                    ("deals", "డీల్స్ చూపించండి" if te else "Show deals", f"{subject} offers"),
                    ("compare", "పోల్చండి" if te else "Compare", f"Compare {subject} with alternatives"),
                    ("reviews", "రివ్యూలు" if te else "Show reviews", f"{subject} reviews")]

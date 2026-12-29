@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/shown_at_once.dart';
 import '../../shared/widgets/estimate_note.dart';
 import '../pos/data/pos_repository.dart';
 import 'memberships_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/i18n/how_many.dart';
 
 /// Term memberships + attendance (owner 2026-11-27, design canvas gym screens): for every business that sells time by
 /// the term -- a gym, a class, a pool, a library. Reminders and messages are DRAFTS the owner sends from his own
@@ -68,7 +73,7 @@ const _draftNoteEn = 'ASKODOX drafts · it goes only when you send it';
 
 Widget _draftNote(bool te) => Padding(
       padding: const EdgeInsets.only(top: 16),
-      child: Text(te ? _draftNoteTe : _draftNoteEn,
+      child: Text(te ? _draftNoteTe : askodoxWordsFor(_draftNoteEn),
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     );
 
@@ -86,7 +91,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సభ్యులు & హాజరు', 'Members & attendance'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, reload),
           data: (data) {
             final counts = askodoxPosMap(data['counts']);
@@ -114,7 +119,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                       if (added == true) reload();
                     },
                     icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(askodoxWords(te, 'కొత్త సభ్యుడు', 'New member')),
+                    label: Text(askodoxWords(te, 'కొత్త మెంబర్', 'New member')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -123,7 +128,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                     key: const Key('askodoxMembersAttendance'),
                     onPressed: () => context.push('/biz/$businessId/members/attendance'),
                     icon: const Icon(Icons.how_to_reg_rounded),
-                    label: Text(te ? 'ఈ రోజు హాజరు (${askodoxTermInt(counts['came_today'])})' : 'Today (${askodoxTermInt(counts['came_today'])})'),
+                    label: Text(te ? 'ఈ రోజు హాజరు (${askodoxTermInt(counts['came_today'])})' : askodoxFill('Today ({0})', [askodoxTermInt(counts['came_today'])])),
                   ),
                 ),
               ]),
@@ -133,7 +138,7 @@ class AskodoxMembersScreen extends ConsumerWidget {
                 child: TextButton(
                   key: const Key('askodoxMembersReport'),
                   onPressed: () => context.push('/biz/$businessId/members/report'),
-                  child: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', 'This month report')),
+                  child: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', "This month's report")),
                 ),
               ),
               if (ending.isNotEmpty) ...[
@@ -142,11 +147,11 @@ class AskodoxMembersScreen extends ConsumerWidget {
                 for (final m in ending) _row(context, ref, m, te, terms, reminder: true),
                 const SizedBox(height: 12),
               ],
-              Text(askodoxWords(te, 'అందరు సభ్యులు', 'All members'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'సభ్యులు అందరూ', 'All members'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               if (members.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text(askodoxWords(te, 'మొదటి సభ్యుడిని చేర్చండి. ముగింపు తేదీ ASKODOX లెక్కిస్తుంది.', 'Add the first member. ASKODOX works out the end day.'),
+                  child: Text(askodoxWords(te, 'మొదటి మెంబర్‌ని చేర్చండి. ముగింపు తేదీ ASKODOX లెక్కిస్తుంది.', 'Add the first member. ASKODOX works out the end day.'),
                       key: const Key('askodoxMembersEmpty'), textAlign: TextAlign.center),
                 ),
               for (final m in members) _row(context, ref, m, te, terms),
@@ -250,7 +255,7 @@ class _AskodoxTermMemberSheetState extends ConsumerState<AskodoxTermMemberSheet>
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(askodoxWords(te, 'కొత్త సభ్యుడు', 'New member'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'కొత్త మెంబర్', 'New member'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           TextField(
               key: const Key('askodoxTermName'),
@@ -372,7 +377,7 @@ class _AskodoxTermRenewSheetState extends ConsumerState<AskodoxTermRenewSheet> {
                       return;
                     }
                     _run((repo) => repo.renewTermMember(widget.businessId, id, {'months': _months, 'amount_paise': amount}),
-                        askodoxWords(te, 'ఫీజు నమోదైంది. ముగింపు తేదీ ముందుకు జరిగింది.', 'Fee recorded. The end day moved on.'));
+                        askodoxWords(te, 'ఫీజు నమోదైంది. ముగింపు తేదీ ముందుకు జరిగింది.', 'Fee recorded. The end day is now later.'));
                   },
             child: Text(askodoxWords(te, 'ఫీజు అందింది · రెన్యూ', 'Fee received · renew')),
           ),
@@ -399,31 +404,77 @@ class _AskodoxTermRenewSheetState extends ConsumerState<AskodoxTermRenewSheet> {
 }
 
 // ------------------------------------------------------------------------------------------------ attendance
-class AskodoxMembersAttendanceScreen extends ConsumerWidget {
+class AskodoxMembersAttendanceScreen extends ConsumerStatefulWidget {
   const AskodoxMembersAttendanceScreen({super.key, required this.businessId});
   final String businessId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final te = _te(context);
-    final state = ref.watch(askodoxMembersAttendanceProvider(businessId));
-    void reload() => ref.invalidate(askodoxMembersAttendanceProvider(businessId));
-    Future<void> mark(String id, bool came) async {
-      try {
-        await ref.read(askodoxPosRepositoryProvider).termVisit(businessId, id, came);
-        reload();
-      } catch (error) {
-        if (context.mounted) _say(context, _problem(error, te));
-      }
+  ConsumerState<AskodoxMembersAttendanceScreen> createState() => _MembersAttendanceState();
+}
+
+class _MembersAttendanceState extends ConsumerState<AskodoxMembersAttendanceScreen> {
+  /// A tap on a name is seen at once, saved behind (full audit 2026-12-28: it stood still until the whole page had come again).
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  /// Saved, but the list on the page is from before: shown until the new list is here.
+  final Map<String, bool> _saved = {};
+
+  Future<void> _mark(String id, bool came) async {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    await _now.tap(id, came, () async {
+      await repo.termVisit(widget.businessId, id, came);
+      _saved[id] = came;
+    }, lane: id, refused: (error) {
+      if (mounted) _say(context, _problem(error, _te(context)));
+    });
+    if (mounted && _now.quiet) await _again(); // after the last of several quick taps, not after each
+  }
+
+  Future<void> _again() async {
+    final had = {..._saved};
+    try {
+      ref.invalidate(askodoxMembersAttendanceProvider(widget.businessId));
+      await ref.read(askodoxMembersAttendanceProvider(widget.businessId).future);
+      if (mounted) setState(() => _saved.removeWhere((id, came) => had[id] == came));
+    } catch (_) {
+      // The marks are saved: they stay on the page, the list comes again with the next tap.
     }
+  }
+
+  /// The server's page with this phone's own taps in it: who came stands under "Came", never in two places.
+  AskodoxJson _withMine(AskodoxJson data) {
+    bool? mine(Object? id) => _now.of('$id') ?? _saved['$id'];
+    final came = askodoxPosList(data['came']), waiting = askodoxPosList(data['waiting']);
+    final here = {for (final c in came) '${c['member_id']}'};
+    final added = [for (final w in waiting) if (mine(w['id']) == true && !here.contains('${w['id']}')) {'member_id': w['id'], 'name': w['name']}];
+    final undone = [for (final c in came) if (mine(c['member_id']) == false) {'id': c['member_id'], 'name': c['name']}];
+    return {
+      ...data,
+      'came': [...added, for (final c in came) if (mine(c['member_id']) != false) c],
+      'came_count': askodoxTermInt(data['came_count']) + added.length - undone.length,
+      'waiting': [...undone, for (final w in waiting) if (mine(w['id']) != true) w],
+      'absent': [for (final a in askodoxPosList(data['absent'])) if (mine(a['id']) != true) a],
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te(context);
+    final state = ref.watch(askodoxMembersAttendanceProvider(widget.businessId));
+    void reload() => ref.invalidate(askodoxMembersAttendanceProvider(widget.businessId));
+    void mark(String id, bool came) => unawaited(_mark(id, came));
 
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు హాజరు', 'Today\'s attendance'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          skipError: true, // a list that did not come again after a tap: the one that is here stays
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, reload),
-          data: (data) {
+          data: (server) {
+            final data = _withMine(server);
             final came = askodoxPosList(data['came']);
             final waiting = askodoxPosList(data['waiting']);
             final absent = askodoxPosList(data['absent']);
@@ -431,7 +482,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
               Row(children: [
                 _number(askodoxWords(te, 'ఈ రోజు వచ్చినవారు', 'Came today'), data['came_count'], color: AskodoxLook.good),
                 const SizedBox(width: 8),
-                _number(askodoxWords(te, 'వారంగా దూరంగా ఉన్నవారు', 'Away for a week'), absent.length, color: AskodoxLook.accentText),
+                _number(askodoxWords(te, 'వారంగా రానివారు', 'Away for a week'), absent.length, color: AskodoxLook.accentText),
               ]),
               const SizedBox(height: 12),
               Card(
@@ -446,7 +497,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                             fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 8, color: AskodoxLook.accentText,
                             fontFeatures: AskodoxLook.figures)),
                     Text(
-                        askodoxWords(te, 'సభ్యుడు తన ASKODOX లో "నా సభ్యత్వాలు" తెరిచి ఈ కోడ్ టైప్ చేస్తే హాజరు పడుతుంది. రోజూ మారుతుంది.', 'A member opens "My memberships" in ASKODOX and types this code. It changes every day.'),
+                        askodoxWords(te, 'మెంబర్లు తమ ASKODOX లో "నా సభ్యత్వాలు" తెరిచి ఈ కోడ్ టైప్ చేస్తే హాజరు పడుతుంది. రోజూ మారుతుంది.', 'A member opens "My memberships" in ASKODOX and types this code. It changes every day.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                   ]),
@@ -485,7 +536,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                     key: ValueKey('askodoxAbsent-${a['id']}'),
                     child: ListTile(
                       title: Text('${a['name'] ?? ''}'),
-                      subtitle: Text(te ? '${askodoxTermInt(a['days'])} రోజులు' : '${askodoxTermInt(a['days'])} days'),
+                      subtitle: Text(te ? askodoxHowMany(askodoxTermInt(a['days']), 'రోజు', 'రోజులు') : askodoxFill('{0} days', [askodoxTermInt(a['days'])])),
                       trailing: '${a['whatsapp_url'] ?? ''}'.isEmpty
                           ? null
                           : OutlinedButton(
@@ -512,10 +563,10 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxMembersReportProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', 'This month report'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ నెల రిపోర్ట్', "This month's report"))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, () => ref.invalidate(askodoxMembersReportProvider(businessId))),
           data: (data) {
             final weeks = [for (final w in (data['weeks_paise'] is List ? data['weeks_paise'] as List : const [])) askodoxTermInt(w)];
@@ -543,7 +594,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text(te ? 'వారం ${i + 1}' : 'Week ${i + 1}', style: TextStyle(color: AskodoxLook.muted)),
+                          Text(te ? 'వారం ${i + 1}' : askodoxFill('Week {0}', [i + 1]), style: TextStyle(color: AskodoxLook.muted)),
                           Text(askodoxTermRupees(weeks[i]), style: const TextStyle(fontFeatures: AskodoxLook.figures)),
                         ]),
                       ),
@@ -609,7 +660,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
     try {
       await ref.read(askodoxPosRepositoryProvider).membershipCheckIn(shop, code);
       if (!mounted) return;
-      _say(context, askodoxWords(te, 'హాజరు పడింది', 'You are marked as came today'));
+      _say(context, askodoxWords(te, 'హాజరు పడింది', 'You are marked present today'));
       ref.invalidate(askodoxMyMembershipsProvider);
     } catch (error) {
       if (mounted) _say(context, _problem(error, te));
@@ -626,7 +677,7 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా సభ్యత్వాలు', 'My memberships'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (error, _) => _failed(error, te, () => ref.invalidate(askodoxMyMembershipsProvider)),
           data: (rows) {
             if (rows.isEmpty) {
@@ -662,8 +713,8 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
           Text('${m['shop'] ?? ''}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           Text(
               days >= 0
-                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · $days రోజులు మిగిలాయి' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
-                  : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : 'Ended on ${askodoxDayText(m['end_date'])}'),
+                  ? (te ? '${askodoxDayText(m['end_date'])} వరకు · ${askodoxHowMany(days, 'రోజు మిగిలింది', 'రోజులు మిగిలాయి')}' : askodoxFill('Until {0} · {1} days left', [askodoxDayText(m['end_date']), days]))
+                  : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : askodoxFill('Ended on {0}', [askodoxDayText(m['end_date'])])),
               style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           if (came)

@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPaymentSheet
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../config/theme/askodox_look.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 String _name(AskodoxJson item, bool te) =>
     te && '${item['name_te'] ?? ''}'.isNotEmpty ? '${item['name_te']}' : '${item['name'] ?? ''}';
@@ -175,7 +176,7 @@ class _SelfShopOwnerStepsState extends ConsumerState<AskodoxSelfShopOwnerStepsSc
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -328,7 +329,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
           FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxSelfShopCheckStepsRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(askodoxWords(te, 'తీసేయి', 'Take off'))),
+              child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
         ],
       ),
     );
@@ -425,14 +426,14 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : s == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['total_paise'])),
                       key: const Key('askodoxSelfShopCheckStepsTotal'),
                       label: status == 'OPEN'
                           ? (askodoxWords(te, 'కస్టమర్ ఇంకా "చెకౌట్" నొక్కలేదు', 'The customer has not tapped Checkout yet'))
                           : status == 'CHECKOUT'
-                              ? (te ? 'మొత్తం (అంచనా) · ${items.length} రకాలు' : 'Total (preview) · ${items.length} kinds')
+                              ? (te ? 'మొత్తం (అంచనా) · ${items.length} రకాలు' : askodoxFill('Total (preview) · {0} kinds', [items.length]))
                               : (askodoxWords(te, 'ఈ లిస్ట్ ముగిసింది', 'This list has ended'))),
                   const SizedBox(height: 8),
                   if (check != null)
@@ -682,7 +683,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
                 Navigator.pop(ctx);
                 ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(te
                     ? '$name గురించి చెప్పండి${facts.isEmpty ? '' : ' (షాప్ వివరాలు: ${facts.join('; ')})'}. ఇది నాకు సరిపోతుందా?'
-                    : 'Tell me about $name${facts.isEmpty ? '' : ' (shop details: ${facts.join('; ')})'}. Is it right for me?');
+                    : askodoxFill('Tell me about {0}{1}. Is it right for me?', [name, facts.isEmpty ? '' : askodoxFill(' (shop details: {0})', [facts.join('; ')])]));
                 context.go('/');
               },
               icon: const Icon(Icons.chat_bubble_outline),
@@ -735,7 +736,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxShopScanSteps'),
           title: askodoxWords(te, 'స్కాన్ చేసి కొనండి', 'Scan & shop'),
-          body: const Center(child: CircularProgressIndicator()));
+          body: const AskodoxPageLoading());
     }
 
     if (s == null) {
@@ -749,21 +750,16 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
           AskodoxStepMore('askodoxShopScanStepsType', askodoxWords(te, '6 అంకెల కోడ్ రాయి', 'Type the 6-digit code'), Icons.keyboard_rounded, _typeCode),
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepChoice(
-            icon: Icons.qr_code_scanner_rounded,
-            color: askodoxStepGreen,
-            title: askodoxWords(te, 'మీ ఫోన్‌తో స్కాన్ చేసి కొనండి', 'Shop by scanning with your phone'),
-            sub: askodoxWords(te, 'సరుకు బార్‌కోడ్ ఫోటో తీస్తే షాప్ ధరతో మీ లిస్ట్‌లో చేరుతుంది', "Photograph an item's barcode and it joins your list at the shop's price"),
-            onTap: null,
-          ),
-          const SizedBox(height: 8),
-          AskodoxStepChoice(
-            icon: Icons.storefront_rounded,
-            color: askodoxStepInfo,
-            title: askodoxWords(te, 'డబ్బు కౌంటర్‌లోనే', 'You pay at the counter'),
-            sub: askodoxWords(te, 'చివర్లో ఎగ్జిట్ కోడ్ చూపించి అక్కడే చెల్లించండి', 'Show the exit code at the end and pay there'),
-            onTap: null,
-          ),
+          // Plain words, not tiles: there is nothing to tap here.
+          Text(askodoxWords(te, 'మీ ఫోన్‌తో స్కాన్ చేసి కొనండి', 'Shop by scanning with your phone'),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          Text(askodoxWords(te, 'సరుకు బార్‌కోడ్ ఫోటో తీస్తే షాప్ ధరతో మీ లిస్ట్‌లో చేరుతుంది', "Photograph an item's barcode and it joins your list at the shop's price"),
+              style: const TextStyle(fontSize: 14, height: 1.4)),
+          const SizedBox(height: 14),
+          Text(askodoxWords(te, 'డబ్బు కౌంటర్‌లోనే', 'You pay at the counter'),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          Text(askodoxWords(te, 'చివర్లో ఎగ్జిట్ కోడ్ చూపించి అక్కడే చెల్లించండి', 'Show the exit code at the end and pay there'),
+              style: const TextStyle(fontSize: 14, height: 1.4)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxShopScanStepsEntry'),
@@ -794,7 +790,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
         else if (status == 'OPEN')
           AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['total_paise'])),
               key: const Key('askodoxShopScanStepsTotal'),
-              label: askodoxWords(te, 'మొత్తం (అంచనా) · కౌంటర్ బిల్లే అంతిమం', 'Total (preview) · the counter bill is final'))
+              label: askodoxWords(te, 'మొత్తం (అంచనా) · కౌంటర్ బిల్లే ఫైనల్', 'Total (preview) · the counter bill is final'))
         else ...[
           const SizedBox(height: 16),
           if (status == 'BILLED') const Center(child: AskodoxStepDoneMark()),
@@ -813,7 +809,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
             child: Text(
                 te
                     ? 'సిబ్బంది మీ సరుకుల ఒక ఫోటో తీసి సరిచూస్తారు. మొత్తం (అంచనా) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.'
-                    : 'Staff take one photo of your items to check them. Total (preview) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.',
+                    : askodoxFill('Staff take one photo of your items to check them. Total (preview) {0}.', [askodoxPaise(askodoxPosInt(s['total_paise']))]),
                 style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
           ),
         if (items.isEmpty && status == 'OPEN')

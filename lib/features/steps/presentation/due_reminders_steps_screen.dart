@@ -12,6 +12,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-11: due-date reminders from a paper `/me/due-reminders`. A photo of a card / policy / bill ->
 /// the server reads it -> a card lists only what is kept -> అవును saves / సరిచెయ్యి (fix the name, date, amount) /
@@ -65,7 +66,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         return;
       }
       final answer = await askodoxAskYesNoStop(context,
-          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Remind you?'), text: '${read['reply'] ?? ''}');
+          keyPrefix: 'askodoxDueCard', title: askodoxBoth(_te, 'గుర్తు పెట్టనా?', 'Shall I remind you?'), text: '${read['reply'] ?? ''}');
       if (!mounted) return;
       var keep = askodoxDueToSave(read);
       if (answer == 'edit') {
@@ -145,15 +146,19 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
     }..removeWhere((k, v) => v == null);
   }
 
-  /// కట్టాను / ఇక గుర్తు చేయొద్దు -> అవును / సరిచెయ్యి / కాదు. సరిచెయ్యి = photograph the new paper (new date / amount).
+  /// కట్టాను / ఇక గుర్తు చేయొద్దు, asked once. "Paid?" may also be answered with a photo of the new paper (new date / amount).
   Future<void> _act(AskodoxJson r, String what) async {
     final id = '${r['id']}';
     final name = '${r['title'] ?? r['kind_te'] ?? ''}';
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxDueAct',
         text: what == 'paid'
-            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I move it to the next date.')}'
-            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా? అవును అంటే ఇక గుర్తు చేయను.', 'No more reminders?')}');
+            ? '$name: ${askodoxBoth(_te, 'కట్టారా? తర్వాత తేదీకి గుర్తు పెడతాను.', 'Paid? I will move it to the next date.')}'
+            : '$name: ${askodoxBoth(_te, 'ఇక గుర్తు చేయొద్దా?', 'No more reminders?')}',
+        yesLabel: what == 'paid' ? askodoxWords(_te, 'కట్టాను', 'Paid') : askodoxWords(_te, 'గుర్తు చేయొద్దు', 'Do not remind'),
+        editLabel: askodoxWords(_te, 'కొత్త కాగితం ఫోటో', 'Photo of the new paper'),
+        noLabel: what == 'paid' ? askodoxWords(_te, 'ఇంకా లేదు', 'Not yet') : askodoxWords(_te, 'గుర్తు చేస్తూ ఉండు', 'Keep reminding'),
+        noEdit: what != 'paid');
     if (sure == 'edit' && mounted) {
       await _photo();
       return;
@@ -218,7 +223,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       step: 1,
       total: 1,
       question: askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper'),
-      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only last 4, date, amount kept'),
+      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only the last 4 digits, date and amount are kept'),
       more: [
         AskodoxStepMore('askodoxDueGallery', askodoxBoth(_te, 'గ్యాలరీ నుంచి', 'From gallery'), Icons.photo_library_outlined,
             () => unawaited(_photo(camera: false))),
@@ -226,7 +231,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : list.isEmpty
                   ? Center(child: Text(askodoxBoth(_te, 'ఇంకా ఏమీ లేవు', 'Nothing yet'), key: Key('askodoxDueEmpty')))
                   : ListView(padding: const EdgeInsets.all(12), children: [for (final r in list) _row(r)]),

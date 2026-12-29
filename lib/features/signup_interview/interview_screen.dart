@@ -19,6 +19,7 @@ import '../shops/domain/shop_pin.dart';
 import 'interview_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The sign-up interview (owner 2026-12-06): "నమస్తే మనోహర్ గారు, మీరు ఏం చేస్తుంటారు?" -> one question at a time (voice,
 /// typing or a tap answer) while the strip on top shows what is being filled for Me and My Business -> the review of what
@@ -226,7 +227,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : Column(children: [
                 if (!_it.done) _fillStrip(te),
                 Expanded(
@@ -463,7 +464,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 for (final (code, teName, enName) in askodoxInterviewStates)
                   ActionChip(
                     key: Key('askodoxInterviewState-${s.ref}-$code'),
-                    label: Text(te ? teName : enName),
+                    label: Text(te ? teName : askodoxInWords(enName)),
                     onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewSetState(s.ref, code))),
                   ),
               ]),
@@ -593,7 +594,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         ],
         if (_it.skippedShops.isNotEmpty)
           Text(
-            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : '${_it.skippedShops.join(', ')} — say "add my shop" later.',
+            te ? '${_it.skippedShops.join(', ')} — తర్వాత "షాప్ పెట్టు" అని చెప్పండి.' : askodoxFill('{0} — say "add my shop" later.', [_it.skippedShops.join(', ')]),
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted),
           ),
       ]),

@@ -55,9 +55,9 @@ GREETING = {
           "release, deeper answers will need a recharge. Let us talk for a few minutes about you and your daily "
           "work. Speak or type. If you do not want to answer something, just say 'skip'.",
     "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ -- आपके फ़ोन में आपका काम करने वाला AI सहायक। बस बोलिए: पढ़ना, भरना, "
-          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / बदलें / नहीं कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताता है "
-          "किसने कितना दिया, और हिस्ट्री रखता है। बाकी पेज (बिल, उधार, स्टॉक, स्टाफ, ऑर्डर ...) अभी बन रहे हैं (🚧), "
-          "आप जैसे लोगों की बातों से। चैट अभी मुफ़्त है; पूरी रिलीज़ के बाद गहरे जवाबों के लिए रिचार्ज होगा। अब कुछ "
+          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / बदलें / नहीं कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताती है "
+          "किसने कितना दिया, और हिस्ट्री रखती है। बाकी पेज (बिल, उधार, स्टॉक, स्टाफ, ऑर्डर ...) अभी बन रहे हैं (🚧), "
+          "आप जैसे लोगों की बातों से। चैट अभी मुफ़्त है; पूरी रिलीज़ के बाद ज़्यादा गहराई वाले जवाबों के लिए रिचार्ज करना होगा। अब कुछ "
           "मिनट आपके और आपके रोज़ के काम के बारे में बात करते हैं। बोलकर या लिखकर बताइए। कुछ न बताना हो तो 'छोड़ो' कहिए।",
 }
 FIRST = {
@@ -93,7 +93,7 @@ ITEM_QUESTIONS = {
                        "దగ్గరి గుర్తు చెప్పండి.",
                  "en": "Where exactly is {shop}? If you are at the shop now, tap the 📍 button below; otherwise say the "
                        "street or a landmark near it.",
-                 "hi": "{shop} ठीक कहाँ है? अभी दुकान पर हैं तो नीचे 📍 बटन दबाइए, नहीं तो गली या पास की पहचान बताइए।"},
+                 "hi": "{shop} ठीक कहाँ है? अभी दुकान पर हैं तो नीचे 📍 बटन दबाइए, नहीं तो गली या पास की कोई जानी-मानी जगह बताइए।"},
     "hours": {"te": "{shop} రోజూ ఎన్ని గంటలకు తెరుస్తారు, ఎన్ని గంటలకు మూసేస్తారు?",
               "en": "What time does {shop} open and close each day?",
               "hi": "{shop} रोज़ कितने बजे खुलती और बंद होती है?"},
@@ -104,7 +104,7 @@ ITEM_QUESTIONS = {
                  "hi": "{shop} से घर पर डिलीवरी करते हैं?"},
     "dues": {"te": "కస్టమర్లకు బాకీ (ఉధార్) ఇస్తారా?", "en": "Do you give credit (baaki / udhar) to customers?",
              "hi": "ग्राहकों को उधार देते हैं?"},
-    "pay": {"te": "కస్టమర్లు ఎక్కువగా ఎలా కడతారు: UPI నా, క్యాష్ నా, రెండూనా?",
+    "pay": {"te": "కస్టమర్లు ఎక్కువగా ఎలా కడతారు: UPI నా, క్యాష్‌నా, రెండూనా?",
             "en": "How do customers mostly pay: UPI, cash or both?", "hi": "ग्राहक ज़्यादातर कैसे देते हैं: UPI, कैश या दोनों?"},
     "bank": {"te": "UPI డబ్బులు ఏ బ్యాంక్ ఖాతాలో పడతాయి? బ్యాంక్ పేరు మాత్రమే చెప్పండి, నంబర్ వద్దు.",
              "en": "Which bank do the UPI payments land in? Just the bank's name, no number.",
@@ -113,10 +113,10 @@ ITEM_QUESTIONS = {
                     "లిస్ట్ చేస్తాను.",
               "en": "Do you have photos or a video of {shop} on your phone? After the setup I can list the items and "
                     "prices from them myself.",
-              "hi": "{shop} की फ़ोटो या वीडियो फ़ोन में हैं? सेटअप के बाद उनसे सामान और दाम मैं खुद लिख दूँगा।"},
+              "hi": "{shop} की फ़ोटो या वीडियो फ़ोन में हैं? सेटअप के बाद उनसे सामान और दाम मैं खुद लिख दूँगी।"},
     "equipment": {"te": "షాప్‌లో CCTV కెమెరాలు, పాత / ఎక్స్‌ట్రా ఫోన్, బిల్లు ప్రింటర్, కాటా ఏమైనా ఉన్నాయా?",
                   "en": "Does the shop have CCTV cameras, an old / spare phone, a bill printer or a weighing scale?",
-                  "hi": "दुकान में CCTV कैमरे, पुराना / अतिरिक्त फ़ोन, बिल प्रिंटर या तराज़ू है?"},
+                  "hi": "दुकान में CCTV कैमरे, पुराना / एक्स्ट्रा फ़ोन, बिल प्रिंटर या तराज़ू है?"},
 }
 ITEM_CHIPS = {
     "name": {"te": ["పేరు లేదు"], "en": ["No name"], "hi": ["नाम नहीं"]},
@@ -153,7 +153,7 @@ PIN_SHOWN = {"te": "📍 షాప్ లొకేషన్ ఇదే (మ్య
 DONE_LINE = {
     "te": "బాగుంది, అర్థమైంది! మీరు చెప్పిన దాన్ని బట్టి మీ కోసం రెడీ చేశాను. ఒకసారి చూడండి.",
     "en": "Thank you, I have understood! I have set things up from what you told me. Please have a look.",
-    "hi": "धन्यवाद, समझ गया! आपने जो बताया उसके हिसाब से तैयार कर दिया है। एक बार देख लीजिए।",
+    "hi": "धन्यवाद, समझ गई! आपने जो बताया उसके हिसाब से तैयार कर दिया है। एक बार देख लीजिए।",
 }
 
 # Features that fit what the person said. ``when`` keys: shop, staff, delivery, dues, upi, food, meat, printer, vehicle,
@@ -166,9 +166,9 @@ FEATURES: List[Dict[str, Any]] = [
     {"id": "items_media", "when": "shop", "said": ["media"], "route": "/desk/{shop}/menu", "act": "show",
      "te": "ఫోటో / వీడియో నుంచి ఐటమ్స్", "en": "Items from photos / a video",
      "why_te": "షాప్ ఫోటోలు లేదా ఒక వీడియో పెడితే ఐటమ్స్, ధరలు నేనే లిస్ట్ చేస్తాను — మీరు 'అవును' అంటే చాలు",
-     "why_en": "Give me photos or one video of the shop and I list the items and prices myself — you only say yes",
+     "why_en": "Give me photos or one video of the shop and I will list the items and prices myself — you only say yes",
      "why_said_te": "మీ దగ్గర షాప్ ఫోటోలు / వీడియో ఉన్నాయి అన్నారు — వాటి నుంచి ఐటమ్స్, ధరలు నేనే లిస్ట్ చేస్తాను",
-     "why_said_en": "You said you have photos / a video of the shop — I list the items and prices from them myself",
+     "why_said_en": "You said you have photos / a video of the shop — I will list the items and prices from them myself",
      "how_te": "పేజీలో 'వీడియో' లేదా 'ఫోటో' నొక్కండి. షాప్‌ను ఒకసారి నెమ్మదిగా తిప్పి తీయండి: ర్యాక్‌లు, కౌంటర్, ధరల బోర్డు. "
                "నేను ప్రతి ఐటమ్, ధర చదివి లిస్ట్ చూపిస్తాను; సరిగా ఉంటే 'అవును', తప్పుంటే ఆ ఐటమ్ మీద నొక్కి మార్చండి.",
      "how_en": "On the page tap 'Video' or 'Photo'. Film the shop slowly once: the racks, the counter, the price board. "
@@ -209,19 +209,19 @@ FEATURES: List[Dict[str, Any]] = [
                "ఉంటాయి). ఫోటో ఎక్కడా దాచదు, అంకెలు మాత్రమే: ఎంత మంది ఉన్నారు, ర్యాక్ నిండిందా. ఉదాహరణకు: 'సాయంత్రం 6 కి రద్దీ', "
                "'కౌంటర్ 10 నిమిషాలు ఖాళీ' అని చెబుతుంది.",
      "how_en": "On an old phone on the shop Wi-Fi, open ASKODOX and give this page the DVR address and password (they "
-               "stay on that phone). No picture is kept, only numbers: how many people, are the racks full. For "
+               "stay on that phone). No picture is kept, only numbers: how many people, whether the racks are full. For "
                "example: 'busy at 6 pm', 'counter empty for 10 minutes'."},
     {"id": "desk_phone", "when": "shop", "said": ["spare_phone"], "route": "/pos/{shop}/desk-phone", "act": "show",
      "te": "ఎంట్రన్స్ డెస్క్ ఫోన్", "en": "Entrance desk phone",
-     "why_te": "పాత ఫోన్ కౌంటర్ మీద — కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI కడతాడు",
+     "why_te": "పాత ఫోన్ కౌంటర్ మీద — కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI కడతారు",
      "why_en": "A spare phone at the counter: customers talk, order and pay by UPI themselves",
-     "why_said_te": "మీ దగ్గర ఎక్స్‌ట్రా ఫోన్ ఉంది అన్నారు — దాన్ని కౌంటర్ మీద పెడితే కస్టమర్ తనే మాట్లాడి ఆర్డర్ చెప్పి UPI "
-                    "కడతాడు",
+     "why_said_te": "మీ దగ్గర ఎక్స్‌ట్రా ఫోన్ ఉంది అన్నారు — దాన్ని కౌంటర్ మీద పెడితే కస్టమర్ తనే మాట్లాడి ఆర్డర్ "
+                    "చెప్పి UPI కడతారు",
      "why_said_en": "You said you have a spare phone — put it on the counter and customers talk, order and pay by UPI "
                     "themselves",
-     "how_te": "ఎక్స్‌ట్రా ఫోన్‌లో ఈ పేజీ తెరిచి కౌంటర్ / ఎంట్రన్స్ మీద పెట్టండి. కస్టమర్ ఫోన్‌తో మాట్లాడి లేదా నొక్కి ఆర్డర్ "
-               "చెబుతాడు, మీ UPI QR తో కడతాడు, టోకెన్ నంబర్ వస్తుంది. ఆర్డర్ మీ Live orders లో కనిపిస్తుంది. PIN పెడితే "
-               "కస్టమర్ వేరే యాప్ తెరవలేడు.",
+     "how_te": "ఎక్స్‌ట్రా ఫోన్‌లో ఈ పేజీ తెరిచి కౌంటర్ / ఎంట్రన్స్ మీద పెట్టండి. కస్టమర్ ఫోన్‌తో మాట్లాడి "
+               "లేదా నొక్కి ఆర్డర్ చెబుతారు, మీ UPI QR తో కడతారు, టోకెన్ నంబర్ వస్తుంది. ఆర్డర్ మీ Live orders "
+               "లో కనిపిస్తుంది. PIN పెడితే కస్టమర్ వేరే యాప్ తెరవలేరు.",
      "how_en": "Open this page on the spare phone and put it at the counter or entrance. Customers talk to it or tap to "
                "order, pay with your UPI QR and get a token. The order shows in your Live orders. With a PIN they cannot "
                "open other apps."},
@@ -229,8 +229,9 @@ FEATURES: List[Dict[str, Any]] = [
      "te": "బాకీ గుర్తులు", "en": "Dues reminders",
      "why_te": "మీరు బాకీ ఇస్తారు కదా — ఇచ్చే రోజుకి ముందే గుర్తు, WhatsApp డ్రాఫ్ట్ రెడీ",
      "why_en": "You give credit — reminders before the pay date, a WhatsApp draft ready",
-     "how_te": "బాకీ ఇచ్చినప్పుడు బిల్లులో 'బాకీ' ఎంచుకుని కట్టే రోజు చెప్పండి. ఆ రోజుకి ముందే మీకు గుర్తు వస్తుంది, కస్టమర్‌కి "
-               "పంపే WhatsApp మెసేజ్ రెడీగా ఉంటుంది — మీరు ఒక్కసారి నొక్కితే చాలు. ఉదాహరణకు: 'రాము 500 బాకీ, 15వ తేదీ కడతానన్నాడు'.",
+     "how_te": "బాకీ ఇచ్చినప్పుడు బిల్లులో 'బాకీ' ఎంచుకుని కట్టే రోజు చెప్పండి. ఆ రోజుకి ముందే మీకు గుర్తు "
+               "వస్తుంది, కస్టమర్‌కి పంపే WhatsApp మెసేజ్ రెడీగా ఉంటుంది — మీరు ఒక్కసారి నొక్కితే చాలు. "
+               "ఉదాహరణకు: 'రాము 500 బాకీ, 15వ తేదీ కడతానన్నారు'.",
      "how_en": "When you give credit, pick 'Due' on the bill and say the pay date. You are reminded before it and a "
                "WhatsApp message for the customer is ready — one tap sends it. For example: 'Ramu owes 500, pays on the 15th'."},
     {"id": "deliveries", "when": "delivery", "route": "/pos/{shop}/deliveries", "act": "show",
@@ -248,7 +249,7 @@ FEATURES: List[Dict[str, Any]] = [
      "why_en": "Your helpers' attendance and pay worked out for you",
      "how_te": "ఈ పేజీలో పనివాళ్ళ పేరు, రోజు కూలీ / నెల జీతం జోడించండి. ప్రతి ఒక్కరు తమ ఫోన్‌లో 'వచ్చాను' నొక్కుతారు — షాప్ "
                "దగ్గర ఉన్నారని లొకేషన్‌తో చూసుకుంటుంది. నెల చివర హాజరు, సగం రోజులు, జీతం లెక్క తనే వేస్తుంది.",
-     "how_en": "Add your workers with their day / month pay on this page. Each taps 'I came' on their own phone — the "
+     "how_en": "Add your workers with their daily / monthly pay on this page. Each taps 'I came' on their own phone — the "
                "location shows they are at the shop. At month end the attendance, half days and pay are worked out."},
     {"id": "yield", "when": "meat", "route": "/pos/{shop}/yield", "act": "show",
      "te": "కిలో అసలు ఖర్చు", "en": "Real cost of a kg",
@@ -269,10 +270,11 @@ FEATURES: List[Dict[str, Any]] = [
                "yes and the stock goes up and the supplier's account is written."},
     {"id": "shop_link", "when": "shop", "route": "/pos/{shop}/link", "act": "show",
      "te": "షాప్ లింక్ పేజీ", "en": "Shop link page",
-     "why_te": "WhatsApp లో పంపితే కస్టమర్ మెనూ చూసి ఆర్డర్ చేస్తాడు",
+     "why_te": "WhatsApp లో పంపితే కస్టమర్ మెనూ చూసి ఆర్డర్ చేస్తారు",
      "why_en": "Send it on WhatsApp: customers see your menu and order",
-     "how_te": "ఈ పేజీలో మీ షాప్ లింక్ రెడీ. WhatsApp స్టేటస్ లేదా గ్రూప్‌లో పంపండి; కస్టమర్ లింక్ తెరిచి మెనూ చూసి ఆర్డర్ "
-               "చేస్తాడు, అది మీ Live orders కి వస్తుంది. QR పోస్టర్ ప్రింట్ చేసి కౌంటర్ దగ్గర పెట్టొచ్చు.",
+     "how_te": "ఈ పేజీలో మీ షాప్ లింక్ రెడీ. WhatsApp స్టేటస్ లేదా గ్రూప్‌లో పంపండి; కస్టమర్ లింక్ తెరిచి మెనూ "
+               "చూసి ఆర్డర్ చేస్తారు, అది మీ Live orders కి వస్తుంది. QR పోస్టర్ ప్రింట్ చేసి కౌంటర్ దగ్గర "
+               "పెట్టొచ్చు.",
      "how_en": "Your shop link is ready on this page. Share it on WhatsApp status or a group; customers open it, see "
                "the menu and order, and the order reaches your Live orders. Print the QR poster for the counter."},
     {"id": "printer", "when": "printer", "said": ["printer"], "route": "/pos/{shop}/printer", "act": "show",
@@ -312,10 +314,10 @@ FEATURES: List[Dict[str, Any]] = [
     {"id": "vault", "when": "vehicle", "route": "/me/vault", "act": "show",
      "te": "బిల్లులు & వారంటీ", "en": "Bills & warranty",
      "why_te": "వాహనం, వస్తువుల బిల్లు ఫోటో తీస్తే — వారంటీ అయిపోయే ముందు గుర్తు",
-     "why_en": "Photo the bills of your vehicle and things — reminded before a warranty ends",
+     "why_en": "Take photos of the bills of your vehicle and things — you are reminded before a warranty ends",
      "how_te": "బైక్ / కారు / ఫ్రిజ్ బిల్లు, వారంటీ కార్డు ఫోటో తీయండి. కొన్న తేదీ, వారంటీ ఎప్పటి వరకో నేనే చదివి గుర్తు "
                "పెట్టుకుంటాను; అయిపోయే నెల ముందే చెబుతాను.",
-     "how_en": "Photo the bill or warranty card of your bike, car or fridge. I read the purchase date and warranty end "
+     "how_en": "Take a photo of the bill or warranty card of your bike, car or fridge. I read the purchase date and warranty end "
                "and remind you a month before it ends."},
     {"id": "family_list", "when": "family", "route": "/me/family-list", "act": "show",
      "te": "కుటుంబ లిస్ట్", "en": "Family list",
@@ -323,7 +325,7 @@ FEATURES: List[Dict[str, Any]] = [
      "why_en": "The same shopping list on everyone's phone at home — tick what is bought",
      "how_te": "ఇంట్లో వాళ్ళ ఫోన్ నంబర్లు జోడించండి. ఎవరైనా 'పాలు, బియ్యం' అని రాస్తే అందరి ఫోన్‌లో వస్తుంది; కొన్నవాళ్ళు టిక్ "
                "పెడితే మిగతావాళ్ళకు తెలుస్తుంది — రెండుసార్లు కొనడం ఉండదు.",
-     "how_en": "Add your family's numbers. Anyone writes 'milk, rice' and it is on every phone; whoever buys ticks it "
+     "how_en": "Add your family's numbers. When anyone writes 'milk, rice', it is on every phone; whoever buys ticks it "
                "and the others see — nothing is bought twice."},
     {"id": "rights", "when": "always", "route": "/rights", "act": "show",
      "te": "హక్కుల సహాయం", "en": "Rights help",
@@ -763,7 +765,8 @@ def _customer_asks(draft: Dict[str, Any]) -> str:
     for biz in draft.get("businesses") or []:
         sub = business_kit.sub(str(biz.get("subcategory") or "")) or {}
         done = {" ".join(business_kit.tokens(q.get("question", ""))) for q in biz.get("qa") or []}
-        asks = [a for a in sub.get("asks") or [] if " ".join(business_kit.tokens(a)) not in done]
+        asks = [business_kit.shown(a) for a in sub.get("asks") or []
+                if not {" ".join(business_kit.tokens(a)), " ".join(business_kit.tokens(business_kit.shown(a)))} & done]
         if asks:
             lines.append(f"- {biz.get('name') or sub.get('en', '')}: " + " | ".join(asks[:5]))
     return "\n".join(lines) or "- (none yet)"
@@ -1256,7 +1259,7 @@ def _extra_text(biz: Dict[str, Any], lang: str) -> str:
 def _first_chips(lang: str) -> List[str]:
     return {"te": ["వ్యాపారం", "ఉద్యోగం", "చదువు", "పని వెతుకుతున్నా"],
             "en": ["Business", "Job", "Studies", "Looking for work"],
-            "hi": ["व्यापार", "नौकरी", "पढ़ाई", "काम ढूँढ रहा हूँ"]}[lang]
+            "hi": ["व्यापार", "नौकरी", "पढ़ाई", "काम की तलाश"]}[lang]
 
 
 def _fallback(lang: str, said: str, answers: int, place: str) -> Dict[str, Any]:

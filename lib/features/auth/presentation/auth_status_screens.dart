@@ -47,9 +47,9 @@ class AuthMessageScreen extends StatelessWidget {
     return switch (value) {
       'Page not found' => 'పేజీ కనబడలేదు',
       'Sign in required' => 'సైన్ ఇన్ అవసరం',
-      'Session expired' => 'సెషన్ ముగిసింది',
-      'Account suspended' => 'అకౌంట్ నిలిపివేయబడింది',
-      'Access denied' => 'యాక్సెస్ నిరాకరించబడింది',
+      'Session expired' => 'సైన్ ఇన్ ముగిసింది',
+      'Account suspended' => 'అకౌంట్ నిలిపేశారు',
+      'Access denied' => 'ఇక్కడికి అనుమతి లేదు',
       _ => value,
     };
   }
@@ -59,17 +59,17 @@ class AuthMessageScreen extends StatelessWidget {
     if (value.startsWith('This link is unavailable or no longer exists.')) {
       final pathStart = value.indexOf('(');
       final path = pathStart >= 0 ? value.substring(pathStart) : '';
-      return 'ఈ లింక్ అందుబాటులో లేదు లేదా ఇక లేదు. $path';
+      return 'ఈ లింక్ ఇప్పుడు పనిచేయడం లేదు. $path';
     }
     return switch (value) {
       'Choose a demo role in Developer settings to continue.' =>
         'కొనసాగడానికి Developer settingsలో ఒక demo role ఎంచుకోండి.',
       'Your session expired. Sign in again to continue.' =>
-        'మీ సెషన్ ముగిసింది. కొనసాగడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
+        'మీ సైన్ ఇన్ సమయం అయిపోయింది. మళ్ళీ సైన్ ఇన్ చేయండి.',
       'This account is suspended. Contact support for help.' =>
-        'ఈ అకౌంట్ నిలిపివేయబడింది. సహాయం కోసం సపోర్ట్‌ను సంప్రదించండి.',
+        'ఈ అకౌంట్ నిలిపేశారు. సహాయం కోసం సపోర్ట్‌ను అడగండి.',
       'Your current role cannot access this area.' =>
-        'మీ ప్రస్తుత రోల్‌కు ఈ విభాగాన్ని యాక్సెస్ చేసే అనుమతి లేదు.',
+        'మీ పాత్రకు ఈ పేజీ చూసే అనుమతి లేదు.',
       _ => value,
     };
   }

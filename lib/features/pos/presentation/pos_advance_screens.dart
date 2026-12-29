@@ -8,6 +8,7 @@ import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Shop advance (store credit). ASKODOX only keeps the record: the money is
 /// with the shop. Every deposit, deduction and refund waits for the
@@ -19,11 +20,11 @@ String askodoxAdvanceErrorText(Object e, bool te) {
   return switch (e.code) {
     'advance_off' => askodoxWords(te, 'ఈ షాప్‌లో షాప్ అడ్వాన్స్ ఆన్‌లో లేదు.', 'Shop advance is not turned on for this shop.'),
     'terms' => askodoxWords(te, 'ముందు నిబంధనలు చదివి అంగీకరించండి.', 'Read and accept the terms first.'),
-    'max_balance' => askodoxWords(te, 'ఇది షాప్ పెట్టిన గరిష్ఠ పరిమితి దాటుతుంది.', 'This would go over the shop\'s limit.'),
+    'max_balance' => askodoxWords(te, 'ఇది షాప్ పెట్టిన లిమిట్ దాటుతుంది.', 'This would go over the shop\'s limit.'),
     'insufficient' => askodoxWords(te, 'అడ్వాన్స్ బ్యాలెన్స్ ఈ మొత్తం కంటే తక్కువ.', 'The advance balance is less than this amount.'),
     'more_than_due' => askodoxWords(te, 'బాకీ ఉన్నంత వరకే అడ్వాన్స్ నుంచి కట్టవచ్చు.', 'Only what is owed can be paid from the advance.'),
     'customer_phone' => askodoxWords(te, 'కస్టమర్ మొబైల్ నంబర్ చేర్చండి — వారు తమ ASKODOX యాప్‌లో ఆమోదిస్తారు.', 'Add the customer\'s mobile number — they approve in their own ASKODOX app.'),
-    'status' => askodoxWords(te, 'ఈ అభ్యర్థన ఇప్పటికే ముగిసింది.', 'This request is already closed.'),
+    'status' => askodoxWords(te, 'ఈ రిక్వెస్ట్ ఇప్పటికే ముగిసింది.', 'This request is already closed.'),
     _ => e.message(te),
   };
 }
@@ -38,7 +39,7 @@ String askodoxAdvanceKindText(String kind, bool te) => switch (kind) {
 String askodoxAdvanceStatusText(String status, bool te) => switch (status) {
       'pending' => askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం', 'Waiting for the customer'),
       'approved' => askodoxWords(te, 'ఆమోదించారు', 'Approved'),
-      'rejected' => askodoxWords(te, 'తిరస్కరించారు', 'Rejected'),
+      'rejected' => askodoxWords(te, 'ఒప్పుకోలేదు', 'Rejected'),
       'withdrawn' => askodoxWords(te, 'షాప్ వెనక్కి తీసుకుంది', 'Withdrawn by the shop'),
       'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
       _ => status,
@@ -137,7 +138,7 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(key: const Key('askodoxAdvanceSettings'), padding: const EdgeInsets.all(12), children: [
                   AskodoxMoreNote(te: te, title: askodoxWords(te, 'అడ్వాన్స్ అంటే ఏమిటి', 'What an advance is'), lines: [
             askodoxWords(te, 'కస్టమర్లు ముందుగా డబ్బు ఇస్తే, అది వారి పేరు మీద నమోదు అవుతుంది; తర్వాత బిల్లులకు వాడుకోవచ్చు. ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి — మీరు సొంతంగా బ్యాలెన్స్ తగ్గించలేరు.', 'When customers pay in advance it is recorded in their name and used for later bills. The customer approves every change in their own app — you can never lower the balance by yourself.'),
@@ -225,6 +226,8 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     }
   }
 
+  final _once = AskodoxSaveOnce();
+
   Future<void> _request(String kind) async {
     final te = askodoxPosTe(context);
     final view = _view;
@@ -273,11 +276,11 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     final paise = askodoxParsePaise(amount.text);
     if (ok != true || paise == null || paise <= 0 || !mounted) return;
     try {
-      await ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
+      await _once.save([kind, paise, method], (id) => ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
         'amount_paise': paise,
         if (kind != 'redeem') 'method': method,
-        'client_txn_id': askodoxNewTxnId(),
-      });
+        'client_txn_id': id,
+      }));
       if (mounted) {
         askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం పంపాం.', 'Sent to the customer for approval.'));
         await _load();
@@ -388,7 +391,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(te ? '$shop — షాప్ అడ్వాన్స్' : '$shop — shop advance'),
+          title: Text(te ? '$shop — షాప్ అడ్వాన్స్' : askodoxFill('{0} — shop advance', [shop])),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _TermsBox(text: _terms(_data ?? const {}, te)),
@@ -427,7 +430,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
     try {
       await ref.read(askodoxPosRepositoryProvider).decideAdvance(id, approve: approve, acceptTermsVersion: terms);
       if (mounted) {
-        askodoxPosSnack(context, approve ? (askodoxWords(te, 'ఆమోదించారు.', 'Approved.')) : (askodoxWords(te, 'తిరస్కరించారు.', 'Rejected.')));
+        askodoxPosSnack(context, approve ? (askodoxWords(te, 'ఆమోదించారు.', 'Approved.')) : (askodoxWords(te, 'వద్దన్నారు.', 'Rejected.')));
       }
     } catch (e) {
       if (mounted) askodoxPosSnack(context, askodoxAdvanceErrorText(e, te));
@@ -440,9 +443,9 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
   String _ask(AskodoxJson e, String shop, bool te) {
     final amount = askodoxPaise(askodoxPosInt(e['amount_paise']));
     return switch ('${e['kind']}') {
-      'deposit' => te ? 'మీరు $shop కి $amount అడ్వాన్స్ ఇచ్చారా?' : 'Did you give $shop $amount as an advance?',
-      'redeem' => te ? 'మీ బాకీ కోసం మీ అడ్వాన్స్ నుంచి $amount తీసుకోవచ్చా?' : 'May $shop take $amount from your advance for your dues?',
-      _ => te ? '$shop మీకు $amount తిరిగి ఇచ్చిందా?' : 'Did $shop give you $amount back?',
+      'deposit' => te ? 'మీరు $shop కి $amount అడ్వాన్స్ ఇచ్చారా?' : askodoxFill('Did you give {0} {1} as an advance?', [shop, amount]),
+      'redeem' => te ? 'మీ బాకీ కోసం మీ అడ్వాన్స్ నుంచి $amount తీసుకోవచ్చా?' : askodoxFill('May {0} take {1} from your advance for your dues?', [shop, amount]),
+      _ => te ? '$shop మీకు $amount తిరిగి ఇచ్చిందా?' : askodoxFill('Did {0} give you {1} back?', [shop, amount]),
     };
   }
 
@@ -456,7 +459,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(key: const Key('askodoxMyAdvances'), padding: const EdgeInsets.all(12), children: [

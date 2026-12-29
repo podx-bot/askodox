@@ -3,6 +3,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
+from app.database.columns import add_column
+
 
 class LocalMobilityRepository:
     def __init__(self, db_path: str = "podx.db") -> None:
@@ -59,7 +61,7 @@ class LocalMobilityRepository:
             }
             for name, ddl in additions.items():
                 if name not in columns:
-                    conn.execute(f"ALTER TABLE local_mobility_jobs ADD COLUMN {name} {ddl}")
+                    add_column(conn, f"ALTER TABLE local_mobility_jobs ADD COLUMN {name} {ddl}")
 
     def create(self, requester_user_id: str, job_type: str, pickup_text: str,
                drop_text: str, pickup_lat=None, pickup_lon=None, note: str | None = None,

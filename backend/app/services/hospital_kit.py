@@ -24,7 +24,8 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
+from app.services import said_once
+from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -101,7 +102,7 @@ def _clean(value: Any, limit: int) -> str:
 
 
 def _phone(value: Any) -> str:
-    return (phone_key(value) or "")[-10:]
+    return indian_key(value)
 
 
 def _time(value: Any, default: str) -> str:
@@ -220,11 +221,11 @@ class HospitalKit:
             picked = sorted(docs, key=lambda d: (not d["today"], d["wait_minutes"]))
         msg = ""
         if found["emergency"]:
-            msg = ("ఇది ప్రమాదకరం కావచ్చు — క్యూ వద్దు, వెంటనే Emergency కి వెళ్ళండి / 108 కి కాల్ చేయండి."
+            msg = ("ఇది ప్రమాదకరం కావచ్చు. క్యూ వద్దు, వెంటనే ఎమర్జెన్సీకి వెళ్ళండి / 108 కి కాల్ చేయండి."
                    if te else "This may be serious -- skip the queue, go to Emergency now / call 108.")
         return {"hospital": biz["name"], "emergency": found["emergency"], "message": msg,
                 "departments": [{"key": k, "label": dept_name(k, te)} for k in found["departments"]],
-                "doctors": picked[:4], "note": ("ఇది రోగ నిర్ధారణ కాదు — సరైన డాక్టర్‌ని చూపించడం మాత్రమే." if te else
+                "doctors": picked[:4], "note": ("ఇది జబ్బు తేల్చడం కాదు, సరైన డాక్టర్‌ని చూపించడం మాత్రమే." if te else
                                                  "This is not a diagnosis -- only the right doctor to see.")}
 
     def take_token(self, business_id: str, user: str, data: Dict[str, Any], *, by_staff: bool = False) -> Dict[str, Any]:
@@ -241,13 +242,17 @@ class HospitalKit:
             biz = self._biz(conn, business_id)
             if by_staff:
                 self.store._require(conn, business_id, user, "customers")
+            # Tapped again because the answer was lost: the token that was given, never a second number for one patient.
+            was = said_once.seen(conn, business_id, "op.token", "desk" if by_staff else "own", data.get("client_txn_id"))
+            if was is not None:
+                return self._same_token(conn, business_id, was, "" if by_staff else user)
             doc = conn.execute("SELECT * FROM hk_doctors WHERE id = ? AND business_id = ? AND active = 1",
                                (str(data.get("doctor_id") or ""), business_id)).fetchone()
             if doc is None:
                 raise PosError(404, "doctor", "Doctor not found.")
             if not by_staff and conn.execute(
-                    "SELECT 1 FROM hk_tokens WHERE business_id = ? AND day = ? AND phone = ? AND status IN ('waiting', 'in')",
-                    (business_id, today, key)).fetchone():
+                    "SELECT 1 FROM hk_tokens WHERE business_id = ? AND day = ? AND status IN ('waiting', 'in') AND"
+                    " (customer_user = ? OR (? != '' AND phone = ?))", (business_id, today, user, key, key)).fetchone():
                 raise PosError(409, "token", "You already have a token here today.")
             number = conn.execute("SELECT COALESCE(MAX(number), 0) + 1 FROM hk_tokens WHERE doctor_id = ? AND day = ?",
                                   (doc["id"], today)).fetchone()[0]
@@ -256,15 +261,25 @@ class HospitalKit:
             token_id = _id("hkt")
             conn.execute("INSERT INTO hk_tokens (id, business_id, doctor_id, day, number, name, phone, customer_user, complaint,"
                          " department, emergency, source, created_at, by_user) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                         (token_id, business_id, doc["id"], today, number, name, key, "" if by_staff else user, complaint,
+                         (token_id, business_id, doc["id"], today, number, name, key, account_of(conn, key) if by_staff else user, complaint,
                           doc["department"], 1 if found["emergency"] else 0, "desk" if by_staff else "app",
                           self._now().isoformat(), user))
+            said_once.keep(conn, business_id, "op.token", "desk" if by_staff else "own", data.get("client_txn_id"),
+                           {"id": token_id, "ahead": ahead}, self._now().isoformat())
             people = [biz["owner_user_id"]] if found["emergency"] and biz["owner_user_id"] else []
         for person in people:
             self.notify(person, f"⚠️ Emergency words · token #{number}", f"{name}: {complaint[:80]}",
                         f"/biz/{business_id}/op", f"hk_emergency:{token_id}")
         return {"id": token_id, "number": number, "doctor": doc["name"], "room": doc["room"], "fee_paise": doc["fee_paise"],
                 "ahead": ahead, "wait_minutes": ahead * doc["minutes"], "emergency": found["emergency"], "day": today}
+
+    def _same_token(self, conn: sqlite3.Connection, business_id: str, was: Dict[str, Any], own: str) -> Dict[str, Any]:
+        row = conn.execute("SELECT t.*, d.name AS doctor, d.room, d.fee_paise, d.minutes FROM hk_tokens t JOIN hk_doctors d ON"
+                           " d.id = t.doctor_id WHERE t.id = ? AND t.business_id = ?", (was["id"], business_id)).fetchone()
+        if row is None or (own and row["customer_user"] != own):
+            raise PosError(409, "client_txn_id", "This transaction id was already used.")
+        return {"id": row["id"], "number": row["number"], "doctor": row["doctor"], "room": row["room"], "fee_paise": row["fee_paise"],
+                "ahead": was["ahead"], "wait_minutes": was["ahead"] * row["minutes"], "emergency": bool(row["emergency"]), "day": row["day"]}
 
     def queue(self, business_id: str, user: str, doctor_id: str = "") -> Dict[str, Any]:
         today = self._today()

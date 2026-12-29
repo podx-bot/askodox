@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _store, _user
 from app.services import platform_settings
-from app.services.notice_broadcast import NoticeBroadcast, NoticeError
+from app.services.notice_broadcast import NoticeBroadcast, NoticeError, give_back
 from app.services.notice_offers import NoticeOffers
 
 router = APIRouter(tags=["Notices"])
@@ -134,12 +134,9 @@ def send_one(request: Request, user: str, **fields: Any) -> Dict[str, Any]:
     out = service.create(user, charge=charge, **fields)
     people = out.pop("people", None)
     if people is not None:  # a new notification (a repeat of the same tap returns the stored one)
-        def unused(paise: int) -> None:
-            credits.refund_unused(user, f"notice:{out['id']}", paise, feature="notice")
-
         from app.services.push_service import push_service
 
-        service.deliver_async(out["id"], push_service(container), on_unused=unused)
+        service.deliver_async(out["id"], push_service(container), on_unused=give_back(credits, user, out["id"]))
         out["people"] = len(people)
     return out
 

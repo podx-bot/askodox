@@ -19,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/auth/sign_out.dart';
 import '../../../core/flags/askodox_release_phase.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/startup/after_start.dart';
 import '../../../core/update/askodox_update_service.dart';
 import '../../home/application/conversation_archive.dart';
 import '../../home/application/saved_options.dart';
@@ -36,6 +37,7 @@ import '../../home/presentation/question_mic.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../../core/i18n/talk_lines.dart';
 
 /// Which part of Profile is open: 'me' (default), 'settings' (opened from the
 /// header Menu in Phase 1 -- owner 2026-11-09: settings live in the Menu so
@@ -68,7 +70,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _checkUpdate() async {
     if (_checking || _installing) return;
     if (!AskodoxUpdateService.enabled) {
-      setState(() => _message = askodoxWords(_te, 'Signed live buildలో update feature పనిచేస్తుంది.', 'Updates work in signed live builds.'));
+      setState(() => _message = askodoxWords(_te, 'సైన్ చేసిన లైవ్ బిల్డ్‌లోనే అప్‌డేట్ పనిచేస్తుంది.', 'Updates work only in the released app.'));
       return;
     }
     setState(() {
@@ -83,7 +85,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _update = result.update;
         _message = result.update == null
             ? (askodoxWords(_te, 'మీ ASKODOX ఇప్పటికే తాజా వెర్షన్‌లో ఉంది.', 'ASKODOX is already up to date.'))
-            : (askodoxWords(_te, 'కొత్త ASKODOX update సిద్ధంగా ఉంది.', 'A new ASKODOX update is ready.'));
+            : (askodoxWords(_te, 'కొత్త ASKODOX అప్‌డేట్ సిద్ధంగా ఉంది.', 'A new ASKODOX update is ready.'));
       });
     } catch (e) {
       if (mounted) setState(() => _message = 'Update check failed: $e');
@@ -105,7 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (mounted) setState(() => _progress = value);
       });
       if (mounted) {
-        setState(() => _message = askodoxWords(_te, 'Android install promptను confirm చేయండి.', 'Confirm the Android install prompt.'));
+        setState(() => _message = askodoxWords(_te, 'Android అడిగినప్పుడు ఇన్‌స్టాల్ నొక్కండి.', 'Say yes when Android asks to install.'));
       }
     } catch (e) {
       if (mounted) setState(() => _message = 'Update failed: $e');
@@ -128,6 +130,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    AskodoxAfterStart.now(); // the staff rows are looked for here
     _loadRecent();
     _applyView();
   }
@@ -184,7 +187,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : selectedLocation.address.trim().isNotEmpty
             ? selectedLocation.address
             : selectedLocation.name;
-    String t(String en, String telugu) => te ? telugu : en;
+    String t(String en, String telugu) => te ? telugu : askodoxInWords(en);
     final early = ref.watch(askodoxEarlyAccessProvider).valueOrNull ?? EarlyAccessInfo.inactive;
     final signedIn = ref.watch(authSessionProvider).user != null;
     final owned = ref.watch(askodoxRoleProvider).owned;
@@ -218,7 +221,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               icon: Icons.phone_iphone_rounded,
               title: t('Sign in with your phone', 'మీ ఫోన్‌తో సైన్ ఇన్ చేయండి'),
               subtitle: t('Needed only to send requests and see their status.',
-                  'అభ్యర్థనలు పంపడానికి, వాటి స్థితి చూడడానికి మాత్రమే అవసరం.'),
+                  'రిక్వెస్ట్‌లు పంపడానికి, వాటి సంగతి చూడడానికి మాత్రమే అవసరం.'),
               onTap: () => context.push('/onboarding?signin=1')),
         ]),
       // Phase 1: no Business tab, so no shortcut to it.
@@ -247,11 +250,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 () => context.push('/shop-scan'), route: '/shop-scan', words: ['scan', 'supermarket', 'స్కాన్']),
             if (askodoxShownNow('profile-mobility'))
             row('profile-mobility', 'me', Icons.local_taxi_outlined, 'Rides, parcels & carpool', 'రైడ్స్, పార్సెల్స్ & కార్‌పూల్',
-                'Book, track, or drive / deliver.', 'బుక్, ట్రాక్, లేదా డ్రైవ్ / డెలివర్.', () => context.push('/mobility'), route: '/mobility',
+                'Book, track, or drive / deliver.', 'బుక్, ట్రాక్, లేదా డ్రైవ్ / డెలివరీ.', () => context.push('/mobility'), route: '/mobility',
                 guide: 'screen_mobility', words: ['ride', 'parcel', 'auto', 'taxi', 'రైడ్', 'పార్సెల్']),
             row('profile-buddy', 'me', Icons.pets_outlined, 'My talking friend', 'నా బొమ్మ',
                 'Talks back in a funny voice, eats, laughs, makes a video.', 'సరదా గొంతుతో మాట్లాడుతుంది, తింటుంది, నవ్వుతుంది, వీడియో చేస్తుంది.',
-                () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', 'buddy', 'दोस्त']),
+                () => context.push('/me/buddy'), route: '/me/buddy', words: ['friend', 'talking', 'బొమ్మ', askodoxWordsFor('buddy'), 'दोस्त']),
             row('profile-guide-help', 'me', askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded,
                 'Learn ASKODOX', 'నేర్చుకోండి', 'Practice, app tour, voice.', 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్.',
                 () => context.push('/me/guide-help'), route: '/me/guide-help', words: ['guide', 'tour', 'help', 'గైడ్', 'టూర్', 'సహాయం']),
@@ -307,13 +310,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           children: [
             row('profile-tax-assistant', 'me', Icons.account_balance_outlined, 'Personal Tax Assistant',
                 'Personal Tax Assistant', 'Income tax (new vs old) and GST estimates.',
-                'Income tax (new vs old), GST అంచనాలు.', () => context.push('/intel/tax'), route: '/intel/tax',
+                'ఇన్‌కమ్ ట్యాక్స్ (కొత్త, పాత), GST అంచనాలు.', () => context.push('/intel/tax'), route: '/intel/tax',
                 words: ['tax', 'income tax', 'itr', 'gst', 'పన్ను', 'ట్యాక్స్']),
-            row('profile-personal-finance', 'me', Icons.wallet_outlined, 'All money tools', 'డబ్బు tools అన్నీ',
-                'Tax, GST, smart tricks, scam checks, payment methods.', 'Tax, GST, smart tricks, మోసాల checks, payment methods.',
+            row('profile-personal-finance', 'me', Icons.wallet_outlined, 'All money tools', 'డబ్బు టూల్స్ అన్నీ',
+                'Tax, GST, smart tricks, scam checks, payment methods.', 'ట్యాక్స్, GST, స్మార్ట్ ట్రిక్స్, మోసాల చెక్‌లు, పేమెంట్ పద్ధతులు.',
                 () => context.push('/me/finance'), route: '/me/finance', words: ['finance', 'money', 'fraud', 'scam', 'డబ్బు', 'మోసం']),
             row('profile-shop-advances', 'me', Icons.savings_outlined, 'Shop advances', 'షాప్ అడ్వాన్సులు',
-                'Approve what a shop recorded for you.', 'షాప్ నమోదు చేసినవి ఆమోదించండి.',
+                'Approve what a shop recorded for you.', 'షాప్ రాసినవి చూసి ఒప్పుకోండి.',
                 () => context.push('/me/shop-advances'), route: '/me/shop-advances', words: ['advance', 'approve', 'money', 'డబ్బు', 'ఆమోదం']),
           ]),
       // Phase 1 = one role (a customer): no role chips, role editor or opportunities.
@@ -428,7 +431,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             if (owned.contains(AskodoxUserRole.deliveryPartner))
               row('askodoxProfileDeliveryOpportunities', 'me', Icons.delivery_dining_rounded, 'Delivery & ride partner',
                   'డెలివరీ & రైడ్ పార్ట్‌నర్', 'Go online and accept nearby requests.',
-                  'ఆన్‌లైన్‌కి వెళ్లి దగ్గరి రిక్వెస్ట్‌లు అంగీకరించండి.', () => context.push('/mobility?tab=3'), route: '/mobility?tab=3',
+                  'ఆన్‌లైన్‌కి వెళ్ళి దగ్గరి రిక్వెస్ట్‌లు తీసుకోండి.', () => context.push('/mobility?tab=3'), route: '/mobility?tab=3',
                   guide: 'screen_partner', key: const Key('askodoxProfileDeliveryOpportunities'), words: ['partner', 'driver']),
           ]),
     ];
@@ -443,18 +446,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: Icons.storefront_rounded,
           children: [
             row('profile-business-center', 'business', Icons.insights_rounded, 'Business dashboard', 'వ్యాపార డాష్‌బోర్డ్',
-                'Bills (POS), requests, new demand.', 'బిల్లులు (POS), అభ్యర్థనలు, కొత్త డిమాండ్.',
+                'Bills (POS), requests, new demand.', 'బిల్లులు (POS), రిక్వెస్ట్‌లు, కొత్త డిమాండ్.',
                 () => context.push('/business'), route: '/business',
                 guide: 'screen_business', words: ['pos', 'bill', 'shop', 'billing', 'బిల్లు', 'షాప్', 'వ్యాపారం']),
             row('profile-my-listings', 'business', Icons.inventory_2_outlined, 'My listings & catalog', 'నా లిస్టింగ్‌లు & కేటలాగ్',
-                'What buyers can find from you.', 'కొనుగోలుదారులకు కనిపించేవి.', () => context.push('/listings/mine'), route: '/listings/mine',
+                'What buyers can find from you.', 'కొనేవాళ్ళకు కనిపించేవి.', () => context.push('/listings/mine'), route: '/listings/mine',
                 guide: 'screen_listings', words: ['listing', 'products', 'catalog', 'sell', 'అమ్మ', 'లిస్టింగ్']),
             row('profile-payment-methods', 'business', Icons.account_balance_wallet_outlined, 'My payment methods',
                 'నా పేమెంట్ పద్ధతులు', 'Your own UPI QR / bank — buyers pay you directly.',
                 'మీ UPI QR / బ్యాంక్ — కొనేవారు నేరుగా మీకే కడతారు.', () => context.push('/me/payment-methods'), route: '/me/payment-methods',
                 words: ['upi', 'qr', 'bank', 'payment', 'phonepe', 'gpay', 'paytm', 'పేమెంట్', 'బ్యాంక్']),
             row('profile-enquiries', 'business', Icons.mark_email_unread_outlined, 'Customer enquiries', 'కస్టమర్ ఎంక్వైరీలు',
-                'Accept or decline; contact shared only after you accept.', 'అంగీకరించాకే కాంటాక్ట్ షేర్ అవుతుంది.',
+                'Accept or decline; contact shared only after you accept.', 'ఒప్పుకున్నాకే కాంటాక్ట్ షేర్ అవుతుంది.',
                 () => context.push('/orders/incoming'), route: '/orders/incoming', guide: 'screen_enquiries', words: ['orders', 'enquiry', 'ఆర్డర్']),
             row('profile-promotions', 'business', Icons.local_offer_outlined, 'Offers & promotions', 'ఆఫర్లు & ప్రమోషన్లు',
                 'Create discounts customers see.', 'కస్టమర్లకు కనిపించే తగ్గింపులు.', () => context.push('/business/promotions'), route: '/business/promotions',
@@ -490,9 +493,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             icon: Icons.verified_user_outlined,
             children: [
               if (askodoxShownNow('profile-verification'))
-              row('profile-verification', 'settings', Icons.verified_user_outlined, 'Verification (KYC)', 'ధృవీకరణ (KYC)',
-                  'Verified sellers get more trust.', 'ధృవీకరించిన వారికి ఎక్కువ నమ్మకం.', () => context.push('/verification'), route: '/verification',
-                  guide: 'screen_kyc', words: ['kyc', 'verify', 'ధృవీకరణ']),
+              row('profile-verification', 'settings', Icons.verified_user_outlined, 'Verification (KYC)', 'వెరిఫికేషన్ (KYC)',
+                  'Verified sellers get more trust.', 'వెరిఫై అయినవారికి ఎక్కువ నమ్మకం.', () => context.push('/verification'), route: '/verification',
+                  guide: 'screen_kyc', words: ['kyc', 'verify', 'సరిచూశాం']),
               if (askodoxShownNow('profile-plans'))
               row('profile-plans', 'settings', Icons.workspace_premium_outlined, 'Plans & subscription', 'ప్లాన్లు & సబ్‌స్క్రిప్షన్',
                   'Your plan and what each plan adds.', 'మీ ప్లాన్, ప్రతి ప్లాన్‌లో ఏముంది.', () => context.push('/plans'), route: '/plans',
@@ -502,8 +505,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   () => context.push('/me/ai-credits'), route: '/me/ai-credits',
                   words: ['credits', 'recharge', 'balance', 'wallet', 'రీఛార్జ్', 'క్రెడిట్స్']),
               if (askodoxShownNow('profile-buyer-agent'))
-              row('profile-buyer-agent', 'settings', Icons.smart_toy_outlined, 'My buyer agent', 'నా Buyer agent',
-                  'What waits for you: shop advances, payment methods.', 'మీ కోసం ఆగినవి: shop advances, payment methods.',
+              row('profile-buyer-agent', 'settings', Icons.smart_toy_outlined, 'My buyer agent', 'నా బయ్యర్ ఏజెంట్',
+                  'What waits for you: shop advances, payment methods.', 'మీ కోసం ఆగినవి: షాప్ అడ్వాన్స్‌లు, పేమెంట్ పద్ధతులు.',
                   () => context.push('/me/agent'), route: '/me/agent', words: ['agent', 'assistant', 'pending', 'ఏజెంట్']),
               // Travel Radio is Phase 2 only (owner 2026-11-09): hidden from the Phase 1 Profile.
               if (askodoxShownNow('profile-radio'))
@@ -514,7 +517,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       AskodoxNavSection(
           key: const Key('askodoxProfileSection-settings'),
           grid: true,
-          title: t('Settings & Privacy', 'సెట్టింగ్స్ & గోప్యత'),
+          title: t('Settings & Privacy', 'సెట్టింగ్స్ & ప్రైవసీ'),
           icon: Icons.settings_outlined,
           children: [
             if (!widget.alone) row('profile-location', 'settings', Icons.location_on_outlined, 'Location', 'లొకేషన్', '', '',
@@ -525,7 +528,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               secondary: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
               title: Text(t('Always speak replies', 'ప్రతి జవాబు వాయిస్‌లో'), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(t('Off: replies follow how you ask -- typed gets text, mic gets voice. On: every reply is spoken.',
-                  'ఆఫ్: మీరు ఎలా అడిగితే అలా -- type చేస్తే text, mic లో అడిగితే voice. ఆన్: ప్రతి జవాబు వినిపిస్తుంది.')),
+                  'ఆఫ్: మీరు ఎలా అడిగితే అలా -- టైప్ చేస్తే టెక్స్ట్, మైక్‌లో అడిగితే వాయిస్. ఆన్: ప్రతి జవాబు వినిపిస్తుంది.')),
               value: ref.watch(askodoxVoiceModeProvider),
               onChanged: (on) => ref.read(askodoxVoiceModeProvider.notifier).set(on),
             ),
@@ -539,7 +542,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 secondary: Icon(Icons.bug_report_outlined, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                 title: Text(t('Test Mode (staff)', 'Test Mode (staff)'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(t('Records this phone\'s screens, replies, voice and errors for the team. Turns off by itself in 7 days.',
-                    'ఈ phone లో screens, జవాబులు, voice, errors team కోసం record అవుతాయి. 7 రోజుల్లో దానంతట అదే off అవుతుంది.')),
+                    'ఈ ఫోన్‌లో స్క్రీన్లు, జవాబులు, వాయిస్, తప్పులు టీమ్ కోసం రికార్డ్ అవుతాయి. 7 రోజుల్లో దానంతట అదే ఆఫ్ అవుతుంది.')),
                 value: ref.watch(askodoxTestModeProvider).enabled,
                 onChanged: (on) => ref.read(askodoxTestModeProvider.notifier).setEnabled(on),
               ),
@@ -554,7 +557,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 guide: 'screen_notifications', words: ['notification', 'alerts', 'నోటిఫికేషన్']),
             if (signedIn)
               row('askodoxProfileMemoryEntry', 'settings', Icons.psychology_alt_outlined, 'Memory & personalization',
-                  'మెమరీ & వ్యక్తిగతీకరణ', 'Private; correct, delete or switch off.', 'ప్రైవేట్; సరిచేయండి, తొలగించండి లేదా ఆపండి.',
+                  'మెమరీ & వ్యక్తిగతీకరణ', 'Private; you can correct, delete or switch it off.', 'ప్రైవేట్; సరిచేయండి, తొలగించండి లేదా ఆఫ్ చేయండి.',
                   () => context.push('/profile/memory'), route: '/profile/memory',
                   guide: 'screen_memory', key: const Key('askodoxProfileMemoryEntry'), words: ['memory', 'history', 'మెమరీ', 'చరిత్ర']),
             row('profile-privacy', 'settings', Icons.privacy_tip_outlined, 'Privacy & data', 'గోప్యత & డేటా',
@@ -567,11 +570,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final toolsSections = <Widget>[
       AskodoxNavSection(
           key: const Key('askodoxProfileSection-worktools'),
-          title: t('Work tools', 'పని సాధనాలు'),
+          title: t('Work tools', 'పని టూల్స్'),
           icon: Icons.handyman_outlined,
           children: [
             row('profile-pos', 'me', Icons.point_of_sale_rounded, 'POS, billing, GST & stock', 'POS, బిల్లింగ్, GST & స్టాక్',
-                'Counter bills, invoices, purchases, staff, printer.', 'కౌంటర్ బిల్లులు, ఇన్వాయిస్, కొనుగోళ్లు, స్టాఫ్, ప్రింటర్.',
+                'Counter bills, invoices, purchases, staff, printer.', 'కౌంటర్ బిల్లులు, ఇన్‌వాయిస్, కొనుగోళ్లు, స్టాఫ్, ప్రింటర్.',
                 () => context.push('/pos'), route: '/pos', words: ['pos', 'bill', 'gst', 'stock', 'invoice', 'బిల్', 'స్టాక్']),
             row('profile-crm', 'me', Icons.people_alt_outlined, 'Customers & leads', 'కస్టమర్లు & లీడ్స్',
                 'Customers, quotations, follow-ups, dues.', 'కస్టమర్లు, కొటేషన్లు, ఫాలో-అప్‌లు, బాకీలు.',
@@ -648,7 +651,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     : t('Tell us what went wrong.', 'ఏం తప్పు జరిగిందో చెప్పండి.')),
             // Play User Data policy: the privacy policy is one tap away inside the app (owner 2026-11-10).
             row('profile-privacy-policy', 'settings', Icons.policy_outlined, 'Privacy policy & terms',
-                'గోప్యతా విధానం & నిబంధనలు', 'What ASKODOX keeps, why, and your rights.',
+                'ప్రైవసీ పాలసీ & నిబంధనలు', 'What ASKODOX keeps, why, and your rights.',
                 'ASKODOX ఏమి దాస్తుంది, ఎందుకు, మీ హక్కులు.',
                 () => launchUrl(Uri.parse('https://askodox.com/privacy/'), mode: LaunchMode.externalApplication),
                 words: ['privacy', 'policy', 'terms', 'గోప్యత', 'నిబంధనలు']),
@@ -663,7 +666,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       if (!await openStaffWorkspace(context, ref) && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                             content: Text(t('Could not open the Staff Workspace. Check the connection.',
-                                'స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.'))));
+                                askodoxTalk('స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.')))));
                       }
                     })),
           ]),
@@ -683,7 +686,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                           const SizedBox(width: 10),
                           Expanded(
-                              child: Text(t('App Update', 'యాప్ అప్డేట్'),
+                              child: Text(t('App Update', 'యాప్ అప్‌డేట్'),
                                   style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900)))
@@ -691,7 +694,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         const SizedBox(height: 8),
                         Text(t(
                             'Check and install the latest signed ASKODOX build without reinstalling manually.',
-                            'Manual reinstall లేకుండా తాజా signed ASKODOX buildని చెక్ చేసి install చేయండి.')),
+                            'మళ్ళీ మొదటి నుంచి ఇన్‌స్టాల్ చేయకుండానే కొత్త ASKODOX వెర్షన్ చూసి వేసుకోండి.')),
                         if (_message != null) ...[
                           const SizedBox(height: 10),
                           Text(_message!)
@@ -712,7 +715,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           strokeWidth: 2))
                                   : const Icon(Icons.refresh_rounded),
                               label: Text(
-                                  t('Check for Update', 'అప్డేట్ చెక్ చేయండి')))
+                                  t('Check for Update', 'అప్‌డేట్ చెక్ చేయండి')))
                         else
                           FilledButton.icon(
                               onPressed: _installing ? null : _install,
@@ -845,7 +848,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             key: const Key('askodoxVoiceModeSwitch'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             secondary: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
-            title: Text(askodoxWords(te, 'ప్రతి జవాబు వాయిస్‌లో', 'Always speak replies')),
+            title: Text(askodoxWords(te, 'ప్రతి జవాబు వాయిస్‌లో', 'Always say replies aloud')),
             value: ref.watch(askodoxVoiceModeProvider),
             onChanged: (on) => ref.read(askodoxVoiceModeProvider.notifier).set(on),
           ),

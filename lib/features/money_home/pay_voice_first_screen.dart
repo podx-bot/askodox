@@ -16,6 +16,7 @@ import '../pos/domain/voice_language.dart';
 import 'pay_voice_first_logic.dart';
 import 'pay_voice_memory.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// PAYMENT VOICE FIRST (owner 2026-12-13): the guided payment voice setup that opens right after sign-in, before the
 /// introduction. ONE step on the screen, spoken; the taps numbered with the exact button words; three answers only
@@ -321,7 +322,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         backgroundColor: AskodoxLook.bg,
         body: SafeArea(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : Padding(
                   padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
                   child: _body(te),
@@ -345,7 +346,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           minHeight: 6,
           borderRadius: BorderRadius.circular(6)),
       const SizedBox(height: 4),
-      Text(te ? '$done / ${steps.length} అయ్యాయి' : '$done of ${steps.length} done',
+      Text(te ? '$done / ${steps.length} అయ్యాయి' : askodoxFill('{0} of {1} done', [done, steps.length]),
           style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
     ]);
     if (next == null) {
@@ -372,7 +373,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       const SizedBox(height: 18),
       Expanded(
         child: ListView(children: [
-          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందింది" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
+          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందాయి" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
                   : askodoxPayVoiceTitle(shown, te: te, reason: widget.reason),
               key: const Key('askodoxPayVoiceFirstTitle'),
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
@@ -410,7 +411,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         _big(askodoxWords(te, 'అవును, వినిపించింది', 'Yes, I heard it'), const Key('askodoxPayVoiceFirstHeardYes'), () => _heard(true)),
         const SizedBox(height: 10),
         // not heard = fix the volume (the old "No, I did not")
-        _plain(askodoxWords(te, 'సరిచెయ్యి: వినిపించలేదు', 'Change: I did not hear it'), const Key('askodoxPayVoiceFirstHeardNo'),
+        _plain(askodoxWords(te, 'వినిపించలేదు', 'I did not hear it'), const Key('askodoxPayVoiceFirstHeardNo'),
             () => _heard(false)),
       ] else ...[
         _big(askodoxWords(te, 'అవును', 'Yes'), const Key('askodoxPayVoiceFirstYes'), _busy ? null : () => _yes(next)),
@@ -426,7 +427,8 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       TextButton(
         key: const Key('askodoxPayVoiceFirstStop'),
         onPressed: _stop,
-        child: Text(askodoxWords(te, 'కాదు', 'No'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        child: Text(_askHeard ? (askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now')) : (askodoxWords(te, 'కాదు', 'No')),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       ),
     ]);
   }

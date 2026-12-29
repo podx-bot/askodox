@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import build
 from app.services.pos_returns import _photo_bytes, shrink_photo
 from app.services.pos_store import PosError, PosStore, _clean
 
@@ -93,9 +94,7 @@ class PosPackCheck:
         self.notify = notify
         self.reader = reader
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
+        build(self.store._connect, SCHEMA)  # only when they are not there yet: the card of a customer's order makes this class each time
 
     # ------------------------------------------------------------------ shop
     def _order(self, conn, order_id: str):

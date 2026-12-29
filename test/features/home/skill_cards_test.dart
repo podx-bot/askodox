@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'package:podx/features/notices/notice_repository.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/said_answers.dart';
 import 'package:podx/services/chat_attachment_service.dart';
+import 'package:podx/services/in_app_assistant_service.dart' show askodoxWorkNow;
 import 'package:podx/services/media_picker.dart';
 
 /// Agents instead of pages (design section 13). Made-up shop data only.
@@ -150,6 +152,22 @@ class _Repo extends AskodoxPosRepository {
     return {'link': {'slug': body['slug'], 'url': 'https://askodox.com/s/${body['slug']}', 'enabled': true}};
   }
 
+  final postDrafts = <String>[], posts = <String>[];
+  @override
+  Future<AskodoxJson> shopPostDraft(String id, {String say = '', String lang = 'te', bool again = false}) async {
+    if (id == 'broken') throw const AskodoxPosException('failed');
+    postDrafts.add('$say|$again');
+    return {'caption': 'Happy New Year', 'shop': 'Sai Tiffins',
+      'image_base64': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='};
+  }
+
+  @override
+  Future<AskodoxJson> createShopPost(String id, String caption, String imageBase64) async {
+    expect(base64Decode(imageBase64), isNotEmpty);
+    posts.add(caption);
+    return const {};
+  }
+
   final added = <String>[];
   final skipped = <String>[];
   @override
@@ -174,7 +192,7 @@ class _Repo extends AskodoxPosRepository {
 
   final asked = <String>[];
   @override
-  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) async {
+  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = '', bool sums = false}) async {
     asked.add('$from|$to|$due|$q|$customer');
     return {
       'bills': [
@@ -1034,11 +1052,48 @@ void main() {
     expect(find.byKey(const Key('askodoxSkillCustomersCount')), findsOneWidget);
   });
 
-  testWidgets('post: the shop best offer fills it; No posts nothing', (tester) async {
-    await marketing(tester, const AskodoxPostSkillCard(businessId: 'b1', shopName: 'Sai Tiffins'));
-    expect(find.textContaining('Dosa 10% off'), findsWidgets);
+  testWidgets('post: a ready poster with nothing said, never an empty box; Yes posts that very picture', (tester) async {
+    final (_, repo) = await marketing(tester, const AskodoxPostSkillCard(businessId: 'b1', said: 'ఈ రోజు పోస్ట్ పెట్టు'));
+    expect(repo.postDrafts, ['|false'], reason: 'the words name no subject: the server makes it ready');
+    expect(find.byKey(const Key('askodoxSkillPostPicture')), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tap(tester, 'askodoxSkillPostEdit');
+    expect(find.byKey(const Key('askodoxAsk-shop_post')), findsOneWidget);
+    expect(askodoxWorkNow.asked, 'shop_post');
+    await tap(tester, 'askodoxSkillPostAgain');
+    expect(repo.postDrafts.last, '|true');
+    expect(repo.posts, isEmpty);
+    await tap(tester, 'askodoxSkillPostYes');
+    expect(repo.posts, ['Happy New Year']);
+    expect(find.byKey(const Key('askodoxSkillPostYes')), findsNothing);
+  });
+
+  testWidgets('post: said words make it; No posts nothing; no picture = one question', (tester) async {
+    final (_, repo) = await marketing(tester, const AskodoxPostSkillCard(businessId: 'b1', said: 'సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు'));
+    expect(repo.postDrafts, ['సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు|false']);
     await tap(tester, 'askodoxSkillPostNo');
     expect(find.byKey(const Key('askodoxSkillPostYes')), findsNothing);
+    expect(repo.posts, isEmpty);
+    await marketing(tester, const AskodoxPostSkillCard(key: Key('two'), businessId: 'broken'));
+    expect(find.byKey(const Key('askodoxAsk-shop_post')), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('a card with nothing to show asks one line in the chat, never an empty box', (tester) async {
+    for (final (card, key) in <(Widget, String)>[
+      (const AskodoxItemsSkillCard(businessId: 'b1'), 'shop_items'),
+      (const AskodoxPricesSkillCard(businessId: 'b1'), 'shop_prices'),
+      (const AskodoxSendSkillCard(businessId: 'b1'), 'shop_send'),
+      (const AskodoxFindSkillCard(businessId: 'b1'), 'shop_find'),
+    ]) {
+      askodoxWorkNow.ask('');
+      await tester.pumpWidget(const SizedBox());
+      await marketing(tester, card);
+      expect(find.byKey(Key('askodoxAsk-$key')), findsOneWidget, reason: key);
+      expect(find.byType(TextField), findsNothing, reason: key);
+      expect(askodoxWorkNow.asked, key);
+      expect(askodoxSkillQuestion(key, te: true), isNotEmpty);
+    }
   });
 
   Future<_CamRepo> camera(WidgetTester tester, Widget card, {bool set = true}) async {
@@ -1058,7 +1113,9 @@ void main() {
     expect(repo.looked, ['Chicken']);
     final other = await camera(tester, const AskodoxFindSkillCard(key: Key('two'), businessId: 'b1', said: 'stock chudu'));
     expect(other.looked, isEmpty);
-    expect(find.byKey(const Key('askodoxSkillFindWords')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxAsk-shop_find')), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(askodoxWorkNow.asked, 'shop_find');
   });
 
   testWidgets('count: the photo fills it, a tap fixes a dot, the stock changes on yes only', (tester) async {

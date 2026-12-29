@@ -21,6 +21,8 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
+
 RING_SECONDS = 30
 MAX_CALL_SECONDS = 60 * 60
 MAX_CALLS_PER_HOUR = 30
@@ -124,7 +126,7 @@ class AppCalls:
             for table, column, kind in MIGRATIONS:
                 have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
                 if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -408,17 +410,8 @@ class AppCalls:
 
 def callee_for_phone(conn: sqlite3.Connection, raw: Any) -> str:
     """The ASKODOX user signed in with this 10-digit number, or ''."""
-    key = phone_key(raw)
-    if not key:
-        return ""
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'auth_accounts'").fetchone():
-        row = conn.execute("SELECT user_id FROM auth_accounts WHERE phone_key = ?", (key,)).fetchone()
-        if row and row["user_id"]:
-            return str(row["user_id"])
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'push_tokens'").fetchone():
-        user = f"app-phone-{key}"
-        if conn.execute("SELECT 1 FROM push_tokens WHERE user_id = ?", (user,)).fetchone():
-            return user
-    return ""
+    from app.services.account_identity import account_of
+
+    return account_of(conn, raw)
 
 

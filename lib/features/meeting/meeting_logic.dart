@@ -1,5 +1,8 @@
+import '../../core/i18n/app_words.dart';
 // Agents Meeting (owner 2026-12-04): pure helpers for the meeting page. The server (`agents_meeting.py`) decides
 // what each agent says; the app only picks the language, keeps the person's "no" for today and lays the cards out.
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// One agent's line in the person's language (te / en; other languages read the English line).
 class AskodoxMeetingAgent {
@@ -48,8 +51,19 @@ List<AskodoxMeetingAgent> askodoxMeetingAgents(Map<String, Object?> meeting, {re
 
 /// What the meeting says aloud when it opens: the server's whole line in the person's language.
 String askodoxMeetingSpeech(Map<String, Object?> meeting, {required bool te}) =>
-    '${(te ? meeting['speak_te'] : meeting['speak_en']) ?? meeting['speak_en'] ?? ''}';
+    '${(te ? meeting['speak_te'] : askodoxInWords(meeting['speak_en'])) ?? meeting['speak_en'] ?? ''}';
 
 /// The key under which today's "no" answers are kept on this phone (a new day asks again).
 String askodoxMeetingNoKey(String scope, DateTime now) =>
     'askodox.meeting.no.v1.$scope.${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+
+/// The answers of the days before: each day and shop left one more line in the settings for ever.
+Future<void> askodoxTidyMeetingAnswers(DateTime now) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final today = askodoxMeetingNoKey('', now).split('.').last;
+    for (final key in prefs.getKeys().where((k) => k.startsWith('askodox.meeting.no.v1.') && !k.endsWith('.$today')).toList()) {
+      await prefs.remove(key);
+    }
+  } catch (_) {}
+}

@@ -124,7 +124,7 @@ void main() {
   testWidgets('memory grouped by role (Service taker = services / jobs), with statuses', (tester) async {
     await _pump(tester);
     expect(find.byKey(const ValueKey('askodoxMemoryRole-buyer')), findsOneWidget);
-    expect(find.text('Service taker (services / jobs)'), findsOneWidget);
+    expect(find.text('Looking for a service or job'), findsOneWidget);
     expect(find.text('43 inch TV'), findsOneWidget);
     expect(find.textContaining('Updated'), findsOneWidget);
     expect(find.textContaining('never OTPs, passwords or card numbers'), findsOneWidget);

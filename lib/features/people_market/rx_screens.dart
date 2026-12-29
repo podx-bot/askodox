@@ -17,6 +17,7 @@ import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/place_row.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): a prescription photo goes to up to 3 nearby pharmacies. The shop's
 /// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / change / no
@@ -112,7 +113,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
   Future<void> _otherPlace() async {
     final here = ref.read(locationControllerProvider), at = _at;
     final place = await AskodoxMapPinPicker.open(context,
-        title: askodoxWords(_te, 'ఎక్కడ దగ్గర షాపులు కావాలి?', 'Shops near which place?'),
+        title: askodoxWords(_te, 'ఏ చోటు దగ్గర షాపులు కావాలి?', 'Shops near which place?'),
         center: at != null ? (at.latitude, at.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
     if (place != null && mounted) await _near(shown: GeoPoint(place.latitude, place.longitude), name: askodoxWithoutNumbers(place.label, _te));
   }
@@ -157,7 +158,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
     final title = askodoxWords(te, 'ప్రిస్క్రిప్షన్ పంపండి', 'Send a prescription');
     final line = Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+      child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
           key: const Key('askodoxRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
     );
     if (_step == 1) {
@@ -177,7 +178,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
               key: const Key('askodoxRxPhoto'),
               onPressed: _photos.length >= 3 ? null : () => unawaited(_photo(true)),
               icon: const Icon(Icons.photo_camera),
-              label: Text(te ? 'ఫోటో (${_photos.length}/3)' : 'Photo (${_photos.length}/3)'),
+              label: Text(te ? 'ఫోటో (${_photos.length}/3)' : askodoxFill('Photo ({0}/3)', [_photos.length])),
             ),
             OutlinedButton.icon(
               key: const Key('askodoxRxGallery'),
@@ -218,7 +219,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
         question: askodoxWords(te, 'ఏ షాపులకు పంపాలి? (3 వరకు)', 'Which shops? (up to 3)'),
         onBack: () => setState(() => _step = 1),
         body: _locating
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                 if (_at == null) ...[
                   Text(askodoxWords(te, 'ఫోన్ లొకేషన్ దొరకలేదు. లొకేషన్ ఆన్ చేయండి, లేదా చోటు మ్యాప్‌లో చూపించండి.', 'The phone gave no location. Turn it on, or show the place on the map.'),
@@ -391,7 +392,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
 
   String _status(String s, bool te) => switch (s) {
         'asked' => askodoxWords(te, 'షాప్ చూస్తోంది', 'Shop is checking'),
-        'replied' => askodoxWords(te, 'ధర వచ్చింది', 'Price in'),
+        'replied' => askodoxWords(te, 'ధర వచ్చింది', 'Price received'),
         'not_available' => askodoxWords(te, 'అక్కడ లేవు', 'Not available'),
         'picked' => askodoxWords(te, 'ఆర్డర్ చేశారు', 'Ordered'),
         'declined' => askodoxWords(te, 'వద్దన్నారు', 'Said no'),
@@ -490,11 +491,11 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
                         key: const Key('askodoxMyRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)
@@ -639,7 +640,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
         if (name.isEmpty) continue;
         final price = askodoxParsePaise(l.price.text);
         if (price == null || price <= 0) {
-          askodoxPosSnack(context, te ? '$name కి ధర రాయండి.' : 'Write the price of $name.');
+          askodoxPosSnack(context, te ? '$name కి ధర రాయండి.' : askodoxFill('Write the price of {0}.', [name]));
           return;
         }
         items.add({'name': name, 'price_paise': price, 'qty': int.tryParse(l.qty.text.trim()) ?? 1});
@@ -759,11 +760,11 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
+                    Text(te ? askodoxRxPharmacistLine.$2 : askodoxInWords(askodoxRxPharmacistLine.$1),
                         style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)

@@ -142,7 +142,7 @@ class RxOrders:
             open_now = conn.execute("SELECT COUNT(*) AS n FROM rx_requests WHERE user_id = ? AND status = 'open'",
                                     (user,)).fetchone()["n"]
             if open_now >= MAX_OPEN:
-                raise PosError(429, "too_many", "మీకు ఇప్పటికే 3 prescription అడుగులు ఉన్నాయి. ఒకటి అయ్యాక అడగండి.")
+                raise PosError(429, "too_many", "మీకు ఇప్పటికే 3 ప్రిస్క్రిప్షన్ రిక్వెస్ట్‌లు ఉన్నాయి. ఒకటి అయ్యాక అడగండి.")
             shops = [s for s in shop_rows(conn, chosen if chosen else None) if s["open"] and is_pharmacy(s)]
         targets: List[Dict[str, Any]] = []
         for s in shops:
@@ -173,7 +173,7 @@ class RxOrders:
                              " 'asked', ?)", (rid, s["id"], s["distance_km"]))
         for s in targets:
             self.notify(s["owner"], "కొత్త prescription / New prescription",
-                        "ఒక కస్టమర్ prescription పంపారు. ఫార్మసిస్ట్ చూసి ధర చెప్పండి.", f"/biz/{s['id']}/rx",
+                        "ఒక కస్టమర్ ప్రిస్క్రిప్షన్ పంపారు. ఫార్మసిస్ట్ చూసి ధర చెప్పండి.", f"/biz/{s['id']}/rx",
                         f"rx-ask:{rid}:{s['id']}")
         out = self.view(user, rid)
         out["reply"] = (f"{len(targets)} దగ్గర్లోని మెడికల్ షాపులకు పంపాను. ఫార్మసిస్ట్ చూసి ధర చెప్తారు. "

@@ -68,9 +68,9 @@ class AskodoxStory {
 
 /// A chip's text: the person's own words, with a short lead for supplier / bills / headache.
 String askodoxStoryChipText(String key, String value, bool te) => switch (key) {
-      'supplier' => te ? 'సప్లయర్: $value' : 'Supplier: $value',
-      'bills' => te ? 'బిల్స్: $value' : 'Bills: $value',
-      'problem' => te ? 'సమస్య: $value' : 'Problem: $value',
+      'supplier' => te ? 'సప్లయర్: $value' : askodoxFill('Supplier: {0}', [value]),
+      'bills' => te ? 'బిల్స్: $value' : askodoxFill('Bills: {0}', [value]),
+      'problem' => te ? 'సమస్య: $value' : askodoxFill('Problem: {0}', [value]),
       _ => value,
     };
 
@@ -230,13 +230,13 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
             for (final k in askodoxStoryKinds)
               FilterChip(
                 key: ValueKey('askodoxStoryKind-${k.$1}'),
-                label: Text(te ? k.$3 : k.$2),
+                label: Text(te ? k.$3 : askodoxInWords(k.$2)),
                 selected: story.picks.contains(k.$1),
                 onSelected: (_) => ref.read(askodoxStoryProvider.notifier).togglePick(k.$1),
               ),
           ]),
           const SizedBox(height: 6),
-          Text(askodoxWords(te, 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే సంప్రదిస్తాం.', 'If your kind is not here, tell us below. We note your request and will contact you soon.'),
+          Text(askodoxWords(te, 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీరు అడిగింది రాసుకుంటాం, త్వరలోనే మీతో మాట్లాడతాం.', 'If your kind is not here, tell us below. We note your request and will contact you soon.'),
               key: const Key('askodoxStoryKindsNote'), style: TextStyle(color: AskodoxLook.muted)),
           const Divider(height: 24),
           Text(askodoxWords(te, 'మాట్లాడితే చాలు · తెలుగులో', 'Just speak · in your language'), style: TextStyle(color: AskodoxLook.muted)),
@@ -306,7 +306,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               onPressed: () {
                 final problem = story.chips['problem'] ?? story.answers.last;
                 ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(
-                    te ? 'నా బిజినెస్‌లో సమస్య: $problem. ఎలా పరిష్కరించాలి?' : 'My business problem: $problem. How do I solve it?');
+                    te ? 'నా బిజినెస్‌లో సమస్య: $problem. ఎలా పరిష్కరించాలి?' : askodoxFill('My business problem: {0}. How do I solve it?', [problem]));
                 context.go('/');
               },
               child: Text(askodoxWords(te, 'ఈ సమస్యకు పరిష్కారం అడగండి', 'Ask how to solve this')),

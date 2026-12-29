@@ -8,6 +8,8 @@ import '../pos/data/pos_repository.dart';
 import 'hospital_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../shared/widgets/guess_chips.dart';
 
 /// Hospital Kit (owner 2026-12-01, design canvas 7GstVrCKoiX5eHPG39xk3L): OP -> doctor -> prescription -> pharmacy ->
 /// follow-up, for every clinic / hospital / dental / physio / vet (kit way 9). Every page works on a phone and opens
@@ -53,7 +55,7 @@ Widget _emergencyNote(BuildContext context, bool te) => Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: _danger(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
       child: Text(
-          askodoxWords(te, 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే — క్యూ వద్దు, వెంటనే Emergency కి / 108.', 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.'),
+          askodoxWords(te, 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే క్యూ వద్దు. వెంటనే ఎమర్జెన్సీకి వెళ్ళండి / 108 కి కాల్ చేయండి.', 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.'),
           style: TextStyle(color: _danger(context), fontWeight: FontWeight.w600)),
     );
 
@@ -137,6 +139,12 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
         style: TextStyle(fontSize: big),
         decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: 3 రోజులుగా కడుపు నొప్పి, కొంచెం జ్వరం', 'e.g. stomach pain for 3 days')),
       ),
+      AskodoxGuessChips(box: _what, te: te, guesses: const [
+        ('జ్వరం', 'Fever'),
+        ('కడుపు నొప్పి', 'Stomach pain'),
+        ('దగ్గు, జలుబు', 'Cough and cold'),
+        ('ఒంటి నొప్పులు', 'Body pain'),
+      ]),
       const SizedBox(height: 10),
       SizedBox(
         height: 56,
@@ -198,7 +206,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
               title: Text('${d['name']} · ${d['department_label']}', style: TextStyle(fontSize: big, fontWeight: FontWeight.w700)),
               subtitle: Text(d['today'] == true
                   ? (te ? 'ఈ రోజు ఉన్నారు · ${d['waiting']} మంది వెయిటింగ్ · సుమారు ${d['wait_minutes']} నిమి'
-                      : 'In today · ${d['waiting']} waiting · ~${d['wait_minutes']} min')
+                      : askodoxFill('In today · {0} waiting · ~{1} min', [d['waiting'], d['wait_minutes']]))
                   : (askodoxWords(te, 'ఈ రోజు లేరు', 'Not in today'))),
               trailing: OutlinedButton(onPressed: _busy ? null : () => _book(d), child: Text(askodoxWords(te, 'టోకెన్', 'Token'))),
             ),
@@ -255,7 +263,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
     }
 
     final doctorPane = doctors.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, reload),
       data: (data) {
         final list = askodoxPosList(data['doctors']);
@@ -267,7 +275,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
                 title: Text('${d['name']}'),
                 subtitle: Text('${d['department_label']} · ${d['start']}-${d['until']}'
                     '${'${d['room'] ?? ''}'.isEmpty ? '' : ' · ${d['room']}'}'),
-                trailing: Text(te ? '${d['waiting']} వెయిటింగ్' : '${d['waiting']} waiting'),
+                trailing: Text(te ? '${d['waiting']} వెయిటింగ్' : askodoxFill('{0} waiting', [d['waiting']])),
               ),
             ),
           OutlinedButton.icon(
@@ -286,14 +294,14 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
       },
     );
     final queuePane = queue.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _failed(e, te, reload),
       data: (data) {
         final tokens = askodoxPosList(data['tokens']);
         return RefreshIndicator(
           onRefresh: () async => reload(),
           child: ListView(key: const Key('askodoxOpQueue'), padding: const EdgeInsets.all(12), children: [
-            Text(te ? 'ఈ రోజు క్యూ · ${data['waiting']} వెయిటింగ్' : "Today's queue · ${data['waiting']} waiting",
+            Text(te ? 'ఈ రోజు క్యూ · ${data['waiting']} వెయిటింగ్' : askodoxFill("Today's queue · {0} waiting", [data['waiting']]),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             if (tokens.isEmpty)
               Padding(padding: const EdgeInsets.all(16), child: Text(askodoxWords(te, 'ఇంకా టోకెన్లు లేవు', 'No tokens yet'))),
@@ -515,7 +523,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           context: context,
           builder: (c) => AlertDialog(
             title: Text(askodoxWords(te, 'అలర్జీ హెచ్చరిక', 'Allergy warning')),
-            content: Text(askodoxWords(te, 'ఈ పేషెంట్‌కి రాసిన అలర్జీ ఈ మందుతో సరిపోతోంది. అయినా రాయాలా?', 'A recorded allergy matches this medicine. Prescribe anyway?')),
+            content: Text(askodoxWords(te, 'ఈ పేషెంట్‌కి ఈ మందు పడదని అలర్జీ రాసి ఉంది. అయినా రాయాలా?', 'A recorded allergy matches this medicine. Prescribe anyway?')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text(askodoxWords(te, 'మార్చుతా', 'I will change it'))),
               FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(askodoxWords(te, 'అవును, రాయి', 'Yes, prescribe'))),
@@ -541,7 +549,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
     final te = _te(context);
     final p = _patient;
     if (_error != null) return Scaffold(appBar: AskodoxAppBar(), body: _failed(_error!, te, _load));
-    if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (p == null) return const Scaffold(body: AskodoxPageLoading());
     final token = askodoxPosMap(p['token']);
     final saved = _saved;
     final history = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -557,7 +565,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           controller: _allergies,
           enabled: p['known'] == true,
           decoration: InputDecoration(
-              labelText: askodoxWords(te, 'అలర్జీలు (కామాతో)', 'Allergies (comma separated)'),
+              labelText: askodoxWords(te, 'అలర్జీలు (కామాతో)', 'Allergies (put a comma between them)'),
               helperText: p['known'] == true ? null : (askodoxWords(te, 'ఫోన్ లేని టోకెన్', 'Token without a phone')))),
     ]);
     final rx = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -587,7 +595,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
         child: FilledButton(
           key: const Key('askodoxOpPrescribe'),
           onPressed: _busy || saved != null ? null : () => _save(),
-          child: Text(askodoxWords(te, 'సంతకం చేసి షాప్ + పేషెంట్‌కి పంపు', 'Sign and send to pharmacy + patient')),
+          child: Text(askodoxWords(te, 'సంతకం చేసి షాప్ + పేషెంట్‌కి పంపు', 'Sign and send to the pharmacy and patient')),
         ),
       ),
       Text(
@@ -701,7 +709,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు', "Pharmacy -- today's prescriptions"))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (e, _) => _failed(e, te, () => ref.invalidate(askodoxOpPharmacyProvider(businessId))),
           data: (data) {
             final list = askodoxPosList(data['prescriptions']);
@@ -766,7 +774,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా ట్రీట్మెంట్ హిస్టరీ', 'My treatment history'))),
       body: SafeArea(
         child: state.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (e, _) => _failed(e, te, () => ref.invalidate(askodoxHealthHistoryProvider)),
           data: (data) {
             final visits = askodoxPosList(data['visits']);

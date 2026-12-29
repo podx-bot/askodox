@@ -158,7 +158,7 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
           Text(
               te
                   ? 'కట్టాల్సిన తేదీ: ${d.day}-${d.month}-${d.year}'
-                  : 'Pay by: ${d.day}-${d.month}-${d.year}',
+                  : askodoxFill('Pay by: {0}-{1}-{2}', [d.day, d.month, d.year]),
               textAlign: TextAlign.center,
               style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 12),
@@ -175,6 +175,17 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
             ]),
           ),
         ),
+        // The words came with the page's address, and any app on the phone can hand one over: what this phone has no record of
+        // is never shown as money that came (full audit 2026-12-28).
+        if (_mine != null && row == null && due == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+                askodoxWords(te, 'ఇవి నోటిఫికేషన్‌లోని మాటలే. డబ్బు వచ్చిందో లేదో కింద చూడండి.',
+                    'These are only the words of a notification. Check below whether the money came.'),
+                key: const Key('askodoxPaymentNoticeUnknown'),
+                style: TextStyle(color: AskodoxLook.muted)),
+          ),
         if (message.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(askodoxWords(te, 'ఈ మెసేజ్ నుంచి చదివాం (ఈ ఫోన్‌లోనే ఉంటుంది)', 'Read from this message (stays on this phone)'),

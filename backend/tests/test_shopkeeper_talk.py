@@ -344,7 +344,7 @@ def test_a_welcome_never_asks_why_they_came_at_this_hour():
     cold = "సుప్రభాతం! మీరు రావడం చాలా సంతోషం. ఈ పొద్దున్నే ఏం కావాలి చెప్పండి, ఏ వస్తువు కోసం చూస్తున్నారు?"
     warm = "శుభోదయం అండి! మీరు వచ్చినందుకు చాలా సంతోషం, ఏం కావాలన్నా ఆనందంగా చూపిస్తాను."
     brain = Brain([say(cold)], [say(warm)])
-    assert st.turn({}, "", ask=brain, enter=True)["reply"] == warm
+    assert st.turn({}, "", ask=brain, enter=True)["reply"] == st.right_wish(warm)  # the wish itself follows the clock
     assert st.turn({}, "", ask=Brain(*[[say(cold)]] * 3), enter=True)["reply"] == "సుప్రభాతం! మీరు రావడం చాలా సంతోషం."  # the last net
     for fine in ("శుభ సాయంత్రం అండి! రండి.", "శుభ మధ్యాహ్నం! మీకోసమే ఉన్నాను.", "నమస్తే! ఎలా ఉన్నారు?", "Good evening! So happy to have you.", "शुभ प्रभात! आपका स्वागत है."):
         assert st.cold_welcome(fine) == ""
@@ -592,3 +592,78 @@ def test_a_fixed_hour_is_not_promised_where_people_are_seen_in_turn():
     assert not st.fixed_hour("రేపు ఉదయం ఎనిమిది గంటలకు ఓపీ కోసం బుక్ చేస్తాను.", shelf, None, True)  # a seat may keep its hour
     assert not st.fixed_hour("మీ వంతు సుమారు 8 గంటలకు బుక్ అవుతుంది.", shelf, None, False)
     assert not st.fixed_hour("ఉదయం 9 గంటలకు డాక్టర్ గారు వస్తారు.", shelf, None, False)
+
+
+# ---------------------------------------------------------- what 40 talks with the real model showed (2026-12-28) --
+REAL = [{"name": "పెద్ది సిల్క్ చీర, వైన్ రంగు", "price": 550, "lowest": 500, "stock": 1, "about": "silk", "highlights": [], "compare": "", "usual": 1100, "image": "https://img.example/w"},
+        {"name": "పెద్ది సిల్క్ చీర, నీలం రంగు", "price": 550, "lowest": 500, "stock": 1, "about": "silk", "highlights": [], "compare": "", "usual": 1100, "image": "https://img.example/n"}]
+SAREES = {"shop_name": "లక్ష్మీ చీరలు", "shop_kind": "sarees", "delivery_fee": 0, "goods": [
+    {"name": "కాంచీపురం పట్టు చీర - జరీ బార్డర్", "price": 14500, "lowest_price": 13000, "stock": 2},
+    {"name": "బనారసి సిల్క్ చీర, రాయల్ బ్లూ", "price": 5200, "lowest_price": 4700, "stock": 2},
+    {"name": "పండుగ కాటన్ చీర, గులాబీ", "price": 899, "lowest_price": 820, "stock": 2}]}
+
+
+def test_the_screen_shows_what_the_seller_speaks_of():
+    brain = Brain([use("open_shop", {**SAREES, "show": [1]})], [say("ఇది కాంచీపురం పట్టు చీర, ₹14500. పెళ్ళికి బాగుంటుంది.")])
+    done = st.turn({}, "పెళ్ళి కూతురికి పట్టు చీర", ask=brain, own=lambda words: REAL)
+    assert [g["price"] for g in done["goods"]] == [14500]
+    # spoken of itself: the real ones stay
+    stay = st.turn({}, "చీర కావాలి", ask=Brain([use("open_shop", {**SAREES, "show": [1]})], [say("ఈ పెద్ది సిల్క్ చీర, వైన్ రంగు బాగుంటుంది.")]), own=lambda words: REAL)
+    assert [g["price"] for g in stay["goods"]] == [550, 550]
+    # and what is billed
+    bill = {"lines": [{"id": "g5", "qty": 1}], "delivery": False}
+    billed = st.turn({}, "కాటన్ చీర ఒకటి ఇవ్వండి", ask=Brain([use("open_shop", {**SAREES, "show": [3]})], [use("checkout", bill, 2)], [say("బిల్లు మీ స్క్రీన్ మీద ఉంది.")]), own=lambda words: REAL)
+    assert [g["price"] for g in billed["goods"]] == [899] and billed["checkout"]["total"] == 899
+
+
+def test_a_thing_called_by_its_short_name_is_laid():
+    done = st.turn({"shelf": st.make_shelf(SAREES)}, "ఇంకేం ఉన్నాయి?", ask=Brain([say("బనారసి సిల్క్ చీర కూడా ఉంది.")]))
+    assert [g["price"] for g in done["goods"]] == [5200]
+
+
+@pytest.mark.parametrize("words, amount", [("ఒక 5 వేలు అనుకుంటున్నాం", 5000), ("20 వేల లోపు అయితే బాగుంటుంది", 20000), ("వెయ్యి లోపు", 1000), ("₹1,500 లోపు", 1500),
+                                           ("7 వందల లోపు", 700), ("15 thousand budget", 15000), ("నలుగురికి సరిపోవాలి", 0), ("నెలకి 35 వేలు", 0)])
+def test_the_budget_they_said(words, amount):
+    assert st.budget_in(words) == amount
+
+
+def test_inside_the_budget_and_cheaper_must_be_true():
+    shelf = st.make_shelf(SAREES)
+    say_it = lambda reply, buyer=(), last="": st.false_about_price(reply, shelf, [], list(buyer), last)  # noqa: E731
+    assert "₹5200" in say_it("బనారసి సిల్క్ చీర ₹5200, మీ బడ్జెట్‌లో బాగా సరిపోతుంది.", ["ఒక 5 వేలు అనుకుంటున్నాం"])
+    assert say_it("బనారసి సిల్క్ చీర ₹5200, మీ బడ్జెట్ కంటే కొంచెం ఎక్కువ.", ["ఒక 5 వేలు అనుకుంటున్నాం"]) == ""
+    assert say_it("పండుగ కాటన్ చీర ₹899, మీ బడ్జెట్‌లో ఉంది.", ["ఒక 5 వేలు అనుకుంటున్నాం"]) == ""
+    assert "not cheaper" in say_it("ఇంకా తక్కువ ధరలో చూడాలంటే ₹5200 చీర చూడండి.", last="ఇది ₹899.")
+    assert say_it("ఇంకా తక్కువ ధరలో చూడాలంటే ₹899 చీర చూడండి.", last="ఇది ₹5200.") == ""
+
+
+def test_a_step_down_is_said_plainly():
+    shelf = st.make_shelf(SAREES)
+    shelf["goods"][0] = st.come_down(shelf["goods"][0])
+    price = st.now_price(shelf["goods"][0])
+    clean = lambda text: st.true_bargain(text, shelf, {"g1"}, "te")  # noqa: E731
+    assert clean(f"ఇంతకంటే తగ్గించలేను, కానీ ₹{price}కి ఇస్తాను.") == f"₹{price}కి ఇస్తాను."
+    assert clean(f"₹{price} నా చివరి ధర. ఇంతకంటే తగ్గించలేను. తీసుకుంటారా?") == f"₹{price} కి ఇస్తాను. తీసుకుంటారా?"
+    assert clean(f"ఇది నా చివరి ధర, ₹{price}. చేతి నేత.") == f"₹{price} కి ఇస్తాను. చేతి నేత."
+    assert clean("చేతి నేత, మంచి ఎంపిక.") == f"మీ కోసం ₹{price} కి ఇస్తాను. చేతి నేత, మంచి ఎంపిక."
+    assert st.true_bargain("ఇంతకంటే తగ్గించలేను.", shelf, set(), "te") == "ఇంతకంటే తగ్గించలేను."
+
+
+def test_small_slips_of_the_tongue():
+    from datetime import datetime, timezone
+    assert st.without_thoughts("Nice, పండక్కి మంచి ఎంపిక.", "te") == "పండక్కి మంచి ఎంపిక."
+    assert st.without_thoughts("ధర ₹900, usually ₹1000.", "te") == "ధర ₹900, మామూలుగా ₹1000."
+    assert st.without_thoughts("చీరల షాప్కు స్వాగతం, మీ yes ఇచ్చిన తర్వాత.", "te") == "చీరల షాప్\u200cకు స్వాగతం, మీ అవును ఇచ్చిన తర్వాత."
+    assert st.plain("ఇబ్బంది అవుతుంది.కవర్ ఎంత") == "ఇబ్బంది అవుతుంది. కవర్ ఎంత"
+    assert st.plain("2.5 కి.మీ దూరంలో, 750 మి.లీ. డా.రవి") == "2.5 కి.మీ దూరంలో, 750 మి.లీ. డా.రవి"
+    assert st.right_wish("శుభ మధ్యాహ్నం, రండి.", datetime(2026, 12, 28, 5, 57, tzinfo=timezone.utc)) == "శుభోదయం, రండి."
+    assert st.wrong_words("ఇక్కడ ధర ఎంత అవసరమో చెప్పండి, చూద్దాం.", opened()["shelf"], None, "te")
+    assert st.wrong_words("మీరు చెప్పే ధర ఎంత?", opened()["shelf"], None, "te")
+    assert st.wrong_words("బడ్జెట్ ఎంత అనుకుంటున్నారు?", opened()["shelf"], None, "te") == ""
+
+
+def test_the_desk_never_asks_for_a_name_or_number_the_app_has():
+    from app.services import advisor_desk
+    desk = {"topic": "credit_card", "id": "", "name": "మనోహర్", "line": "", "offers": ""}
+    assert "`pass_lead` now" in advisor_desk.wrong_words("మీ పేరు, ఫోన్ నంబర్ చెప్పగలరా?", desk, "", None)
+    assert advisor_desk.wrong_words("ఇది మీ మొదటి కార్డా?", desk, "", None) == ""

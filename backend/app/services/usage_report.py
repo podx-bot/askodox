@@ -21,6 +21,8 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from app.services import shared_memory
+
 IST = timedelta(hours=5, minutes=30)
 KEEP_DAYS = 400
 DAILY_DAYS = 5      # "uses it daily" = used on this many of the last 7 days
@@ -94,7 +96,7 @@ BACKGROUND: Tuple[str, ...] = (
     r"/api/me/(push-token|push-test|session/renew|payment-shapes|conversations/|paymail/events/|interview/state"
     r"|page-feedback/seen|notification-channels|logout|test-mode|cash-count/one)",
     r"/api/me$", r"/api/pos/me/payment-alerts/", r"/api/pos/(shop-links/installed|payment-webhooks/)",
-    _B + r"payment-alerts/(events|devices$|listening)", _B + r"camera-eyes/(alive|relay|alert|ask|guess|table/|device)",
+    _B + r"payment-alerts/(events|devices$|listening)", _B + r"camera-eyes/(alive|relay|alert|ask|guess|table/|device|live-(look|watch|read)$)",
     _B + r"cameras/\d+/read", r"/api/camera-ai/alert", r"/api/dispatch/trips/[^/]+/[^/]+/location",
     r"/api/companion/guide/(step|resume|end)", r"/api/(app-integrity|selfheal|diagnostics|eye|inbound|track|test-runs)\b",
     r"/api/results/rendered", r"/deals/trace-event", r"/api/videos/[^/]+/event", r"/api/partners/event",
@@ -108,7 +110,7 @@ BACKGROUND: Tuple[str, ...] = (
 _BACKGROUND_RE = re.compile("^(?:" + "|".join(BACKGROUND) + ")")
 
 AREA_NAMES = {
-    "chat": "Chat", "talk": "మాట్లాడటం & Calls", "photos": "ఫోటోలు", "videos": "వీడియోలు & Reels", "shopping": "కొనడం & Orders",
+    "chat": "Chat", "talk": "మాట్లాడటం & కాల్స్", "photos": "ఫోటోలు", "videos": "వీడియోలు & రీల్స్", "shopping": "కొనడం & Orders",
     "rides": "Delivery & Rides", "recharge": "రీఛార్జ్ & బిల్లులు", "money": "డబ్బు & బాకీలు", "home": "ఇల్లు & నా పనులు",
     "support": "సాయం & సలహాలు", "bills": "బిల్లింగ్", "items": "Items & Stock", "orders": "షాప్ Orders",
     "customers": "Customers & బాకీలు", "staff": "స్టాఫ్", "payment_voice": "Payment వాయిస్ setup", "cameras": "కెమెరాలు",
@@ -171,8 +173,9 @@ class UsageReport:
             self._uses[(day, user, shop, side, area)] += 1
             self._issued[user] = max(issued, self._issued.get(user, 0))
             mark = (day, user, side, now.strftime("%H:%M"))
-            if mark not in self._written:
-                self._minutes.add(mark)
+            if mark not in self._written and mark not in self._minutes and not (
+                    shared_memory.many() and shared_memory.shared().count("usage-minute", "|".join(mark), 180, limit=1)[1]):
+                self._minutes.add(mark)  # (another process of the server may have noted this minute already)
 
     def flush(self) -> Dict[str, int]:
         with self._write:
@@ -398,11 +401,11 @@ class UsageReport:
         unnamed = sum(k["shops"] for k in r["kinds"] if not k["kind"])
         area = r["areas"][0] if r["areas"] else None
         out = [
-            {"ask": "వచ్చినవాళ్ళు రోజూ వాడుతున్నారా?", "view": "shopretention", "btn": "Shops వాడకం చూడండి",
+            {"ask": "వచ్చినవాళ్ళు రోజూ వాడుతున్నారా?", "view": "shopretention", "btn": "షాపుల వాడకం చూడండి",
              "answer": f"ఈ 7 రోజుల్లో వాడిన {seen} మందిలో {daily} మంది {DAILY_DAYS} రోజులైనా వాడారు." if seen else unknown},
             {"ask": "ఏ వ్యాపారం మీద ముందు దృష్టి పెట్టాలి?", "view": "insights", "btn": "AI సూచనలు చూడండి",
              "answer": f"ఈ వారం ఎక్కువగా పని చేసినది {best['name']}: మొత్తం షాపులు {best['shops']}, పని చేసినవి {best['active_7']}." if best else
-             "ఈ వారం ఏ షాపూ బిల్ / payment పని చేయలేదు."},
+             "ఈ వారం ఏ షాపూ బిల్ / పేమెంట్ పని చేయలేదు."},
             {"ask": "ఎవరు ఆగిపోయారు?", "view": "automations", "btn": "Call list తెరవండి",
              "answer": f"{idle[0]['name']}: ఈ వారం వాడని షాపులు {idle[0]['shops'] - idle[0]['active_7']}." if idle else
              "ఈ వారం ఆగిపోయిన షాపులు కనిపించలేదు."},
@@ -410,7 +413,7 @@ class UsageReport:
              "answer": f"{area['name']}: {area['people']} మంది, {area['uses']} పనులు." if area else unknown},
         ]
         if unnamed:
-            out.append({"ask": "ఏ వ్యాపారమో చెప్పని షాపులు ఉన్నాయా?", "view": "shopretention", "btn": "Shops చూడండి",
+            out.append({"ask": "ఏ వ్యాపారమో చెప్పని షాపులు ఉన్నాయా?", "view": "shopretention", "btn": "షాపులు చూడండి",
                         "answer": f"తమ వ్యాపారం ఎంచుకోని షాపులు: {unnamed}. వాళ్ళని అడిగితే లెక్క సరిగ్గా వస్తుంది."})
         return out
 

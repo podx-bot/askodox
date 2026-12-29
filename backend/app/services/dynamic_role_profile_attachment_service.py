@@ -189,7 +189,7 @@ class DynamicRoleProfileAttachmentService:
             first = missing[0]
             if first == "job_category":
                 session.step = ConversationStep.WORKER_CATEGORY
-                prompt = "మీకు ఏ పని కావాలో మీ మాటల్లో చెప్పండి — voiceగా లేదా textగా."
+                prompt = "మీకు ఏ పని కావాలో మీ మాటల్లో చెప్పండి, మాట్లాడి లేదా టైప్ చేసి."
             elif first == "experience":
                 session.step = ConversationStep.WORKER_EXPERIENCE
                 prompt = "మీ Experience ఎంత?\n1. Fresher\n2. 1-2 Years\n3. 3-5 Years\n4. 5+ Years"

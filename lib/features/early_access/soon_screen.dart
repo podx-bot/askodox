@@ -17,6 +17,9 @@ import '../guide/screen_help.dart';
 import '../page_feedback/page_feedback.dart';
 import 'ready_for_you.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
+import '../../core/share/too_big.dart' show askodoxSayTooBig;
+import '../../services/media_picker.dart' show askodoxReadWithin;
 
 /// The route pattern of a real path from the screen-help table (`/pos/b1/dues` -> `/pos/:id/dues`); the path itself
 /// when no help entry matches.
@@ -36,7 +39,7 @@ String askodoxSoonFirstLine(String title, List<String> steps, {required bool te}
   if (te) {
     return '$title పేజీ ఇప్పుడు తయారవుతోంది, త్వరలో వస్తుంది. '
         '${does.isEmpty ? '' : 'ఈ పేజీ చేసేది: $does '}'
-        'మీకు ఎలా కావాలో మీ మాటలతోనే కడతాం. '
+        'మీకు ఎలా కావాలో మీ మాటలతోనే చేస్తాం. '
         'ఈ పని మీరు ఇప్పుడు ఎలా చేస్తున్నారు? నోట్ బుక్, కాగితం, వేరే యాప్, లేక గుర్తుపెట్టుకుని?';
   }
   return 'The $title page is being built and is coming soon. '
@@ -196,8 +199,8 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
           ? await picker.pickVideo(source: ImageSource.gallery, maxDuration: const Duration(seconds: 30))
           : await picker.pickImage(source: ImageSource.gallery, maxWidth: 1080, maxHeight: 2400, imageQuality: 70);
       if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (!mounted) return;
+      final bytes = video ? await askodoxReadWithin(file.path, file.length, file.readAsBytes, 8 << 20, askodoxSayTooBig) : await askodoxReadPicked(file);
+      if (!mounted || bytes == null) return;
       setState(() => _media.add((file.name.isEmpty ? (video ? 'wish.mp4' : 'wish.jpg') : file.name, bytes)));
     } catch (_) {}
   }
@@ -236,7 +239,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                    askodoxWords(te, 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.', 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.'),
+                    askodoxWords(te, 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.', 'Payment voice already works. Tell us below how you want this page — by voice, typing, photo or video.'),
                     style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 // A page the interview opened for this person and they said "later" to: open it again in one tap.
                 if (askodoxEarlyAccessRowFor(widget.to) case final row?) ...[
@@ -279,7 +282,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   onPressed: () => _pick(true),
                   icon: const Icon(Icons.videocam_outlined),
                   label: Text(askodoxWords(te, 'వీడియో', 'Video'))),
-              if (_media.isNotEmpty) Chip(label: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added')),
+              if (_media.isNotEmpty) Chip(label: Text(te ? '${_media.length} జత చేశారు' : askodoxFill('{0} added', [_media.length]))),
             ]),
           ]),
         ),

@@ -13,6 +13,8 @@ import '../../pos/domain/marketplace_view.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-12-11: ONE cart from many shops `/cart`. Top = the total, middle = each shop's lines with its promise
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
@@ -76,14 +78,16 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     }
   }
 
-  AskodoxJson _body({String totalsHash = '', String txn = ''}) => {
+  /// Ordered once, also when the answer was lost and he orders again.
+  final _once = AskodoxSaveOnce();
+
+  AskodoxJson _body({String totalsHash = ''}) => {
         'kind': _kind,
         if (_kind == 'delivery') 'address': _address.text.trim(),
         if (_kind == 'delivery' && _at != null) ...{'lat': _at!.latitude, 'lng': _at!.longitude},
         'phone': _phone.text.trim(),
         'name': _name.text.trim(),
         if (totalsHash.isNotEmpty) 'totals_hash': totalsHash,
-        if (txn.isNotEmpty) 'client_txn_id': txn,
       };
 
   /// Preview -> అవును / సరిచెయ్యి / కాదు; a changed cart shows the new preview again (at most a few times).
@@ -111,8 +115,8 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         }
         if (answer != 'yes') return;
         try {
-          final basket = await _repo.cartCheckout(
-              _body(totalsHash: '${preview['totals_hash'] ?? ''}', txn: askodoxNewTxnId()));
+          final said = _body(totalsHash: '${preview['totals_hash'] ?? ''}');
+          final basket = await _once.save(said, (id) => _repo.cartCheckout({...said, 'client_txn_id': id}));
           if (mounted) await _after(basket);
           return;
         } on AskodoxPosException catch (e) {
@@ -183,7 +187,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
             final most = left == null || left > 50 ? 50.0 : left;
             final name = te && '${l['name_te'] ?? ''}'.isNotEmpty ? '${l['name_te']}' : '${l['name'] ?? ''}';
             final reason = switch (why) {
-              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : 'Only ${askodoxQtyText(left ?? 0)} left',
+              'short' => te ? '${askodoxQtyText(left ?? 0)} మాత్రమే ఉంది' : askodoxFill('Only {0} left', [askodoxQtyText(left ?? 0)]),
               'ask_price' => askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price'),
               'not_on_menu' => askodoxWords(te, 'ఈ రోజు మెనూలో లేదు', 'Not on the menu today'),
               _ => askodoxWords(te, 'ఈ రోజు అయిపోయింది', 'Finished for today'),
@@ -279,11 +283,11 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       step: 1,
       total: 1,
       question: shops.isEmpty ? null : askodoxStepPaise(askodoxPosInt(cart?['total_paise'])),
-      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, '${shops.length} షాపులు', AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
+      hint: shops.isEmpty ? null : (AskodoxLook.fresh && shops.length == 1 ? askodoxWords(te, 'ఒక షాపు నుంచి', 'From one shop') : askodoxBoth(te, askodoxHowMany(shops.length, 'షాపు', 'షాపులు'), AskodoxLook.fresh ? '${shops.length} shops' : 'shops')),
       body: _error != null && cart == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : cart == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : shops.isEmpty
                   ? AskodoxLook.fresh
                       ? AskodoxStepEmpty(

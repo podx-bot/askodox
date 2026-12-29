@@ -11,11 +11,12 @@ import json
 import os
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from app.api.read_first import raw_body
 from app.services import rate_limit
 from app.services.ondc import crypto
 from app.services.ondc.buyer import CALLBACK_ACTIONS, OndcError
@@ -30,16 +31,15 @@ MAX_CALLBACK_BYTES = 4 * 1024 * 1024
 
 # ------------------------------------------------------------------------------------------------ protocol ---
 async def _callback(action: str, request: Request) -> JSONResponse:
-    rate_limit.check(request, f"ondc_cb:{action}", limit=600)
+    await run_in_threadpool(lambda: rate_limit.check(request, f"ondc_cb:{action}", limit=600))
     size = request.headers.get("content-length")
     if size and size.isdigit() and int(size) > MAX_CALLBACK_BYTES:
         return JSONResponse({"message": {"ack": {"status": "NACK"}}}, status_code=413)
     raw = await request.body()  # the EXACT bytes the seller signed
     if len(raw) > MAX_CALLBACK_BYTES:
         return JSONResponse({"message": {"ack": {"status": "NACK"}}}, status_code=413)
-    buyer = ondc_buyer(request.app.state.container)
-    status, body = await run_in_threadpool(buyer.handle_callback, action, raw,
-                                           request.headers.get("authorization", ""))
+    status, body = await run_in_threadpool(lambda: ondc_buyer(request.app.state.container).handle_callback(
+        action, raw, request.headers.get("authorization", "")))
     return JSONResponse(body, status_code=status)
 
 
@@ -56,19 +56,19 @@ for _action in CALLBACK_ACTIONS:
 
 
 @protocol_router.post("/ondc/on_subscribe")
-async def ondc_on_subscribe(request: Request) -> JSONResponse:
+def ondc_on_subscribe(request: Request, raw: bytes = Depends(raw_body)) -> JSONResponse:
     """The registry's challenge: decrypt with our x25519 key + ONDC's public key, answer the plain text."""
     rate_limit.check(request, "ondc_subscribe", limit=30)
     cfg = config()
     try:
-        data = json.loads((await request.body())[:8192] or b"{}")
+        data = json.loads(raw[:8192] or b"{}")
     except ValueError:
         return JSONResponse({"error": "bad json"}, status_code=400)
     env = ENVIRONMENTS.get(cfg.mode)
     if not cfg.real or env is None or str(data.get("subscriber_id") or "") != cfg.subscriber_id:
         return JSONResponse({"error": "unknown"}, status_code=404)
     buyer = ondc_buyer(request.app.state.container)
-    private = await run_in_threadpool(buyer.encryption_private)
+    private = buyer.encryption_private()
     if not private:
         return JSONResponse({"error": "no keys"}, status_code=503)
     try:

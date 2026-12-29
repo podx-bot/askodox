@@ -89,7 +89,7 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
             ? Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  askodoxWords(te, 'వీడియో ఇప్పుడు రాలేదు. కొంచెం సేపు తర్వాత మళ్ళీ నొక్కండి.', 'The video did not come now. Please tap again in a little while.'),
+                  askodoxWords(te, 'వీడియో ఇప్పుడు రాలేదు. కొంచెం సేపు తర్వాత మళ్ళీ నొక్కండి.', 'The video did not come just now. Please tap again in a little while.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AskodoxLook.camText, fontSize: 16),
                 ),

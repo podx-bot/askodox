@@ -107,7 +107,7 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     try {
       await widget.onChanged();
@@ -139,6 +139,22 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
         const SizedBox(height: 10),
         AskodoxYesNoStop(
             keyPrefix: 'askodoxCare-$id-',
+            // Only an offer is something to approve or change; the rest is asked, so the answer stands on the button.
+            yesLabel: switch (c['state']) {
+              'gave' => askodoxWords(te, 'వచ్చింది', 'It came'),
+              'no' => askodoxWords(te, 'అవును, చూడాలి', 'Yes, please'),
+              'ok' => askodoxWords(te, 'సరిపోయింది', 'It is fine'),
+              'says' => askodoxWords(te, 'సరే', 'OK'),
+              _ => null,
+            },
+            editLabel: c['state'] == 'says' ? askodoxWords(te, 'ఏం సరిపోలేదో చెప్తా', 'I will say what is wrong') : null,
+            noLabel: switch (c['state']) {
+              'gave' => askodoxWords(te, 'రాలేదు', 'Not come'),
+              'no' => askodoxWords(te, 'వద్దు', 'No'),
+              'ok' || 'says' => askodoxWords(te, 'సరిపోలేదు', 'Not enough'),
+              _ => null,
+            },
+            noEdit: !can.contains('change'),
             busy: _busy,
             editing: _editing == id,
             onYes: () => _answer(c, 'yes'),
@@ -151,7 +167,7 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
               busy: _busy,
               label: offer ? askodoxWords(te, 'ఎంత తగ్గించాలి? ఉదా: 60', 'How much less? e.g. 60') : askodoxWords(te, 'ఏం సరిపోలేదు? ఉదా: సగమే వచ్చింది', 'What is not right? e.g. only half came'),
               // An offer: their own amount. Anything else: "not settled", with their words for the person who looks.
-              onSend: (w) => _answer(c, offer ? 'change' : c['state'] == 'no' ? 'yes' : 'no', words: w)),
+              onSend: (w) => _answer(c, offer ? 'change' : 'no', words: w)),
       ],
     ]);
   }
@@ -229,6 +245,9 @@ class _ShopCareStripState extends ConsumerState<AskodoxShopCareStrip> {
     } catch (_) {} // an older server, or a person who may not see it
   }
 
+  /// "How soon?", "what will you do?": no yes or no answers that, only the shop's own words.
+  static bool _ownWords(AskodoxJson c) => c['asks'] == 'words' && c['kind'] != 'cancel' && c['kind'] != 'silent';
+
   /// "It is on its way" needs words; a part that came needs its amount; the rest is one tap.
   void _tap(AskodoxJson c, String answer) {
     final needsWords = c['asks'] == 'words' && !(answer == 'yes' && (c['kind'] == 'cancel' || c['kind'] == 'silent')) && !(answer == 'no' && c['kind'] == 'silent');
@@ -252,7 +271,7 @@ class _ShopCareStripState extends ConsumerState<AskodoxShopCareStrip> {
       if (mounted) askodoxPosSnack(context, e.message(widget.te));
       await _load();
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It did not go. Tap again.'));
+      if (mounted) askodoxPosSnack(context, askodoxWords(widget.te, 'వెళ్ళలేదు. మళ్ళీ నొక్కండి.', 'It was not sent. Tap again.'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -271,9 +290,38 @@ class _ShopCareStripState extends ConsumerState<AskodoxShopCareStrip> {
           if (c['with_person'] == true)
             Text(askodoxWords(te, 'ఇప్పుడు ASKODOX మనిషి కూడా చూస్తున్నారు.', 'An ASKODOX person looks at it too now.'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
-          AskodoxYesNoStop(
+          if (_ownWords(c))
+            FilledButton(
+                key: Key('askodoxShopCare-${c['id']}-Yes'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: _busy ? null : () => _tap(c, 'yes'),
+                child: Text(askodoxWords(te, 'జవాబు చెప్తా', 'I will answer')))
+          else
+            AskodoxYesNoStop(
               keyPrefix: 'askodoxShopCare-${c['id']}-',
               busy: _busy,
+              yesLabel: switch (c['state']) {
+                'owed' || 'back' => askodoxWords(te, 'ఇచ్చాను', 'Given'),
+                'claimed' => askodoxWords(te, 'వచ్చింది', 'It came'),
+                'back_ask' => askodoxWords(te, 'తీసుకుంటా', 'I will take it'),
+                _ when c['kind'] == 'paid' => askodoxWords(te, 'వచ్చింది', 'It came'),
+                _ => null,
+              },
+              editLabel: switch (c['state']) {
+                'owed' || 'back' => askodoxWords(te, 'కొంతే ఇచ్చాను', 'Only part'),
+                'claimed' => askodoxWords(te, 'కొంతే వచ్చింది', 'Only part'),
+                _ when c['kind'] == 'paid' => askodoxWords(te, 'కొంతే వచ్చింది', 'Only part'),
+                _ => null,
+              },
+              noLabel: switch (c['state']) {
+                'owed' || 'back' => askodoxWords(te, 'ఇవ్వలేదు', 'Not given'),
+                'claimed' => askodoxWords(te, 'రాలేదు', 'Not come'),
+                'back_ask' => askodoxWords(te, 'తీసుకోను', 'No'),
+                _ when c['kind'] == 'paid' => askodoxWords(te, 'రాలేదు', 'Not come'),
+                _ => askodoxWords(te, 'వద్దు', 'No'),
+              },
+              // Take the order / cancel it / take the goods back: yes or no, there is no part of it.
+              noEdit: c['state'] == 'back_ask' || c['asks'] == 'words',
               editing: _asking == '${c['id']}' && _answer == 'change',
               onYes: () => _tap(c, 'yes'),
               onEdit: () => _tap(c, 'change'),

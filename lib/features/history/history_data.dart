@@ -1,7 +1,7 @@
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/header_menu.dart' show askodoxRestoreChatPrefix;
 import '../home/application/conversation_archive.dart' show AskodoxConversationSnapshot;
-import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosList, askodoxPosMap;
+import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxHubShows, askodoxPosInt, askodoxPosList, askodoxPosMap;
 import '../pos/domain/money_ledger.dart' show AskodoxMoneyItem, askodoxDay;
 import '../pos/domain/pos_money.dart' show askodoxShortPaise;
 
@@ -69,7 +69,7 @@ String askodoxHistoryDay(DateTime day, DateTime now, bool te) {
   final key = askodoxDay(day);
   if (key == askodoxDay(now)) return askodoxWords(te, 'ఈ రోజు', 'Today');
   if (key == askodoxDay(DateTime(now.year, now.month, now.day - 1))) return askodoxWords(te, 'నిన్న', 'Yesterday');
-  return '${day.day} ${(te ? _monthsTe : _monthsEn)[day.month - 1]}${day.year == now.year ? '' : ' ${day.year}'}';
+  return '${day.day} ${(te ? _monthsTe : askodoxInWords(_monthsEn))[day.month - 1]}${day.year == now.year ? '' : ' ${day.year}'}';
 }
 
 String _line(List<String> parts) => parts.where((p) => p.trim().isNotEmpty).join(', ');
@@ -150,7 +150,7 @@ String askodoxHistoryOrderState(AskodoxJson o, bool te) => switch ('${o['stage']
       'out_for_delivery' => askodoxWords(te, 'దారిలో ఉంది', 'On the way'),
       'delivered' => askodoxWords(te, 'డెలివరీ అయింది', 'Delivered'),
       'done' => askodoxWords(te, 'పూర్తయింది', 'Completed'),
-      'rejected' => askodoxWords(te, 'షాప్ తీసుకోలేదు', 'The shop did not take it'),
+      'rejected' => askodoxWords(te, 'షాప్ తీసుకోలేదు', 'The shop did not accept it'),
       'cancelled' => askodoxWords(te, 'రద్దయింది', 'Cancelled'),
       'awaiting_pay' => askodoxWords(te, 'పేమెంట్ కోసం ఉంది', 'Waiting for the payment'),
       _ => '${askodoxPosMap(o['stage_text'])[te ? 'te' : 'en'] ?? ''}'.split('.').first,
@@ -208,6 +208,6 @@ Map<String, int> askodoxHistorySales(Object? hub, Object? month) {
   }
   final h = askodoxPosMap(hub);
   final sales = askodoxPosMap(h['sales']);
-  if ('${h['date'] ?? ''}'.isNotEmpty && sales['paise'] is num) out['${h['date']}'] = askodoxPosInt(sales['paise']);
+  if ('${h['date'] ?? ''}'.isNotEmpty && sales['paise'] is num && askodoxHubShows(h, 'sales')) out['${h['date']}'] = askodoxPosInt(sales['paise']);
   return out;
 }

@@ -6,6 +6,8 @@ own auth). Never raises into the request.
 """
 from __future__ import annotations
 
+import asyncio
+import time
 from typing import Any
 
 from app.services import ai_usage_meter, ops_alerts
@@ -35,21 +37,31 @@ class AiUsageUserMiddleware:
         except Exception:
             user = ""
         status = 0
+        path, began = str(scope.get("path") or ""), time.monotonic()
+
+        async def arriving():  # type: ignore[no-untyped-def]
+            nonlocal began
+            message = await receive()
+            if message.get("type") == "http.request" and not message.get("more_body"):
+                began = time.monotonic()  # a slow phone that sends a photo is not a slow page
+            return message
 
         async def watch(message):  # type: ignore[no-untyped-def]
             nonlocal status
             if message.get("type") == "http.response.start":
                 status = int(message.get("status") or 0)
+                ops_alerts.note_time(path, time.monotonic() - began)
                 if status == 500:  # alerts (owner 2026-12-16): only which page, never who or what
-                    ops_alerts.note_error("server", str(scope.get("path") or ""))
+                    ops_alerts.note_error("server", path)
             await send(message)
 
         async def counted():  # type: ignore[no-untyped-def]
             try:
-                return await self.app(scope, receive, watch)
-            except Exception:
+                return await self.app(scope, arriving, watch)
+            except Exception as error:
                 if status != 500:
-                    ops_alerts.note_error("server", str(scope.get("path") or ""))
+                    ops_alerts.note_error("server", path)
+                await asyncio.to_thread(ops_alerts.keep_error, self.container.settings.database_path, path, error)
                 raise
 
         if not user:

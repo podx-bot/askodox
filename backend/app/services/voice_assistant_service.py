@@ -2,7 +2,7 @@ import base64
 import re
 from typing import Any, Optional
 
-from google import genai
+from app.services.gemini_client import gemini_client
 
 
 class VoiceAssistantService:
@@ -57,7 +57,7 @@ class VoiceAssistantService:
         )
 
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = gemini_client(self.api_key)
             interaction = client.interactions.create(
                 model=self.model,
                 input=[
@@ -126,7 +126,7 @@ class VoiceAssistantService:
         )
 
         try:
-            client = genai.Client(api_key=self.api_key)
+            client = gemini_client(self.api_key)
             interaction = client.interactions.create(
                 model=self.tts_model,
                 input=prompt,
@@ -218,13 +218,13 @@ class VoiceAssistantService:
             )
 
         if "area / locality" in lowered and "చెప్పండి" in lowered:
-            return "మీ area లేదా locality పేరు చెప్పండి."
+            return "మీ ఏరియా లేదా ఊరి పేరు చెప్పండి."
 
         if "ఏ రోజు appointment" in lowered:
-            return "Appointment ఏ రోజు కావాలో చెప్పండి. Today, Tomorrow లేదా date చెప్పండి."
+            return "అపాయింట్‌మెంట్ ఏ రోజు కావాలో చెప్పండి. Today, Tomorrow లేదా తేదీ చెప్పండి."
 
         if "ఏ సమయం కావాలి" in lowered:
-            return "Appointment time చెప్పండి. ఉదాహరణకు 10 AM లేదా 4:30 PM."
+            return "అపాయింట్‌మెంట్ సమయం చెప్పండి. ఉదాహరణకు 10 AM లేదా 4:30 PM."
 
         if "appointment request save అయింది" in lowered:
             return "మీ appointment request save అయింది. పూర్తి వివరాలు text messageలో ఉన్నాయి."
@@ -250,13 +250,13 @@ class VoiceAssistantService:
 
         if any(term in lowered for term in ("workers కావాలి", "వర్కర్స్", "employer")):
             return (
-                "మీకు ఏ పని కోసం workers కావాలో నేరుగా చెప్పండి. "
-                "ఉదాహరణకు Delivery, Catering, Driver లేదా Electrician."
+                "మీకు ఏ పని కోసం వర్కర్స్ కావాలో నేరుగా చెప్పండి. ఉదాహరణకు డెలివరీ, కేటరింగ్, డ్రైవర్ లేదా "
+                "ఎలక్ట్రీషియన్."
             )
 
         return (
-            "మీరు ఏ పని కోసం చూస్తున్నారో నేరుగా చెప్పండి. "
-            "ఉదాహరణకు Delivery, Catering, Driver లేదా Electrician."
+            "మీరు ఏ పని కోసం చూస్తున్నారో నేరుగా చెప్పండి. ఉదాహరణకు డెలివరీ, కేటరింగ్, డ్రైవర్ లేదా "
+            "ఎలక్ట్రీషియన్."
         )
 
     @staticmethod

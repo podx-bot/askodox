@@ -10,6 +10,7 @@ import '../../../shared/widgets/back_arrow.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../profile/data/user_profile_repository.dart';
 import 'join_card.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The caller's own application (null = never applied, or it could not be read: the form is shown either way).
 final askodoxMyPartnerProvider = FutureProvider.autoDispose<AskodoxJson?>((ref) async {
@@ -44,7 +45,7 @@ class AskodoxJoinPartnerScreen extends ConsumerWidget {
               button: askodoxWords(te, 'సైన్ ఇన్', 'Sign in'),
               onTap: () => context.push('/onboarding?signin=1'))
           : mine.isLoading || profile.isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : _body(te, mine.valueOrNull, profile.valueOrNull),
     );
   }

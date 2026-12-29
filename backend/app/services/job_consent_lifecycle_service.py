@@ -30,16 +30,16 @@ class JobConsentLifecycleService(JobLifecycleService):
         if not result.get("ok"):
             reason = result.get("reason")
             if reason == "JOB_NOT_FOUND":
-                return f"❌ Job #{job_id} దొరకలేదు."
+                return f"❌ పని #{job_id} దొరకలేదు."
             if reason == "SELF_ACCEPT":
-                return "❌ మీ సొంత Jobను మీరు accept చేయలేరు."
-            return f"⚠️ Job #{job_id} ప్రస్తుతం accept చేయడానికి available లేదు."
+                return "❌ మీ సొంత పనిని మీరే తీసుకోలేరు."
+            return f"⚠️ పని #{job_id} ఇప్పుడు తీసుకోవడానికి లేదు."
 
         assignment = result.get("assignment") or {}
         if result.get("reason") == "ALREADY_ACCEPTED":
             return (
-                f"ℹ️ Job #{job_id} మీరు ఇప్పటికే accept చేశారు.\n"
-                f"Status: {self.STATUS_LABELS.get(assignment.get('status'), assignment.get('status'))}"
+                f"ℹ️ పని #{job_id} మీరు ఇప్పటికే ఒప్పుకున్నారు.\nస్టేటస్: "
+                f"{self.STATUS_LABELS.get(assignment.get('status'), assignment.get('status'))}"
             )
 
         job = result["job"]
@@ -58,9 +58,8 @@ class JobConsentLifecycleService(JobLifecycleService):
         )
         self._send(str(job["employer_mobile"]), employer_message)
         return (
-            f"✅ Job #{job_id} interest employerకి పంపాం.\n"
-            "Employer confirm చేసిన తర్వాత ఇద్దరికీ contact details వస్తాయి.\n"
-            "Location share చేయడం కష్టమైతే తర్వాత ‘ఫోన్ నంబర్ ఇవ్వండి’ అని చెప్పండి."
+            f"✅ పని #{job_id} మీకు ఇష్టమని పని ఇచ్చేవారికి పంపాం.\nవాళ్ళు సరే అన్నాక ఇద్దరికీ కాంటాక్ట్ "
+            "వివరాలు వస్తాయి.\nలొకేషన్ పంపడం కష్టమైతే తర్వాత ‘ఫోన్ నంబర్ ఇవ్వండి’ అని చెప్పండి."
         )
 
     def contact_fallback_for_active_job(self, sender_mobile: str) -> Optional[str]:

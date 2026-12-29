@@ -6,6 +6,8 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../steps/presentation/step_kit.dart' show AskodoxStepEmpty;
 
 String _clock(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -105,7 +107,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
       messenger.showSnackBar(SnackBar(
           content: Text(te
               ? '${out['table_name']} రిజర్వ్ అయింది ✓ ${_dayClock(_at, te)} · 15 నిమిషాలు ఆగుతుంది'
-              : '${out['table_name']} reserved ✓ ${_dayClock(_at, te)} · held for 15 minutes')));
+              : askodoxFill('{0} reserved ✓ {1} · held for 15 minutes', [out['table_name'], _dayClock(_at, te)]))));
       navigator.pop(out);
     } on AskodoxPosException catch (e) {
       if (mounted) {
@@ -133,7 +135,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
             for (final (m, en, tel) in const [(30, '30 min', '30 నిమిషాల్లో'), (60, '1 hour', '1 గంటలో'), (120, '2 hours', '2 గంటల్లో')])
               ChoiceChip(
                 key: ValueKey('askodoxReserveIn-$m'),
-                label: Text(te ? tel : en),
+                label: Text(te ? tel : askodoxInWords(en)),
                 selected: _picked == null && _minutes == m,
                 onSelected: (_) {
                   setState(() {
@@ -177,7 +179,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
           if (_error != null) Text(_error!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117)))),
           const SizedBox(height: 4),
           if (tables == null)
-            const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(16), child: AskodoxPageLoading())
           else if (!_hasTables)
             Text(askodoxWords(te, 'ఈ షాప్ ఇంకా టేబుల్స్ పెట్టలేదు.', 'This shop has not set up its tables yet.'))
           else if (tables.isEmpty)
@@ -195,7 +197,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                     leading: const Icon(Icons.table_restaurant_outlined),
                     title: Text('${t['name']}${'${t['area'] ?? ''}'.isEmpty ? '' : ' · ${t['area']}'}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : 'seats'}'),
+                    subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : askodoxWordsFor('seats')}'),
                     trailing: OutlinedButton(
                       onPressed: _busy ? null : () => _book(t),
                       child: Text(askodoxWords(te, 'రిజర్వ్', 'Reserve')),
@@ -274,9 +276,14 @@ class _ShopReservationsState extends ConsumerState<_ShopReservations> {
           Text(askodoxWords(te, 'టేబుల్ రిజర్వేషన్లు', 'Table reservations'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
           if (rows == null)
-            const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(16), child: AskodoxPageLoading())
           else if (rows.isEmpty)
-            Text(askodoxWords(te, 'ఇప్పుడు రిజర్వేషన్లు లేవు.', 'No reservations right now.'))
+            AskodoxStepEmpty(
+              icon: Icons.event_available_rounded,
+              title: askodoxWords(te, 'ఇప్పుడు రిజర్వేషన్లు లేవు.', 'No reservations right now.'),
+              why: askodoxWords(te, 'కస్టమర్ మీ మెనూలో టేబుల్ రిజర్వ్ చేస్తే ఇక్కడ వస్తుంది, మీ ఫోన్ చెబుతుంది.',
+                  'When a customer reserves a table from your menu it comes here and your phone tells you.'),
+            )
           else
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .6),

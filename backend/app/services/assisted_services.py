@@ -46,6 +46,10 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Tuple
 
+from app.database import look_first
+from app.database.columns import add_column
+from app.services import account_identity
+
 IST = timezone(timedelta(hours=5, minutes=30))
 FLAG = "services.assisted"
 
@@ -439,7 +443,7 @@ def rank_plans(plans: List[Dict[str, Any]], *, current_price_paise: int = 0, nee
     cheap = min(plans, key=per_day)
     take(best, "best_fit",
          (f"రోజుకి {best.get('data_gb_day') or 0:g} GB, {best.get('days')} రోజులు — మీ వాడకానికి సరిపోతుంది" if te else
-          f"{best.get('data_gb_day') or 0:g} GB a day for {best.get('days')} days fits your use"))
+          f"{best.get('data_gb_day') or 0:g} GB a day for {best.get('days')} day(s) fits your use"))
     take(cheap, "cheapest_per_day",
          (f"రోజుకి {money(int(per_day(cheap)))} మాత్రమే" if te else f"Only {money(int(per_day(cheap)))} a day"))
     take(same, "same_as_now", "ఇప్పుడు వాడుతున్నదే" if te else "Same as you have now")
@@ -482,10 +486,10 @@ def verify(service: Dict[str, Any], number: str, operator: str, circle: str, pla
           OPERATORS.get(operator, {}).get("te" if te else "en", operator or "—"),
           "ఆపరేటర్ ఎంచుకోండి" if te else "Choose the operator")
     if service.get("lookup"):
-        check("confirmed", confirmed, "నంబర్, ఆపరేటర్ మీరు సరే అన్నారు" if te else "You confirmed number + operator",
-              "నంబర్ / ఆపరేటర్ ఒకసారి సరే అనండి" if te else "Please confirm the number and operator")
+        check("confirmed", confirmed, "నంబర్, ఆపరేటర్‌కి మీరు సరే అన్నారు" if te else "You confirmed number + operator",
+              "నంబర్ / ఆపరేటర్‌కి ఒకసారి సరే అనండి" if te else "Please confirm the number and operator")
         check("circle", bool(circle), f"సర్కిల్ {circle}" if te else f"Circle {circle}",
-              "సర్కిల్ (రాష్ట్రం) చెప్పండి" if te else "Tell the circle (state)")
+              "సర్కిల్ (రాష్ట్రం) చెప్పండి" if te else "Tell us the circle (state)")
     if service.get("plans"):
         today_ids = {p["id"]: p for p in plans_today}
         live = plan is not None and plan.get("id") in today_ids and \
@@ -765,7 +769,7 @@ class AssistedServices:
                 conn.execute(sql)
             for table, col, ddl in MIGRATIONS:
                 if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
-                    conn.execute(ddl)
+                    add_column(conn, ddl)
             # the owner's own first shop is "own" (older databases got it before the column existed)
             conn.execute("UPDATE svc_shops SET own = 1 WHERE seed_key = ? AND own = 0", (FIRST_SHOP["seed_key"],))
             conn.commit()
@@ -834,17 +838,17 @@ class AssistedServices:
             self._claim(conn, user)
             conn.commit()
             return bool(conn.execute("SELECT 1 FROM svc_shops WHERE owner_user_id = ? LIMIT 1", (user,)).fetchone()
-                        or conn.execute("SELECT 1 FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+                        or self._dist_row(conn, user)
                         or conn.execute("SELECT 1 FROM svc_workers WHERE user_id = ? AND active = 1", (user,)).fetchone())
 
     def _claim(self, conn: sqlite3.Connection, user: str) -> None:
         """A retailer a distributor (or staff) added by phone number becomes theirs on their first visit."""
         phone = phone_of_user(user)
         if phone:
-            cur = conn.execute("UPDATE svc_shops SET owner_user_id = ?, updated_at = ? WHERE owner_user_id = '' AND"
-                               " owner_phone = ?", (user, self._iso(), phone))
-            cur2 = conn.execute("UPDATE svc_workers SET user_id = ? WHERE user_id = '' AND phone = ?", (user, phone))
-            if cur.rowcount or cur2.rowcount:
+            mine = look_first.update(conn, "svc_shops", "owner_user_id = ?, updated_at = ?", (user, self._iso()),
+                                     "owner_user_id = '' AND owner_phone = ?", (phone,))
+            mine += look_first.update(conn, "svc_workers", "user_id = ?", (user,), "user_id = '' AND phone = ?", (phone,))
+            if mine:
                 conn.commit()
 
     def _shop_owned(self, conn: sqlite3.Connection, user: str, shop_id: str) -> sqlite3.Row:
@@ -1087,7 +1091,7 @@ class AssistedServices:
                     out["ask"] = (f"{read_back(out['number'])} — {out['operator_label'] or 'ఆపరేటర్?'}"
                                   f"{(' · ' + row['circle']) if row['circle'] else ''}. సరేనా?" if te else
                                   f"{read_back(out['number'])} -- {out['operator_label'] or 'operator?'}. Is that right?")
-                    out["guess_note"] = ("నంబర్ పోర్ట్ అయి ఉండొచ్చు — ఆపరేటర్ మీరే నిర్ధారించండి" if te else
+                    out["guess_note"] = ("నంబర్ పోర్ట్ అయి ఉండొచ్చు. ఆపరేటర్ ఏదో మీరే చెప్పండి" if te else
                                          "Numbers can be ported -- please confirm the operator yourself")
                 elif svc.get("operators") and not row["operator"]:
                     out["step"] = "operator"
@@ -1106,7 +1110,7 @@ class AssistedServices:
                     if source == "operator_sms":
                         till = re.sub(r"[^0-9-]", "", str(current_till or ""))[:10]
                         out["current_line"] = ((f"ఇప్పుడు {money(current)} ప్లాన్" + (f", {till} వరకు" if till else "") +
-                                                " (మీ ఫోన్ లోని ఆపరేటర్ SMS నుంచి)") if te else
+                                                " (మీ ఫోన్‌లోని ఆపరేటర్ SMS నుంచి)") if te else
                                                (f"You have the {money(current)} plan" + (f" till {till}" if till else "") +
                                                 " (from the operator SMS on your phone)"))
                     if not plans:
@@ -1324,10 +1328,11 @@ class AssistedServices:
             raise ServiceError(400, "worker", "Name and a 10-digit mobile number are needed.")
         with closing(self._connect()) as conn:
             self._shop_owned(conn, user, shop_id)
-            joined = f"app-phone-91{key}" if self._known_user(conn, f"app-phone-91{key}") else ""
+            joined = account_identity.account_of(conn, key)
             got = conn.execute("SELECT id FROM svc_workers WHERE shop_id = ? AND phone = ?", (shop_id, key)).fetchone()
             if got:
-                conn.execute("UPDATE svc_workers SET active = 1, name = ? WHERE id = ?", (str(name).strip()[:60], got["id"]))
+                conn.execute("UPDATE svc_workers SET active = 1, name = ?, user_id = CASE WHEN ? != '' THEN ? ELSE user_id END"
+                             " WHERE id = ?", (str(name).strip()[:60], joined, joined, got["id"]))
             else:
                 conn.execute("INSERT INTO svc_workers (id, shop_id, name, phone, user_id, created_at) VALUES (?,?,?,?,?,?)",
                              (f"svw_{uuid.uuid4().hex[:12]}", shop_id, str(name).strip()[:60], key, joined, self._iso()))
@@ -1374,7 +1379,7 @@ class AssistedServices:
                                           " w.shop_id WHERE w.user_id = ? AND w.active = 1", (user,))]
 
     def _no_shop(self, operator: str, te: bool) -> Dict[str, Any]:
-        return {"say": ("దగ్గర్లో ఈ పని చేసే షాప్ ఇప్పుడు ASKODOX లో లేదు. ఆపరేటర్ అధికారిక యాప్ / సైట్ లో మీరే చేయొచ్చు." if te else
+        return {"say": ("దగ్గర్లో ఈ పని చేసే షాప్ ఇప్పుడు ASKODOX లో లేదు. ఆపరేటర్ అధికారిక యాప్ / సైట్‌లో మీరే చేయొచ్చు." if te else
                         "No nearby shop on ASKODOX can do this right now. You can do it on the operator's official app / site."),
                 "link": OFFICIAL_LINKS.get(operator, ""),
                 "link_label": (OPERATORS.get(operator, {}).get("en", "") + " official").strip()}
@@ -1763,7 +1768,7 @@ class AssistedServices:
             conn.commit()
             fresh = self._req(conn, rid)
         self._tell_user(fresh, f"షాప్ {money(row['amount_paise'])} వెనక్కి పంపామని చెప్పింది",
-                        "మీ UPI / బ్యాంక్ లో చూడండి. రాకపోతే మాకు చెప్పండి", "refunded")
+                        "మీ UPI / బ్యాంక్‌లో చూడండి. రాకపోతే మాకు చెప్పండి", "refunded")
         return self._shop_view(user, rid, te)
 
     def _can_see(self, user: str, rid: str) -> bool:
@@ -1825,9 +1830,7 @@ class AssistedServices:
         """Per-request ledger for the shop / distributor's CA: amounts, status, txn id, ESTIMATED commission."""
         with closing(self._connect()) as conn:
             if distributor:
-                dist = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
-                if dist is None:
-                    raise ServiceError(403, "not_distributor", "Not a distributor account.")
+                dist = self._dist(conn, user)
                 shops = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM svc_shops WHERE distributor_id = ?",
                                                                   (dist["id"],))}
             else:
@@ -1852,18 +1855,32 @@ class AssistedServices:
         key = phone_key(phone)
         if not key or not name.strip():
             raise ServiceError(400, "distributor", "Phone and name are needed.")
-        user = f"app-phone-91{key}"
         with closing(self._connect()) as conn:
-            got = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
-            if got is None:
+            # The account that signs in with this number, in whichever spelling it was made; nobody yet = the usual one.
+            user = account_identity.account_of(conn, key) or f"app-phone-91{key}"
+            if self._dist_row(conn, user) is None:
                 conn.execute("INSERT INTO svc_distributors (id, user_id, name, created_by, created_at) VALUES (?,?,?,?,?)",
                              (f"svd_{uuid.uuid4().hex[:12]}", user, name.strip()[:80], actor, self._iso()))
                 conn.commit()
             row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
         return {"id": row["id"], "name": row["name"], "phone_masked": mask(key)}
 
-    def _dist(self, conn: sqlite3.Connection, user: str) -> sqlite3.Row:
+    @staticmethod
+    def _dist_row(conn: sqlite3.Connection, user: str) -> Optional[sqlite3.Row]:
+        """This account's distributor row. One that was written for the same number in the other spelling (made before the
+        person signed in, or before 2026-12-28) becomes theirs now."""
         row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+        phone = phone_of_user(user)
+        if row is not None or not phone or account_identity.account_of(conn, phone) not in ("", user):
+            return row
+        if look_first.update(conn, "svc_distributors", "user_id = ?", (user,), "user_id IN (?, ?)",
+                             (f"app-phone-91{phone}", f"app-phone-{phone}")):
+            conn.commit()
+            row = conn.execute("SELECT * FROM svc_distributors WHERE user_id = ?", (user,)).fetchone()
+        return row
+
+    def _dist(self, conn: sqlite3.Connection, user: str) -> sqlite3.Row:
+        row = self._dist_row(conn, user)
         if row is None:
             raise ServiceError(403, "not_distributor", "Not a distributor account.")
         return row
@@ -1888,7 +1905,7 @@ class AssistedServices:
         with closing(self._connect()) as conn:
             dist = self._dist(conn, user)
             sid, now = f"svs_{uuid.uuid4().hex[:12]}", self._iso()
-            owner = f"app-phone-91{key}" if self._known_user(conn, f"app-phone-91{key}") else ""
+            owner = account_identity.account_of(conn, key)
             conn.execute("INSERT INTO svc_shops (id, name, owner_user_id, owner_phone, upi_vpa, payee_name, recharge_app,"
                          " services_json, distributor_id, area, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                          (sid, shop_name, owner, key, vpa, str(data.get("name") or "")[:60], app, json.dumps(services),
@@ -1901,13 +1918,6 @@ class AssistedServices:
             except Exception:
                 pass
         return next(r for r in self.retailers(user) if r["id"] == sid)
-
-    @staticmethod
-    def _known_user(conn: sqlite3.Connection, user: str) -> bool:
-        try:
-            return conn.execute("SELECT 1 FROM auth_accounts WHERE user_id = ? LIMIT 1", (user,)).fetchone() is not None
-        except sqlite3.Error:
-            return False
 
     def retailers(self, user: str) -> List[Dict[str, Any]]:
         with closing(self._connect()) as conn:
@@ -2003,8 +2013,8 @@ class AssistedServices:
         try:
             cutoff = (self.now() - timedelta(days=PROOF_KEEP_DAYS)).isoformat()
             with closing(self._connect()) as conn:
-                conn.execute("DELETE FROM svc_proofs WHERE created_at < ?", (cutoff,))
-                conn.commit()
+                if look_first.delete(conn, "svc_proofs", "created_at < ?", (cutoff,)):
+                    conn.commit()
         except sqlite3.Error:
             pass
         return moved

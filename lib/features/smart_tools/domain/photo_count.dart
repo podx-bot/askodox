@@ -40,16 +40,16 @@ List<AskodoxCountDot> askodoxCountTap(List<AskodoxCountDot> dots, int x, int y, 
 /// Against an expected number (a self-shopping list, the stock book): '' when none is expected.
 String askodoxCountCompare(int counted, int? expected, bool te) {
   if (expected == null) return '';
-  if (counted == expected) return te ? 'సరిపోయింది ✓ ($expected)' : 'Matches ✓ ($expected)';
+  if (counted == expected) return te ? 'సరిపోయింది ✓ ($expected)' : askodoxFill('Matches ✓ ({0})', [expected]);
   final diff = counted - expected;
   return te
       ? 'లిస్ట్‌లో $expected, ఫోటోలో $counted (${diff > 0 ? '+' : ''}$diff) -- ఒకసారి చూడండి'
-      : 'List says $expected, photo shows $counted (${diff > 0 ? '+' : ''}$diff) -- please check';
+      : askodoxFill('List says {0}, photo shows {1} ({2}{3}) -- please check', [expected, counted, diff > 0 ? '+' : '', diff]);
 }
 
 String askodoxCountSpoken(String what, int total, bool te) {
   final w = what.trim();
-  return te ? 'మొత్తం $total${w.isEmpty ? '' : ' $w'}' : 'Total $total${w.isEmpty ? '' : ' $w'}';
+  return te ? 'మొత్తం $total${w.isEmpty ? '' : ' $w'}' : askodoxFill('Total {0}{1}', [total, w.isEmpty ? '' : ' $w']);
 }
 
 String askodoxCountShareText(String what, List<int> perPhoto, bool te) {
@@ -57,8 +57,8 @@ String askodoxCountShareText(String what, List<int> perPhoto, bool te) {
   final head = askodoxWords(te, 'ఫోటో లెక్క', 'Photo count');
   final lines = [
     '$head${what.trim().isEmpty ? '' : ': ${what.trim()}'}',
-    for (var i = 0; i < perPhoto.length; i++) te ? 'ఫోటో ${i + 1}: ${perPhoto[i]}' : 'Photo ${i + 1}: ${perPhoto[i]}',
-    te ? 'మొత్తం: $total' : 'Total: $total',
+    for (var i = 0; i < perPhoto.length; i++) te ? 'ఫోటో ${i + 1}: ${perPhoto[i]}' : askodoxFill('Photo {0}: {1}', [i + 1, perPhoto[i]]),
+    te ? 'మొత్తం: $total' : askodoxFill('Total: {0}', [total]),
     'ASKODOX',
   ];
   return lines.join('\n');

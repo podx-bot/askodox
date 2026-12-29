@@ -74,7 +74,7 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
                   ChoiceChip(
                     key: Key('askodoxSupplierState-$code'),
                     visualDensity: VisualDensity.compact,
-                    label: Text(te ? tel : en),
+                    label: Text(te ? tel : askodoxInWords(en)),
                     selected: state == code,
                     onSelected: (on) => setInner(() => state = on ? code : ''),
                   ),

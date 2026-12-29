@@ -97,6 +97,37 @@ def auto_backup_now(request: Request) -> dict[str, Any]:
     return result
 
 
+@router.get("/admin/cc/backup/auto/copies")
+def auto_backup_copies(request: Request) -> dict[str, Any]:
+    """The copies that lie in the bucket, newest first (names only). Owner only."""
+    _owner(request)
+    if not auto_backup.config()["ready"]:
+        return {"copies": [], "ready": False}
+    try:
+        return {"copies": auto_backup.copies(auto_backup.Bucket)[:200], "ready": True}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"The bucket did not answer ({type(exc).__name__})") from None
+
+
+class LinkBody(BaseModel):
+    copy_name: str = Field(default="", max_length=200)
+
+
+@router.post("/admin/cc/backup/auto/link")
+def auto_backup_link(body: LinkBody, request: Request) -> dict[str, Any]:
+    """A link that opens for five minutes to one copy, still encrypted (docs/DATABASE_BACKUP.md: what to do with it)."""
+    _owner(request)
+    rate_limit.check(request, "auto-backup-link", limit=10, window_seconds=3600)
+    if not auto_backup.config()["ready"]:
+        raise HTTPException(status_code=409, detail="The off-server backup is not set up")
+    bucket = auto_backup.Bucket()
+    if body.copy_name not in auto_backup.copies(lambda: bucket):
+        raise HTTPException(status_code=404, detail="There is no such copy")
+    _audit(request, "db_auto_backup_link", body.copy_name)
+    return {"url": bucket.link(body.copy_name), "expires_in_seconds": auto_backup.LINK_SECONDS,
+            "file_name": body.copy_name.rsplit("/", 1)[-1]}
+
+
 @router.get("/admin/cc/media-store")
 def media_store_status(request: Request) -> dict[str, Any]:
     """Videos moved from the server disk to the bucket (owner 2026-12-19): counts and bytes only. Owner only."""
@@ -134,6 +165,10 @@ the backup cannot be opened.</p>
 <button id="go">Create verified backup</button>
 <p id="msg"></p><pre id="out" hidden></pre>
 <button id="dl" hidden>Download encrypted backup (once)</button>
+<h2>Copies made by themselves</h2>
+<p class="note">Every night, every six hours and before each new version. They open only with the passphrase that is in
+Railway (ASKODOX_BACKUP_PASSPHRASE): keep that word outside Railway too.</p>
+<button id="ls">Show the copies</button><div id="copies"></div>
 <script>
 const $=s=>document.querySelector(s);let job=null;
 function say(t,c){$("#msg").textContent=t;$("#msg").className=c||""}
@@ -153,6 +188,15 @@ $("#dl").onclick=async()=>{
  if(!r.ok){say("Download failed: HTTP "+r.status,"err");return}
  const b=await r.blob(),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=job.name;a.click();
  job=null;$("#dl").hidden=true;say("Downloaded. Check the file size and SHA-256 against the manifest above, then store it (e.g. Google Drive).","ok")};
+$("#ls").onclick=async()=>{
+ const h={"X-ASKODOX-Admin-Key":$("#k").value.trim()},box=$("#copies");box.textContent="...";
+ const r=await fetch("/admin/cc/backup/auto/copies",{headers:h}),d=await r.json().catch(()=>({}));
+ if(!r.ok){box.textContent=d.detail||("Failed: HTTP "+r.status);return}
+ box.textContent=d.copies.length?"":"No copy yet";
+ for(const name of d.copies.slice(0,40)){const b=document.createElement("button");b.textContent=name.split("/").pop();b.style.display="block";
+  b.onclick=async()=>{const q=await fetch("/admin/cc/backup/auto/link",{method:"POST",headers:{...h,"Content-Type":"application/json"},body:JSON.stringify({copy_name:name})});
+   const a=await q.json().catch(()=>({}));if(!q.ok){say(a.detail||("Failed: HTTP "+q.status),"err");return}location.href=a.url};
+  box.append(b)}};
 </script></body></html>"""
 
 

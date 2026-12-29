@@ -10,7 +10,6 @@ from typing import Any, Dict, List
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.ai_credits import ai_credits
@@ -26,7 +25,7 @@ class VaultReadIn(BaseModel):
 
 
 @router.post("/api/me/vault/read")
-async def vault_read(body: VaultReadIn, request: Request) -> dict:
+def vault_read(body: VaultReadIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "vault-read", limit=20)
     photos = []
@@ -54,7 +53,7 @@ async def vault_read(body: VaultReadIn, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    out = await run_in_threadpool(paper_vault.read_paper, getattr(container, "universal_image_service", None), photos)
+    out = paper_vault.read_paper(getattr(container, "universal_image_service", None), photos)
     if not out["read"]:
         credits.release(user, ref)
     return out

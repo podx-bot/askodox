@@ -21,13 +21,14 @@ import time
 from contextlib import closing
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pii_mask import mask_sensitive
 
 # (key, English, Telugu). The order is the default order; ``plan`` trims it by the person's time.
 TOPICS: List[tuple] = [
     ("who", "About you", "మీ గురించి"),
     ("work", "Your work", "మీ పని"),
-    ("wants", "What you need from the app", "యాప్ లో మీకు కావాల్సినవి"),
+    ("wants", "What you need from the app", "యాప్‌లో మీకు కావాల్సినవి"),
     ("pages", "Arranging your pages", "మీ పేజీల అమరిక"),
     ("team", "Your team", "మీ టీమ్"),
     ("routine", "Your day", "మీ రోజు"),
@@ -62,14 +63,14 @@ TESTER_FALLBACK = {
     "work_day": {"en": "Tell me about your working day: what takes the most time or tires you most?",
                  "te": "మీ పని రోజు గురించి చెప్పండి: ఏ పనికి ఎక్కువ సమయం పడుతుంది, ఏది ఎక్కువ అలసిస్తుంది?"},
     "pricing": {"en": "Only if you wish: roughly what does one item / trip / order cost you, and what do you earn on it? A range is enough.",
-                "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్ కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
+                "te": "మీకు ఇష్టమైతే మాత్రమే: ఒక వస్తువు / ట్రిప్ / ఆర్డర్‌కి సుమారు ఎంత ఖర్చు, ఎంత మిగులుతుంది? రేంజ్ చాలు."},
     "yield": {"en": "From what you buy, how much can you sell, and how much is wasted? How do you measure it now?",
               "te": "మీరు కొన్నదాంట్లో ఎంత అమ్మగలుగుతారు, ఎంత వృథా అవుతుంది? ఇప్పుడు ఎలా లెక్కపెడతారు?"},
-    "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please no names or numbers.",
+    "fraud": {"en": "What cheating or mistakes have you seen in this work (fake payment screenshots, short weight, unpaid credit)? Please do not give names or numbers.",
               "te": "ఈ పనిలో మీరు చూసిన మోసాలు, పొరపాట్లు ఏమిటి (నకిలీ పేమెంట్ స్క్రీన్‌షాట్, తక్కువ తూకం, తీర్చని బాకీ)? పేర్లు, నంబర్లు వద్దు."},
     "app_pages": {"en": "Which ASKODOX page fits your work? What was unclear, and how would it be better?",
                   "te": "మీ పనికి ASKODOX లో ఏ పేజీ సరిపోతుంది? ఏం అర్థం కాలేదు, ఎలా ఉంటే బాగుంటుంది?"},
-    "references": {"en": "Any app, shop or video you like that does this well? Tell its name; you can also send a photo or short video.",
+    "references": {"en": "Any app, shop or video you like that does this well? Tell me its name; you can also send a photo or short video.",
                    "te": "ఈ పని బాగా చేసే యాప్ / షాప్ / వీడియో మీకు తెలుసా? దాని పేరు చెప్పండి; ఫోటో, చిన్న వీడియో కూడా పంపొచ్చు."},
 }
 ALL_TOPICS = TOPICS + TESTER_TOPICS
@@ -82,7 +83,7 @@ MEDIUM = SHORT + ["team", "routine", "menu"]
 FALLBACK = {
     "who": {"en": "What is your name, and what do you like to be called?", "te": "మీ పేరు ఏమిటి? మిమ్మల్ని ఎలా పిలవాలి?"},
     "work": {"en": "What work do you do?", "te": "మీరు ఏం పని చేస్తారు?"},
-    "wants": {"en": "What would you like this app to do for you first?", "te": "ఈ యాప్ మీకోసం ముందు ఏం చేయాలని మీరు కోరుకుంటున్నారు?"},
+    "wants": {"en": "What would you like this app to do for you first?", "te": "ఈ యాప్ మీకోసం ముందు ఏం చేస్తే బాగుంటుంది?"},
     "pages": {"en": "Which things do you use most, so I can put those pages first?", "te": "మీరు ఎక్కువగా వాడేవి ఏవి? ఆ పేజీలను ముందు పెడతాను."},
     "team": {"en": "Does anyone help you with your work?", "te": "మీ పనిలో ఎవరైనా సహాయం చేస్తారా?"},
     "routine": {"en": "How does your day go: morning, afternoon, evening?", "te": "మీ రోజు ఎలా గడుస్తుంది: పొద్దున, మధ్యాహ్నం, సాయంత్రం?"},
@@ -180,7 +181,7 @@ def _connect(db_path: str) -> sqlite3.Connection:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_guide_facts_user ON guide_facts(user_id)")
     cols = {r[1] for r in conn.execute("PRAGMA table_info(guide_sessions)").fetchall()}
     if "tester_group" not in cols:
-        conn.execute("ALTER TABLE guide_sessions ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
+        add_column(conn, "ALTER TABLE guide_sessions ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
     conn.execute("""CREATE TABLE IF NOT EXISTS guide_reminder_dismissals (
         user_id TEXT NOT NULL, ref TEXT NOT NULL, forever INTEGER NOT NULL DEFAULT 0, at REAL NOT NULL,
         PRIMARY KEY (user_id, ref))""")

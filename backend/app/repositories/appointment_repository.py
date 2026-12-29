@@ -1,3 +1,6 @@
+from app.database.columns import add_column
+
+
 class AppointmentRepository:
     ACTIVE_REQUEST_STATUSES = (
         "REQUESTED",
@@ -40,7 +43,7 @@ class AppointmentRepository:
         }
         for column, definition in additions.items():
             if column not in existing:
-                self.database.execute(
+                add_column(self.database,
                     f"ALTER TABLE appointment_assignments ADD COLUMN {column} {definition}"
                 )
         self.database.execute(

@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _roles = ['manager', 'cashier', 'waiter', 'kitchen', 'accountant', 'attendant', 'delivery'];
 
@@ -69,8 +70,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
       content: Text(on
-          ? (te ? '🔊 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : '🔊 Payment sound ON on ${_nameOf(m)}\'s phone')
-          : (te ? '🔇 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్' : '🔇 Payment sound OFF on ${_nameOf(m)}\'s phone')),
+          ? (te ? '🔊 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : askodoxFill("🔊 Payment sound ON on {0}'s phone", [_nameOf(m)]))
+          : (te ? '🔇 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్' : askodoxFill("🔇 Payment sound OFF on {0}'s phone", [_nameOf(m)]))),
       action: SnackBarAction(
           label: askodoxWords(te, 'వెనక్కి', 'Undo'),
           onPressed: () => unawaited(_do(() => _repo.setPaymentSoundHears(widget.businessId, last4, !on)))),
@@ -221,7 +222,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(te ? '${_nameOf(m)} ని తీసేయాలా?' : 'Remove ${_nameOf(m)}?'),
+          title: Text(te ? '${_nameOf(m)} ని తీసేయాలా?' : askodoxFill('Remove {0}?', [_nameOf(m)])),
           content: Text(askodoxWords(te, 'ఈ షాప్ వాళ్లకి కనపడదు. పాత బిల్లుల్లో పేరు అలాగే ఉంటుంది. తర్వాత తిరిగి తేవచ్చు.', 'They lose this shop. Old bills keep the name. You can bring them back.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
@@ -233,7 +234,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         // The old page's "Undo": a removed person comes back with one tap (their row also says "Bring back").
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 8),
-          content: Text(te ? '${_nameOf(m)} ని తీసేశాం' : '${_nameOf(m)} removed'),
+          content: Text(te ? '${_nameOf(m)} ని తీసేశాం' : askodoxFill('{0} removed', [_nameOf(m)])),
           action: SnackBarAction(
               label: askodoxWords(te, 'తిరిగి తెచ్చు', 'Undo'),
               onPressed: () => unawaited(_do(() => _repo.editMember(widget.businessId, last4, role: '${m['role']}')))),
@@ -247,12 +248,12 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       <String>{...((m['tools'] as List?)?.map((e) => '$e') ?? askodoxStaffToolsFor('${m['role']}'))};
 
   String _toolNames(Iterable<String> ids, bool te) =>
-      [for (final t in askodoxStaffTools) if (ids.contains(t.$1)) te ? t.$3 : t.$2].join(', ');
+      [for (final t in askodoxStaffTools) if (ids.contains(t.$1)) te ? t.$3 : askodoxInWords(t.$2)].join(', ');
 
   String _canOpenLine(AskodoxJson m, bool te) {
     final names = _toolNames(_toolsOf(m).where((t) => t != 'payalerts'), te);
     if (names.isEmpty) return askodoxWords(te, 'ఏవీ తెరవలేరు', 'Can open nothing yet');
-    return te ? 'తెరవచ్చు: $names' : 'Can open: $names';
+    return te ? 'తెరవచ్చు: $names' : askodoxFill('Can open: {0}', [names]);
   }
 
   /// Owner 2026-11-20 + tester advice 25: the person's name and what they may open (only what is ticked; payment
@@ -298,14 +299,14 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                     if (allowed.contains(t.$1) && t.$1 != 'payalerts')
                       FilterChip(
                         key: Key('askodoxStaffTool-${t.$1}'),
-                        label: Text(te ? t.$3 : t.$2),
+                        label: Text(te ? t.$3 : askodoxInWords(t.$2)),
                         selected: tools.contains(t.$1),
                         onSelected: (on) => setInner(() => on ? tools.add(t.$1) : tools.remove(t.$1)),
                       ),
                 ]),
                 const SizedBox(height: 6),
                 Text(
-                    askodoxWords(te, 'పేమెంట్ సౌండ్ కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).', 'Payment sound has its own switch (top of this person\'s sheet).'),
+                    askodoxWords(te, 'పేమెంట్ సౌండ్‌కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).', 'Payment sound has its own switch (top of this person\'s sheet).'),
                     style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -326,11 +327,11 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       if (newName == oldName && added.isEmpty && dropped.isEmpty) return;
       final lines = [
         if (newName != oldName)
-          te ? 'పేరు: ${oldName.isEmpty ? '—' : oldName} → ${newName.isEmpty ? '—' : newName}' : 'Name: ${oldName.isEmpty ? '—' : oldName} → ${newName.isEmpty ? '—' : newName}',
-        if (added.isNotEmpty) te ? 'కొత్తగా తెరవచ్చు: ${_toolNames(added, te)}' : 'Can now open: ${_toolNames(added, te)}',
-        if (dropped.isNotEmpty) te ? 'ఇక తెరవలేరు: ${_toolNames(dropped, te)}' : 'Can no longer open: ${_toolNames(dropped, te)}',
+          te ? 'పేరు: ${oldName.isEmpty ? '—' : oldName} → ${newName.isEmpty ? '—' : newName}' : askodoxFill('Name: {0} → {1}', [oldName.isEmpty ? '—' : oldName, newName.isEmpty ? '—' : newName]),
+        if (added.isNotEmpty) te ? 'కొత్తగా తెరవచ్చు: ${_toolNames(added, te)}' : askodoxFill('Can now open: {0}', [_toolNames(added, te)]),
+        if (dropped.isNotEmpty) te ? 'ఇక తెరవలేరు: ${_toolNames(dropped, te)}' : askodoxFill('Can no longer open: {0}', [_toolNames(dropped, te)]),
       ];
-      final answer = await _askSave(te ? '${_nameOf(m)} కి ఈ మార్పు సేవ్ చేయాలా?' : 'Save this change for ${_nameOf(m)}?', lines.join('\n'));
+      final answer = await _askSave(te ? '${_nameOf(m)} కి ఈ మార్పు సేవ్ చేయాలా?' : askodoxFill('Save this change for {0}?', [_nameOf(m)]), lines.join('\n'));
       if (!mounted) return;
       if (answer == 'edit') continue;
       if (answer != 'yes') return;
@@ -410,7 +411,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     final te = _te;
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 10) {
-      askodoxPosSnack(context, askodoxWords(te, '10 అంకెల నంబర్ రాయండి.', 'Enter a 10 digit number.'));
+      askodoxPosSnack(context, askodoxWords(te, '10 అంకెల నంబర్ రాయండి.', 'Enter a 10-digit number.'));
       setState(() => _step = 1);
       return;
     }
@@ -445,7 +446,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         title: title,
         step: 1,
         total: 3,
-        question: askodoxWords(te, 'ఎవరిని చేర్చాలి?', 'Who do you add?'),
+        question: askodoxWords(te, 'ఎవరిని చేర్చాలి?', 'Who do you want to add?'),
         hint: askodoxWords(te, 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేస్తే ఈ షాప్ కనిపిస్తుంది.', 'They see this shop after signing in to ASKODOX with that number.'),
         onBack: () => setState(() => _step = 0),
         more: _more(),
@@ -479,7 +480,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         step: 2,
         total: 3,
         question: askodoxWords(te, 'ఏ పని?', 'Their job'),
-        hint: askodoxWords(te, 'పని = ఏ పేజీలు తెరవచ్చు. పేమెంట్ సౌండ్ తర్వాతి స్టెప్‌లో మీరే చెప్తారు.', 'The job = which pages they open. Payment sound is your next answer.'),
+        hint: askodoxWords(te, 'పని = ఏ పేజీలు తెరవచ్చు. పేమెంట్ సౌండ్ తర్వాతి స్టెప్‌లో మీరే చెప్తారు.', 'The job decides which pages they can open. You choose the payment sound in the next step.'),
         onBack: () => setState(() => _step = 1),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -558,7 +559,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           const Center(child: AskodoxStepDoneMark()),
           const SizedBox(height: 26),
           AskodoxStepBigNumber(_name.text.trim().isEmpty ? '••${_phone.text.replaceAll(RegExp(r'\D'), '').characters.takeLast(4)}' : _name.text.trim(),
-              label: te ? 'చేరారు · ${askodoxStaffRoleLabel(_role, te)}' : 'Added · ${askodoxStaffRoleLabel(_role, te)}', size: 32),
+              label: te ? 'చేరారు · ${askodoxStaffRoleLabel(_role, te)}' : askodoxFill('Added · {0}', [askodoxStaffRoleLabel(_role, te)]), size: 32),
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(askodoxWords(te, 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేయాలి.', 'They sign in to ASKODOX with that number.'), textAlign: TextAlign.center),
@@ -573,7 +574,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   if (_newTools().any((t) => t != 'payalerts'))
                     te
                         ? 'తెరవచ్చు: ${_toolNames(_newTools().where((t) => t != 'payalerts'), te)}'
-                        : 'They can open: ${_toolNames(_newTools().where((t) => t != 'payalerts'), te)}',
+                        : askodoxFill('They can open: {0}', [_toolNames(_newTools().where((t) => t != 'payalerts'), te)]),
                 ].join('\n'),
                 key: const Key('askodoxPosStaffStepsDoneTools'),
                 textAlign: TextAlign.center,
@@ -609,7 +610,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           key: const Key('askodoxPosStaffSteps'),
           title: title,
           more: _more(),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final current = [for (final m in rows) if (m['active'] == true) m]..sort((a, b) => (a['role'] == 'owner' ? 0 : 1).compareTo(b['role'] == 'owner' ? 0 : 1));
     final removed = [for (final m in rows) if (m['active'] != true) m];

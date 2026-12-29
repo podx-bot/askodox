@@ -12,7 +12,9 @@ import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
 import 'biz_hub.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Staff & attendance (owner 2026-11-18): the staff group page, the shop phone attendance (kiosk) and tasks. Today's
 /// attendance, one person's month, salary and the staff list are 3-step pages (steps/presentation); their old pages here
@@ -74,7 +76,7 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
       onRefresh: () async => ref.invalidate(askodoxAttTodayProvider(businessId)),
       askHint: askodoxWords(te, '"చింతయ్యకి 500 అడ్వాన్స్ రాయి"', '"Advance 500 to Chintayya"'),
       children: today.when(
-        loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+        loading: () => [const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())],
         error: (e, _) => [AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxAttTodayProvider(businessId)))],
         data: (d) {
           final boss = d['boss'] == true;
@@ -119,7 +121,7 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
                     askodoxWords(te, 'ఫోన్ లేనివారికి — ఫోటోతో', 'For people without a phone — with a photo'), 'teal',
                     '/biz/$businessId/staff/kiosk'),
                 tile('askodoxStaffSalary', Icons.payments_outlined, askodoxWords(te, 'జీతాలు & అడ్వాన్స్', 'Salary & advance'),
-                    askodoxWords(te, 'ఆటో లెక్క', 'Worked out for you'), 'green', '/biz/$businessId/staff/salary'),
+                    askodoxWords(te, 'ఆటో లెక్క', 'Calculated for you'), 'green', '/biz/$businessId/staff/salary'),
               ],
             ]),
             if (boss) ...[
@@ -152,7 +154,7 @@ class _PersonTile extends StatelessWidget {
     final status = '${today['status'] ?? ''}';
     var (label, color) = askodoxAttLabel(today.isEmpty ? '' : status, te);
     if (today.isNotEmpty && askodoxPosInt(today['late_min']) > 0 && status == 'P') {
-      label = te ? 'ఆలస్యం ${askodoxPosInt(today['late_min'])} ని.' : 'Late ${askodoxPosInt(today['late_min'])} min';
+      label = te ? 'ఆలస్యం ${askodoxPosInt(today['late_min'])} ని.' : askodoxFill('Late {0} min', [askodoxPosInt(today['late_min'])]);
       color = _orange;
     }
     final name = '${person['name']}'.isEmpty ? '••${person['ref']}' : '${person['name']}';
@@ -179,7 +181,7 @@ class _PersonTile extends StatelessWidget {
             Text(
                 [
                   '${person['role']}',
-                  if (today['in_at'] != null) '${te ? 'వచ్చింది' : 'in'} ${_clock(today['in_at'])}',
+                  if (today['in_at'] != null) '${te ? 'వచ్చారు' : askodoxWordsFor('in')} ${_clock(today['in_at'])}',
                   if (today['far'] == true) askodoxWords(te, 'షాప్‌కి దూరం', 'far from shop'),
                 ].join(' · '),
                 style: TextStyle(fontSize: 11.5, color: _muted)),
@@ -214,7 +216,8 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     setState(() => _busy = true);
     try {
       // Owner 2026-11-23: a plain photo is not proof -- the shop phone runs the same live face check (random moves).
-      final still = await askodoxLiveFaceCheck(context, te: te);
+      // Owner 2026-12-28: marking somebody else = the back camera points at them, never a selfie of the one who marks.
+      final still = await askodoxLiveFaceCheck(context, te: te, someoneElse: true);
       if (still == null) return;
       final out = await ref.read(askodoxPosRepositoryProvider).attendanceCheck(widget.businessId, {
         'action': action,
@@ -225,8 +228,8 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
       if (!mounted) return;
       setState(() {
         _last = action == 'in'
-            ? (te ? '${_clock(out['in_at'])} కి వచ్చారు ✓' : 'In at ${_clock(out['in_at'])} ✓')
-            : (askodoxWords(te, 'వెళ్ళినట్టు రాశాం ✓', 'Out ✓'));
+            ? (te ? '${_clock(out['in_at'])} కి వచ్చారు ✓' : askodoxFill('In at {0} ✓', [_clock(out['in_at'])]))
+            : (askodoxWords(te, 'వెళ్ళినట్టు రాశాం ✓', 'Marked as left ✓'));
         _who = null;
       });
       ref.invalidate(askodoxAttTodayProvider(widget.businessId));
@@ -289,7 +292,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('in'),
                 icon: const Icon(Icons.login),
-                label: Text(askodoxWords(te, 'వచ్చాను', 'In'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వచ్చాను', 'I am in'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
             const SizedBox(width: 10),
@@ -299,7 +302,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: AskodoxLook.inkOn(_red), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('out'),
                 icon: const Icon(Icons.logout),
-                label: Text(askodoxWords(te, 'వెళ్తున్నా', 'Out'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వెళ్తున్నా', 'I am leaving'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
@@ -347,7 +350,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           ListTile(
               key: const Key('askodoxTaskChipHide'),
               leading: const Icon(Icons.close_rounded),
-              title: Text(askodoxWords(te, 'ఈ చిప్ వద్దు', 'Remove this chip')),
+              title: Text(askodoxWords(te, 'ఈ చిప్ వద్దు', 'Remove this button')),
               onTap: () => Navigator.pop(ctx, 'hide')),
         ]),
       ),
@@ -363,6 +366,22 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  /// A tick is seen at once and saved behind it; back again with a word when it was not saved.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  void _tick(String task, bool done) {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    unawaited(_now.tap(task, done, () async {
+      await repo.taskDone(widget.businessId, task, undo: !done);
+      if (mounted) await _load();
+    }, refused: (e) {
+      if (!mounted) return;
+      askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(askodoxPosTe(context)));
+    }));
   }
 
   Future<void> _load() async {
@@ -479,7 +498,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
       askHint: askodoxWords(te, '"ప్రసాద్‌కి 3 గంటలకు టేబుల్స్ శుభ్రం పని"', '"Prasad: clean the tables at 3"'),
       children: [
         AskodoxBizStrip(cells: [
-          (askodoxWords(te, 'జరుగుతున్నవి', 'Open'), '${askodoxPosInt(counts['open'])}', _purple),
+          (askodoxWords(te, 'జరుగుతున్నవి', 'Still going on'), '${askodoxPosInt(counts['open'])}', _purple),
           (askodoxWords(te, 'పూర్తి', 'Done'), '${askodoxPosInt(counts['done'])}', _green),
           (askodoxWords(te, 'ఆలస్యం', 'Late'), '${askodoxPosInt(counts['late'])}', _red),
         ]),
@@ -527,11 +546,8 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
               for (final t in tasks)
                 CheckboxListTile(
                   key: Key('askodoxTask-${t['id']}'),
-                  value: t['status'] == 'done',
-                  onChanged: (v) async {
-                    await ref.read(askodoxPosRepositoryProvider).taskDone(widget.businessId, '${t['id']}', undo: v != true);
-                    await _load();
-                  },
+                  value: _now.of('${t['id']}') ?? t['status'] == 'done',
+                  onChanged: (v) => _tick('${t['id']}', v == true),
                   title: Text('${t['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text([
                     '${t['assignee_name']}'.isEmpty ? '••${t['assignee']}' : '${t['assignee_name']}',

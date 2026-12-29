@@ -8,6 +8,8 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../../core/i18n/talk_lines.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
 /// person's conversations, by role, plus what they told about themselves
@@ -17,16 +19,16 @@ class ProfileMemoryScreen extends ConsumerWidget {
   const ProfileMemoryScreen({super.key});
 
   static String roleLabel(String role, bool te) => switch (role) {
-        'buyer' => askodoxWords(te, 'కొనుగోలుదారు', 'Buyer'),
-        'seller' => askodoxWords(te, 'విక్రేత', 'Seller'),
+        'buyer' => askodoxWords(te, 'బయ్యర్', 'Buyer'),
+        'seller' => askodoxWords(te, 'సెల్లర్', 'Seller'),
         'service_provider' => askodoxWords(te, 'సేవ అందించేవారు', 'Service provider'),
-        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Service taker (services / jobs)'),
+        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Looking for a service or job'),
         _ => role,
       };
 
   static String statusLabel(String status, bool te) => switch (status) {
         'active' => askodoxWords(te, 'యాక్టివ్', 'Active'),
-        'updated' => askodoxWords(te, 'నవీకరించబడింది', 'Updated'),
+        'updated' => askodoxWords(te, 'మారింది', 'Updated'),
         'completed' => askodoxWords(te, 'పూర్తయింది', 'Completed'),
         'cancelled' => askodoxWords(te, 'రద్దు', 'Cancelled'),
         'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
@@ -36,7 +38,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
-    String t(String en, String tel) => te ? tel : en;
+    String t(String en, String tel) => te ? tel : askodoxInWords(en);
     final signedIn = ref.watch(authSessionProvider).user != null;
     final memory = ref.watch(profileMemoryProvider);
     final repo = ref.read(profileMemoryRepositoryProvider);
@@ -45,7 +47,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
       ref.invalidate(profileMemoryProvider);
       if (!ok && context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(t('Could not save. Try again.', 'సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'))));
+            .showSnackBar(SnackBar(content: Text(t('Could not save. Try again.', askodoxTalk('సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.')))));
       }
     }
 
@@ -54,12 +56,12 @@ class ProfileMemoryScreen extends ConsumerWidget {
       body: !signedIn
           ? Center(child: Text(t('Sign in to see your memory.', 'సైన్ ఇన్ చేయండి.')))
           : memory.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AskodoxPageLoading(),
               error: (_, __) => Center(
                 child: TextButton(
                   key: const Key('askodoxMemoryRetry'),
                   onPressed: () => ref.invalidate(profileMemoryProvider),
-                  child: Text(t('Could not load. Retry', 'లోడ్ కాలేదు. మళ్లీ')),
+                  child: Text(t('Could not load. Retry', askodoxTalk('లోడ్ కాలేదు. మళ్లీ'))),
                 ),
               ),
               data: (data) {
@@ -80,7 +82,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         child: FilledButton.icon(
                           key: const Key('askodoxMemoryEnabled'),
                           icon: const Icon(Icons.history_rounded),
-                          label: Text(t('Memory is off. Turn it on', 'Memory ఆఫ్‌లో ఉంది. ఆన్ చేయండి')),
+                          label: Text(t('Memory is off. Turn it on', 'మెమరీ ఆఫ్‌లో ఉంది. ఆన్ చేయండి')),
                           onPressed: () => act(() => repo.setEnabled(true)),
                         ),
                       ),
@@ -101,8 +103,8 @@ class ProfileMemoryScreen extends ConsumerWidget {
                                 'For answers that fit you, ASKODOX keeps what you told it in chat. It updates when you '
                                     'say something new. Delete any one you do not want. Only you see these; never OTPs, '
                                     'passwords or card numbers.',
-                                'మీకు తగ్గ సమాధానాల కోసం మీరు chat లో చెప్పిన వివరాలు ASKODOX గుర్తుపెట్టుకుంటుంది. కొత్తగా '
-                                    'చెప్పినప్పుడు update అవుతాయి. వద్దనుకున్నది తీసేయొచ్చు. ఇవి మీకు మాత్రమే; OTP, '
+                                'మీకు తగ్గ సమాధానాల కోసం మీరు చాట్‌లో చెప్పిన వివరాలు ASKODOX గుర్తుపెట్టుకుంటుంది. కొత్తగా '
+                                    'చెప్పినప్పుడు అప్‌డేట్ అవుతాయి. వద్దనుకున్నది తీసేయొచ్చు. ఇవి మీకు మాత్రమే; OTP, '
                                     'పాస్‌వర్డ్, కార్డ్ నంబర్లు ఎప్పుడూ ఉంచం.'))),
                       ]),
                     ),

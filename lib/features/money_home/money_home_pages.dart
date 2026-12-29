@@ -35,7 +35,7 @@ class AskodoxLaunchPage {
   /// A widget key that must stay findable (approved feature registry / walkthroughs).
   final String? keyName;
 
-  String label(bool te) => te ? this.te : en;
+  String label(bool te) => te ? this.te : askodoxInWords(en);
 
   /// Where a Home chat shortcut of this page goes (owner 2026-11-22: any page can sit above the chat, up to five).
   /// [shop] = the shop it belongs to (Seller side).
@@ -119,7 +119,7 @@ Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
-  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : n.$1);
+  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : askodoxInWords(n.$1));
 }
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)
@@ -198,7 +198,7 @@ List<AskodoxLaunchPage> get askodoxBuyerPages => <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.cameraai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded, AskodoxLook.accentText,
       route: '/me/camera-ai'),  // Owner 2026-12-04: my agents report what happened and ask one yes / no each (no setup). At the end: new pages never
   // push the person's first screen around.
-  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded, AskodoxLook.accentText,
+  AskodoxLaunchPage('b.meeting', 'Today\'s meeting', 'ఈ రోజు మీటింగ్', Icons.groups_2_rounded, AskodoxLook.accentText,
       route: '/meeting'),
   // Owner 2026-12-04 (Skill Engine): the skills ASKODOX made for me, on / off, plus ready skills for everyone.
   AskodoxLaunchPage('b.skills', 'My auto jobs', 'నా ఆటో పనులు', Icons.auto_fix_high_rounded, AskodoxLook.accentText,
@@ -329,7 +329,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
       AskodoxLook.adapt(const Color(0xFF0F5E63)), who: 'owner'),
   // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
-  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
+  _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు మీటింగ్', Icons.groups_2_rounded,
       AskodoxLook.accentText),
   // Owner 2026-12-07: ASKODOX Mentor for THIS shop -- the shop's week + agents read, advice + ONE ready setup.
   // Owner 2026-12-07: agents' study (policy / loan / real estate / mutual fund): only for those kinds of business.
@@ -401,7 +401,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.checkin', 'staff.checkin', 'Check in / out', 'హాజరు వేయి', Icons.fingerprint_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       who: 'self', staffEn: 'My check in / out', staffTe: 'నా హాజరు వేయి'),
   _SellerSpec('s.attendance', 'staff.attendance', "Today's attendance", 'ఈ రోజు హాజరు', Icons.how_to_reg_rounded,
-      AskodoxLook.adapt(const Color(0xFF2B823E)), who: 'self', staffEn: 'My attendance today', staffTe: 'నా ఈ రోజు హాజరు'),
+      AskodoxLook.adapt(const Color(0xFF2B823E)), who: 'self'),
   _SellerSpec('s.mymonth', 'staff.me', 'My month & salary', 'నా నెల హాజరు & జీతం', Icons.calendar_month_rounded,
       AskodoxLook.adapt(const Color(0xFF27815C)), who: 'staff'),
   _SellerSpec('s.tasks', 'staff.tasks', 'Tasks', 'పనులు', Icons.checklist_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
@@ -448,7 +448,7 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
-  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
+  _SellerSpec('s.bargains', 'pos.bargains', 'Bargain requests', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
@@ -509,12 +509,15 @@ bool _sees(_SellerSpec spec, String role, AskodoxJson business) {
 /// The Seller side for shop [businessId]: its own tools -- for the owner every one, for staff only what the owner
 /// gave them plus their OWN check in, attendance, tasks and month (a person can own a shop AND work in another one;
 /// each shop shows that person's side of it). Phase 2 screens stay out; tables + kitchen only for a hotel.
-List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson business) {
+///
+/// [merged] false = "add an item" and "stock" stay pages of their own (a chip opens the step itself, not the Items page).
+List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson business, {bool merged = true}) {
   final food = askodoxBizKindOf(business) == AskodoxBizKind.food;
   final flows = askodoxKitFlows(business);
   final kitTools = askodoxKitTools(business);
   final role = '${business['my_role'] ?? business['role'] ?? ''}';
   final staff = role != 'owner';
+  final marksOthers = (business['permissions'] as List? ?? const []).contains('members');
   final out = <AskodoxLaunchPage>[];
   // Owner 2026-11-26: Items list + Add an item + Stock & barcodes = ONE tile (the Items page holds the other two) --
   // but a person who is allowed Stock / Add and NOT the Items list keeps theirs.
@@ -524,7 +527,9 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
     if (s.food && !food) continue;
     if (s.flow != null && !flows.contains(s.flow)) continue;
     if (s.need != null && kitTools != null && !kitTools.contains(s.need)) continue;
-    if (seesMenu && _mergedIntoItems.contains(s.id)) continue;
+    if (merged && seesMenu && _mergedIntoItems.contains(s.id)) continue;
+    // Who may not mark others has one page for their own attendance ("my check in / out"), not two (owner 2026-12-28).
+    if (s.id == 's.attendance' && staff && !marksOthers) continue;
     final route = _sellerRoute(businessId, s.page);
     if (!askodoxRouteShownNow(route) || !_sees(s, role, business)) continue;
     // ONE name per shop page (owner 2026-11-24): a shop page is called what `shop_page_names.dart` calls it everywhere.

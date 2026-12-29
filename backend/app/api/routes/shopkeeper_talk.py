@@ -100,7 +100,9 @@ def _keep(request: Request, user: str, done: dict) -> None:
 
 def _me(request: Request, user: str) -> dict:
     """The signed-in person's own name and number, so the bill fills itself; they see both before the yes."""
-    phone = user[len("app-phone-"):][-10:] if user.startswith("app-phone-") else ""
+    from app.services.account_identity import indian_key
+
+    phone = indian_key(user)
     try:
         from app.database.reader import read_conn
 

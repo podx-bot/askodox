@@ -16,7 +16,7 @@ import '../../core/i18n/app_words.dart';
 
 /// Screen 4 (owner 2026-12-08): ONE time setup. ASKODOX asks for each permission and SAYS what it is for; the brand's
 /// own battery / autostart words come from `phone_health`. The person only presses Allow on the phone's own pages and
-/// answers అవును / సరిచెయ్యి (this one later, the next one now) / కాదు (not now; owner 2026-12-20: no ఆపు). Every
+/// answers అవును / ఇది తర్వాత (this one later, the next one now) / ఇప్పుడు వద్దు (not now). Every
 /// switch can be turned off later in Settings.
 class AskodoxPhoneOsSetupScreen extends ConsumerStatefulWidget {
   const AskodoxPhoneOsSetupScreen({super.key});
@@ -70,7 +70,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
     if (sayFirst && mounted) {
       unawaited(Future(() async {
         try {
-          await speak(askodoxWords(te, 'ఒక్కసారే setup. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.', 'One-time setup. I will tell and show each one.'),
+          await speak(askodoxWords(te, 'ఒక్కసారే సెటప్. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.', 'One-time setup. I will tell and show each one.'),
               te ? 'te' : 'en');
         } catch (_) {}
       }));
@@ -130,14 +130,14 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
     final steps = askodoxPhoneOsSteps;
     final current = _step < steps.length ? steps[_step] : null;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మొదటిసారి setup', 'First-time setup'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మొదటిసారి సెటప్', 'First-time setup'))),
       body: SafeArea(
         child: ListView(key: const Key('askodoxPhoneOsSetup'), padding: const EdgeInsets.all(16), children: [
           Text(askodoxWords(te, 'ఒక్కసారే · ASKODOX మాట్లాడుతూ చూపిస్తుంది', 'Once only · ASKODOX tells and shows'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Text(
-              askodoxWords(te, 'ASKODOX ని మీ phone కి ముఖ్య సహాయకుడిగా పెట్టాలా? ఇలా పెడితే ఏ app లో ఉన్నా phone assistant gesture తో ASKODOX వస్తుంది. Phone మార్చక్కర్లేదు.', 'Make ASKODOX your phone\'s main helper? Then the phone\'s assistant gesture opens ASKODOX from any app. No new phone needed.'),
+              askodoxWords(te, 'ASKODOX ని మీ ఫోన్‌కి ముఖ్య సహాయకుడిగా పెట్టాలా? ఇలా పెడితే ఏ యాప్‌లో ఉన్నా ఫోన్ అసిస్టెంట్ జెస్చర్‌తో ASKODOX వస్తుంది. ఫోన్ మార్చక్కర్లేదు.', 'Make ASKODOX your phone\'s main helper? Then the phone\'s assistant gesture opens ASKODOX from any app. No new phone needed.'),
               style: const TextStyle(fontSize: 15)),
           const SizedBox(height: 12),
           for (var i = 0; i < steps.length; i++)
@@ -147,9 +147,9 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
               child: ListTile(
                 leading: Icon(_done(steps[i].id, os) ? Icons.check_circle : Icons.radio_button_unchecked,
                     color: _done(steps[i].id, os) ? AskodoxLook.good : null),
-                title: Text(te ? steps[i].te : steps[i].en, style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(te ? steps[i].te : askodoxWordsFor(steps[i].en), style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text([
-                  te ? steps[i].whyTe : steps[i].whyEn,
+                  te ? steps[i].whyTe : askodoxWordsFor(steps[i].whyEn),
                   if (i == _step && steps[i].id == 'battery') askodoxPhoneFixSteps('battery', os.maker, te: te),
                   if (i == _step && steps[i].id == 'assistant') askodoxPhoneOsSay('assistant', _family, te: te),
                 ].join('\n')),
@@ -158,7 +158,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
             ),
           const SizedBox(height: 8),
           Text(
-              askodoxWords(te, 'ఎప్పుడైనా Settings లో ఆఫ్ చేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు.', 'You can turn any of these off in Settings. Your data goes nowhere without your yes.'),
+              askodoxWords(te, 'ఎప్పుడైనా సెట్టింగ్స్‌లో ఆఫ్ చేయవచ్చు. మీ డేటా మీ అనుమతి లేకుండా ఎవరికీ వెళ్ళదు.', 'You can turn any of these off in Settings. Your data goes nowhere without your yes.'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 12),
           if (_stopped)
@@ -166,8 +166,8 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
           else if (current != null) ...[
             Text(
                 current.id == 'launcher'
-                    ? (askodoxWords(te, 'Home screen నే ASKODOX చేయాలా? (మీ ఇష్టం)', 'Make ASKODOX your home screen? (your choice)'))
-                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : 'Set up ${current.en} now?'),
+                    ? (askodoxWords(te, 'హోమ్ స్క్రీన్‌నే ASKODOX చేయాలా? (మీ ఇష్టం)', 'Make ASKODOX your home screen? (your choice)'))
+                    : (te ? '${current.te} ఇప్పుడు సెట్ చేద్దామా?' : askodoxFill('Set up {0} now?', [current.en])),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             Row(children: [
@@ -178,26 +178,26 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
                       onPressed: () => _yes(current.id),
                       child: Text(askodoxWords(te, 'అవును', 'Yes')))),
               const SizedBox(width: 8),
-              // సరిచెయ్యి: this one later, the next one now (the old "No" job, so its key stays on it)
+              // This one later, the next one now (the old "No" job, so its key stays on it)
               Expanded(
                   child: KeyedSubtree(
                       key: const Key('askodoxPhoneOsEdit'),
                       child: OutlinedButton(
                           key: const Key('askodoxPhoneOsNo'),
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                          style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size.fromHeight(56)),
                           onPressed: _next,
-                          child: Text(askodoxWords(te, 'సరిచెయ్యి: ఇది తర్వాత', 'Change: this one later'))))),
+                          child: Text(askodoxWords(te, 'ఇది తర్వాత', 'This one later'), textAlign: TextAlign.center)))),
               const SizedBox(width: 8),
-              // కాదు: not now, nothing lost (the old "Stop" job, so its key stays on it)
+              // Not now, nothing lost (the old "Stop" job, so its key stays on it)
               Expanded(
                   child: OutlinedButton(
                       key: const Key('askodoxPhoneOsStop'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                      style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size.fromHeight(56)),
                       onPressed: () {
                         askodoxHushGuide();
                         setState(() => _stopped = true);
                       },
-                      child: Text(askodoxWords(te, 'కాదు', 'No')))),
+                      child: Text(askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'), textAlign: TextAlign.center))),
             ]),
           ] else
             Text(askodoxWords(te, 'అయిపోయింది ✓', 'All done ✓'), key: const Key('askodoxPhoneOsDone')),
@@ -205,7 +205,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
             TextButton(
                 key: const Key('askodoxPhoneOsLauncherOff'),
                 onPressed: () => ref.read(askodoxPhoneOsProvider.notifier).setLauncher(false),
-                child: Text(askodoxWords(te, 'ASKODOX home screen ఆఫ్ చేయి', 'Turn off the ASKODOX home screen'))),
+                child: Text(askodoxWords(te, 'ASKODOX హోమ్ స్క్రీన్ ఆఫ్ చేయి', 'Turn off the ASKODOX home screen'))),
         ]),
       ),
     );
@@ -270,12 +270,12 @@ class _LauncherState extends ConsumerState<AskodoxLauncherScreen> {
                 key: const Key('askodoxLauncherToday'),
                 leading: const Icon(Icons.wb_sunny_outlined),
                 title: Text(askodoxWords(te, 'ఈరోజు ఏం చేయాలి?', 'What is on today?')),
-                subtitle: Text(askodoxWords(te, 'Payments, calls, bills — ఒక చోట', 'Payments, calls, bills: one place')),
+                subtitle: Text(askodoxWords(te, 'పేమెంట్లు, కాల్స్, బిల్లులు ఒకే చోట', 'Payments, calls, bills: one place')),
                 onTap: () => context.go('/brief'),
               ),
             ),
             const SizedBox(height: 8),
-            Text(askodoxWords(te, 'మామూలు apps కూడా ఇక్కడే', 'Your usual apps are here too'),
+            Text(askodoxWords(te, 'మామూలు యాప్‌లు కూడా ఇక్కడే', 'Your usual apps are here too'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Wrap(spacing: 10, runSpacing: 10, children: [
@@ -290,7 +290,7 @@ class _LauncherState extends ConsumerState<AskodoxLauncherScreen> {
                   onPressed: () => context.go('/money')),
               ActionChip(
                   key: const Key('askodoxLauncherAllApps'),
-                  label: Text(_all ? (askodoxWords(te, 'తక్కువ', 'Fewer')) : (askodoxWords(te, 'అన్ని apps', 'All apps'))),
+                  label: Text(_all ? (askodoxWords(te, 'తక్కువ', 'Fewer')) : (askodoxWords(te, 'అన్ని యాప్‌లు', 'All apps'))),
                   onPressed: () => setState(() => _all = !_all)),
             ]),
             const SizedBox(height: 20),

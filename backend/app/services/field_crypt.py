@@ -4,6 +4,7 @@ useless"). A stolen copy of the database shows chats, home addresses and extra p
 ONE helper for every such column:
   seal(text)  -> "enc:f1:<fernet token>"   (unchanged when no key is set -- the app keeps working, see `active`)
   open_(text) -> the plain text             (rows written before this change are plain and are returned as they are)
+A long text (a whole chat) is packed small first: "enc:f1:z:<token>" (full audit 2026-12-28; a chat takes 5 times less room).
 
 Key: env ASKODOX_FIELD_KEY, else ASKODOX_SECRETS_KEY (both live only in Railway, never in the database). Older keys for
 a rotation: ASKODOX_FIELD_KEY_PREVIOUS (comma separated). `seal_existing` turns plain rows of the listed columns into
@@ -16,6 +17,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+import zlib
 from contextlib import closing
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -24,6 +26,8 @@ from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from app.services.secret_box import _fernet_key, usable_secret
 
 PREFIX = "enc:f1:"
+SMALL = PREFIX + "z:"  # packed small, then sealed. A token never holds ":", so the two can never be mixed up.
+PACK_FROM = 1000  # letters; below this packing gains nothing
 
 # table -> (key columns that identify a row, columns to seal). Add a column here and every row gets sealed.
 SEALED: Dict[str, Tuple[Tuple[str, ...], Tuple[str, ...]]] = {
@@ -65,7 +69,10 @@ def seal(value: Any) -> Any:
     box = _load()
     if box is None:
         return value
-    return PREFIX + box.encrypt(value.encode("utf-8")).decode("ascii")
+    data = value.encode("utf-8")
+    if len(value) >= PACK_FROM:
+        return SMALL + box.encrypt(zlib.compress(data, 6)).decode("ascii")
+    return PREFIX + box.encrypt(data).decode("ascii")
 
 
 def open_(value: Any) -> Any:
@@ -76,8 +83,10 @@ def open_(value: Any) -> Any:
     if box is None:
         return ""
     try:
+        if value.startswith(SMALL):
+            return zlib.decompress(box.decrypt(value[len(SMALL):].encode("ascii"))).decode("utf-8")
         return box.decrypt(value[len(PREFIX):].encode("ascii")).decode("utf-8")
-    except (InvalidToken, ValueError):
+    except (InvalidToken, ValueError, zlib.error):
         return ""
 
 
@@ -116,6 +125,30 @@ def seal_existing(db_path: str, *, limit: int = 500) -> Dict[str, int]:
                              [seal(row[c]) for c in cols] + [row[k] for k in keys])
             conn.commit()
             done[table] = len(rows)
+    return done
+
+
+def pack_existing(db_path: str, *, limit: int = 200) -> Dict[str, int]:
+    """Long texts sealed before packing existed are sealed again, small, a few at a time (periodic job ``field_seal``). A
+    text no key opens is left as it is: a key that comes back later must still find it."""
+    done: Dict[str, int] = {}
+    if not active():
+        return done
+    with closing(sqlite3.connect(db_path, timeout=10)) as conn:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for table, (_keys, columns) in SEALED.items():
+            if table not in tables:
+                continue
+            have = {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+            for column in (c for c in columns if c in have):
+                rows = conn.execute(f'SELECT rowid, "{column}" FROM "{table}" WHERE length("{column}") > ? AND "{column}" LIKE'
+                                    f" '{PREFIX}%' AND \"{column}\" NOT LIKE '{SMALL}%' ORDER BY rowid DESC LIMIT ?",
+                                    (PACK_FROM * 5, limit)).fetchall()
+                small = [(seal(text), rowid, sealed) for rowid, sealed in rows for text in (open_(sealed),) if text]
+                if small:  # worked out first, written together: the database is held only for a moment
+                    done[f"{table}.{column}"] = conn.executemany(  # only where nobody wrote a newer one in between
+                        f'UPDATE "{table}" SET "{column}" = ? WHERE rowid = ? AND "{column}" = ?', small).rowcount
+                conn.commit()
     return done
 
 

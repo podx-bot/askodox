@@ -1,9 +1,9 @@
 import time
 from typing import Any, Optional
 
-from google import genai
 from google.genai import types
 
+from app.services.gemini_client import gemini_client
 from app.services.retrying_voice_assistant_service import RetryingVoiceAssistantService
 
 
@@ -47,7 +47,7 @@ class NormalizedVoiceAssistantService(RetryingVoiceAssistantService):
         self.generate_content_retry_delay_seconds = max(
             0.0, float(generate_content_retry_delay_seconds)
         )
-        self._genai_client = genai.Client(api_key=self.api_key) if self.api_key else None
+        self._genai_client = gemini_client(self.api_key) if self.api_key else None
 
     def transcribe(self, audio_bytes: bytes, mime_type: Optional[str]) -> dict[str, Any]:
         if not self.is_configured():
@@ -228,7 +228,7 @@ class NormalizedVoiceAssistantService(RetryingVoiceAssistantService):
             "Return only the transcription text."
         )
         try:
-            client = self._genai_client or genai.Client(api_key=self.api_key)
+            client = self._genai_client or gemini_client(self.api_key)
             response = client.models.generate_content(
                 model=self.model,
                 contents=[

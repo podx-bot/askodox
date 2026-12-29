@@ -20,7 +20,9 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.services import video_turns
 from app.services import cash_count
+from app.services.video_on_disk import Video, lying_at
 
 MAX_SECONDS = 180          # a longer clip: count in parts (the app says so)
 PART_FRAMES = 30           # frames per Haiku call
@@ -84,21 +86,22 @@ def frames_per_second(seconds: float) -> float:
     return max(1.0, min(6.0, budget))
 
 
-def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float]:
-    """Video bytes -> (JPEG frames in time order, seconds). Empty list when ffmpeg could not read it."""
+def video_frames(data: Video, mime: str) -> Tuple[List[bytes], float]:
+    """A video (its bytes, or a file on the disk) -> (JPEG frames in time order, seconds). Empty list when ffmpeg could not read
+    it."""
     if not data:
         return [], 0.0
     with tempfile.TemporaryDirectory(prefix="cashv-") as work:
-        src = os.path.join(work, "in" + _SUFFIX.get(mime, ".mp4"))
-        with open(src, "wb") as handle:
-            handle.write(data)
+        src = lying_at(data, os.path.join(work, "in" + _SUFFIX.get(mime, ".mp4")))
         seconds = seconds_of(src)
         fps = frames_per_second(min(seconds, MAX_SECONDS) if seconds else 0)
         cmd = [_ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS),
                "-vf", f"fps={fps:.3f},scale={FRAME_WIDTH}:-2", "-q:v", "6",
                "-frames:v", str(PART_FRAMES * MAX_PARTS), os.path.join(work, "f_%04d.jpg")]
         try:
-            subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+            video_turns.run(cmd, capture_output=True, timeout=120, check=False)
+        except video_turns.Busy:  # nothing is wrong with the video: "try again", never "could not be read" (hands.py answers)
+            raise
         except Exception:
             return [], seconds
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))
@@ -193,8 +196,8 @@ def _ask(image_service: Any, part: List[bytes], index: int) -> Dict[str, Any]:
         return {}
 
 
-def count_video(image_service: Any, data: bytes, mime: str) -> Dict[str, Any]:
-    """Video -> approximate count. Haiku only; never raises."""
+def count_video(image_service: Any, data: Video, mime: str) -> Dict[str, Any]:
+    """Video -> approximate count. Haiku only; raises only ``video_turns.Busy``."""
     if not data or image_service is None or not getattr(image_service, "anthropic_api_key", ""):
         return combine([])
     frames, seconds = video_frames(data, mime)

@@ -4,6 +4,7 @@ import os
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 from app.models.session import ConversationStep
@@ -161,7 +162,11 @@ async def receive_webhook(request: Request) -> dict:
     except Exception as error:
         visible_log(f"WHATSAPP PAYLOAD JSON ERROR: {error}")
         raise HTTPException(status_code=400, detail="Invalid webhook JSON payload.")
+    return await run_in_threadpool(_received, container, payload)
 
+
+def _received(container, payload: dict) -> dict:
+    """All of the work: database, AI and messages (never on the event loop, full audit 2026-12-28)."""
     try:
         statuses = extract_delivery_statuses(payload)
         text_messages = extract_text_messages(payload)
@@ -248,7 +253,7 @@ async def receive_webhook(request: Request) -> dict:
             media_result = container.whatsapp_service.download_media(incoming.media_id)
             if not media_result.get("success"):
                 visible_log(f"WHATSAPP AUDIO DOWNLOAD FAILED: sender={incoming.sender_mobile} result={media_result}")
-                reply_text = "🎙️ మీ voice message తీసుకోలేకపోయాను. దయచేసి చిన్న voice note మళ్లీ పంపండి లేదా textలో పంపండి."
+                reply_text = "🎙️ మీ వాయిస్ మెసేజ్ తీసుకోలేకపోయాను. చిన్నగా మళ్ళీ పంపండి, లేదా టైప్ చేసి పంపండి."
                 transcript = None
             else:
                 transcription = container.voice_assistant_service.transcribe(
@@ -261,7 +266,7 @@ async def receive_webhook(request: Request) -> dict:
                         f"sender={incoming.sender_mobile} status={transcription.get('status')} "
                         f"http={transcription.get('http_status')}"
                     )
-                    reply_text = "🎙️ మీ మాట స్పష్టంగా అర్థం కాలేదు. దయచేసి మళ్లీ చిన్నగా చెప్పండి లేదా textలో పంపండి."
+                    reply_text = "🎙️ మీ మాట అర్థం కాలేదు. చిన్నగా ఇంకోసారి చెప్పండి, లేదా టైప్ చేసి పంపండి."
                     transcript = None
                 else:
                     transcript = container.voice_assistant_service.normalize_spoken_choice(transcription["transcript"])

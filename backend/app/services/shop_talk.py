@@ -24,6 +24,7 @@ from app.services import pos_bulk_price, pos_tax, sell_price, shop_eyes, shop_re
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
 from app.services.pos_store import PosError
+from app.services.how_many import how_many
 
 IST = timezone(timedelta(hours=5, minutes=30))
 CARD = "shop_talk"  # the routing AI's choice (``ai_choice.CHAT_CARDS``); no app draws anything for it
@@ -367,7 +368,7 @@ class Desk:
     def _dues_words(self, shop: dict[str, Any]) -> str:
         if not self._may(shop, "collect"):
             return "DUES: not allowed"
-        found = self.bills.history(shop["id"], self.user, only_due=True, limit=1000)["bills"]
+        found = self.bills.due_bills(shop["id"], self.user)
         dates: dict[str, str] = {}
         try:
             if self._may(shop, "sell"):
@@ -479,17 +480,24 @@ class Desk:
             if not self._may(shop, "sell|return|cancel|reports"):
                 out.append(f"SHOP {shop['name']}: bills not allowed")
                 continue
-            got = self.bills.history(shop["id"], self.user, date_from=first, date_to=last, query=number, limit=1000)
+            got = self.bills.history(shop["id"], self.user, date_from=first, date_to=last, query=number, limit=1000, sums=not who)
             rows = [b for b in got["bills"] if not who or all(any(same(have, w) for have in sounds(b["customer_name"])) for w in who)]
             good = [b for b in rows if b["status"] == "issued"]
-            head = f"SHOP {shop['name']}: {len(good)} bills" + (f", {len(rows) - len(good)} cancelled" if len(rows) > len(good) else "")
+            made, gone = len(good), len(rows) - len(good)
+            in_all, unpaid, came = sum(b["total_paise"] for b in good), sum(b["due_paise"] for b in good), got["totals"]
+            if got.get("sums"):  # over every bill of these days, also when only the newest 1000 are read
+                kinds, came = got["sums"]["kinds"], got["sums"]["totals"]
+                gone = kinds["cancelled"]["count"]
+                made, in_all, unpaid = kinds["all"]["count"] - gone, kinds["all"]["total_paise"], kinds["due"]["total_paise"]
+            head = f"SHOP {shop['name']}: {made} bills" + (f", {gone} cancelled" if gone else "")
             if self._may(shop, "reports") or who or number:
-                head += f", in all {rupees(sum(b['total_paise'] for b in good))}, of it not paid yet {rupees(sum(b['due_paise'] for b in good))}"
+                head += f", in all {rupees(in_all)}, of it not paid yet {rupees(unpaid)}"
                 if not who and not number:
-                    head += "; came by: " + (", ".join(f"{k} {rupees(v)}" for k, v in got["totals"].items() if v and k != "due") or "nothing")
+                    head += "; came by: " + (", ".join(f"{k} {rupees(v)}" for k, v in came.items() if v and k != "due") or "nothing")
             else:
                 head += "; the total is not allowed for this person"
-            out.append(head + (" (only the newest 1000 bills were read)" if got.get("more") else ""))
+            cut = "" if not got.get("more") else " (the sums are of all; only the newest 1000 are listed below)" if got.get("sums") else " (only the newest 1000 bills were read)"
+            out.append(head + cut)
             for b in rows[:MAX_BILLS]:
                 line = (f"  bill {b['number']}, {b['local_date']}, {b['customer_name'] or 'no name'}, {rupees(b['total_paise'])}"
                         + (", CANCELLED" if b["status"] != "issued" else f", {rupees(b['due_paise'])} not paid" if b["due_paise"] else ", paid"))
@@ -497,8 +505,9 @@ class Desk:
                     lines = self.store.invoice(shop["id"], self.user, b["id"])["lines"]
                     line += ": " + ", ".join(f"{amount(l['qty_milli'], l['unit'])} {l['name']}" for l in lines[:15])
                 out.append(line)
-            if len(rows) > MAX_BILLS:
-                out.append(f"  and {len(rows) - MAX_BILLS} older ones")
+            older = (made + gone if got.get("sums") else len(rows)) - MAX_BILLS
+            if older > 0:
+                out.append(f"  and {older} older ones")
         return "\n".join(out)
 
     def _photo_words(self, shop: dict[str, Any]) -> str:
@@ -1270,7 +1279,7 @@ class Desk:
         if not self._may(p["shop"], "sell"):
             raise ToolError("This person's role may not send reminders.")
         mine = {b["id"] for b in p["bills"]}
-        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user)["items"] if r["invoice_id"] in mine]
+        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user, only=mine)["items"]]
         to = next((r["whatsapp_to"] for r in rows if r.get("whatsapp_to")), "")
         if not to:
             raise ToolError(f"There is no phone number for {p['name'] or 'this bill'}: a message cannot be made. Tell them.")
@@ -1371,17 +1380,17 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
                                                                                                     " (its bulk rates stay)")[at] if c["rates"] else "")
     if c["kind"] == "price_all":
         some = ", ".join(f"{n} {rupees(a)} → {rupees(b)}" for n, a, b in c["sample"])
-        return (f"{name}: {c['count']} ఐటమ్స్ ధరలు మారతాయి. {some}", f"{name}: {c['count']} चीज़ों के दाम बदलेंगे। {some}",
+        return (f"{name}: {how_many(c['count'], 'ఐటమ్', 'ఐటమ్స్')} ధరలు మారతాయి. {some}", f"{name}: {c['count']} चीज़ों के दाम बदलेंगे। {some}",
                 f"{name}: {c['count']} prices change. {some}")[at] + (" ..." if c["count"] > len(c["sample"]) else "")
     if c["kind"] == "day_close":
         when, sold, much, gap = _date_words(c["date"], today, language), rupees(c["sales"]), rupees(c["paise"]), c["paise"] - c["should"]
         odd = (f" ({rupees(gap)} {'ఎక్కువ' if gap > 0 else 'తక్కువ'})", f" ({rupees(gap)} {'ज़्यादा' if gap > 0 else 'कम'})",
                f" ({rupees(gap)} {'more' if gap > 0 else 'less'})")[at] if gap else ""
         if not c.get("told", True):  # never "in the drawer" for money nobody counted
-            return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}. క్యాష్ లెక్కపెట్టలేదు, లెక్క ప్రకారం {much} ఉండాలి",
+            return (f"{name}: {when} {how_many(c['bills'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {sold}. క్యాష్ లెక్కపెట్టలేదు, లెక్క ప్రకారం {much} ఉండాలి",
                     f"{name}: {when} {c['bills']} बिल, बिक्री {sold}। कैश गिना नहीं, हिसाब से {much} होना चाहिए",
                     f"{name}: {when} {c['bills']} bills, sold {sold}. Cash not counted, by the books it should be {much}")[at]
-        return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
+        return (f"{name}: {when} {how_many(c['bills'], 'బిల్లు', 'బిల్లులు')}, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
                 f"{name}: {when} {c['bills']} बिल, बिक्री {sold}, दराज में कैश {much}{odd}",
                 f"{name}: {when} {c['bills']} bills, sold {sold}, cash in the drawer {much}{odd}")[at]
     if c["kind"] in ("advance", "bonus", "salary_given", "salary_set"):

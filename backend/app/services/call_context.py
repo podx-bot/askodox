@@ -185,22 +185,27 @@ def _dues_lines(conn: sqlite3.Connection, business_id: str, caller: str) -> List
                                          (business_id,)).fetchall() if _digits(r["phone"]) == mine]
     if not ids:
         return ["No bills of this caller were found at this shop."]
+    from app.services.pos_bills import PosBills
+
+    # What he owes NOW, on ALL his bills: the balance written with a bill never changes, so a customer who had paid was told on the
+    # phone that he still owes, and dues older than his last 20 bills were not said (full audit 2026-12-28).
+    owed = PosBills.open_dues(conn, business_id, ids)
     marks = ",".join("?" * len(ids))
-    bills = conn.execute(f"SELECT number, local_date, balance_paise, paid_paise FROM pos_invoices WHERE business_id = ?"
-                         f" AND status = 'issued' AND customer_id IN ({marks}) ORDER BY issued_at DESC LIMIT 20",
-                         (business_id, *ids)).fetchall()
-    due = [b for b in bills if int(b["balance_paise"] or 0) > 0]
+    bills = conn.execute("SELECT id, doc_kind, status, customer_id, number, local_date, balance_paise, paid_paise FROM pos_invoices"
+                         f" WHERE business_id = ? AND doc_kind = 'invoice' AND status = 'issued' AND customer_id IN ({marks})"
+                         " ORDER BY issued_at DESC", (business_id, *ids)).fetchall()
+    due = [b for b in bills if b["id"] in owed]
     lines = []
     if due:
-        total = sum(int(b["balance_paise"] or 0) for b in due)
-        lines.append(f"This caller's unpaid balance here: {_rupees(total)} on {len(due)} bill(s) "
-                     f"(" + ", ".join(f"{b['number']} {b['local_date']} {_rupees(b['balance_paise'])}" for b in due[:5])
+        lines.append(f"This caller's unpaid balance here: {_rupees(sum(owed.values()))} on {len(due)} bill(s) "
+                     f"(" + ", ".join(f"{b['number']} {b['local_date']} {_rupees(owed[b['id']])}" for b in due[:5])
                      + ")")
     else:
         lines.append("This caller has no unpaid balance at this shop.")
-    paid = [b for b in bills if int(b["paid_paise"] or 0) > 0]
+    money = PosBills.money_now(conn, business_id, bills[:20])
+    paid = [b for b in bills[:20] if money[b["id"]][0] > 0]
     if paid:
-        lines.append(f"Last paid bill: {paid[0]['number']} on {paid[0]['local_date']}, paid {_rupees(paid[0]['paid_paise'])}")
+        lines.append(f"Last paid bill: {paid[0]['number']} on {paid[0]['local_date']}, paid {_rupees(money[paid[0]['id']][0])}")
     return lines
 
 

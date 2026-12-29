@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
@@ -111,7 +112,7 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       if (data == null) {
         _note = switch (status) {
           403 => askodoxWords(te, 'ఈ డెస్క్ ఆహ్వానం ఉన్న సెల్లర్‌కి మాత్రమే.', 'This desk is only for the invited seller.'),
-          404 => askodoxWords(te, 'ఆ లీడ్ ముగిసింది.', 'That lead is over.'),
+          404 => askodoxWords(te, 'ఆ లీడ్ ముగిసింది.', 'That lead is closed.'),
           400 => askodoxWords(te, 'సరిచూడండి: పేరు, మీరు చేసేది ఎంచుకోవాలి. లైసెన్స్ లైన్‌లో మీ సర్టిఫికెట్ మాటే రాయండి (ఉదా: PBPartners POSP). కాగితం PDF లేదా ఫోటో, 6 MB లోపు.',
               'Please check: a name and what you do are needed. In the licence line write what your certificate says (for example PBPartners POSP). A paper is a PDF or a photo, up to 6 MB.'),
           _ => askodoxWords(te, 'కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Try again.'),
@@ -167,7 +168,10 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       final answer = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxLeadWipe',
           text: askodoxWords(te, 'ఈ లీడ్ ముగించనా? కస్టమర్ నంబర్, వివరాలు చెరిగిపోతాయి, మళ్ళీ రావు.',
-              'End this lead? The customer\'s number and details are wiped for good.'));
+              'End this lead? The customer\'s number and details are wiped for good.'),
+          yesLabel: askodoxWords(te, 'ముగించు', 'End it'),
+          noLabel: askodoxWords(te, 'వద్దు', 'No'),
+          noEdit: true);
       if (answer != 'yes' || !mounted) return;
     }
     await _ask((api) => api.post<Map<String, Object?>>('$_path/leads/$id', body: {'outcome': outcome}),
@@ -185,7 +189,8 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       final got = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('$_path/papers/$id');
       if (got is ApiSuccess<Map<String, Object?>>) {
         final mime = '${got.data['mime']}';
-        final file = File('${Directory.systemTemp.path}/askodox-paper.${mime == 'application/pdf' ? 'pdf' : mime == 'image/png' ? 'png' : 'jpg'}');
+        // The cache folder: on Android `systemTemp` is another one, and the phone shares nothing from there.
+        final file = File('${(await getTemporaryDirectory()).path}/askodox-paper.${mime == 'application/pdf' ? 'pdf' : mime == 'image/png' ? 'png' : 'jpg'}');
         await file.writeAsBytes(base64Decode('${got.data['data']}'), flush: true);
         ok = await const MethodChannel('com.askodox.app/device').invokeMethod<bool>(
                 'shareFile', <String, Object?>{'path': file.path, 'mime': mime, 'title': '${got.data['name']}'}) ??
@@ -284,7 +289,7 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
                   if (closed > 0)
                     Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Text('${askodoxWords(te, 'క్లోజ్ అయినవి (90 రోజుల్లో)', 'Closed (in 90 days)')}: $closed',
+                        child: Text('${askodoxWords(te, 'క్లోజ్ అయినవి (90 రోజుల్లో)', 'Closed (in the last 90 days)')}: $closed',
                             style: TextStyle(color: AskodoxLook.good, fontSize: 15))),
                 ],
                 _title(askodoxWords(te, 'కస్టమర్‌కి ఇలా కనపడతారు', 'How customers see you')),

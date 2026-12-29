@@ -49,8 +49,8 @@ class AskodoxBoxMistake {
   final String countEn;
   final String countTe;
 
-  String say(bool te) => te ? sayTe : sayEn;
-  String count(bool te) => te ? countTe : countEn;
+  String say(bool te) => te ? sayTe : askodoxInWords(sayEn);
+  String count(bool te) => te ? countTe : askodoxInWords(countEn);
   String line(bool te) => [say(te), count(te)].where((s) => s.isNotEmpty).join(' ');
 }
 
@@ -203,7 +203,7 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
             TextButton(
               key: const Key('askodoxMistakeMute'),
               onPressed: widget.onMute,
-              child: Text(askodoxWords(te, 'ఈ బాక్స్‌లో చెప్పకు', 'Not on this box')),
+              child: Text(askodoxWords(te, 'ఈ బాక్స్‌లో చెప్పకు', 'Do not tell me on this box')),
             ),
           ]),
         ]),

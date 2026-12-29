@@ -60,7 +60,7 @@ FLOWS: Dict[str, Dict[str, Any]] = {
              "check": lambda c, b, u: _one(c, "user_payment_methods", "SELECT 1 FROM user_payment_methods WHERE"
                                            " user_id=? AND kind='upi' AND active=1", (u,)),
              "te": "డబ్బు మీ UPI లోకే రావడానికి మీ QR ఇంకా పెట్టలేదు. ఫోటో తీసి పెట్టేద్దామా?",
-             "en": "Your UPI QR is not added yet, so money can come straight to you. Add it?"},
+             "en": "Your UPI QR is not added yet. Shall we add it, so money can come straight to you?"},
             {"id": "payment_voice", "key": "shop_payment_alerts",
              "check": lambda c, b, u: _one(c, "pos_alert_devices", "SELECT 1 FROM pos_alert_devices WHERE"
                                            " business_id=? AND listener_on=1 AND revoked=0", (b,)),
@@ -75,7 +75,7 @@ FLOWS: Dict[str, Dict[str, Any]] = {
              "check": lambda c, b, u: _one(c, "pos_invoices", "SELECT 1 FROM pos_invoices WHERE business_id=? AND"
                                            " doc_kind='invoice' AND status='issued'", (b,)),
              "te": "మొదటి బిల్లు ఇంకా వేయలేదు. ఒక్క మాట చెబితే బిల్లు అవుతుంది. చూపించనా?",
-             "en": "No first bill yet. One sentence makes a bill. Shall I show you?"},
+             "en": "You have not made your first bill yet. One sentence makes a bill. Shall I show you?"},
         ],
     },
 }

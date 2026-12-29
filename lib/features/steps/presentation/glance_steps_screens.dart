@@ -16,7 +16,11 @@ import '../domain/step_logic.dart';
 import 'report_details.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../pos/data/seen_before.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, glance pages batch 4): Baaki reminders `/pos/:id/dues`, Bills `/pos/:id/invoices`,
 /// Expiry & stock value `/pos/:id/stock-report`, Cashbook `/biz/:id/money/cashbook`, Reports `/biz/:id/reports`.
@@ -91,7 +95,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
     try {
       await _repo.callDueCustomer(widget.businessId, '${r['invoice_id']}');
       if (mounted) {
-        askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఫోన్‌లో ASKODOX కాల్ రింగ్ అవుతోంది. బాకీ గుర్తు ASKODOX Answer చెప్తుంది.', 'ASKODOX call is ringing on the customer\'s phone. ASKODOX Answer tells the reminder.'));
+        askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఫోన్‌లో ASKODOX కాల్ రింగ్ అవుతోంది. బాకీ గుర్తు ASKODOX Answer చెప్తుంది.', "An ASKODOX call is ringing on the customer's phone. ASKODOX Answer will say the reminder."));
       }
       await _load();
     } on AskodoxPosException catch (e) {
@@ -128,10 +132,10 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
   String _when(AskodoxJson r) {
     final te = _te;
     final left = askodoxPosInt(r['days_left']);
-    if (left < 0) return te ? '${-left} రోజులు దాటింది' : '${-left} days late';
+    if (left < 0) return te ? '${askodoxHowMany(-left, 'రోజు', 'రోజులు')} దాటింది' : askodoxFill('{0} days late', [-left]);
     if (left == 0) return te ? 'ఈరోజే' : 'today';
     if (left == 1) return te ? 'రేపు' : 'tomorrow';
-    return te ? '$left రోజుల్లో' : 'in $left days';
+    return te ? '$left రోజుల్లో' : askodoxFill('in {0} days', [left]);
   }
 
   bool _canSend(AskodoxJson r) => r['state'] == 'remind' && r['sent_today'] != true && '${r['whatsapp_to'] ?? ''}'.isNotEmpty;
@@ -189,7 +193,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                 Navigator.pop(ctx);
                 unawaited(_setDate(r, c.$3));
               },
-              child: Text(te ? c.$2 : c.$1),
+              child: Text(te ? c.$2 : askodoxInWords(c.$1)),
             ),
         ]),
       ),
@@ -218,7 +222,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                   : (askodoxPosInt(auto['price_paise']) > 0
                       ? (te
                           ? 'ఆటోమేటిక్ WhatsApp ఆన్ చేయి · ఒక్కో మెసేజ్ ${askodoxPosInt(auto['price_paise'])} పైసలు'
-                          : 'Turn automatic WhatsApp on · ${askodoxPosInt(auto['price_paise'])} paise a message')
+                          : askodoxFill('Turn automatic WhatsApp on · {0} paise a message', [askodoxPosInt(auto['price_paise'])]))
                       : (askodoxWords(te, 'ఆటోమేటిక్ WhatsApp ఆన్ చేయి', 'Turn automatic WhatsApp on'))),
               Icons.auto_mode_rounded,
               () => _setAuto(auto['on'] != true)),
@@ -226,7 +230,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -242,7 +246,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                     if (items.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'బాకీ బిల్లులు లేవు 🎉', 'No baaki bills 🎉'),
+                        child: Text(askodoxWords(te, 'బాకీ బిల్లులు లేవు 🎉', 'No unpaid bills 🎉'),
                             key: const Key('askodoxDuesStepsNone'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
                       ),
                     for (final r in sorted)
@@ -250,9 +254,9 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
                         key: Key('askodoxDuesStepsRow-${r['invoice_id']}'),
                         name: '${'${r['customer'] ?? ''}'.isEmpty ? (askodoxWords(te, 'కస్టమర్', 'Customer')) : r['customer']}',
                         sub: r['sent_auto'] == true
-                            ? (te ? '✓ WhatsApp దానంతట అదే వెళ్ళింది · ${_when(r)}' : '✓ WhatsApp sent by itself · ${_when(r)}')
+                            ? (te ? '✓ WhatsApp దానంతట అదే వెళ్ళింది · ${_when(r)}' : askodoxFill('✓ WhatsApp sent by itself · {0}', [_when(r)]))
                             : r['sent_today'] == true
-                                ? (te ? '✓ పంపాం · ${_when(r)}' : '✓ Sent · ${_when(r)}')
+                                ? (te ? '✓ పంపాం · ${_when(r)}' : askodoxFill('✓ Sent · {0}', [_when(r)]))
                                 : _when(r),
                         amount: askodoxStepRupees(askodoxPosInt(r['due_paise'])),
                         amountColor: r['state'] == 'overdue' ? askodoxStepBad : askodoxStepWarn,
@@ -301,15 +305,53 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
 
   Future<void> _load() async {
     try {
-      final l = await ref.read(askodoxPosRepositoryProvider).invoices(widget.businessId);
-      if (mounted) {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      await askodoxSeenBefore<AskodoxJson>(repo, widget.businessId, 'billPage', () => repo.invoicePage(widget.businessId),
+          empty: _list == null, show: (page, {required old}) {
+        if (!mounted) return;
+        final l = askodoxPosList(page['invoices']);
         setState(() {
           _list = l;
+          _old = old;
+          _more = !old && (page['more'] == true || (page['more'] == null && l.length >= _page));
+          _count = askodoxPosInt(page['count']);
           _error = null;
         });
-      }
+      });
     } catch (e) {
       if (mounted && _list == null) setState(() => _error = e);
+    }
+  }
+
+  /// The newest 200 come first (that was all there was, and nothing said so, audit 2026-12-28); a tap brings the ones before.
+  static const _page = 200;
+  bool _more = false;
+  int _count = 0; // all the bills there are, 0 = an older server does not say
+  bool _old = false;
+  bool _asking = false;
+
+  Future<void> _older() async {
+    final have = _list ?? const <AskodoxJson>[];
+    if (have.isEmpty || _asking) return;
+    setState(() => _asking = true);
+    // From the last bill on the page on: a day of 1,000 bills and more ended here without a word (audit 2026-12-28). An older server
+    // does not know `before`: the oldest day is asked again from its first bill, the ones of it that are here already come along.
+    final day = '${have.last['local_date']}';
+    final most = (_page + have.where((i) => '${i['local_date']}' == day).length).clamp(_page, 1000);
+    try {
+      final page = await ref.read(askodoxPosRepositoryProvider).invoicePage(widget.businessId, dateTo: day, limit: most, before: '${have.last['id']}');
+      if (!mounted) return;
+      final got = askodoxPosList(page['invoices']);
+      final ids = {for (final i in have) i['id']};
+      final older = [for (final i in got) if (!ids.contains(i['id'])) i];
+      setState(() {
+        _list = [...have, ...older];
+        _more = page['before'] == null ? older.isNotEmpty && got.length >= most : page['more'] == true;
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    } finally {
+      if (mounted) setState(() => _asking = false);
     }
   }
 
@@ -328,15 +370,20 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
       key: const Key('askodoxInvoicesSteps'),
       title: askodoxWords(te, 'బిల్లులు', 'Bills'),
       more: const [],
-      body: _error != null && list == null
+      body: AskodoxSeenBefore(old: _old, child: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? '${live.length} బిల్లులు' : '${live.length} bills', size: 40),
+                        label: _more
+                            ? _count > live.length
+                                ? (te ? 'మొత్తం $_count బిల్లుల్లో చివరి ${live.length}' : askodoxFill('The last {0} of {1} bills', [live.length, _count]))
+                                : (te ? 'చివరి ${live.length} బిల్లులు' : askodoxFill('The last {0} bills', [live.length]))
+                            : (te ? askodoxHowMany(live.length, 'బిల్లు', 'బిల్లులు') : askodoxFill('{0} bills', [live.length])),
+                        size: 40),
                     const SizedBox(height: 10),
                     AskodoxStepSearch(
                       controller: _search,
@@ -345,7 +392,14 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                       onChanged: (v) => setState(() => _q = v),
                     ),
                     if (shown.isEmpty)
-                      AskodoxStepEmpty(title: askodoxWords(te, 'బిల్లులు ఇంకా లేవు', 'No bills yet'), titleKey: const Key('askodoxInvoicesStepsNone'), why: askodoxWords(te, 'కింద "కొత్త బిల్లు" నొక్కి మొదటి బిల్లు వేయండి. వేసిన బిల్లులు అన్నీ ఇక్కడ ఉంటాయి.', 'Tap "New bill" below for your first bill. Every bill stays here.')),
+                      AskodoxStepEmpty(
+                          titleKey: const Key('askodoxInvoicesStepsNone'),
+                          title: list.isEmpty ? askodoxWords(te, 'బిల్లులు ఇంకా లేవు', 'No bills yet') : askodoxWords(te, 'ఆ మాటతో బిల్లు దొరకలేదు', 'No bill has that word'),
+                          why: list.isEmpty
+                              ? askodoxWords(te, 'కింద "కొత్త బిల్లు" నొక్కి మొదటి బిల్లు వేయండి. వేసిన బిల్లులు అన్నీ ఇక్కడ ఉంటాయి.', 'Tap "New bill" below for your first bill. Every bill stays here.')
+                              : _more
+                                  ? askodoxWords(te, 'పైన చూపిన బిల్లుల్లో లేదు. కింద "ఇంకా పాత బిల్లులు" నొక్కండి.', 'Not among the bills shown. Tap "Older bills" below.')
+                                  : askodoxWords(te, 'బిల్లు నంబర్ లేదా పేరుతో వెతకండి.', 'Try the bill number or the name.')),
                     for (final i in shown)
                       AskodoxStepPersonRow(
                         key: Key('askodoxInvoicesStepsRow-${i['id']}'),
@@ -355,8 +409,14 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                         amountColor: i['status'] == 'cancelled' ? askodoxStepMuted : askodoxStepInk,
                         onTap: () => context.push('/pos/${widget.businessId}/invoice/${i['id']}'),
                       ),
+                    if (_more)
+                      AskodoxStepOlder(
+                          key: const Key('askodoxInvoicesStepsOlder'),
+                          label: askodoxWords(te, 'ఇంకా పాత బిల్లులు', 'Older bills'),
+                          busy: _asking,
+                          onTap: _older),
                   ]),
-                ),
+                )),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxInvoicesStepsNew'),
         label: askodoxWords(te, 'కొత్త బిల్లు', 'New bill'),
@@ -427,7 +487,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
       body: _error != null && expiry == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : expiry == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -435,7 +495,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                       AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(value['total_value_paise'])),
                           label: askodoxWords(te, 'స్టాక్ విలువ', 'Stock value'), size: 40)
                     else
-                      AskodoxStepBigNumber('${items.length}', label: askodoxWords(te, '60 రోజుల్లో ఎక్స్‌పైర్', 'Expiring in 60 days'), size: 40),
+                      AskodoxStepBigNumber('${items.length}', label: askodoxWords(te, '60 రోజుల్లో ఎక్స్‌పైర్', 'Expiring within 60 days'), size: 40),
                     if (value != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
@@ -445,7 +505,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                               if (askodoxPosInt(value['items_without_cost']) > 0)
                                 te
                                     ? '${value['items_without_cost']} సరుకులకు కొన్న ధర తెలియదు — విలువలో లేవు'
-                                    : '${value['items_without_cost']} items have no recorded cost — not in the value',
+                                    : askodoxFill('{0} items have no recorded cost — not in the value', [value['items_without_cost']]),
                             ].join(' · '),
                             key: const Key('askodoxStockStepsMethod'),
                             textAlign: TextAlign.center,
@@ -457,7 +517,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                         child: Text(
                             te
                                 ? '60 రోజుల్లో ఎక్స్‌పైర్: ${items.length}${expired > 0 ? ' · అయిపోయినవి: $expired' : ''}'
-                                : 'Expiring in 60 days: ${items.length}${expired > 0 ? ' · expired: $expired' : ''}',
+                                : askodoxFill('Expiring within 60 days: {0}{1}', [items.length, expired > 0 ? askodoxFill(' · expired: {0}', [expired]) : '']),
                             key: const Key('askodoxStockStepsCount'),
                             textAlign: TextAlign.center,
                             style: TextStyle(color: expired > 0 ? askodoxStepBad : askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -475,7 +535,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                         name: '${i['name']}',
                         sub: [
                           '${i['expiry_date']}',
-                          if ('${i['batch_no'] ?? ''}'.isNotEmpty) '${te ? 'బ్యాచ్' : 'batch'} ${i['batch_no']}',
+                          if ('${i['batch_no'] ?? ''}'.isNotEmpty) '${te ? 'బ్యాచ్' : askodoxWordsFor('batch')} ${i['batch_no']}',
                           if (i['expired'] == true) askodoxWords(te, 'అమ్మకానికి రాదు', 'cannot be sold'),
                         ].join(' · '),
                         amount: askodoxQty(askodoxPosInt(i['qty_milli']), '${i['unit']}'),
@@ -519,24 +579,26 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
 
   String get _ym => '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).cashbook(widget.businessId, month: _ym);
-      if (mounted) {
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = d;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
   void _shift(int by) {
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
@@ -636,7 +698,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
     final entries = askodoxPosList(d?['entries']);
     const monthsTe = ['జనవరి', 'ఫిబ్రవరి', 'మార్చి', 'ఏప్రిల్', 'మే', 'జూన్', 'జూలై', 'ఆగస్టు', 'సెప్టెంబర్', 'అక్టోబర్', 'నవంబర్', 'డిసెంబర్'];
     const monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    final monthName = '${(te ? monthsTe : monthsEn)[_month.month - 1]} ${_month.year}';
+    final monthName = '${(te ? monthsTe : askodoxInWords(monthsEn))[_month.month - 1]} ${_month.year}';
     return AskodoxStepScaffold(
       key: const Key('askodoxCashbookSteps'),
       title: askodoxWords(te, 'క్యాష్‌బుక్', 'Cashbook'),
@@ -648,7 +710,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
       body: _error != null && d == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -657,7 +719,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                          '${askodoxWords(te, 'ఆదాయం', 'In')} ${askodoxStepRupees(askodoxPosInt(d['income_paise']))} · ${askodoxWords(te, 'ఖర్చు', 'Out')} ${askodoxStepRupees(askodoxPosInt(d['expense_paise']))}',
+                          '${askodoxWords(te, 'ఆదాయం', 'Income')} ${askodoxStepRupees(askodoxPosInt(d['income_paise']))} · ${askodoxWords(te, 'ఖర్చు', 'Spent')} ${askodoxStepRupees(askodoxPosInt(d['expense_paise']))}',
                           key: const Key('askodoxCashbookStepsSplit'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -703,6 +765,7 @@ class AskodoxReportsStepsScreen extends ConsumerStatefulWidget {
 class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
   String _period = 'today'; // today / yesterday / 7 / 30 / day (one given date)
   AskodoxJson? _data;
+  bool _old = false;
   Object? _error;
 
   bool get _te => askodoxPosTe(context);
@@ -717,23 +780,28 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
 
   String _ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
     final repo = ref.read(askodoxPosRepositoryProvider);
+    final turn = _latest.next();
     try {
-      final d = _range
-          ? await repo.reportRange(widget.businessId, days: int.parse(_period))
-          : await repo.reportDay(widget.businessId,
-              date: _period == 'day'
-                  ? widget.date
-                  : _ymd(_period == 'yesterday' ? DateTime.now().subtract(const Duration(days: 1)) : DateTime.now()));
-      if (mounted) {
+      final day = _period == 'day'
+          ? widget.date
+          : _ymd(_period == 'yesterday' ? DateTime.now().subtract(const Duration(days: 1)) : DateTime.now());
+      final days = _range ? int.parse(_period) : 0;
+      await askodoxSeenBefore<AskodoxJson>(repo, widget.businessId, 'report ${days > 0 ? '$days days' : day}',
+          () => days > 0 ? repo.reportRange(widget.businessId, days: days) : repo.reportDay(widget.businessId, date: day),
+          empty: _data == null, show: (d, {required old}) {
+        if (!mounted || !_latest.isNow(turn)) return;
         setState(() {
           _data = d;
+          _old = old;
           _error = null;
         });
-      }
+      });
     } catch (e) {
-      if (mounted && _data == null) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn) && _data == null) setState(() => _error = e);
     }
   }
 
@@ -771,14 +839,14 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
     if (p == null || !mounted || p == _period) return;
     setState(() {
       _period = p;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
 
   Future<void> _listen(AskodoxJson r) async {
     final te = _te;
-    final text = '${te ? r['say_te'] : r['say_en']}';
+    final text = '${te ? r['say_te'] : askodoxInWords(r['say_en'])}';
     if (text.isEmpty || text == 'null') return;
     try {
       await ref.read(askodoxGuideSpeakerProvider)(text, te ? 'te' : 'en');
@@ -804,15 +872,15 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
         AskodoxStepMore('askodoxReportsStepsNight', askodoxWords(te, 'రాత్రి రిపోర్ట్', 'Night report'), Icons.nightlight_round,
             () => context.push('/biz/${widget.businessId}/reports/settings')),
       ],
-      body: _error != null && r == null
+      body: AskodoxSeenBefore(old: _old, child: _error != null && r == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : r == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber(askodoxStepRupees(total),
-                        label: te ? 'అమ్మకం · $bills బిల్లులు' : 'Sales · $bills bills', size: 40),
+                        label: te ? 'అమ్మకం · ${askodoxHowMany(bills, 'బిల్లు', 'బిల్లులు')}' : askodoxFill('Sales · {0} bills', [bills]), size: 40),
                     const SizedBox(height: 10),
                     if (_range) AskodoxReportRangeLine(r: r, te: te) else AskodoxReportFace(r: r, te: te, onListen: () => unawaited(_listen(r))),
                     const SizedBox(height: 10),
@@ -840,7 +908,7 @@ class _ReportsState extends ConsumerState<AskodoxReportsStepsScreen> {
                       ),
                     AskodoxReportParts(parts: _range ? askodoxReportRangeParts(r, te) : askodoxReportDayParts(r, te), te: te),
                   ]),
-                ),
+                )),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxReportsStepsChange'),
         label: askodoxWords(te, 'రోజు మార్చు', 'Change day'),

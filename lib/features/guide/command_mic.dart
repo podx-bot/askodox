@@ -199,7 +199,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
               Row(children: [
                 if (!editing)
                   Expanded(
-                    child: Text(te ? '$_left సెకన్లలో పంపుతాను…' : 'Sending in $_left s…',
+                    child: Text(te ? '$_left సెకన్లలో పంపుతాను…' : askodoxFill('Sending in {0} s…', [_left]),
                         key: const Key('askodoxCommandCountdown')),
                   )
                 else
@@ -229,7 +229,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
               ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.sheet))
               : Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, size: 18 + 10 * _level),
           label: Text(listening
-              ? (askodoxWords(te, 'వింటున్నాను… మాట్లాడటం అయిపోతే పంపుతాను', 'Listening… stop talking and I send it'))
+              ? (askodoxWords(te, 'వింటున్నాను… మాట్లాడటం అయిపోతే పంపుతాను', 'Listening… when you stop talking, I will send it'))
               : reading
                   ? (askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding…'))
                   : (askodoxWords(te, 'చెప్పు — చెప్పండి, చేస్తాను', 'Tell — say it, I will do it'))),

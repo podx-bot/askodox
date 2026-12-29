@@ -2,13 +2,24 @@
 /// these only read its answer the same way everywhere (tests in test/features/trips/trip_logic_test.dart).
 library;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../../../core/i18n/app_words.dart';
 
 /// The live location is sent every 12 s (the owner's 10-15 s) ONLY while the server says share_location.
 const askodoxTripLocationEvery = Duration(seconds: 12);
 
-/// The Home strip asks the server this often; faster while an offer's 20 s are running.
+/// The Home strip asks the server this often when the server does not say (`again_s`: 15 s for who drives or delivers, five
+/// minutes for everybody else, 2026-12-28); faster while an offer's 20 s are running.
 const askodoxTripPollIdle = Duration(seconds: 15);
+
+Duration askodoxTripAgain(Object? seconds) {
+  final s = (seconds as num?)?.toInt() ?? 0;
+  return s < 10 || s > 900 ? askodoxTripPollIdle : Duration(seconds: s);
+}
+
+/// A trip of mine has just been booked on this phone: the strip on top looks at once.
+final askodoxTripBegan = ValueNotifier<int>(0);
 const askodoxTripPollLive = Duration(seconds: 4);
 
 /// Fare-card vehicle key -> what the server calls the trip (fare_estimate.VEHICLE_KIND).
@@ -50,8 +61,8 @@ String? askodoxQuoteProblem(double? amount, Map<String, Object?>? prices, {requi
   if (prices == null) return null;
   final min = (prices['minimum'] as num?)?.toDouble();
   final max = (prices['max'] as num?)?.toDouble();
-  if (min != null && amount < min) return te ? 'కనీసం ₹${min.round()}' : 'At least ₹${min.round()}';
-  if (max != null && amount > max) return te ? '₹${max.round()} కంటే ఎక్కువ కాదు' : 'Not more than ₹${max.round()}';
+  if (min != null && amount < min) return te ? 'కనీసం ₹${min.round()}' : askodoxFill('At least ₹{0}', [min.round()]);
+  if (max != null && amount > max) return te ? '₹${max.round()} కంటే ఎక్కువ కాదు' : askodoxFill('Not more than ₹{0}', [max.round()]);
   return null;
 }
 

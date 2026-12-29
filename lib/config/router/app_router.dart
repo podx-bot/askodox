@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/flags/askodox_release_phase.dart';
 
 import '../../core/auth/route_guard.dart';
+import '../../core/navigation/said_words.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../features/print/print_logic.dart';
 import '../../features/shopkeeper_talk/advisor_desk_screen.dart';
@@ -102,8 +103,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // QR print (owner 2026-12-13): askodox.com/s/<slug>/print opens the app's own print page for that shop.
       final printLink = askodoxPrintLinkRoute(path);
       if (printLink != null) return printLink;
+      // A whole web address came from outside (a link somebody sent): Home, whatever page its path names.
+      // "askodox.com/s/../my-shop/sale?say=2 tea cash" is read as the bill page and used to make that bill.
+      if (state.uri.hasScheme || state.uri.host.isNotEmpty) return '/';
       if (path.startsWith('/v/') || path.startsWith('/s/') || path.startsWith('/p/')) return '/';
       if (path == '/seller' || path.startsWith('/seller/')) return '/listings/mine';
+      // A notification's own words are shown only when this phone's app wrote them there.
+      if (path == '/message' && !askodoxIsOwnMessage(state.uri)) return '/';
       // Someone who finished onboarding is sent Home by the router itself: building the onboarding page and leaving it
       // at once put two copies of the Home shell on screen (Screen Auditor 2026-12-05: duplicate GlobalKey).
       if (path == '/onboarding' && AskodoxStartupHint.onboardingComplete && state.uri.queryParameters['signin'] != '1') {
@@ -343,7 +349,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // the work a push opened (owner 2026-12-26): the one who asked, or the one who is asked to come
           : (state.uri.queryParameters['job'] ?? '').isNotEmpty
           ? AskodoxCareTalkScreen(key: ValueKey('askodoxRealWork-${state.uri}'), demand: true, real: true, job: state.uri.queryParameters['job']!)
-          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', real: state.uri.queryParameters['real'] == '1', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand', say: state.uri.queryParameters['say'] ?? '')),
+          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', real: state.uri.queryParameters['real'] == '1', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand', say: askodoxSaidHere(state.uri))),
       GoRoute(path: '/me/advisor-desk', builder: (context, state) => const AskodoxAdvisorDeskScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),
@@ -357,7 +363,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: '/notices/new',
           builder: (context, state) => AskodoxNoticeCreateScreen(
               shopId: state.uri.queryParameters['shop'] ?? '',
-              say: state.uri.queryParameters['say'] ?? '',
+              say: askodoxSaidHere(state.uri),
               again: state.uri.queryParameters['again'] ?? '',
               edit: state.uri.queryParameters['edit'] == '1')),
       GoRoute(

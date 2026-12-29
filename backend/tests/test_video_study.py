@@ -148,7 +148,7 @@ def test_grounded_answers_without_a_reasoning_model(tmp_path, language, question
 
 @pytest.mark.parametrize("language,message", [
     ("en", "This video does not have the information to confirm that."),
-    ("te", "ఈ వీడియోలో ఆ వివరాన్ని నిర్ధారించడానికి సమాచారం లేదు."),
+    ("te", "ఆ వివరం చెప్పడానికి ఈ వీడియోలో సమాచారం లేదు."),
     ("hi", "इस वीडियो में इसकी पुष्टि करने के लिए जानकारी नहीं है।"),
 ])
 def test_missing_information_is_never_guessed(tmp_path, language, message):

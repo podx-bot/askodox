@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../pos/domain/pos_money.dart' show askodoxLocalDay;
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../../shared/widgets/icon_tips.dart';
@@ -14,6 +15,10 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
+import '../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
+import '../../shared/widgets/guess_chips.dart';
+import '../../shared/widgets/teach_card.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -31,7 +36,7 @@ const _reasons = <String, (String, String)>{
   'wrong_item': ('Wrong item', 'వేరే వస్తువు వచ్చింది'),
   'looks_different': ('Not like the photo', 'ఫోటోలో ఉన్నట్లు లేదు'),
   'size': ('Wrong size', 'సైజు సరిపోలేదు'),
-  'fit': ("Doesn't fit", 'fit కాలేదు'),
+  'fit': ("Doesn't fit", 'ఫిట్ కాలేదు'),
   'quality': ('Quality', 'నాణ్యత బాగోలేదు'),
   'not_needed': ('Not needed', 'అవసరం లేదు'),
   'other': ('Other', 'వేరే కారణం'),
@@ -52,7 +57,7 @@ AskodoxReturnPhotoPicker askodoxReturnPhotoPicker = (camera) async {
   final file = await ImagePicker().pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
   if (file == null) return null;
-  return base64Encode(await file.readAsBytes());
+  return base64Encode(await askodoxReadPicked(file));
 };
 
 const askodoxReturnPhotoMax = 3;
@@ -68,7 +73,7 @@ String askodoxReturnPhotoWord(String verdict, bool te) => switch (verdict) {
 /// Status word for both sides.
 String askodoxReturnStatus(String status, bool te) => switch (status) {
       'asked' => askodoxWords(te, 'షాపు నిర్ణయం కోసం', 'Waiting for the shop'),
-      'accepted' => askodoxWords(te, 'అంగీకరించారు', 'Accepted'),
+      'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
       'declined' => askodoxWords(te, 'తీసుకోలేము', 'Declined'),
       'pickup' => askodoxWords(te, 'పికప్ వస్తోంది', 'Pickup on the way'),
       'received' => askodoxWords(te, 'షాపుకు చేరింది', 'At the shop'),
@@ -116,7 +121,7 @@ class _ReturnTile extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Text([for (final l in lines) '${l['name']} × ${((l['qty_milli'] as num? ?? 0) / 1000).toStringAsFixed(0)}'].join(', ')),
-          if (reason != null) Text(te ? reason.$2 : reason.$1, style: TextStyle(color: AskodoxLook.muted)),
+          if (reason != null) Text(te ? reason.$2 : askodoxInWords(reason.$1), style: TextStyle(color: AskodoxLook.muted)),
           if (r['bring_self'] == true)
             Text(askodoxWords(te, 'కస్టమర్ స్వయంగా తెస్తారు', 'Customer brings it'), style: TextStyle(color: AskodoxLook.muted))
           else if (pickup.length >= 16)
@@ -238,7 +243,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
     }
     if (!mounted) return;
     if (bills.isEmpty) {
-      setState(() => _note = askodoxWords(te, 'షాపులు మీకు పంపిన బిల్లు ఏదీ లేదు. షాపు ASKODOX బిల్లు మీ నంబర్‌కి పంపితే, ఇక్కడ రిటర్న్ అడగొచ్చు.', 'No bill from a shop yet. When a shop sends an ASKODOX bill to your number, you can ask a return here.'));
+      setState(() => _note = askodoxWords(te, 'షాపులు మీకు పంపిన బిల్లు ఏదీ లేదు. షాపు ASKODOX బిల్లు మీ నంబర్‌కి పంపితే, ఇక్కడ రిటర్న్ అడగొచ్చు.', 'No bill from a shop yet. When a shop sends an ASKODOX bill to your number, you can ask for a return here.'));
       return;
     }
     final picked = await showModalBottomSheet<String>(
@@ -250,7 +255,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
             ListTile(
               key: Key('askodoxReturnBill-${b['invoice_id']}'),
               title: Text('${b['shop']} · ${b['number']}'),
-              subtitle: Text('${'${b['issued_at'] ?? ''}'.split('T').first} · ${_rupees(b['total_paise'])}'),
+              subtitle: Text('${askodoxLocalDay(b['issued_at'])} · ${_rupees(b['total_paise'])}'),
               onTap: () => Navigator.of(context).pop('${b['invoice_id']}'),
             ),
         ]),
@@ -296,20 +301,24 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
         key: const Key('askodoxReturnNew'),
         onPressed: _pickBill,
         icon: const Icon(Icons.assignment_return_rounded),
-        label: Text(askodoxWords(te, 'రిటర్న్ అడగండి', 'Ask a return')),
+        label: Text(askodoxWords(te, 'రిటర్న్ అడగండి', 'Ask for a return')),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
-          Text(
-              askodoxWords(te, 'ఏ సమయంలో అయినా అడగండి — రాత్రి కూడా. షాపు నియమాలు ఉంటే వెంటనే జవాబు; పికప్ మీరు చెప్పిన సమయానికి.', 'Ask any time, even at night. Shop rules answer at once; pickup comes at the time you choose.'),
-              style: TextStyle(color: AskodoxLook.muted)),
+          AskodoxTeach(
+            id: 'my-returns',
+            te: te,
+            child: Text(
+                askodoxWords(te, 'ఏ సమయంలో అయినా అడగండి — రాత్రి కూడా. షాపు నియమాలు ఉంటే వెంటనే జవాబు; పికప్ మీరు చెప్పిన సమయానికి.', 'Ask any time, even at night. Shop rules answer at once; pickup comes at the time you choose.'),
+                style: TextStyle(color: AskodoxLook.muted)),
+          ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_note, key: const Key('askodoxReturnNote'), style: TextStyle(color: AskodoxLook.warnText))),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'ఇంకా రిటర్న్స్ లేవు.', 'No returns yet.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
@@ -447,7 +456,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
               for (final e in _reasons.entries)
                 ChoiceChip(
                     key: Key('askodoxReturnReason-${e.key}'),
-                    label: Text(te ? e.value.$2 : e.value.$1),
+                    label: Text(te ? e.value.$2 : askodoxInWords(e.value.$1)),
                     selected: _reason == e.key,
                     onSelected: (_) => setState(() => _reason = e.key)),
             ]),
@@ -497,7 +506,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                 for (final e in _whens.entries)
                   ChoiceChip(
                       key: Key('askodoxReturnWhen-${e.key}'),
-                      label: Text(te ? e.value.$2 : e.value.$1),
+                      label: Text(te ? e.value.$2 : askodoxInWords(e.value.$1)),
                       selected: _when == e.key,
                       onSelected: (_) => setState(() => _when = e.key)),
               ]),
@@ -632,10 +641,10 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
               padding: const EdgeInsets.all(16),
               child: Text(askodoxWords(te, 'డబ్బు ఎలా తిరిగి ఇచ్చారు?', 'How did the money go back?'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-          for (final m in const [('cash', 'Cash', 'నగదు'), ('upi', 'UPI', 'UPI'), ('bank_transfer', 'Bank', 'బ్యాంక్')])
+          for (final m in const [('cash', 'Cash', 'క్యాష్'), ('upi', 'UPI', 'UPI'), ('bank_transfer', 'Bank', 'బ్యాంక్')])
             ListTile(
                 key: Key('askodoxShopReturnRefund-${m.$1}'),
-                title: Text(te ? m.$3 : m.$2),
+                title: Text(te ? m.$3 : askodoxInWords(m.$2)),
                 onTap: () => Navigator.of(context).pop(m.$1)),
         ]),
       ),
@@ -652,8 +661,8 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
         : (rules['enabled'] == false
             ? (askodoxWords(te, 'రిటర్న్స్ ఆపారు.', 'Returns are off.'))
             : [
-                if (rules['days'] != null) te ? '${rules['days']} రోజుల్లో రిటర్న్' : 'Returns within ${rules['days']} days',
-                if ('${rules['never'] ?? ''}'.isNotEmpty) te ? 'తీసుకోనివి: ${rules['never']}' : 'Never: ${rules['never']}',
+                if (rules['days'] != null) te ? '${rules['days']} రోజుల్లో రిటర్న్' : askodoxFill('Returns within {0} days', [rules['days']]),
+                if ('${rules['never'] ?? ''}'.isNotEmpty) te ? 'తీసుకోనివి: ${rules['never']}' : askodoxFill('Never: {0}', [rules['never']]),
               ].join(' · '));
     return Scaffold(
       key: const Key('askodoxShopReturns'),
@@ -686,12 +695,16 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                     ),
                   ),
                 ),
+                AskodoxGuessChips(box: _say, te: te, guesses: const [
+                  ('7 రోజుల్లో రిటర్న్', 'returns within 7 days'),
+                  ('కూరగాయలు రిటర్న్ లేదు', 'no returns on vegetables'),
+                ]),
               ]),
             ),
           ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'రిటర్న్స్ ఏవీ లేవు.', 'No returns.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
@@ -712,11 +725,11 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
                 FilledButton(
                     key: Key('askodoxShopReturnYes-${r['id']}'),
                     onPressed: () => _act(() => _repo.shopReturnDecide(widget.businessId, '${r['id']}', true)),
-                    child: Text(askodoxWords(te, 'అవును', 'Yes'))),
+                    child: Text(askodoxWords(te, 'ఒప్పుకుంటాను', 'I accept'))),
                 OutlinedButton(
                     key: Key('askodoxShopReturnNo-${r['id']}'),
                     onPressed: () => _act(() => _repo.shopReturnDecide(widget.businessId, '${r['id']}', false)),
-                    child: Text(askodoxWords(te, 'కాదు', 'No'))),
+                    child: Text(askodoxWords(te, 'తీసుకోలేము', 'We cannot take it'))),
               ],
               if ('${r['status']}' == 'accepted' && r['bring_self'] != true)
                 FilledButton(

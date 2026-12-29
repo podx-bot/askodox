@@ -6,6 +6,7 @@
 library;
 
 import 'dart:math' as math;
+import '../../../core/i18n/app_words.dart';
 
 enum AskodoxLengthUnit { metre, foot }
 
@@ -21,7 +22,7 @@ class AskodoxCalcException implements Exception {
   const AskodoxCalcException(this.en, this.te);
   final String en;
   final String te;
-  String message(bool te) => te ? this.te : en;
+  String message(bool te) => te ? this.te : askodoxInWords(en);
   @override
   String toString() => en;
 }
@@ -34,7 +35,7 @@ void _positive(double value, String en, String te) {
 
 void _nonNegative(double value, String en, String te) {
   if (value.isNaN || value.isInfinite || value < 0) {
-    throw AskodoxCalcException('$en cannot be negative.', '$te నెగటివ్ కాకూడదు.');
+    throw AskodoxCalcException('$en cannot be negative.', '$te మైనస్‌లో ఉండకూడదు.');
   }
 }
 
@@ -45,7 +46,7 @@ double _wastage(double percent) {
   _nonNegative(percent, 'Wastage', 'వేస్టేజ్');
   if (percent > 50) {
     throw const AskodoxCalcException('Wastage above 50% is unusual; check the value.',
-        '50% కంటే ఎక్కువ వేస్టేజ్ అసాధారణం; విలువ చూడండి.');
+        'వేస్టేజ్ 50% కంటే ఎక్కువ మామూలుగా ఉండదు. ఒకసారి చూడండి.');
   }
   return 1 + percent / 100;
 }
@@ -108,10 +109,10 @@ AskodoxCalcResult askodoxArea({
       area = math.pi * x * x / 4;
       perimeter = math.pi * x;
   }
-  _nonNegative(openingsSqm, 'Openings', 'తలుపులు/కిటికీలు');
+  _nonNegative(openingsSqm, 'Doors / windows', 'తలుపులు/కిటికీలు');
   final net = area - openingsSqm;
   if (net <= 0) {
-    throw const AskodoxCalcException('Openings are larger than the area.', 'తలుపులు/కిటికీలు వైశాల్యం కంటే ఎక్కువ.');
+    throw const AskodoxCalcException('The doors / windows are larger than the area.', 'తలుపులు/కిటికీలు వైశాల్యం కంటే ఎక్కువ.');
   }
   return AskodoxCalcResult(lines: [
     AskodoxCalcLine('Area', 'వైశాల్యం', net, 'm²'),
@@ -200,12 +201,12 @@ AskodoxCalcResult askodoxBricks({
   _positive(wallThicknessMm, 'Wall thickness', 'గోడ మందం');
   _nonNegative(jointMm, 'Mortar joint', 'జాయింట్');
   _positive(mortarSandParts, 'Sand parts', 'ఇసుక భాగాలు');
-  _nonNegative(openingsSqm, 'Openings', 'తలుపులు/కిటికీలు');
+  _nonNegative(openingsSqm, 'Doors / windows', 'తలుపులు/కిటికీలు');
   if (ratePerUnit != null) _nonNegative(ratePerUnit, 'Rate', 'రేటు');
   final factor = _wastage(wastagePercent);
   final faceArea = length * height - openingsSqm;
   if (faceArea <= 0) {
-    throw const AskodoxCalcException('Openings are larger than the wall.', 'తలుపులు/కిటికీలు గోడ కంటే పెద్దవి.');
+    throw const AskodoxCalcException('The doors / windows are larger than the wall.', 'తలుపులు/కిటికీలు గోడ కంటే పెద్దవి.');
   }
   final wallVolume = faceArea * wallThicknessMm / 1000;
   final nominal = (unit.l + jointMm) * (unit.w + jointMm) * (unit.h + jointMm) / 1e9;
