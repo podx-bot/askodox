@@ -147,7 +147,11 @@ class InAppAssistantDecision {
     this.card,
     this.replyLanguage = '',
     this.chatCard = '',
+    this.checkId = '',
   });
+
+  /// The server is still reading this answer again (staff and testers): `askodoxAnswerFix` asks how it ended. '' = no.
+  final String checkId;
 
   /// The in-chat card the AI chose for this turn (owner 2026-12-11, design ai-decides-actions §2.3): fare, recharge,
   /// partner_join, delivery_capability, seller_catalogue, order_rule, shop_agent, sell_listing, several_needs,
@@ -339,6 +343,7 @@ class InAppAssistantDecision {
       card: AskodoxAnswerCard.fromJson(json['card']),
       replyLanguage: json['reply_language'] is String ? (json['reply_language'] as String).trim() : '',
       chatCard: json['chat_card'] is String ? (json['chat_card'] as String).trim().toLowerCase() : '',
+      checkId: json['check_id'] is String ? (json['check_id'] as String).trim() : '',
     );
   }
 

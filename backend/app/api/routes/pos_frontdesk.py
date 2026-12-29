@@ -6,6 +6,7 @@ Shop routes (floor staff, role-checked in the service): ``/api/pos/businesses/{i
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -932,11 +933,30 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te, body.asked)
     if out is None:
         return {"card": None}
-    from app.services import answer_checker
-
-    answer_checker.note(container, user, asked=body.text, history=[{"role": "app", "text": "(the chat's own question was still open)"}] if body.asked else [],
-                        decision={"reply": out.get("reply"), "action": "calc_bill", "card": out.get("card")}, language="te" if body.te else "en")
+    if not _bill_was_asked(container, user, body, out):
+        _chat_calc(request).solve(user, "వద్దు", body.te)  # the bill that waits for a yes goes; the chat's AI answers instead
+        return {"card": None}
     return _with_pay(request, user, out)
+
+
+def _bill_was_asked(container: Any, user: str, body: CalcBillIn, out: dict) -> bool:
+    """Staff and testers: the card is read again before it goes out (owner 2026-12-29). False = two looks say no bill was asked for."""
+    from app.services import answer_checker as checker
+
+    try:
+        if not checker.for_them(container, user):
+            return True
+        now = checker.begin(container, user, asked=body.text, history=[{"role": "app", "text": "(the chat's own question was still open)"}] if body.asked else [],
+                            decision={"reply": out.get("reply"), "action": "calc_bill", "card": out.get("card"), "source": "universal_ai"}, language="te" if body.te else "en")
+        card = out.get("card")
+        if now is None or not isinstance(card, dict) or card.get("saved") or not now.wait(checker.BILL_SECONDS):
+            return True
+        if now.fix and now.kind in ("did_wrong", "misread"):
+            checker.told(container.settings.database_path, now.row, "before")
+            return False
+    except Exception:
+        logging.getLogger(__name__).warning("calc-bill: answer check not done", exc_info=True)
+    return True
 
 
 def _with_pay(request: Request, user: str, out: dict) -> dict:

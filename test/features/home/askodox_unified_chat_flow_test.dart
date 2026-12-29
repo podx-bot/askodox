@@ -731,6 +731,19 @@ class _Harness {
   }
 }
 
+class _AnswerFixApi implements ApiClient {
+  final List<String> asked = [];
+
+  @override
+  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) async {
+    asked.add(path);
+    return ApiSuccess<T>(<String, Object?>{'state': 'fixed', 'text': 'ఇందాక చెప్పింది తప్పు.\n\nరాజధాని అమరావతి.'} as T);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<Never>.error(UnimplementedError());
+}
+
 class _TestAuth extends AuthController {
   _TestAuth(super.manager, {required bool signedIn}) {
     if (signedIn) signInForTest();
@@ -6332,6 +6345,22 @@ void main() {
               [const UniversalMatchResult(dealId: '910', matches: [_registeredTv, _registeredTv2])]),
           assistant: _Assistant((message) => message.startsWith('I want a 43') ? tvSearch() : later(message)),
         );
+
+    testWidgets('an answer found wrong after it went out is put right under it (owner 2026-12-29)', (tester) async {
+      final api = _AnswerFixApi();
+      final h = _Harness(
+        matches: _FakeMatchRepository(const []),
+        assistant: _Assistant((message) => {...ai('రాజధాని చెన్నై.'), if (message.contains('రాజధాని')) 'check_id': 'a1'}),
+      )..api = api;
+      await h.pump(tester);
+      await h.send(tester, 'ఆంధ్రప్రదేశ్ రాజధాని ఏది?');
+      expect(find.textContaining('చెన్నై'), findsOneWidget);
+      expect(find.textContaining('అమరావతి'), findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+      await _Harness.settle(tester);
+      expect(api.asked, contains('/api/in-app/answer-check/a1'));
+      expect(find.textContaining('అమరావతి'), findsOneWidget, reason: 'the right answer comes by itself');
+    });
 
     testWidgets('"40 పైన" after the AI\'s own age question refines nothing and searches nothing', (tester) async {
       final h = _Harness(

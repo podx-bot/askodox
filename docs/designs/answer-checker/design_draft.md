@@ -7,8 +7,8 @@ The seven company agents read COUNTS (errors, slow pages, complaints). A wrong s
 sees it before him. The correction agent reads only what a person reported.
 
 ## What
-1. `note`: after each chat answer (`/assistant`, `/assistant/stream`, `/calc-bill`) of a STAFF or TESTER number the turn is kept, masked: their words, the
-   last turns, a photo's facts, the answer, what the app did (action, card, bill lines). In a thread: the answer never waits. Ordinary people's chats are
+1. After each chat answer (`/assistant`, `/assistant/stream`, `/calc-bill`) of a STAFF or TESTER number the turn is kept, masked: their words, the
+   last turns, a photo's facts, the answer, what the app did (action, card, bill lines). Ordinary people's chats are
    NOT read: that needs the owner's decision and a line in the privacy notice first.
 2. By code, free: arithmetic written in the answer (a x b = c, a + b = c, a - b = c) is worked out again; no answer at all.
 3. By AI (`anthropic_hard_model`, six turns a call, every 10 minutes when something waits): right / wrong / cannot know. "Cannot know" is its own answer:
@@ -18,7 +18,7 @@ sees it before him. The correction agent reads only what a person reported.
 5. Yes / change = an APPROVED `answer_corrections` row: the brain follows it from the next question. When the APP did the wrong thing (a sum, a bill, a
    page) a lesson is not enough: the row also stays under "code to repair" until it is marked fixed. No = it was fine.
 
-It never changes code, never answers a customer, never approves its own finding.
+It never changes code and never approves its own finding.
 
 ## Limits
 A judge can be wrong too: hence his yes. Voice, screens and pages are not read, only the chat. `answer-checker-check.yml` measures it with the real model
@@ -26,3 +26,17 @@ on known right and wrong turns.
 
 ## Also here
 `company.on` is ON by default (his yes 2026-12-29), with one ON / OFF button in the agents' part of the today page.
+
+## V2: at once (owner 2026-12-29 21:14 "when a mistake comes, does it not repair it and answer rightly at once?", plan shown, "Yes")
+Same people only: staff and testers.
+1. MONEY OR A SUM IN THE ANSWER: held from the first figure on (`Held`; words before it go out as they come), read again, and it goes out repaired. At most
+   `HOLD_SECONDS` 12 (a spoken bill 8); then it goes out as it is and 2 applies. A bill two looks call "not asked for" is dropped and the chat's AI answers.
+2. ANY OTHER ANSWER goes out as before with `check_id`; the app asks `GET /api/in-app/answer-check/{id}` every 3 s, 14 times, and adds "what I said was wrong,
+   this is right" under it (aloud when that turn was spoken, never over the person's own words).
+3. WHAT THE PERSON IS TOLD is stricter than what the owner's page shows: two looks that know nothing of each other must both say wrong; a sum only when the
+   calculator (`exact_sums`) comes to the same figure from the judge's own rows; never for an answer the calculator itself worked out (kind sum).
+4. NEVER changed: an answer while the shop talk waits for a yes (their yes would write the older figure), joining to work, an order's option, words that hid a
+   phone number. A turn that drew, opened or wrote something keeps its words; the correction comes under it.
+5. A repaired answer still waits on the today page: his yes teaches the brain. The money limit is the same one; when it is used up answers go out unread.
+
+Not done: ordinary people (needs his decision + the privacy line), the page bar's follow-up (a page's answer with money is held and repaired like the chat's).

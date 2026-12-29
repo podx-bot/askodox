@@ -40,6 +40,7 @@ import '../../../services/real_product_match_service.dart';
 import '../../../services/multimodal_capture_service.dart';
 import '../../../services/reply_speech_service.dart';
 import '../../../services/support_escalation_service.dart';
+import '../domain/answer_fix.dart';
 import '../domain/app_care.dart';
 import '../domain/complaint_ask.dart';
 import '../domain/home_tile_answers.dart';
@@ -3207,6 +3208,7 @@ class _AskodoxPrimaryHomeScreenState
     // The server's steps end with its answer.
     if (mounted && _serverSteps.contains(_statusStep)) setState(() => _statusStep = null);
     final aiUsable = decision?.usable == true;
+    if (aiUsable && decision!.checkId.isNotEmpty) unawaited(_putRightLater(decision.checkId, text, speakResponse));
     askodoxTestLog('reply', detail: {
       'usable': aiUsable,
       'search_ready': decision?.searchReady,
@@ -5217,6 +5219,30 @@ class _AskodoxPrimaryHomeScreenState
     final header = (headerLabel ?? '').trim().toLowerCase();
     if (header.isNotEmpty && (header == label.toLowerCase() || header.contains(label.toLowerCase()))) return;
     _requestedPlace = location;
+  }
+
+  /// The answer to [asked] was found wrong after it went out: the right one comes under it, in the same chat, said aloud when
+  /// that turn was spoken (owner 2026-12-29).
+  Future<void> _putRightLater(String checkId, String asked, bool spoken) async {
+    final chat = _conversationId;
+    bool here() => mounted && _conversationId == chat;
+    var words = await askodoxAnswerFix(ref.read(askodoxSignedApiProvider), checkId, wanted: here);
+    if (words == null) return;
+    // Another question is being answered now: after that one.
+    for (var n = 0; n < 60 && here() && _sending; n++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    if (!here() || _sending) return;
+    final last = _turns.lastWhere((t) => t.isUser, orElse: () => ConversationTurnRecord(text: asked, isUser: true)).text;
+    if (last.trim() != asked.trim()) words = '“${asked.trim()}”\n$words';
+    setState(() => _turns.add(ConversationTurnRecord(text: words!, isUser: false)));
+    _keepChat();
+    _scrollBottom(answered: true);
+    // Never over the person's own words: only while the old answer is being said, or when nothing goes on.
+    if (spoken && (_voicePhase == _VoicePhase.speaking || (_voicePhase == _VoicePhase.idle && !_talkMode))) {
+      _liveReset(userText: asked);
+      await _speakReply(words, userText: asked);
+    }
   }
 
   Future<void> _replyAndSave(String reply, bool speakResponse, String userText) async {

@@ -57,7 +57,27 @@ def main() -> int:
             print(f"{'OK  ' if ok else 'FAIL'} {r['state']:<7}{r['kind']:<10} {asked} -> {reply[:60]} | {r['why']} | {r['right_answer']}", flush=True)
         print("paise:", conn.execute("SELECT spent_paise FROM answer_check_money").fetchone()[0], flush=True)
     print(f"{bad} of {len(TURNS)} not as expected", flush=True)
-    return int(bad > 0)
+    return int(bad > 0) + at_once(container, ck)
+
+
+def at_once(container, ck) -> int:
+    """The same turns the way a person meets them: what would be told instead, and after how many seconds. A right answer that is "repaired"
+    fails; so do fewer than six of the eight wrong ones."""
+    import time
+
+    told, wrongly, waits = 0, 0, []
+    for wrong, before, asked, reply, action, card in TURNS:
+        history = [{"role": "user" if line.startswith("person") else "assistant", "text": line.split(": ", 1)[1]} for line in before.splitlines()]
+        begun = time.monotonic()
+        now = ck.begin(container, "app-phone-9200009903", asked=asked, history=history, language="te",
+                       decision={"reply": reply, "action": action, "card": card, "source": "universal_ai"})
+        now.wait(90)
+        waits.append(time.monotonic() - begun)
+        told += bool(now.fix and wrong)
+        wrongly += bool(now.fix and not wrong)
+        print(f"{'FAIL' if now.fix and not wrong else 'ok  '} {waits[-1]:4.1f}s {'WRONG' if wrong else 'right'} {asked} -> {now.fix or '(as it was)'}", flush=True)
+    print(f"at once: {told} of {sum(t[0] for t in TURNS)} repaired, {wrongly} right ones touched, longest {max(waits):.1f}s, middle {sorted(waits)[len(waits) // 2]:.1f}s", flush=True)
+    return int(bool(wrongly) or told < 6)
 
 
 if __name__ == "__main__":

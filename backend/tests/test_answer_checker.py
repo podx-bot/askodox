@@ -125,21 +125,165 @@ def test_numbers_of_people_are_hidden_and_what_was_done_is_told(box):
     assert "9876543210" not in asked and "a BILL shown" in did and "₹10000" in did
 
 
-def test_only_staff_and_testers_are_kept_and_the_chat_routes_note(box, monkeypatch):
-    container, client, db = box
+def person(container):
     from app.api.routes import test_runs
     from app.services.session_tokens import issue_token
 
-    monkeypatch.setattr(ck.threading, "Thread", lambda target, name="", daemon=True, args=(): type("Now", (), {"start": lambda self: target(*args)})())
+    test_runs._store(container).add_tester(ME)
+    ck._known.clear()
+    return {"Authorization": f"Bearer {issue_token(ME, container.settings.session_token_secret)}"}
+
+
+def the_judge(monkeypatch, *checks):
+    """Each call takes the next answer; the last one stays."""
+    left, prompts = list(checks), []
+
+    def writer(prompt, top):
+        prompts.append(prompt)
+        return json.dumps({"checks": [left.pop(0) if len(left) > 1 else left[0]]}, ensure_ascii=False)
+
+    monkeypatch.setattr(ck, "judge", lambda container: (writer, "m"))
+    return prompts
+
+
+def test_only_staff_and_testers_are_read(box, monkeypatch):
+    container, client, db = box
+    from app.services.session_tokens import issue_token
+
+    the_judge(monkeypatch, {"id": "A", "verdict": "right"})
     head = {"Authorization": f"Bearer {issue_token(ME, container.settings.session_token_secret)}"}
     ask = lambda: client.post("/api/pos/calc-bill", json={"text": "310, 410, 513 ఎంత?", "te": True}, headers=head)  # noqa: E731
     count = lambda: ck._connect(db).execute("SELECT COUNT(*) FROM answer_checks").fetchone()[0]  # noqa: E731
     assert ask().status_code == 200 and count() == 0
-    test_runs._store(container).add_tester(ME)
-    ask()
-    assert count() == 1
+    person(container)
+    assert ask().json()["card"] and count() == 1
     client.post("/api/in-app/assistant", json={"message": "హలో", "locale": "te"}, headers=head)
     assert count() == 2
+
+
+SUM = {"id": "A", "verdict": "wrong", "kind": "sum", "why": "మొత్తం తప్పు", "right_answer": "మొత్తం 552 రూపాయలు.", "sorry": "ఇందాక చెప్పింది తప్పు.",
+       "work": [{"name": "total", "sum": "2*240+72"}]}
+ASKED = "చికెన్ 2 కేజీ 240 చొప్పున, గుడ్లు 72, మొత్తం ఎంత?"
+
+
+def brain(monkeypatch, container, reply, **more):
+    """The chat's brain says this, streamed in small pieces."""
+    def decide(message, *, on_text=None, **_):
+        if on_text:
+            for at in range(0, len(reply), 5):
+                on_text(reply[at:at + 5])
+            on_text.text_done()
+        return {"reply": reply, "domain": "GENERAL", "transactional": False, "action": "answer", "suggestions": ["సరే"], **more}
+
+    monkeypatch.setattr(container.universal_ai_assistant_service, "decide", decide)
+
+
+def stream(client, head, words=ASKED):
+    lines = client.post("/api/in-app/assistant/stream", json={"message": words, "locale": "te"}, headers=head).text.splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
+
+
+def test_a_wrong_sum_never_reaches_the_person(box, monkeypatch):
+    container, client, db = box
+    head = person(container)
+    prompts = the_judge(monkeypatch, SUM)
+    brain(monkeypatch, container, "లెక్క చూశాను. మొత్తం 312 రూపాయలు అవుతుంది.")
+    events = stream(client, head)
+    shown = ""
+    for e in events:
+        shown = "" if e["type"] == "reset" else shown + e["text"] if e["type"] == "delta" else shown
+        assert "312" not in shown
+    final = events[-1]["decision"]
+    assert shown == final["reply"] == "మొత్తం 552 రూపాయలు." and not final["suggestions"] and not final["check_id"]
+    assert events[0]["text"].startswith("లెక్క") and len(prompts) == 2  # the words before the figure came at once; two looks
+    row = client.get("/admin/cc/answer-checks", headers=ADMIN).json()["waiting"][0]
+    assert row["told"] == "before" and row["kind"] == "sum"
+
+
+def test_a_sum_code_finds_wrong_is_repaired_with_one_look(box, monkeypatch):
+    container, client, db = box
+    head = person(container)
+    prompts = the_judge(monkeypatch, {**SUM, "right_answer": "2 x 240 = 480 రూపాయలు.", "work": [{"name": "t", "sum": "2*240"}]})
+    brain(monkeypatch, container, "2 x 240 = 500 రూపాయలు.")
+    assert stream(client, head)[-1]["decision"]["reply"] == "2 x 240 = 480 రూపాయలు." and len(prompts) == 1
+    the_judge(monkeypatch, {"id": "A", "verdict": "right"})  # the model does not see it: code still knows
+    stream(client, head, ASKED + " మళ్ళీ")
+    assert len(client.get("/admin/cc/answer-checks", headers=ADMIN).json()["waiting"]) == 2
+
+
+@pytest.mark.parametrize("checks", [
+    [{"id": "A", "verdict": "right"}], [SUM, {"id": "A", "verdict": "right"}], [{**SUM, "work": [{"name": "total", "sum": "2*240"}]}], [{**SUM, "work": []}],
+    [{**SUM, "right_answer": "2 x 240 = 500"}],
+])
+def test_a_right_answer_or_a_doubtful_correction_changes_nothing(box, monkeypatch, checks):
+    container, client, _db = box
+    head = person(container)
+    the_judge(monkeypatch, *checks)
+    brain(monkeypatch, container, "మొత్తం 552 రూపాయలు అవుతుంది.")
+    events = stream(client, head)
+    assert "".join(e["text"] for e in events if e["type"] == "delta") == events[-1]["decision"]["reply"] == "మొత్తం 552 రూపాయలు అవుతుంది."
+    assert not events[-1]["decision"]["check_id"] and "text_done" in [e["type"] for e in events]
+
+
+def ends(client, head, row):
+    import time
+
+    for _ in range(100):
+        out = client.get(f"/api/in-app/answer-check/{row}", headers=head).json()
+        if out["state"] != "wait":
+            return out
+        time.sleep(0.05)
+    raise AssertionError("never ended")
+
+
+def test_any_other_wrong_answer_is_put_right_under_it(box, monkeypatch):
+    container, client, db = box
+    head = person(container)
+    fact = {"id": "A", "verdict": "wrong", "kind": "fact", "why": "రాజధాని తప్పు", "right_answer": "ఆంధ్రప్రదేశ్ రాజధాని అమరావతి.", "sorry": "ఇందాక చెప్పింది తప్పు."}
+    the_judge(monkeypatch, fact)
+    brain(monkeypatch, container, "ఆంధ్రప్రదేశ్ రాజధాని చెన్నై.")
+    final = stream(client, head, "ఆంధ్రప్రదేశ్ రాజధాని ఏది?")[-1]["decision"]
+    assert final["reply"].endswith("చెన్నై.") and final["check_id"]
+    assert ends(client, head, final["check_id"]) == {"state": "fixed", "text": "ఇందాక చెప్పింది తప్పు.\n\nఆంధ్రప్రదేశ్ రాజధాని అమరావతి."}
+    assert client.get(f"/api/in-app/answer-check/{final['check_id']}").status_code == 401
+    assert ck.correction(container, "app-phone-9000000001", final["check_id"]) == {"state": "ok"}  # nobody else's
+
+
+def test_what_waits_for_a_yes_or_was_already_done_is_not_changed(box, monkeypatch):
+    container, client, _db = box
+    head = person(container)
+    the_judge(monkeypatch, SUM)
+    for n, more in enumerate(({"entities": {"waits": "yes"}}, {"entities": {"wrote": "1"}}, {"transactional": True})):
+        brain(monkeypatch, container, "మొత్తం 312 రూపాయలు రాయనా?", **more)
+        final = stream(client, head, f"{ASKED} {n}")[-1]["decision"]
+        assert final["reply"] == "మొత్తం 312 రూపాయలు రాయనా?"
+        assert bool(final["check_id"]) == ("waits" not in more.get("entities", {}))
+
+
+def test_a_bill_nobody_asked_for_goes_back_to_the_chat(box, monkeypatch):
+    container, client, db = box
+    head = person(container)
+    said = {"text": "310, 410, 513 బిల్లు", "te": True}
+    the_judge(monkeypatch, {**SUM, "kind": "did_wrong"})
+    assert client.post("/api/pos/calc-bill", json=said, headers=head).json() == {"card": None}
+    with sqlite3.connect(db) as conn:
+        assert not conn.execute("SELECT COUNT(*) FROM chat_calc_pending").fetchone()[0]
+    the_judge(monkeypatch, {"id": "A", "verdict": "right"})
+    assert client.post("/api/pos/calc-bill", json=said, headers=head).json()["card"]["total_paise"] == 123300
+
+
+def test_no_model_and_a_slow_model_never_stop_the_answer(box, monkeypatch):
+    import time
+
+    container, client, _db = box
+    head = person(container)
+    brain(monkeypatch, container, "మొత్తం 552 రూపాయలు.")
+    monkeypatch.setattr(ck, "judge", lambda c: (None, ""))
+    assert stream(client, head)[-1]["decision"]["reply"] == "మొత్తం 552 రూపాయలు."
+    monkeypatch.setattr(ck, "HOLD_SECONDS", 0.05)
+    monkeypatch.setattr(ck, "judge", lambda c: (lambda p, t: time.sleep(0.6) or json.dumps({"checks": [SUM]}, ensure_ascii=False), "m"))
+    final = stream(client, head)[-1]["decision"]
+    assert final["reply"] == "మొత్తం 552 రూపాయలు." and ends(client, head, final["check_id"])["state"] == "fixed"
 
 
 def test_alert_quality_agent_job_days_and_deleted_account(box):

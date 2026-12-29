@@ -158,6 +158,12 @@ def run(given: Any, seen: str = "") -> tuple[str, set[float]]:
     return "\n".join(lines), figures
 
 
+def last_value(given: Any, seen: str = "") -> float:
+    """The figure of the last row, for code that compares it (answer_checker.py)."""
+    text, _ = run(given, seen)
+    return float(text.splitlines()[-1].split(" = ", 1)[1].split(" ", 1)[0].rstrip("."))
+
+
 def with_facts(words: str, facts: str) -> str:
     """The person's words with what their photo shows (as the model reads them)."""
     facts = str(facts or "").strip()
