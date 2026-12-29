@@ -1,0 +1,1271 @@
+[
+ {
+  "page": "/",
+  "size": "phone",
+  "says": [
+   "காலை வணக்கம், రవి",
+   "ASKODOX",
+   "Buy and sell anything with AI"
+  ],
+  "empty": [
+   "713 [<'askodoxComposerField'>]  | சொல்லுங்கள், நான் செய்கிறேன்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/",
+  "size": "dark",
+  "errors": []
+ },
+ {
+  "page": "/",
+  "size": "small",
+  "errors": []
+ },
+ {
+  "page": "/admin/command-center",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Sign in with the owner key or a staff token. Access is checked by the server.",
+   "Staff token",
+   "Owner key",
+   "Key / token",
+   "Sign in",
+   "ASKODOX",
+   "Command Center"
+  ],
+  "empty": [
+   "447 [<'cc-secret'>] Key / token | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/command-center",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/command-center",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/sellers",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/sellers",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/sellers",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/beta-feedback",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX குழுவுக்கு அனுப்பியாச்சு. பாஸ்வேர்டு, OTP, கார்டு அல்லது ஆதார் எண்களை எழுதாதீர்கள், அவை தானாகவே மறைக்கப்படும்."
+  ],
+  "empty": [
+   "257  விவரம் | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/beta-feedback",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/beta-feedback",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/follow-ups",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/follow-ups",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/follow-ups",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "AI மூலம் வரிசைப்படுத்து"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/history",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ரொக்கம் ₹225 · வேறு UPI ₹50 · பாக்கி ₹85",
+   "Ravi demo",
+   "பில் 10 · இன்று 11:40 AM · பாக்கி ₹25 · பிரிண்ட் ஆகவில்லை",
+   "Walk-in customer",
+   "பில் 9 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை",
+   "Ravi demo",
+   "பில் 8 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை",
+   "Ravi demo",
+   "பில் 7 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை"
+  ],
+  "empty": [
+   "285 [<'askodoxBillHistoryStepsSearch'>]  | பில் நம்பர் / பெயர் / ஃபோன் நம்பர்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/history",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/money/history",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ஏன்: Reasons: closed."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/:show",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "112  பெயர் (விருப்பம் இருந்தால்) | ",
+   "167  ஃபோன் (கட்டாயம் இல்லை) | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/:show",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/:show",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/kiosk",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/kiosk",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/kiosk",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/today",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "cashier · உள்ளே 11:40 AM",
+   "delivery"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/today",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/today",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/crm",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "தொழில் CRM"
+  ],
+  "empty": [
+   "207 [<'askodoxCrmLeadSearch'>]  | பெயர், ஃபோன், தேவை மூலம் தேடுங்கள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/crm",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/crm",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/sales",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "UPI",
+   "Chicken item 1",
+   "Misc",
+   "Ravi demo · பாக்கி ₹25",
+   "Walk-in customer"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/sales",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/sales",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices/compatibility",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "BLE — Weight Scale Service 0x181D",
+   "ஸ்டாண்டர்டுபடி செய்யப்பட்டது, சாதனத்துடன் இன்னும் டெஸ்ட் செய்யவில்லை\nMany cheap scales use a private protocol instead of the standard service; those will not show a weight.",
+   "BLE — Body Composition Service 0x181B",
+   "இன்னும் உருவாக்கவில்லை\nDetected, but body-composition values are not decoded yet.",
+   "BLE — Environmental Sensing Service 0x181A",
+   "ஸ்டாண்டர்டுபடி செய்யப்பட்டது, சாதனத்துடன் இன்னும் டெஸ்ட் செய்யவில்லை\nSoil moisture has no single standard characteristic; moisture probes need their vendor protocol.",
+   "BLE — Health Thermometer Service 0x1809",
+   "ஸ்டாண்டர்டுபடி செய்யப்பட்டது, சாதனத்துடன் இன்னும் டெஸ்ட் செய்யவில்லை\nNot a medical device certification; follow the thermometer maker's instructions.",
+   "ASKODOX"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/devices/compatibility",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices/compatibility",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/group-buy",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "124 [<'askodoxGroupBuyCode'>] கோடு | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/group-buy",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/group-buy",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/gst",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Andhra Pradesh",
+   "TCS பிடிக்கும் ஈ-காமர்ஸ் மூலம் விற்பனை",
+   "ஒரு தொகைக்கான GST",
+   "GST கருவி"
+  ],
+  "empty": [
+   "155  வருட விற்றுமுதல் | ",
+   "692  தொகை | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/intel/gst",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/gst",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/account",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/account",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/account",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/branches",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/branches",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/branches",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/creator-camera",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/creator-camera",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/creator-camera",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/follow-ups",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/follow-ups",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/follow-ups",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/health-history",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/health-history",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/health-history",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/join-partner",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "வேன் / Tata Ace"
+  ],
+  "empty": [
+   "140 [<'askodoxJoinName'>] உங்கள் பெயர் | ",
+   "195 [<'askodoxJoinTown'>] உங்கள் ஊர் | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/join-partner",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/join-partner",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "உங்கள் கணக்குக்குப் பணம் வந்ததும் ஃபோன் குரலில் சொல்லும். நீங்கள் தேர்ந்தெடுக்கும் ஊழியர்களுக்கும் அவர்களின் ஃபோனில் கேட்கும். ASKODOX ஒருபோதும் பணத்தைத் தன்னிடம் வைத்துக்கொள்ளாது."
+  ],
+  "empty": [
+   "236 [<'askodoxMyPaymentAlertsName'>]  | எ.கா. லட்சுமி மளிகை"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/notice",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/notice",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/notice",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/product-check",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/product-check",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/product-check",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/setup/shop",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/setup/shop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/setup/shop",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/theme/:set",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/theme/:set",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/theme/:set",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/message",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "காலை வணக்கம், రవి",
+   "ASKODOX",
+   "Buy and sell anything with AI"
+  ],
+  "empty": [
+   "713 [<'askodoxComposerField'>]  | சொல்லுங்கள், நான் செய்கிறேன்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/message",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/message",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/attendance",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "cashier · உள்ளே 11:40 AM",
+   "delivery"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/attendance",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/attendance",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-eyes",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "நீங்கள் சொல்வதைக் கவனிக்க, சின்னப் படங்களை AI-க்கு அனுப்புகிறேன், முகங்கள் முதலில் இந்த ஃபோனிலேயே மங்கலாக்கப்படும்; அங்கே எதுவும் வைத்துக்கொள்ளப்படாது. நடந்ததின் படங்கள் இந்த ஃபோனில் மட்டுமே, 7 நாட்கள் இருக்கும்.",
+   "CCTV, பழைய ஃபோன், ரிப்போர்ட்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-eyes",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-eyes",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/day",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "UPI / கார்டு / பேங்க் தொகைகள் கேஷியர் உறுதி செய்தவை; உங்கள் பேங்க் ஸ்டேட்மென்ட்டுடன் ஒப்பிட்டுப் பாருங்கள்.",
+   "WhatsApp-இல் அனுப்பு"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/day",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/day",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/jobs",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/jobs",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/plans",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Online 300",
+   "அதற்குப் பிறகு ஒவ்வொரு ஆர்டருக்கும் ₹30 + GST, உங்கள் ரீசார்ஜில் இருந்து"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/plans",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/plans",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/sale",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Chicken item 1",
+   "#1 · ₹25/kg",
+   "Chicken item 2",
+   "#2 · ₹35/kg",
+   "Chicken item 3",
+   "#3 · ₹45/kg",
+   "Chicken item 4",
+   "#4 · ₹55/kg",
+   "Chicken item 5",
+   "#5 · ₹65/kg",
+   "Misc",
+   "#6 · ₹30/pcs",
+   "ஹோல்டில் உள்ளது: Table 2",
+   "Delivered · ••0013",
+   "₹50 · ••0013 கையில் உள்ள ரொக்கம் · House 4, Gandhi road, Vuyyuru",
+   "UPI"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/sale",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/sale",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/suppliers",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "உங்களுக்குச் சரக்கு தருபவர்களைச் சேருங்கள்; பிறகு பில் ஃபோட்டோ போதும், ஸ்டாக்கையும் பாக்கியையும் ASKODOX எழுதிவிடும். மேலே \"புதிய சப்ளையர்\" என்பதைத் தட்டுங்கள்."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/suppliers",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/suppliers",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/order-desk",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "demo: 400"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/order-desk",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/order-desk",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-health",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-health",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-health",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/:agent",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo agent"
+  ],
+  "empty": [
+   "161 [<'askodoxAgentStepsQuestion'>]  | இங்கே எழுதுங்கள் அல்லது மைக்கைத் தட்டுங்கள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/:agent",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/:agent",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/brief",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "நேற்று ASKODOX கவனித்துக்கொண்ட வேலைகள்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/brief",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/brief",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-trial",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "2 நாட்கள் உங்கள் கேமராக்கள் / இந்த ஃபோன் கேமரா மூலம் பார்த்து, கிராஃப்களுடன் ஒரு ரிப்போர்ட் தருவோம். நாங்கள் பார்ப்பது: waiting at the counter, scale sales vs bills, goods arriving",
+   "உங்கள் DVR / CCTV-ஐப் படிக்க மட்டுமே செய்கிறோம். எந்த அமைப்பும் மாறாது."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-trial",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-trial",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/complaint/:cid",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/complaint/:cid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/complaint/:cid",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/day",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "UPI / கார்டு / பேங்க் தொகைகள் கேஷியர் உறுதி செய்தவை; உங்கள் பேங்க் ஸ்டேட்மென்ட்டுடன் ஒப்பிட்டுப் பாருங்கள்.",
+   "WhatsApp-இல் அனுப்பு"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/day",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/day",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/invoices",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ரொக்கம் ₹225 · வேறு UPI ₹50 · பாக்கி ₹85",
+   "Ravi demo",
+   "பில் 10 · இன்று 11:40 AM · பாக்கி ₹25 · பிரிண்ட் ஆகவில்லை",
+   "Walk-in customer",
+   "பில் 9 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை",
+   "Ravi demo",
+   "பில் 8 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை",
+   "Ravi demo",
+   "பில் 7 · இன்று 11:40 AM · பிரிண்ட் ஆகவில்லை"
+  ],
+  "empty": [
+   "285 [<'askodoxBillHistoryStepsSearch'>]  | பில் நம்பர் / பெயர் / ஃபோன் நம்பர்"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/invoices",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/invoices",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/live-stock",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "கவனிக்க: இவை தோராயமான கணக்குகள் மட்டுமே, துல்லியமானவை அல்ல. உங்கள் சொந்தக் கணக்குகளே சரியானவை. இதற்கு ASKODOX பொறுப்பல்ல."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/live-stock",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/live-stock",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/prices",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/prices",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/prices",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/sale",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Chicken item 1",
+   "#1 · ₹25/kg",
+   "Chicken item 2",
+   "#2 · ₹35/kg",
+   "Chicken item 3",
+   "#3 · ₹45/kg",
+   "Chicken item 4",
+   "#4 · ₹55/kg",
+   "Chicken item 5",
+   "#5 · ₹65/kg",
+   "Misc",
+   "#6 · ₹30/pcs",
+   "ஹோல்டில் உள்ளது: Table 2",
+   "Delivered · ••0013",
+   "₹50 · ••0013 கையில் உள்ள ரொக்கம் · House 4, Gandhi road, Vuyyuru",
+   "UPI"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/sale",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/sale",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "உங்களுக்குச் சரக்கு தருபவர்களைச் சேருங்கள்; பிறகு பில் ஃபோட்டோ போதும், ஸ்டாக்கையும் பாக்கியையும் ASKODOX எழுதிவிடும். மேலே \"புதிய சப்ளையர்\" என்பதைத் தட்டுங்கள்."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/today",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "UPI",
+   "EMI",
+   "GST"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/today",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/today",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/mine",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/mine",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/mine",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/profile/memory",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "உங்களுக்குப் பொருந்தும் பதில்களைச் சொல்ல, நீங்கள் சாட்டில் சொன்னதை ASKODOX நினைவில் வைத்திருக்கும். புதிதாக ஏதாவது சொன்னால் அதுவும் மாறும். வேண்டாததை நீக்குங்கள். இவை உங்களுக்கு மட்டுமே தெரியும்; OTP, பாஸ்வேர்டு, கார்டு எண்கள் ஒருபோதும் வைக்கப்படாது.",
+   "ASKODOX"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/profile/memory",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/profile/memory",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/services/shop",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "வாடிக்கையாளர்கள் ASKODOX-இல் கேட்கும் மொபைல் ரீசார்ஜும் பில் பேமெண்ட்களும் இங்கே கடைக்கு வரும். உங்களிடம் அப்படிப்பட்ட கடை இல்லை, அதனால் இங்கே நீங்கள் செய்ய வேண்டியது எதுவும் இல்லை."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/services/shop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/services/shop",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/compare",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Chicken item 1",
+   "Chicken item 2",
+   "Chicken item 3",
+   "Chicken item 4",
+   "Chicken item 5",
+   "Misc"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/compare",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/compare",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/shows/:show",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "கடைக்கே நேராகப் பணம் கொடுக்கிறீர்கள்; ASKODOX ஒருபோதும் பணத்தை வைத்துக்கொள்ளாது."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/shows/:show",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/shows/:show",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/staff-calls",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "திறக்க முடியவில்லை. இணையத்தைப் பார்த்து மீண்டும் தட்டுங்கள். இது ASKODOX ஊழியர்களின் எண்களுக்கு மட்டுமே திறக்கும்."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/staff-calls",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/staff-calls",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/compass",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/compass",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/compass",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/measure-photo",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "A4 தாள்: நீளமான பக்கம் (297 mm)"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/tools/measure-photo",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/measure-photo",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/updates",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX",
+   "Buy and sell anything with AI"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/updates",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/updates",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ }
+]
