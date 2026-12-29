@@ -41,10 +41,14 @@ Rules: leave a detail "" when it is not clearly visible; a choice must be one of
 number details; never invent a warranty, an expiry or a size; no phone numbers or links."""
 
 
-def template_key(business: Any) -> str:
+def template_key(business: Any, store: Any = None) -> str:
     """The shop's catalogue template (its chosen one, else its kind's default), else the general product one."""
-    from app.services.pos_catalogue import DEFAULT_TEMPLATE
+    from app.services.pos_catalogue import DEFAULT_TEMPLATE, PosCatalogue
 
+    if store is not None:
+        own = PosCatalogue(store)._template_key(business)
+        if own and catalogue_templates.attributes(own):
+            return own
     keys = business.keys() if hasattr(business, "keys") else []
     chosen = business["catalogue_template"] if "catalogue_template" in keys else None
     key = chosen or DEFAULT_TEMPLATE.get(business["template"] if "template" in keys else "")
@@ -166,7 +170,7 @@ def item_qa(conn: sqlite3.Connection, business_id: str, product_id: str) -> List
         details = {}
     try:
         business = conn.execute("SELECT * FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
-        specs = {s["key"]: s for s in catalogue_templates.attributes(template_key(business))}
+        specs = {s["key"]: s for s in catalogue_templates.attributes(template_key(business, store))}
     except Exception:
         specs = {}
     asked = {q["q"].casefold() for q in out}
@@ -195,7 +199,7 @@ class ListingFill:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "products")
             business = self.store._business_row(conn, business_id)
-        template = template_key(business)
+        template = template_key(business, self.store)
         draft = read(image_service, template, photos, said)
         if not draft["name"]:
             draft["read"] = False
@@ -226,7 +230,7 @@ class ListingFill:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "products")
             business = self.store._business_row(conn, business_id)
-        template = template_key(business)
+        template = template_key(business, self.store)
         kept, _ = catalogue_templates.clean_attributes(template, draft.get("details") or {})
         raw = {"name": name, "price_paise": max(0, price), "ask_price": price <= 0, "unit": draft.get("unit") or "pcs",
                "brand": draft.get("brand") or "", "about": draft.get("about") or "",

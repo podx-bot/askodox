@@ -164,8 +164,8 @@ class _SameStage(Exception):
 
 
 # Demo world 2026-12-20: "preparing" / "ready" can be set by the kitchen screen (KOT) a moment before the owner's
-# own tap lands; a second tap on the step the order is already at is a no-op, not an error.
-_GOT_IT_OR_DONE = ("preparing", "ready", "handed", "served", "delivered", "done")
+# own tap lands ("packed" by the auto steps, 2026-12-29); a second tap on the step the order is already at is a no-op, not an error.
+_GOT_IT_OR_DONE = ("preparing", "ready", "packed", "handed", "served", "delivered", "done")
 
 
 class PosFrontDesk:
@@ -556,13 +556,14 @@ class PosFrontDesk:
             business = self.store._business_row(conn, business_id)
             existing = {pos_menu_voice.normalize(r["name"]): r["price_paise"] for r in conn.execute(
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
-        default_unit = "plate" if business["template"] in ("restaurant", "bakery") else "pcs"
+            default_unit = self.store.default_unit(conn, business)
         # Owner 2026-11-19 (bulk upload): rows pasted from Excel / Sheets / CSV are read as a table first.
         from app.services import pos_menu_table
 
         items = pos_menu_table.parse(text, default_unit) or pos_menu_voice.parse_menu(text, default_unit)
         if not items:  # names without rates: the model splits them (nothing invented, rates asked on the preview)
             items = pos_menu_voice.parse_menu_words(text, phrase, default_unit)
+        self._own_units(business, items, default_unit)
         for item in items:
             key = pos_menu_voice.normalize(item["name"])
             item["exists"] = key in existing
@@ -571,6 +572,14 @@ class PosFrontDesk:
                 item["price_paise"] = existing[key]  # the shop's own rate for an item it already has
         self._suggest_rates(business_id, items)
         return {"items": items, "gst": business["registration_type"] != "unregistered"}
+
+    def _own_units(self, business: Any, items: List[Dict[str, Any]], default_unit: str) -> None:
+        """An item nobody named a unit for takes its OWN unit from the shop's ready list (eggs in a chicken shop are
+        counted, not weighed)."""
+        with self.store._connect() as conn:
+            for item in items:
+                if item.get("unit") in (None, "", default_unit):
+                    item["unit"] = self.store.default_unit(conn, business, str(item.get("name") or ""))
 
     def _suggest_rates(self, business_id: str, items: List[Dict[str, Any]]) -> None:
         """An item with no rate gets `suggested_price_paise` = ASKODOX's ESTIMATE from the SAME item name in at least
@@ -607,8 +616,9 @@ class PosFrontDesk:
             business = self.store._business_row(conn, business_id)
             existing = {pos_menu_voice.normalize(r["name"]): r["price_paise"] for r in conn.execute(
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
-        default_unit = "plate" if business["template"] in ("restaurant", "bakery") else "pcs"
+            default_unit = self.store.default_unit(conn, business)
         out = pos_menu_photo.read_menu(image_service, images, default_unit)
+        self._own_units(business, out.get("items") or [], default_unit)
         return self._preview(business_id, business, existing, out)
 
     def parse_shelf_photo(self, business_id: str, user: str, images: List[Any], image_service: Any) -> Dict[str, Any]:

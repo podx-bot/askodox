@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
+import '../pos/domain/shop_forms.dart';
 import '../pos/presentation/pos_common.dart';
 import '../returns/returns_screens.dart' show askodoxReturnPhotoPicker;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
@@ -105,6 +106,20 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
     await _load();
   }
 
+  void _useReady(Map<String, Object?> c) {
+    final measures = [for (final m in (c['measures'] as List? ?? const [])) '$m'];
+    String number(Object? v) => v is num && v == v.roundToDouble() ? '${v.round()}' : '$v';
+    setState(() {
+      _name.text = _te ? '${c['te']}' : askodoxInWords('${c['en']}');
+      _unit = '${c['unit'] ?? 'in'}';
+      _measures.text = measures.join(', ');
+      _rows.text = [
+        for (final r in askodoxPosList(c['rows'])) ['${r['size']}', for (final m in measures) number(askodoxPosMap(r['values'])[m])].join(' '),
+      ].join('\n');
+      _step = 2;
+    });
+  }
+
   Future<void> _delete(AskodoxJson c) async {
     try {
       await _repo.deleteSizeChart(widget.businessId, '${c['id']}');
@@ -119,6 +134,11 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
     final te = _te;
     final title = askodoxWords(te, 'సైజు చార్ట్‌లు', 'Size charts');
     final measures = askodoxParseMeasureNames(_measures.text);
+    // Ready charts of THIS kind of shop (shirts, pants, kids, footwear), one tap each; the owner checks the numbers on
+    // the next step. A shop whose goods have no sizes gets none (owner 2026-12-29).
+    final forms = AskodoxShopForms.of(ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
+    final kept = {for (final c in _charts ?? const <AskodoxJson>[]) '${c['name']}'};
+    final ready = [for (final c in forms?.charts ?? const <Map<String, Object?>>[]) if (!kept.contains('${c['te']}') && !kept.contains('${c['en']}')) c];
     if (_step == 1) {
       return AskodoxStepScaffold(
         key: const Key('askodoxSizeChart1'),
@@ -139,9 +159,19 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
             key: const Key('askodoxSizeChartMeasures'),
             controller: _measures,
             decoration: InputDecoration(
-                border: const OutlineInputBorder(), labelText: askodoxWords(te, 'కొలతలు (కామాతో): chest, length', 'Measures (comma): chest, length')),
+                border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఏ కొలతలు? కింద నొక్కండి', 'Which measures? Tap below')),
             onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final m in askodoxMeasureWords.keys)
+              FilterChip(
+                key: ValueKey('askodoxSizeChartMeasure-$m'),
+                label: Text(askodoxMeasureWord(m, te)),
+                selected: measures.contains(m),
+                onSelected: (on) => setState(() => _measures.text = [...measures.where((x) => x != m), if (on) m].join(', ')),
+              ),
+          ]),
           const SizedBox(height: 10),
           Row(children: [
             for (final u in const ['in', 'cm'])
@@ -175,7 +205,9 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
         step: 2,
         total: 2,
         question: askodoxWords(te, 'ఒక్కో సైజుకి ఒక లైన్', 'One line per size'),
-        hint: 'S ${measures.map((_) => '00').join(' ')}   (${measures.join(', ')})',
+        hint: te
+            ? 'సైజు, తర్వాత ${measures.map((m) => askodoxMeasureWord(m, te)).join(', ')}. మీ సరుకుతో సరిచూడండి.'
+            : askodoxFill('Size, then {0}. Check with your own goods.', [measures.map((m) => askodoxMeasureWord(m, te)).join(', ')]),
         onBack: () => setState(() => _step = 1),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
           TextField(
@@ -206,7 +238,21 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
           : charts == null
               ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                  if (charts.isEmpty)
+                  if (ready.isNotEmpty) ...[
+                    Text(askodoxWords(te, 'రెడీగా ఉన్న చార్ట్‌లు. నొక్కి, మీ సరుకుతో సరిచూసి ఉంచండి.', 'Ready charts. Tap one, check it with your goods, save it.'),
+                        style: TextStyle(color: askodoxStepMuted)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final c in ready)
+                        ActionChip(
+                          key: ValueKey('askodoxSizeChartReady-${c['key']}'),
+                          label: Text(te ? '${c['te']}' : askodoxInWords('${c['en']}'), style: const TextStyle(fontSize: 16)),
+                          onPressed: () => _useReady(c),
+                        ),
+                    ]),
+                    const SizedBox(height: 14),
+                  ],
+                  if (charts.isEmpty && ready.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(askodoxWords(te, 'బట్టలు / చెప్పులకు సైజు చార్ట్ పెట్టండి — కొనేవారికి సైజు సరిగ్గా వస్తుంది.', 'Add a size chart for clothes or footwear so buyers pick the right size.'),
@@ -366,7 +412,7 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                  '${r['size']}:  ${measures.map((m) => '$m ${askodoxPosMap(r['values'])[m] ?? '-'}').join(' · ')}',
+                  '${r['size']}:  ${measures.map((m) => '${askodoxMeasureWord(m, te)} ${askodoxPosMap(r['values'])[m] ?? '-'}').join(' · ')}',
                   style: TextStyle(fontSize: 16, fontWeight: '${r['size']}' == size ? FontWeight.w900 : FontWeight.w500)),
             ),
         ],
@@ -454,11 +500,11 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
           ]),
           const Divider(),
           for (final l in askodoxPosList(result['lines'])) ...[
-            Text('${askodoxPosMap(l['label'])[te ? 'te' : 'en'] ?? l['key']}',
+            Text(te ? '${askodoxPosMap(l['label'])['te'] ?? l['key']}' : askodoxInWords('${askodoxPosMap(l['label'])['en'] ?? l['key']}'),
                 style: TextStyle(color: l['same'] == true ? askodoxStepMuted : askodoxStepWarn, fontWeight: FontWeight.w700)),
             Row(children: [
               for (final v in (l['values'] is List ? l['values'] as List : const []))
-                Expanded(child: Text(v == null ? '—' : '$v', textAlign: TextAlign.center)),
+                Expanded(child: Text(v == null ? '—' : askodoxValueWords(l, '$v', te), textAlign: TextAlign.center)),
             ]),
             const SizedBox(height: 8),
           ],

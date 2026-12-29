@@ -11,6 +11,9 @@ Rules (owner):
 - The person's own way of saying it is learned: a rate in a SAVED bill is remembered and used next time, and the
   reply says so ("మీ చివరి రేటు ₹240 వేశాను") so a changed price is one word away.
 - History only when asked ("నిన్నటి బిల్లులు", "today's bills").
+- An amount alone is never a bill (owner 2026-12-29: "₹10,000 పైన", the answer to "what budget?" for a CCTV camera, was
+  shown as a ₹10,000 bill). While the chat's own question is open (``asked``) only a sum / bill said as such is taken, and
+  a "yes" answers that question, never a bill still waiting from before.
 - Never hijack ordinary talk: a list of numbers needs a sum word / "+" / only numbers; item lines need a bill word,
   a customer ("X కి:"), a unit (కేజీ / kg / ...) or a rupee mark.
 Universal: any trade, any person (buyer or seller) -- it only reads the words said.
@@ -51,7 +54,7 @@ _FILLERS = {
     "కి", "కు", "కోసం", "ki", "ku", "ka", "ke", "को", "का", "for", "to", "and", "మరియు", "और", "sir", "సార్",
     "అండి", "please", "hua", "hai", "huwa", "हुआ", "है", "అయింది", "అయ్యింది", "avutundi", "ayindi", "అవుతాయి", "ఇవ్వు", "వేయి", "వెయ్యి", "చేయి", "make", "the", "a", "of", "చెప్పు", "చెప్పండి",
 }
-_SPLIT = re.compile(r"[;\n]|,(?!\d{3}\b)|\band\b|మరియు|और|\+")
+_SPLIT = re.compile(r"[;\n]|,(?!\d{3}\b)(?!(?<=\d,)\d{2}(?:,\d{2})*,\d{3}\b)|\band\b|మరియు|और|\+")
 _CUSTOMER = re.compile(r"^\s*([^\d:,;\n]{1,30}?)\s*(?:కి|కు|ki|ku|को|for)\s*[:\-–]\s*", re.IGNORECASE)
 # The answer to "save చేయనా?" (owner 2026-12-03: a bill is NEVER saved without the person's yes).
 _YES = re.compile(r"^\s*(?:అవును|అవ్ను|సరే|ఓకే|ok|okay|yes|ya|yeah|haan|ha|हाँ|हां|ठीक|save|సేవ్|సేవ్\s*చేయి|సేవ్\s*చెయ్యి|"
@@ -90,7 +93,7 @@ def _numbers(text: str) -> List[Tuple[str, int, int]]:
     out = []
     for m in _NUMBER.finditer(text):
         raw = m.group(0).rstrip(",")
-        if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?", raw):
+        if not re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?", raw):
             # "310,410" (no space) = two numbers
             for part in raw.split(","):
                 if part:
@@ -120,7 +123,12 @@ def _rupees(paise: int) -> str:
 # "Remind me at 7:30 to pay the current bill" (tester 2026-12-16) was saved as a Rs 30 bill. These words only STOP a bill.
 _NOT_A_BILL = re.compile(
     r"గుర్తు\s*(?:చె|చే|పెట్ట)|రిమైండ్|అలారం|\bremind|\breminder\b|\balarm\b|\bgurth?u\s*(?:che|pett)|याद\s*(?:दिला|करा)|अलार्म"
-    r"|\byaad\s*dila|(?<![\d:.])\d{1,2}:\d{2}(?![\d:])", re.IGNORECASE)
+    r"|\byaad\s*dila|(?<![\d:.])\d{1,2}:\d{2}(?![\d:])"
+    # A limit ("above 10,000", "5,000 to 8,000", "budget"): what somebody can spend or looks for, never what was sold.
+    r"|పైన(?:ే|ున్న)?(?![\u0c00-\u0c7f])|లోపు(?:ల|లో)?(?![\u0c00-\u0c7f])|వరకు|దాకా|నుంచి|నుండి|బడ్జెట్|\bbudget\b|\bunder\b|\babove\b|\bbelow\b"
+    r"|\bup\s*to\b|\brange\b|\bpaina\b|\blopu\b|\bvaraku\b|बजट|से\s*(?:ऊपर|ज़्यादा|ज्यादा|कम)|के\s*(?:अंदर|नीचे)", re.IGNORECASE)
+# Somebody who WANTS goods is no sale either (unless they say "bill").
+_WANTS = re.compile(r"కావాలి|కావలి|కొనాలి|కొనుక్కో|\bkavali\b|\bwant\b|\bneed\b|\bbuy\b|चाहिए|ख़रीदना|खरीदना", re.IGNORECASE)
 
 
 def parse_amounts(text: str) -> Optional[List[int]]:
@@ -144,6 +152,11 @@ def parse_amounts(text: str) -> Optional[List[int]]:
     if any(v is None for v in values):
         return None
     return [int(v) for v in values][:MAX_LINES]
+
+
+def _said_as_a_bill(text: str) -> bool:
+    """A bill / sum said in so many words, also while another question is open."""
+    return bool(_BILL_WORDS.search(text) or _CUSTOMER.match(text) or "+" in text or _SUM_WORDS.search(text.replace("?", " ")))
 
 
 def _line(segment: str) -> Optional[Dict[str, Any]]:
@@ -227,13 +240,16 @@ def parse_items(text: str) -> Optional[Dict[str, Any]]:
     raw = str(text or "").strip()
     if not raw or len(raw) > 600 or not re.search(r"\d", raw) or _NOT_A_BILL.search(raw):
         return None
+    billed = bool(_BILL_WORDS.search(raw))
+    if not billed and _WANTS.search(raw):
+        return None
     customer = ""
     body = raw
     m = _CUSTOMER.match(raw)
     if m:
         customer = m.group(1).strip()
         body = raw[m.end():]
-    signal = bool(customer) or bool(_BILL_WORDS.search(raw)) or bool(_RUPEE.search(raw)) or any(
+    signal = bool(customer) or billed or bool(_RUPEE.search(raw)) or any(
         w in _UNITS for w in _words(raw)) or bool(re.search(r"\d\s*(kg|gm|ml|pcs)\b", raw, re.IGNORECASE))
     if not signal:
         return None
@@ -244,8 +260,8 @@ def parse_items(text: str) -> Optional[Dict[str, Any]]:
         return None
     if all(ln["qty"] is None for ln in lines):
         return None  # "చికెన్ ₹220 kg, మటన్ ₹800 kg" = rates only: a price list, never a bill (owner 2026-12-03)
-    if len(lines) == 1 and not customer and lines[0]["amount_paise"] is None and not _BILL_WORDS.search(raw):
-        return None  # "2 కేజీ చికెన్ ఎంత ఉంది?" is a question, not a bill
+    if len(lines) == 1 and not customer and not billed and (lines[0]["amount_paise"] is None or not lines[0]["unit"]):
+        return None  # "2 కేజీ చికెన్ ఎంత ఉంది?" is a question; "₹10,000" alone is an amount: neither is a bill
     return {"customer": customer, "lines": lines[:MAX_LINES]}
 
 
@@ -310,8 +326,11 @@ class ChatCalc:
         return int(row["rate_paise"]) if row else None
 
     # main ---------------------------------------------------------------
-    def solve(self, user: str, text: str, te: bool = True) -> Optional[Dict[str, Any]]:
-        """{reply, card | ask} for a sum / bill / history message, or None (the chat answers normally)."""
+    def solve(self, user: str, text: str, te: bool = True, asked: bool = False) -> Optional[Dict[str, Any]]:
+        """{reply, card | ask} for a sum / bill / history message, or None (the chat answers normally).
+        ``asked`` = the chat just asked something of its own: these words answer that."""
+        if asked and not _said_as_a_bill(text):
+            return None
         if not str(user or "").startswith("app-"):
             return None
         with self._connect() as conn:

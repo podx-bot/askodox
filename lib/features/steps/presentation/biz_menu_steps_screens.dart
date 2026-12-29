@@ -9,6 +9,7 @@ import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNo
 import '../../business/presentation/biz_menu.dart' show askodoxBizMenuProvider, askodoxMenuSections, askodoxSectionOf;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
+import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
@@ -44,6 +45,8 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
     final id = widget.businessId;
     final title = askodoxWords(te, 'ఐటమ్స్ లిస్ట్', 'Items list'); // its button's name: one page, one name
     final menu = ref.watch(askodoxBizMenuProvider(id));
+    // Size charts and old-item exchange only where the shop's kit has such goods (owner 2026-12-29).
+    final forms = AskodoxShopForms.of(ref.watch(askodoxPosBusinessProvider(id)).valueOrNull);
     final more = [
       AskodoxStepMore('askodoxBizMenuStepsSort', askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'), Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
       AskodoxStepMore('askodoxBizMenuStepsPhoto', askodoxWords(te, 'మెనూ ఫోటో', 'Menu photo'), Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?photo=1')),
@@ -51,9 +54,11 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
         AskodoxStepMore('askodoxBizMenuStepsStock', askodoxWords(te, 'స్టాక్ & బార్‌కోడ్', 'Stock & barcodes'), Icons.inventory_2_outlined,
             () => context.push('/pos/$id/items')),
       // Marketplace wave 2 (owner 2026-12-11): clothes / footwear size charts and old phone / item exchange.
-      AskodoxStepMore('askodoxBizMenuStepsSizes', askodoxWords(te, 'సైజు చార్ట్‌లు', 'Size charts'), Icons.straighten_rounded,
+      if (forms?.charts.isNotEmpty ?? true)
+        AskodoxStepMore('askodoxBizMenuStepsSizes', askodoxWords(te, 'సైజు చార్ట్‌లు', 'Size charts'), Icons.straighten_rounded,
           () => context.push('/biz/$id/size-charts')),
-      AskodoxStepMore('askodoxBizMenuStepsExchange', askodoxWords(te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'), Icons.smartphone_rounded,
+      if (forms?.exchange ?? true)
+        AskodoxStepMore('askodoxBizMenuStepsExchange', askodoxWords(te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'), Icons.smartphone_rounded,
           () => context.push('/biz/$id/exchange')),
     ];
     if (menu.hasError && !menu.hasValue) {
