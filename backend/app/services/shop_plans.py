@@ -1,4 +1,7 @@
-"""Shop plans: Silver / Gold / Platinum / Diamond + trials (owner 2026-12-16, docs/designs/shop-plans/design_draft.md).
+"""Shop plans (owner 2026-12-16, docs/designs/shop-plans/design_draft.md).
+
+Owner 2026-12-29: Silver / Gold / Platinum / Diamond and their trials are PUT AWAY (``PUT_AWAY``): shown nowhere, sold to
+nobody; a shop that has one keeps it to its last day. On sale = the month plans of online orders, the camera add-on, recharges.
 
 The rule a shop is told: what you do by hand is free for ever; what ASKODOX does for you is the plan. So nothing in
 ``shop_free_core`` is ever checked here: payment voice, typed bills, dues, reports and stock carry no plan.
@@ -88,6 +91,8 @@ FREE_TRIAL = {"code": "online_trial", "family": "online", "name": "Online trial"
               "orders": 50, "days": 15, "limits": {}}
 BY_CODE = {p["code"]: {"family": "shop", **p, "kind": kind} for kind, rows in (("plan", PLANS), ("trial", [*TRIALS, FREE_TRIAL])) for p in rows}
 RANK = {p["code"]: i for i, p in enumerate(PLANS)}
+# Owner 2026-12-29 "hide the old ones": every plan and trial of the family ``shop``. An empty set brings them back.
+PUT_AWAY = frozenset(c for c, p in BY_CODE.items() if p["family"] == "shop")
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS shop_plan_terms (id TEXT PRIMARY KEY, owner_user_id TEXT NOT NULL, code TEXT NOT NULL,"
@@ -152,6 +157,16 @@ class PlanError(Exception):
 
     def detail(self) -> Dict[str, Any]:
         return {"code": self.code, "message": self.message, "message_te": self.message_te, **self.more}
+
+
+def on_sale() -> Dict[str, Dict[str, Any]]:
+    """What a shop may be shown and may buy."""
+    return {c: p for c, p in BY_CODE.items() if p["price"] and c not in PUT_AWAY}
+
+
+def needs_a_plan(kind: str) -> bool:
+    """Can a shop get this feature by a plan or the free taste at all? No = it is paid with AI Credits, as with the plans off."""
+    return kind in TASTE or any(kind in p["limits"] for p in on_sale().values())
 
 
 def _now() -> datetime:
@@ -228,8 +243,8 @@ def _used(conn: sqlite3.Connection, term_id: str, kind: str) -> int:
 
 def seed_plans(growth: Any) -> None:
     """Into the one plan list, ONCE and INACTIVE; what staff change there is never overwritten."""
-    for row in BY_CODE.values():
-        if row["price"] and growth.plan(row["code"]) is None:
+    for row in on_sale().values():
+        if growth.plan(row["code"]) is None:
             name = row.get("name") or BY_CODE[row["plan"]]["name"] + " trial"
             growth.upsert_plan(row["code"], name=name, audience=AUDIENCE, price=row["price"],
                                period_days=TERM_DAYS if row["kind"] == "plan" else 0, entitlements={}, active=False)
@@ -381,11 +396,9 @@ class ShopPlans:
                    "go_on": self._go_on(conn, business_id), "go_on_paise": GO_ON_PAISE, "term_days": TERM_DAYS,
                    "can": {}, "plans": [], "trials": []}
             for kind in KINDS:
-                out["can"][kind] = not on or self._source(conn, business_id, kind, 1) is not None
+                out["can"][kind] = not on or not needs_a_plan(kind) or self._source(conn, business_id, kind, 1) is not None
             out["online"] = online_plans.view(conn, business_id, self.clock())
-            for row in BY_CODE.values():
-                if not row["price"]:
-                    continue
+            for row in on_sale().values():
                 row = {**row, **online_plans.plan_numbers(conn, row["code"])}
                 item = {"family": row["family"], "orders": row.get("orders", 0), **{k: row[k] for k in ("code", "shops", "limits")}}
                 item.update(soon=row["code"] in settings["soon"])
@@ -472,6 +485,9 @@ class ShopPlans:
                 self._write(conn, found[1], business_id, kind, n, found[0], key)
                 conn.execute("COMMIT")
                 return {"ok": True, "source": found[0]}
+            if not needs_a_plan(kind):
+                conn.execute("COMMIT")
+                return {"ok": True, "source": "off"}
             go_on, owner = self._go_on(conn, business_id), self._owner(conn, business_id)
             conn.execute("COMMIT")
         finally:
@@ -577,6 +593,8 @@ class ShopPlans:
             raise PlanError(404, "UNKNOWN_PLAN", "This plan does not exist.", "ఈ ప్లాన్ లేదు.")
         with closing(self._connect()) as conn:
             self._owner_only(conn, business_id, user)
+            if code in PUT_AWAY:  # a payment already begun still starts its plan (``start``)
+                raise PlanError(409, "PLAN_PUT_AWAY", "This plan is not sold any more.", "ఈ ప్లాన్ ఇప్పుడు అమ్మకంలో లేదు.")
             if code in self._settings(conn)["soon"] or (spec["family"] != "shop" and online_plans.boxes(conn)["state"] == "off"):
                 raise PlanError(409, "PLAN_SOON", "This plan opens soon.", "ఈ ప్లాన్ త్వరలో తెరుస్తాం.")
             if spec["kind"] == "trial":

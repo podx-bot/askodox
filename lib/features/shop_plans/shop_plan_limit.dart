@@ -56,6 +56,8 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
     final owner = view?.owner ?? false;
     final voice = widget.kind == 'voice';
     final byHand = voice || widget.kind == 'photo';
+    // The plans are a way on only when one on sale holds this feature; else credits are (owner 2026-12-29, the old plans put away).
+    final inPlans = view?.plans.any((p) => askodoxPosMap(p['limits']).containsKey(widget.kind)) ?? false;
     final credits = voice ? 5 : 2;
     final title = switch (widget.kind) {
       'voice' => askodoxWords(te, 'ఈ నెల గొంతు బిల్లులు అయిపోయాయి', 'The voice bills are used up'),
@@ -76,7 +78,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
                   : (askodoxWords(te, 'మీ లెక్కలన్నీ అలాగే ఉన్నాయి. ఎలా కొనసాగిద్దాం?', 'Everything you saved is safe. How shall we go on?')),
               style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 16),
-          if (owner)
+          if (owner && inPlans)
             FilledButton(
               key: const Key('askodoxPlanLimitPlans'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),

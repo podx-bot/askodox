@@ -246,7 +246,8 @@ def test_a_running_month_keeps_what_it_was_sold_with(env):
     assert next(p for p in env.plans.view(env.biz, OWNER)["plans"] if p["code"] == "online_100")["orders"] == 40, "the next month is the new one"
 
 
-def test_families_do_not_replace_each_other_and_the_camera_goes_with_the_small_plan(env):
+def test_families_do_not_replace_each_other_and_the_camera_goes_with_the_small_plan(env, monkeypatch):
+    monkeypatch.setattr(sp, "PUT_AWAY", frozenset())  # a shop that took an old plan before they were put away
     env.on()
     with pytest.raises(sp.PlanError) as err:
         env.buy("camera_addon")

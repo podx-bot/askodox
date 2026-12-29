@@ -213,7 +213,7 @@ def _staff_view(container: Any) -> Dict[str, Any]:
     service = shop_plans(container)
     return {**service.settings(), **service.counts(), "charging": _credits(container).settings()["charging"],
             "codes": [{"code": c, "kind": p["kind"], "name": p.get("name") or plans.BY_CODE[p["plan"]]["name"] + " trial",
-                       "price": p["price"]} for c, p in plans.BY_CODE.items() if p["price"]],
+                       "price": p["price"]} for c, p in plans.on_sale().items()],
             "boxes": [{"key": k, "least": lo, "most": hi, "label": words, "unit": unit} for k, (_s, lo, hi, words, unit) in online_plans.BOXES.items()]}
 
 
