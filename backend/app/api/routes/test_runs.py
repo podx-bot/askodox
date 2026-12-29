@@ -107,7 +107,17 @@ def test_scripts(request: Request) -> dict:
 def me_tester(request: Request) -> dict:
     user = _app_user(request)
     staff, tester = who_tests(request, user)
-    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester, "new_look": new_look_for(user)}
+    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester, "new_look": new_look_for(user), "plans_shown": _plans_shown(request)}
+
+
+def _plans_shown(request: Request) -> bool:
+    """May the app show its own paid plans at all? (owner 2026-12-29: hidden, free until the end of March)"""
+    from app.api.routes.shop_plans import shop_plans
+
+    try:
+        return bool(shop_plans(request.app.state.container).settings()["shown"])
+    except Exception:
+        return False
 
 
 @router.get("/api/me/testers")

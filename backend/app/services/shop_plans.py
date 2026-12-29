@@ -159,6 +159,26 @@ class PlanError(Exception):
         return {"code": self.code, "message": self.message, "message_te": self.message_te, **self.more}
 
 
+# Owner 2026-12-29 "free until March, hide the word plans, begin in April": ONE switch, `shown` in the staff settings (Command
+# Center, shop plans). Not shown = no page, no button and no word of plans in the app, nothing sold, and NO limit runs for
+# anybody, whatever the other switches say. Prices, credits and data stay as they are.
+SHOWN = False
+_SEEN: Dict[str, bool] = {}  # what the settings said last in this process: for words that are made without a database
+
+
+def plans_shown(conn: sqlite3.Connection) -> bool:
+    try:
+        row = conn.execute("SELECT data FROM shop_plan_settings WHERE id = 1").fetchone()
+    except sqlite3.OperationalError:  # no plan was ever opened on this database
+        row = None
+    _SEEN["shown"] = (json.loads(row[0]) if row else {}).get("shown", SHOWN) is True
+    return _SEEN["shown"]
+
+
+def shown_last() -> bool:
+    return _SEEN.get("shown", SHOWN)
+
+
 def on_sale() -> Dict[str, Dict[str, Any]]:
     """What a shop may be shown and may buy."""
     return {c: p for c, p in BY_CODE.items() if p["price"] and c not in PUT_AWAY}
@@ -276,7 +296,7 @@ class ShopPlans:
         soon = data.get("soon")
         from app.services import online_plans
 
-        return {"online": online_plans.boxes(conn), "state": data.get("state") if data.get("state") in STATES else "off",
+        return {"shown": plans_shown(conn), "online": online_plans.boxes(conn), "state": data.get("state") if data.get("state") in STATES else "off",
                 "play_ready": bool(data.get("play_ready", False)),
                 "soon": [c for c in soon if c in BY_CODE] if isinstance(soon, list)
                 else [c for c, p in BY_CODE.items() if p["soon"]],
@@ -287,7 +307,7 @@ class ShopPlans:
 
         now = self.settings()
         new = {"state": data.get("state", now["state"]), "play_ready": bool(data.get("play_ready", now["play_ready"])),
-               "soon": now["soon"]}
+               "soon": now["soon"], "shown": bool(data.get("shown", now["shown"]))}
         from app.services import plan_invoice
 
         boxes = online_plans.checked(data.get("online") or {}, play_ready=new["play_ready"], lacks=bool(plan_invoice.lacks(self.db_path)))
@@ -320,7 +340,8 @@ class ShopPlans:
 
     def _checks(self, conn: sqlite3.Connection, business_id: str) -> bool:
         """Do the limits run for this shop? test = only when its owner is a billing tester."""
-        state = self._settings(conn)["state"]
+        settings = self._settings(conn)
+        state = settings["state"] if settings["shown"] else "off"
         return state == "on" or (state == "test" and owner_tests(conn, business_id))
 
     def _first_shop(self, conn: sqlite3.Connection, business_id: str) -> bool:
@@ -398,7 +419,7 @@ class ShopPlans:
             for kind in KINDS:
                 out["can"][kind] = not on or not needs_a_plan(kind) or self._source(conn, business_id, kind, 1) is not None
             out["online"] = online_plans.view(conn, business_id, self.clock())
-            for row in on_sale().values():
+            for row in on_sale().values() if settings["shown"] else ():
                 row = {**row, **online_plans.plan_numbers(conn, row["code"])}
                 item = {"family": row["family"], "orders": row.get("orders", 0), **{k: row[k] for k in ("code", "shops", "limits", "over_paise", "a_day") if k in row}}
                 item.update(soon=row["code"] in settings["soon"])
@@ -595,7 +616,7 @@ class ShopPlans:
             self._owner_only(conn, business_id, user)
             if code in PUT_AWAY:  # a payment already begun still starts its plan (``start``)
                 raise PlanError(409, "PLAN_PUT_AWAY", "This plan is not sold any more.", "ఈ ప్లాన్ ఇప్పుడు అమ్మకంలో లేదు.")
-            if code in self._settings(conn)["soon"] or (spec["family"] != "shop" and online_plans.boxes(conn)["state"] == "off"):
+            if not plans_shown(conn) or code in self._settings(conn)["soon"] or (spec["family"] != "shop" and online_plans.boxes(conn)["state"] == "off"):
                 raise PlanError(409, "PLAN_SOON", "This plan opens soon.", "ఈ ప్లాన్ త్వరలో తెరుస్తాం.")
             if spec["kind"] == "trial":
                 if conn.execute("SELECT 1 FROM shop_plan_terms t JOIN shop_plan_shops s ON s.term_id = t.id WHERE"

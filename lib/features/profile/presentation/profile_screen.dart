@@ -489,7 +489,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             key: const Key('askodoxProfileSection-account'),
             mascot: AskodoxMascotRole.entro,
             grid: true,
-            title: t('Account & plans', 'ఖాతా & ప్లాన్లు'),
+            title: askodoxShownNow('profile-plans') ? t('Account & plans', 'ఖాతా & ప్లాన్లు') : t('Account', 'ఖాతా'),
             icon: Icons.verified_user_outlined,
             children: [
               if (askodoxShownNow('profile-verification'))
