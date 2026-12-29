@@ -36,6 +36,8 @@ import 'order_demo.dart';
 final _now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // the shop's day is India's
 String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
+String plans = 'before';
+
 class LookShopApi implements ApiClient {
   final asked = <String>[];
 
@@ -108,6 +110,7 @@ class LookShopApi implements ApiClient {
         ],
       };
     }
+    if (path.endsWith('/shop-plan')) return (jsonDecode(File('test/look/plans_$plans.json').readAsStringSync()) as Map).cast<String, Object?>();
     if (path == '/api/pos/businesses/S1') {
       return {'id': 'S1', 'name': 'చికెన్ మరియు మటన్ షాప్', 'role': 'owner', 'status': 'open'};
     }
@@ -211,170 +214,53 @@ void main() {
     File('build/look_shots/errors.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(errors));
   });
 
-  const sizes = <(String, double, double, double)>[
-    ('phone', 390, 844, 1),
-    ('small', 320, 600, 1.15),
-    ('tablet', 1180, 820, 1),
-  ];
-  for (final fresh in [true, false]) {
-    for (final dark in [false, true]) {
-      for (final (size, w, h, scale) in sizes) {
-        if (!fresh && (dark || size != 'phone')) continue; // the old look once, to put beside the new one
-        if (dark && size == 'small') continue;
-        final tag = '${fresh ? 'new' : 'old'}-$size${dark ? '-dark' : ''}';
-        testWidgets(tag, (tester) async {
-          final previous = FlutterError.onError;
-          FlutterError.onError = (d) {
-            errors.add('$tag: ${d.exceptionAsString().split('\n').first} ${d.toString().contains('relevant error') ? RegExp(r'lib/\S+').firstMatch(d.toString())?.group(0) : ''}');
-          };
-          tester.view.physicalSize = Size(w * 2, h * 2);
-          tester.view.devicePixelRatio = 2;
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          AskodoxLook.setFresh(fresh);
-          askodoxNewLookMay.value = fresh;
-          AskodoxLook.setDark(dark);
-          SharedPreferences.setMockInitialValues({
-            'askodox.onboarding.complete': true,
-            'askodox.auth.token': 'shots-token',
-            'askodox.profile.mobile': '919999999999',
-            'askodox.profile.name': 'రవి',
-            'askodox.locale': 'te',
-            askodoxNewLookMayKey: fresh,
-            'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
-          });
-          AskodoxStartupHint.onboardingComplete = true;
-          await tester.pumpWidget(RepaintBoundary(
-            key: _shot,
-            child: ProviderScope(overrides: [
-              apiClientProvider.overrideWithValue(LookShopApi()),
-              localStoreProvider.overrideWithValue(MemoryLocalStore()),
-              connectivityStatusProvider.overrideWith((ref) => Stream.value(ConnectivityStatus.online)),
-            ], child: const PodxApp()),
-          ));
-          await _frames(tester, 6);
-          final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
-          debugPrint('STAGE $tag signed in');
-          unawaited(box.read(authSessionProvider.notifier).completeOnboarding(
-              mobile: '9999999999', displayName: 'రవి', token: 'shots-token'));
-          await _frames(tester, 4);
-          await askodoxSetSellerModeForShots(box);
-          final router = box.read(appRouterProvider);
-          router.go('/');
-          await _frames(tester);
-          await tester.runAsync(() async {
-            for (final pose in ['buddy-puppy-idle-v2.webp', 'buddy-puppy-idle-v1.webp']) {
-              final bytes = File('$_files/$pose').readAsBytesSync();
-              await precacheImage(MemoryImage(bytes), tester.element(find.byType(PodxApp)))
-                  .timeout(const Duration(seconds: 5), onTimeout: () => debugPrint('STAGE $tag picture late'));
-            }
-            await Future<void>.delayed(const Duration(milliseconds: 500));
-          });
-          await _frames(tester);
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-          await _frames(tester);
-          debugPrint('STAGE $tag home');
-          await _save(tester, '$tag-1-home');
-
-          final archive = box.read(askodoxConversationArchiveProvider.notifier);
-          await tester.runAsync(() async {
-            await archive.save(_chat('c5', 'ఆదివారం ఆఫర్', 500)).timeout(const Duration(seconds: 5), onTimeout: () {});
-            await archive.save(_chat('c4', 'స్టాక్ తక్కువ ఉన్నవి', 400)).timeout(const Duration(seconds: 5), onTimeout: () {});
-            await archive.save(_chat('c3', 'సురేష్ గారి బాకీ', 300)).timeout(const Duration(seconds: 5), onTimeout: () {});
-            await archive.save(_chat('c2', 'రేపటి 20 బిర్యానీలు', 200)).timeout(const Duration(seconds: 5), onTimeout: () {});
-            await archive.save(_chat('c1', 'సుబ్బారావు గారి బిల్లు', 5, const [
-              (true, 'సుబ్బారావు గారికి 2 కిలోల చికెన్, ఒక కిలో మటన్ బిల్'),
-              (false, 'బిల్లు రెడీ.\n\n- చికెన్ 2 కిలోలు: ₹480\n- మటన్ 1 కిలో: ₹800\n\n**మొత్తం ₹1,280**\n\nడబ్బు ఎలా ఇస్తున్నారు?'),
-              (true, 'UPI'),
-              (false, 'సరే, QR చూపిస్తున్నాను. డబ్బు రాగానే చెప్తాను.'),
-            ])).timeout(const Duration(seconds: 5), onTimeout: () {});
-          });
-          await _frames(tester, 4);
-          final menu = find.byKey(const Key('askodoxHeaderMenu'));
-          if (menu.evaluate().isNotEmpty) {
-            await tester.tap(menu);
-            await _frames(tester, 10);
-            await _save(tester, '$tag-2-menu');
-            await tester.tap(find.byKey(const Key('askodoxMenuClose')));
-            await _frames(tester, 10);
-          }
-          box.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.restore('c1');
-          await _frames(tester, 20);
-          await _save(tester, '$tag-3-chat');
-          if (size == 'phone') {
-            for (final (name, page) in const [
-              ('4-settings', '/me/setup'), ('8-history', '/me/history'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
-            ]) {
-              router.go(page);
-              await _frames(tester, 20);
-              await _save(tester, '$tag-$name');
-            }
-          }
-          if (size != 'tablet') {
-            // Part 3: placing an order, both sides.
-            Future<void> tap(String key) async {
-              final at = find.byKey(Key(key));
-              for (var i = 0; i < 8 && at.evaluate().isEmpty; i++) {
-                await tester.dragFrom(Offset(w / 2, h * .62), const Offset(0, -90));
-                await _frames(tester, 2);
-              }
-              if (at.evaluate().isEmpty) {
-                errors.add('$tag: no $key');
-                return;
-              }
-              await tester.ensureVisible(at.first);
-              await _frames(tester, 2);
-              await tester.tap(at.first, warnIfMissed: false);
-              await _frames(tester, 12);
-            }
-
-            for (final (name, page) in const [
-              ('a-enter', '/order-desk/enter'), ('b-menu', '/order-desk?code=ASKODOX-ORDER:S2'), ('e-cart', '/cart'),
-              ('f-track', '/order-desk/track/o7'), ('g-shop', '/desk/S1'), ('h-talk', '/shopkeeper-talk'),
-            ]) {
-              router.go('/');
-              await _frames(tester, 4);
-              unawaited(router.push(page));
-              await _frames(tester, 24);
-              if (name == 'b-menu') {
-                await tap('askodoxOrderDeskStepsItem-m1');
-                await tap('askodoxOrderDeskStepsItem-m1');
-                await tap('askodoxOrderDeskStepsItem-m3');
-              }
-              if (name == 'b-menu') {
-                await tester.dragFrom(Offset(w / 2, h * .62), const Offset(0, 2000)); // back to the top
-                await _frames(tester, 12);
-              }
-              await _save(tester, '$tag-$name');
-              if (name == 'b-menu') {
-                await tap('askodoxOrderDeskStepsNext');
-                await _save(tester, '$tag-c-how');
-                await tap('askodoxOrderDeskStepsKind-takeaway');
-                await tap('askodoxOrderDeskStepsNext');
-                await _save(tester, '$tag-d-send');
-              }
-            }
-          }
-          final pill = find.byKey(const Key('askodoxAgentPill'));
-          router.go('/');
-          await _frames(tester, 20);
-          if (pill.evaluate().isNotEmpty) {
-            await tester.tap(pill.first, warnIfMissed: false);
-            await _frames(tester, 16);
-            await _save(tester, '$tag-9-modes');
-            await tester.tapAt(const Offset(12, 12));
-            await _frames(tester, 10);
-          }
-          FlutterError.onError = previous;
-          for (var e = tester.takeException(); e != null; e = tester.takeException()) {
-            errors.add('$tag: $e'.split('\n').first);
-          }
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump(const Duration(minutes: 1));
-          for (var e = tester.takeException(); e != null; e = tester.takeException()) {}
-          tester.platformDispatcher.clearTextScaleFactorTestValue();
-          tester.view.reset();
+  for (final which in ['before', 'after']) {
+    for (final (name, h) in const [('page', 5200.0), ('phone', 844.0)]) {
+      testWidgets('$which $name', (tester) async {
+        plans = which;
+        const w = 390.0;
+        final previous = FlutterError.onError;
+        FlutterError.onError = (d) => errors.add('$which $name: ${d.exceptionAsString().split('\n').first}');
+        tester.view.physicalSize = Size(w * 2, h * 2);
+        tester.view.devicePixelRatio = 2;
+        AskodoxLook.setFresh(true);
+        askodoxNewLookMay.value = true;
+        SharedPreferences.setMockInitialValues({
+          'askodox.onboarding.complete': true, 'askodox.auth.token': 'shots-token', 'askodox.profile.mobile': '919999999999',
+          'askodox.profile.name': 'రవి', 'askodox.locale': 'te', askodoxNewLookMayKey: true,
+          'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
         });
-      }
+        AskodoxStartupHint.onboardingComplete = true;
+        await tester.pumpWidget(RepaintBoundary(
+          key: _shot,
+          child: ProviderScope(overrides: [
+            apiClientProvider.overrideWithValue(LookShopApi()),
+            localStoreProvider.overrideWithValue(MemoryLocalStore()),
+            connectivityStatusProvider.overrideWith((ref) => Stream.value(ConnectivityStatus.online)),
+          ], child: const PodxApp()),
+        ));
+        await _frames(tester, 6);
+        final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
+        unawaited(box.read(authSessionProvider.notifier).completeOnboarding(mobile: '9999999999', displayName: 'రవి', token: 'shots-token'));
+        await _frames(tester, 4);
+        await askodoxSetSellerModeForShots(box);
+        final router = box.read(appRouterProvider);
+        router.go('/');
+        await _frames(tester);
+        unawaited(router.push('/pos/S1/plans'));
+        await _frames(tester, 30);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+        await _frames(tester);
+        await _save(tester, 'plans-$which-$name');
+        FlutterError.onError = previous;
+        for (var e = tester.takeException(); e != null; e = tester.takeException()) {
+          errors.add('$which $name: $e'.split('\n').first);
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(minutes: 1));
+        for (var e = tester.takeException(); e != null; e = tester.takeException()) {}
+        tester.view.reset();
+      });
     }
   }
 }

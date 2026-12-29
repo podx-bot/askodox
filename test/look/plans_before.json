@@ -1,0 +1,304 @@
+{
+ "on": false,
+ "owner": true,
+ "terms": [],
+ "taste": [
+  {
+   "kind": "voice",
+   "label": "Bills, dues and boxes by voice",
+   "label_te": "గొంతుతో బిల్లు, బాకీ",
+   "limit": 20,
+   "left": 20
+  },
+  {
+   "kind": "photo",
+   "label": "Filling from a photo",
+   "label_te": "ఫోటోతో నింపడం",
+   "limit": 10,
+   "left": 10
+  }
+ ],
+ "go_on": false,
+ "go_on_paise": {
+  "voice": 50,
+  "photo": 20
+ },
+ "term_days": 30,
+ "can": {
+  "voice": true,
+  "photo": true,
+  "video_catalogue": true,
+  "auto_reel": true,
+  "poster": true,
+  "advice": true,
+  "voice_reply": true,
+  "notice": true,
+  "camera": true,
+  "night": true,
+  "desk": true,
+  "selfshop": true
+ },
+ "plans": [
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "shop_silver",
+   "shops": 1,
+   "limits": {
+    "voice": 500,
+    "photo": 100
+   },
+   "soon": false,
+   "name": "Silver",
+   "credits_paise": 10000,
+   "full_price_paise": 29900,
+   "price_paise": 29900,
+   "can_buy": false,
+   "why_not": "TEST_MODE_TESTERS_ONLY",
+   "trial_off_paise": 0,
+   "plan_off_paise": 0,
+   "starts_after": null,
+   "gst_paise": 5382,
+   "total_paise": 35282
+  },
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "shop_gold",
+   "shops": 1,
+   "limits": {
+    "voice": 1000,
+    "photo": 300,
+    "video_catalogue": -1,
+    "auto_reel": -1
+   },
+   "soon": false,
+   "name": "Gold",
+   "credits_paise": 30000,
+   "full_price_paise": 59900,
+   "price_paise": 59900,
+   "can_buy": false,
+   "why_not": "TEST_MODE_TESTERS_ONLY",
+   "trial_off_paise": 0,
+   "plan_off_paise": 0,
+   "starts_after": null,
+   "gst_paise": 10782,
+   "total_paise": 70682
+  },
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "shop_platinum",
+   "shops": 1,
+   "limits": {
+    "voice": 1500,
+    "photo": 300,
+    "video_catalogue": -1,
+    "auto_reel": -1,
+    "camera": -1,
+    "night": -1,
+    "desk": -1,
+    "selfshop": -1
+   },
+   "soon": true,
+   "name": "Platinum",
+   "credits_paise": 60000,
+   "full_price_paise": 99900,
+   "price_paise": 99900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "shop_diamond",
+   "shops": 3,
+   "limits": {
+    "voice": 3000,
+    "photo": 900,
+    "video_catalogue": -1,
+    "auto_reel": -1,
+    "camera": -1,
+    "night": -1,
+    "desk": -1,
+    "selfshop": -1
+   },
+   "soon": true,
+   "name": "Diamond",
+   "credits_paise": 150000,
+   "full_price_paise": 199900,
+   "price_paise": 199900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "online",
+   "orders": 100,
+   "code": "online_100",
+   "shops": 1,
+   "limits": {},
+   "soon": false,
+   "name": "Online 100",
+   "credits_paise": 30000,
+   "full_price_paise": 299900,
+   "price_paise": 299900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "online",
+   "orders": 300,
+   "code": "online_300",
+   "shops": 1,
+   "limits": {
+    "camera": -1,
+    "night": -1
+   },
+   "soon": false,
+   "name": "Online 300",
+   "credits_paise": 70000,
+   "full_price_paise": 799900,
+   "price_paise": 799900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "online",
+   "orders": 1000,
+   "code": "online_1000",
+   "shops": 1,
+   "limits": {
+    "camera": -1,
+    "night": -1
+   },
+   "soon": false,
+   "name": "Online 1000",
+   "credits_paise": 200000,
+   "full_price_paise": 2499900,
+   "price_paise": 2499900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "camera",
+   "orders": 0,
+   "code": "camera_addon",
+   "shops": 1,
+   "limits": {
+    "camera": -1,
+    "night": -1
+   },
+   "soon": false,
+   "name": "Camera add-on",
+   "credits_paise": 0,
+   "full_price_paise": 49900,
+   "price_paise": 49900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  }
+ ],
+ "trials": [
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "trial_gold",
+   "shops": 1,
+   "limits": {
+    "voice": 20,
+    "photo": 5,
+    "video_catalogue": 1,
+    "auto_reel": 1,
+    "poster": 1,
+    "advice": 1,
+    "voice_reply": 5,
+    "notice": 10
+   },
+   "soon": false,
+   "plan": "shop_gold",
+   "taken": false,
+   "full_price_paise": 9900,
+   "price_paise": 9900,
+   "can_buy": false,
+   "why_not": "TEST_MODE_TESTERS_ONLY",
+   "trial_off_paise": 0,
+   "plan_off_paise": 0,
+   "starts_after": null,
+   "gst_paise": 1782,
+   "total_paise": 11682
+  },
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "trial_platinum",
+   "shops": 1,
+   "limits": {
+    "voice": 40,
+    "photo": 10,
+    "video_catalogue": 2,
+    "auto_reel": 2,
+    "poster": 2,
+    "advice": 2,
+    "voice_reply": 10,
+    "notice": 20,
+    "camera": 600,
+    "night": 2,
+    "desk": 10,
+    "selfshop": 10
+   },
+   "soon": true,
+   "plan": "shop_platinum",
+   "taken": false,
+   "full_price_paise": 19900,
+   "price_paise": 19900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  },
+  {
+   "family": "shop",
+   "orders": 0,
+   "code": "trial_diamond",
+   "shops": 3,
+   "limits": {
+    "voice": 60,
+    "photo": 15,
+    "video_catalogue": 3,
+    "auto_reel": 3,
+    "poster": 3,
+    "advice": 3,
+    "voice_reply": 15,
+    "notice": 30,
+    "camera": 1800,
+    "night": 6,
+    "desk": 30,
+    "selfshop": 30
+   },
+   "soon": true,
+   "plan": "shop_diamond",
+   "taken": false,
+   "full_price_paise": 29900,
+   "price_paise": 29900,
+   "can_buy": false,
+   "why_not": "PLAN_SOON"
+  }
+ ],
+ "online": {
+  "on": false,
+  "ok": true,
+  "why": "off",
+  "term": null,
+  "owed_paise": 0,
+  "over_paise": 3000,
+  "over_gst_paise": 540,
+  "trial_days": 15,
+  "trial_orders": 50,
+  "te": "",
+  "en": "",
+  "this_month": 0,
+  "food_gst": {
+   "on": false,
+   "owed_paise": 0
+  }
+ },
+ "show": true,
+ "bills": []
+}
