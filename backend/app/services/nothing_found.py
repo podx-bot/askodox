@@ -16,6 +16,7 @@ import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from app.services.ai_usage_meter import carry
 
 LANGS = ("en", "te", "hi", "ta", "kn", "ml", "mr", "bn", "gu", "or", "pa")
 LANG_NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam",
@@ -149,7 +150,7 @@ def similar_names(container, subject: str, lang: str = "en", *,
 
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     try:
-        future = pool.submit(write, _prompt(subject, lang))
+        future = pool.submit(carry(write), _prompt(subject, lang))
         text = future.result(timeout=MODEL_WAIT_SECONDS)
     except concurrent.futures.TimeoutError:
         external_call_budget._bump("similar_items", "errors")

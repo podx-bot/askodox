@@ -227,7 +227,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     key: ValueKey('askodoxMoneyStudyGroup-${g['id']}'),
-                    label: Text('${g['title']}'),
+                    label: Text(askodoxWordsFor('${g['title']}')),
                     selected: '${g['id']}' == _group,
                     onSelected: (_) => setState(() => _group = '${g['id']}'),
                   ),

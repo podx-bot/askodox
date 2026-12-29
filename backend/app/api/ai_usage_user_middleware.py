@@ -12,6 +12,7 @@ from typing import Any
 
 from app.services import ai_usage_meter, ops_alerts
 from app.services.session_tokens import issued_at_of, verify_token
+from app.services.usage_report import shop_of
 
 
 class AiUsageUserMiddleware:
@@ -66,7 +67,7 @@ class AiUsageUserMiddleware:
 
         if not user:
             return await counted()
-        token = ai_usage_meter.bind_user(user)
+        token = ai_usage_meter.bind_user(user, *shop_of(path))
 
         try:
             return await counted()

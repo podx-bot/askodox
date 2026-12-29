@@ -70,7 +70,7 @@ void askodoxServerWords(Object? json) {
         if (value is String) {
           // A person's own short title ("Milk") or an item's English name is theirs: only our full lines change there.
           final ours = key == 'en' || ('$key'.endsWith('_en') && key != 'name_en') || (_serverKeys.contains(key) && value.length > 15 && value.contains(' '));
-          final said = ours ? words[value] : null;
+          final said = ours ? _serverSaid(words, value) : null;
           if (said != null && said.isNotEmpty) at[key] = said;
         } else {
           walk(value);
@@ -81,6 +81,47 @@ void askodoxServerWords(Object? json) {
 
   walk(json);
 }
+
+/// A server line as this language says it, or null when it is not known. The server fills its own numbers ("5 bills, ₹300
+/// in all."), so the line is also looked up with holes for them; a text of many lines or sentences is said piece by piece.
+String? _serverSaid(Map<String, String> words, String en) {
+  final whole = words[en];
+  if (whole != null && whole.isNotEmpty) return whole;
+  if (en.contains('\n')) {
+    var known = false;
+    final lines = [
+      for (final line in en.split('\n'))
+        () {
+          final said = line.trim().isEmpty ? null : _serverSaid(words, line);
+          known = known || said != null;
+          return said ?? line;
+        }()
+    ];
+    return known ? lines.join('\n') : null;
+  }
+  final mark = _bullet.firstMatch(en);
+  if (mark != null) {
+    final said = _serverSaid(words, mark[2]!);
+    return said == null ? null : '${mark[1]}$said';
+  }
+  for (final number in [_number, _rupees]) {
+    final values = <String>[];
+    final line = words[en.replaceAllMapped(number, (m) {
+      values.add(m[0]!);
+      return '{${values.length - 1}}';
+    })];
+    if (values.isNotEmpty && line != null && line.isNotEmpty) return _filled(line, values);
+  }
+  final sentences = en.split(_sentenceEnd);
+  if (sentences.length < 2) return null;
+  final said = [for (final s in sentences) _serverSaid(words, s)];
+  return said.contains(null) ? null : said.join(' '); // never half in one language, half in another
+}
+
+final _bullet = RegExp(r'^([^\w\s₹("#]+\s+)(.+)$');
+final _number = RegExp(r'\d+(?:,\d+)*(?:\.\d+)?');
+final _rupees = RegExp(r'₹\d+(?:,\d+)*(?:\.\d+)?');
+final _sentenceEnd = RegExp(r'(?<=[.!?]) (?=[A-Z0-9₹])');
 
 String _in(String lang, String en) {
   if (lang.isEmpty || lang == 'en' || lang == 'te') return en;

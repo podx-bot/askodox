@@ -12,6 +12,7 @@ import statistics
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable
+from app.services.ai_usage_meter import carry
 
 MIN_SHOPS = 3
 MAX_ITEMS = 4
@@ -359,7 +360,7 @@ def _browse(writer: Callable[..., Any], user_text: str, kind: str, language: str
         return None
     stage()
     with ThreadPoolExecutor(max_workers=MAX_ITEMS) as pool:
-        found = list(pool.map(lambda i: _shopping(chain, i["query"]), items))
+        found = list(pool.map(carry(lambda i: _shopping(chain, i["query"])), items))
     stage()
     rows = []
     for item, picked in zip(items, _pick(writer, items, found)):

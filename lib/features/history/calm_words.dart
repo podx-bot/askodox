@@ -43,7 +43,7 @@ String askodoxCalmWords(String text, bool te, {DateTime? now, bool bills = true}
   return out.replaceAllMapped(_month, (m) {
     final month = int.parse(m[2]!);
     if (month < 1 || month > 12) return m[0]!;
-    return '${te ? _months[month - 1].$1 : _months[month - 1].$2} ${m[1]}';
+    return '${te ? _months[month - 1].$1 : askodoxWordsFor(_months[month - 1].$2)} ${m[1]}';
   });
 }
 

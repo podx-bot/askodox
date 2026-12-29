@@ -10,7 +10,7 @@ from app.services import app_words
 from app.services.app_words import AppWords, ok
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BRANDS = {"Galaxy Wearable", "Google Pay"}  # names of other apps: written the same in every language
+BRANDS = {"Galaxy Wearable", "Google Pay", "Bluetooth / USB"}  # names of other apps: written the same in every language
 
 
 def test_allow_list_is_up_to_date_with_the_app_code():
