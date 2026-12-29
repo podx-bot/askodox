@@ -325,7 +325,8 @@ String askodoxAttachmentFacts(String kind, Map<String, Object?> data) {
     }
   }
   final joined = parts.join('\n');
-  return (joined.length > 1500 ? joined.substring(0, 1500) : joined).trim();
+  // A page of weights is long: a cut list gives a wrong total (owner 2026-12-29).
+  return (joined.length > 4500 ? joined.substring(0, 4500) : joined).trim();
 }
 
 final chatAttachmentServiceProvider = Provider<ChatAttachmentService>(

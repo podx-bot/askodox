@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, openai_models
+from app.services import company_rest, exact_sums, openai_models
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -2388,6 +2388,7 @@ class UniversalAIAssistantService:
             + answer_card.prompt_block(capabilities)
             + askodox_self.prompt_block()
             + ai_choice.prompt_block()
+            + exact_sums.prompt_block(capabilities)
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2578,6 +2579,9 @@ class UniversalAIAssistantService:
                 if picked["chat_card"] == "shop_talk":
                     return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
                             "confidence": confidence, "entities": entities, "chat_card": "shop_talk"}
+            if exact_sums.chosen(data, capabilities, self.attachment_facts_of(clean)):  # the calculator answers (exact_sums.py), nothing here is shown
+                return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "exact_sums", "confidence": confidence,
+                        "entities": entities, "sums": True}
             if not reply:
                 return None
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
