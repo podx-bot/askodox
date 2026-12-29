@@ -11,6 +11,7 @@ import '../../core/flags/early_access.dart';
 import '../../core/i18n/app_words.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import '../pos/data/pos_payment_alerts.dart';
+import '../../shared/widgets/page_loading.dart';
 import '../steps/presentation/step_kit.dart';
 import '../trips/presentation/trip_card.dart' show askodoxShareText;
 import 'wrong_payment_logic.dart';
@@ -254,7 +255,7 @@ class _State extends ConsumerState<AskodoxWrongPaymentScreen> {
       hint: _rows == null ? null : hint,
       onBack: _back,
       body: _rows == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(key: ValueKey(_at), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: _body(te)),
       bottom: _rows == null ? null : _bottom(te),
     );
