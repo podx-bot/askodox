@@ -49,7 +49,7 @@ def test_the_shop_talk_adds_a_photo_and_then_a_rate(shop):
     brain = Brain([say("మొత్తం 281 కిలోలు.")], [use("calculate", rows=[ADD])], [say("మొత్తం 272 కిలోలు, 6 బరువులు కలిపాను.")])
     first = st.turn({}, "ఇవన్నీ కలుపు", shop.desk(), ask=brain, facts=FACTS)
     assert first["reply"] == "మొత్తం 272 కిలోలు, 6 బరువులు కలిపాను." and "281 is your own sum" in brain.seen[1][0]
-    assert "47.35" in brain.seen[0][1][-1]["content"], "what the photo shows goes to the model"
+    assert "47.35" in brain.seen[0][1][0]["content"], "what the photo shows goes to the model"
     # The next words come without the photo: its rows are still there, and the total in rupees is not sent back any more.
     brain = Brain([use("calculate", rows=[ADD, {"name": "bill", "sum": "total_weight*123"}])], [say("కిలో ₹123 చొప్పున ₹33,456.")])
     then = st.turn(json.loads(json.dumps(first["state"])), "కిలోకి 123 రూపాయలు వెయ్యి", shop.desk(), ask=brain)
@@ -67,6 +67,15 @@ def test_the_chats_own_sum_uses_the_calculator_too():
     assert "47.35" in brain.seen[0][1][0]["content"]
     assert es.turn("హలో", ask=Ask([use("leave")]), language="Telugu") is None
     assert es.turn("లెక్క", ask=Ask(*[[say("మొత్తం 999")]] * 5), language="Telugu") is None, "never a guessed total"
+
+
+def test_paise_other_letters_and_the_ais_own_name():
+    assert st._figures("మొత్తం 185338.86 రూపాయలు, ₹1,250.50, 300 రూపాయలు") == {185338.86, 1250.5, 300.0}
+    assert st._foreign("மொத்த எடை 272 கிலோ.", "te") and not st._foreign("మొత్తం 272.", "te")
+    brain = Ask([use("calculate", rows=[ADD])], [say("மொத்த எடை 272 கிலோ.")], [say("మొత్తం 272 కిలోలు.")])
+    assert es.turn("motham entha", ask=brain, language="Telugu", script=st._SCRIPT["te"], facts=FACTS) == "మొత్తం 272 కిలోలు."
+    assert es.chosen({"action": "calculate_sum"}, [es.CAPABILITY]) and not es.chosen({"action": "advise"}, [es.CAPABILITY])
+    assert es.numbers("45,46 1,23,456.5") == {45.0, 46.0, 123456.5}
 
 
 def test_a_long_list_is_not_cut_on_the_way():

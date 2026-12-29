@@ -31,14 +31,15 @@ TOOL: dict[str, Any] = {
 
 RULES = """- SUMS: every total, product, difference or percent comes from `calculate`, never from your head, also a small one. A photo's numbers: write
   down EVERY row of it, a serial number (1, 2, 3 ...) is not a value, and keep different things apart (weights, how many birds / boards / bags, rupees), one row of
-  the calculator each. "123 rupees" said beside weights = the rate for each kilo when they speak of a rate, else an amount to add: take what fits their words
-  and say which you did. Answer with the total first, and for a list say how many numbers you added, so they can match it with their paper.
+  the calculator each. "Add", "plus", "కలుపు", "kalupu", "యాడ్", "जोड़ो" = ALWAYS +, never x: it goes onto the total you just gave ("add 123 to it"). Only a rate ("per kilo",
+  "a kilo", "చొప్పున", "కిలోకి", "రేటు", "into") = x. Rupees to be added while there is only a weight and no rupees anywhere: ask in one short question whether it is the rate of a kilo. Answer with the total first, and for a list say how many numbers you added, so they can match it with their paper.
   A number the photo shows with "?" or that you cannot read: say which row, never guess it. A total written on the paper that differs from yours: say both.
 """
 
 SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator that is never wrong.
 
 """ + RULES + """- Their words lean on what was said before ("add 123 too", "without the last one", "again"): use the earlier numbers of this talk and its photo.
+- "It" / "దానికి" / "daniki" = the total you gave last: never ask which one.
 - Only one thing truly missing (no numbers anywhere, a rate they must tell) = ask that one thing.
 - If they say the total was wrong, read the photo's rows once more from the start and calculate again.
 - Plain spoken words, no markdown, no tables. """ + SAY_LITTLE + """
@@ -181,11 +182,15 @@ def prompt_block(capabilities: Any) -> str:
 
 
 def chosen(data: Any, capabilities: Any) -> bool:
-    return CAPABILITY in tuple(capabilities or ()) and isinstance(data, dict) and str(data.get("sums")).strip().lower() == "true"
+    if CAPABILITY not in tuple(capabilities or ()) or not isinstance(data, dict):
+        return False
+    # Its own name for the same choice ("calculate_sum", field left out) came with a wrong total (real model 2026-12-29).
+    return str(data.get("sums")).strip().lower() == "true" or bool(
+        not data.get("chat_card") and not data.get("make") and re.match(r"(?:calc|calculate|compute|sum|add_up|multiply)(?:_|$)", str(data.get("action") or "").strip().lower()))
 
 
-def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, facts: str = "", before: Optional[list[dict[str, Any]]] = None) -> Optional[str]:
-    """One sum in the chat -> the words to say; None = not a sum, or no usable answer (the chat answers as before)."""
+def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, script: Any = None, facts: str = "", before: Optional[list[dict[str, Any]]] = None) -> Optional[str]:
+    """One sum in the chat -> the words to say (``script`` = a pattern of the letters they must be in); None = not a sum, or no usable answer (the chat answers as before)."""
     talk = [{"role": "assistant" if t.get("role") == "assistant" else "user", "content": cut(t.get("text"), 1200)}
             for t in (before or [])[-10:] if str(t.get("text") or "").strip()]
     now = with_facts(str(words or "").strip()[:4000], facts)
@@ -208,8 +213,13 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, facts
         if not uses:
             reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
             odd = {n for n in numbers(reply) - may if n > 12}
-            if reply and not odd:
+            alien = bool(reply and script is not None and not script.search(reply) and re.search(r"[^\W\d_]", reply))
+            if reply and not odd and not alien:
                 return reply
+            if alien and not odd:
+                print("ASKODOX SUMS sent back: another language", flush=True)
+                note = f"\n\nBEFORE YOU ANSWER THIS TIME: that was another language. Say the same again in {language}"
+                continue
             print(f"ASKODOX SUMS sent back: {'a figure of its own' if odd else 'no words'} calculated={done}", flush=True)
             note = "\n\nBEFORE YOU ANSWER THIS TIME: say only figures the calculator gave you or they told you."
             force = "" if done else "calculate"

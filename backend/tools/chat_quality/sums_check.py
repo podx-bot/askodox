@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import os
 import random
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -73,6 +74,7 @@ def main() -> int:
     talks = [
         ([("మొత్తం బరువు, మొత్తం కోళ్ళు కలిపి చెప్పు" + photo, [weight, birds]), ("కిలోకి 123 రూపాయలు చొప్పున మొత్తం ఎంత?", [round(weight * 123, 2)])], "both"),
         ([("motham weight entha" + photo, [weight]), ("daniki 123 kalupu", [round(weight + 123, 2)])], "both"),
+        ([("ఈ బిల్లులు కలుపు: 1250, 890.50, 2310", [4450.5]), ("ఇంకో 123 రూపాయలు యాడ్ చెయ్యి", [4573.5])], "both"),
         ([("45.5, 46.25, 44, 47.35, 43.9 కలిపి 123 తో గుణించు", [round(227 * 123, 2)])], "both"),
     ]
     for said, _who in talks:
@@ -83,7 +85,7 @@ def main() -> int:
                 for words, want in said:
                     got = client.post("/api/in-app/assistant", headers=heads[who], json={"message": words, "locale": "te", "capabilities": caps, "history": history}).json()
                     reply = str(got.get("reply") or "")
-                    ok = all(any(abs(n - w) < 0.006 or (w > 1000 and abs(n - w) < 0.51) for n in numbers(reply)) for w in want)
+                    ok = bool(re.search(r"[\u0c00-\u0c7f]", reply)) and all(any(abs(n - w) < 0.006 or (w > 1000 and abs(n - w) < 0.51) for n in numbers(reply)) for w in want)
                     bad += not ok
                     print(f"{'OK  ' if ok else 'FAIL'} [{'shop' if who == owner else 'me'} {got.get('action')}] {words.split(chr(10))[0]} -> {reply}   want {want}", flush=True)
                     history += [{"role": "user", "text": words}, {"role": "assistant", "text": reply}]

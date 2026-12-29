@@ -1441,7 +1441,7 @@ def question(changes: list[dict[str, Any]], language: str, today: Any) -> str:
     return f"{lines[0]}. {ask}" if len(lines) == 1 else "\n".join(lines) + f"\n{ask}"
 
 
-_MONEY = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*)\s*(?:రూపాయ|rupees|रुपय)", re.IGNORECASE)
+_MONEY = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*(?:\.\d+)?)|(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*(?:రూపాయ|rupees|रुपय)", re.IGNORECASE)
 # "I wrote / added / sent it", said before anything was written.
 _CLAIMS = re.compile(r"(?:రాశాను|రాసేశాను|కలిపాను|కలిపేశాను|తగ్గించాను|వేశాను|వేసేశాను|మార్చాను|మార్చేశాను|పంపాను|పంపించాను|నమోదు చేశాను|"
                      r"लिख दिया|जोड़ दिया|भेज दिया|बदल दिया)|\bI(?:'ve| have)? (?:wrote|written|added|updated|marked|sent|recorded|reduced)\b", re.IGNORECASE)
@@ -1504,6 +1504,8 @@ def _own_language(reply: str, language: str) -> str:
 def _foreign(reply: str, language: str) -> bool:
     """Not in their language: none of its letters, or more English than it (a shop's name and "GST" are fine)."""
     own = len(_SCRIPT[language].findall(reply)) if language in _SCRIPT else 1
+    if not own and re.search(r"[\u0900-\u0d7f]", reply):  # "motham weight entha" was answered in Tamil (real model 2026-12-29)
+        return True
     return language in _SCRIPT and len(re.findall(r"[A-Za-z]", reply)) > own
 
 

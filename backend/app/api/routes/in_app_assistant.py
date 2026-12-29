@@ -527,6 +527,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             summed = _sums_talk(service, user_words, payload.message, locale, history)
             if summed:
                 if on_text is not None:
+                    on_text(None)  # words of the routing AI already shown are taken back
                     on_text(summed)
                 return AssistantDecision(reply=summed, domain="GENERAL", transactional=False, action="exact_sums", confidence=1.0, source="universal_ai",
                                          search_ready=False, reply_language=str(locale or ""))
@@ -808,10 +809,10 @@ def _sums_talk(service: Any, words: str, message: str, locale: str | None, histo
     """A sum worked out by the calculator, in words; "" = not a sum or it failed (the chat answers)."""
     from app.services import exact_sums, shop_talk, shopkeeper_talk
 
-    begun = time.monotonic()
+    begun, code = time.monotonic(), str(locale or "te")[:2].lower()
     try:
         said = exact_sums.turn(words, ask=shopkeeper_talk.asker(service), facts=service.attachment_facts_of(message), before=history,
-                               language=shop_talk._LANG.get(str(locale or "te")[:2].lower(), "the language they write in, in its own script.")) or ""
+                               language=shop_talk._LANG.get(code, "the language they write in, in its own script."), script=shop_talk._SCRIPT.get(code)) or ""
     except Exception:
         logger.exception("exact_sums: turn failed")
         said = ""
