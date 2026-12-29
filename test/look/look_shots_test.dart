@@ -200,6 +200,7 @@ void main() {
     final material = '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
     await lookFont('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
     await lookFont('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
+    await lookFont('NotoSansDevanagari', ['test/look/tick.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf']);
     askodoxApplyOwnerUi();
     askodoxNewLookAsked = false; // the pictures choose the look themselves
     AskodoxBuddyPictures.instance.fetch = (name) async {

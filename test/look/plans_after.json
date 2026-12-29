@@ -45,6 +45,7 @@
    "code": "online_100",
    "shops": 1,
    "limits": {},
+   "over_paise": 3000,
    "soon": false,
    "name": "Online 100",
    "credits_paise": 30000,
@@ -62,6 +63,10 @@
     "camera": -1,
     "night": -1
    },
+   "over_paise": 3000,
+   "a_day": {
+    "camera": 600
+   },
    "soon": false,
    "name": "Online 300",
    "credits_paise": 70000,
@@ -78,6 +83,10 @@
    "limits": {
     "camera": -1,
     "night": -1
+   },
+   "over_paise": 3000,
+   "a_day": {
+    "camera": 1200
    },
    "soon": false,
    "name": "Online 1000",
