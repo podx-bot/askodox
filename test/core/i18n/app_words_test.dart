@@ -43,6 +43,34 @@ void main() {
     expect(askodoxTeluguToo('బియ్యం'), 'బియ్యం');
   });
 
+  test('A server line with numbers, many sentences or bullets comes in the language of the screen, never half and half', () {
+    askodoxSetWordsForTest('ta', const {
+      '{0} late, {1} absent': '{0} பேர் தாமதம், {1} பேர் வரவில்லை',
+      'Today went well.': 'இன்று நன்றாகப் போனது.',
+      '{0} bills, ₹{1} in all.': '{0} பில்கள், மொத்தம் ₹{1}.',
+      '{0} is due to you.': '{0} வர வேண்டும்.',
+      'Show the menu': 'மெனுவைக் காட்டுங்கள்',
+    });
+    final json = {
+      'staff_en': '2 late, 1 absent',
+      'say_en': 'Today went well. 5 bills, ₹1,300 in all.',
+      'dues_en': '₹85.50 is due to you.',
+      'help_en': '• Show the menu\n• Sing a song',
+      'half_en': 'Today went well. Top item Biryani.',
+      'number_en': '9000000001',
+    };
+    askodoxServerWords(json);
+    expect(json, {
+      'staff_en': '2 பேர் தாமதம், 1 பேர் வரவில்லை',
+      'say_en': 'இன்று நன்றாகப் போனது. 5 பில்கள், மொத்தம் ₹1,300.',
+      'dues_en': '₹85.50 வர வேண்டும்.',
+      'help_en': '• மெனுவைக் காட்டுங்கள்\n• Sing a song',
+      'half_en': 'Today went well. Top item Biryani.',
+      'number_en': '9000000001',
+    });
+    askodoxSetWordsForTest('en', const {});
+  });
+
   test('A page that knows only Telugu and English still speaks and listens in the person\'s language', () {
     askodoxSetWordsForTest('hi', const {});
     expect(askodoxVoiceLanguage('काउंटर बिक्री', 'en'), 'hi');

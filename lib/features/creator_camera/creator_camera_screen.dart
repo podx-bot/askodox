@@ -909,7 +909,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
       );
 
   Widget _round({required String key, required IconData icon, required String label, required VoidCallback onTap}) =>
-      Column(mainAxisSize: MainAxisSize.min, children: [
+      Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [
         IconButton(
           key: Key(key),
           onPressed: onTap,
@@ -920,8 +920,8 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           tooltip: label,
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 12)),
-      ]);
+        Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 12)),
+      ]));
 
   void _howSheet(bool te) {
     unawaited(showModalBottomSheet<void>(

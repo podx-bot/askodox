@@ -8140,7 +8140,7 @@ class _AskodoxPrimaryHomeScreenState
         ('askodoxHomeTile-bills', te ? 'కట్టాల్సినవి' : askodoxSaid('Bills to pay'), rose, Icons.receipt_long_outlined,
             () => context.push('/me/dues')),
         ('askodoxHomeTile-nearby', te ? 'దగ్గర షాపులు' : askodoxSaid('Shops nearby'), peach, Icons.storefront_outlined,
-            () => unawaited(_send(te ? 'దగ్గరలో మంచి షాప్ చూపించు' : 'Show a good shop nearby'))),
+            () => unawaited(_send(te ? 'దగ్గరలో మంచి షాప్ చూపించు' : askodoxSaid('Show a good shop nearby')))),
       ],
     ];
     return Row(children: [
@@ -8236,10 +8236,10 @@ class _AskodoxPrimaryHomeScreenState
     final asks = ref.watch(askodoxSellerModeProvider)
         ? (te
             ? const ['నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'ఒక బిల్ చేయి', 'బాకీ గుర్తులు పంపు', 'స్టాక్ తక్కువ ఉన్నవి ఏవి?']
-            : const ['What happened in my shop today?', 'Make a bill', 'Send dues reminders', 'What is low in stock?'])
+            : [askodoxSaid('What happened in my shop today?'), askodoxSaid('Make a bill'), askodoxSaid('Send dues reminders'), askodoxSaid('What is low in stock?')])
         : (te
             ? const ['దగ్గరలో మంచి షాప్ చూపించు', 'ఈ నెల ఖర్చు ఎంత?', 'కరెంట్ బిల్ ఎప్పుడు కట్టాలి?', 'ఈ రోజు ఏం వండాలి?']
-            : const ['Show a good shop nearby', 'How much did I spend this month?', 'When is my power bill due?', 'What should I cook today?']);
+            : [askodoxSaid('Show a good shop nearby'), askodoxSaid('How much did I spend this month?'), askodoxSaid('When is my power bill due?'), askodoxSaid('What should I cook today?')]);
     return Wrap(spacing: 8, runSpacing: 8, children: [
       for (final (i, q) in asks.indexed)
         ActionChip(

@@ -334,7 +334,8 @@ class AskodoxStepQuestion extends StatelessWidget {
           Text(text,
               key: const Key('askodoxStepQuestion'),
               style: _fresh
-                  ? TextStyle(fontSize: 25, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)
+                  // A short phone (or big letters): the question leaves the page its room.
+                  ? TextStyle(fontSize: MediaQuery.sizeOf(context).height < 700 ? 20 : 25, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)
                   : TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           if (hint != null && hint!.isNotEmpty)
             Padding(

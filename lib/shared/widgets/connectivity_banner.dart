@@ -54,7 +54,8 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                       onPressed: () => context.push('/sync-status'),
                       child: Text(l10n.syncStatus),
                     ),
-                    Semantics(
+                  ];
+                  final close = Semantics(
                       button: true,
                       label: l10n.dismiss,
                       child: InkWell(
@@ -65,16 +66,28 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                           child: Icon(Icons.close, size: 20),
                         ),
                       ),
-                    ),
-                  ];
+                    );
                   final media = MediaQuery.of(context);
-                  final narrow = AskodoxLook.fresh && media.size.width / media.textScaler.scale(14) * 14 < 340;
+                  // Long words of the person's language leave the line no room: measured, not guessed.
+                  final painter = TextPainter(
+                      text: TextSpan(text: '${l10n.retry}${l10n.syncStatus}', style: Theme.of(context).textTheme.labelLarge),
+                      textDirection: TextDirection.ltr,
+                      textScaler: media.textScaler,
+                      maxLines: 1)
+                    ..layout();
+                  final long = painter.width > media.size.width * .4;
+                  painter.dispose();
+                  final narrow = long || (AskodoxLook.fresh && media.size.width / media.textScaler.scale(14) * 14 < 340);
                   return narrow
                       ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          words,
-                          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: buttons),
+                          Row(children: [Expanded(child: words), close]),
+                          // One line of buttons, however long the words: the page under it keeps its room.
+                          FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Row(mainAxisSize: MainAxisSize.min, children: buttons)),
                         ])
-                      : Row(children: [Expanded(child: words), ...buttons]);
+                      : Row(children: [Expanded(child: words), ...buttons, close]);
                 }),
               ),
             ),
