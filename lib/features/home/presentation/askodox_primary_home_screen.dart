@@ -5226,20 +5226,36 @@ class _AskodoxPrimaryHomeScreenState
   Future<void> _putRightLater(String checkId, String asked, bool spoken) async {
     final chat = _conversationId;
     bool here() => mounted && _conversationId == chat;
-    var words = await askodoxAnswerFix(ref.read(askodoxSignedApiProvider), checkId, wanted: here);
+    final words = await askodoxAnswerFix(ref.read(askodoxSignedApiProvider), checkId, wanted: here);
     if (words == null) return;
     // Another question is being answered now: after that one.
     for (var n = 0; n < 60 && here() && _sending; n++) {
       await Future<void>.delayed(const Duration(seconds: 1));
     }
     if (!here() || _sending) return;
-    final last = _turns.lastWhere((t) => t.isUser, orElse: () => ConversationTurnRecord(text: asked, isUser: true)).text;
-    if (last.trim() != asked.trim()) words = '“${asked.trim()}”\n$words';
-    setState(() => _turns.add(ConversationTurnRecord(text: words!, isUser: false)));
+    final mine = _turns.lastIndexWhere((t) => t.isUser && t.text.trim() == asked.trim());
+    final newest = _turns.isEmpty ? '' : _turns.lastWhere((t) => t.isUser, orElse: () => _turns.last).text;
+    final stillLast = newest.trim() == asked.trim();
+    final open = _turns.length - 1;
+    // A card or a question at the end waits for their answer: a line after it would take that answer away. The right words
+    // then stand inside the wrong answer itself.
+    final waits = _confirmByTurn.containsKey(open) || _skillCardByTurn.containsKey(open) || _calcByTurn.containsKey(open) ||
+        _chatBillByTurn.containsKey(open) || _calcPending || _cartAskTurn == open || _draftAskTurn == open || _catalogueAskTurn == open ||
+        _pendingClarification != null;
+    setState(() {
+      if (!waits) {
+        _turns.add(ConversationTurnRecord(text: stillLast ? words : '“${asked.trim()}”\n$words', isUser: false));
+      } else if (mine >= 0 && mine + 1 < _turns.length && !_turns[mine + 1].isUser) {
+        final old = _turns[mine + 1];
+        _turns[mine + 1] = ConversationTurnRecord(
+            text: '${old.text}\n\n$words', isUser: false, attachments: old.attachments, context: old.context);
+      }
+    });
     _keepChat();
-    _scrollBottom(answered: true);
-    // Never over the person's own words: only while the old answer is being said, or when nothing goes on.
-    if (spoken && (_voicePhase == _VoicePhase.speaking || (_voicePhase == _VoicePhase.idle && !_talkMode))) {
+    if (!waits) _scrollBottom(answered: true);
+    // Aloud only when nothing newer was asked, nobody pressed Stop, and never over the person's own words.
+    if (spoken && stillLast && !waits && !_liveStopped &&
+        (_voicePhase == _VoicePhase.speaking || (_voicePhase == _VoicePhase.idle && !_talkMode))) {
       _liveReset(userText: asked);
       await _speakReply(words, userText: asked);
     }

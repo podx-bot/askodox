@@ -301,7 +301,7 @@ def _made(decision: Dict[str, Any]) -> bool:
 def _may_tell(decision: Dict[str, Any]) -> bool:
     """Never while a yes of theirs is awaited: a figure told now would not be the one their yes writes."""
     entities = decision.get("entities") if isinstance(decision.get("entities"), dict) else {}
-    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option")
+    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option", "create_poster")
 
 
 class Held:
@@ -392,8 +392,9 @@ class Now:
 
 
 def begin(container: Any, user: str, *, asked: str, history: List[Dict[str, str]], decision: Dict[str, Any], language: str = "",
-          writer: Optional[Writer] = None, model: str = "") -> Optional[Now]:
-    """Keeps the turn and reads it in a thread of its own. None = not theirs, or nothing to read."""
+          cut: bool = False, writer: Optional[Writer] = None, model: str = "") -> Optional[Now]:
+    """Keeps the turn and reads it in a thread of its own. ``cut`` = not all they said or showed is in ``asked``: a list cut short gives a
+    smaller total to every look, so nothing is told. None = nothing to read."""
     db = container.settings.database_path
     row = keep(db, user, asked=asked, history=history, decision=decision, language=language)
     if not row:
@@ -401,12 +402,13 @@ def begin(container: Any, user: str, *, asked: str, history: List[Dict[str, str]
     now = Now(row)
     # What was hidden from the check (a phone number) must not go out as dots, and a cut answer cannot be told whole.
     reply = str(decision.get("reply") or "")
-    whole = mask_sensitive(asked) == asked and mask_sensitive(reply) == reply and len(asked) <= 2600 and len(reply) <= 3000
+    short = any(len(str(t.get("text") or "")) > 400 for t in history[-6:])  # keep() cuts them
+    whole = not cut and mask_sensitive(asked) == asked and mask_sensitive(reply) == reply and len(asked) <= 2600 and len(reply) <= 3000
     may = whole and _may_tell(decision)
 
     def work() -> None:
         try:
-            _look_at_one(container, now, may, writer, model, by_calculator=decision.get("action") == "exact_sums")
+            _look_at_one(container, now, may, writer, model, no_sums=short or decision.get("action") == "exact_sums")
         except Exception as error:  # noqa: BLE001
             print(f"ASKODOX ANSWER CHECK: at once failed {type(error).__name__}", flush=True)
         finally:
@@ -416,23 +418,27 @@ def begin(container: Any, user: str, *, asked: str, history: List[Dict[str, str]
     return now
 
 
-def _agrees(c: Dict[str, Any], seen: str) -> bool:
-    """A sum is told only when the calculator, given the judge's own rows, comes to a figure that stands in the right answer."""
-    right = str(c.get("right_answer") or "")
-    if wrong_sums(right):
-        return False
-    if str(c.get("kind") or "") != "sum":
-        return True
-    rows = c.get("work") if isinstance(c.get("work"), list) else []
-    rows = [r for r in rows if isinstance(r, dict)]
+def _figure(c: Dict[str, Any], seen: str) -> Optional[float]:
+    """What the calculator makes of the judge's own rows, when that figure stands in the right answer; else None."""
+    rows = [r for r in c.get("work") or [] if isinstance(r, dict)] if isinstance(c.get("work"), list) else []
     try:  # the rows are the model's: anything may stand there
         value = exact_sums.last_value({"rows": rows}, seen)
     except Exception:  # noqa: BLE001
+        return None
+    return value if any(abs(value - n) <= 1 for n in exact_sums.numbers(c.get("right_answer"))) else None
+
+
+def _agree(looks: List[Optional[Dict[str, Any]]], seen: str) -> bool:
+    """Every look says wrong; a sum is told only when each of them comes to the same figure by the calculator."""
+    if any(_verdict(c) != "wrong" or not str(c.get("right_answer") or "").strip() or wrong_sums(str(c["right_answer"])) for c in looks):
         return False
-    return any(abs(value - n) <= max(1.0, abs(value) / 200) for n in exact_sums.numbers(right))
+    if all(c["kind"] != "sum" for c in looks):
+        return True
+    figures = [_figure(c, seen) for c in looks]
+    return None not in figures and max(figures) - min(figures) <= 1
 
 
-def _look_at_one(container: Any, now: Now, may: bool, writer: Optional[Writer], model: str, by_calculator: bool = False) -> None:
+def _look_at_one(container: Any, now: Now, may: bool, writer: Optional[Writer], model: str, no_sums: bool = False) -> None:
     import time
 
     db, begun = container.settings.database_path, time.monotonic()
@@ -447,15 +453,14 @@ def _look_at_one(container: Any, now: Now, may: bool, writer: Optional[Writer], 
     said, _paid = _read(db, [row], writer, model, whole=True)
     first, fix = said.get("A"), ""
     verdict = _verdict(first)
-    if verdict == "wrong" and may and not (by_calculator and first["kind"] == "sum"):
+    if verdict == "wrong" and may and not (no_sums and first["kind"] == "sum"):
         seen = f"{row['asked']}\n{row['talk']}\n{row['answer']}"
         # The person is told only what a second look, that knows nothing of the first, calls wrong too.
-        if str(first.get("right_answer") or "").strip() and _agrees(first, seen):
-            if by_code or _verdict(_read(db, [row], writer, model, whole=True)[0].get("A")) == "wrong":
-                fix = str(first["right_answer"]).strip()[:3000]
+        if _agree([first], seen) and (by_code or _agree([first, _read(db, [row], writer, model, whole=True)[0].get("A")], seen)):
+            fix = str(first["right_answer"]).strip()[:3000]
     if fix:
         now.fix, now.kind = fix, str(first["kind"])
-        _forget(container, row["asked"].split(FACTS)[0].strip())
+        _forget(container, row["asked"].split(FACTS)[0].strip(), row["answer"])
     with closing(_connect(db)) as conn:
         if by_code and verdict != "wrong":
             conn.execute("UPDATE answer_checks SET state = 'wrong' WHERE id = ? AND state = 'looking'", (now.row,))
@@ -465,12 +470,12 @@ def _look_at_one(container: Any, now: Now, may: bool, writer: Optional[Writer], 
     print(f"ASKODOX ANSWER CHECK NOW: {verdict or 'none'} kind={(first or {}).get('kind') or '-'} fix={bool(fix)} ms={int((time.monotonic() - begun) * 1000)}", flush=True)
 
 
-def _forget(container: Any, asked: str) -> None:
+def _forget(container: Any, asked: str, reply: str = "") -> None:
     """The wrong answer is never given again from the answers library."""
     try:
         from app.services import answer_library
 
-        answer_library.library(container).forget(asked)
+        answer_library.library(container).forget(asked, reply)
     except Exception:  # noqa: BLE001
         pass
 

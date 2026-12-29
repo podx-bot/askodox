@@ -221,7 +221,8 @@ def _checked(payload: AssistantRequest, request: Request, decision: AssistantDec
             words = _user_words(container.universal_ai_assistant_service, payload.message)
             told = decision.model_dump()
             now = answer_checker.begin(container, user, asked=words[:1000] + (f"\n{FACTS_MARK} {facts[:1500]}" if facts else ""),
-                                       history=[{"role": t.role, "text": t.text} for t in payload.history[-6:]], decision=told, language=payload.locale)
+                                       history=[{"role": t.role, "text": t.text} for t in payload.history[-6:]], decision=told, language=payload.locale,
+                                       cut=len(words) > 1000 or len(facts) > 1500)
             out = answer_checker.put_right(container, now, told, held)
             return decision if out is told else decision.model_copy(update={k: out[k] for k in ("reply", "suggestions", "next_question", "check_id")})
     except Exception:  # noqa: BLE001

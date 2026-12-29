@@ -159,8 +159,10 @@ def run(given: Any, seen: str = "") -> tuple[str, set[float]]:
 
 
 def last_value(given: Any, seen: str = "") -> float:
-    """The figure of the last row, for code that compares it (answer_checker.py)."""
+    """The figure of the last row, for code that compares it (answer_checker.py). A number nobody wrote = refused."""
     text, _ = run(given, seen)
+    if ". NOT in their words" in text:
+        raise SumError("a number that stands nowhere")
     return float(text.splitlines()[-1].split(" = ", 1)[1].split(" ", 1)[0].rstrip("."))
 
 

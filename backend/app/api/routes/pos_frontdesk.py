@@ -934,7 +934,7 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     if out is None:
         return {"card": None}
     if not _bill_was_asked(container, user, body, out):
-        _chat_calc(request).solve(user, "వద్దు", body.te)  # the bill that waits for a yes goes; the chat's AI answers instead
+        _chat_calc(request).drop(user, str(out["card"].get("id") or ""))  # the bill that waits for a yes goes; the chat's AI answers instead
         return {"card": None}
     return _with_pay(request, user, out)
 
@@ -949,7 +949,7 @@ def _bill_was_asked(container: Any, user: str, body: CalcBillIn, out: dict) -> b
         now = checker.begin(container, user, asked=body.text, history=[{"role": "app", "text": "(the chat's own question was still open)"}] if body.asked else [],
                             decision={"reply": out.get("reply"), "action": "calc_bill", "card": out.get("card"), "source": "universal_ai"}, language="te" if body.te else "en")
         card = out.get("card")
-        if now is None or not isinstance(card, dict) or card.get("saved") or not now.wait(checker.BILL_SECONDS):
+        if now is None or not isinstance(card, dict) or card.get("kind") != "calc_bill" or card.get("saved") or not now.wait(checker.BILL_SECONDS):
             return True
         if now.fix and now.kind in ("did_wrong", "misread"):
             checker.told(container.settings.database_path, now.row, "before")

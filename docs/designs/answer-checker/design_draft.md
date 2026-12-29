@@ -39,4 +39,9 @@ Same people only: staff and testers.
    phone number. A turn that drew, opened or wrote something keeps its words; the correction comes under it.
 5. A repaired answer still waits on the today page: his yes teaches the brain. The money limit is the same one; when it is used up answers go out unread.
 
+Fresh review (2026-12-29), all repaired: a list cut short is never added up again (`cut`); both looks must come to the SAME figure within one rupee and use no number
+that stands nowhere; the correction never takes the place of an open yes / card in the chat (it then stands inside the wrong answer); no voice after Stop or over a newer answer;
+a wrong library answer goes also where it was kept in other words; the photo price question is left alone; only that very waiting bill is dropped.
+Real model: 8 of 8 wrong turns repaired, 0 of 9 right ones touched; a right answer waits 1 to 3 s, a repaired one 4 to 8 s.
+
 Not done: ordinary people (needs his decision + the privacy line), the page bar's follow-up (a page's answer with money is held and repaired like the chat's).

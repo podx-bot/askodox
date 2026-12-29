@@ -168,12 +168,13 @@ class AnswerLibrary:
                 (k, normalise(words)[:MAX_CHARS], (locale or "").lower(), json.dumps(kept, ensure_ascii=False),
                  datetime.now(timezone.utc).isoformat(), signature(words), _shape(capabilities)))
 
-    def forget(self, words: str) -> int:
-        """A reported-wrong answer is never given again (any language / shape of the same words)."""
+    def forget(self, words: str, reply: str = "") -> int:
+        """A reported-wrong answer is never given again (any language / shape of the same words; ``reply`` = also where it was kept
+        for the same question in other words)."""
         with self._connect() as conn:
             sig = signature(words)
-            return conn.execute("DELETE FROM answer_library WHERE words = ? OR (sig != '' AND sig = ?)",
-                                (normalise(words)[:MAX_CHARS], sig)).rowcount
+            return conn.execute("DELETE FROM answer_library WHERE words = ? OR (sig != '' AND sig = ?) OR (? != '' AND json_extract(answer, '$.reply') = ?)",
+                                (normalise(words)[:MAX_CHARS], sig, reply, reply)).rowcount
 
 
 def library(container: Any) -> AnswerLibrary:

@@ -213,7 +213,8 @@ def test_a_sum_code_finds_wrong_is_repaired_with_one_look(box, monkeypatch):
 
 @pytest.mark.parametrize("checks", [
     [{"id": "A", "verdict": "right"}], [SUM, {"id": "A", "verdict": "right"}], [{**SUM, "work": [{"name": "total", "sum": "2*240"}]}], [{**SUM, "work": []}],
-    [{**SUM, "right_answer": "2 x 240 = 500"}],
+    [{**SUM, "right_answer": "2 x 240 = 500"}], [SUM, {**SUM, "right_answer": "మొత్తం 480.", "work": [{"name": "t", "sum": "2*240"}]}],
+    [{**SUM, "right_answer": "మొత్తం 553.5"}], [{**SUM, "right_answer": "మొత్తం 777", "work": [{"name": "t", "sum": "700+77"}]}],
 ])
 def test_a_right_answer_or_a_doubtful_correction_changes_nothing(box, monkeypatch, checks):
     container, client, _db = box
@@ -258,6 +259,25 @@ def test_what_waits_for_a_yes_or_was_already_done_is_not_changed(box, monkeypatc
         final = stream(client, head, f"{ASKED} {n}")[-1]["decision"]
         assert final["reply"] == "మొత్తం 312 రూపాయలు రాయనా?"
         assert bool(final["check_id"]) == ("waits" not in more.get("entities", {}))
+
+
+def test_a_photo_list_that_was_cut_is_never_added_up_again(box, monkeypatch):
+    container, client, _db = box
+    head = person(container)
+    prompts = the_judge(monkeypatch, SUM)
+    brain(monkeypatch, container, "మొత్తం 312 రూపాయలు.")
+    final = stream(client, head, ASKED + "\nAttachment facts: " + "45.5, " * 400)[-1]["decision"]
+    assert final["reply"].startswith("మొత్తం 312") and len(prompts) == 1
+
+
+def test_a_wrong_answer_kept_for_other_words_is_forgotten(box):
+    from app.services import answer_library
+
+    container, _client, _db = box
+    lib = answer_library.library(container)
+    lib.save("k1", "ఆంధ్ర రాజధాని పేరు చెప్పండి", "te", {"reply": "చెన్నై."})
+    ck._forget(container, "రాజధాని ఏది", "చెన్నై.")
+    assert lib.get("k1") is None
 
 
 def test_a_bill_nobody_asked_for_goes_back_to_the_chat(box, monkeypatch):
