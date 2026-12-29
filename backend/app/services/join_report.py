@@ -2,7 +2,7 @@
 
 Reads only. People = accounts of ``auth_accounts`` that have no shop, shops = ``pos_businesses``. Our own staff never count; testers by a switch.
 Counts only: no name, no number, no shop's name. "Used" = did something (``usage_days``); a look alone is not kept, so these are the least.
-What nobody records (the town of an ordinary person, by which way the app was installed) is said as not known, never guessed.
+Town and way of installing come from ``app_counts`` (counts the phones send without a sign-in, so testers and staff are in them, said on the page).
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from app.services import company_today, online_plans
+from app.services import app_counts, company_today, online_plans
 from app.services.account_identity import phone_key
 from app.services.usage_report import AREA_NAMES
 
@@ -79,6 +79,7 @@ def report(db_path: str, *, days: int = 30, staff: Iterable[str] = (), testers: 
                             ((today - timedelta(days=29)).isoformat(),)))
         r.from_month, r.from_day = first_utc, datetime.combine(today, datetime.min.time(), IST).astimezone(timezone.utc).isoformat()
         ways = company_today.ways(r, left_out)
+        told = r.all("SELECT day, what, which, n FROM app_count_days")
     joined = {"people": Counter(d for d in people.values() if d), "shops": Counter(d for _b, _o, d in shops if d)}
 
     def sums(per: Counter) -> Dict[str, int]:
@@ -106,6 +107,7 @@ def report(db_path: str, *, days: int = 30, staff: Iterable[str] = (), testers: 
         "days": days, "as_of": today.isoformat(), "start": start, "with_testers": with_testers, "since": since, "talk_since": TALK_SINCE,
         "joined": period, "left": left, "trend": [{"day": d, "people": joined["people"][d], "shops": joined["shops"][d]} for d in span],
         "ways": [{"key": "shop_link", "n": (links[0][0] or 0) if links else 0}, {"key": "invite", "n": len(invited)}, {"key": "staff_call", "n": len(called)}],
+        "app": app_counts.report(told, today, start),
         "sign_in": {k: tries.get(k, 0) for k in SIGN_IN} if tries else None,
         "steps": ways,
         "back": {"people": _back(here, used, today, since) if since else None, "shops": _back(owned, used, today, since) if since else None, "min": MIN_SHARE},
