@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import billing
+from app.services import shop_plans as sp
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
 admin_router = APIRouter(prefix="/admin/cc/billing", tags=["command-center"])
@@ -334,7 +335,7 @@ def billing_status(request: Request) -> dict:
         "firebase": readiness_for(pf.push()),
         "plans": [{"code": p["code"], "audience": p["audience"], "price": p["price"], "period_days": p["period_days"],
                    "trial_days": p["trial_days"], "on_sale": p["active"]} for p in plans
-                  if p.get("audience") in billing.SOLD],
+                  if p.get("audience") in billing.SOLD and p["code"] not in sp.PUT_AWAY],
         "testers": billing.store(container).testers(),
         "purchases": billing.store(container).list(limit=50),
     }

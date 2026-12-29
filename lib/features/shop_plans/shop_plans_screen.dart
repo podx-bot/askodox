@@ -17,7 +17,8 @@ import 'shop_plan_data.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/i18n/talk_lines.dart';
 
-/// The order on the page (owner's approved picture, 2026-12-16): our advice first.
+/// The four plans of 2026-12-16. Owner 2026-12-29 put them away: the server sends them to nobody (`PUT_AWAY`, shop_plans.py), so
+/// their cards never show; a shop that has one still sees it on top ([_Term]).
 const askodoxPlanOrder = ['shop_gold', 'shop_silver', 'shop_platinum', 'shop_diamond'];
 
 /// Month plans counted in online orders (owner 2026-12-26): shown first, they are what keeps orders coming.

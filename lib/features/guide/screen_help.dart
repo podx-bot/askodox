@@ -2326,12 +2326,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'యీల్డ్ & రేట్లు పేజీలో మీరు రాసిన సరుకు, రోజు ముగింపులు మాత్రమే చదువుతుంది. ఎక్కడికీ పంపదు.',
   ]),
   '/pos/:id/plans': _H('Shop plans', 'షాప్ ప్లాన్‌లు', [
-    'What you do by hand is free for ever: typed bills, dues, reports, stock and payment voice. A plan is for what ASKODOX does for you by voice, photo and camera.',
-    'Pick a card and tap "Take it". The small button below lets you try everything in that plan once for a small amount.',
+    'What you do by hand is free for ever: typed bills, dues, reports, stock and payment voice. A plan is for the online orders customers send from their own phones. Its credits come with it.',
+    'Pick the card that fits your orders in a month and tap "Take it". If you need only credits, a recharge is enough.',
     'A plan is for 30 days. The bars show what is left. Nothing is taken from you by itself when it ends.',
   ], [
-    'మీరు చేత్తో చేసేవన్నీ ఎప్పటికీ ఫ్రీ: టైప్ బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, పేమెంట్ వాయిస్. గొంతు, ఫోటో, కెమెరాతో ASKODOX మీ బదులు చేసే పనికి ప్లాన్.',
-    'మీకు సరిపోయే కార్డులో "తీసుకోండి" నొక్కండి. కింద చిన్న బటన్‌తో ఆ ప్లాన్‌లో అన్నీ ఒకసారి తక్కువ డబ్బుకి వాడి చూడొచ్చు.',
+    'మీరు చేత్తో చేసేవన్నీ ఎప్పటికీ ఫ్రీ: టైప్ బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, పేమెంట్ వాయిస్. కస్టమర్లు తమ ఫోన్ నుంచి పెట్టే ఆన్‌లైన్ ఆర్డర్లకి ప్లాన్. దానితో క్రెడిట్స్ కూడా వస్తాయి.',
+    'నెలకి మీకు వచ్చే ఆర్డర్లకి సరిపోయే కార్డులో "తీసుకోండి" నొక్కండి. క్రెడిట్స్ మాత్రమే కావాలంటే రీఛార్జ్ చాలు.',
     'ప్లాన్ 30 రోజులకి. ఎంత మిగిలిందో బార్లు చూపిస్తాయి. అయిపోయాక దానంతట అదే డబ్బు కట్ అవ్వదు.',
   ]),
   '/pos/:id/yield': _H('Yield & rates', 'యీల్డ్ & రేట్లు', [

@@ -547,7 +547,7 @@ async function tdSave(){const out={prices:{},online:{},settings:{}},bills={},d=S
   if(st==="on"&&d.boxes.state!=="on"&&!confirm("ఆన్‌లైన్ ప్లాన్‌లు ON చేయాలా? షాపులకి ట్రయల్, హద్దులు మొదలవుతాయి."))return;
   try{await call("today","PUT",out);today()}catch(e){document.querySelector("#tderr").textContent=errText(e)}}
 async function shopplans(){const d=await call("shop-plans"),m=can("growth:manage"),dis=m?'':'disabled',rs=p=>'₹'+(Number(p||0)/100).toFixed(0);
-  document.querySelector("#page").innerHTML=head("షాప్ Plans","షాపులకి నెలవారీ plans, trials. OFF ఉన్నంతవరకు ఏ షాపునీ ఆపదు. Payment voice, type చేసే బిల్లు, బాకీ, reports ఎప్పటికీ free.",'')+
+  document.querySelector("#page").innerHTML=head("షాప్ Plans","షాపులకి నెలవారీ plans. OFF ఉన్నంతవరకు ఏ షాపునీ ఆపదు. Payment voice, type చేసే బిల్లు, బాకీ, reports ఎప్పటికీ free.",'')+
   '<div class="card"><b>Switch:</b> <select id="sp_state" '+dis+'>'+["off","test","on"].map(s=>'<option value="'+s+'" '+(d.state===s?'selected':'')+'>'+s.toUpperCase()+'</option>').join("")+'</select> <span class="muted">TEST = billing testers షాపులకి మాత్రమే. AI Credits charging: '+(d.charging?"ON":"OFF")+'</span>'+
   '<div><label><input type="checkbox" id="sp_play" '+(d.play_ready?'checked':'')+' '+dis+'> Google Play Billing పనిచేస్తోంది (Play users కొనగలరు)</label></div>'+
   '<table><tr><th>Plan</th><th>ధర</th><th>త్వరలో</th></tr>'+d.codes.map(c=>'<tr><td>'+esc(c.name)+'</td><td>₹'+c.price+'</td><td><input type="checkbox" id="sp_soon_'+c.code+'" '+(d.soon.includes(c.code)?'checked':'')+' '+dis+'></td></tr>').join("")+'</table>'+

@@ -54,6 +54,10 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
       - name: Every business kit, every shop flow
         run: python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/kits.json --personas out/personas.json | tee out/kits.txt
+      # Owner 2026-12-29: every ready item, unit, pack and detail of every kit saved and read back; every order to its end.
+      - name: Every kit from the inside (attributes, options, orders, courier, demo UPI)
+        if: always()
+        run: python tool/demo_world/inner_pages.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/inner.json | tee out/inner.txt
       - name: Load test (more and more customers at once)
         run: python tool/demo_world/load.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/load.json --shops 40 --steps 10,25,50,100,200,400,800 --seconds 45 | tee out/load.txt
       - name: Server errors during the run
