@@ -184,6 +184,8 @@ def test_the_ai_chooses_it_and_the_next_words_come_back(monkeypatch, tmp_path, b
     assert "to_pay: true" in tp.prompt_block([tp.CAPABILITY]) and not tp.prompt_block([])
     assert tp.chosen({"to_pay": True}, [tp.CAPABILITY]) and not tp.chosen({"to_pay": True}, []) and not tp.chosen({"to_pay": False}, [tp.CAPABILITY])
     assert tp.chosen({"action": "set_bill_reminder"}, [tp.CAPABILITY]) and not tp.chosen({"action": "set_reminder"}, [tp.CAPABILITY])
+    assert tp.chosen({"action": "to_pay"}, [tp.CAPABILITY]) and tp.perhaps({"action": "set_reminder"}) and tp.perhaps({"action": "x", "app_action": {"key": "skill_make"}})
+    assert not tp.perhaps({"action": "advise", "app_action": None}) and not tp.perhaps(None)
     assert not tp.chosen({"action": "save_bill", "chat_card": "shop_talk"}, [tp.CAPABILITY])
     kept, request = st.TalkStore(str(tmp_path / "t.db")), SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(container=None)))
     monkeypatch.setattr(route, "shop_talk_store", lambda _r: kept)

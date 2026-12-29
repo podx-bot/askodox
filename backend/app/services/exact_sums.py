@@ -31,7 +31,7 @@ TOOL: dict[str, Any] = {
 
 RULES = """- SUMS: every total, product, difference or percent comes from `calculate`, never from your head, also a small one. A photo's numbers: write
   down EVERY row of it, a serial number (1, 2, 3 ...) is not a value, and keep different things apart (weights, how many birds / boards / bags, rupees), one row of
-  the calculator each. "Add", "plus", "కలుపు", "kalupu", "యాడ్", "जोड़ो" = ALWAYS +, never x: it goes onto the total you just gave ("add 123 to it"). Only a rate ("per kilo",
+  the calculator each. "Add", "plus", "కలుపు", "kalupu", "యాడ్", "जोड़ो" = ALWAYS +, never x: it goes onto the total you just gave ("add 123 to it"). "guninchu", "గుణించు", "गुणा", "multiply" = ALWAYS x, also after an "add" ("kalipi 123 tho guninchu" = the total x 123). Else only a rate ("per kilo",
   "a kilo", "చొప్పున", "కిలోకి", "రేటు", "into") = x. Rupees to be added while there is only a weight and no rupees anywhere: ask in one short question whether it is the rate of a kilo. Answer with the total first, and for a list say how many numbers you added, so they can match it with their paper.
   A number the photo shows with "?" or that you cannot read: say which row, never guess it. A total written on the paper that differs from yours: say both.
 """

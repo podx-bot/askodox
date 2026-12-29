@@ -517,6 +517,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
             extra["capabilities"] = [c for c in extra["capabilities"] if c != to_pay_talk.CAPABILITY]
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+        elif to_pay_talk.perhaps(decision):
+            talked = _to_pay(request, service, user_words, locale, history, message=payload.message)
+            if talked:
+                if on_text is not None:
+                    on_text(None)
+                    on_text(talked.reply)
+                return talked
         # What a photo sent with these words shows goes along (owner 2026-12-29: the talk answered about a photo it never got).
         photo_facts = service.attachment_facts_of(payload.message) if "Attachment facts:" in payload.message else ""
         if decision and decision.get("chat_card") == "partner_join":  # no form where the talk is on (owner 2026-12-27)

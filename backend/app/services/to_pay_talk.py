@@ -79,8 +79,15 @@ def chosen(data: Any, capabilities: Any) -> bool:
         return False
     # Its own name for the same choice with the field left out ("set_bill_reminder", real model 2026-12-29); not for this talk = it leaves.
     name = str(data.get("action") or "").strip().lower()
-    own = re.search(r"remind|save|keep", name) and re.search(r"(?:^|_)(?:bill|payment|pay|due|rent|emi|fee|premium)s?(?:_|$)", name)
+    own = name == "to_pay" or re.search(r"remind|save|keep", name) and re.search(r"(?:^|_)(?:bill|payment|pay|due|rent|emi|fee|premium)s?(?:_|$)", name)
     return str(data.get("to_pay")).strip().lower() == "true" or bool(own and not data.get("chat_card") and not data.get("make"))
+
+
+def perhaps(decision: Any) -> bool:
+    """A reminder the AI is about to make in another way (a skill): rent on Monday belongs here, so this talk looks first and leaves what is not its own."""
+    if not isinstance(decision, dict) or decision.get("chat_card") or decision.get("make"):
+        return False
+    return "remind" in str(decision.get("action") or "").lower() or (decision.get("app_action") or {}).get("key") == "skill_make"
 
 
 def money(paise: Optional[int]) -> str:
