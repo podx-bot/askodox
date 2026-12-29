@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from app.services import video_turns
 from app.services import cash_video
+from app.services.ai_usage_meter import carry
 from app.services.pos_menu_photo import _crop, _norm
 from app.services.video_on_disk import Video, lying_at
 
@@ -330,7 +331,7 @@ def read_video(image_service: Any, data: Video, mime: str,
             print(f"ASKODOX MENU VIDEO: sound status=failed error={type(error).__name__}", flush=True)
     parts = parts_of(frames)
     with ThreadPoolExecutor(max_workers=min(5, len(parts))) as pool:
-        answers = list(pool.map(lambda part: (part[0], _ask(image_service, part[1], said)), parts))
+        answers = list(pool.map(carry(lambda part: (part[0], _ask(image_service, part[1], said))), parts))
     out = combine([a for a in answers if a[1]], frames, seconds)
     out["hints"] = (["too_long"] if seconds > MAX_SECONDS else []) + ([] if out["read"] else ["no_items"])
     print(f"ASKODOX MENU VIDEO: seconds={seconds:.1f} frames={len(frames)} parts={len(parts)} said={bool(said)} "

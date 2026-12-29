@@ -19,6 +19,8 @@ from typing import Any, Sequence
 
 import httpx
 
+from app.services.ai_usage_meter import carry
+
 IMAGES_EDIT_URL = "https://api.openai.com/v1/images/edits"
 IMAGES_GENERATE_URL = "https://api.openai.com/v1/images/generations"
 DEFAULT_MODEL = "gpt-image-2.5-sunburst"  # OpenAI docs: gpt-image-1 shut down 2026-10-23
@@ -198,7 +200,7 @@ def _run(work: Any) -> Future:
         except BaseException as error:  # noqa: BLE001 - a lane never breaks the other one
             future.set_result((None, type(error).__name__))
 
-    threading.Thread(target=go, daemon=True, name="fast-image").start()
+    threading.Thread(target=carry(go), daemon=True, name="fast-image").start()
     return future
 
 

@@ -26,6 +26,7 @@ from typing import Any
 
 from app.services import video_turns
 from app.services import diagram_file, volume
+from app.services.ai_usage_meter import carry
 
 _STORY = re.compile(r"^\s*@@\s*(.+)$")
 _TOKEN = re.compile(r"^[0-9a-f]{32}$")
@@ -1110,7 +1111,7 @@ def make_video_soon(container: Any, database_path: str, token: str) -> None:
         except Exception:
             pass
 
-    threading.Thread(target=run, name="explainer-video", daemon=True).start()
+    threading.Thread(target=carry(run), name="explainer-video", daemon=True).start()
 
 
 def _make_video(container: Any, database_path: str, token: str) -> bytes | None:

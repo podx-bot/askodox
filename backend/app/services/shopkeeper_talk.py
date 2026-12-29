@@ -18,6 +18,7 @@ from typing import Any, Callable, Optional
 
 from app.services.aloud import SAY_LITTLE
 from app.services import advisor_desk, field_crypt, kept_papers, shopkeeper_order
+from app.services.ai_usage_meter import carry
 
 KEEP_DAYS = 30
 MAX_ROUNDS = 6  # model calls in one turn
@@ -699,7 +700,7 @@ def find_pictures(goods: list[dict[str, Any]], shopping: Optional[Callable[[str,
         return ""
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for g, url in zip(todo, pool.map(one, todo)):
+        for g, url in zip(todo, pool.map(carry(one), todo)):
             g["image"] = url
 
 

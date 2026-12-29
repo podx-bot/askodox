@@ -41,7 +41,8 @@ def _handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(404)
 
 
-def test_every_provider_is_counted_without_content(tmp_path):
+def test_every_provider_is_counted_without_content(tmp_path, monkeypatch):
+    monkeypatch.setattr(meter, "india_day", lambda ago=0: "2026-12-29")  # the prices of that day
     db = str(tmp_path / "m.db")
     meter.install(db)
     client = httpx.Client(transport=httpx.MockTransport(_handler))
@@ -365,3 +366,45 @@ def test_the_cost_of_a_deleted_person_goes_and_the_sums_stay(tmp_path):
         conn.commit()
     assert {(r["place"], r["who"]) for r in _book(db)} == {("own", "u2"), ("customer", "b1")}
     assert sum(r["calls"] for r in _book(db, "ai_cost_hours")) == 3
+
+
+def test_a_talk_ends_when_the_person_does_something_else(tmp_path):
+    db = str(tmp_path / "x.db")
+    meter.install(db)
+    meter._TALKS.clear()
+
+    def request(feature, talk=False, **more):
+        token = meter.bind_user("u1")
+        try:
+            if talk:
+                meter.in_talk("t1", "counter", "b1")
+            speaks = feature == "voice_out"
+            meter.record(provider="elevenlabs" if speaks else "anthropic", model="eleven_v4_turbo" if speaks else "claude-haiku-5-5", feature=feature, **more)
+        finally:
+            meter.reset_user(token)
+
+    request("chat", talk=True, input_tokens=1000)
+    request("voice_out", chars=100)       # the answer's voice
+    request("chat", input_tokens=1000)    # their own chat: the talk is over
+    request("voice_out", chars=100)
+    assert {(r["place"], r["work"]) for r in _book(db)} == {("customer", "chat"), ("customer", "voice_out"), ("own", "chat"), ("own", "voice_out")}
+    assert meter.talk_report(db, days=1)["rows"][0]["letters"] == 100
+
+
+def test_a_refused_call_that_is_not_paid_costs_nothing(tmp_path):
+    db = str(tmp_path / "r.db")
+    meter.install(db)
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(429, json={})))
+    client.post("https://api.elevenlabs.io/v1/text-to-speech/v", json={"text": "x" * 500, "model_id": "eleven_v4_turbo"})
+    client.get("https://api.search.brave.com/res/v1/web/search", params={"q": "x"})
+    assert {(r["work"], r["uses"], r["calls"], r["cost_paise"]) for r in _book(db)} == {("voice_out", 0, 1, 0.0), ("web_search", 0, 1, 0.0)}
+
+
+def test_a_past_day_keeps_the_price_of_that_day(tmp_path, monkeypatch):
+    db = str(tmp_path / "d.db")
+    meter.install(db)
+    for day in ("2026-12-31", "2027-01-01"):
+        meter.record(provider="gemini", model="gemini-3.6-flash", feature="chat", input_tokens=1_000_000, day=day)
+    monkeypatch.setattr(meter, "india_day", lambda back=0: "2026-12-31" if back else "2027-01-01")
+    row, = meter.report(db, days=2)["rows"]
+    assert row["cost_inr"] == pytest.approx((0.75 + 1.5) * 88 * 1.18, abs=0.02)

@@ -107,12 +107,13 @@ def work_of(feature: str, model: str, deep: bool = False) -> str:
 class _Bound:
     """The signed-in user of one request + the (user, group) uses already counted for it (shared with its threads)."""
 
-    __slots__ = ("user", "counted", "worked", "side", "deep", "place", "shop")
+    __slots__ = ("user", "counted", "worked", "side", "deep", "place", "shop", "talking")
 
     def __init__(self, user: str, place: str = "", shop: str = "") -> None:
         self.user = user
         self.counted: set = set()
         self.worked: set = set()  # the works of the cost book already counted as a use of this request
+        self.talking = False      # this request is a turn of a talk itself (``in_talk``)
         self.deep = False         # the person said yes to "shall I do it fully?"
         self.place, self.shop = place, shop  # "shop" / "customer" + that shop, when the address of the request names one
         self.side = ""  # usage report: "business" = chat on the My Business side, "none" = only a look, not a use
@@ -167,6 +168,7 @@ def in_talk(talk_id: str, kind: str, business_id: str = "") -> None:
     if len(_TALKS) > 5000:
         for user in [u for u, talk in list(_TALKS.items()) if talk[1] < now]:
             _TALKS.pop(user, None)
+    bound.talking = True
     _TALKS[bound.user] = (talk_id, now + TALK_KEPT_S, kind, business_id)
     _write_talk(db, "INSERT INTO ai_talk_costs(talk_id, kind, business_id, day) VALUES(?,?,?,?) ON CONFLICT(talk_id) DO UPDATE SET"
                     " business_id = CASE WHEN excluded.business_id = '' THEN business_id ELSE excluded.business_id END",
@@ -190,19 +192,26 @@ def _write_talk(db: str, sql: str, values: tuple) -> None:
         _log.debug("ai_usage_meter.talk row failed", exc_info=True)
 
 
-def _talk_of(user: str) -> str:
-    talk = _TALKS.get(user)
-    return talk[0] if talk and talk[1] > time.monotonic() else ""
+def _talk_of(bound: _Bound, feature: str) -> Optional[tuple]:
+    """The talk this call belongs to: a turn of it, or its voice, which comes in a request of its own. Any other paid work of the
+    person (their own chat, a photo) means they left the talk."""
+    talk = _TALKS.get(bound.user)
+    if talk is None or talk[1] <= time.monotonic():
+        return None
+    if not bound.talking and feature not in ("voice_out", "voice_in"):
+        _TALKS.pop(bound.user, None)
+        return None
+    return talk
 
 
-def _place_of(bound: Optional[_Bound]) -> tuple:
+def _place_of(bound: Optional[_Bound], talk: Optional[tuple]) -> tuple:
     """(place, who) of the cost book for this request."""
     if bound is None:
         return "none", ""
     if bound.shop:
         return bound.place or "shop", bound.shop
-    if _talk_of(bound.user):
-        _, _, kind, business = _TALKS[bound.user]
+    if talk:
+        _, _, kind, business = talk
         if business:
             return "customer", business
         if kind == "join":
@@ -289,6 +298,9 @@ DEFAULT_PRICES: Dict[str, Any] = {
     "overhead_pct": 15.0,            # servers, support, refunds -- share of net revenue
     "target_margin_pct": 25.0,
 }
+
+# These take no money for a call they refused (the letters or the search of it are not paid).
+_FAILED_IS_FREE = ("elevenlabs", "sarvam", "brave", "serper")
 
 # Prices their maker changes on a known day: model -> (from this India day, the price until then, the price from then on).
 _FROM = {"gemini-3.6-flash": ("2027-01-01", [0.75, 3.75], [1.5, 7.5])}
@@ -471,6 +483,8 @@ def _heard_seconds(request: Any, reply: Dict[str, Any]) -> float:
 
 
 def _seen(row: Dict[str, Any]) -> Dict[str, Any]:
+    if not row["ok"] and row["provider"] in _FAILED_IS_FREE:
+        row["chars"], row["seconds"] = 0, 0.0
     record(**row)
     rows = _ROWS.get()
     if rows is not None:
@@ -484,15 +498,17 @@ def record(*, provider: str, model: str, feature: str, input_tokens: int = 0, ou
     db = _state.get("db")
     if not db:
         return
-    day = day or india_day()
+    day, hour = day or india_day(), datetime.now(IST).hour
     bound = _USER.get()
+    talk = _talk_of(bound, feature) if bound is not None else None
+    unpaid = not ok and provider in _FAILED_IS_FREE
     paise, group, priced = 0.0, "", False
     try:  # priced BEFORE the write: prices() opens its own connection
         one = {"provider": provider, "model": model or "-", "feature": feature, "calls": calls,
                "cache_read_tokens": int(cache_read_tokens), "cache_write_tokens": int(cache_write_tokens),
                "input_tokens": int(input_tokens), "output_tokens": int(output_tokens), "chars": int(chars),
                "seconds": float(seconds)}
-        paise = cost_inr(_cached_prices(db), one) * 100
+        paise = 0.0 if unpaid else cost_inr(_cached_prices(db), one) * 100
         group = _GROUP.get(feature, feature if feature in USER_FEATURES else "chat")
         priced = True
     except Exception:
@@ -517,24 +533,23 @@ def record(*, provider: str, model: str, feature: str, input_tokens: int = 0, ou
                     "INSERT INTO ai_usage_user_daily(day, user_id, feature, uses, calls, cost_paise) VALUES(?,?,?,?,?,?)"
                     " ON CONFLICT(day, user_id, feature) DO UPDATE SET calls = calls + excluded.calls, uses = uses + excluded.uses,"
                     " cost_paise = cost_paise + excluded.cost_paise", (day, bound.user, group, 1 if first else 0, int(calls), paise))
-                talk = _talk_of(bound.user)
                 if talk:
                     column = {"chat": "chat_paise", "voice_out": "voice_out_paise", "voice_in": "voice_in_paise"}.get(feature, "other_paise")
                     conn.execute(f"UPDATE ai_talk_costs SET calls = calls + ?, chars = chars + ?, seconds = seconds + ?, {column} = {column} + ?"
-                                 " WHERE talk_id = ?", (int(calls), int(chars), float(seconds), paise, talk))
+                                 " WHERE talk_id = ?", (int(calls), int(chars), float(seconds), paise, talk[0]))
             except Exception:  # the per-user row must never break metering
                 _log.debug("ai_usage_meter.user row failed", exc_info=True)
         if priced:
             try:
-                _book(conn, bound, day, work_of(feature, model or "", bool(bound and bound.deep)), ok, int(calls), paise)
+                _book(conn, bound, talk, day, hour, work_of(feature, model or "", bool(bound and bound.deep)), ok, int(calls), paise)
             except Exception:  # nor must the cost book
                 _log.debug("ai_usage_meter.cost book failed", exc_info=True)
         conn.commit()
 
 
-def _book(conn: sqlite3.Connection, bound: Optional[_Bound], day: str, work: str, ok: bool, calls: int, paise: float) -> None:
+def _book(conn: sqlite3.Connection, bound: Optional[_Bound], talk: Optional[tuple], day: str, hour: int, work: str, ok: bool, calls: int, paise: float) -> None:
     """One provider call into the cost book. A USE = one request in which this work came to something, however many calls it took."""
-    place, who = _place_of(bound)
+    place, who = _place_of(bound, talk)
     if bound is None:
         uses = 1 if ok and calls else 0
     else:
@@ -546,7 +561,7 @@ def _book(conn: sqlite3.Connection, bound: Optional[_Bound], day: str, work: str
                  (day, place, who, work, uses, calls, paise))
     conn.execute("INSERT INTO ai_cost_hours(day, hour, place, work, uses, calls, cost_paise) VALUES(?,?,?,?,?,?,?) ON CONFLICT(day, hour, place, work)"
                  " DO UPDATE SET uses = uses + excluded.uses, calls = calls + excluded.calls, cost_paise = cost_paise + excluded.cost_paise",
-                 (day, datetime.now(IST).hour, place, work, uses, calls, paise))
+                 (day, hour, place, work, uses, calls, paise))
 
 
 def erase_in(conn: sqlite3.Connection, user_id: str) -> None:
@@ -633,14 +648,18 @@ def cost_inr(p: Dict[str, Any], row: Dict[str, Any]) -> float:
     elif row["provider"] == "elevenlabs" and row["feature"] == "voice_in":
         base = row["seconds"] / 3600.0 * float(p.get("elevenlabs_stt_usd_per_hour", 0.20)) * fx
     elif row["provider"] == "elevenlabs":
-        small = "turbo" in row["model"] or "flash" in row["model"]
-        base = row["chars"] / 1000.0 * float(p.get("elevenlabs_usd_per_1000_chars" if small else "elevenlabs_big_usd_per_1000_chars", 0.08)) * fx
+        model = str(row.get("model") or "")
+        big = model.startswith("eleven") and "turbo" not in model and "flash" not in model
+        base = row["chars"] / 1000.0 * float(p.get("elevenlabs_big_usd_per_1000_chars" if big else "elevenlabs_usd_per_1000_chars", 0.08)) * fx
     elif row["provider"] == "brave":
         base = row["calls"] / 1000.0 * float(p["search_usd_per_1000"]) * fx
     elif row["provider"] == "serper":
         base = row["calls"] / 1000.0 * float(p.get("serper_usd_per_1000", 1.0)) * fx
     else:
         price_in, price_out = _token_price(p["tokens_usd_per_million"], row["model"])
+        for model, (since, before, after) in _FROM.items():  # a day before the change keeps the price of that day
+            if str(row["model"]).startswith(model) and [price_in, price_out] == after and str(row.get("day") or since) < since:
+                price_in, price_out = before
         read = row["input_tokens"] + CACHE_READ * (row.get("cache_read_tokens") or 0) + CACHE_WRITE * (row.get("cache_write_tokens") or 0)
         base = (read * price_in + row["output_tokens"] * price_out) / 1e6 * fx
     imported = row["provider"] in ("gemini", "openai", "anthropic", "brave", "serper", "elevenlabs")
@@ -653,6 +672,17 @@ def markup(p: Dict[str, Any]) -> float:
     after_fee = net - float(p["gateway_fee_pct"]) / 100.0
     ai_share = after_fee - net * (float(p["target_margin_pct"]) + float(p["overhead_pct"])) / 100.0
     return round(1 / ai_share, 2) if ai_share > 0 else float("inf")
+
+
+def _cost_by_kind(conn: sqlite3.Connection, p: Dict[str, Any], since: str, before: str = "9999") -> Dict[tuple, float]:
+    """(feature, provider, model) -> rupees, each day at the price of that day."""
+    names = ("day", "feature", "provider", "model", "calls", "input_tokens", "output_tokens", "chars", "seconds", *_ADDED)
+    out: Dict[tuple, float] = {}
+    for values in conn.execute(f"SELECT {', '.join(names)} FROM ai_usage_daily WHERE day >= ? AND day < ?", (since, before)):
+        row = dict(zip(names, tuple(values)))
+        key = (row["feature"], row["provider"], row["model"])
+        out[key] = out.get(key, 0.0) + cost_inr(p, row)
+    return out
 
 
 def report(db_path: str, *, days: int = 7, before: str = "") -> Dict[str, Any]:
@@ -669,10 +699,11 @@ def report(db_path: str, *, days: int = 7, before: str = "") -> Dict[str, Any]:
             " SUM(cache_write_tokens) AS cache_write_tokens, SUM(chars) AS chars, SUM(seconds) AS seconds FROM"
             " ai_usage_daily WHERE day >= ? AND day < ? GROUP BY feature, provider, model ORDER BY feature, calls DESC",
             (since, before or "9999")).fetchall()]
+        cost = _cost_by_kind(conn, p, since, before or "9999")
     factor = markup(p)
     by_feature: Dict[str, Dict[str, Any]] = {}
     for r in rows:
-        r["cost_inr"] = round(cost_inr(p, r), 2)
+        r["cost_inr"] = round(cost.get((r["feature"], r["provider"], r["model"]), 0.0), 2)
         f = by_feature.setdefault(r["feature"], {"feature": r["feature"], "calls": 0, "cost_inr": 0.0})
         f["calls"] += r["calls"]
         f["cost_inr"] += r["cost_inr"]
@@ -728,11 +759,7 @@ def users_report(db_path: str, *, days: int = 7, limit: int = 200) -> Dict[str, 
         rows = conn.execute("SELECT user_id, feature, SUM(uses), SUM(calls), SUM(cost_paise), COUNT(DISTINCT day)"
                             " FROM ai_usage_user_daily WHERE day >= ? GROUP BY user_id, feature",
                             (since,)).fetchall()
-        all_cost = conn.execute("SELECT feature, provider, model, SUM(calls) AS calls, SUM(input_tokens) AS"
-                                " input_tokens, SUM(output_tokens) AS output_tokens, SUM(chars) AS chars,"
-                                " SUM(seconds) AS seconds, SUM(cache_read_tokens) AS cache_read_tokens,"
-                                " SUM(cache_write_tokens) AS cache_write_tokens FROM ai_usage_daily WHERE day >= ? GROUP BY feature,"
-                                " provider, model", (since,)).fetchall()
+        total_cost = sum(_cost_by_kind(conn, p, since).values())
     users: Dict[str, Dict[str, Any]] = {}
     for user, feature, uses, calls, cost, active in rows:
         u = users.setdefault(user, {"user": user, "uses": 0, "calls": 0, "cost_inr": 0.0, "active_days": 0,
@@ -749,8 +776,6 @@ def users_report(db_path: str, *, days: int = 7, limit: int = 200) -> Dict[str, 
         u["per_day_cost_inr"] = round(u["cost_inr"] / max(1, u["active_days"]), 2)
         out.append(u)
     out.sort(key=lambda x: x["cost_inr"], reverse=True)
-    names = ("feature", "provider", "model", "calls", "input_tokens", "output_tokens", "chars", "seconds", *_ADDED)
-    total_cost = sum(cost_inr(p, dict(zip(names, r))) for r in all_cost)
     attributed = sum(u["cost_inr"] for u in out)
     n = len(out)
     return {"since": since, "days": days, "markup": factor, "users": out[:max(1, limit)], "user_count": n,
