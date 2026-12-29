@@ -13,6 +13,15 @@ void main() {
     expect(askodoxLooksLikeCalc('బిర్యానీ 3 ప్లేట్లకి కొలతలు?'), isTrue);
   });
 
+  test('one amount is no sum; the chat\'s own question is seen (owner 2026-12-29)', () {
+    expect(askodoxLooksLikeCalc('₹10,000 పైన'), isFalse);
+    expect(askodoxLooksLikeCalc('₹1,50,000'), isFalse);
+    expect(askodoxLooksLikeCalc('10,000 + 500'), isTrue);
+    expect(askodoxAsksBack('మీ బడ్జెట్ ఎంత?'), isTrue);
+    expect(askodoxAsksBack('బడ్జెట్ ఎంత? (ఉదా: 10,000)'), isTrue);
+    expect(askodoxAsksBack('బిల్లు వేశాను.'), isFalse);
+  });
+
   testWidgets('the ready bill: lines, total, WhatsApp and QR (no UPI yet -> add it)', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(

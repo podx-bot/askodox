@@ -147,7 +147,7 @@ NAV: List[Dict[str, Any]] = [
                 "Razorpay / Cashfree setup, TEST లేదా LIVE mode, push settings.",
                 "Key మార్చిన ప్రతిసారీ gateway check చేయండి. LIVE కి owner server approval కావాలి."),
              _v("shopplans", "growth:view", "షాప్ Plans",
-                "Silver / Gold / Platinum / Diamond, trials: switch (OFF / TEST / ON), త్వరలో ఉన్నవి, ఎన్ని షాపులు తీసుకున్నాయి.",
+                "నెల plans (100 / 300 / 1,000 ఆర్డర్లు), కెమెరా: switch (OFF / TEST / ON), త్వరలో ఉన్నవి, ఎన్ని షాపులు తీసుకున్నాయి.",
                 "ముందు TEST లో billing testers తో చూడండి. ON కి AI Credits charging, Google Play Billing రెండూ కావాలి. ధర Plans లో (audience shop)."),
              _v("aicredits", "growth:view", "AI Credits",
                 "Pay-as-you-go AI: charging switch, ఒక్కో AI వాడకానికి రేటు (paise), రోజుకు ఉచిత వాడకాలు, ledger totals.",

@@ -16,6 +16,7 @@ const _beforeTheAi = <String, String>{
   'askodoxMayBeBill': 'a bill whose every word is an item of the person\'s own shop = shop free core; any doubt = the AI',
   'askodoxSkillCardLine': 'the line above that bill card',
   'askodoxLooksLikeCalc': 'a spoken sum / bill = shop free core; ordinary talk gets no card',
+  'askodoxAsksBack': 'reads ASKODOX\'s OWN last words (a question?); only stops a word rule',
   'askodoxLooksLikeBusinessTalk': 'the seller side only (askodoxSellerMode) = shop free core',
   'askodoxLooksLikeFare': 'ONLY the answer to the fare card\'s own question (_farePending, pending: true)',
   'askodoxBareConfirmAnswer': 'a bare yes / no / stop answers the confirm row ASKODOX itself showed',

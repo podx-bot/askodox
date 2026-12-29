@@ -1,0 +1,75 @@
+name: Kit pages (the item pages of every kind of business)
+
+# Owner 2026-12-29: every attribute, every option, every kind of business, with demo shops. A TEST server with one demo shop a
+# kind (tool/demo_world/inner_pages.py), then the app's real item pages of each opened and tapped (test/look/kit_pages_test.dart).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/kit-**"]
+    paths:
+      - "lib/**"
+      - "test/look/**"
+      - "backend/app/services/kit_items.py"
+      - "backend/app/assets/kit_*.txt"
+      - "tool/demo_world/inner_pages.py"
+      - ".github/workflows/look-kit-pages.yml"
+
+permissions:
+  contents: write # the pictures (demo names only) go to the branch look-kit-pages
+
+concurrency:
+  group: look-kit-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: bash tool/pub_get.sh
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -q -r backend/requirements.txt
+      - name: One demo shop of every kind on a TEST server (never the live one; no keys, nothing is sent)
+        env:
+          DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
+          PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 127.0.0.1 --port 8765 > ../server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+          cd ..
+          python tool/demo_world/inner_pages.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/inner.json --shops out/shops.json
+      - name: Open and tap the pages
+        env:
+          TZ: Asia/Kolkata
+          DEMO_BASE: http://127.0.0.1:8765
+          DEMO_SHOPS: out/shops.json
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          timeout -k 10 2400 flutter test test/look/kit_pages_test.dart --run-skipped --reporter compact > pages.log 2>&1
+          code=$?
+          tail -c 3000 pages.log
+          exit $code
+      - name: Keep the pictures and the report on their own branch
+        if: always()
+        run: |
+          mkdir -p build/kit_pages; tail -c 60000 pages.log > build/kit_pages/log.txt || true
+          cd build/kit_pages && git init -q -b look-kit-pages
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Kit pages of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:look-kit-pages

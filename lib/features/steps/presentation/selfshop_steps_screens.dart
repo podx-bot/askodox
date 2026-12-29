@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPaymentSheet, AskodoxPosPayResult;
+import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -624,14 +625,18 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
     }
   }
 
+  /// {en, te, hi} from the server, in the reader's words.
+  String _said(Object? words, bool te) {
+    final w = askodoxPosMap(words);
+    return te ? '${w['te'] ?? w['en'] ?? ''}' : askodoxInWords('${w['en'] ?? ''}');
+  }
+
   /// One item: what the shop itself says about it, less / more while the list is open, "Ask ASKODOX" for the rest.
   void _itemSheet(AskodoxJson item, {String? reason, AskodoxJson? row}) {
     final te = _te;
-    final attributes = askodoxPosMap(item['attributes']);
     final name = _name(item, te);
     final facts = [
-      for (final e in attributes.entries)
-        if ('${e.value}'.isNotEmpty) '${e.key}: ${e.value}'
+      for (final f in askodoxPosList(item['facts'])) '${_said(f['label'], te)}: ${_said(f['value'], te)}'
     ];
     final sid = '${_session?['id']}';
     void change(int by) {
@@ -649,7 +654,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (item['price_paise'] != null)
-              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''}', style: const TextStyle(fontSize: 15)),
+              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitWord('${item['unit'] ?? ''}', te)}', style: const TextStyle(fontSize: 15)),
             if (reason != null) ...[const SizedBox(height: 8), Text(reason, style: TextStyle(color: askodoxStepWarn, fontSize: 15))],
             const SizedBox(height: 8),
             if (facts.isEmpty)
@@ -722,6 +727,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
         'price_paise': item['unit_price_paise'],
         'unit': item['unit'],
         'attributes': item['attributes'] ?? const <String, Object?>{},
+        'facts': item['facts'] ?? const <Object?>[],
       };
 
   @override

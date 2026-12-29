@@ -221,8 +221,8 @@ def care(r: _Read, db_path: str) -> Dict[str, Any]:
 def boxes(conn: sqlite3.Connection, plan_of: Callable[[str], Optional[Dict[str, Any]]]) -> Dict[str, Any]:
     now = online_plans.boxes(conn)
     prices = []
-    for code, spec in sp.BY_CODE.items():
-        row = plan_of(code) if spec["price"] else None
+    for code, spec in sp.on_sale().items():
+        row = plan_of(code)
         if row:
             prices.append({"code": code, "name": row["name"], "price": row["price"], "active": bool(row["active"]), "family": spec["family"], "kind": spec["kind"]})
     known = platform_settings.SETTING_BOUNDS
