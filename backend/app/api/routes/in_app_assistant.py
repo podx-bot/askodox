@@ -204,7 +204,22 @@ def _chat_guard(request: Request) -> None:
 @router.post("/assistant", response_model=AssistantDecision)
 def assistant_decision(payload: AssistantRequest, request: Request) -> AssistantDecision:
     _chat_guard(request)
-    return _assistant_answer(payload, request)
+    decision = _assistant_answer(payload, request)
+    _check_later(payload, request, decision)
+    return decision
+
+
+def _check_later(payload: AssistantRequest, request: Request, decision: AssistantDecision) -> None:
+    """The answer checker reads staff and testers' turns later (answer_checker.py); the answer never waits for it."""
+    from app.services import answer_checker
+
+    try:
+        facts = payload.message.partition(FACTS_MARK)[2].strip()
+        words = _user_words(request.app.state.container.universal_ai_assistant_service, payload.message)
+        answer_checker.note(request.app.state.container, _signed_user(request), asked=words[:1000] + (f"\n{FACTS_MARK} {facts[:1500]}" if facts else ""),
+                            history=[{"role": t.role, "text": t.text} for t in payload.history[-6:]], decision=decision.model_dump(), language=payload.locale)
+    except Exception:  # noqa: BLE001
+        logger.warning("answer check: not noted")
 
 
 @router.post("/assistant/stream")
@@ -248,6 +263,7 @@ async def assistant_decision_stream(payload: AssistantRequest, request: Request)
     def work() -> None:
         try:
             decision = _assistant_answer(payload, request, on_text=on_text)
+            _check_later(payload, request, decision)
         except Exception:
             logger.exception("in_app_assistant.stream failed")
             decision = AssistantDecision(reply="", domain="UNKNOWN", transactional=False, action="",

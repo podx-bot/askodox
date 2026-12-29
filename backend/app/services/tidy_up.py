@@ -168,7 +168,7 @@ OWN: Dict[str, str] = {
     "camera_eye_table_calls": "camera_eyes.py", "camera_eye_usage": "camera_eyes.py", "camera_plan_looks": "camera_eyes.py",
     "camera_gate_days": "gate_check.py", "camera_job_item_sends": "camera_jobs.py", "camera_job_red_sends": "camera_jobs.py",
     "camera_job_sends": "camera_jobs.py", "shop_camera_reads": "camera_jobs.py", "cc_healing_bypass": "self_healing.py",
-    "company_reports": "company_agents.py", "discovery_events": "tidy_up.py", "eye_reports": "eye_reports.py",
+    "answer_checks": "answer_checker.py", "company_reports": "company_agents.py", "discovery_events": "tidy_up.py", "eye_reports": "eye_reports.py",
     "flow_traces": "command_center_repository.py", "result_diagnostics": "result_orchestrator.py",
     "hits": "shared_memory.py", "kept": "shared_memory.py",
     "notice_asks": "notice_offers.py", "notice_deliveries": "notice_offers.py", "ondc_messages": "buyer.py",

@@ -28,7 +28,7 @@ from app.services.pii_mask import mask_sensitive
 
 RESOURCE = "answer_corrections"
 REASONS = ("wrong", "outdated", "not_helpful", "other")
-SOURCES = ("button", "typed", "agent")
+SOURCES = ("button", "typed", "agent", "checker")
 MAX_GENERAL = 4
 MAX_LESSONS = 3
 MAX_KNOW_HOW = 4

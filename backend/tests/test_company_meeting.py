@@ -669,6 +669,9 @@ def test_the_offer_and_two_taps_are_one_run(box, monkeypatch):
 
 
 def test_asked_reports_do_not_switch_the_agents_on_and_have_their_hours(box, monkeypatch):
+    from app.api.routes.company_agents import keep_settings
+
+    keep_settings(box.container, "owner", {"company.on": 0}, "test")
     monkeypatch.setitem(cf.READS, "care", (("x", lambda n, s: s.add("ఆగి ఉన్నవి 4")),))
     fake_ai(box, lambda _p, _t: "{}")
     for hour, minute in ((0, 5), (3, 29)):

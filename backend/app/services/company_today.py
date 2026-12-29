@@ -38,6 +38,7 @@ OTHER_SETTINGS = {
     "care.food_minutes": "ఫుడ్ ఆర్డర్ ఫిర్యాదు: షాపు ఇన్ని నిమిషాల్లో చెప్పాలి", "care.other_hours": "వేరే ఆర్డర్ ఫిర్యాదు: ఇన్ని గంటల్లో",
     "care.close_days": "జవాబు లేకపోతే ఇన్ని రోజులకి ఫిర్యాదు ముగుస్తుంది", "care.everybody": "కేర్ అందరికీ (0 = staff, testers మాత్రమే)",
     "company.on": "కంపెనీ ఏజెంట్లు (1 = on)", "company.rupees_a_night": "కంపెనీ ఏజెంట్లకి రాత్రికి ₹ హద్దు",
+    "checker.on": "జవాబులు చెక్ చేసే ఏజెంట్ (1 = on)", "checker.rupees_a_day": "జవాబులు చెక్ చేయడానికి రోజుకి ₹ హద్దు",
     "company.meeting_rupees_a_day": "AI టీమ్ మీటింగ్‌కి రోజుకి ₹ హద్దు (వినడం, జవాబులు, వాయిస్)",
 }
 SCHEMA = "CREATE TABLE IF NOT EXISTS company_month_bills (month TEXT NOT NULL, service TEXT NOT NULL, paise INTEGER NOT NULL, by TEXT NOT NULL," \
@@ -266,5 +267,6 @@ def today(db_path: str, *, day: str = "", now: Optional[datetime] = None, names:
         out = {"day": r.day, "month": r.day[:7], "is_today": wanted == last, "money_in": money_in(r), "costs": cost["rows"], "month_bills": cost["typed"],
                "order": order_cost(r), "trials": trials(r, now, names), "ways": ways(r, set(team)), "boxes": boxes(conn, plan_of)}
     out["care"] = care(r, db_path)
+    out["checker"] = _part("answer_checker", lambda m: m.latest(db_path))
     out["agents"] = _part("company_agents", lambda m: m.latest(db_path))
     return out

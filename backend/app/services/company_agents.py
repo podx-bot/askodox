@@ -4,7 +4,7 @@ ONE engine, the ROLES are data. Each night (03:00-05:30 India) code counts the f
 short report, and the owner answers its proposals: అవును / సరిచెయ్యి / కాదు. NOTHING is posted, sent, called, paid, priced or run from here:
 a yes only marks the proposal and gives back the page or the ready text the owner uses himself.
 
-* OFF until the owner switches it on (setting ``company.on``); the night's AI money is capped (``company.rupees_a_night``), each call
+* ON since the owner's yes of 2026-12-29 (setting ``company.on``, a button on the today page); the night's AI money is capped (``company.rupees_a_night``), each call
   reserves its largest possible cost first. A role with nothing new makes no call.
 * A line or proposal with a number that is not in the facts, a link, a phone number or a promise is dropped (``clean``).
 * ASKED BY DAY (the owner's yes in the AI team meeting, company_meeting.py): ``run(asked=True)`` makes only what is missing today, also when

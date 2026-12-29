@@ -7832,7 +7832,7 @@
       "id": "company_agents_night_reports",
       "name": "ASKODOX's own company agents (Command Center only)",
       "purpose": "Owner 2026-12-26: CEO, CFO, shops, marketing, social media, quality and care agents of the company itself: a short report each night and the week's posts, he says yes / change / no.",
-      "expected_behavior": "Off until the owner switches it on (setting company.on). Once a night (03:00-05:30 India) code counts the facts and ONE Haiku call a role writes at most 3 lines + 2 proposals; a role with nothing new makes no call; each call sets its largest cost aside under company.rupees_a_night. A line with a number that is not in the facts, a link, a phone number or a promise is dropped. Shops are letters for the model, people's words never go to it. A yes only marks and gives the page or ready text; nothing is posted, sent, paid or priced. The same proposal is not made again for 14 days. A shop's photo only while its yes for that photo stands. Rows go after 180 days and with the shop owner's account.",
+      "expected_behavior": "On since the owner's yes of 2026-12-29 (setting company.on, a button on the today page). Once a night (03:00-05:30 India) code counts the facts and ONE Haiku call a role writes at most 3 lines + 2 proposals; a role with nothing new makes no call; each call sets its largest cost aside under company.rupees_a_night. A line with a number that is not in the facts, a link, a phone number or a promise is dropped. Shops are letters for the model, people's words never go to it. A yes only marks and gives the page or ready text; nothing is posted, sent, paid or priced. The same proposal is not made again for 14 days. A shop's photo only while its yes for that photo stands. Rows go after 180 days and with the shop owner's account.",
       "roles": [
         "staff"
       ],
@@ -7865,6 +7865,51 @@
       "tests": {
         "backend": [
           "tests/test_company_agents.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
+      "id": "answer_checker_agent",
+      "name": "The agent that checks the chat's answers",
+      "purpose": "Owner 2026-12-29: 'why can't even small errors be solved ... calculations, answers?' A wrong answer is found before he meets it.",
+      "expected_behavior": "Chat turns of staff and testers only are kept masked for 14 days. Sums written in an answer are worked out again by code; every 10 minutes the strongest model reads what waits, six turns a call, under checker.rupees_a_day. Right, wrong or cannot know; a wrong one waits on the today page with the right answer: yes / change = an approved answer_corrections row the brain follows, and what the app itself did wrong stays under to_fix; no = it was fine. One alert while something waits. It never changes code and never approves its own finding.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/answer-checks",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/answer-checks/{check_id}",
+          "response_keys": []
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/answer-checks/settings",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [
+        "company_agents_night_reports"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_answer_checker.py"
         ],
         "flutter": []
       },
