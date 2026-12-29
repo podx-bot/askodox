@@ -175,7 +175,9 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final pill = askodoxTripPill(trip);
     final steps = [for (final s in (trip['steps'] as List? ?? const [])) '$s'];
     final step = askodoxTripStep(trip);
-    final word = trip['nobody'] == true
+    final word = askodoxTripEndAsk(trip).isNotEmpty
+        ? askodoxWords(te, 'మీరు దిగారా?', 'Did you get down?')
+        : trip['nobody'] == true
         ? (askodoxWords(te, 'ఎవరూ దొరకలేదు', 'Nobody found'))
         : steps.length == 5
             ? steps[step]

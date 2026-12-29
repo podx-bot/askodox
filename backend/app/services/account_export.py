@@ -30,7 +30,7 @@ MINE: Dict[str, Tuple[str, ...]] = {
     "fu_plans": ("customer_user", "phone"), "hk_tokens": ("customer_user", "phone"), "hk_prescriptions": ("phone",),
     # my rides, parcels, home work
     "delivery_jobs": ("requester",), "dispatch_ratings": ("by_user",), "mobility_reports": ("reporter",),
-    "trip_shares": ("customer",), "trip_cancel_fees": ("customer",), "trip_checks": ("customer",), "trip_sos": ("by_user",),
+    "trip_shares": ("customer",), "trip_cancel_fees": ("customer",), "trip_checks": ("customer",), "trip_ends": ("customer",), "trip_cancel_whys": ("customer",), "trip_share_no": ("customer",), "trip_sos": ("by_user",),
     "trip_points": ("person",), "visit_estimates": ("customer",), "wf_orders": ("customer_user",), "wf_ratings": ("customer_user",),
     "wf_complaints": ("customer_user",), "ride_bookings": ("passenger_user_id",), "ride_search_context": ("passenger_user_id",),
     "rides": ("driver_user_id",), "driver_kyc_profiles": ("driver_user_id",), "driver_kyc_documents": ("driver_user_id",),

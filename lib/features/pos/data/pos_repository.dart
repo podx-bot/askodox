@@ -835,14 +835,20 @@ class AskodoxPosRepository {
   Future<AskodoxJson> dispatchChoose(String jobId, String partnerId, {required bool te}) =>
       _send('POST', '/api/dispatch/trips/$jobId/choose', query: {'te': '$te'}, body: {'partner_id': partnerId});
   /// acceptFee false = "tell me first": a late cancel answers 409 `fee` with the amount; true = cancel and owe it.
-  Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = '', bool acceptFee = false}) =>
+  Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = '', bool acceptFee = false, String why = ''}) =>
       _send('POST', '/api/dispatch/trips/$jobId/cancel', query: {'te': '$te'},
-          body: {'reason': reason, 'accept_fee': acceptFee});
+          body: {'reason': reason, 'accept_fee': acceptFee, if (why.isNotEmpty) 'why': why});
   /// Rides safety (owner 2026-12-22): SOS (staff told, share text back), share my ride, the ride check answer,
   /// the partner's stars for the customer.
   Future<AskodoxJson> dispatchSos(String jobId) => _send('POST', '/api/dispatch/trips/network/$jobId/sos');
   Future<AskodoxJson> dispatchShare(String jobId) => _send('POST', '/api/dispatch/trips/network/$jobId/share');
   Future<AskodoxJson> dispatchStopShare(String jobId) => _send('DELETE', '/api/dispatch/trips/network/$jobId/share');
+  /// "Not needed" under the offer to send this ride home: not asked again on this ride.
+  Future<AskodoxJson> dispatchNoShare(String jobId, {required bool te}) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/share/no', query: {'te': '$te'});
+  /// "Did you get down?": out | in.
+  Future<AskodoxJson> dispatchEnded(String jobId, String answer, {required bool te}) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/ended', query: {'te': '$te'}, body: {'answer': answer});
   Future<AskodoxJson> dispatchCheck(String jobId, String answer) =>
       _send('POST', '/api/dispatch/trips/network/$jobId/check', body: {'answer': answer});
   Future<AskodoxJson> dispatchRateCustomer(String jobId, int stars, {String reason = ''}) =>

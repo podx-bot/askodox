@@ -179,7 +179,8 @@ def _tell_tool() -> dict[str, Any]:
 _WORD = {"name": "pass_word", "description": "Tell the other person of this job something, in their words.",
          "input_schema": {"type": "object", "required": ["words"], "properties": {"words": _S}}}
 _CHANGE = {"name": "change", "description": "After the yes: cancel it, or how they pay, or a note.", "input_schema": {"type": "object", "properties": {
-    "cancel": {"type": "boolean"}, "pay": {"type": "string", "enum": ["cash", "online"]}, "cash_note": {"type": "integer"}, "note": _S}}}
+    "cancel": {"type": "boolean"}, "why": {"type": "string", "enum": ["not_needed", "late", "driver_asked"], "description": "with cancel on a ride, only when they said it; driver_asked = the DRIVER told them to cancel"},
+    "pay": {"type": "string", "enum": ["cash", "online"]}, "cash_note": {"type": "integer"}, "note": _S}}}
 TOOLS = {
     "customer": [_tell_tool(), {"name": "prices", "description": "The amount of each vehicle for this road. Needs the way and both places in THE JOB.", "input_schema": {"type": "object", "properties": {}}},
                  {"name": "find_shop", "description": "Real shops on ASKODOX: by their name, or that have the thing now.", "input_schema": {"type": "object", "required": ["words"], "properties": {
@@ -810,7 +811,7 @@ class Real:
         if job["stage"] in ("over", "cancelled"):
             raise JobError("It is over already. Something is wrong with it: `trouble`. Something new: `tell`.")
         if given.get("cancel") is True:
-            return self._cancel(job)
+            return self._cancel(job, given.get("why") if given.get("why") in ("not_needed", "late", "driver_asked") and job["way"] == "ride" else "")
         note, words = dt._noted(st._text(given.get("note"), 200), known), []
         keep: dict[str, Any] = {}
         if given.get("pay") in ("cash", "online") and not job["paid"]:
@@ -829,17 +830,17 @@ class Real:
         self._word("customer", "; ".join(words))
         return self.again(), "Changed; the one who comes sees it.", ""
 
-    def _cancel(self, job: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
+    def _cancel(self, job: dict[str, Any], why: str = "") -> tuple[dict[str, Any], str, str]:
         if job["stage"] not in ("finding", "quoted", "nobody", "coming", "there"):
             raise JobError("It is on its way or being done already and cannot be called back. If something is wrong use `trouble`; on a ride they may tell the driver to stop and get out.")
-        owed = self.rd.fee_for(self.box, self.engine())
+        owed = self.rd.cancel_owed(self.box, self.engine(), why)
         if owed and (job.get("fee_said") != owed or self.fee_now):
             self.fee_now = True
             return {**job, "fee_said": owed}, f"NOT cancelled yet: he has started already, ₹{owed} is for him if they cancel now. Say that kindly and ask whether they still want to cancel; after their yes: `change` with cancel once more.", ""
         self.jobs.set_retry(job["id"], None)
-        self.rd.cancel_trip(self.box, self.user, job["id"], self.rd.ReasonBody(reason="", accept_fee=True))
+        self.rd.cancel_trip(self.box, self.user, job["id"], self.rd.ReasonBody(reason="", accept_fee=True, why=why))
         self.wrote = True
-        return self.again(), "Cancelled, the other one hears it. " + (f"₹{owed} is for him: they give it to him directly. Say it kindly." if owed else "Nothing is to be paid."), ""
+        return self.again(), "Cancelled, the other one hears it. " + (f"₹{owed} is for him: they give it to him directly. Say it kindly." if owed else "Nothing is to be paid.") + (" The driver told them to cancel: say kindly that they must not get into that vehicle now, nobody at home could see it; in danger 112." if why == "driver_asked" else ""), ""
 
     def _do_answer(self, given: dict[str, Any], job: dict[str, Any], known: str, own: str, waited: str) -> tuple[dict[str, Any], str, str]:
         paper = self.waits(job, self.side)

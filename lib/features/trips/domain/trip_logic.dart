@@ -40,6 +40,30 @@ int askodoxTripStep(Map<String, Object?> card) {
   return n.clamp(0, 4);
 }
 
+/// How often the card asks: a live trip every 4 s, "did you get down?" every 15 s, a ride that waits for its stars once a minute.
+Duration askodoxTripPace(Map<String, Object?> card) => askodoxTripEndAsk(card).isNotEmpty
+    ? askodoxTripPollIdle
+    : card['status'] == 'DELIVERED'
+        ? const Duration(minutes: 1)
+        : askodoxTripPollLive;
+
+/// The driver ended the ride and nothing shows it was at the drop: 'open' (not answered yet) | 'in' (still in the vehicle) | ''.
+String askodoxTripEndAsk(Map<String, Object?> card) =>
+    const {'open', 'in'}.contains(card['ended_ask']) ? '${card['ended_ask']}' : '';
+
+/// The phone may stop soon: the percent, or null (enough, on the charger, or the phone did not say).
+int? askodoxPhoneRunsOut(Map<Object?, Object?> health) {
+  final percent = (health['batteryPercent'] as num?)?.toInt();
+  return percent == null || percent < 0 || percent > 15 || health['charging'] == true ? null : percent;
+}
+
+/// "Send this ride home?": 'battery' (the phone may stop) | 'night' | '' (nothing to say). The server says whether it may be asked at all.
+String askodoxShareOffer(Map<String, Object?> card, int? runsOut) {
+  final may = card['share_offer'];
+  if (card['sos'] != true || card['sharing'] == true || (may != 'night' && may != 'battery')) return '';
+  return runsOut != null ? 'battery' : may == 'night' ? 'night' : '';
+}
+
 /// "3 min" for the Home pill ('' while nobody is coming yet).
 String askodoxTripPill(Map<String, Object?>? card) {
   if (card == null || card['live'] != true) return '';
