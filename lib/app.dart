@@ -31,6 +31,7 @@ import 'features/home/application/conversation_archive.dart';
 import 'features/notifications/application/notification_opener.dart';
 import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
+import 'features/web_app/web_iphone_layer.dart';
 import 'core/i18n/app_words.dart';
 import 'core/i18n/l10n_words.dart';
 import 'core/api/api_models.dart';
@@ -115,12 +116,15 @@ class PodxApp extends ConsumerWidget {
         onReady: onReady,
         // The new look's smallest letters, on every page (off = the phone's own, as before).
         child: AskodoxLetterSize(child: _StartupGate(
+          // The iPhone web app (owner 2026-12-14): a strip in iPhone Safari to put ASKODOX on the Home Screen.
+          // Outside a browser it is only its child.
+          child: AskodoxIphoneWebLayer(router: ref.watch(appRouterProvider), child:
           // The in-app Screen Guide points at real buttons on every screen.
           // Test Mode (staff only) records what happened during a phone test.
           // The voice test guide card (owner 2026-12-05) floats above every screen while a test run is on.
           // The owner + staff "Claude కి చూపించు" test button floats above everything (owner 2026-12-09).
           // A tapped notification opens its page from anywhere in the app (owner 2026-12-22).
-          child: AskodoxNotificationOpener(router: ref.watch(appRouterProvider), child: AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
+          AskodoxNotificationOpener(router: ref.watch(appRouterProvider), child: AskodoxClaudeTestLayer(router: ref.watch(appRouterProvider), child: AskodoxTestModeHost(child: AskodoxTestGuideBar(router: ref.watch(appRouterProvider), child: ConnectivityBanner(
               // owner 2026-12-10: a strip says when a Shorebird patch is downloading / ready / in; another while the
               // server restarts (speed fix 2, AskodoxRestartStrip).
               child: AskodoxPatchBanner(child: AskodoxRestartStrip(child: AskodoxGuideOverlay(
@@ -132,7 +136,7 @@ class PodxApp extends ConsumerWidget {
                       child: askodoxGuideButtonOn
                           ? AskodoxScreenHelpLayer(
                               router: ref.watch(appRouterProvider), child: child ?? const SizedBox.shrink())
-                          : (child ?? const SizedBox.shrink())))))))))),
+                          : (child ?? const SizedBox.shrink()))))))))))),
         )),
       );
       },
