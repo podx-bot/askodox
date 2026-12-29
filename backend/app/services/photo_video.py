@@ -25,6 +25,7 @@ from typing import Any, Callable
 from app.services import video_turns
 from app.services import volume
 from app.services.shared_memory import one_at_a_time
+from app.services.ai_usage_meter import carry
 
 KEEP_SECONDS = 24 * 3600
 MAX_PHOTOS = 6
@@ -454,4 +455,4 @@ def make_soon(container: Any, database_path: str, token: str, on_done: Callable[
             except Exception:
                 pass
 
-    threading.Thread(target=run, name="photo-video", daemon=True).start()
+    threading.Thread(target=carry(run), name="photo-video", daemon=True).start()
