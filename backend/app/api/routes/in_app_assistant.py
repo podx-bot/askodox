@@ -410,6 +410,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     if talked:
         return talked
+    # "Add 123 to it" right after a sum goes straight back to the calculator (real model 2026-12-29: once it went to the advisor instead).
+    summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
+    if summed:
+        if on_text is not None:
+            on_text(summed)
+        return _sum_said(summed, locale)
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
@@ -524,13 +530,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
 
         if decision and decision.get("sums"):
-            summed = _sums_talk(service, user_words, payload.message, locale, history)
+            summed = _sums_talk(service, user_words, payload.message, locale, history, request=request)
             if summed:
                 if on_text is not None:
                     on_text(None)  # words of the routing AI already shown are taken back
                     on_text(summed)
-                return AssistantDecision(reply=summed, domain="GENERAL", transactional=False, action="exact_sums", confidence=1.0, source="universal_ai",
-                                         search_ready=False, reply_language=str(locale or ""))
+                return _sum_said(summed, locale)
             extra["capabilities"] = capabilities  # it could not, or it was no sum: the chat answers itself
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         if page is not None and decision:
@@ -805,7 +810,32 @@ def _needed_now(request: Request, decision: dict, words: str, locale: str | None
                                          "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
 
 
-def _sums_talk(service: Any, words: str, message: str, locale: str | None, history: list[dict]) -> str:
+FACTS_MARK = "Attachment facts:"
+
+
+def _sum_said(reply: str, locale: str | None) -> AssistantDecision:
+    return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="exact_sums", confidence=1.0, source="universal_ai",
+                             search_ready=False, reply_language=str(locale or ""))
+
+
+def _sums_go_on(request: Request, service: Any, words: str, message: str, locale: str | None, history: list[dict]) -> str:
+    """The last thing said here was a sum: these words go to the calculator first (it hands back what is no sum). "" = not so."""
+    from app.services import shop_talk
+
+    user = _signed_user(request)
+    if not user or not history or not getattr(service, "anthropic_api_key", ""):
+        return ""
+    try:
+        state = shop_talk_store(request).get(user + shop_talk.SUMS)
+        if not state or not shop_talk.goes_on(state, words, history):
+            return ""
+    except Exception:
+        logger.exception("exact_sums: store failed")
+        return ""
+    return _sums_talk(service, words, message, locale, history, request=request)
+
+
+def _sums_talk(service: Any, words: str, message: str, locale: str | None, history: list[dict], request: Request | None = None) -> str:
     """A sum worked out by the calculator, in words; "" = not a sum or it failed (the chat answers)."""
     from app.services import exact_sums, shop_talk, shopkeeper_talk
 
@@ -816,6 +846,11 @@ def _sums_talk(service: Any, words: str, message: str, locale: str | None, histo
     except Exception:
         logger.exception("exact_sums: turn failed")
         said = ""
+    if request is not None and (user := _signed_user(request)):
+        try:
+            shop_talk_store(request).save(user + shop_talk.SUMS, {"last": said} if said else None)
+        except Exception:
+            logger.exception("exact_sums: store failed")
     print(f"ASKODOX SUMS: ok={bool(said)} ms={int((time.monotonic() - begun) * 1000)}", flush=True)
     return said
 

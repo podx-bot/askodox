@@ -7,7 +7,7 @@ import pytest
 from app.api.routes import in_app_assistant as route
 from app.services import exact_sums as es, shop_talk as st
 from app.services.attachment_facts import attachment_facts
-from tests.test_shop_talk import Brain, Shop, say, use
+from tests.test_shop_talk import OWNER, Brain, Shop, say, use
 
 WEIGHTS = [45.5, 46.2, 44.0, 47.35, 43.9, 45.05]  # 272.0
 FACTS = "Type: DOCUMENT\nVisible text: weight ; " + " ; ".join(f"{n}) {w}" for n, w in enumerate(WEIGHTS, 1))
@@ -101,6 +101,23 @@ def test_the_route_gives_the_photo_to_the_sum(monkeypatch):
     assert route._sums_talk(_Service, "కలుపు", f"కలుపు\n{es.FACTS} {FACTS}", "te", []) == "మొత్తం 272."
     monkeypatch.setattr(shopkeeper_talk, "asker", lambda _s: Ask())
     assert route._sums_talk(_Service, "కలుపు", "కలుపు", "te", []) == "", "a failure leaves the chat to answer"
+
+
+def test_the_next_words_after_a_sum_go_back_to_the_calculator(monkeypatch, tmp_path):
+    from app.services import shopkeeper_talk
+
+    kept = st.TalkStore(str(tmp_path / "t.db"))
+    monkeypatch.setattr(route, "shop_talk_store", lambda _r: kept)
+    monkeypatch.setattr(route, "_signed_user", lambda _r: OWNER)
+    ask = Ask([use("calculate", rows=[ADD])], [say("మొత్తం 272.")], [use("calculate", rows=[{"name": "t", "sum": "272+123"}])], [say("మొత్తం 395.")], [use("leave")])
+    monkeypatch.setattr(shopkeeper_talk, "asker", lambda _s: ask)
+    first = [{"role": "user", "text": f"కలుపు\n{es.FACTS} {FACTS}"}]
+    said = route._sums_talk(_Service, "కలుపు", first[0]["text"], "te", [], request=object())
+    first.append({"role": "assistant", "text": said})
+    assert route._sums_go_on(object(), _Service, "123 కలుపు", "123 కలుపు", "te", first) == "మొత్తం 395."
+    assert route._sums_go_on(object(), _Service, "123 కలుపు", "123 కలుపు", "te", first) == "", "another line came in between: the AI reads it afresh"
+    first += [{"role": "user", "text": "123 కలుపు"}, {"role": "assistant", "text": "మొత్తం 395."}]
+    assert route._sums_go_on(object(), _Service, "ధన్యవాదాలు", "ధన్యవాదాలు", "te", first) == "" and not kept.get(OWNER + st.SUMS)
 
 
 def test_the_ai_hands_a_sum_over_only_where_the_route_can_do_it():

@@ -32,6 +32,7 @@ PAGES = ("money.dues", "staff.attendance", "money.stock", "menu.stock", "money.h
          "orders.incoming", "money.day", "money.gst", "settings.gst", "money.bill", "menu.add", "staff.add", "money.purchases")  # hub pages whose work is talked about here
 MAX_ROUNDS = 6
 WORK = "#work"  # the same store keeps the talk of joining to work (work_talk.py) under the person's id + this
+SUMS = "#sums"  # and the last sum said in the chat (exact_sums.py)
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
 ALL_ITEMS = 60  # up to this many items go to the model as they are; more = it looks the item up
@@ -1790,6 +1791,6 @@ def _bare(text: str) -> str:
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_talks'").fetchone():
-        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?)", (user, user + WORK))
+        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?, ?)", (user, user + WORK, user + SUMS))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_bill_reads'").fetchone():
         conn.execute("DELETE FROM shop_bill_reads WHERE app_user_id = ?", (user,))
