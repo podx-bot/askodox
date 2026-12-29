@@ -22,7 +22,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 KINDS = ("insurance", "vehicle_rc", "puc", "licence", "electricity", "water", "gas", "phone", "rent", "school_fee",
          "loan_emi", "tax", "subscription", "other")
 LONG_KINDS = ("insurance", "vehicle_rc", "puc", "licence", "tax")
-EVERY = ("", "month", "quarter", "half_year", "year")
+EVERY = ("", "day", "week", "month", "quarter", "half_year", "year")
 KIND_TE = {"insurance": "ఇన్సూరెన్స్", "vehicle_rc": "వాహన RC", "puc": "PUC", "licence": "లైసెన్స్",
            "electricity": "కరెంట్ బిల్", "water": "నీళ్ల బిల్", "gas": "గ్యాస్", "phone": "ఫోన్ బిల్", "rent": "అద్దె",
            "school_fee": "స్కూల్ ఫీజు", "loan_emi": "EMI", "tax": "పన్ను", "subscription": "సబ్‌స్క్రిప్షన్", "other": "కట్టాల్సింది"}
@@ -38,7 +38,8 @@ SCHEMA = (
 )
 COLUMNS = (("me_due_reminders", "told_at", "TEXT NOT NULL DEFAULT ''"),  # when a push was last handed over
            ("me_due_reminders", "remind_at", "TEXT NOT NULL DEFAULT ''"),  # the person's own moment (India time); then no marked days
-           ("me_due_reminders", "lang", "TEXT NOT NULL DEFAULT ''"))
+           ("me_due_reminders", "lang", "TEXT NOT NULL DEFAULT ''"),
+           ("me_due_reminders", "open_on", "TEXT NOT NULL DEFAULT ''"))  # a round that went by without "paid": the next one is on already
 LATE = timedelta(days=2)  # a moment missed while the server was off is still told
 
 _DAYS = (("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"),
@@ -139,12 +140,26 @@ def read_paper(image_service: Any, photos: Sequence[Tuple[bytes, str]]) -> Dict[
 
 
 def _next(due: date, every: str) -> Optional[date]:
+    if every in ("day", "week"):
+        return due + timedelta(days=7 if every == "week" else 1)
     months = {"month": 1, "quarter": 3, "half_year": 6, "year": 12}.get(every)
     if not months:
         return None
     from app.services.pos_memberships import add_months
 
     return add_months(due, months)
+
+
+def _forward(row: Any, today: date) -> Tuple[Optional[date], str]:
+    """The next date of a repeating one that is not over, and its own moment moved by as many days."""
+    due = date.fromisoformat(row["due_on"])
+    nxt = _next(due, row["every"])
+    while nxt and nxt < today:
+        nxt = _next(nxt, row["every"])
+    own = row["remind_at"]
+    if nxt and own:
+        own = (datetime.fromisoformat(own) + (nxt - due)).isoformat(timespec="minutes")
+    return nxt, own
 
 
 def card(read: Dict[str, Any]) -> Dict[str, Any]:
@@ -227,12 +242,12 @@ class DueReminders:
             row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ? AND user_id = ?", (rid, user)).fetchone()
             if row is None:
                 raise DueError(404, "reminder", "Reminder not found.")
-            nxt = _next(date.fromisoformat(row["due_on"]), row["every"])
+            nxt, own = _forward(row, self.clock().astimezone(IST).date())
             now = self.clock().isoformat()
-            if nxt:
-                own = row["remind_at"]
-                if own:  # as many days before the next date as before this one, at the same hour
-                    own = (datetime.fromisoformat(own) + (nxt - date.fromisoformat(row["due_on"]))).isoformat(timespec="minutes")
+            if row["open_on"]:  # the round that went by is the one they paid: the next one stands as it is
+                nxt = date.fromisoformat(row["due_on"])
+                conn.execute("UPDATE me_due_reminders SET open_on = '', updated_at = ? WHERE id = ?", (now, rid))
+            elif nxt:
                 conn.execute("UPDATE me_due_reminders SET due_on = ?, sent = '', updated_at = ?, remind_at = ? WHERE id = ?",
                              (nxt.isoformat(), now, own, rid))
             else:
@@ -280,6 +295,10 @@ class DueReminders:
                 body = (f"కట్టాల్సిన రోజు {due}. కట్టేశాక ASKODOX కి చెప్పండి.", f"भुगतान का दिन {due}। चुका दें तो ASKODOX को बताइए।",
                         f"To pay on {due}. Tell ASKODOX when you have paid.")[at]
                 ready.append(((row["user_id"], " · ".join(p for p in (what, money) if p), body, "/me/due-reminders", f"due:{row['id']}:{row['remind_at']}"), row["id"], ""))
+            # The day is over and nobody said "paid": what comes every month goes on by itself.
+            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND remind_at != '' AND every != '' AND due_on < ?", (today.isoformat(),)).fetchall():
+                nxt, own = _forward(row, today)
+                conn.execute("UPDATE me_due_reminders SET due_on = ?, remind_at = ?, open_on = ?, sent = '' WHERE id = ?", (nxt.isoformat(), own, row["due_on"], row["id"]))
             if now.hour < SEND_FROM_HOUR:
                 rows = []
             else:

@@ -12,40 +12,42 @@ from typing import Any, Callable, Optional
 
 from app.services import exact_sums
 from app.services.aloud import SAY_LITTLE
-from app.services.due_reminders import EVERY, IST, KINDS, DueError, day_words, time_words
+from app.services.due_reminders import EVERY, IST, KINDS, MAX_PER_USER, day_words, time_words
 from app.services.work_talk import CHIPS, _LANG, _at
 
 CAPABILITY = "to_pay"  # put in by the route only
-MAX_ROUNDS, KEEP_TURNS = 4, 12
-EVERY_WORDS = {"": ("", "", ""), "month": ("ప్రతి నెలా", "हर महीने", "every month"), "quarter": ("మూడు నెలలకోసారి", "हर तीन महीने", "every three months"),
+MAX_ROUNDS, KEEP_TURNS = 5, 12
+EVERY_WORDS = {"": ("", "", ""), "day": ("ప్రతి రోజూ", "हर दिन", "every day"), "week": ("ప్రతి వారం", "हर हफ़्ते", "every week"), "month": ("ప్రతి నెలా", "हर महीने", "every month"), "quarter": ("మూడు నెలలకోసారి", "हर तीन महीने", "every three months"),
                "half_year": ("ఆరు నెలలకోసారి", "हर छह महीने", "every six months"), "year": ("ప్రతి ఏడాదీ", "हर साल", "every year")}
 
 SYSTEM = """You are ASKODOX in India. You keep what a person has to PAY on a day (a bill, a supplier's money, rent, a fee, an EMI, a premium) and remind them. You CAN do both:
 never say that ASKODOX cannot save a bill or set a reminder.
 
 - Short spoken words in %(language)s, no lists, no markdown. """ + SAY_LITTLE + """
+- A new sum in their words ("450+380+220, save it") goes through the calculator first, then `keep` with its total.
 - They want one kept, or to be reminded of it: call `keep` in this very turn with what is known from the whole talk. "The bill" / "it" after a sum = the total in
-  rupees that was given last. The day of paying is needed: missing = ask only that. The amount: when nobody said it, leave it out, do not ask.
-- Days: read them from the calendar below, never work one out. "Monday" = the next one. The reminder is on or before the day of paying: a Sunday for a Monday bill
-  is the Sunday just before it. "Evening 9" / "night 9" = 21:00. No reminder time said = leave `remind_on` and `remind_at` out.
+  rupees that was given last, always in `rupees`: never ask which amount. The day of paying is needed: missing = ask only that. No amount anywhere = leave it out, do not ask.
+- Days: a weekday they said goes as that word ("monday"), "today" / "tomorrow" too: ASKODOX finds the date. Only a date they said ("the 5th", "January 20") goes as YYYY-MM-DD. "Evening 9" / "night 9" = 21:00. No reminder time said = leave `remind_on` and `remind_at` out.
 - ASKODOX itself reads it out and asks their yes. Never ask in words whether to keep it, never say it is kept.
-- They change something while it waits: `keep` again with everything. They agree in other words: `confirm`. They do not want it: `drop`.
-- They ask what they have to pay: answer from KEPT. They paid one: `paid`. No more reminders for one: `stop`.
+- Several things to pay in one breath = one `keep` for each, all in this turn. A photo's bill: its amount and its due date stand in the attachment facts.
+- They change something while it waits: `keep` again with everything, all that wait. They change one of KEPT (another time, day, amount): `keep` with all of it and `instead_of`. They agree in other words: `confirm`. They do not want it: `drop`.
+- They ask what they have to pay: answer from KEPT, as "what you gave me to keep"; KEPT is nothing = `leave`. They paid one: `paid`. No more reminders for one: `stop`.
 - Their words are not about something they have to pay or be reminded to pay = `leave` at once, without words. Also a reminder about something else, a new sum,
   and what OTHERS owe them.
-TODAY AND THE NEXT DAYS: %(days)s
-NOW: %(now)s
+%(rules)sNOW: %(now)s
 KEPT: %(kept)s
 %(waiting)s"""
 
 TOOLS: list[dict[str, Any]] = [
     {"name": "keep", "description": "One thing they have to pay, for their yes.", "input_schema": {"type": "object", "required": ["pay_on"], "properties": {
-        "what": {"type": "string", "description": "what or whom it is for, two or three words in their language, only as they said it; leave out when not said"},
-        "kind": {"type": "string", "enum": list(KINDS)}, "rupees": {"type": "number"},
-        "pay_on": {"type": "string", "description": "YYYY-MM-DD from the calendar"},
-        "remind_on": {"type": "string", "description": "YYYY-MM-DD from the calendar, only when they said when"},
+        "what": {"type": "string", "description": "what or whom it is for, two or three words in their language, only as they said it or their photo shows; leave out when not said"},
+        "kind": {"type": "string", "enum": list(KINDS)}, "rupees": {"type": "number", "description": "after a sum: the total given last"},
+        "pay_on": {"type": "string", "description": "monday ... sunday, today, tomorrow, or YYYY-MM-DD"},
+        "remind_on": {"type": "string", "description": "the same way, only when they said when"},
         "remind_at": {"type": "string", "description": "HH:MM, 24 hours, only when they said a time"},
-        "every": {"type": "string", "enum": [e for e in EVERY if e], "description": "only when they said it comes again"}}}},
+        "every": {"type": "string", "enum": [e for e in EVERY if e], "description": "only when they said it comes again"},
+        "instead_of": {"type": "string", "description": "the id in KEPT this one takes the place of"}}}},
+    exact_sums.TOOL,
     {"name": "confirm", "description": "They agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "drop", "description": "They do not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "paid", "description": "They paid one of KEPT.", "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
@@ -63,7 +65,7 @@ def prompt_block(capabilities: Any) -> str:
     if CAPABILITY not in tuple(capabilities or ()):
         return ""
     return ("- to_pay: true when the person wants something THEY have to pay kept or remembered (a bill, a supplier's money, rent, a fee, an EMI, with a day: 'save this bill, I pay "
-            "on Monday, remind me on Sunday 9', 'ఐదో తారీఖున అద్దె కట్టాలి గుర్తు చెయ్యి'), asks what they themselves still have to pay, or says such a kept one is paid or needs no "
+            "on Monday, remind me on Sunday 9', 'ఐదో తారీఖున అద్దె కట్టాలి గుర్తు చెయ్యి'), asks what they gave ASKODOX to keep for paying, or says such a kept one is paid, changed or needs no "
             "reminder. It wins over skill_make and over every shop card: then reply = \"\", chat_card \"\", make \"\", no app_action. Never say ASKODOX cannot save a bill or remind. Not this: a "
             "bill for a customer, money customers owe the shop, a bill of goods bought to be entered into the shop's stock, reminders about anything else; else false.\n")
 
@@ -81,28 +83,40 @@ def money(paise: Optional[int]) -> str:
     return "₹" + (re.sub(r"(?<=\d)(?=(\d\d)+$)", ",", head) + "," if head else "") + tail + (f".{part:02d}" if part else "")
 
 
-def _day(value: Any, name: str) -> date:
+_WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def _day(value: Any, name: str, today: date, until: Optional[date] = None) -> date:
+    """The date is found here: the model once took the Monday of the week after (real model 2026-12-29). A weekday = the next one; with ``until``
+    (the day of paying) the last one before it."""
+    said = str(value or "").strip().lower()
+    if said in _WEEK:
+        if until:
+            return until - timedelta(days=(until.weekday() - _WEEK.index(said)) % 7)
+        return today + timedelta(days=(_WEEK.index(said) - today.weekday()) % 7 or 7)
+    if said in ("today", "tomorrow"):
+        return today + timedelta(days=int(said == "tomorrow"))
     try:
-        return date.fromisoformat(str(value or "").strip())
+        return date.fromisoformat(said)
     except ValueError:
-        raise ToolError(f"{name} must be a day of the calendar, YYYY-MM-DD. Not known = ask them.") from None
+        raise ToolError(f"{name} is a weekday, today, tomorrow or YYYY-MM-DD. Not known = ask them.") from None
 
 
 def check(given: dict[str, Any], now: datetime) -> dict[str, Any]:
     """What waits for the yes, as ``DueReminders.save`` takes it."""
-    pay = _day(given.get("pay_on"), "pay_on")
+    pay = _day(given.get("pay_on"), "pay_on", now.date())
     if not now.date() <= pay <= now.date() + timedelta(days=750):
         raise ToolError("That day of paying is over or too far: ask them which day.")
     at = str(given.get("remind_at") or "").strip()
     if at and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
         raise ToolError("remind_at is HH:MM, 24 hours.")
     if at or given.get("remind_on"):
-        on = _day(given.get("remind_on"), "remind_on") if given.get("remind_on") else pay
+        on = _day(given.get("remind_on"), "remind_on", now.date(), pay) if given.get("remind_on") else pay
         when = datetime.combine(on, datetime.strptime(at or "09:00", "%H:%M").time(), IST)
         if on > pay:
-            raise ToolError("The reminder must be on or before the day of paying: the same weekday one week earlier, or ask.")
+            raise ToolError("The reminder must be on or before the day of paying: ask them.")
     else:  # nothing said: the morning before, or the day itself
-        when = datetime.combine(pay - timedelta(days=1), datetime.min.time().replace(hour=9), IST)
+        when = datetime.combine(pay - timedelta(days=int(given.get("every") != "day")), datetime.min.time().replace(hour=9), IST)
         if when <= now:
             when += timedelta(days=1)
     if when <= now:
@@ -131,42 +145,50 @@ def told(c: dict[str, Any], at: int) -> str:
     return out + (f". {day}, {hour} గుర్తు చేస్తాను", f"। {day}, {hour} याद दिलाऊँगी", f". Reminder on {day}, {hour}")[at]
 
 
-def question(c: dict[str, Any], at: int) -> str:
-    return told(c, at) + (". ఇలా సేవ్ చేయనా?", "। ऐसे सहेज दूँ?", ". Shall I save it like this?")[at]
+def listed(waiting: list[dict[str, Any]], at: int) -> str:
+    return (". " if at != 1 else "। ").join(told(c, at) for c in waiting)
+
+
+def question(waiting: list[dict[str, Any]], at: int) -> str:
+    return listed(waiting, at) + (". ఇలా సేవ్ చేయనా?", "। ऐसे सहेज दूँ?", ". Shall I save it like this?")[at]
 
 
 def _refuses(reply: str) -> bool:
-    return bool(re.search(r"(?:save|remind|alarm|సేవ్|గుర్తు|రిమైండ|याद|सेव)[^.?!]*(?:చేయలేను|లేదు|కుదరదు|नहीं)|(?:can'?t|cannot|not able to|unable to)[^.?!]*(?:save|remind|alarm)", reply, re.IGNORECASE))
+    return bool(re.search(r"(?:save|remind|alarm|సేవ్|గుర్తు|రిమైండ|याद|सेव|सहेज)[^.?!]*(?:లేను|కుదరదు|సౌకర్యం లేదు|नहीं (?:कर )?सक)|(?:can'?t|cannot|not able to|unable to)[^.?!]*(?:save|remind|alarm)", reply, re.IGNORECASE))
 
 
-def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime,
+def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
          before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
-    """One thing they said -> {"reply", "chips", "state", "wrote"}; None = not for this talk. ``book`` = DueReminders."""
+    """One thing they said -> {"reply", "chips", "state", "wrote"}; None = not for this talk. ``book`` = DueReminders, ``facts`` = what their photo shows."""
     from app.services.shop_talk import _EDIT, _NO, _YES, _own_language
 
     words, at, now = str(words or "").strip()[:1500], _at(language), now.astimezone(IST)
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
-    waiting, asked = state.get("waiting"), bool(state.get("waiting") and state.get("asked"))
+    waiting: list[dict[str, Any]] = list(state.get("waiting") or [])
+    asked = bool(waiting and state.get("asked"))
+    shown = exact_sums.with_facts(words, facts)
     talk = list(state.get("talk") or []) or [{"role": "assistant" if t.get("role") == "assistant" else "user", "text": exact_sums.cut(t.get("text"), 600)}
                                              for t in (before or [])[-8:] if str(t.get("text") or "").strip()]
+    mine = {str(r["id"]): r for r in book.mine(user)}
+    lang = language if language in _LANG else "en"
 
     def done(reply: str, *, waits: Any = None, asks: bool = False, wrote: int = 0) -> dict[str, Any]:
-        kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
+        kept = [*talk, {"role": "user", "text": shown}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
         return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else [], "wrote": wrote,
-                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply}}
+                "state": {"talk": kept, "waiting": waits or [], "asked": asks, "last": reply}}
 
     def save() -> dict[str, Any]:
-        if datetime.fromisoformat(waiting["remind_at"]) <= now:  # said yes much later
+        if any(datetime.fromisoformat(c["remind_at"]) <= now for c in waiting):  # said yes much later
             return done(("ఆ గుర్తు చేసే సమయం అయిపోయింది. ఇప్పుడు ఎప్పుడు గుర్తు చేయాలి?", "याद दिलाने का वह समय निकल गया। अब कब याद दिलाऊँ?",
                          "That reminder time is over. When shall I remind you now?")[at], waits=waiting)
-        try:
-            book.save(user, {**waiting, "lang": language if language in _LANG else "en"})
-        except DueError as error:
-            if error.code != "too_many":
-                raise
+        if len(mine) + len(waiting) > MAX_PER_USER:
             return done(("ఇప్పటికే చాలా ఉన్నాయి. కట్టేసినవి చెప్పండి, తీసేసి ఇది పెడతాను.", "पहले से बहुत हैं। जो चुका दिए वे बताइए, हटाकर इसे रखूँगी।",
                          "There are too many already. Tell me which are paid, then I keep this one.")[at], waits=waiting)
-        return done(("సేవ్ చేశాను. ", "सहेज लिया। ", "Saved. ")[at] + told(waiting, at) + ("." if at != 1 else "।")
+        for c in waiting:
+            book.save(user, {**c, "lang": lang})
+            if c.get("instead_of") in mine:
+                book.delete(user, c["instead_of"])
+        return done(("సేవ్ చేశాను. ", "सहेज लिया। ", "Saved. ")[at] + listed(waiting, at) + ("." if at != 1 else "।")
                     + (" కట్టేశాక నాకు చెప్పండి.", " चुका दें तो मुझे बताइए।", " Tell me when you have paid.")[at], wrote=1)
 
     if asked and said in _YES:
@@ -179,20 +201,26 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
         return done(("ఏం మార్చాలి? మొత్తమా, కట్టే రోజా, గుర్తు చేసే సమయమా?", "क्या बदलना है? रकम, भुगतान का दिन या याद दिलाने का समय?",
                      "What shall I change: the amount, the day of paying or the reminder time?")[at], waits=waiting)
 
-    mine = {str(r["id"]): r for r in book.mine(user)[:30]}
     # Short names for the model: a long id written back wrongly would touch nothing, or the wrong one.
     short = {f"k{n}": rid for n, rid in enumerate(mine, 1)}
     kept_words = "; ".join(f"{k}: {told(mine[rid], 2)}" + ("" if mine[rid]["title"] else f" ({mine[rid]['kind']})") for k, rid in short.items()) or "nothing"
-    days = ", ".join(f"{d:%A} {d.isoformat()}" for d in (now.date() + timedelta(days=n) for n in range(0, 40)))
-    system = SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script"), "days": days, "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept_words,
-                       "waiting": (("WAITING FOR THEIR YES: " if asked else "NOT AGREED YET: ") + told(waiting, 2)) if waiting else "Nothing waits for their yes."}
+    system = SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script"), "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept_words, "rules": exact_sums.RULES,
+                       "waiting": (("WAITING FOR THEIR YES: " if asked else "NOT AGREED YET: ") + listed(waiting, 2)) if waiting else "Nothing waits for their yes."}
     messages: list[dict[str, Any]] = []
-    for t in [*talk, {"role": "user", "text": words}]:
+    for t in [*talk, {"role": "user", "text": shown}]:
         if messages and messages[-1]["role"] == t["role"]:
             messages[-1]["content"] += "\n" + t["text"]
         elif messages or t["role"] == "user":
             messages.append({"role": t["role"], "content": t["text"]})
-    note, force = "", ""
+    seen = "\n".join([*(t["text"] for t in talk), shown, listed(waiting, 2), kept_words])
+    may, note, force, doubted = exact_sums.numbers(seen), "", "", False
+
+    def one_of_kept(given: dict[str, Any]) -> str:
+        rid = short.get(str(given.get("id") or given.get("instead_of") or "").strip().rstrip(":"))
+        if not rid:
+            raise ToolError("No such one in KEPT: ask which one.")
+        return rid
+
     for _round in range(MAX_ROUNDS):
         data = ask(system=system + note, tools=TOOLS, messages=messages, force=force)
         force = ""
@@ -200,42 +228,65 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
         uses = [b for b in blocks if b.get("type") == "tool_use"]
         if not uses:
             reply = _own_language(" ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip(), language)
-            if reply and not _refuses(reply):
+            own = {n for n in exact_sums.numbers(reply) - may if n > 31 and n != now.year and n != now.year + 1}
+            if reply and not own and not _refuses(reply):
                 return done(reply, waits=waiting)
-            note, force = "\n\nBEFORE YOU ANSWER THIS TIME: you can keep it and remind them. Use a tool now.", "any"
+            note = "\n\nBEFORE YOU ANSWER THIS TIME: " + ("say only amounts from KEPT, their words or `calculate`." if own else "you can keep it and remind them. Use a tool now.")
+            force = "calculate" if own else "any"
             continue
-        answers = []
+        names = [u.get("name") for u in uses]
+        if "leave" in names:
+            return None
+        if "confirm" in names and asked:
+            return save()
+        if "drop" in names:
+            return done(("సరే, సేవ్ చేయలేదు.", "ठीक है, नहीं सहेजा।", "Okay, not saved.")[at])
+        # Everything is looked at before anything is written: several can come in one breath, and none may be lost or done twice.
+        new, over, answers, wrong = [], [], [], False
         for use in uses:
-            given, name = use.get("input") if isinstance(use.get("input"), dict) else {}, use.get("name")
+            given, name, bad = use.get("input") if isinstance(use.get("input"), dict) else {}, use.get("name"), False
             try:
-                if name == "leave":
-                    return None
-                if name == "keep":
+                if name == "calculate":
+                    answer, figures = exact_sums.run(given, seen)
+                    may |= figures
+                elif name == "keep":
                     c = check(given, now)
-                    return done(question(c, at), waits=c, asks=True)
-                if name == "confirm":
-                    if not asked:
-                        raise ToolError("Nothing waits for a yes: use `keep` first.")
-                    return save()
-                if name == "drop":
-                    return done(("సరే, సేవ్ చేయలేదు.", "ठीक है, नहीं सहेजा।", "Okay, not saved.")[at])
-                if name in ("paid", "stop"):
-                    rid = short.get(str(given.get("id") or "").strip().rstrip(":"))
-                    if not rid:
-                        raise ToolError("No such one in KEPT: ask which one.")
-                    what = mine[rid]["title"] or money(mine[rid]["amount_paise"]) or day_words(date.fromisoformat(mine[rid]["due_on"]), at)
-                    if name == "stop":
-                        book.stop(user, rid)
-                        return done((f"సరే, {what} ఇక గుర్తు చేయను.", f"ठीक है, {what} अब याद नहीं दिलाऊँगी।", f"Okay, no more reminders for {what}.")[at], waits=waiting, wrote=1)
-                    after = book.paid(user, rid)
-                    out = (f"సరే, {what} కట్టేసినట్టు రాశాను.", f"ठीक है, {what} चुका दिया, लिख लिया।", f"Okay, {what} is marked as paid.")[at]
-                    if after["status"] == "on":
-                        nxt = day_words(date.fromisoformat(after["due_on"]), at)
-                        out += (f" మళ్లీ కట్టాల్సింది {nxt}.", f" अगली बार {nxt}।", f" The next one is on {nxt}.")[at]
-                    return done(out, waits=waiting, wrote=1)
-                raise ToolError("No such tool.")
-            except ToolError as error:
-                why = str(error)
-            answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": why, "is_error": True})
-        messages += [{"role": "assistant", "content": blocks}, {"role": "user", "content": answers}]
+                    if given.get("instead_of"):
+                        c["instead_of"] = one_of_kept({"id": given["instead_of"]})
+                    amount = (c["amount_paise"] or 0) / 100
+                    if not doubted and (amount not in may if amount else any(n >= 100 for n in exact_sums.numbers(seen) if n not in (now.year, now.year + 1))):
+                        doubted = True
+                        raise ToolError(f"rupees {amount:g} stands nowhere in this talk. After a sum it is the total given last; a new sum = `calculate` first. They said it in words = the same again." if amount else
+                                        "`rupees` is missing. An amount for it stands in this talk (after a sum: the total given last) = `keep` again with it; truly none = the same again.")
+                    new.append(c)
+                    answer = "ready"
+                elif name in ("paid", "stop"):
+                    over.append((name, one_of_kept(given)))
+                    answer = "ready"
+                else:
+                    raise ToolError("Nothing waits for a yes: use `keep` first." if name == "confirm" else "No such tool.")
+            except (ToolError, exact_sums.SumError) as error:
+                answer, bad, wrong = str(error), True, True
+            answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": answer, **({"is_error": True} if bad else {})})
+        if wrong or "calculate" in names:
+            for a in answers:
+                if a["content"] == "ready":
+                    a["content"] = "Right, but not done yet: call it again together with the corrected ones."
+            messages += [{"role": "assistant", "content": blocks}, {"role": "user", "content": answers}]
+            continue
+        lines = []
+        for name, rid in dict.fromkeys(over):
+            what = mine[rid]["title"] or money(mine[rid]["amount_paise"]) or day_words(date.fromisoformat(mine[rid]["due_on"]), at)
+            if name == "stop":
+                book.stop(user, rid)
+                lines.append((f"సరే, {what} ఇక గుర్తు చేయను.", f"ठीक है, {what} अब याद नहीं दिलाऊँगी।", f"Okay, no more reminders for {what}.")[at])
+                continue
+            after = book.paid(user, rid)
+            lines.append((f"సరే, {what} కట్టేసినట్టు రాశాను.", f"ठीक है, {what} चुका दिया, लिख लिया।", f"Okay, {what} is marked as paid.")[at])
+            if after["status"] == "on":
+                nxt = day_words(date.fromisoformat(after["due_on"]), at)
+                lines.append((f"మళ్లీ కట్టాల్సింది {nxt}.", f"अगली बार {nxt}।", f"The next one is on {nxt}.")[at])
+        if new:
+            return done(" ".join([*lines, question(new, at)]), waits=new, asks=True, wrote=int(bool(over)))
+        return done(" ".join(lines), waits=waiting, wrote=1)
     return None

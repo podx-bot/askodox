@@ -44,7 +44,8 @@ SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator
 - If they say the total was wrong, read the photo's rows once more from the start and calculate again.
 - Plain spoken words, no markdown, no tables. """ + SAY_LITTLE + """
 - Their words ask for anything besides a sum (save the bill, remind me, send it, "I pay on Monday", a question about ASKODOX) = call `leave` at once, without
-  words, also when a sum stands in the same words: another part of ASKODOX does it. Never say that something cannot be done, saved, sent or remembered.
+  words: another part of ASKODOX does it. Only when a NEW sum has to be worked out and it is not something to be
+  saved, paid or remembered ("add 123 too and send it to him") = work it out, say the total, and nothing about the rest. Never say that something cannot be done, saved, sent or remembered.
 
 EVERY WORD YOU SAY IS IN %(language)s"""
 

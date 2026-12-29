@@ -46,6 +46,10 @@ def main() -> int:
         (["repu current bill 1450 kattali, gurthu cheyi", "avunu"], "te", (145000, tomorrow, ""), "to_pay"),
         (["सोमवार को किराया 8000 देना है, याद दिलाना", "नहीं"], "hi", None, "to_pay"),
         (["supplier ki 12000 somavaram ivvali, aadivaram ratri 9 ki gurthu cheyi", "15000 cheyi", "avunu"], "te", (1500000, monday, nine), "to_pay"),
+        (["450+380+220 kalipi save cheyi, somavaram kattali", "avunu"], "te", (105000, monday, ""), "to_pay"),
+        ([*summed, "save the bill, pay on monday", "yes", "remind me on sunday 9 at night instead", "yes"], "en", (2252130, monday, nine), "to_pay"),
+        (["save this and remind me\nAttachment facts: Type: DOCUMENT\nVisible text: APSPDCL electricity bill ; Amount payable 1450.00 ; Due date " + f"{today + timedelta(days=12):%d/%m/%Y}", "yes"], "en",
+         (145000, today + timedelta(days=12), ""), "to_pay"),
         ([*summed, "inko 100 kalupu"], "te", None, "exact_sums"),
         (["remind me every morning at 6 to drink water"], "en", None, "other"),
     ]

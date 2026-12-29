@@ -415,7 +415,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # A photo sent now is not something the talk can see: the chat reads it.
     talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
-    talked = talked or _to_pay(request, service, user_words, locale, history, started=True)
+    talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message)
     if talked:
         return talked
     # "Add 123 to it" right after a sum goes straight back to the calculator (real model 2026-12-29: once it went to the advisor instead).
@@ -505,7 +505,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         )
 
         if decision and decision.get("to_pay"):
-            talked = _to_pay(request, service, user_words, locale, history)
+            talked = _to_pay(request, service, user_words, locale, history, message=payload.message)
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -979,7 +979,8 @@ def _work_talk(request: Request, service: Any, words: str, locale: str | None, h
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
-def _to_pay(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False) -> AssistantDecision | None:
+def _to_pay(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False,
+            message: str = "") -> AssistantDecision | None:
     """One turn about what they have to pay (keep it, remind, paid), or None: not for it, or it failed and the chat goes on."""
     from datetime import datetime, timezone
 
@@ -996,7 +997,8 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
         if started and not goes_on:
             return None
         done = to_pay_talk.turn(state if goes_on else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
-                                language=str(locale or "te")[:2].lower(), now=datetime.now(timezone.utc), before=history)
+                                language=str(locale or "te")[:2].lower(), now=datetime.now(timezone.utc), before=history,
+                                facts=service.attachment_facts_of(message) if FACTS_MARK in message else "")
         print(f"ASKODOX TO PAY: wrote={done['wrote'] if done else 0} waits={bool(done and done['state']['waiting'])} left={done is None}", flush=True)
         kept.save(key, done["state"] if done else None)
     except Exception:

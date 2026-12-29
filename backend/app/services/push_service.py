@@ -34,6 +34,10 @@ def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
+class PushLater(Exception):
+    """Google could not take it just now."""
+
+
 class PushService:
     def __init__(self, database_path: str, *, service_account_json: str | None = None, client=None) -> None:
         self.database_path = database_path
@@ -170,10 +174,11 @@ class PushService:
             self._access = (data["access_token"], time.time() + int(data.get("expires_in", 3600)))
         return self._access[0]
 
-    def notify(self, user_id: str, *, title: str, body: str, route: str, event_key: str) -> int:
+    def notify(self, user_id: str, *, title: str, body: str, route: str, event_key: str, must: bool = False) -> int:
         """Send one silent update to all of the user's devices, once per
         event. Returns the number of devices it was delivered to (0 when not
-        configured, no device, already sent, or FCM refused)."""
+        configured, no device, already sent, or FCM refused). ``must`` = a reminder at a time the person named: it wakes a sleeping
+        phone, and when Google cannot take it just now ``PushLater`` is raised and the caller asks again."""
         if not self.configured or not user_id:
             return 0
         user_id = self._person(user_id)
@@ -188,24 +193,47 @@ class PushService:
         tokens = self.tokens(user_id)
         if not tokens:
             return 0
+        if must:
+            try:
+                return self._to_phones(user_id, tokens, title, body, route, event_key, must=True)
+            except Exception as error:  # noqa: BLE001 - nothing reached a phone: it may be sent again
+                with closing(sqlite3.connect(self.database_path)) as conn:
+                    conn.execute("DELETE FROM push_sent WHERE user_id = ? AND event_key = ?", (user_id, event_key[:120]))
+                    conn.commit()
+                raise PushLater(str(error)[:120]) from None
+        return self._to_phones(user_id, tokens, title, body, route, event_key)
+
+    def _to_phones(self, user_id: str, tokens: Any, title: str, body: str, route: str, event_key: str, must: bool = False) -> int:
         access = self._access_token()
         if not access:
+            if must:
+                raise PushLater("no access")
             return 0
         url = f"https://fcm.googleapis.com/v1/projects/{self._account['project_id']}/messages:send"
-        sent = 0
+        sent, busy = 0, None
         for token in tokens:
             message = {"message": {
                 "token": token,
                 "notification": {"title": title[:80], "body": body[:180]},
                 "data": {"route": route},
-                "android": {"priority": "normal", "notification": {
+                "android": {"priority": "high" if must else "normal", "notification": {
                     "channel_id": "askodox_updates", "notification_priority": "PRIORITY_LOW", "tag": event_key[:60]}},
             }}
-            response = self.client.post(url, json=message, headers={"Authorization": f"Bearer {access}"})
+            try:
+                response = self.client.post(url, json=message, headers={"Authorization": f"Bearer {access}"})
+            except Exception as error:  # noqa: BLE001
+                if not must:
+                    raise
+                busy = error
+                continue
             if response.status_code == 200:
                 sent += 1
             elif response.status_code in (400, 404) and "UNREGISTERED" in response.text:
                 self.unregister(user_id, token)  # app uninstalled / token rotated
+            elif response.status_code == 429 or response.status_code >= 500:
+                busy = response.status_code
+        if must and busy and not sent:
+            raise PushLater(str(busy))
         return sent
 
     def send_data(self, user_id: str, *, data: dict[str, str], event_key: str, ttl_seconds: int = 120,
