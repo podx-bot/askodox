@@ -50,11 +50,22 @@ SHOP_AREAS: Dict[str, str] = {
                     "customers"),
     **dict.fromkeys(("staff", "members", "attendance", "tasks", "op"), "staff"),
     **dict.fromkeys(("payment-sound", "payment-alerts"), "payment_voice"),
-    **dict.fromkeys(("cameras", "camera-eyes", "camera-study"), "cameras"),
+    **dict.fromkeys(("cameras", "camera-eyes", "camera-study", "counter-camera", "counter-asks"), "cameras"),
+    **dict.fromkeys(("care", "fair", "unpaid"), "orders"), **dict.fromkeys(("ask", "agents", "agent-actions"), "shop_ai"),
+    **dict.fromkeys(("link", "online", "order-rules", "closing-time", "welcome", "status"), "setup"),
 }
 # Everything else, longest prefix first: (side, area).
 AREAS: Tuple[Tuple[str, str, str], ...] = (
     ("/api/in-app/assistant", "chat", "chat"),            # the side comes from the chat itself (note_side)
+    # Talking with a shop's AI, joining, asking for work or care by talk, and the mic (owner 2026-12-29: "how do they use it?";
+    # until that day these stood under "other").
+    ("/api/me/counter-talk", "own", "shop_talk"), ("/api/me/shopkeeper-talk", "own", "shop_talk"),
+    ("/api/me/join-talk", "business", "join"), ("/api/pos/businesses", "business", "join"), ("/api/pos/auto-setup/create", "business", "join"),
+    ("/api/me/demand-talk", "own", "works"), ("/api/me/care-talk", "own", "health"), ("/api/hospital/", "own", "health"),
+    ("/api/in-app/voice/transcribe", "own", "mic"), ("/api/radio/", "own", "radio"), ("/api/referrals", "own", "invite"),
+    ("/api/me/delivery-jobs/", "own", "rides"), ("/api/me/order-care", "own", "support"), ("/api/ondc/", "own", "shopping"),
+    ("/api/me/escrow/", "own", "shopping"), ("/api/me/cloth-views", "own", "photos"), ("/api/vision/", "own", "photos"),
+    ("/api/me/cash-count/", "own", "money"), ("/api/intel/", "own", "money"), ("/api/me/follow-ups", "own", "health"),
     ("/api/in-app/face-talk", "own", "talk"), ("/api/talk/", "own", "talk"), ("/api/calls", "own", "talk"),
     ("/api/me/ask-links", "own", "talk"), ("/api/ptt/", "own", "talk"),
     ("/api/attachments/", "own", "photos"), ("/api/images/", "own", "photos"), ("/api/me/photo-count", "own", "photos"),
@@ -110,12 +121,26 @@ BACKGROUND: Tuple[str, ...] = (
 _BACKGROUND_RE = re.compile("^(?:" + "|".join(BACKGROUND) + ")")
 
 AREA_NAMES = {
-    "chat": "Chat", "talk": "మాట్లాడటం & కాల్స్", "photos": "ఫోటోలు", "videos": "వీడియోలు & రీల్స్", "shopping": "కొనడం & Orders",
-    "rides": "Delivery & Rides", "recharge": "రీఛార్జ్ & బిల్లులు", "money": "డబ్బు & బాకీలు", "home": "ఇల్లు & నా పనులు",
-    "support": "సాయం & సలహాలు", "bills": "బిల్లింగ్", "items": "Items & Stock", "orders": "షాప్ Orders",
-    "customers": "Customers & బాకీలు", "staff": "స్టాఫ్", "payment_voice": "Payment వాయిస్ setup", "cameras": "కెమెరాలు",
+    "chat": "చాట్", "talk": "మాట్లాడటం & కాల్స్", "photos": "ఫోటోలు", "videos": "వీడియోలు & రీల్స్", "shopping": "కొనడం, ఆర్డర్లు",
+    "rides": "డెలివరీ, రైడ్స్", "recharge": "రీఛార్జ్ & బిల్లులు", "money": "డబ్బు & బాకీలు", "home": "ఇల్లు & నా పనులు",
+    "support": "సాయం & సలహాలు", "bills": "బిల్లింగ్", "items": "ఐటమ్స్, స్టాక్", "orders": "షాపు ఆర్డర్లు",
+    "customers": "కస్టమర్లు, బాకీలు", "staff": "స్టాఫ్", "payment_voice": "డబ్బు వచ్చిందని చెప్పే గొంతు", "cameras": "కెమెరాలు",
+    "shop_talk": "షాపు AI తో మాట్లాడి కొనడం", "join": "షాపు పెట్టుకోవడం", "works": "పనివాళ్ళు, రైడ్, పార్సిల్ అడగడం", "health": "ఆరోగ్యం, హాస్పిటల్",
+    "mic": "మైక్‌లో చెప్పడం", "radio": "రేడియో", "invite": "వేరేవాళ్ళని పిలవడం", "shop_ai": "షాపు లెక్కలు AI ని అడగడం", "setup": "షాపు సెట్టింగ్స్",
     "other": "ఇతర పనులు",
 }
+
+
+_CUSTOMER_OF = re.compile(r"^/api/(?:pos/)?shops/([^/]+)/")
+
+
+def shop_of(path: str) -> Tuple[str, str]:
+    """(place, shop) for the cost book: whose shop an AI call of this address works for, and whether its people or a customer asked."""
+    if _CUSTOMER_SHOP.match(path):
+        found = _CUSTOMER_OF.match(path)
+        return ("customer", found.group(1)[:80]) if found else ("", "")
+    found = _SHOP_ID.match(path)
+    return ("shop", found.group(1)[:80]) if found else ("", "")
 
 
 def classify(method: str, path: str, chat_side: str = "") -> Optional[Tuple[str, str, str]]:

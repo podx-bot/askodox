@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from app.services import video_turns
 from app.services import media_store, volume
+from app.services.ai_usage_meter import carry
 
 FEATURE = "pet_video"
 MAX_PHOTOS = 5
@@ -362,4 +363,4 @@ class PetVideos:
 
 
 def make_soon(work: Callable[[], None]) -> None:
-    threading.Thread(target=work, name="pet-video", daemon=True).start()
+    threading.Thread(target=carry(work), name="pet-video", daemon=True).start()

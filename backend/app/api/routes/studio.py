@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.api.routes.staff_workspace import _can_publish, _types, _workspace
 from app.services import governance as gov
 from app.services import studio_store as ss
+from app.services.ai_usage_meter import carry
 
 router = APIRouter()
 
@@ -349,7 +350,7 @@ def auto_edit(purchase_id: int, body: EditBody, request: Request) -> dict:
               f"seconds={outcome.get('seconds')} voice_cached={stats.get('cached', 0)} voice_new={stats.get('new', 0)} "
               f"voice_failed={stats.get('failed', 0)}", flush=True)
 
-    threading.Thread(target=work, name=f"studio-edit-{purchase_id}", daemon=True).start()
+    threading.Thread(target=carry(work), name=f"studio-edit-{purchase_id}", daemon=True).start()
     return {"purchase": _detail(request, store.get(purchase_id))}
 
 

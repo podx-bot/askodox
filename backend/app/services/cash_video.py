@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.services import video_turns
 from app.services import cash_count
+from app.services.ai_usage_meter import carry
 from app.services.video_on_disk import Video, lying_at
 
 MAX_SECONDS = 180          # a longer clip: count in parts (the app says so)
@@ -207,7 +208,7 @@ def count_video(image_service: Any, data: Video, mime: str) -> Dict[str, Any]:
         return out
     parts = parts_of(frames)
     with ThreadPoolExecutor(max_workers=min(4, len(parts))) as pool:
-        answers = list(pool.map(lambda pair: _ask(image_service, pair[1], pair[0]), enumerate(parts)))
+        answers = list(pool.map(carry(lambda pair: _ask(image_service, pair[1], pair[0])), enumerate(parts)))
     answers = [a for a in answers if a]
     out = combine(answers, seconds, len(frames))
     if seconds > MAX_SECONDS:

@@ -324,9 +324,10 @@ class _Plan extends StatelessWidget {
                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.inkOnLight))),
             if (tag.isNotEmpty)
               Container(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(99)),
-                child: Text(tag, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700)),
+                decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(16)),
+                child: Text(tag, textAlign: TextAlign.center, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700)),
               ),
           ]),
         ),

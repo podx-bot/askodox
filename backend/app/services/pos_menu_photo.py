@@ -10,6 +10,8 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Sequence, Tuple
 
+from app.services.ai_usage_meter import carry
+
 MAX_ITEMS = 200
 MAX_PHOTOS = 4
 MAX_RUPEES = 100000
@@ -71,7 +73,7 @@ def read_menu(image_service: Any, images: Sequence[Tuple[bytes, str]], default_u
         answers = [one(photos[0])]
     else:
         with ThreadPoolExecutor(max_workers=len(photos)) as pool:
-            answers = list(pool.map(one, photos))
+            answers = list(pool.map(carry(one), photos))
     if all(a is None for a in answers):
         return {"items": [], "read": False}
     raw = [entry for a in answers if a for entry in a]
@@ -156,7 +158,7 @@ def read_shelf(image_service: Any, images: Sequence[Tuple[bytes, str]]) -> Dict[
         return [(photo[0], e) for e in found] if isinstance(found, list) else None
 
     with ThreadPoolExecutor(max_workers=len(photos)) as pool:
-        answers = list(pool.map(one, photos))
+        answers = list(pool.map(carry(one), photos))
     if all(a is None for a in answers):
         return {"items": [], "read": False}
     items: List[Dict[str, Any]] = []
