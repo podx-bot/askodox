@@ -1,0 +1,116 @@
+                                   01:19 +13 -24: /pos/:id/agents/log                                                                                                                                                                     01:19 +13 -25: /pos/:id/agents/log [E]                                                                                                                                                                 
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/agents/log
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/agents/log'
+01:19 +13 -25: /pos/:id/camera-ai                                                                                                                                                                      01:20 +13 -25: /pos/:id/camera-ai                                                                                                                                                                      01:21 +13 -25: /pos/:id/camera-ai                                                                                                                                                                      01:21 +13 -26: /pos/:id/camera-ai [E]                                                                                                                                                                  
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/camera-ai
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/camera-ai'
+01:21 +13 -26: /pos/:id/cameras                                                                                                                                                                        01:22 +13 -26: /pos/:id/cameras                                                                                                                                                                        01:22 +13 -27: /pos/:id/cameras [E]                                                                                                                                                                    
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/cameras
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/cameras'
+01:22 +13 -27: /pos/:id/crm/lead/:lid                                                                                                                                                                  01:23 +13 -27: /pos/:id/crm/lead/:lid                                                                                                                                                                  01:24 +13 -27: /pos/:id/crm/lead/:lid                                                                                                                                                                  01:24 +13 -28: /pos/:id/crm/lead/:lid [E]                                                                                                                                                              
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/crm/lead/:lid
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/crm/lead/:lid'
+01:24 +13 -28: /pos/:id/desk-phone                                                                                                                                                                     01:25 +13 -28: /pos/:id/desk-phone                                                                                                                                                                     01:25 +13 -29: /pos/:id/desk-phone [E]                                                                                                                                                                 
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/desk-phone
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/desk-phone'
+01:25 +13 -29: /pos/:id/items                                                                                                                                                                          01:26 +13 -29: /pos/:id/items                                                                                                                                                                          01:27 +13 -29: /pos/:id/items                                                                                                                                                                          01:27 +13 -30: /pos/:id/items [E]                                                                                                                                                                      
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/items
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/items'
+01:27 +13 -30: /pos/:id/mentor                                                                                                                                                                         01:28 +13 -30: /pos/:id/mentor                                                                                                                                                                         01:28 +13 -31: /pos/:id/mentor [E]                                                                                                                                                                     
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/mentor
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/mentor'
+01:28 +13 -31: /pos/:id/printer                                                                                                                                                                        01:29 +13 -31: /pos/:id/printer                                                                                                                                                                        01:30 +13 -31: /pos/:id/printer                                                                                                                                                                        01:30 +13 -32: /pos/:id/printer [E]                                                                                                                                                                    
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/printer
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/printer'
+01:30 +13 -32: /pos/:id/selfshop/:sid                                                                                                                                                                  01:31 +13 -32: /pos/:id/selfshop/:sid                                                                                                                                                                  01:31 +13 -33: /pos/:id/selfshop/:sid [E]                                                                                                                                                              
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/selfshop/:sid
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/selfshop/:sid'
+01:31 +13 -33: /pos/:id/tables                                                                                                                                                                         01:32 +13 -33: /pos/:id/tables                                                                                                                                                                         01:33 +13 -33: /pos/:id/tables                                                                                                                                                                         01:33 +13 -34: /pos/:id/tables [E]                                                                                                                                                                     
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/tables
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/tables'
+01:33 +13 -34: /pos/:id/yield                                                                                                                                                                          01:34 +13 -34: /pos/:id/yield                                                                                                                                                                          01:34 +13 -35: /pos/:id/yield [E]                                                                                                                                                                      
+  Test failed. See exception logs above.
+  The test description was: /pos/:id/yield
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/pos/:id/yield'
+01:34 +13 -35: /privacy                                                                                                                                                                                01:35 +13 -35: /privacy                                                                                                                                                                                01:36 +13 -35: /privacy                                                                                                                                                                                01:36 +13 -36: /privacy [E]                                                                                                                                                                            
+  Test failed. See exception logs above.
+  The test description was: /privacy
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/privacy'
+01:36 +13 -36: /ptt/:id                                                                                                                                                                                01:37 +13 -36: /ptt/:id                                                                                                                                                                                01:38 +13 -36: /ptt/:id                                                                                                                                                                                01:38 +13 -37: /ptt/:id [E]                                                                                                                                                                            
+  Test failed. See exception logs above.
+  The test description was: /ptt/:id
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/ptt/:id'
+01:38 +13 -37: /settings/notifications                                                                                                                                                                 01:39 +13 -37: /settings/notifications                                                                                                                                                                 01:39 +13 -38: /settings/notifications [E]                                                                                                                                                             
+  Test failed. See exception logs above.
+  The test description was: /settings/notifications
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/settings/notifications'
+01:39 +13 -38: /shops/:id/post                                                                                                                                                                         01:40 +13 -38: /shops/:id/post                                                                                                                                                                         01:40 +14 -38: /shops/:id/post                                                                                                                                                                         01:40 +14 -38: /shows/near                                                                                                                                                                             01:41 +14 -38: /shows/near                                                                                                                                                                             01:42 +14 -38: /shows/near                                                                                                                                                                             01:42 +14 -39: /shows/near [E]                                                                                                                                                                         
+  Test failed. See exception logs above.
+  The test description was: /shows/near
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/shows/near'
+01:42 +14 -39: /sync-status                                                                                                                                                                            01:43 +14 -39: /sync-status                                                                                                                                                                            01:44 +14 -39: /sync-status                                                                                                                                                                            01:44 +14 -40: /sync-status [E]                                                                                                                                                                        
+  Test failed. See exception logs above.
+  The test description was: /sync-status
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/sync-status'
+01:44 +14 -40: /tools/inspect                                                                                                                                                                          01:45 +14 -40: /tools/inspect                                                                                                                                                                          01:45 +14 -41: /tools/inspect [E]                                                                                                                                                                      
+  Test failed. See exception logs above.
+  The test description was: /tools/inspect
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/tools/inspect'
+01:45 +14 -41: /tools/sound                                                                                                                                                                            01:46 +14 -41: /tools/sound                                                                                                                                                                            01:47 +14 -41: /tools/sound                                                                                                                                                                            01:47 +14 -42: /tools/sound [E]                                                                                                                                                                        
+  Test failed. See exception logs above.
+  The test description was: /tools/sound
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/tools/sound'
+01:47 +14 -42: /weekly                                                                                                                                                                                 01:48 +14 -42: /weekly                                                                                                                                                                                 01:48 +14 -43: /weekly [E]                                                                                                                                                                             
+  Test failed. See exception logs above.
+  The test description was: /weekly
+  
+
+To run this test again: /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/cache/dart-sdk/bin/dart test /home/runner/work/askodox/askodox/test/look/all_pages_test.dart -p vm --plain-name '/weekly'
+01:48 +14 -43: (tearDownAll)                                                                                                                                                                           01:48 +14 -43: Some tests failed.                                                                                                                                                                      
+exit=1
