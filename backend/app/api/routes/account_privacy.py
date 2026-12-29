@@ -209,6 +209,8 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
             conn.execute("DELETE FROM push_prefs WHERE user_id=?", (user_id,))
         for ride_table, col in (("trip_cancel_fees", "customer"), ("trip_cancel_fees", "partner_user"),
                                 ("trip_sos", "by_user"), ("trip_shares", "customer"), ("trip_checks", "customer"),
+                                ("trip_ends", "customer"), ("trip_share_no", "customer"),
+                                ("trip_cancel_whys", "customer"), ("trip_cancel_whys", "partner_user"),
                                 ("partner_pay_when", "user_id")):
             if ride_table in tables:  # rides safety (2026-12-22): fees, SOS rows, shared links, ride checks
                 conn.execute(f"DELETE FROM {ride_table} WHERE {col}=?", (user_id,))

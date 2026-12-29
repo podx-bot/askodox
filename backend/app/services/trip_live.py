@@ -126,11 +126,14 @@ class TripLive:
                          (user, CONSENT_VERSION, self._now().isoformat()))
         return self.consent(user)
 
-    def withdraw(self, user: str) -> Dict[str, Any]:
-        """Withdrawing = no more trips until agreed again (the owner's rule), and the person's points go at once."""
+    def withdraw(self, user: str, keep: Optional[list] = None) -> Dict[str, Any]:
+        """Withdrawing = no more trips until agreed again (the owner's rule), and the person's points go at once, except of a
+        ride that runs now or had an SOS (``keep``): those go with the 24 h / 7 day purge the consent text names."""
+        keep = [k for k in (keep or []) if k][:500]
         with self._connect() as conn:
             conn.execute("DELETE FROM trip_location_consents WHERE user_id = ?", (user,))
-            conn.execute("DELETE FROM trip_points WHERE person = ?", (user,))
+            conn.execute("DELETE FROM trip_points WHERE person = ?"
+                         + (f" AND trip_key NOT IN ({','.join('?' * len(keep))})" if keep else ""), (user, *keep))
         return self.consent(user)
 
     def agreed(self, user: str) -> bool:

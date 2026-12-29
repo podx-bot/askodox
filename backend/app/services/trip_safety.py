@@ -11,6 +11,7 @@ section V2 binding).
 """
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -29,6 +30,18 @@ LATE_GRACE_MINUTES = 10
 NO_SHOW_MINUTES = 5
 UNPAID_ALERT = 3
 SOS_GAP_SECONDS = 120
+# Owner 2026-12-28 (docs/designs/four-videos/night_ride.md, V2 binding).
+NIGHT_FROM, NIGHT_TO = 21, 5  # India time
+END_NEAR_METRES = 700
+END_FRESH_MINUTES = 5
+END_HOURS = 2  # how long after the driver's end the passenger can still say "I am in the vehicle"
+IN_HOURS = 24  # "still in it" holds until they say they got down; a forgotten one ends after a day
+SHARE_AFTER_END = 60  # minutes the family page goes on telling how the ride ended
+WHYS = ("not_needed", "late", "driver_asked")
+DRIVER_ASKED_PEOPLE = 3  # different customers in WHY_DAYS days: staff look at the driver
+DRIVER_ASKED_FREE = 2
+WHY_DAYS = 30
+IST = timezone(timedelta(hours=5, minutes=30))
 SOS_KEEP_DAYS = 7
 CHECK_GAP_MINUTES = 15
 CHECK_ANSWER_MINUTES = 3
@@ -57,7 +70,32 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS trip_checks (job_id TEXT PRIMARY KEY, customer TEXT NOT NULL DEFAULT '', off_count"
     " INTEGER NOT NULL DEFAULT 0, asked_at TEXT, reason TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '',"
     " alerted_at TEXT)",
+    # The driver ended a passenger ride and nothing shows it was at the drop: did the passenger get down? open | in | out.
+    "CREATE TABLE IF NOT EXISTS trip_ends (job_id TEXT PRIMARY KEY, customer TEXT NOT NULL, asked_at TEXT NOT NULL,"
+    " state TEXT NOT NULL DEFAULT 'open', answered_at TEXT)",
+    # Why a customer cancelled after a driver had accepted. Never shown to the driver, never in a push, note or details.
+    "CREATE TABLE IF NOT EXISTS trip_cancel_whys (job_id TEXT PRIMARY KEY, customer TEXT NOT NULL, partner_user TEXT NOT NULL,"
+    " why TEXT NOT NULL, fee INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)",
+    # "Send this ride home?" was answered with no: not asked again on this ride.
+    "CREATE TABLE IF NOT EXISTS trip_share_no (job_id TEXT PRIMARY KEY, customer TEXT NOT NULL, at TEXT NOT NULL)",
 ]
+
+
+def is_night(now: Optional[datetime] = None) -> bool:
+    hour = (now or datetime.now(timezone.utc)).astimezone(IST).hour
+    return hour >= NIGHT_FROM or hour < NIGHT_TO
+
+
+def end_is_proven(point: Optional[Dict[str, Any]], drop: Dict[str, Any], now: datetime) -> bool:
+    """The driver's own last point is fresh and at the drop. Far, old, missing or no drop on the map = not proven."""
+    there = _point(drop or {})
+    if there is None or not point:
+        return False
+    try:
+        old = (now - datetime.fromisoformat(point["at"])).total_seconds()
+    except (KeyError, ValueError):
+        return False
+    return old <= END_FRESH_MINUTES * 60 and metres((point["lat"], point["lng"]), there) <= END_NEAR_METRES
 
 
 def family(kind: str) -> str:
@@ -322,6 +360,80 @@ class TripSafety:
             return conn.execute("UPDATE trip_shares SET revoked = 1 WHERE job_id = ? AND customer = ?",
                                 (job_id, customer)).rowcount
 
+    def share_owner(self, token: str) -> str:
+        with self._connect() as conn:
+            row = conn.execute("SELECT customer FROM trip_shares WHERE token = ? AND revoked = 0", (str(token)[:40],)).fetchone()
+        return row["customer"] if row else ""
+
+    def no_share(self, job_id: str, customer: str) -> None:
+        with self._connect() as conn:
+            conn.execute("INSERT OR IGNORE INTO trip_share_no (job_id, customer, at) VALUES (?,?,?)",
+                         (job_id, customer, datetime.now(timezone.utc).isoformat()))
+
+    def said_no_share(self, job_id: str, customer: str) -> bool:
+        with self._connect() as conn:
+            return conn.execute("SELECT 1 FROM trip_share_no WHERE job_id = ? AND customer = ?", (job_id, customer)).fetchone() is not None
+
+    # ------------------------------------------------------------------ "did you get down?"
+    def ask_end(self, job_id: str, customer: str) -> bool:
+        with self._connect() as conn:
+            return conn.execute("INSERT OR IGNORE INTO trip_ends (job_id, customer, asked_at) VALUES (?,?,?)",
+                                (job_id, customer, datetime.now(timezone.utc).isoformat())).rowcount == 1
+
+    def end_row(self, job_id: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_ends WHERE job_id = ?", (job_id,)).fetchone()
+        return dict(row) if row else {}
+
+    def end_state(self, job_id: str) -> str:
+        """open (END_HOURS) | in (until they say out, IN_HOURS at most), 'out', or '' (never asked / long over)."""
+        row = self.end_row(job_id)
+        if not row or row["state"] == "out":
+            return row.get("state", "")
+        since = datetime.now(timezone.utc) - datetime.fromisoformat(row["asked_at"])
+        return row["state"] if since <= timedelta(hours=IN_HOURS if row["state"] == "in" else END_HOURS) else ""
+
+    def ends_waiting(self) -> List[str]:
+        """Trip keys whose passenger has not said they got down: the last place stays, whatever the driver switches off."""
+        now = datetime.now(timezone.utc)
+        with self._connect() as conn:
+            rows = conn.execute("SELECT job_id FROM trip_ends WHERE (state = 'in' AND asked_at >= ?) OR (state = 'open' AND asked_at >= ?)",
+                                ((now - timedelta(hours=IN_HOURS)).isoformat(), (now - timedelta(hours=END_HOURS)).isoformat())).fetchall()
+        return [f"network:{r['job_id']}" for r in rows]
+
+    def answer_end(self, job_id: str, customer: str, state: str) -> bool:
+        with self._connect() as conn:
+            return conn.execute("UPDATE trip_ends SET state = ?, answered_at = ? WHERE job_id = ? AND customer = ?",
+                                (state, datetime.now(timezone.utc).isoformat(), job_id, customer)).rowcount == 1
+
+    def still_in(self) -> List[Dict[str, Any]]:
+        since = (datetime.now(timezone.utc) - timedelta(hours=IN_HOURS)).isoformat()
+        with self._connect() as conn:
+            return [dict(r) for r in conn.execute("SELECT * FROM trip_ends WHERE state = 'in' AND asked_at >= ?", (since,))]
+
+    # ------------------------------------------------------------------ why it was cancelled
+    def cancelled_why(self, job: Dict[str, Any], why: str, fee: int) -> None:
+        with self._connect() as conn:
+            conn.execute("INSERT OR IGNORE INTO trip_cancel_whys (job_id, customer, partner_user, why, fee, at) VALUES (?,?,?,?,?,?)",
+                         (job["id"], job["requester"], job.get("partner_user") or "", why, int(fee), datetime.now(timezone.utc).isoformat()))
+
+    def driver_asked_free(self, customer: str) -> bool:
+        """The driver's own wish costs the customer nothing; said too often by one person, the ordinary rule holds again."""
+        since = (datetime.now(timezone.utc) - timedelta(days=WHY_DAYS)).isoformat()
+        with self._connect() as conn:
+            n = conn.execute("SELECT COUNT(*) FROM trip_cancel_whys WHERE customer = ? AND why = 'driver_asked' AND fee > 0"
+                             " AND at >= ?", (customer, since)).fetchone()[0]
+        return n < DRIVER_ASKED_FREE
+
+    def drivers_who_ask(self) -> List[Tuple[str, int, str]]:
+        """(a key of the driver without their number, how many different customers, the newest such ride)."""
+        since = (datetime.now(timezone.utc) - timedelta(days=WHY_DAYS)).isoformat()
+        with self._connect() as conn:
+            rows = conn.execute("SELECT partner_user, COUNT(DISTINCT customer) AS n, MAX(at) AS newest, job_id AS job FROM trip_cancel_whys WHERE"
+                                " why = 'driver_asked' AND at >= ? AND partner_user != '' GROUP BY partner_user HAVING n >= ?",
+                                (since, DRIVER_ASKED_PEOPLE)).fetchall()
+        return [(hashlib.sha256(r["partner_user"].encode()).hexdigest()[:12], r["n"], r["job"]) for r in rows]
+
     def shared_job(self, token: str) -> Optional[str]:
         if not token or len(token) > 40:
             return None
@@ -408,6 +520,9 @@ class TripSafety:
             conn.execute("DELETE FROM trip_sos WHERE by_user = ?", (user,))
             conn.execute("DELETE FROM trip_shares WHERE customer = ?", (user,))
             conn.execute("DELETE FROM trip_checks WHERE customer = ?", (user,))
+            conn.execute("DELETE FROM trip_ends WHERE customer = ?", (user,))
+            conn.execute("DELETE FROM trip_share_no WHERE customer = ?", (user,))
+            conn.execute("DELETE FROM trip_cancel_whys WHERE customer = ? OR partner_user = ?", (user, user))
 
 
 def check_trips(db_path: str):
@@ -419,15 +534,21 @@ def check_trips(db_path: str):
     found = []
     for row in s.open_sos():
         found.append(Found(f"sos:{row['job_id']}", "red", "SOS: ఒక రైడ్‌లో SOS నొక్కారు",
-                           f"రైడ్ {row['job_id']} · {row['side']} నొక్కారు · 112 కి కాల్ వెళ్ళింది. ట్రిప్ చూడండి.",
+                           f"రైడ్ {row['job_id']} · {row['side']} నొక్కారు · ఫోన్‌లో 112 డయలర్ తెరుచుకుంది. ట్రిప్ చూడండి.",
                            view="mobility"))
     for row in s.unanswered_checks():
         found.append(Found(f"ride_check:{row['job_id']}", "red", "రైడ్‌లో జవాబు లేదు",
                            f"రైడ్ {row['job_id']}: 'అంతా బాగుందా?' కి 3 నిమిషాలు జవాబు లేదు ({row['reason']}).",
                            view="mobility"))
         s.mark_alerted(row["job_id"])
+    for row in s.still_in():
+        found.append(Found(f"ride_in:{row['job_id']}", "red", "డ్రైవర్ రైడ్ ముగించారు, కస్టమర్ ఇంకా బండిలో ఉన్నారు",
+                           f"రైడ్ {row['job_id']}: ఇంకా బండిలోనే ఉన్నానని కస్టమర్ చెప్పారు. వెంటనే కాల్ చేయండి.", view="mobility"))
+    for key, n, job in s.drivers_who_ask():
+        found.append(Found(f"driver_asks:{key}", "orange", "రద్దు చేయమని అడిగే డ్రైవర్",
+                           f"{WHY_DAYS} రోజుల్లో {n} మంది కస్టమర్లు 'డ్రైవర్ రద్దు చేయమన్నారు' అన్నారు. చివరి రైడ్ {job}.", view="mobility", looks=1))
     for customer, n in s.many_unpaid():
         found.append(Found(f"fees:{customer}", "orange", "రద్దు ఫీజులు ఇవ్వలేదు",
                            f"ఒక కస్టమర్ {n} రద్దు ఫీజులు ఇవ్వలేదు.", view="mobility", looks=1))
     keys = {f.key for f in found}
-    return found, (lambda key: key.split(":")[0] in ("sos", "ride_check", "fees") and key not in keys)
+    return found, (lambda key: key.split(":")[0] in ("sos", "ride_check", "ride_in", "driver_asks", "fees") and key not in keys)

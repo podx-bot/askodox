@@ -22,6 +22,8 @@ from app.services.paymail import bank_mail_on
 
 CAPABILITY = "app_actions"
 
+WRONG_PAYMENT = "wrong_payment"  # the key, and the capability of the apps that have the page
+
 # key, app route, English label, Telugu-English label, what it is for (for the brain)
 CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Shop tools, straight to the page (the app finds the person's shop). Owner 2026-11-19.
@@ -288,6 +290,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("bills_vault", "/me/vault", "Bills & warranty", "బిల్లులు & వారంటీ",
      "photo of a bill / warranty card of a bike, car, fridge, phone: purchase date and warranty end read and kept on "
      "the phone, reminder before the warranty ends, show it at the service centre"),
+    (WRONG_PAYMENT, "/me/wrong-payment", "Write the complaint", "ఫిర్యాదు రాసిపెట్టు",
+     "money the person SENT that went to a wrong number / wrong person / as a wrong amount, a payment they were cheated "
+     "into or never made, or money cut but not received. NOT opened by itself: give the full steps in the reply as "
+     "usual (never one line); the button under it writes the bank complaint from the phone's own payment message"),
     ("my_home", "/me/home", "My home", "నా ఇల్లు",
      "home in one place: kitchen stock, bills & warranty, month groceries, family list, what is due this week"),
     ("my_bills", "/me/bills", "My bills", "నా Bills",
@@ -403,6 +409,7 @@ AGENT_OF: dict[str, str] = {
     'my_bills': 'money',
     'my_payments': 'money',
     'bills_vault': 'money',
+    'wrong_payment': 'money',
     # people
     'shop_agents': 'people',
     'shop_staff': 'people',
@@ -516,7 +523,9 @@ def keys_for(capabilities) -> Optional[frozenset]:
     caps = capabilities or ()
     if PHASE1_CAPABILITY not in caps:
         return None
-    return SHOPPING_KEYS if SHOPPING_CAPABILITY in caps else PHASE1_KEYS
+    keys = SHOPPING_KEYS if SHOPPING_CAPABILITY in caps else PHASE1_KEYS
+    # A page of this release only: the app says it has it, and that it is open for this person (staff / testers first).
+    return keys | {WRONG_PAYMENT} if WRONG_PAYMENT in caps else keys
 
 
 def _rows(phase1_only=False):

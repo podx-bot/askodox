@@ -35,6 +35,7 @@ import '../../../shared/widgets/more_note.dart';
 import '../../money_home/payment_voice_sheet.dart' show AskodoxPaymentVoiceSheet;
 import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
+import '../../wrong_payment/wrong_payment_screen.dart' show askodoxWrongPayAskLabel, askodoxWrongPayOffered, askodoxWrongPayRoute;
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
 /// notifications and bank SMS of the apps THEY choose read out on their own phone and kept in their own history.
@@ -1510,11 +1511,23 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               subtitle: Text(_placeName(m, current, te)),
               onTap: () => Navigator.pop(ctx, 'account'),
             ),
+            if (askodoxWrongPayOffered(e))
+              ListTile(
+                key: const Key('askodoxWrongPayOpen'),
+                leading: const Icon(Icons.help_outline_rounded),
+                title: Text(askodoxWrongPayAskLabel(te)),
+                subtitle: Text(askodoxWords(te, 'బ్యాంక్‌కి ఫిర్యాదు రాసి ఇస్తాను', 'I will write the complaint for the bank')),
+                onTap: () => Navigator.pop(ctx, 'wrong'),
+              ),
           ]),
         ),
       ),
     );
     if (!mounted || choice == null) return;
+    if (choice == 'wrong') {
+      unawaited(context.push('$askodoxWrongPayRoute?id=${Uri.encodeComponent(id)}'));
+      return;
+    }
     if (choice == 'account') {
       await _moveRow(m, e, current, te);
       return;

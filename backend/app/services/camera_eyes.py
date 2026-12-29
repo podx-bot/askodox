@@ -73,6 +73,7 @@ HINTS = {
     "arrival": ("కెమెరా కళ్ళు: సరుకు వచ్చింది", "Camera eyes: stock arrived"),
     "practice": ("కెమెరా కళ్ళు: ప్రాక్టీస్ లెక్క వచ్చింది", "Camera eyes: practice count ready"),
     "offline": ("కెమెరా కళ్ళు: DVR కనబడలేదు", "Camera eyes: the DVR cannot be reached"),
+    "blind": ("ఒక కెమెరాకి ఏమీ కనిపించడం లేదు, లేదా ఎవరో తిప్పారు. ఒకసారి చూడండి", "A camera sees nothing, or it was turned. Please check"),
     "day_report": ("కెమెరా కళ్ళు: ఈ రోజు రిపోర్ట్ సిద్ధం", "Camera eyes: today's report is ready"),
     "counter_wait": ("కెమెరా కళ్ళు: కౌంటర్ దగ్గర వేచి ఉన్నారు", "Camera eyes: people are waiting at the counter"),
 }
@@ -655,6 +656,8 @@ class CameraEyes:
             if hint:
                 te, en = HINTS[hint]
                 stamp = now.astimezone(IST).strftime("%Y%m%d" if hint in DAY_HINTS else "%Y%m%d%H")
+                if hint == "blind":  # a second camera a quarter of an hour later is news too
+                    stamp += str(now.minute // 10)
                 title, body, key = "కెమెరా కళ్ళు", f"{te}. {en}.", f"camera_eyes:{hint}:{business_id}:{stamp}"
             else:
                 hour = now.astimezone(IST).strftime("%Y%m%d%H")

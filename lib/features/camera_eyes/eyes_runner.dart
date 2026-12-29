@@ -136,6 +136,9 @@ class _CamState {
   final AskodoxEyesCam cam;
   final AskodoxEyesTracker? tracker;
   final List<_SpotState> spots;
+  final sight = AskodoxEyesSight();
+  bool sightTold = false; // the owner heard it: he also hears when it sees again
+  DateTime? nextSight;
   final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold, w: askodoxMotionW);
   List<double>? background;
   int gen = 0;
@@ -212,6 +215,11 @@ class AskodoxEyesRunner {
       for (final c in phone.cams)
         if (c.on && c.night) _CamState(c)
     ];
+    final looked = {for (final c in day) c.no};
+    _onlyNight = [
+      for (final c in _night)
+        if (!looked.contains(c.cam.no)) c
+    ];
     // a sale's spot number in the sales box = its place in phone.saleSpots (every camera, in order)
     final sales = [
       for (final c in phone.cams)
@@ -237,7 +245,7 @@ class AskodoxEyesRunner {
   /// stock only during a busy unloading (see [askodoxEyesIsArrival]).
   final bool meat;
 
-  late final List<_CamState> _fast, _helpers, _live, _night;
+  late final List<_CamState> _fast, _helpers, _live, _night, _onlyNight;
 
   /// Phase 3 G: the shortest time between two on-phone AI people counts on this phone (5 s on 2 GB phones).
   final Duration peopleGap;
@@ -326,6 +334,7 @@ class AskodoxEyesRunner {
       final quick = [..._fast, ...helpers];
       if (quick.isNotEmpty) await Future.wait([for (final c in quick) _dayLook(c, now)]);
       if (_live.isNotEmpty) await _poolLook(now);
+      if (!night) await _sightLook(now);
       await _closeArrival();
       await _dayEnd(now);
       await _nudge(now);
@@ -450,6 +459,7 @@ class AskodoxEyesRunner {
     final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
     if (grey == null) return false;
     _fresh(c);
+    await _sees(c, grey, now);
     if (await _turnedBack(c, grey, now)) return true;
     // turned away, not back yet: keep the old view (no learning, no counting from the wrong place)
     if (c.turnedSince != null) return true;
@@ -892,6 +902,44 @@ class AskodoxEyesRunner {
   /// Phase 3 E: a moving camera that someone turned away (its whole picture changed for 10 s, in daylight, with
   /// nothing busy there) is turned back to its saved place; then the looks wait 6 s and its learning starts again.
   /// At most 6 returns an hour per camera. True = this look is used up.
+  /// A camera that only guards the night: by day one small look now and then, to know that it still sees.
+  Future<void> _sightLook(DateTime now) async {
+    for (final c in _onlyNight) {
+      if (c.nextSight != null && now.isBefore(c.nextSight!)) continue;
+      final gap = _onlyNight.length * 5;
+      c.nextSight = now.add(Duration(seconds: gap < 20 ? 20 : gap));
+      final grey = await _look(c.cam.no, askodoxEyesGridW, askodoxEyesGridH);
+      if (grey != null) await _sees(c, grey, now);
+      return; // one a tick
+    }
+  }
+
+  /// Covered or turned away (owner 2026-12-28): told once, and once more quietly when it sees again. By day only: at night
+  /// the guard rings on the movement itself, and an infrared picture is another picture.
+  Future<void> _sees(_CamState c, List<int> grey, DateTime now) async {
+    if (_wasNight) {
+      c.sight.reset();
+      c.sightTold = false;
+      return;
+    }
+    final since = c.sight.since;
+    final what = c.sight.feed(grey, now, turns: c.cam.ptz.isNotEmpty && !c.ptzOff);
+    if (what.isEmpty) return;
+    if (what == 'covered' && c.sight.dark && _lightsOut(c, now)) return c.sight.hush();
+    if (what == 'back' && !c.sightTold) return;
+    c.sightTold = what != 'back';
+    await _seal({'t': 'blind', 'cam': c.cam.label(true), 'why': what, 'at': _wall(what == 'back' ? now : since ?? now)},
+        news: what != 'back', hint: what == 'back' ? null : 'blind');
+    onNote?.call('${c.cam.label(true)}: ${askodoxEyesBlindWords(what, true)}', '${c.cam.label(false)}: ${askodoxEyesBlindWords(what, false)}');
+  }
+
+  /// Dark in the last two hours before closing, or with another camera at the same time = the lights, not a hand.
+  bool _lightsOut(_CamState c, DateTime now) {
+    final biz = _business(now);
+    if (biz != null && !now.isBefore(biz.to.subtract(const Duration(hours: 2)))) return true;
+    return [..._fast, ..._helpers, ..._live, ..._onlyNight].any((o) => o != c && o.sight.dark && o.sight.since != null);
+  }
+
   Future<bool> _turnedBack(_CamState c, List<int> grey, DateTime now) async {
     final bg = c.background;
     if (c.cam.ptz.isEmpty || c.ptzOff || io.ptzHome == null || bg == null || _wasNight) {

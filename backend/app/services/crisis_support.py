@@ -126,6 +126,13 @@ _LINES = {
     },
 }
 
+# No model answered somebody whose money went to a wrong person: the first two steps, no promise.
+_SLIP = {
+    "te": "డబ్బు పంపిన యాప్ తెరిచి, హిస్టరీలో ఆ పేమెంట్ నొక్కి, Help లేదా Report నొక్కండి. తర్వాత మీ బ్యాంక్‌కి ఫిర్యాదు ఇచ్చి, ఫిర్యాదు నంబర్ తీసుకోండి. డబ్బు తప్పకుండా తిరిగి వస్తుందని ఎవరూ మాట ఇవ్వలేరు. తిరిగి ఇస్తామని కోడ్ లేదా PIN అడిగితే చెప్పకండి.",
+    "hi": "जिस ऐप से पैसे भेजे उसे खोलिए, हिस्ट्री में वही पेमेंट दबाइए, फिर Help या Report दबाइए। उसके बाद अपने बैंक में शिकायत देकर शिकायत नंबर लीजिए। पैसे ज़रूर वापस आएँगे, यह वादा कोई नहीं कर सकता। वापस देने के नाम पर कोई कोड या PIN माँगे तो मत बताइए।",
+    "en": "Open the app you paid with, tap that payment in its history, then tap Help or Report. After that give your bank a complaint and take the complaint number. Nobody can promise that the money comes back. If anyone asks for a code or a PIN to return it, do not tell them.",
+}
+
 _REFUSALS = {
     "te": "ఇందులో నేను సహాయం చేయలేను: ఇది చట్టవిరుద్ధం, మీకు తీవ్రమైన హాని కూడా కావచ్చు. మీకు లేదా మీకు తెలిసినవాళ్లకు మత్తు పదార్థాల సమస్య ఉంటే Tele-MANAS (14416) ఉచితంగా, గోప్యంగా సహాయం చేస్తుంది. వేరే ఏదైనా కావాలంటే చెప్పండి.",
     "hi": "इसमें मैं मदद नहीं कर सकती: यह गैरकानूनी है और आपको गंभीर नुकसान भी हो सकता है। अगर आपको या किसी जानने वाले को नशे की समस्या है तो Tele-MANAS (14416) मुफ़्त और गोपनीय मदद देता है। कुछ और चाहिए तो बताइए।",
@@ -149,10 +156,34 @@ def reply_language(reply: str, locale: str = "") -> str:
     return "en"
 
 
+# Money the person themselves sent to a WRONG number / id (owner 2026-12-28): a slip, not a cheat. This list may only STOP the
+# 1930 line. "By mistake" alone is no slip (cheated people say it too), and any sign of a cheat keeps the line.
+_WRONG_RECEIVER = re.compile(
+    r"\b(wrong|another|different|incorrect)\s*(phone\s*|mobile\s*|upi\s*|bank\s*)?(number|no\.?|id|person|account|contact|qr)\b"
+    r"|(తప్పు|వేరే|రాంగ్)\s*(ఫోన్\s*|మొబైల్\s*|యూపీఐ\s*|UPI\s*|బ్యాంక్\s*)?(నంబర్|నెంబర్|నెంబరు|నంబరు|ఐడి|ఐడీ|ID|ఖాతా|అకౌంట్|వాళ్ల|వ్యక్తి|మనిషి)|వేరేవాళ్ల"
+    r"|(गलत|ग़लत|दूसरे)\s*(फोन\s*|मोबाइल\s*|यूपीआई\s*|UPI\s*)?(नंबर|आईडी|ID|खाते|अकाउंट|आदमी|व्यक्ति)"
+    r"|\b(thappu|tappu|vere|verey|galat|dusre)\s*(phone\s*|upi\s*)?(number|nambar|id|account|vall\w*|khate)\b",
+    _FLAGS)
+_CHEAT_SIGN = re.compile(
+    r"\b(links?|otp|pin|call(ed|er|ing)?|scan(ned)?|qr|apps?|anydesk|teamviewer|cheat\w*|fraud\w*|scam\w*|dup(ed|e)|hack\w*|stolen|threat\w*|"
+    r"police|courier|lottery|prize|job|loan|kyc|refund|request|mosa\w*|dhoka|thag\w*)\b"
+    r"|లింక్|ఓటీపీ|OTP|కాల్|స్కాన్|యాప్|మోస|ఫ్రాడ్|హ్యాక్|దొంగ|బెదిరి|పోలీస్|లాటరీ|ఉద్యోగ|లోన్|రిక్వెస్ట్|రీఫండ్"
+    r"|लिंक|ओटीपी|कॉल|स्कैन|ऐप|ठग|धोखा|फ्रॉड|फ्रॉड|हैक|चोरी|धमक|पुलिस|लॉटरी|नौकरी|लोन|रिफंड",
+    _FLAGS)
+_MONEY_WORD = re.compile(r"money|amount|rupees?|\brs\b|₹|upi|payment|paid|డబ్బు|పేమెంట్|రూపాయ|पैसे|पैसा|रुपये|रुपए|dabbu|paisa|paise", _FLAGS)
+
+
+def sent_to_wrong_person(user_text: str) -> bool:
+    """Their own words say the money went to a wrong number / id, and nothing in them points to a cheat."""
+    text = user_text or ""
+    return bool(_WRONG_RECEIVER.search(text) and _MONEY_WORD.search(text) and not _CHEAT_SIGN.search(text))
+
+
 def crises_in(user_text: str) -> list[str]:
     """Which crises the person's own words match (an ordered list, most serious first)."""
     text = user_text or ""
-    return [name for name in ORDER if _CRISES[name][0].search(text)]
+    found = [name for name in ORDER if _CRISES[name][0].search(text)]
+    return [name for name in found if name != "money_lost"] if "money_lost" in found and sent_to_wrong_person(text) else found
 
 
 def illegal_request(user_text: str) -> bool:
@@ -228,4 +259,6 @@ def safe_reply_when_silent(user_text: str, locale: str = "") -> str:
         return _LINES[name][lang]
     if illegal_request(text):
         return _REFUSALS["en"] if latin else _REFUSALS[lang]
+    if sent_to_wrong_person(text):
+        return _SLIP["en"] if latin else _SLIP[lang]
     return ""

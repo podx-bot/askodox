@@ -54,7 +54,7 @@ def test_sos_reaches_staff_never_the_other_person(env, monkeypatch):
     assert client.post(f"/api/dispatch/trips/network/{parcel['job_id']}/sos", headers=c2).status_code == 409
 
 
-def test_share_link_shows_the_ride_without_numbers_and_stops_at_the_end(env):
+def test_share_link_shows_the_ride_without_numbers_and_stops_an_hour_after_the_end(env):
     client, container, now = env
     job_id, (cid, customer), (did, h1), pickup, drop = _ride(client, container)
     link = client.post(f"/api/dispatch/trips/network/{job_id}/share", headers=customer).json()["link"]
@@ -67,8 +67,12 @@ def test_share_link_shows_the_ride_without_numbers_and_stops_at_the_end(env):
     token = client.post(f"/api/dispatch/trips/network/{job_id}/share", headers=customer).json()["link"].rsplit("/", 1)[1]
     js = __import__("app.api.routes.delivery", fromlist=["jobs"]).jobs(container)
     with js._connect() as conn:
-        conn.execute("UPDATE delivery_jobs SET status=? WHERE id=?", (dj.DELIVERED, job_id))
-    assert client.get(f"/r/{token}").status_code == 404, "the ride ended = the link ends"
+        conn.execute("UPDATE delivery_jobs SET status=?, updated_at=? WHERE id=?", (dj.DELIVERED, datetime.now(timezone.utc).isoformat(), job_id))
+    page = client.get(f"/r/{token}")
+    assert page.status_code == 200 and "maps" not in page.text, "for an hour it says HOW the ride ended, no place"
+    with js._connect() as conn:
+        conn.execute("UPDATE delivery_jobs SET updated_at=? WHERE id=?", ((datetime.now(timezone.utc) - timedelta(minutes=61)).isoformat(), job_id))
+    assert client.get(f"/r/{token}").status_code == 404, "then the link is dead"
     assert client.get("/r/nope").status_code == 404
 
 

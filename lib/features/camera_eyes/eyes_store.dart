@@ -517,6 +517,7 @@ class AskodoxEyesBook {
     this.purchaseOff = false,
     this.practice = 0,
     List<String>? offline,
+    List<String>? blind,
     List<AskodoxEyesBookSale>? sales,
     Map<String, String>? salesAnswers,
     Map<String, String>? rowAnswers,
@@ -533,6 +534,7 @@ class AskodoxEyesBook {
   })  : arrivals = arrivals ?? [],
         days = days ?? {},
         offline = offline ?? [],
+        blind = blind ?? [],
         sales = sales ?? [],
         salesAnswers = salesAnswers ?? {},
         rowAnswers = rowAnswers ?? {},
@@ -547,6 +549,9 @@ class AskodoxEyesBook {
 
   /// "camera name|since" for a phone camera that dropped off the shop Wi-Fi (newest last, 20 kept).
   final List<String> offline;
+
+  /// "camera name|since|covered or turned|end" (end empty = still so; newest last, 20 kept).
+  final List<String> blind;
   bool arrivalsOff;
 
   /// Phase 3 D: "purchase bill?" cards off for this shop (meat yield cards are separate: [arrivalsOff]).
@@ -652,6 +657,18 @@ class AskodoxEyesBook {
         offline.add(line);
         if (offline.length > 20) offline.removeRange(0, offline.length - 20);
         return 'offline';
+      case 'blind':
+        final cam = '${box['cam'] ?? ''}'.replaceAll('|', ' '), at = '${box['at'] ?? ''}', why = '${box['why'] ?? ''}';
+        if (why == 'back') {
+          final i = blind.lastIndexWhere((l) => l.startsWith('$cam|') && l.endsWith('|'));
+          if (i >= 0) blind[i] = '${blind[i]}$at';
+          return '';
+        }
+        final line = '$cam|$at|$why|';
+        if (blind.any((l) => l.startsWith(line))) return '';
+        blind.add(line);
+        if (blind.length > 20) blind.removeRange(0, blind.length - 20);
+        return 'blind';
       case 'sales':
         final rows = askodoxEyesSalesFromBox(box);
         if (rows.isEmpty) return '';
@@ -751,6 +768,7 @@ class AskodoxEyesBook {
         if (purchaseOff) 'purchase_off': true,
         'practice': practice,
         'offline': offline,
+        if (blind.isNotEmpty) 'blind': blind,
         'sales': [for (final x in sales) x.toJson()],
         'sales_answers': salesAnswers,
         'row_answers': rowAnswers,
@@ -787,6 +805,7 @@ class AskodoxEyesBook {
         purchaseOff: raw['purchase_off'] == true,
         practice: int.tryParse('${raw['practice']}') ?? 0,
         offline: [for (final o in (raw['offline'] is List ? raw['offline'] as List : const [])) '$o'],
+        blind: [for (final o in (raw['blind'] is List ? raw['blind'] as List : const [])) '$o'],
         sales: [
           for (final x in (raw['sales'] is List ? raw['sales'] as List : const []))
             if (AskodoxEyesBookSale.fromJson(x) case final s?) s

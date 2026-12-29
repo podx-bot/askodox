@@ -448,8 +448,13 @@ def advance_job(job_id: str, body: StatusBody, request: Request) -> dict:
     user = _authenticated_app_user(request)
     container = request.app.state.container
     try:
+        from app.api.routes import dispatch
+
+        if (jobs(container).get(job_id) or {}).get("kind") in dj.RIDE_KINDS:
+            dispatch.proof_first(container, job_id, body.status)
         job = jobs(container).advance(job_id, partner_user=user, to=body.status)
-        _tell(container, job.get("requester") or "", job, _PUSH_TEXT.get(job.get("status") or "", ""))
+        if job.get("status") != dj.DELIVERED or not dispatch.end_ride(container, job):
+            _tell(container, job.get("requester") or "", job, _PUSH_TEXT.get(job.get("status") or "", ""))
         return _view(container, job, user)
     except DeliveryError as error:
         raise _error(error) from None
@@ -470,7 +475,9 @@ def cancel_job(job_id: str, body: ReasonBody, request: Request) -> dict:
     user = _authenticated_app_user(request)
     container = request.app.state.container
     try:
-        return _view(container, jobs(container).cancel(job_id, requester=user, reason=body.reason), user)
+        from app.api.routes import dispatch
+
+        return _view(container, dispatch.cancel_trip(container, user, job_id, dispatch.ReasonBody(reason=body.reason[:200])), user)
     except DeliveryError as error:
         raise _error(error) from None
 

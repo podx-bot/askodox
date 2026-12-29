@@ -11103,7 +11103,7 @@
       "id": "rides_safety_sos_share_check",
       "name": "Rides: SOS = 112, share my ride, 'అంతా బాగుందా?' check, ratings both ways",
       "purpose": "Owner 2026-12-22: an SOS button on a passenger ride calls 112; family can follow the ride; an odd ride asks the customer; drivers rate customers too.",
-      "expected_behavior": "POST /api/dispatch/trips/network/{id}/sos (requester or partner, passenger ride, LIVE): one row per 2 min (trip_sos), share text for family, owner app push + ops alert red sos:<job> at once, NEVER the other person; the phone opens the 112 dialer after a 3 s count with కాదు. POST/DELETE .../share = /r/<token> page (no script, no numbers / fare / OTP, point hidden at the drop, dead at the ride end or when stopped). dispatch_tick asks 'అంతా బాగుందా?' (push + card check, అవును / సరిచెయ్యి = share / కాదు = SOS) when a passenger ride is off the straight line, stopped 5 min or silent 5 min, at most once per 15 min; unanswered 3 min = ops alert. POST .../rate-customer (partner, after the trip); customer stars shown to a partner only after accept and after 3 ratings; low stars ask one reason. SOS rides keep points 7 days (consent v2 says so); account deletion clears fees / SOS / shares / checks.",
+      "expected_behavior": "POST /api/dispatch/trips/network/{id}/sos (requester or partner, passenger ride, LIVE): one row per 2 min (trip_sos), share text for family, owner app push + ops alert red sos:<job> at once, NEVER the other person; the phone opens the 112 dialer after a 3 s count with కాదు. POST/DELETE .../share = /r/<token> page (no script, no numbers / fare / OTP, point hidden at the drop, dead when stopped or an hour after the end, see ride_night_and_end). dispatch_tick asks 'అంతా బాగుందా?' (push + card check, అవును / సరిచెయ్యి = share / కాదు = SOS) when a passenger ride is off the straight line, stopped 5 min or silent 5 min, at most once per 15 min; unanswered 3 min = ops alert. POST .../rate-customer (partner, after the trip); customer stars shown to a partner only after accept and after 3 ratings; low stars ask one reason. SOS rides keep points 7 days (consent v2 says so); account deletion clears fees / SOS / shares / checks.",
       "roles": [
         "buyer",
         "driver"
@@ -11152,6 +11152,103 @@
           "approved_by": "owner",
           "change": "new: owner 2026-12-22 (SOS = 112 call), design docs/designs/rides-safety V2",
           "date": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "id": "ride_night_and_end",
+      "name": "A ride at night: why it was cancelled, send it home, did you get down?",
+      "purpose": "Owner 2026-12-28 (four videos, part 2): home can follow a ride without the person having to remember it, and leaving a ride early never happens without knowing what is lost.",
+      "expected_behavior": "Design docs/designs/four-videos/night_ride.md (V2 binding). Once a driver accepted, cancel asks why on one sheet with the fee on it; the word stays in its own private table, never in a push, note or details. 'Send this ride home?' is offered at night (21-05 IST, the server decides) or with 15 % battery or less off the charger (the phone decides), once a ride, never sent by itself. When the driver ends a passenger ride and no fresh point shows it at the drop, the passenger is asked: got down = over, still in = SOS + family link go on and staff get a red alert; the ride is never given back to the driver. The family page tells for an hour how it ended and shows a place only with its time.",
+      "roles": [
+        "buyer",
+        "driver"
+      ],
+      "domains": [
+        "rides"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/dispatch/me",
+          "response_keys": [
+            "trip",
+            "again_s"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxRideOffer",
+          "askodoxRideEnd",
+          "askodoxRideEndOut",
+          "askodoxRideEndIn",
+          "askodoxTripWhyFee"
+        ],
+        "symbols": [
+          "askodoxShareOffer",
+          "askodoxTripEndAsk"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_night_ride.py"
+        ],
+        "flutter": [
+          "test/features/trips/night_ride_test.dart"
+        ]
+      },
+      "dependencies": [
+        "rides_safety_sos_share_check"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-28 (four videos, in this order)",
+          "date": "2026-12-29"
+        }
+      ]
+    },
+    {
+      "id": "camera_that_stays",
+      "name": "A camera that stays: how to put it, and told when it is covered or turned",
+      "purpose": "Owner 2026-12-28 (four videos, part 3): a shop knows how to put its camera so it is not lost, and hears at once when it sees nothing.",
+      "expected_behavior": "Design docs/designs/four-videos/camera_stays.md. AskodoxEyesSight says 'covered' (flat picture) or 'turned' (another picture, light evened out) after 60 seconds, by day only; lights out before closing or on every camera is not told. One push to the owner and managers (box hint 'blind', at most one every ten minutes a shop) and a line for a day on the camera eyes page, with the time it saw again. No picture leaves the phone. The guide is one drawn picture and five lines in a sheet on the camera page.",
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxCameraStays"
+        ],
+        "symbols": [
+          "AskodoxEyesSight",
+          "AskodoxCameraStays"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_sight_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-28 (four videos, in this order)",
+          "date": "2026-12-29"
         }
       ]
     },
@@ -22307,6 +22404,49 @@
           "AskodoxVaultScreen",
           "askodoxVaultShow",
           "askodoxVaultState"
+        ]
+      }
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "money"
+      ],
+      "expected_behavior": "A payment that went out has 'Went to a wrong person?'. The person says what happened (sent by mistake, cheated, never sent, stuck, not sure); a cheat, an unknown payment and 'not sure' start with 1930, a slip and a stuck payment with the UPI app. The bank complaint is written by code from the payment message; what is not in the message is left out; copied or shared only by the person. Then the bank, NPCI and RBI steps in order; RBI's 30 days count from the day the bank was told. Kept on the phone only after their own tap; asked again after three days with a line that names no amount and no person. The page is private: no ask bar. Never a promise that money returns.",
+      "flags": {},
+      "history": [
+        "2026-12-28 owner: from his four videos, first in the order"
+      ],
+      "id": "wrong_payment_complaint",
+      "name": "Money went to a wrong number",
+      "purpose": "Within a minute the person holds a ready complaint and knows the next step.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_crisis_support.py",
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": [
+          "test/features/wrong_payment/wrong_payment_logic_test.dart",
+          "test/features/wrong_payment/wrong_payment_screen_test.dart",
+          "test/look/wrong_payment_shots_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxWrongPayOpen",
+          "askodoxWrongPayCopy",
+          "askodoxWrongPayHome"
+        ],
+        "symbols": [
+          "AskodoxWrongPaymentScreen",
+          "askodoxWrongPayLetter"
         ]
       }
     },
