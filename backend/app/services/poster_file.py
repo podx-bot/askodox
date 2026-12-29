@@ -62,7 +62,7 @@ words. Return ONLY one JSON object, no markdown fence:
 {"make": true, "format": "square" | "story" | "a4", "theme": "teal" | "saffron" | "red" | "green" | "blue" |
  "purple" | "pink" | "black_gold" | "", "occasion": "", "art": [], "shop": "business or sender name", "tagline": "", "headline": "big top line",
  "items": [{"name": "Chicken", "price": "₹220 / kg", "art": "chicken"}], "lines": ["one short line"], "badge": "",
- "footer": "phone / address / timings", "show_date": false, "for_shop": true, "same": false, "look": "", "leave_out": []}
+ "footer": "phone / address / timings", "show_date": false, "for_shop": true, "same": false, "look": "", "photo": "", "leave_out": []}
 Rules:
 - Use ONLY facts the person gave in USER MESSAGE or CONVERSATION, or that stand in THE PERSON'S OWN SHOP below: names, items, prices, units, phone, address,
   dates, offer numbers. NEVER invent a phone number, address, price, unit, discount or date. If a price unit was
@@ -87,6 +87,7 @@ Rules:
 - A wish (festival, New Year, thanks): tagline = who it is for ("To all our customers"), lines = ONE short warm wish
   that fits the occasion, no items and no prices unless they asked for them.
 - look: "gold" when they want premium / black and gold, else "" (the app picks the design).
+- photo: "new" ONLY when they ask for a real-looking / AI photo on or behind the poster (or another such photo), else "".
 - headline carries the occasion or the offer ("Sankranti Offer"), not the item and not the shop name.
 - If it is not a poster at all, return {"make": false}.
 
@@ -241,36 +242,64 @@ def poster_from_model(writer: Any, user_text: str, reply: str, context: str = ""
     return poster_shop.settle(poster, data or {}, said or f"{context}\n{user_text}", shop, last) if poster else None
 
 
-def build_png(poster: dict[str, Any]) -> bytes:
+def build_png(poster: dict[str, Any], database_path: str = "") -> bytes:
+    """The drawn poster (PNG); with an AI photo kept for it, the same words over that photo (JPEG)."""
+    photo = diagram_file.read(database_path, str(poster.get("photo") or "")) if database_path and poster.get("photo") else None
+    if photo:
+        from app.services import poster_photo
+
+        return poster_photo.build(poster, photo)
     return poster_draw.build_png(poster)
 
 
 def make_poster(writer: Any, database_path: str, base_url: str, user_text: str, reply: str, context: str = "",
                 *, telugu: bool = False, user: str = "", shop: dict[str, Any] | None = None, said: str = "",
-                better: bool = False) -> dict[str, Any] | None:
+                better: bool = False, photo: str = "") -> dict[str, Any] | None:
     """A card action {kind, label, value, format, poster} that opens the poster, or None when nothing could be made.
-    ``better`` = the person tapped "make it better": the same words in the next look, no AI asked."""
+    ``better`` = the person tapped "make it better": the same words in the next look, no AI asked. ``photo`` = the AI photo
+    just made for the last poster: the same words over it."""
     last = poster_shop.last(database_path, user)
-    if better and last:
-        poster: dict[str, Any] | None = {**last, "look": next_look(last)}
+    if photo and last:
+        poster: dict[str, Any] | None = {**last, "photo": photo}
+    elif better and last:
+        poster = {**last, "look": next_look(last)}
     else:
         poster = poster_from_model(writer, user_text, reply, context, shop=shop, last=last, said=said)
     if poster is None:
         return None
+    wanted_photo = poster.pop("photo_wanted", False)
     try:
-        data = build_png(poster)
+        data = build_png(poster, database_path)
     except Exception:
         return None
     token = diagram_file.store(database_path, data)
     poster_shop.keep(database_path, user, poster, (shop or {}).get("id") or "")
     return {"kind": "open_url", "label": "పోస్టర్ చూడు" if telugu else "Open poster",
-            "value": diagram_file.url_for(base_url, token), "format": poster["format"], "poster": poster}
+            "value": diagram_file.url_for(base_url, token), "format": poster["format"], "poster": poster,
+            **({"photo_wanted": True} if wanted_photo else {})}
 
 
 def next_look(poster: dict[str, Any]) -> str:
     from app.services import poster_looks
 
     return poster_looks.after(poster)
+
+
+def as_post(picture: bytes, most: int = 1_900_000) -> bytes:
+    """The picture for the followers' feed: a PNG that is small enough. A photo keeps its colours and gets fewer pixels."""
+    import io
+
+    from PIL import Image
+
+    if picture.startswith(b"\x89PNG"):
+        return picture if len(picture) <= most else lighter(picture)
+    whole = Image.open(io.BytesIO(picture)).convert("RGB")
+    for part in (1, .86, .74, .64):
+        out = io.BytesIO()
+        whole.resize((int(whole.width * part), int(whole.height * part)), Image.LANCZOS).save(out, "PNG", optimize=True)
+        if out.tell() <= most:
+            return out.getvalue()
+    return lighter(out.getvalue())
 
 
 def lighter(png: bytes) -> bytes:

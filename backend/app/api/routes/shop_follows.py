@@ -119,9 +119,8 @@ def draft_shop_post(business_id: str, body: PostDraftIn, request: Request) -> Di
         # Only one made just now is "this one"; yesterday's is not today's post.
         fresh = poster_shop.last(db, user, business_id, within=1800)
         poster = {**fresh, "format": "square"} if fresh else poster_shop.ready_made(shop, lang)
-    picture = poster_file.build_png(poster)
-    if len(picture) > 1_900_000:
-        picture = poster_file.lighter(picture)
+    poster.pop("photo_wanted", None)  # a photo is asked for in the chat, where its price is told
+    picture = poster_file.as_post(poster_file.build_png(poster, db))
     poster_shop.keep(db, user, poster, business_id)
     return {"caption": poster_shop.caption(poster), "image_base64": base64.b64encode(picture).decode(), "shop": shop["name"]}
 
