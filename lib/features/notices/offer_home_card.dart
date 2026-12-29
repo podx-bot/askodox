@@ -97,7 +97,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
     final shop = Uri.encodeQueryComponent('${d['shop']}');
     int n(String key) => (d[key] as num?)?.toInt() ?? 0;
     final small = TextStyle(fontSize: 14, height: 1.4, color: AskodoxLook.muted);
-    final big = TextStyle(fontSize: 17, height: 1.35, fontWeight: FontWeight.w800, color: AskodoxLook.text);
+    final big = TextStyle(fontSize: MediaQuery.sizeOf(context).height < 700 ? 15 : 17, height: 1.35, fontWeight: FontWeight.w800, color: AskodoxLook.text);
 
     Widget three(String prefix, String yes, VoidCallback onYes, VoidCallback? onEdit, VoidCallback onNo, {String? no}) =>
         Row(children: [

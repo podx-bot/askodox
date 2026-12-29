@@ -6347,8 +6347,14 @@ class _AskodoxPrimaryHomeScreenState
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
               // The money-not-in card keeps its own box on the screen while the person types in it.
               if (!keyboard || AskodoxUnpaid.instance.step.isNotEmpty)
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip(chatOpen: _active)),
+                // A small phone with big letters: a tall card scrolls inside its own half, it never pushes the box off the screen.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: constraints.maxHeight * (keyboard ? .7 : .42)),
+                  child: SingleChildScrollView(
+                      primary: false,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: AskodoxChatPinStrip(chatOpen: _active)),
+                ),
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
               AskodoxOfflineAskStrip(lang: _lang, onAsk: (q) => unawaited(_send(q))),
