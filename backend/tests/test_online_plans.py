@@ -246,6 +246,13 @@ def test_a_running_month_keeps_what_it_was_sold_with(env):
     assert next(p for p in env.plans.view(env.biz, OWNER)["plans"] if p["code"] == "online_100")["orders"] == 40, "the next month is the new one"
 
 
+def test_the_plans_page_gets_the_price_over_the_number_and_the_camera_hours(env):
+    """Seen 2026-12-29: the page said "Rs 0 + GST" for an order over the plan, because the number was never sent."""
+    plans = {p["code"]: p for p in env.plans.view(env.biz, OWNER)["plans"]}
+    assert {c: plans[c]["over_paise"] for c in ("online_100", "online_300", "online_1000")} == dict.fromkeys(("online_100", "online_300", "online_1000"), 30_00)
+    assert plans["online_300"]["a_day"] == {"camera": 600} and "a_day" not in plans["online_100"]
+
+
 def test_families_do_not_replace_each_other_and_the_camera_goes_with_the_small_plan(env, monkeypatch):
     monkeypatch.setattr(sp, "PUT_AWAY", frozenset())  # a shop that took an old plan before they were put away
     env.on()

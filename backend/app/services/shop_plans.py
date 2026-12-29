@@ -400,7 +400,7 @@ class ShopPlans:
             out["online"] = online_plans.view(conn, business_id, self.clock())
             for row in on_sale().values():
                 row = {**row, **online_plans.plan_numbers(conn, row["code"])}
-                item = {"family": row["family"], "orders": row.get("orders", 0), **{k: row[k] for k in ("code", "shops", "limits")}}
+                item = {"family": row["family"], "orders": row.get("orders", 0), **{k: row[k] for k in ("code", "shops", "limits", "over_paise", "a_day") if k in row}}
                 item.update(soon=row["code"] in settings["soon"])
                 if row["kind"] == "plan":
                     out["plans"].append({**item, "name": row["name"], "credits_paise": row["credits_paise"]})
