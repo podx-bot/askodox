@@ -927,7 +927,7 @@ _register(Resource(
     fields=(
         F("summary", "Summary", required=True, list_column=True),
         F("reason", "Reason", "enum", options=ANSWER_CORRECTION_REASONS, list_column=True, filter=True),
-        F("source", "How it was caught", "enum", options=("button", "typed", "agent"), list_column=True, filter=True),
+        F("source", "How it was caught", "enum", options=("button", "typed", "agent", "checker"), list_column=True, filter=True),
         F("scope", "Applies to (question = this question only; everyone = a general rule in every answer)", "enum",
           options=("question", "everyone"), list_column=True, filter=True),
         F("question", "User's question (masked)", "longtext"),
@@ -1475,10 +1475,13 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
     "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
     "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
-    # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): off until the owner switches it on; AI rupees of one night.
-    "company.on": (0, 1, 0),
+    # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): on since his yes of 2026-12-29; AI rupees of one night.
+    "company.on": (0, 1, 1),
     "company.rupees_a_night": (0, 500, 10),
     "company.meeting_rupees_a_day": (0, 500, 25),  # AI team meeting (company_meeting.py): listening + answers + voices of one day
+    # The agent that checks the chat's answers (owner 2026-12-29, answer_checker.py): staff and testers' chats only.
+    "checker.on": (0, 1, 1),
+    "checker.rupees_a_day": (0, 1000, 50),
     # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
     "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it

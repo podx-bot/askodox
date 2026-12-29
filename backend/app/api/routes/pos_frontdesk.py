@@ -932,6 +932,10 @@ def calc_bill(body: CalcBillIn, request: Request) -> dict:
     out = sop.solve(user, body.text, body.te) or _chat_calc(request).solve(user, body.text, body.te, body.asked)
     if out is None:
         return {"card": None}
+    from app.services import answer_checker
+
+    answer_checker.note(container, user, asked=body.text, history=[{"role": "app", "text": "(the chat's own question was still open)"}] if body.asked else [],
+                        decision={"reply": out.get("reply"), "action": "calc_bill", "card": out.get("card")}, language="te" if body.te else "en")
     return _with_pay(request, user, out)
 
 

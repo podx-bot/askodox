@@ -509,11 +509,22 @@ function tdWay(rows){if(!rows.length)return '<div class="card muted">డేట�
   return '<div class="tbl tdt"><table><thead><tr><th>అడుగు</th><th>ఆ రోజు</th><th>నెలలో</th><th>ఇక్కడ ఆగినవాళ్ళు (నెలలో)</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.label)+'</td><td>'+s.day+'</td><td><b>'+s.month+'</b></td><td>'+(s.stopped_month===null?"":s.stopped_month)+'</td></tr>').join("")+'</tbody></table></div>'}
 function tdAgents(a,may){if(!a)return '<div class="card muted">ఇంకా లేదు: కంపెనీ ఏజెంట్లు ఈ server లో ఇంకా రాలేదు.</div>';
   const P=STATE.tdProposals=(a.proposals||[]);
-  return (a.on===false?'<div class="card muted">ఏజెంట్లు OFF లో ఉన్నాయి. కింద సెట్టింగ్స్‌లో on చేయొచ్చు.</div>':'')+(a.reports||[]).map(r=>'<div class="card"><b>'+esc(r.name||r.role)+'</b> <span class="muted">'+esc(r.night||"")+'</span>'+
+  return '<div class="card"><b>ఏజెంట్లు '+(a.on?'ON':'OFF')+'</b> <span class="muted">'+(a.on?'రోజూ తెల్లవారుజామున 3 నుంచి 5:30 మధ్య రిపోర్ట్ రాస్తారు. రాత్రికి ₹'+a.rupees_a_night+' దాటదు.':'వీళ్ళు ఇప్పుడు పని చేయడం లేదు.')+'</span>'+(may?' <button class="p" onclick="tdSwitch(\'company-agents\','+!a.on+')">'+(a.on?'ఆఫ్ చేయండి':'ఆన్ చేయండి')+'</button>':'')+'</div>'+(a.reports||[]).map(r=>'<div class="card"><b>'+esc(r.name||r.role)+'</b> <span class="muted">'+esc(r.night||"")+'</span>'+
     ((r.lines||[]).length?r.lines.map(l=>'<div>'+esc(l)+'</div>').join(""):'<div class="muted">'+esc(r.note||"రిపోర్ట్ ఇంకా లేదు")+'</div>')+'</div>').join("")+
    (P.length?'<h3>మీ మాట కోసం</h3>':'')+P.map((p,i)=>'<div class="card"><b>'+esc(p.what)+'</b><div class="muted">'+esc(p.why||"")+'</div>'+(p.text?'<div class="mono">'+esc(p.text)+'</div>':'')+
     (p.state==="waiting"&&may?'<div class="bar"><button class="p" onclick="tdAnswer('+i+',\'yes\')">అవును</button><button onclick="document.querySelector(\'#td_c'+i+'\').hidden=false">సరిచెయ్యి</button><button onclick="tdAnswer('+i+',\'no\')">కాదు</button></div>'+
      '<div id="td_c'+i+'" hidden><input id="td_w'+i+'" placeholder="ఎలా మార్చాలో రాయండి"> <button class="p" onclick="tdAnswer('+i+',\'change\')">పంపు</button></div>':'<div>'+badge(p.state)+'</div>')+'</div>').join("")}
+async function tdSwitch(what,on){try{await call(what+"/settings","PUT",{on});today()}catch(e){alert(errText(e))}}
+/* The agent that checks the chat's answers (routes/answer_checks.py). */
+function tdChecker(c,may){if(!c)return '<div class="card muted">ఇంకా ఏ జవాబూ చూడలేదు.</div>';const W=STATE.tdWrong=c.waiting||[],w=c.week;
+  const turn=r=>'<div><span class="badge b-warn">'+esc(r.about)+'</span></div><div><span class="muted">అడిగింది:</span> '+esc(r.asked)+'</div><div><span class="muted">చెప్పింది:</span> '+esc((r.answer||"").slice(0,400)||"(మాట లేదు)")+'</div><div><b>ఏం తప్పు:</b> '+esc(r.why)+'</div>'+(r.right_answer?'<div><b>సరైనది:</b> '+esc(r.right_answer)+'</div>':'');
+  return '<div class="card"><b>ఈ ఏజెంట్ '+(c.on?'ON':'OFF')+'</b> <span class="muted">స్టాఫ్, టెస్టర్ల చాట్ జవాబులు మాత్రమే చూస్తాడు. ఈ రోజు ఖర్చు '+tdVal(c.spent_paise)+', హద్దు ₹'+c.rupees_a_day+'.</span>'+(may.settings?' <button class="p" onclick="tdSwitch(\'answer-checks\','+!c.on+')">'+(c.on?'ఆఫ్ చేయండి':'ఆన్ చేయండి')+'</button>':'')+
+   '<div>గత 7 రోజుల్లో చూసినవి: <b>'+w.looked+'</b>, తప్పు: <b>'+w.wrong+'</b></div></div>'+
+   W.map((r,i)=>'<div class="card">'+turn(r)+(can("feedback:edit")?'<div class="bar"><button class="p" onclick="tdWrong('+i+',\'yes\')">అవును, తప్పే</button><button onclick="document.querySelector(\'#tw_c'+i+'\').hidden=false">సరిచెయ్యి</button><button onclick="tdWrong('+i+',\'no\')">కాదు, జవాబు సరైనదే</button></div>'+
+    '<div id="tw_c'+i+'" hidden><input id="tw_w'+i+'" placeholder="సరైన జవాబు మీ మాటల్లో"> <button class="p" onclick="tdWrong('+i+',\'change\')">పంపు</button></div>':'')+'</div>').join("")+
+   ((c.to_fix||[]).length?'<h3>కోడ్‌లో సరిచేయాల్సినవి (Claude కి చెప్పండి)</h3>'+c.to_fix.map(r=>'<div class="card">'+turn(r)+'</div>').join(""):'')}
+async function tdWrong(i,answer){const r=STATE.tdWrong[i],w=document.querySelector("#tw_w"+i),words=w?w.value.trim():"";if(answer==="change"&&!words){w.focus();return}
+  try{await call("answer-checks/"+encodeURIComponent(r.id),"POST",{answer,words:answer==="change"?words:""});today()}catch(e){alert(errText(e))}}
 /* His answer to an agent's proposal, the same way here and in the meeting: the page and the ready words come under r.open. */
 async function agentAnswer(id,answer,words){const r=await call("company-agents/proposals/"+encodeURIComponent(id),"POST",{answer,words:answer==="change"?words:""}),o=r&&r.open||{};
   return {proposal:r&&r.proposal||{},view:ITEMS[o.view]?o.view:"",text:o.text||""}}
@@ -533,7 +544,7 @@ async function today(){const d=await call("today"+(STATE.tdDay?"?day="+STATE.tdD
   '<h3 class="cath">కేర్ కోసం ఆగినవాళ్ళు</h3><div class="card">'+(K.built?(K.count?'<b>'+K.count+'</b> ఆర్డర్ ఫిర్యాదులు, ఎక్కువసేపు ఆగింది '+mins(K.longest_minutes):'ఆర్డర్ ఫిర్యాదులు ఏవీ ఆగలేదు.'):'<span class="muted">ఆర్డర్ కేర్: ఇంకా లేదు.</span>')+
    '<div>సపోర్ట్ డెస్క్: '+K.desk_total+(K.desk_overdue?', సమయం దాటినవి '+K.desk_overdue:'')+' <button onclick="go(\'supportdesk\')">చూడండి</button></div></div>'+
    (K.cases.length?grid(K.cases,[["kind_te","ఏమిటి"],["shop","షాపు"],["who","ఎవరు చెప్పాలి"],["minutes","ఎంతసేపు",mins]]):"")+
-  '<h3 class="cath">కంపెనీ ఏజెంట్లు</h3>'+tdAgents(d.agents,C.agents)+
+  '<h3 class="cath">తప్పు జవాబులు పట్టుకునే ఏజెంట్</h3>'+tdChecker(d.checker,C)+'<h3 class="cath">కంపెనీ ఏజెంట్లు</h3>'+tdAgents(d.agents,C.agents)+
   '<h3 class="cath">ధరలు, హద్దులు, switches</h3><div class="card"><div><b>ఆన్‌లైన్ ప్లాన్‌ల switch:</b> <select id="td_state" '+(C.prices?'':'disabled')+'>'+["off","test","on"].map(s=>'<option '+(s===B.state?'selected':'')+'>'+s+'</option>').join("")+'</select> <span class="muted">off = లెక్కపెడుతుంది, ఎవరినీ ఆపదు. test = billing testers షాపులకి. on = Play Billing పూర్తయ్యాకే.</span></div>'+
    '<div><label><input type="checkbox" id="td_food" '+(B.food_by_app?'checked':'')+(C.prices?'':' disabled')+'> ఆన్‌లైన్ హోటల్ ఆర్డర్ల 5% GST మనం కట్టాలి</label> <span class="muted">మీ CA అవును అన్నాకే ఆన్ చేయండి. ఆన్ చేస్తే షాపు బిల్లులో ఆ GST రాదు; షాపు రీఛార్జ్ నుంచి తీసుకుని మనం ప్రభుత్వానికి కడతాం.</span></div>'+
    '<table><tr><th>ప్లాన్ ధర (GST కాకుండా)</th><th>₹</th><th></th></tr>'+B.prices.map(p=>line(p.name,tdBox(p.code,p.price,{part:"prices",may:C.prices}),p.active?"అమ్మకంలో ఉంది":"ఇంకా అమ్మకంలో లేదు")).join("")+
