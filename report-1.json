@@ -1,0 +1,1311 @@
+[
+ {
+  "page": "/account-status",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "This account is suspended. Contact support for help.",
+   "Account suspended"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/account-status",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/account-status",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/admin/settings",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/settings",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/settings",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/bills/:id",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/bills/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/bills/:id",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "GST, ഫോട്ടോ, വിവരങ്ങൾ",
+   "HSN, സ്റ്റോക്ക്, ഫോട്ടോ",
+   "Chicken item 1"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "എന്തുകൊണ്ട്: Reasons: closed."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഗാലറിയിൽ നിന്ന് QR",
+   "ടിക്കറ്റിലെ QR-ന്റെ ഫോട്ടോ എടുക്കുക",
+   "കസ്റ്റമറുടെ ഫോണിലെ QR",
+   "QR-ന്റെ ഫോട്ടോ എടുക്കുക"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "••demo"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/brief",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX എഴുതിത്തരും · നിങ്ങൾ സമ്മതിച്ചാലേ അയയ്ക്കൂ"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/brief",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/brief",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Deal #0"
+  ],
+  "empty": [
+   "618 [<'askodoxDealChatField'>]  | വാങ്ങുന്നയാൾക്കോ വിൽക്കുന്നയാൾക്കോ മെസേജ് അയയ്ക്കുക"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/devices/live",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "കണക്ഷനിൽ പ്രശ്നം: connect_failed"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/devices/live",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices/live",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/guide-session",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/guide-session",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/guide-session",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "470  വില | ",
+   "663  വില | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Chick",
+   "Calf",
+   "Brownie",
+   "Baby elephant"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ശ്രദ്ധിക്കൂ: ഇവ ഏകദേശ കണക്കുകൾ മാത്രമാണ്, കൃത്യമല്ല. നിങ്ങളുടെ സ്വന്തം കണക്കുകളാണ് ശരി. ASKODOX ഉത്തരവാദിയല്ല."
+  ],
+  "empty": [
+   "443 [<'askodoxKitchenSpend'>]  | ഇന്നത്തെ ചെലവ് ₹"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX only keeps a record of this advance. The money is with the shop, not with ASKODOX or any bank. ASKODOX does not hold, guarantee, insure or refund this money and is not responsible for it. It is not a wallet or bank account and earns no interest. It can be used only at this shop, and only when you approve each use in your ASKODOX app. Give an advance only to a shop you trust."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "സുപ്രഭാതം, రవి",
+   "AI കൊണ്ട് തരംതിരിക്കുക",
+   "ASKODOX",
+   "Buy and sell anything with AI"
+  ],
+  "empty": [
+   "714 [<'askodoxComposerField'>]  | എന്നോട് പറയൂ, ഞാൻ ചെയ്യാം"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഉദാ: 5% വരെ കിഴിവ് / 10 kg-ന് മുകളിൽ 8% / വിലപേശൽ ഇല്ല",
+   "10 kg-ന് മുകളിൽ 8%"
+  ],
+  "empty": [
+   "196 [<'askodoxShopBargainSay'>]  | ഉദാ: 5% വരെ കിഴിവ് / 10 kg-ന് മുകളിൽ 8% / വിലപേശൽ ഇല്ല"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "ASKODOX DESK",
+   "తెలుగు",
+   "हिंदी",
+   "English",
+   "Hello!\nWhat would you like?",
+   "UPI-യും ക്യാഷും രണ്ടും എടുക്കും"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "കിച്ചൻ (KOT)",
+   "KOT 1 · takeaway",
+   "റെഡി · Chicken item 1",
+   "KOT 2 · delivery",
+   "പുതിയത് · Chicken item 1",
+   "KOT 3 · takeaway",
+   "തയ്യാറാകുന്നു · Chicken item 1",
+   "KOT 4 · takeaway",
+   "തയ്യാറാകുന്നു · Chicken item 1"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഗാലറിയിൽ നിന്ന് QR",
+   "പേര് തിരയൂ, അല്ലെങ്കിൽ കടയിലെ / ടേബിളിലെ QR-ന്റെ ഫോട്ടോ എടുക്കൂ",
+   "Demo Chicken",
+   "Demo Chicken",
+   "Demo Chicken",
+   "QR-ന്റെ ഫോട്ടോ എടുക്കുക"
+  ],
+  "empty": [
+   "247 [<'askodoxOrderCodeStepsSearch'>]  | കടയുടെ പേര് അല്ലെങ്കിൽ സാധനം"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഒരു തവണ മാത്രം · ASKODOX പറഞ്ഞുതരും, കാണിച്ചുതരും",
+   "ASKODOX ഫോണിലെ പ്രധാന സഹായി ആക്കണോ? അങ്ങനെയെങ്കിൽ ഫോണിന്റെ അസിസ്റ്റന്റ് തുറക്കുന്ന രീതിയിൽ ഏത് ആപ്പിൽ നിന്നും ASKODOX തുറക്കും. പുതിയ ഫോൺ വേണ്ട.",
+   "ഏത് ആപ്പിൽ നിന്നും ASKODOX തുറക്കാൻ\nസെറ്റിംഗ്സിൽ Digital assistant ആയി ASKODOX തിരഞ്ഞെടുക്കൂ. പിന്നെ: Hold the Home button, or swipe up from a bottom corner of the screen. Some phones also allow holding the power button (Settings -> Power button).",
+   "ഫോൺ ASKODOX-നെ ഒരിക്കലും നിർത്താതിരിക്കാൻ"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "നിങ്ങളുടെ OK കിട്ടാൻ കാത്തിരിക്കുന്നു"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "നിങ്ങൾ പറയുന്നത് നോക്കാനായി ഞാൻ ചെറിയ ചിത്രങ്ങൾ AI-ലേക്ക് അയയ്ക്കും, അതിനു മുമ്പ് മുഖങ്ങൾ ഈ ഫോണിൽത്തന്നെ മങ്ങിക്കും; അവിടെ ഒന്നും സൂക്ഷിക്കില്ല. നടന്ന കാര്യങ്ങളുടെ ചിത്രങ്ങൾ ഈ ഫോണിൽ മാത്രം, 7 ദിവസം ഉണ്ടാകും.",
+   "CCTV, പഴയ ഫോൺ, റിപ്പോർട്ട്"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "• Show one item / packet -- I add it to your items with its name and MRP",
+   "• Show a menu / price board -- I add the items with prices",
+   "• Show a supplier's bill -- I record the purchase, stock and supplier account",
+   "• Show our own sale bill / hand slip -- I save it as a sale",
+   "• Show our bill a customer brought back -- I record the return",
+   "• Record a shop video -- I add the items and make a video of the best scenes"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Ravi demo",
+   "ഇന്ന് · issued",
+   "ഇന്ന് · issued",
+   "ഇന്ന് · issued",
+   "ഇന്ന് · issued",
+   "Leads"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Delivery from the shop to House 4, Gandhi road",
+   "കസ്റ്റമറുടെ പണം UPI വഴി നേരെ നിങ്ങളുടെ അക്കൗണ്ടിലേക്ക് വരും. ASKODOX അത് ഒരിക്കലും കൈവശം വയ്ക്കില്ല.",
+   "Demo Chicken → House 4, Gandhi road",
+   "••0013 · done · ₹50 ക്യാഷ്"
+  ],
+  "empty": [
+   "184 [<'askodoxDeliveryLine'>]  | ഒറ്റ വരിയിൽ പറയൂ അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Chicken item 1 · ₹25 / കിലോ",
+   "രണ്ടും · ASKODOX-ൽ കാണിക്കുന്നുണ്ട്"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "CEO · the whole shop",
+   "5 orders today: 4 from customers' own phones, 1 from the counter.",
+   "CFO · money",
+   "Accounts agent",
+   "Orders agent"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "phone",
+  "went": "/",
+  "empty": [
+   "241 [<'askodoxPttCode'>] ഗ്രൂപ്പ് കോഡ് | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Development builds only. Use these values to send a Firebase Console test to THIS phone only. Never share them publicly and never send a campaign to all users while testing.",
+   "Firebase in this build",
+   "Not configured: FIREBASE_* build values are missing",
+   "Push registration",
+   "notConfigured",
+   "FCM registration token",
+   "Firebase Installation ID",
+   "Show full values",
+   "In-App Messaging opt-in",
+   "Off (Notifications -> Offer messages in the app)",
+   "Refresh",
+   "Developer Diagnostics"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Redmi Note 9, 32 ഇഞ്ച് LG ടിവി",
+   "TV"
+  ],
+  "empty": [
+   "171 [<'askodoxExchangeModel'>]  | Redmi Note 9, 32 ഇഞ്ച് LG ടിവി"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഡിജിറ്റൽ, IT സർവീസുകൾ",
+   "1 km",
+   "2 km",
+   "5 km",
+   "10 km",
+   "25 km",
+   "കോഡ് / QR വഴി ഓർഡർ"
+  ],
+  "empty": [
+   "60 [<'askodoxDirSearch'>]  | കടയുടെ പേര്, പ്രദേശം…"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 15 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/tools/count",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "total"
+  ],
+  "empty": [
+   "72 [<'askodoxPhotoCountWhat'>] എന്താണ് എണ്ണേണ്ടത്? (ഉദാ: ഇഷ്ടിക, കുപ്പി, ചാക്ക്) | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/tools/count",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/count",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "phone",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ },
+ {
+  "page": "/watchlist",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ഓരോ ആവശ്യവും ചോദ്യവും ഫലവും ഡീലും ASKODOX-ൽ ഒരിടത്ത് വരിയായി കാണാം.",
+   "ഇതുവരെ സംഭാഷണങ്ങളില്ല. തുടങ്ങാൻ ASKODOX-നോട് എന്തെങ്കിലും ചോദിക്കൂ."
+  ],
+  "errors": []
+ },
+ {
+  "page": "/watchlist",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/watchlist",
+  "size": "small",
+  "went": "/",
+  "errors": [
+   "A RenderFlex overflowed by 61 pixels on the bottom. @ lib/features/home/presentation/askodox_primary_home_screen.dart:6329:20"
+  ]
+ }
+]
