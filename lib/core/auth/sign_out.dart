@@ -167,6 +167,7 @@ const askodoxAccountScopedPrefixes = <String>[
 /// `askodox.` key belongs in one of these lists (guard `test/audit/audit_private_test.dart`); one that holds anything a
 /// person said, chose about themselves or owns belongs above. A line that ends with a dot stands for all keys that begin so.
 const askodoxPhoneSettingKeys = <String>[
+  'askodox.counts.', // this phone told its town this month, and how the app was installed (nobody in it)
   'askodox.livecheck.others.front.v1', // which camera of this phone takes a helper's face check
   'askodox.web.iphone.setup.v1', // this iPhone's browser finished / closed the Home Screen setup strip
   'askodox.locale',

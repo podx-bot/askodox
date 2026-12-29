@@ -410,6 +410,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     if talked:
         return talked
+    # "Add 123 to it" right after a sum goes straight back to the calculator (real model 2026-12-29: once it went to the advisor instead).
+    summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
+    if summed:
+        if on_text is not None:
+            on_text(summed)
+        return _sum_said(summed, locale)
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
@@ -476,6 +482,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         cards = _chat_cards(request, payload, capabilities)
         if cards and _accepts(service.decide, "chat_cards"):
             extra["chat_cards"] = cards
+        from app.services import exact_sums
+
+        if getattr(service, "anthropic_api_key", ""):
+            extra["capabilities"] = [*capabilities, exact_sums.CAPABILITY]
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
         decision = service.decide(
@@ -486,6 +496,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             **extra,
         )
 
+        # What a photo sent with these words shows goes along (owner 2026-12-29: the talk answered about a photo it never got).
+        photo_facts = service.attachment_facts_of(payload.message) if "Attachment facts:" in payload.message else ""
         if decision and decision.get("chat_card") == "partner_join":  # no form where the talk is on (owner 2026-12-27)
             talked = _work_talk(request, service, user_words, locale, history)
             if talked:
@@ -498,7 +510,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return needed
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
             if talked:
                 return talked
             # The helper could not: the ordinary cards answer, as for everybody else.
@@ -506,17 +518,26 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
             # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
             # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
 
+        if decision and decision.get("sums"):
+            summed = _sums_talk(service, user_words, payload.message, locale, history, request=request)
+            if summed:
+                if on_text is not None:
+                    on_text(None)  # words of the routing AI already shown are taken back
+                    on_text(summed)
+                return _sum_said(summed, locale)
+            extra["capabilities"] = capabilities  # it could not, or it was no sum: the chat answers itself
+            decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         if page is not None and decision:
             decision, open_page = _take_open_page(decision, page)
             if not open_page and page.pages and decision.get("action") == "open_page" and not decision.get("app_action"):
@@ -789,8 +810,53 @@ def _needed_now(request: Request, decision: dict, words: str, locale: str | None
                                          "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
 
 
+FACTS_MARK = "Attachment facts:"
+
+
+def _sum_said(reply: str, locale: str | None) -> AssistantDecision:
+    return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="exact_sums", confidence=1.0, source="universal_ai",
+                             search_ready=False, reply_language=str(locale or ""))
+
+
+def _sums_go_on(request: Request, service: Any, words: str, message: str, locale: str | None, history: list[dict]) -> str:
+    """The last thing said here was a sum: these words go to the calculator first (it hands back what is no sum). "" = not so."""
+    from app.services import shop_talk
+
+    user = _signed_user(request)
+    if not user or not history or not getattr(service, "anthropic_api_key", ""):
+        return ""
+    try:
+        state = shop_talk_store(request).get(user + shop_talk.SUMS)
+        if not state or not shop_talk.goes_on(state, words, history):
+            return ""
+    except Exception:
+        logger.exception("exact_sums: store failed")
+        return ""
+    return _sums_talk(service, words, message, locale, history, request=request)
+
+
+def _sums_talk(service: Any, words: str, message: str, locale: str | None, history: list[dict], request: Request | None = None) -> str:
+    """A sum worked out by the calculator, in words; "" = not a sum or it failed (the chat answers)."""
+    from app.services import exact_sums, shop_talk, shopkeeper_talk
+
+    begun, code = time.monotonic(), str(locale or "te")[:2].lower()
+    try:
+        said = exact_sums.turn(words, ask=shopkeeper_talk.asker(service), facts=service.attachment_facts_of(message), before=history,
+                               language=shop_talk._LANG.get(code, "the language they write in, in its own script."), script=shop_talk._SCRIPT.get(code)) or ""
+    except Exception:
+        logger.exception("exact_sums: turn failed")
+        said = ""
+    if request is not None and (user := _signed_user(request)):
+        try:
+            shop_talk_store(request).save(user + shop_talk.SUMS, {"last": said} if said else None)
+        except Exception:
+            logger.exception("exact_sums: store failed")
+    print(f"ASKODOX SUMS: ok={bool(said)} ms={int((time.monotonic() - begun) * 1000)}", flush=True)
+    return said
+
+
 def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
-               started: bool = False, in_view: str = "") -> AssistantDecision | None:
+               started: bool = False, in_view: str = "", facts: str = "") -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
     is going on and these words follow it."""
     from app.services import shop_talk, shopkeeper_talk
@@ -824,7 +890,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
             state = {}
         begun = time.monotonic()
         done = shop_talk.turn(state, words, desk, ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(),
-                              before=history)
+                              before=history, facts=facts)
         print(f"ASKODOX SHOP TALK: calls={done['calls'] if done else 0} ms={int((time.monotonic() - begun) * 1000)} "
               f"waits={bool(done and done['state']['waiting'])} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
         kept.save(user, {**done["state"], "shop": shop} if done else None)

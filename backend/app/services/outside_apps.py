@@ -33,7 +33,7 @@ APPS: List[Dict[str, Any]] = [
     {"id": "porter", "name": "Porter", "package": "com.theporter.android.customerapp", "kinds": GOODS},
 ]
 
-JOIN_PLAY = "https://play.google.com/store/apps/details?id=com.askodox.app&referrer=" + quote(
+JOIN_PLAY = "https://play.google.com/store/apps/details?id=com.askodox.askodox&referrer=" + quote(
     "utm_source=partner_invite&utm_campaign=join")
 
 

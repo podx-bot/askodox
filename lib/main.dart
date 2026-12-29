@@ -49,6 +49,7 @@ import 'features/home/domain/result_board.dart';
 import 'features/camera_live/live_moments.dart' show AskodoxLiveMomentStore;
 import 'features/meeting/meeting_logic.dart' show askodoxTidyMeetingAnswers;
 import 'features/morning_brief/morning_brief_screen.dart';
+import 'features/privacy/domain/app_counts.dart';
 import 'features/shops/domain/shop_link_install.dart';
 import 'features/vault/vault_screen.dart';
 import 'features/yield/closing_alert.dart';
@@ -159,6 +160,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     askodoxSessionRenewer = _renewal.renew;
     // The few services without a provider (voice, photo reading) send this person's sign-in too.
     askodoxSessionTokenOf = _token;
+    LocationController.onPlaceSaved = () => unawaited(_appCounts()); // the first place of the month may come later than the start
     // Owner 2026-11-23 (ASKODOX Lite step 2): watch the net; slow / none -> Lite mode by itself.
     final netBase = ref.read(appConfigProvider).apiBaseUrl;
     if (netBase != null && netBase.hasScheme) AskodoxNetQuality.instance.start(askodoxHealthProbe(netBase));
@@ -207,6 +209,17 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
       await _openLinkedShop();
     } catch (_) {
       // a count never blocks start-up
+    }
+    await _appCounts();
+  }
+
+  /// Town and way of installing, counted with nobody in them (owner 2026-12-29): only for who is signed in, sent without it.
+  Future<void> _appCounts() async {
+    if (!mounted || !_hasUsableSession()) return;
+    try {
+      await askodoxTellAppCounts(ref.read(apiClientProvider), await askodoxStartupPrefs());
+    } catch (_) {
+      // told at the next start
     }
   }
 

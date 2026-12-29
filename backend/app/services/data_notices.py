@@ -42,15 +42,15 @@ ITEMS: List[Dict[str, Any]] = [
         "title": {"en": "Location", "te": "లొకేషన్"},
         "short": {
             "en": "Location finds shops near you. Your exact spot is never shown, except your shop’s place.",
-            "te": "దగ్గర షాపులు చూపడానికే లొకేషన్. మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.",
+            "te": "దగ్గర షాపులు చూపడానికి లొకేషన్. మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.",
         },
         "why": {
-            "en": "To show nearby shops and services and to name your area. If you run a shop: to find where it stands, from the place you make its bills.",
-            "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి. మీకు షాప్ ఉంటే, మీరు బిల్లులు వేసే చోటును బట్టి షాప్ ఎక్కడ ఉందో తెలుసుకోవడానికి.",
+            "en": "To show nearby shops and services and to name your area. If you run a shop: to find where it stands, from the place you make its bills. We also count how many people use ASKODOX in each town: the town’s or state’s name alone, without who you are.",
+            "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి. మీకు షాప్ ఉంటే, మీరు బిల్లులు వేసే చోటును బట్టి షాప్ ఎక్కడ ఉందో తెలుసుకోవడానికి. ఏ ఊళ్ళో ఎంతమంది ASKODOX వాడుతున్నారో కూడా లెక్కపెడతాం: ఊరి పేరు మాత్రమే, మీరెవరో కాదు.",
         },
         "kept": {
-            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center. Your shop’s place is kept with the shop until you take it off the map in Business details; if you have staff, their attendance goes on using it, seen only by your team.",
-            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు. మీ షాప్ చోటు షాప్‌తో పాటు ఉంటుంది; బిజినెస్ వివరాల్లో మ్యాప్ నుంచి ఎప్పుడైనా తీసేయొచ్చు. స్టాఫ్ ఉంటే వాళ్ల హాజరుకు మాత్రం ఆ చోటు ఉంటుంది, మీ టీమ్‌కు మాత్రమే కనిపిస్తుంది.",
+            "en": "The place you choose is saved on this phone only. Once a month the phone tells us just its town’s (or state’s) name, without your name, number or account, and never the exact spot. You can clear it in the Privacy Center. Your shop’s place is kept with the shop until you take it off the map in Business details; if you have staff, their attendance goes on using it, seen only by your team.",
+            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. నెలకి ఒకసారి ఆ ఊరి పేరు మాత్రమే ఫోన్ మాకు చెప్తుంది; మీ పేరు, నంబర్, ఖాతా, ఖచ్చితమైన చోటు ఎప్పుడూ కాదు. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు. మీ షాప్ చోటు షాప్‌తో పాటు ఉంటుంది; బిజినెస్ వివరాల్లో మ్యాప్ నుంచి ఎప్పుడైనా తీసేయొచ్చు. స్టాఫ్ ఉంటే వాళ్ల హాజరుకు మాత్రం ఆ చోటు ఉంటుంది, మీ టీమ్‌కు మాత్రమే కనిపిస్తుంది.",
         },
         "shared": {
             "en": "Sellers see your area, never your exact location. Customers see where your shop stands: we tell you when it is put on the map, and a shop that may be a home is shown only after your yes.",
@@ -256,6 +256,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "బయటి సైట్ల లింకులు నొక్కినప్పుడు (Amazon, Flipkart, ఇన్సూరెన్స్ మొదలైనవి): సైట్ పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), కోడ్ చేసిన యాప్ ID (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత ID, వెతికిన మాట లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
     {"id": "usage_counts", "days": 400, "en": "How much you use each part of ASKODOX (only counts with your account: how many times chat, bills, orders and so on, and on which day; never what you typed or any amount): 400 days, or until you delete your account.",
      "te": "ASKODOX లో ఏ భాగం ఎంత వాడారో (మీ ఖాతాతో లెక్క మాత్రమే: చాట్, బిల్లులు, ఆర్డర్లు ఏ రోజు ఎన్నిసార్లు; మీరు టైప్ చేసింది, డబ్బు మొత్తాలు ఎప్పుడూ కాదు): 400 రోజులు, లేదా మీరు ఖాతా తొలగించే వరకు."},
+    {"id": "town_counts", "days": 400, "en": "How many people use ASKODOX in each town, and how the app was installed (from Play, a shop's link, an advertisement): numbers only, nobody's name, number or account with them, 400 days. With no place in the app (chosen by you, or found when you allow location), no town is counted.",
+     "te": "ఏ ఊళ్ళో ఎంతమంది ASKODOX వాడుతున్నారు, యాప్ ఎలా పెట్టుకున్నారు (Play నుంచి, షాపు లింక్ నుంచి, ప్రకటన నుంచి): అంకెలు మాత్రమే, వాటితో ఎవరి పేరు, నంబర్, ఖాతా ఉండవు, 400 రోజులు. యాప్‌లో చోటు లేకపోతే (మీరు ఎంచుకున్నది, లేదా లొకేషన్ ఇస్తే దొరికినది) ఊరు లెక్కలోకి రాదు."},
     {"id": "print_files", "hours": 24, "en": "Files sent to print: 1 hour if not sent, 2 hours after you get the prints, 24 hours at most; never read by AI.",
      "te": "ప్రింట్‌కి పంపిన ఫైళ్ళు: పంపకపోతే 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; AI చదవదు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
