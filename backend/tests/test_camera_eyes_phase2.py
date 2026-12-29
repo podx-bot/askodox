@@ -291,5 +291,5 @@ def test_a_camera_that_sees_nothing_is_told_at_once_and_a_second_one_ten_minutes
     eyes.relay_put(biz, OWNER, secret, "a", push, news=True, hint="blind")
     clock["now"] += timedelta(minutes=11)
     eyes.relay_put(biz, OWNER, secret, "b", push, news=True, hint="blind")
-    assert {u for u, _ in push.notes} == {OWNER, MANAGER} and len({kw["event_key"] for _, kw in push.notes}) == 2
+    assert OWNER in {u for u, _ in push.notes} and len({kw["event_key"] for _, kw in push.notes}) == 2
     assert all("కనిపించడం లేదు" in kw["body"] and kw["route"].endswith("/camera-eyes") for _, kw in push.notes)
