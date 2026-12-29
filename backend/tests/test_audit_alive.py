@@ -206,7 +206,9 @@ def test_railway_gives_time_to_finish_and_does_not_give_up_early(where):
     deploy = json.loads(where.read_text())["deploy"]
     assert deploy["restartPolicyMaxRetries"] >= 10 and deploy["healthcheckPath"] == "/health"
     waits = int(re.search(r"timeout_graceful_shutdown=(\d+)", (BACKEND / "serve.py").read_text()).group(1))
-    assert waits < int(deploy["drainingSeconds"]) <= 60, "requests that run get serve.py's time, then the rest is written"
+    # A number, whatever Railway's own page shows: with "25" it refused the whole version (live, 2026-12-29).
+    assert type(deploy["drainingSeconds"]) is int and type(deploy["healthcheckTimeout"]) is int
+    assert waits < deploy["drainingSeconds"] <= 60, "requests that run get serve.py's time, then the rest is written"
     from app.services import before_start
 
     longest = max(before_start.COPY_S, before_start.RESTORE_S) + 15 + start_check.HOLD_S
