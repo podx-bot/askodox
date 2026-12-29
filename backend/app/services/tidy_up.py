@@ -60,6 +60,7 @@ CLEAN: Tuple[Rule, ...] = (
     Rule("outside_demand", "day", 400),
     Rule("product_page_clicks", "day", 400),
     Rule("shop_link_counts", "day", 400),
+    Rule("app_count_days", "day", 400),
     Rule("company_meeting_days", "day", 400),
     Rule("pf_record_history", "at", 365, "app_records"),
     Rule("affiliate_product_history", "at", 365),

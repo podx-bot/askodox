@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.api.app_factory import create_app
 from app.api.routes import admin_console
 from app.services import ai_usage_meter as meter
-from app.services import cost_report, join_report, online_plans
+from app.services import app_counts, cost_report, join_report, online_plans
 from app.services.ai_credits import DEFAULT_SETTINGS
 from app.services.usage_report import UsageReport
 
@@ -190,3 +190,45 @@ def test_the_pages_are_for_who_may_see_them(monkeypatch):
     assert client.get("/admin/cc/cost-report?sheet=1", headers=ADMIN).json()["rows"][0][-1] == "మన రేటుకి ₹"
     for view in ("costbook", "joined"):
         assert f"async function {view}(" in admin_console.PAGE and f",{view}," in admin_console.PAGE
+
+
+def test_town_and_install_way_are_counted_with_nobody_in_them(db):
+    counts = app_counts.AppCounts(db)
+    for name in ("vuyyuru", "vuyyuru", "ఉయ్యూరు", "Telangana", "other"):
+        assert counts.town(name, now=NOW)
+    assert counts.town("guntur", now=NOW - timedelta(days=30))  # the month before
+    assert not counts.town("D.No 5-3, Main Road", now=NOW) and not counts.town("", now=NOW), "a word that is not of the list is never kept"
+    assert counts.installed("play", now=NOW) and counts.installed("shop_link", now=NOW - timedelta(days=40)) and not counts.installed("utm_source=x", now=NOW)
+    with closing(sqlite3.connect(db)) as conn:
+        assert [c[1] for c in conn.execute("PRAGMA table_info(app_count_days)")] == ["day", "what", "which", "n"], "no column for a person"
+        assert {d for (d,) in conn.execute("SELECT day FROM app_count_days WHERE what = 'town'")} == {"2027-01-01", "2026-12-01"}, "a town is kept by month alone"
+    got = join_report.report(db, days=30, now=NOW)["app"]
+    this, last = got["months"]
+    assert (this["month"], this["all"], this["rest"]) == ("2027-01", 5, 2)
+    assert this["towns"] == [{"town": "ఉయ్యూరు", "state": False, "people": 3}], "a town of one phone is not named"
+    assert (last["month"], last["towns"], last["rest"]) == ("2026-12", [], 1)
+    assert got["ways"] == [{"key": "play", "n": 1}] and got["since"] == "2026-12-11"
+    assert set(app_counts.places()["towns"]) >= {"vuyyuru", "ఉయ్యూరు"} and "andhra pradesh" in app_counts.places()["states"]
+
+
+def test_app_counts_route_needs_no_sign_in_and_counts_no_use(tmp_path, monkeypatch):
+    from app.services.usage_report import _BACKGROUND_RE
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "a.db"))
+    client = TestClient(create_app())
+    names = client.get("/api/app-counts").json()
+    assert names["on"] is True and "vijayawada" in names["towns"]
+    assert client.post("/api/app-counts", json={"town": "vijayawada"}).json() == {"ok": True}
+    assert client.post("/api/app-counts", json={"way": "ad"}).json() == {"ok": True}
+    assert client.post("/api/app-counts", json={"town": "somewhere"}).json() == {"ok": False}
+    assert _BACKGROUND_RE.match("/api/app-counts")
+
+
+def test_the_privacy_line_is_there_before_anything_is_counted():
+    from pathlib import Path
+
+    from app.services import data_notices, tidy_up
+
+    days = {row["id"]: row.get("days") for row in data_notices.RETENTION}
+    assert days["town_counts"] == app_counts.KEEP_DAYS == next(r.days for r in tidy_up.CLEAN if r.table == "app_count_days")
+    assert "Town and how you got the app: counts only." in (Path(__file__).resolve().parents[2] / "website/pages.py").read_text(encoding="utf-8")
