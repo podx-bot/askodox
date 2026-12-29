@@ -75,6 +75,7 @@ def test_paise_other_letters_and_the_ais_own_name():
     brain = Ask([use("calculate", rows=[ADD])], [say("மொத்த எடை 272 கிலோ.")], [say("మొత్తం 272 కిలోలు.")])
     assert es.turn("motham entha", ask=brain, language="Telugu", script=st._SCRIPT["te"], facts=FACTS) == "మొత్తం 272 కిలోలు."
     assert es.chosen({"action": "calculate_sum"}, [es.CAPABILITY]) and not es.chosen({"action": "advise"}, [es.CAPABILITY])
+    assert es.chosen({"action": "count_photo"}, [es.CAPABILITY], FACTS) and not es.chosen({"action": "count_photo"}, [es.CAPABILITY], "Shows: eggs")
     assert es.numbers("45,46 1,23,456.5") == {45.0, 46.0, 123456.5}
 
 

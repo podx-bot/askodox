@@ -2579,7 +2579,7 @@ class UniversalAIAssistantService:
                 if picked["chat_card"] == "shop_talk":
                     return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
                             "confidence": confidence, "entities": entities, "chat_card": "shop_talk"}
-            if exact_sums.chosen(data, capabilities):  # the calculator answers (exact_sums.py), nothing here is shown
+            if exact_sums.chosen(data, capabilities, self.attachment_facts_of(clean)):  # the calculator answers (exact_sums.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "exact_sums", "confidence": confidence,
                         "entities": entities, "sums": True}
             if not reply:

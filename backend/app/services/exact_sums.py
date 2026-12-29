@@ -177,13 +177,16 @@ def prompt_block(capabilities: Any) -> str:
     return ("- sums: true when the person wants numbers worked out: add up a list or the figures in a photo (weights, bills, counts, a notebook page, a "
             "calculator tape), multiply by a rate, add or take away an amount, a percent, an average, or changes / doubts such a sum you just gave ('add 123 "
             "rupees too', 'total wrong', 'మొత్తం కలుపు', 'టోటల్ ఎంత', 'calculate chey'). You are bad at sums, a calculator does it: then reply = \"\", "
-            "chat_card \"\", make \"\", no numbers from you. Not this: advice where a sum is only a small part (which loan, is it worth it), a price or fact to "
+            "chat_card \"\", make \"\", no numbers from you. Figures standing in 'Attachment facts' are already read: sums, never the page that counts things from a photo. Not this: advice where a sum is only a small part (which loan, is it worth it), a price or fact to "
             "look up, dates, a school lesson that asks HOW to do it, a bill to be made or saved, what the shop's own books hold; else false.\n")
 
 
-def chosen(data: Any, capabilities: Any) -> bool:
+def chosen(data: Any, capabilities: Any, facts: str = "") -> bool:
     if CAPABILITY not in tuple(capabilities or ()) or not isinstance(data, dict):
         return False
+    # A page of figures in the photo is added up, not counted by the camera page ("count_photo", real model 2026-12-29); no sum = ``turn`` leaves it.
+    if len(_NUMBER.findall(facts or "")) >= 4 and re.fullmatch(r"(?:count_photo|photo_count|count_from_photo|total_photo)", str(data.get("action") or "").strip().lower()):
+        return True
     # Its own name for the same choice ("calculate_sum", field left out) came with a wrong total (real model 2026-12-29).
     return str(data.get("sums")).strip().lower() == "true" or bool(
         not data.get("chat_card") and not data.get("make") and re.match(r"(?:calc|calculate|compute|sum|add_up|multiply)(?:_|$)", str(data.get("action") or "").strip().lower()))
