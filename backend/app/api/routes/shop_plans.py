@@ -127,7 +127,8 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
     except Exception:
         pass
     # Until it is switched on, only ASKODOX's own people and billing testers see the page (design section 6).
-    out["show"] = out["on"] or out["online"]["on"] or service.settings()["state"] == "on" or tester or staff
+    settings = service.settings()
+    out["show"] = settings["shown"] and (out["on"] or out["online"]["on"] or settings["state"] == "on" or tester or staff)
     info = billing.options(container, user) if out["owner"] and out["show"] else {"items": [], "mode": None}
     pay = {i["plan_code"]: i for i in info["items"] if i["kind"] == "shop_plan"}
     prices = {p["code"]: int(round(float(p["price"]) * 100)) for p in growth(container).plans() if p["code"] in plans.BY_CODE}
@@ -203,6 +204,7 @@ def add_shop(business_id: str, body: ShopIn, request: Request) -> Dict[str, Any]
 
 
 class SettingsIn(BaseModel):
+    shown: Optional[bool] = None  # False = no word of plans in the app and no limit for anybody
     state: Optional[Literal["off", "test", "on"]] = None
     play_ready: Optional[bool] = None
     soon: Optional[List[str]] = Field(default=None, max_length=20)

@@ -173,6 +173,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       if (r is! ApiSuccess<Map<String, Object?>>) return; // no answer: what the phone kept stays
       _whoFor = api.token;
       _whoAt = DateTime.now();
+      askodoxPlansShown = r.data['plans_shown'] == true;
       if (r.data['staff'] is bool) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
       if (askodoxNewLookAsked && r.data['new_look'] is bool) await askodoxSetNewLookMay(r.data['new_look'] == true);
     } catch (_) {}

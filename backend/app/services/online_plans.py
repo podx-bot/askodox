@@ -94,7 +94,9 @@ def boxes(conn: sqlite3.Connection) -> Dict[str, Any]:
     """{state, food_by_app, <every number>}: what staff saved, else the start value."""
     row = conn.execute("SELECT data FROM shop_plan_settings WHERE id = 1").fetchone()
     saved = (json.loads(row[0]) if row else {}).get("online") or {}
-    out: Dict[str, Any] = {"state": saved.get("state") if saved.get("state") in sp.STATES else "off", "gst.food_by_app": saved.get("gst.food_by_app") is True}
+    shown = sp.plans_shown(conn)  # plans put out of sight: nothing is counted against a shop, whatever was saved
+    out: Dict[str, Any] = {"state": saved.get("state") if shown and saved.get("state") in sp.STATES else "off",
+                           "gst.food_by_app": shown and saved.get("gst.food_by_app") is True}
     for key, (start, least, most, _words, _unit) in BOXES.items():
         value = saved.get(key)
         out[key] = value if isinstance(value, int) and least <= value <= most else start
