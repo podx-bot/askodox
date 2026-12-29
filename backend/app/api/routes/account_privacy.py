@@ -225,6 +225,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.usage_report import erase_in as erase_usage
 
         erase_usage(conn, user_id)  # how much / which kind of work they used (counts)
+        from app.services.ai_usage_meter import erase_in as erase_cost_book
+
+        erase_cost_book(conn, user_id)  # what the AI's work for them cost us
         from app.services.company_agents import erase_in as erase_company_reports
 
         erase_company_reports(conn, user_id)  # our night reports about their shops, photos they allowed in our posts

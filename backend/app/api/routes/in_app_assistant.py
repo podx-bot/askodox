@@ -2060,6 +2060,10 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
         from app.services import ai_usage_meter
 
         ai_usage_meter.note_side("business")  # usage report: this chat turn is shop work
+    if deep:
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_deep()  # the cost book keeps the bigger job apart: it has its own rate
     if not deep and chat_is_free_on_side(capabilities):
         return None
     try:
