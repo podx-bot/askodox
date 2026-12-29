@@ -22300,6 +22300,49 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "money"
+      ],
+      "expected_behavior": "A payment that went out has 'Went to a wrong person?'. The person says what happened (sent by mistake, cheated, never sent, stuck, not sure); a cheat, an unknown payment and 'not sure' start with 1930, a slip and a stuck payment with the UPI app. The bank complaint is written by code from the payment message; what is not in the message is left out; copied or shared only by the person. Then the bank, NPCI and RBI steps in order; RBI's 30 days count from the day the bank was told. Kept on the phone only after their own tap; asked again after three days with a line that names no amount and no person. The page is private: no ask bar. Never a promise that money returns.",
+      "flags": {},
+      "history": [
+        "2026-12-28 owner: from his four videos, first in the order"
+      ],
+      "id": "wrong_payment_complaint",
+      "name": "Money went to a wrong number",
+      "purpose": "Within a minute the person holds a ready complaint and knows the next step.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_crisis_support.py",
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": [
+          "test/features/wrong_payment/wrong_payment_logic_test.dart",
+          "test/features/wrong_payment/wrong_payment_screen_test.dart",
+          "test/look/wrong_payment_shots_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxWrongPayOpen",
+          "askodoxWrongPayCopy",
+          "askodoxWrongPayHome"
+        ],
+        "symbols": [
+          "AskodoxWrongPaymentScreen",
+          "askodoxWrongPayLetter"
+        ]
+      }
+    },
+    {
       "api": [
         {
           "method": "POST",

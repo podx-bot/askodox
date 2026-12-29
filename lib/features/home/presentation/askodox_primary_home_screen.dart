@@ -166,6 +166,7 @@ import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../../shared/widgets/askodox_chat_bar.dart';
 import '../../../core/async/within.dart';
 import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
+import '../../wrong_payment/wrong_payment_screen.dart' show AskodoxWrongPayHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'fresh_home.dart';
@@ -3233,7 +3234,9 @@ class _AskodoxPrimaryHomeScreenState
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
-      if (askodoxAutoOpenAppActions && !actionCard && decision.appAction!.key != 'shop_purchase_bill' && decision.shopMenu == null && !decision.transactional &&
+      if (askodoxAutoOpenAppActions && !actionCard && decision.appAction!.key != 'shop_purchase_bill' &&
+          decision.appAction!.key != 'wrong_payment' && // its steps are the answer; the page stays one tap away
+          decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -6321,6 +6324,8 @@ class _AskodoxPrimaryHomeScreenState
               if (ref.watch(authSessionProvider).user != null) AskodoxTripStrip(te: te),
               // Camera eyes phase 3 F: watching goes on after its page is left; one tap opens it again.
               const AskodoxEyesHomeLine(),
+              // Owner 2026-12-28: a complaint about money that went wrong, on the day the person asked to be asked.
+              if (ref.watch(authSessionProvider).user != null) AskodoxWrongPayHomeLine(te: te),
               // Owner 2026-12-01: an ASKODOX call ringing for me while the app is open.
               switch (board) {
                 _ when askodoxResultsInAnswer => const SizedBox.shrink(),

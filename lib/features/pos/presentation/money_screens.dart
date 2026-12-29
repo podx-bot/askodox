@@ -1,3 +1,4 @@
+import '../../wrong_payment/wrong_payment_screen.dart' show askodoxWrongPayAskLabel, askodoxWrongPayOffered, askodoxWrongPayRoute;
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 
@@ -399,6 +400,15 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                     unawaited(_pickCategory(i, te));
                   },
                   child: Text(askodoxWords(te, 'రకం మార్చు', 'Change category')),
+                ),
+              if (_owner == 'me' && i.kind == 'payment' && i.id.startsWith('phone:') && askodoxWrongPayOffered(i.raw))
+                OutlinedButton(
+                  key: const Key('askodoxWrongPayOpen'),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('$askodoxWrongPayRoute?id=${Uri.encodeComponent(i.id.substring(6))}');
+                  },
+                  child: Text(askodoxWrongPayAskLabel(te)),
                 ),
               if (i.kind == 'bill' && i.id.startsWith('mybill:') && i.pending)
                 FilledButton(

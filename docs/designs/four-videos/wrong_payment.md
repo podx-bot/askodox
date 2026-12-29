@@ -48,3 +48,33 @@ Dart + server: a patch on 2018. Staff + testers first (early access list), then 
 
 ## 6. Not built
 Filing the complaint for them, a list of banks' nodal officers (would go stale), a push reminder, shop payments (`/money?owner=shop`).
+
+# V2 -- BINDING (after one fresh review, 2026-12-29). Wins over everything above.
+
+**Screens** (`/me/wrong-payment?id=<local_id without "phone:">`, private route = no ask bar, so no box is posted anywhere):
+| # | Shows | Answers |
+|---|---|---|
+| pick | sent rows of 30 days; none / no permission / iPhone = straight to "type it" (amount, day, to whom, reference) | a row / "ఇక్కడ లేదు" |
+| what | "ఏం జరిగింది?" | పొరపాటున వేరేవాళ్లకి పంపాను (slip) / నన్ను మోసం చేశారు (cheat) / నేను పంపనే లేదు (notme) / డబ్బు కట్ అయింది, వాళ్లకి రాలేదు (stuck) / సరిగ్గా తెలియదు (= notme's safe steps, bank asks) |
+| now | ONE big action + the two short truths | cheat, notme, unsure: call 1930. slip, stuck: open the UPI app |
+| letter | own language, English folded under it; facts folded, only missing ones asked | కాపీ చేయి / పంపు (share sheet) / వివరాలు మార్చు |
+| next | the rest in order, tick each; "బ్యాంక్‌కి ఇచ్చాను" asks which day + complaint number | గుర్తు చేయి / వద్దు |
+
+- slip = wrong person OR wrong amount to the right person (a chip in the facts; the letter says which).
+- stuck: wait for the app's own status first (it is often returned by itself), then app Help, then the bank. No date is promised.
+- Two or more open cases: a list on top of `pick`; "ముగిసింది" removes a case, "ఇది తీసేయి" deletes it at once. At most 10, dropped 120 days after they were made.
+- Facts are a COPY (rows vanish after 300) kept only after "గుర్తు చేయి" / "బ్యాంక్‌కి ఇచ్చాను"; before that nothing is stored.
+- Home line: neutral, no amount, no name: "మీ ఫిర్యాదు సంగతి చూద్దామా?" = చూద్దాం / తర్వాత (tomorrow). At 3 days from the day given; at 30 days
+  from the DAY THE BANK WAS TOLD the page itself shows the RBI step. "బ్యాంక్ కాదంది" shows the RBI step at once, no wait.
+- Opening the app: `openPackage` only for a known UPI package (PhonePe, GPay, Paytm, BHIM ...), else `openUpiApps`.
+- Reader: `raw_text` + `raw_also`; an id only where the text ties it to the receiver ("to / towards / Cr. to X@y"), else empty. A name that is only the
+  first part of such an id is not shown as a name. Date from the message when printed, else the row's, named "మెసేజ్ వచ్చిన సమయం".
+- Letter to "The Branch Manager, <bank or [your bank]>". Lines without a value are left out.
+- Official sites open with plain `launchUrl` (not counted). npci.org.in wording: "UPI complaint" page; the option's name is said as "వేరే ఖాతాకి వెళ్ళింది లాంటిది" since NPCI's form was not seen by us.
+- Button only for: my own payments, `kind == 'payment'`, `phone:` rows, out, not excluded, page open for this person (`askodoxEarlyAccessSoon` false).
+- Chat: key `wrong_payment` is not auto-opened (as `shop_purchase_bill`), offered only to phones with capability `wrong_payment`; the app sends it only where the
+  page is open for this person. One meaning line: give the full steps, the button stands under them. The prompt separates slip and cheat.
+- Crisis words: the 1930 line is left out ONLY when the words say wrong number / wrong id AND hold no link, OTP, call, scan, app, cheat word. "By mistake" alone
+  never does. In the silent path that person gets a fixed slip line.
+- Languages: te / en in code, hi in hi.json, others by the words file. The letter's English is always there.
+Not taken: nothing; finding 9's "same phone in a family" is answered by the neutral line.

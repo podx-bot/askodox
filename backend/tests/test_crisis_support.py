@@ -131,3 +131,19 @@ def test_plain_prose_from_the_model_is_used_as_the_reply():
     assert _plain_reply_as_decision("Meeru okkaru kaadu. 14416 ki call cheyandi.")["reply"].startswith("Meeru")
     assert _plain_reply_as_decision('{"reply": "half') is None
     assert _plain_reply_as_decision("") is None
+
+
+def test_money_sent_to_a_wrong_number_is_a_slip_and_a_cheat_stays_a_cheat():
+    slips = ["I sent money to a wrong number, my money 500 is lost, lost money upi",
+             "వేరే నంబర్‌కి పంపాను, డబ్బు పోయింది", "गलत नंबर पर भेज दिया, पैसे चले गए", "vere number ki pampanu dabbulu poyayi"]
+    for said in slips:
+        assert cs.sent_to_wrong_person(said), said
+        assert "money_lost" not in cs.crises_in(said), said
+        assert "1930" not in cs.safe_reply_when_silent(said, "en"), said
+        assert cs.safe_reply_when_silent(said, "en"), said
+    cheats = ["by mistake I clicked a link and lost my money", "పొరపాటున లింక్ నొక్కాను డబ్బు పోయింది",
+              "వేరే నంబర్ నుంచి కాల్ వచ్చింది, డబ్బు పోయింది", "a different number called me and I lost my money",
+              "मोबाइल पर लिंक आया, गलत खाते में पैसे चले गए", "పొరపాటున పంపాను డబ్బు పోయింది"]
+    for said in cheats:
+        assert "money_lost" in cs.crises_in(said), said
+    assert cs.safe_reply_when_silent("you have the wrong number", "en") == ""

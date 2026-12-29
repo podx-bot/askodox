@@ -57,6 +57,7 @@ const _directLaunchers = {
   'lib/features/trips/presentation/ride_safety.dart', // SOS: opens the dialer with 112
   'lib/features/trips/presentation/trip_card.dart',
   'lib/features/trips/presentation/trip_strip.dart',
+  'lib/features/wrong_payment/wrong_payment_screen.dart', // 1930, the bank, NPCI / RBI: a complaint is never counted
   'lib/shared/widgets/header_menu.dart',
   'lib/shared/widgets/picture_viewer.dart',
   'lib/shared/widgets/video_viewer.dart',

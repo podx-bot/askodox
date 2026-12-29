@@ -364,7 +364,7 @@ AskodoxGuideFlow? askodoxGuideById(String id) {
 
 /// Private screens: the guide hides and says it paused (nothing is read,
 /// captured or spoken there).
-const askodoxGuidePrivateRoutes = ['/onboarding', '/auth', '/staff', '/payment', '/checkout'];
+const askodoxGuidePrivateRoutes = ['/onboarding', '/auth', '/staff', '/payment', '/checkout', '/me/wrong-payment'];
 
 bool askodoxGuideIsPrivate(String location) =>
     askodoxGuidePrivateRoutes.any((r) => location == r || location.startsWith('$r?') || location.startsWith('$r/'));

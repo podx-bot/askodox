@@ -625,6 +625,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'SMS లో వచ్చిన బిల్లులు, EMI లా ఉన్న పేమెంట్లు లిస్ట్ పైన ఉంటాయి — నొక్కి జోడించండి లేదా "ఇది కాదు" అనండి.',
     'ఒకదాన్ని నొక్కితే: కట్టాను, మార్చు, తొలగించు (ఒకసారి అడుగుతుంది).',
   ]),
+  '/me/wrong-payment': _H('Money went wrong', 'డబ్బు తప్పుగా వెళ్ళింది', [
+    'Say what happened: sent by mistake, cheated, never sent by you, or stuck. The one thing to do first is shown.',
+    'The complaint for the bank is written from the payment message. You check it, copy it and give it; nothing is sent by itself.',
+    'The next steps come in order. If you want, ASKODOX asks after three days how it went. The details stay on this phone.',
+  ], [
+    'ఏం జరిగిందో చెప్పండి: పొరపాటున పంపారా, మోసపోయారా, మీరు పంపనే లేదా, మధ్యలో ఆగిందా. ముందు చేయాల్సిన ఒక్క పని చూపిస్తుంది.',
+    'పేమెంట్ మెసేజ్ చూసి బ్యాంక్‌కి ఇచ్చే ఫిర్యాదు రాసి ఉంచుతుంది. మీరు చూసి, కాపీ చేసి ఇవ్వాలి. దానంతట అది ఎవరికీ పంపదు.',
+    'తర్వాత చేయాల్సినవి వరుసగా ఉంటాయి. కావాలంటే మూడు రోజుల తర్వాత ఏమైందో అడుగుతుంది. వివరాలు ఈ ఫోన్‌లోనే ఉంటాయి.',
+  ]),
   '/me/due-reminders': _H('Due reminders', 'గడువు గుర్తులు', [
     'Take a photo of a card, policy or bill; only the last 4 digits, the date and the amount are kept.',
     'The card lists what is kept: Yes saves, Change lets you fix it first, No keeps nothing. Each saved one has Paid (moves to the next date) and Stop reminding.',

@@ -229,3 +229,12 @@ def test_a_chat_key_and_its_button_in_the_app_have_one_group():
     wrong = {key: (AGENT_OF[key], home.get(page)) for key, page in pairs.items()
              if key in AGENT_OF and AGENT_OF[key] != home.get(page)}
     assert not wrong, f"(server group, app agent): {wrong}"
+
+
+def test_the_wrong_payment_page_is_offered_only_to_a_phone_that_has_it_open():
+    phase1 = {ca.PHASE1_CAPABILITY}
+    assert "wrong_payment" not in ca.keys_for(phase1)
+    keys = ca.keys_for(phase1 | {"wrong_payment"})
+    assert ca.resolve({"key": "wrong_payment"}, True, keys)["route"] == "/me/wrong-payment"
+    assert ca.resolve({"key": "wrong_payment"}, True, ca.keys_for(phase1)) is None
+    assert "NOT opened by itself" in ca.prompt_block(keys, auto_open=True)

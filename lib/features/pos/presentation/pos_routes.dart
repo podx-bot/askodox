@@ -1,3 +1,4 @@
+import '../../wrong_payment/wrong_payment_screen.dart';
 import '../../camera_one/camera_one_screen.dart';
 import '../../today_board/today_board_screen.dart';
 import 'package:flutter/foundation.dart' show ValueKey;
@@ -129,6 +130,11 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       builder: (context, state) => AskodoxPaymentVoiceScreen(shop: state.uri.queryParameters['shop'])),
   // Owner 2026-12-11: one cart from many shops + safe pay, due reminders from a paper photo.
   GoRoute(path: '/cart', builder: (context, state) => const AskodoxCartStepsScreen()),
+  // Owner 2026-12-28: money that went to a wrong number (docs/designs/four-videos/wrong_payment.md).
+  GoRoute(
+      path: '/me/wrong-payment',
+      builder: (context, state) => AskodoxWrongPaymentScreen(
+          rowId: state.uri.queryParameters['id'] ?? '', caseId: state.uri.queryParameters['case'] ?? '')),
   GoRoute(path: '/me/due-reminders', builder: (context, state) => const AskodoxDueRemindersScreen()),
   GoRoute(
       path: '/me/dues',
