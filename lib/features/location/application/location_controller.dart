@@ -596,6 +596,9 @@ class LocationController extends StateNotifier<LocationState> {
     );
   }
 
+  /// Told after a place was saved on this phone (the app itself sets it; tests keep it off).
+  static void Function()? onPlaceSaved;
+
   Future<void> _persist(BuyerSavedLocation location) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -608,6 +611,7 @@ class LocationController extends StateNotifier<LocationState> {
             Map<String, Object?>.from(item),
       ].take(5).toList();
       await prefs.setString(_recentKey, jsonEncode(recents));
+      onPlaceSaved?.call();
     } catch (_) {}
   }
 

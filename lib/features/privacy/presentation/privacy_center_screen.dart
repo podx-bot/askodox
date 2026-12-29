@@ -339,11 +339,11 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
                 '• Sellers see your area, never your exact location. Customers see where your own shop stands.\n'
                     '• Your phone number is shared only after you and the other person accept a request.\n'
                     '• ASKODOX keeps your requests, listings and orders to run them, and orders stay on record for the other person.\n'
-                    '• Your chosen location is saved only on this phone.',
+                    '• Your chosen location is saved only on this phone. Once a month the phone tells us just the town’s (or state’s) name, without who you are, to count how many people use ASKODOX there.',
                 '• అమ్మేవాళ్ళకు మీ ప్రాంతం మాత్రమే కనిపిస్తుంది, ఖచ్చితమైన లొకేషన్ కాదు. మీకు షాప్ ఉంటే, షాప్ చోటు కస్టమర్లకు కనిపిస్తుంది.\n'
                     '• మీరు, అవతలి వ్యక్తి రిక్వెస్ట్‌కు ఒప్పుకున్నాకే మీ ఫోన్ నంబర్ షేర్ అవుతుంది.\n'
                     '• రిక్వెస్ట్‌లు, లిస్టింగ్‌లు, ఆర్డర్లు నడపడానికి ASKODOX వాటిని ఉంచుతుంది; ఆర్డర్లు అవతలి వ్యక్తి కోసం రికార్డులో ఉంటాయి.\n'
-                    '• మీరు ఎంచుకున్న లొకేషన్ ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది.',
+                    '• మీరు ఎంచుకున్న లొకేషన్ ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ఆ ఊళ్ళో ఎంతమంది ASKODOX వాడుతున్నారో లెక్కపెట్టడానికి, నెలకి ఒకసారి ఊరి పేరు మాత్రమే ఫోన్ మాకు చెప్తుంది; మీరెవరో చెప్పదు.',
               )),
             ],
           ),
