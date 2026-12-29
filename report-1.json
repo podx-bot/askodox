@@ -1,0 +1,1822 @@
+[
+ {
+  "page": "/account-status",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "This account is suspended. Contact support for help.",
+   "मागे जा",
+   "Account suspended"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/account-status",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/account-status",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "मागे जा",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/dashboard",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/settings",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Your current role cannot access this area.",
+   "मागे जा",
+   "Access denied"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/admin/settings",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/admin/settings",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/bills/:id",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "जुनी बिले",
+   "आज",
+   "सापडले नाही.",
+   "ते काढले असेल, किंवा कोड चुकीचा असेल.",
+   "पुन्हा प्रयत्न करा",
+   "मागे जा",
+   "दिवस बदला",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/bills/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/bills/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "जॉब कार्ड",
+   "सुरू आहेत (0)",
+   "डिलिव्हरी झाल्या (0)",
+   "रद्द (0)",
+   "सुरू असलेली कामे",
+   "कामे नाहीत. खाली \"नवीन काम\" दाबा.",
+   "नवीन काम",
+   "बिल बनवा",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/jobs",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "किंमत",
+   "आज",
+   "14 विकले",
+   "स्थिती",
+   "सुरू",
+   "ही वस्तू",
+   "किंमत",
+   "आज उपलब्ध",
+   "सुरू आहे, बंद करण्यासाठी दाबा",
+   "व्हेज / नॉनव्हेज",
+   "सेट केलेले नाही",
+   "विभाग",
+   "विभाग नाही",
+   "GST, फोटो आणि माहिती",
+   "HSN, स्टॉक, फोटो",
+   "Chicken item 1",
+   "वस्तू जोडा",
+   "किमती एकाच वेळी बदला",
+   "स्टॉक आणि बारकोड"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/menu/item/:pid",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "दर महिन्याला",
+   "डिसेंबर 2026",
+   "पैसे कोणी दिले?",
+   "या महिन्यात अजून यायचे",
+   "अजून मेंबर नाहीत. खाली \"मेंबर जोडा\" दाबा.",
+   "मेंबर जोडा",
+   "बिल बनवा",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/monthly",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "रिपोर्ट",
+   "आज",
+   "ऐका",
+   "रात्रीचा रिपोर्ट",
+   "विक्री · 9 बिले",
+   "ठीक आहे",
+   "9 बिले · सरासरी ₹42.22",
+   "ऐका",
+   "रद्द झालेल्या ऑर्डर: 2",
+   "का: Reasons: closed.",
+   "संपलेल्या वस्तू लवकर बंद करा, म्हणजे ग्राहक त्यांची ऑर्डर देणार नाहीत.",
+   "तिथे जा ›",
+   "1 जण उशिरा, 1 जण आले नाहीत",
+   "का: ••0012, ••0013",
+   "जे नेहमी उशिरा येतात त्यांचे महिन्याचे पेज तपासा.",
+   "तिथे जा ›",
+   "आज ₹85 उधारीवर दिले",
+   "बाकीच्या पेजवरून आठवण पाठवा.",
+   "तिथे जा ›",
+   "दिवस बदला",
+   "दिवसाचा हिशोब बंद करा",
+   "जुनी बिले",
+   "कॅशबुक",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/reports/day",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "गेटवर तिकीट तपासणी",
+   "गॅलरीतला QR",
+   "कोड लिहा",
+   "तिकिटावरच्या QR चा फोटो काढा",
+   "ग्राहकाच्या फोनवरचा QR",
+   "QR चा फोटो काढा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/seats/gate",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "••demo",
+   "डिसेंबर 2026",
+   "मागचा महिना",
+   "पुढचा महिना",
+   "सापडले नाही.",
+   "ते काढले असेल, किंवा कोड चुकीचा असेल.",
+   "पुन्हा प्रयत्न करा",
+   "मागे जा",
+   "ॲडव्हान्स / बोनस",
+   "आजची हजेरी",
+   "पगार आणि ॲडव्हान्स",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/biz/:id/staff/person/:ref",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/brief",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "शुभ सकाळ · मंगळवार",
+   "आज तुमच्यासाठी काहीही थांबलेले नाही",
+   "ASKODOX ड्राफ्ट लिहिते · तुम्ही मंजूर केल्यावरच तो जातो",
+   "आज",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/brief",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/brief",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "हा व्यवहार सापडला नाही.",
+   "पुन्हा प्रयत्न करा",
+   "खरेदीदार किंवा विक्रेत्याला मेसेज करा",
+   "Deal #0",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "666 [<'askodoxDealChatField'>]  | खरेदीदार किंवा विक्रेत्याला मेसेज करा"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/deal/:requestId",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ऑर्डर अलर्ट",
+   "टेबलवरून काय काय मागता येते",
+   "स्वागताचे / आभाराचे शब्द",
+   "कोणती पायरी कोणाला ऐकू यायला हवी?",
+   "तुम्ही कोणालाही निवडले नाही तर ते काम करणाऱ्या सगळ्यांना (आणि तुम्हाला) सांगितले जाते.",
+   "ग्राहकाने माल ठेवून घेतला तर किती कमी करायचे?",
+   "हो = दर वेळी विचारले जाणार नाही. हे फक्त सुरुवातीचे आकडे आहेत.",
+   "उशिरा",
+   "तिरके झाले / सरकले",
+   "तुटलेले, चांगले नाही, चुकीचे",
+   "एका ऑर्डरमध्ये जास्तीत जास्त",
+   "हो",
+   "बदला",
+   "नाही",
+   "पैसे कधी द्यायचे आहेत?",
+   "मिळाल्यावर",
+   "स्टाफ",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/desk/:id/settings",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices/live",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "रीडिंग मशीन जसे पाठवते तसेच दाखवले आहे, हे प्रमाणित मोजमाप नाही.",
+   "कनेक्शनमध्ये अडचण: connect_failed",
+   "डिव्हाइस"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/devices/live",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/devices/live",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/guide-session",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "गाइड",
+   "मला हवे ते ॲपमध्ये नाही",
+   "मी सांगितलेले डिलीट करा",
+   "तुमच्याकडे आत्ता किती वेळ आहे?",
+   "कितीही रक्कम चालेल. आत्ता जितके करता येईल तितके करू, बाकीचे तुम्हाला जमेल तेव्हा.",
+   "5 मिनिटे",
+   "10 मिनिटे",
+   "30 मिनिटे",
+   "1 तास",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/guide-session",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/guide-session",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कोणता पॅक स्वस्त आहे",
+   "विकत किंवा भाड्याने घ्या",
+   "दुरुस्त करायचे की नवीन घ्यायचे",
+   "एकदम जास्त घेणे फायद्याचे आहे का?",
+   "विकत घेण्यापासून वापरण्यापर्यंतचा एकूण खर्च",
+   "युनिट (किलो / लिटर)",
+   "नाव 1",
+   "किंमत",
+   "किती",
+   "नाव 2",
+   "किंमत",
+   "किती",
+   "पर्याय जोडा",
+   "स्मार्ट ट्रिक्स",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "empty": [
+   "416  किंमत | ",
+   "609  किंमत | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/intel/tricks",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "हे डेस्क फक्त बोलावलेल्या विक्रेत्यासाठी आहे.",
+   "माझे विक्रेता डेस्क",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/advisor-desk",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "एक मित्र निवडा. त्याच्याशी बोला: तो उत्तर देतो, तुम्ही सांगाल ते करतो, खातो आणि हसतो.",
+   "Chick",
+   "Calf",
+   "Brownie",
+   "Baby elephant",
+   "माझ्या स्वतःच्या पाळीव प्राण्याचा व्हिडिओ",
+   "नको, धन्यवाद, दाखवू नका",
+   "तुमचा मित्र निवडा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/buddy",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "माझी डिलिव्हरीची कामे",
+   "सध्या तुमची स्थिती काय आहे?",
+   "मोफत",
+   "कामावर",
+   "कामात / बंद",
+   "सध्या काम नाही",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/deliveries",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "तुम्ही अजून कोणत्याही दुकानाला फॉलो करत नाही. एखादे दुकान उघडा आणि \"फॉलो करा\" दाबा.",
+   "मी फॉलो करत असलेली दुकाने",
+   "दुकानाच्या नव्या बातम्या",
+   "माझ्या जवळची दुकाने",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/following",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "सर्व",
+   "चॅट",
+   "बिले",
+   "पेमेंट",
+   "ऑर्डर",
+   "जुनी नोंद",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/history",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "तुमच्या घरचे आकडे भरा",
+   "स्वयंपाकघरात काय आहे आणि किती आहे ते एक एक करून जोडा. जे कमी होईल ते आपोआप खरेदीच्या यादीत जाते.",
+   "वस्तू जोडा",
+   "खरेदीची यादी",
+   "सध्या काही खरेदी करायचे नाही.",
+   "या महिन्याचा किराणा",
+   "आजचा खर्च ₹",
+   "जोडा",
+   "घरातील कोणीही स्टॉक बदलू शकते. ही यादी याच फोनवर, फक्त तुमच्या खात्यात राहते.",
+   "लक्षात ठेवा: हे फक्त अंदाजे आकडे आहेत, अचूक नाहीत. तुमचा स्वतःचा हिशोबच खरा आहे. ASKODOX जबाबदार नाही.",
+   "किचनचा स्टॉक",
+   "माझे कार्ट",
+   "माझ्या जवळची दुकाने",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "empty": [
+   "419 [<'askodoxKitchenSpend'>]  | आजचा खर्च ₹"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/kitchen",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "पेमेंट अलर्ट",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payment-alerts/:id",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "पेमेंटचा आवाज",
+   "माझी सगळी पेमेंट",
+   "माझी बिले",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/payments/phone",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कधीही विचारा, रात्रीसुद्धा. दुकानाच्या नियमांनुसार लगेच उत्तर मिळते; पिकअप तुम्ही निवडलेल्या वेळी येतो.",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "अजून काही परत आलेले नाही.",
+   "मी परत केलेल्या वस्तू",
+   "वस्तू परत घ्यायला सांगा",
+   "माझ्या ऑर्डर आणि अपडेट",
+   "माझी बिले",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/returns",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "ASKODOX only keeps a record of this advance. The money is with the shop, not with ASKODOX or any bank. ASKODOX does not hold, guarantee, insure or refund this money and is not responsible for it. It is not a wallet or bank account and earns no interest. It can be used only at this shop, and only when you approve each use in your ASKODOX app. Give an advance only to a shop you trust.",
+   "अजून दुकानांचे ॲडव्हान्स नाहीत.",
+   "दुकानाचे ॲडव्हान्स",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/shop-advances",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "अजून तिकिटे नाहीत.",
+   "माझी तिकिटे",
+   "माझ्या जवळचे शो",
+   "माझी बुकिंग",
+   "माझ्या जवळची दुकाने",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/me/tickets",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "शुभ सकाळ, రవి",
+   "आजची विक्री",
+   "बिले",
+   "बिल बनवा",
+   "काउंटर बिल",
+   "जुनी बिले",
+   "बुकिंग आणि मेंबर",
+   "फॉलो-अप प्लॅन",
+   "वस्तू आणि स्टॉक",
+   "वस्तूंची यादी",
+   "किमती एकाच वेळी बदला",
+   "एक्सपायरी आणि स्टॉकची किंमत",
+   "AI ने क्रम लावा",
+   "मालाची खरेदी",
+   "खरेदी",
+   "यील्ड आणि दर",
+   "खरेदीच्या ऑर्डर",
+   "दुकानात ठेवलेल्या वस्तू",
+   "QR कोड",
+   "ASKODOX डेस्क",
+   "ऑफर पाठवायला अजून कोणी नाही. तुमच्या दुकानाची लिंक ग्राहकांना शेअर करायची का?",
+   "पाठवा",
+   "नंतर",
+   "हे कार्ड काढा",
+   "विक्रेता मोड सुरू",
+   "मला सांगा, मी करते",
+   "ASKODOX",
+   "Buy and sell anything with AI"
+  ],
+  "empty": [
+   "714 [<'askodoxComposerField'>]  | मला सांगा, मी करते"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/mode",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "किमतीचा तुमचा नियम",
+   "नियम नाही: किमतीच्या प्रत्येक विनंतीला तुम्ही उत्तर देता.",
+   "उदा. 5% पर्यंत सूट / 10 kg च्या वर 8% / घासाघीस नाही",
+   "5% पर्यंत सूट",
+   "10 kg च्या वर 8%",
+   "घासाघीस नाही",
+   "किमतीच्या विनंत्या नाहीत.",
+   "किमतीच्या विनंत्या",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "148 [<'askodoxShopBargainSay'>]  | उदा. 5% पर्यंत सूट / 10 kg च्या वर 8% / घासाघीस नाही"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/bargains",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "आजची कॅमेरा टीम",
+   "प्रत्येक कॅमेरा मदतनिसासारखा आहे.",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "फक्त पूर्ण दुकानाचे आकडे, कोणाचेही नाव नाही.",
+   "बिलिंग कॅमेरा",
+   "आजची बिले 9",
+   "वजनकाटा आणि गल्ला (काउंटरचा फोन)",
+   "वजनकाट्यावरची वजने आणि बिले, गल्ला किती वेळा उघडला: काउंटरच्या फोनवर लॉक करून ठेवले जाते. पाहायला दाबा.",
+   "माल आत घेण्याचा कॅमेरा",
+   "कॅमेऱ्याला 0 वेळा माल दिसला · आजची सप्लायरची बिले 0",
+   "गेट चेक",
+   "आज अजून गेटची तपासणी झाली नाही.",
+   "एक्सपायरी आणि कमी विकला जाणारा माल",
+   "एक्सपायरी तारखा लिहिलेल्या नाहीत. त्या सप्लायरच्या बिलावर लिहा, म्हणजे इथे मोजल्या जातील.",
+   "14 दिवसांची बिले झाल्यावर न विकला जाणारा माल मी मोजून सांगते.",
+   "कॅमेऱ्याची कामे",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/camera-jobs",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Demo Chicken",
+   "ASKODOX DESK",
+   "తెలుగు",
+   "हिंदी",
+   "English",
+   "Hello!\nWhat would you like?",
+   "सांगा, किंवा मेन्यूमधून दाबा. ऑर्डर आणि पेमेंट, सगळे इथेच.",
+   "सुरू करण्यासाठी इथे दाबा",
+   "बोला आणि विकत घ्या",
+   "UPI आणि रोख दोन्ही चालतात"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/deskphone",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "किचन (KOT)",
+   "नवीन तिकिटे",
+   "KOT 1 · takeaway",
+   "तयार · Chicken item 1",
+   "KOT 2 · delivery",
+   "नवीन · Chicken item 1",
+   "KOT 3 · takeaway",
+   "तयार होत आहे · Chicken item 1",
+   "KOT 4 · takeaway",
+   "तयार होत आहे · Chicken item 1",
+   "डिलिव्हरी पाठवा",
+   "जुनी बिले",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/kitchen",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "किमती एकाच वेळी बदला",
+   "वस्तूंचे पेज",
+   "कोणत्या वस्तू?",
+   "सगळ्या वस्तू",
+   "6 वस्तू",
+   "मी स्वतः निवडेन",
+   "वस्तूंवर टिक करा",
+   "6 वस्तू · पुढे",
+   "वस्तू जोडा",
+   "स्टॉक आणि बारकोड",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/prices",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "स्वतः खरेदी",
+   "हे चालू करा, मग ग्राहक त्यांच्या स्वतःच्या फोनने वस्तू स्कॅन करतात. पेमेंट काउंटरवरच होते.",
+   "बंद",
+   "चालू करा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/selfshop",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "टेबल",
+   "टेबल जोडा",
+   "रिझर्व्हेशन",
+   "टेबलवर लक्ष (कोण वाट पाहत आहे)",
+   "किचन",
+   "भरलेली टेबले",
+   "अजून टेबले नाहीत.",
+   "टेबल जोडा",
+   "पार्सल",
+   "डिलिव्हरी पाठवा",
+   "जुनी बिले",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/my-shop/tables",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "दुकानात / टेबलवर ऑर्डर",
+   "गॅलरीतला QR",
+   "कोड लिहा",
+   "कोणते दुकान?",
+   "नाव शोधा किंवा दुकानातल्या / टेबलवरच्या QR चा फोटो काढा",
+   "दुकानाचे नाव किंवा वस्तू",
+   "माझ्या ऑर्डर",
+   "Demo Chicken",
+   "पार्सल · तयार होत आहे.",
+   "Demo Chicken",
+   "डिलिव्हरी · पूर्ण झाले. धन्यवाद!",
+   "पुन्हा",
+   "Demo Chicken",
+   "पार्सल · पूर्ण झाले. धन्यवाद!",
+   "पुन्हा",
+   "QR चा फोटो काढा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "181 [<'askodoxOrderCodeStepsSearch'>]  | दुकानाचे नाव किंवा वस्तू"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/order-desk/enter",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "फक्त एकदाच · ASKODOX सांगते आणि दाखवते",
+   "ASKODOX ला तुमच्या फोनचा मुख्य मदतनीस बनवायचे का? मग फोनमधल्या असिस्टंटच्या जेश्चरने कोणत्याही ॲपमधून ASKODOX उघडेल. नवीन फोन लागत नाही.",
+   "डिफॉल्ट असिस्टंट",
+   "कोणत्याही ॲपमधून ASKODOX उघडण्यासाठी\nसेटिंग्जमध्ये Digital assistant साठी ASKODOX निवडा. मग: Hold the Home button, or swipe up from a bottom corner of the screen. Some phones also allow holding the power button (Settings -> Power button).",
+   "सूचना वाचणे",
+   "पेमेंट आल्याबरोबर मोठ्याने सांगण्यासाठी",
+   "बॅटरी / ऑटोस्टार्ट",
+   "म्हणजे फोन ASKODOX ला कधीच बंद करणार नाही",
+   "माइक, कॅमेरा",
+   "बोलण्यासाठी, आणि बिले / वस्तू पाहण्यासाठी",
+   "ASKODOX होम स्क्रीन (तुमची इच्छा)",
+   "ASKODOX होम स्क्रीन म्हणून हवे असेल तरच",
+   "यातले काहीही तुम्ही सेटिंग्जमध्ये बंद करू शकता. तुमच्या होकाराशिवाय तुमचा डेटा कुठेही जात नाही.",
+   "पहिल्यांदाचा सेटअप",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/phone-os",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "तुमच्या OK ची वाट पाहत आहे",
+   "तुम्ही हो म्हणेपर्यंत काहीही बदलत नाही.",
+   "काहीही थांबलेले नाही ✓",
+   "हो कोण म्हणू शकते: मालक आणि मॅनेजर. जे हो म्हणतील त्यांच्या नावाने काम चालते.",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/agents/inbox",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कॅमेरा तुमच्या दुकानाकडे धरा",
+   "मला काय दिसते ते मी सांगते. मग तुम्ही सांगाल त्यावर लक्ष ठेवते.",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "कॅमेरा चालू करा",
+   "तुम्ही सांगता त्यावर लक्ष ठेवण्यासाठी मी छोटी चित्रे AI कडे पाठवते, त्याआधी याच फोनवर चेहरे धूसर केले जातात; तिथे एकही चित्र ठेवले जात नाही. जे झाले त्याची चित्रे फक्त याच फोनवर 7 दिवस राहतात.",
+   "चित्रे पाठवू नका, फक्त कॅमेरा",
+   "CCTV, जुना फोन, रिपोर्ट",
+   "दुकानातच राहून दिवसभर पाहणारा कॅमेरा",
+   "कॅमेरा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कॅमेऱ्याला दाखवा, मी ते काम करते.",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "फोटो घ्या",
+   "गॅलरी",
+   "दुकानाचा व्हिडिओ",
+   "• Show one item / packet -- I add it to your items with its name and MRP",
+   "• Show a menu / price board -- I add the items with prices",
+   "• Show a supplier's bill -- I record the purchase, stock and supplier account",
+   "• Show our own sale bill / hand slip -- I save it as a sale",
+   "• Show our bill a customer brought back -- I record the return",
+   "• Record a shop video -- I add the items and make a video of the best scenes",
+   "कॅमेऱ्याने करा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/camera-work",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Ravi demo",
+   "नवीन लीड",
+   "तक्रार",
+   "एकूण खरेदी",
+   "बिले 4 · बाकी ₹55 · सुरू असलेल्या लीड 0 · तक्रारी 0",
+   "बिले",
+   "बिल 10",
+   "आज · issued",
+   "बिल 8",
+   "आज · issued",
+   "बिल 7",
+   "आज · issued",
+   "बिल 3",
+   "आज · issued",
+   "Leads",
+   "तक्रारी",
+   "खाते / बाकी",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/crm/customer/:cid",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "डिलिव्हरी पाठवा",
+   "काय कुठे जाणार?",
+   "उदा. उय्युरू ते परम, एक केक, 250 घ्यायचे",
+   "एका ओळीत सांगा किंवा लिहा",
+   "Delivery from the shop to House 4, Gandhi road",
+   "मी स्वतः लिहून भरेन",
+   "ग्राहकाचे पैसे UPI ने थेट तुमच्या खात्यात येतात. ASKODOX ते कधीच स्वतःकडे ठेवत नाही.",
+   "आज",
+   "Demo Chicken → House 4, Gandhi road",
+   "••0013 · done · ₹50 रोख",
+   "कोण जाणार",
+   "जुनी बिले",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "empty": [
+   "161 [<'askodoxDeliveryLine'>]  | एका ओळीत सांगा किंवा लिहा"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/deliveries",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "वस्तूची माहिती",
+   "Chicken item 1 · ₹25 / किलो",
+   "माझ्या बोलण्यावरून भरा",
+   "फोटोवरून शेल्फ मोजा",
+   "ही वस्तू",
+   "स्टॉक",
+   "87 किलो · खरेदी + / वाया − / मोजणी",
+   "कसे विकता?",
+   "किलोने",
+   "पॅक आणि बॉक्स",
+   "अजून एकही नाही",
+   "ऑनलाइन किंमत",
+   "दुकानाचीच किंमत (₹25 / किलो)",
+   "ऑफर",
+   "ऑफर नाही",
+   "कुठे विकले जाते",
+   "दोन्ही · ASKODOX मध्ये दिसत आहे",
+   "फोटो, किती घेता त्याप्रमाणे दर",
+   "एकच दर",
+   "सेव्ह करा",
+   "वस्तू जोडा",
+   "किमती एकाच वेळी बदला",
+   "स्टॉक आणि बारकोड"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/item/:pid",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "मी",
+   "Demo Chicken",
+   "CEO · the whole shop",
+   "5 orders today: 4 from customers' own phones, 1 from the counter.",
+   "उघडा",
+   "CFO · money",
+   "ग्राहकांकडून एकूण ₹85 यायचे आहेत.",
+   "उघडा",
+   "Accounts agent",
+   "काल 0 पेमेंट आली.",
+   "Orders agent",
+   "आज आतापर्यंत 7 ऑर्डर, 0 एंट्रन्स डेस्कवरून, 3 अजून सुरू आहेत.",
+   "उघडा",
+   "कोणत्याही एजंटला काम सांगा… “बाकीची आठवण पाठवा”",
+   "आजची मीटिंग",
+   "बिल बनवा",
+   "दिवसाचा हिशोब बंद करा",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/meeting",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "प्रिंटच्या ऑर्डर",
+   "लाइव्ह ऑर्डर",
+   "सापडले नाही.",
+   "ते काढले असेल, किंवा कोड चुकीचा असेल.",
+   "पुन्हा प्रयत्न करा",
+   "मागे जा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/print",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "स्वतः खरेदी",
+   "हे चालू करा, मग ग्राहक त्यांच्या स्वतःच्या फोनने वस्तू स्कॅन करतात. पेमेंट काउंटरवरच होते.",
+   "बंद",
+   "चालू करा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/selfshop",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "सप्लायरचे खाते",
+   "डिसेंबर 2026",
+   "मागचा महिना",
+   "पुढचा महिना",
+   "सापडले नाही.",
+   "ते काढले असेल, किंवा कोड चुकीचा असेल.",
+   "पुन्हा प्रयत्न करा",
+   "मागे जा",
+   "पेमेंट झाले",
+   "स्टॉक आणि बारकोड",
+   "खरेदीच्या ऑर्डर",
+   "हे पेज कशासाठी आहे?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/suppliers/:sid",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कॅमेरा उघडतो आहे…",
+   "लाइव्ह कॅमेरा"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/pos/:id/unload-live",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "पोस्ट करा",
+   "तुम्हाला काय पोस्ट करायचे आहे?",
+   "जुनी वस्तू",
+   "भाडे",
+   "प्रॉपर्टीची विक्री",
+   "गाडी",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/posts/new",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "हे इंटरनेटवर चालते. इंटरनेटशिवाय फोन रेडिओसारखे चालू शकत नाहीत. कोड असलेले लोकच सामील होऊ शकतात; क्लिप 24 तासांनी डिलीट होतात.",
+   "तुमचे नाव (ग्रुपमध्ये दिसेल)",
+   "ग्रुप कोड",
+   "सामील व्हा",
+   "नवीन ग्रुपचे नाव",
+   "बनवा",
+   "दाबून बोला (इंटरनेटवरून)",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "199 [<'askodoxPttCode'>] ग्रुप कोड | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/ptt",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "Development builds only. Use these values to send a Firebase Console test to THIS phone only. Never share them publicly and never send a campaign to all users while testing.",
+   "Firebase in this build",
+   "Not configured: FIREBASE_* build values are missing",
+   "Push registration",
+   "notConfigured",
+   "FCM registration token",
+   "Firebase Installation ID",
+   "Show full values",
+   "In-App Messaging opt-in",
+   "Off (Notifications -> Offer messages in the app)",
+   "Refresh",
+   "Developer Diagnostics"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/settings/diagnostics",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "जुनी वस्तू बदलून द्या",
+   "कोणता फोन / वस्तू? फोटो जोडा",
+   "Redmi Note 9, 32 इंच LG TV",
+   "फोन",
+   "TV",
+   "फ्रिज",
+   "वॉशिंग मशीन",
+   "फोटो (0/4)",
+   "गॅलरी",
+   "समोरून, मागून आणि चालू स्क्रीन: 3 फोटो पुरेसे आहेत.",
+   "पुढे",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "136 [<'askodoxExchangeModel'>]  | Redmi Note 9, 32 इंच LG TV"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/:id/exchange",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "माझ्या जवळची दुकाने",
+   "दुकानाचे नाव, भाग…",
+   "सर्व",
+   "मटण आणि मासे",
+   "किराणा",
+   "भाज्या आणि फळे",
+   "डेअरी, मिठाई आणि बेकरी",
+   "रेस्टॉरंट आणि खाणे",
+   "कपडे आणि शिवणकाम",
+   "मोबाइल आणि इलेक्ट्रॉनिक्स",
+   "फर्निचर आणि घरातले सामान",
+   "हार्डवेअर, सॅनिटरी आणि बांधकाम साहित्य",
+   "रिअल इस्टेट आणि बांधकाम",
+   "ब्युटी आणि पर्सनल केअर",
+   "आरोग्य",
+   "फिटनेस आणि खेळ",
+   "गाड्या",
+   "शेती आणि जनावरे",
+   "घरगुती सेवा",
+   "शिक्षण",
+   "प्रवास आणि वाहतूक",
+   "कार्यक्रम",
+   "दागिने, गिफ्ट आणि फॅन्सी",
+   "फायनान्स आणि ऑफिस सेवा",
+   "घाऊक आणि उत्पादन",
+   "डिजिटल आणि IT सेवा",
+   "1 km",
+   "2 km",
+   "5 km",
+   "10 km",
+   "25 km",
+   "फक्त आता उघडी असलेली",
+   "मी फॉलो करत असलेली दुकाने",
+   "कोड / QR ने ऑर्डर",
+   "माझे कार्ट"
+  ],
+  "empty": [
+   "60 [<'askodoxDirSearch'>]  | दुकानाचे नाव, भाग…"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/shops/directory",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "सेव्ह केलेल्या वस्तू",
+   "दुकानाचा सेव्ह केलेला डेटा",
+   "शोधलेल्याच्या नोंदींचा साइज",
+   "सेव्ह केलेल्या फोटोंचा साइज",
+   "आकडेवारीच्या कॅशेचा आकार",
+   "सिंक व्हायचे बाकी: साइज",
+   "फोनमधले एकूण वापरलेले स्टोरेज",
+   "जुने शोध काढा",
+   "जुना डेटा काढा",
+   "आकडेवारीचा कॅशे काढा",
+   "या फोनमधील सगळा डेटा काढा",
+   "स्टोरेजचा वापर"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/storage-usage",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/count",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "काय मोजायचे? (उदा. विटा, बाटल्या, पोती)",
+   "रिकामे ठेवले तर जे सगळ्यात जास्त वेळा दिसते ते मोजले जाईल.",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "विटा",
+   "बाटल्या",
+   "पोती",
+   "ट्रे",
+   "total",
+   "फोटो घ्या",
+   "लांबी मोजण्यासाठी: टूल्स → फोटोवरून मोजा.",
+   "फोटोवरून मोजा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "empty": [
+   "72 [<'askodoxPhotoCountWhat'>] काय मोजायचे? (उदा. विटा, बाटल्या, पोती) | "
+  ],
+  "errors": []
+ },
+ {
+  "page": "/tools/count",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/count",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "कोनाचा फोटो अगदी समोरून घ्या (तिरक्या फोटोत कोन बदलतो).",
+   "समजले का?",
+   "हो",
+   "समजले नाही",
+   "हे कार्ड काढा",
+   "अंदाजे आहे, प्रमाणित माप नाही.",
+   "कॅमेरा",
+   "गॅलरी",
+   "कोन मोजा",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/tools/protractor",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/watchlist",
+  "size": "phone",
+  "went": "/",
+  "says": [
+   "जिथे थांबला होता तिथून पुढे चला",
+   "प्रत्येक विनंती, प्रश्न, निकाल आणि व्यवहार ASKODOX मध्ये एकाच ठिकाणी क्रमाने राहतो.",
+   "सर्व",
+   "चालू",
+   "जुळले",
+   "पूर्ण झाले",
+   "अजून काही बोलणे झाले नाही. सुरुवात करण्यासाठी ASKODOX ला काहीही विचारा.",
+   "जुनी नोंद",
+   "नवीन विनंती",
+   "हे पेज कशासाठी आहे?",
+   "इथे काय करता येते?"
+  ],
+  "errors": []
+ },
+ {
+  "page": "/watchlist",
+  "size": "dark",
+  "went": "/",
+  "errors": []
+ },
+ {
+  "page": "/watchlist",
+  "size": "small",
+  "went": "/",
+  "errors": []
+ }
+]
