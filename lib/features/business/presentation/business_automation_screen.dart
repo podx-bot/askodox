@@ -8,6 +8,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// My Business -> Conversations & Automation (and Business settings): auto
@@ -197,7 +198,7 @@ class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScr
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(_t('Conversations & automation', 'చాట్‌లు & ఆటోమేషన్'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : _error
               ? Center(
                   child: TextButton(

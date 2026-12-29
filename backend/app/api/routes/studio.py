@@ -244,8 +244,9 @@ def purchase_detail(purchase_id: int, request: Request) -> dict:
 
 
 @router.post("/admin/cc/workspace/studio/purchases/{purchase_id}/video")
-async def upload_shoot(purchase_id: int, request: Request, file: UploadFile = File(...)) -> dict:
-    """The staff phone video (own video = Meesho payout). Vertical, at most 60 seconds."""
+def upload_shoot(purchase_id: int, request: Request, file: UploadFile = File(...)) -> dict:
+    """The staff phone video (own video = Meesho payout). Vertical, at most 60 seconds. A plain ``def``: saving and
+    measuring 80 MB takes seconds, and those must not hold everybody else's requests (full audit 2026-12-28)."""
     import os
 
     from app.api.routes import native_video
@@ -254,7 +255,7 @@ async def upload_shoot(purchase_id: int, request: Request, file: UploadFile = Fi
 
     principal = _principal(request)
     _mine(request, principal, purchase_id)
-    data = await file.read(MAX_STUDIO_VIDEO + 1)
+    data = file.file.read(MAX_STUDIO_VIDEO + 1)
     if len(data) > MAX_STUDIO_VIDEO:
         raise HTTPException(status_code=413, detail="80 MB వరకు మాత్రమే. ఫోన్ కెమెరా 1080p లో షూట్ చేయండి.")
     ext = native_video._video_ext(data)
@@ -265,10 +266,14 @@ async def upload_shoot(purchase_id: int, request: Request, file: UploadFile = Fi
     exe = wm.ffmpeg_exe()
     info = sv.probe(exe, path) if exe else {}
     seconds = float(info.get("seconds") or 0)
+    refused = ""
     if exe and seconds > sv.MAX_SECONDS:
-        raise HTTPException(status_code=422, detail=f"వీడియో {seconds:.0f} సెకన్లు. 60 సెకన్ల లోపు ఉండాలి.")
-    if exe and info.get("width") and info.get("height") and info["width"] > info["height"]:
-        raise HTTPException(status_code=422, detail="ఫోన్ నిలువుగా పట్టుకుని షూట్ చేయండి (portrait).")
+        refused = f"వీడియో {seconds:.0f} సెకన్లు. 60 సెకన్ల లోపు ఉండాలి."
+    elif exe and info.get("width") and info.get("height") and info["width"] > info["height"]:
+        refused = "ఫోన్ నిలువుగా పట్టుకుని షూట్ చేయండి (portrait)."
+    if refused:
+        native_video.let_files_go(request, {name})  # nothing points to it: up to 80 MB would stay for ever
+        raise HTTPException(status_code=422, detail=refused)
     row = _run(studio(request.app.state.container).set_video, purchase_id, name, seconds)
     print(f"ASKODOX STUDIO SHOOT id={purchase_id} seconds={seconds:.1f} size={info.get('width')}x{info.get('height')}",
           flush=True)
@@ -304,6 +309,9 @@ def auto_edit(purchase_id: int, body: EditBody, request: Request) -> dict:
     if row.get("edit_status") == "MAKING":
         raise HTTPException(status_code=409, detail="ఇప్పటికే తయారవుతోంది -- కొంచెం ఆగండి")
     rate_limit.check(request, "studio_edit", limit=30)
+    from app.services import volume
+
+    volume.need_room(native_video._folder(request), 60 * volume.MB)
     container = request.app.state.container
     store = studio(container)
     options = {"language": body.language, "voice": body.voice, "presenter": (body.voice if body.voice != "none" else

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/while_in_front.dart';
 import '../fast_bill/counter_ask.dart' show askodoxCounterWord;
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
@@ -80,7 +81,13 @@ class AskodoxUnpaid extends ChangeNotifier {
   static final AskodoxUnpaid instance = AskodoxUnpaid._();
 
   AskodoxPosRepository? _repo;
-  Timer? _timer;
+
+  /// Only a shop's owner / cashier is asked for again, once a minute while the app is open; everybody else once when it
+  /// opens.
+  late final _again = AskodoxWhileInFront(const Duration(seconds: 60), () {
+    final repo = _repo;
+    return repo == null ? Future<void>.value() : refresh(repo);
+  });
   List<AskodoxJson> asks = const [];
   bool editing = false, busy = false, open = false;
 
@@ -101,15 +108,20 @@ class AskodoxUnpaid extends ChangeNotifier {
 
   AskodoxJson? get ask => asks.isEmpty ? null : asks.first;
 
-  @visibleForTesting
   void reset() {
-    _timer?.cancel();
-    _timer = null;
+    _again.stop();
     _repo = null;
     asks = const [];
     _clear();
     done = doneRoute = _shownId = '';
     busy = open = false;
+  }
+
+  /// Signed out: the last person's questions go and nothing is asked in their name any more.
+  void forget() {
+    if (_repo == null && asks.isEmpty && done.isEmpty) return;
+    reset();
+    notifyListeners();
   }
 
   void _clear() {
@@ -123,6 +135,7 @@ class AskodoxUnpaid extends ChangeNotifier {
     _repo = repo;
     try {
       final out = await repo.unpaid();
+      if (!identical(_repo, repo)) return; // another person, or signed out, while the answer was on its way
       final now = askodoxPosList(out['asks']);
       // the question being answered keeps its place, so a new one never slips under the finger
       final at = now.indexWhere((a) => a['id'] == _shownId);
@@ -133,11 +146,7 @@ class AskodoxUnpaid extends ChangeNotifier {
         _shownAt = DateTime.now();
         if (_shownId.isNotEmpty) done = doneRoute = '';
       }
-      _timer?.cancel();
-      // only a shop's owner / cashier looks again; everybody else asks once when the app opens
-      if (out['keeper'] == true && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) {
-        _timer = Timer(const Duration(seconds: 60), () => unawaited(refresh(repo)));
-      }
+      out['keeper'] == true ? _again.start() : _again.stop();
       notifyListeners();
     } catch (_) {
       // no net, not signed in, an older server: no card

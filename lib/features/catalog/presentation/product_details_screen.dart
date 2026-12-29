@@ -12,6 +12,7 @@ import '../../watchlist/domain/watchlist_models.dart';
 import '../../price_benchmark/presentation/price_benchmark_section.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/i18n/how_many.dart';
 
@@ -23,7 +24,7 @@ class ProductDetailsScreen extends ConsumerWidget {
   final String productId;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref.watch(productByIdProvider(productId)).when(
-        loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        loading: () => const Scaffold(body: AskodoxPageLoading()),
         error: (_, __) => const ProductNotFoundScreen(),
         data: (p) => p == null ? const ProductNotFoundScreen() : _Comparison(product: p),
       );
@@ -83,7 +84,7 @@ class _Comparison extends ConsumerWidget {
         ],
       ),
       body: listings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(child: Text(_t(context, 'Could not load nearby prices', askodoxTalk('దగ్గరలోని ధరలను లోడ్ చేయలేకపోయాం')))),
         data: (all) {
           final results = matchNearby(listings: all, location: location, radiusKm: radius, filter: filter, sort: sort);

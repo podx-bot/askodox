@@ -381,6 +381,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
 
   /// Till the 10th the salary being given is last month's.
   late String _month = _today.day <= 10 ? _lastMonth : _thisMonth;
+  late String _shownMonth = _month;
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
   static String _ym(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
@@ -402,9 +403,11 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
   }
 
   Future<void> _load({bool first = false}) async {
+    final month = _month;
     try {
-      final d = await _repo.teamSalary(widget.businessId, month: _month);
-      if (!mounted) return;
+      final d = await _repo.teamSalary(widget.businessId, month: month);
+      if (!mounted || month != _month) return; // the other month was tapped meanwhile
+      _shownMonth = month;
       final id = _person?['ref'];
       setState(() {
         _people = askodoxPosList(d['people']);
@@ -422,9 +425,10 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
         }
       });
     } on AskodoxPosException catch (e) {
-      if (mounted) {
+      if (mounted && month == _month) {
         setState(() {
           if (!_loaded) _failed = e;
+          _month = _shownMonth; // the salaries on the card are still that month's
           _line = e.message(_te);
         });
       }
@@ -519,7 +523,11 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
                 onSelected: _busy
                     ? null
                     : (_) {
-                        setState(() => _month = m);
+                        setState(() {
+                          _month = m;
+                          _loaded = false; // never the old month's salary under the new month's name
+                          _line = '';
+                        });
                         unawaited(_load());
                       },
               ),

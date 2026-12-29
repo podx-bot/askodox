@@ -12,6 +12,8 @@ import secrets
 import time
 from typing import Any
 
+from app.services import volume
+
 _ASK = re.compile(
     r"\b(excel|xlsx|xls|spread\s?sheet|google\s?sheet)\b|ఎక్సెల్|ఎక్సల్|స్ప్రెడ్‌?షీట్|एक्सेल|स्प्रेडशीट"
     r"|\b(make|create|prepare|build|give)\b[^.?!]{0,40}\bsheet\b|షీట్\s*(చేయ|తయార|ఇవ్వ|కావాలి)|शीट\s*(बना|चाहिए)",
@@ -130,17 +132,8 @@ def folder(database_path: str) -> str:
 
 def store(database_path: str, data: bytes) -> str:
     base = folder(database_path)
-    now = time.time()
-    for name in os.listdir(base):
-        full = os.path.join(base, name)
-        try:
-            if now - os.path.getmtime(full) > KEEP_SECONDS:
-                os.remove(full)
-        except OSError:
-            pass
     token = secrets.token_hex(16)
-    with open(os.path.join(base, token + ".xlsx"), "wb") as handle:
-        handle.write(data)
+    volume.save_for_a_day(base, token + ".xlsx", data, KEEP_SECONDS)
     return token
 
 

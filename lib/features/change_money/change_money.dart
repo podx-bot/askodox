@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../core/net/while_in_front.dart';
 
 /// Change at the door (owner 2026-12-25; server `change_money.py`): the customer says with the order which amount they will
 /// hand over, the delivery person brings the change, and at the door both phones show the same figures. Nobody is blamed,
@@ -334,7 +334,7 @@ class _DoorSheet extends ConsumerStatefulWidget {
 class _DoorSheetState extends ConsumerState<_DoorSheet> {
   late AskodoxJson _c = widget.change;
   bool _busy = false;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
   String get _door => '${_c['door'] ?? ''}';
@@ -347,21 +347,21 @@ class _DoorSheetState extends ConsumerState<_DoorSheet> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
   void _watch() {
-    _poll ??= Timer.periodic(const Duration(seconds: 3), (_) async {
+    _poll ??= AskodoxWhileInFront(const Duration(seconds: 3), () async {
       try {
-        final d = await _repo.myDeliveryJobs();
+        final d = await _repo.myDeliveryJobs(only: widget.jobId);
         for (final j in [...askodoxPosList(d['running']), ...askodoxPosList(d['change_open'])]) {
           if ('${j['id']}' == widget.jobId && j['change'] is Map && mounted && !_busy) {
             setState(() => _c = askodoxPosMap(j['change']));
           }
         }
       } catch (_) {}
-    });
+    }, page: this)..start();
   }
 
   Future<void> _write(int given, {bool noChange = false}) async {

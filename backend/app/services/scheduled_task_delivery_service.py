@@ -5,6 +5,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.services.scheduled_task_service import ScheduledTaskService
+
+SHORT = 200  # letters of the task's text one delivery keeps for itself; the whole text stands once, in the task
+_WITH_TEXT = ("SELECT d.*, t.prompt AS task_text FROM scheduled_task_deliveries d"
+              " LEFT JOIN scheduled_tasks t ON t.id = d.task_id AND t.user_id = d.user_id")
+
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -23,6 +29,7 @@ class ScheduledTaskDeliveryService:
         return connection
 
     def _ensure_schema(self) -> None:
+        ScheduledTaskService(self.database_path)  # the task's own text is read from there
         with self._connect() as db:
             db.execute(
                 """
@@ -58,7 +65,7 @@ class ScheduledTaskDeliveryService:
                         str(task["id"]),
                         str(task["user_id"]),
                         str(task["title"]),
-                        str(task["prompt"]),
+                        str(task["prompt"])[:SHORT],
                         scheduled_for,
                         now,
                     ),
@@ -77,23 +84,32 @@ class ScheduledTaskDeliveryService:
     def get(self, *, delivery_id: int, user_id: str) -> dict[str, Any]:
         with self._connect() as db:
             row = db.execute(
-                "SELECT * FROM scheduled_task_deliveries WHERE id = ? AND user_id = ?",
+                f"{_WITH_TEXT} WHERE d.id = ? AND d.user_id = ?",
                 (delivery_id, user_id),
             ).fetchone()
         if row is None:
             raise KeyError(delivery_id)
-        return dict(row)
+        return self._row(row)
+
+    @staticmethod
+    def _row(row: sqlite3.Row) -> dict[str, Any]:
+        """The answer looks as it always did: the whole text, though a delivery an hour does not store it an hour."""
+        out = dict(row)
+        whole = str(out.pop("task_text") or "")
+        if len(whole) > SHORT and out["prompt"] == whole[:SHORT]:
+            out["prompt"] = whole
+        return out
 
     def list(self, *, user_id: str, unread_only: bool = False, limit: int = 50) -> list[dict[str, Any]]:
-        query = "SELECT * FROM scheduled_task_deliveries WHERE user_id = ?"
+        query = f"{_WITH_TEXT} WHERE d.user_id = ?"
         params: list[Any] = [user_id]
         if unread_only:
-            query += " AND read_at IS NULL"
-        query += " ORDER BY id DESC LIMIT ?"
+            query += " AND d.read_at IS NULL"
+        query += " ORDER BY d.id DESC LIMIT ?"
         params.append(max(1, min(limit, 200)))
         with self._connect() as db:
             rows = db.execute(query, params).fetchall()
-        return [dict(row) for row in rows]
+        return [self._row(row) for row in rows]
 
     def mark_read(self, *, delivery_id: int, user_id: str) -> dict[str, Any]:
         with self._connect() as db:

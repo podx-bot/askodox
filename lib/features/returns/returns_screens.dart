@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../pos/domain/pos_money.dart' show askodoxLocalDay;
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../../shared/widgets/icon_tips.dart';
@@ -14,6 +15,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/maps/filled_address_ask.dart';
 import '../../shared/maps/place_row.dart';
+import '../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/guess_chips.dart';
 import '../../shared/widgets/teach_card.dart';
 
@@ -54,7 +57,7 @@ AskodoxReturnPhotoPicker askodoxReturnPhotoPicker = (camera) async {
   final file = await ImagePicker().pickImage(
       source: camera ? ImageSource.camera : ImageSource.gallery, maxWidth: 1280, maxHeight: 1280, imageQuality: 70);
   if (file == null) return null;
-  return base64Encode(await file.readAsBytes());
+  return base64Encode(await askodoxReadPicked(file));
 };
 
 const askodoxReturnPhotoMax = 3;
@@ -252,7 +255,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
             ListTile(
               key: Key('askodoxReturnBill-${b['invoice_id']}'),
               title: Text('${b['shop']} · ${b['number']}'),
-              subtitle: Text('${'${b['issued_at'] ?? ''}'.split('T').first} · ${_rupees(b['total_paise'])}'),
+              subtitle: Text('${askodoxLocalDay(b['issued_at'])} · ${_rupees(b['total_paise'])}'),
               onTap: () => Navigator.of(context).pop('${b['invoice_id']}'),
             ),
         ]),
@@ -315,7 +318,7 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_note, key: const Key('askodoxReturnNote'), style: TextStyle(color: AskodoxLook.warnText))),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'ఇంకా రిటర్న్స్ లేవు.', 'No returns yet.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
@@ -701,7 +704,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
           ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty)
             Text(askodoxWords(te, 'రిటర్న్స్ ఏవీ లేవు.', 'No returns.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)

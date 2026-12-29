@@ -5,7 +5,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from google import genai
+from app.services.gemini_client import gemini_client
 
 
 VALID_SIDES = {"NEED", "OFFER"}
@@ -49,7 +49,7 @@ class UniversalRequestExtractor:
     ) -> None:
         self.api_key = str(api_key or "").strip()
         self.model = str(model or "").strip() or "gemini-3.6-flash"
-        self._client = client or (genai.Client(api_key=self.api_key) if self.api_key else None)
+        self._client = client or (gemini_client(self.api_key) if self.api_key else None)
 
     def extract(self, message: str) -> dict[str, Any]:
         source_text = " ".join(str(message or "").strip().split())

@@ -188,7 +188,14 @@ def _checks(value: Any) -> Dict[str, Any]:
 
 
 def member_id(business_id: str, key: str) -> str:
-    """The API never carries a staff member's full number: an opaque id per shop."""
+    """The API never carries a staff member's full number: an opaque id per shop, made with the server's secret."""
+    from app.services.person_ref import ref
+
+    return ref(key, f"camera-jobs:{business_id}")
+
+
+def _older_id(business_id: str, key: str) -> str:
+    """The id a page got before 2026-12-28 (a plain hash: beside the last four digits it gives the number away). Only read."""
     return hashlib.sha1(f"{business_id}:{key}".encode("utf-8")).hexdigest()[:12]
 
 
@@ -380,7 +387,8 @@ class CameraJobs:
                              " business_id = ? AND status IN ('open', 'going')", (now, business_id))
             return self.view(business_id, user)
         offered = set(self._offered(business_id)["jobs"])
-        by_id = {member_id(business_id, m["key"]): m for m in self._members(business_id) if m["role"] != "owner"}
+        by_id = {code(business_id, m["key"]): m for m in self._members(business_id) if m["role"] != "owner"
+                 for code in (member_id, _older_id)}
         changes: Dict[str, List[str]] = {}
         for mid, jobs in (members or {}).items():
             m = by_id.get(str(mid))

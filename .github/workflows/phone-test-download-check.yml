@@ -7,11 +7,14 @@ on:
     branches-ignore: [main]
     paths: ['.github/phone-test-link.json', 'backend/app/api/routes/phone_test_download.py']
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Download and verify (waits for the staging deploy)
         run: |
           set -uo pipefail

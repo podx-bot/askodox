@@ -18,13 +18,13 @@ import json
 import os
 import secrets
 import sqlite3
-import subprocess
 import tempfile
 import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import video_turns
 from app.services.pos_store import PosError
 
 MAX_CLIPS = 8
@@ -79,9 +79,9 @@ def frames_from_video(path: str, ffmpeg: Optional[str], *, every_s: int = 4, max
     with tempfile.TemporaryDirectory() as tmp:
         pattern = os.path.join(tmp, "f%03d.jpg")
         try:
-            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", path, "-vf",
-                            f"fps=1/{every_s},scale=640:-2", "-frames:v", str(max_frames), "-q:v", "6", pattern],
-                           capture_output=True, timeout=120)
+            video_turns.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", path, "-vf",
+                             f"fps=1/{every_s},scale=640:-2", "-frames:v", str(max_frames), "-q:v", "6", pattern],
+                            capture_output=True, timeout=120)
         except Exception:
             return []
         out = []

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -23,7 +27,6 @@ class AskodoxShopFollowScreen extends ConsumerStatefulWidget {
 class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScreen> {
   AskodoxJson? _shop;
   Object? _error;
-  bool _busy = false;
 
   @override
   void initState() {
@@ -40,21 +43,26 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
     }
   }
 
-  Future<void> _toggle() async {
+  /// Follow / not any more: seen at once, saved behind; back again with a word when it was not saved.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  bool _following(AskodoxJson shop) => _now.of('follow') ?? shop['following'] == true;
+  int _followers(AskodoxJson shop) =>
+      askodoxPosInt(shop['followers']) + (_following(shop) ? 1 : 0) - (shop['following'] == true ? 1 : 0);
+
+  void _toggle() {
     final shop = _shop;
-    if (shop == null || _busy) return;
+    if (shop == null) return;
     final repo = ref.read(askodoxPosRepositoryProvider);
-    setState(() => _busy = true);
-    try {
-      final updated = shop['following'] == true
-          ? await repo.unfollowShop(widget.businessId)
-          : await repo.followShop(widget.businessId);
-      if (mounted) setState(() => _shop = updated);
-    } catch (error) {
-      if (mounted) setState(() => _error = error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final on = !_following(shop);
+    _error = null;
+    unawaited(_now.tap('follow', on, () async {
+      _shop = on ? await repo.followShop(widget.businessId) : await repo.unfollowShop(widget.businessId);
+    }, refused: (e) {
+      if (mounted) setState(() => _error = e);
+    }));
   }
 
   /// "Meat & fish · Chicken" in the reader's language (from the server's labels).
@@ -105,7 +113,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
         child: shop == null
             ? (_error != null
                 ? Text(_errorText(_error!, te))
-                : const Center(child: CircularProgressIndicator()))
+                : const AskodoxPageLoading())
             : ListView(
                 children: [
                   Text('${shop['name']}', style: Theme.of(context).textTheme.headlineSmall),
@@ -114,8 +122,8 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                   ..._details(shop, te),
                   const SizedBox(height: 12),
                   Text(te
-                      ? '${shop['followers']} మంది ఫాలో చేస్తున్నారు'
-                      : askodoxFill('{0} followers', [shop['followers']])),
+                      ? '${_followers(shop)} మంది ఫాలో చేస్తున్నారు'
+                      : askodoxFill('{0} followers', [_followers(shop)])),
                   const SizedBox(height: 16),
                   if (shop['is_owner'] == true) ...[
                     Text(askodoxWords(te, 'ఇది మీ షాప్.', 'This is your shop.')),
@@ -127,8 +135,8 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                     ),
                   ] else ...[
                     FilledButton(
-                      onPressed: _busy ? null : _toggle,
-                      child: Text(shop['following'] == true
+                      onPressed: _toggle,
+                      child: Text(_following(shop)
                           ? (askodoxWords(te, 'ఫాలో వద్దు', 'Unfollow'))
                           : (askodoxWords(te, 'ఫాలో చేయండి', 'Follow'))),
                     ),
@@ -173,7 +181,7 @@ class _AskodoxFollowingShopsScreenState extends ConsumerState<AskodoxFollowingSh
         future: _follows,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) return Center(child: Text(_errorText(snapshot.error!, te)));
           final shops = snapshot.data ?? const <AskodoxJson>[];

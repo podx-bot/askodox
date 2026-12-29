@@ -20,6 +20,10 @@ import 'reel_machine_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/net_picture.dart';
+import '../../core/net/kept_http.dart' show askodoxFetchTo;
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -47,7 +51,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   bool _busy = false;
   String _note = '';
   String _priceChanged = ''; // draft id whose yes was refused because a price changed
-  Timer? _poll;
+  late final _poll = AskodoxWhileInFront(const Duration(seconds: 8), _load, page: this);
   bool _spokeIntro = false;
   final _box = TextEditingController();
 
@@ -65,7 +69,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   @override
   void dispose() {
     AskodoxEyeBarWords.release(_pattern, _onWords);
-    _poll?.cancel();
+    _poll.stop();
     _box.dispose();
     super.dispose();
   }
@@ -156,10 +160,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
   }
 
   void _pollWhileMaking() {
-    _poll?.cancel();
-    if (_drafts.any((d) => d.making)) {
-      _poll = Timer(const Duration(seconds: 8), () => unawaited(_load()));
-    }
+    _drafts.any((d) => d.making) ? _poll.start() : _poll.stop();
   }
 
   Future<void> _speak(String text) async {
@@ -357,11 +358,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     try {
       final tmp = await getTemporaryDirectory();
       final file = File('${tmp.path}/askodox-reel-${DateTime.now().millisecondsSinceEpoch}.mp4');
-      final client = HttpClient();
-      final request = await client.getUrl(_videoUri(path));
-      final response = await request.close();
-      await response.pipe(file.openWrite());
-      client.close();
+      await askodoxFetchTo(file, _videoUri(path));
       await _device.invokeMethod<bool>('shareFile', {
         'path': file.path,
         'mime': 'video/mp4',
@@ -390,9 +387,19 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
 
   Future<void> _addPhotos(Map plan) async {
     final picked = await ref.read(askodoxMediaPickerProvider).pick('photos');
-    for (final photo in picked.where((p) => p.isImage).take(6)) {
-      await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/photos',
+    final photos = picked.where((p) => p.isImage).take(6).toList();
+    final lost = <int>[];
+    for (final (i, photo) in photos.indexed) {
+      if (!mounted) return;
+      final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(
+          '/api/me/reels/auto/plans/${plan['id']}/photos',
           body: {'data': base64Encode(photo.bytes)});
+      if (out is! ApiSuccess) lost.add(i + 1);
+    }
+    if (lost.isNotEmpty && mounted) {
+      setState(() => _note = _te
+          ? 'ఫోటో ${lost.join(', ')} వెళ్ళలేదు (మొత్తం ${photos.length}). ఆ ఫోటో మళ్ళీ ఎంచుకోండి.'
+          : askodoxFill('Photo {0} of {1} did not go. Please choose it again.', [lost.join(', '), photos.length]));
     }
     await _load();
   }
@@ -432,7 +439,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         ]),
       );
     }
-    if (_data == null) return const Center(child: CircularProgressIndicator());
+    if (_data == null) return const AskodoxPageLoading();
     final ready = _drafts.where((d) => d.ready).toList()
       ..sort((a, b) => (b.id == widget.draftId ? 1 : 0) - (a.id == widget.draftId ? 1 : 0));
     final making = _drafts.where((d) => d.making).toList();
@@ -572,8 +579,8 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
                 height: 52,
                 child: item.photo.isEmpty
                     ? ColoredBox(color: AskodoxLook.line)
-                    : Image.network(_videoUri(item.photo).toString(),
-                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.line)),
+                    : AskodoxNetPicture(_videoUri(item.photo).toString(),
+                        width: 52, height: 52, fallback: ColoredBox(color: AskodoxLook.line)),
               ),
             ),
             const SizedBox(width: 10),

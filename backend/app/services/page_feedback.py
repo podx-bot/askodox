@@ -18,6 +18,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.account_identity import phone_key
 from app.services.pii_mask import mask_sensitive
 
@@ -122,7 +123,7 @@ class PageFeedback:
                      "DEFAULT '', level TEXT NOT NULL DEFAULT '', added_by TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL)")
         cols = {r[1] for r in conn.execute("PRAGMA table_info(test_testers)").fetchall()}
         if "tester_group" not in cols:
-            conn.execute("ALTER TABLE test_testers ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
+            add_column(conn, "ALTER TABLE test_testers ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
         conn.commit()
         return conn
 

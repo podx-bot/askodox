@@ -14,6 +14,8 @@ import '../../../config/theme/askodox_look.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 8): collect by the shop's OWN UPI `/pos/:id/collect`.
 /// 1 how much (+ which of the owner's UPI IDs, an optional note) -> 2 the QR (send the link to a number, copy it;
@@ -36,7 +38,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   String _typed = '';
   String _note = '';
   bool _busy = false;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -45,12 +47,12 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   void initState() {
     super.initState();
     unawaited(_load());
-    if (widget.pollEvery != Duration.zero) _timer = Timer.periodic(widget.pollEvery, (_) => _poll());
+    if (widget.pollEvery != Duration.zero) _timer = AskodoxWhileInFront(widget.pollEvery, _poll, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -262,7 +264,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           key: const Key('askodoxCollectSteps'),
           title: title,
           more: _more(),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final method = askodoxPosMap(s['method']);
     final cur = _current;

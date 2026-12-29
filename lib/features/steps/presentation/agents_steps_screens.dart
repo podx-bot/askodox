@@ -7,8 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_agent_screens.dart' show askodoxAgentIcon;
 import '../../pos/presentation/pos_common.dart';
+import 'agent_team_screens.dart' show askodoxAgentReason;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/guess_chips.dart';
 import '../../../config/theme/askodox_look.dart';
 
@@ -71,7 +73,7 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
       if (owner) AskodoxStepMore('askodoxAgentsStepsSettings', askodoxWords(te, 'టీమ్ సెట్టింగ్స్', 'Team settings'), Icons.tune_rounded, () => _open('settings')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (team == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (team == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final agents = askodoxPosList(team['agents']);
     final pending = (team['pending'] as num?)?.toInt() ?? 0;
     return AskodoxStepScaffold(
@@ -169,7 +171,7 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
           switch ('${out['status']}') {
             'DONE' => askodoxWords(te, 'అయింది.', 'Done.'),
             'PENDING_APPROVAL' => askodoxWords(te, 'ఓనర్ / మేనేజర్ ఒప్పుకోవడానికి పంపాం.', 'Sent for owner / manager approval.'),
-            _ => '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}',
+            _ => '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${askodoxAgentReason(out, te)}',
           });
       await _ask();
     } on AskodoxPosException catch (e) {

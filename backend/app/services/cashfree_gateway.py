@@ -137,9 +137,11 @@ class CashfreeGateway:
         if not target or not payment_id:
             return {"ignored": True, "event": kind}
         dedupe = f"{kind}:{pay.get('cf_payment_id') or refund.get('cf_refund_id') or refund.get('refund_id') or order_id}"
-        if self.repo.seen_webhook("cashfree", dedupe, payment_id=payment_id, event=kind):
-            return {"duplicate": True, "payment": self.repo.payment(payment_id)}
+        seen = self.repo.seen_webhook("cashfree", dedupe, payment_id=payment_id, event=kind)
         current = self.repo.payment(payment_id)
+        note, amount = f"refund {refund.get('refund_id')}", float(refund.get("refund_amount") or 0)
+        if seen and not self.repo.cut_in_the_middle(payment_id, target, note=note, amount=amount):
+            return {"duplicate": True, "payment": current}
         if target == "PAID":
             if current["status"] not in ("CREATED", "PENDING"):
                 return {"duplicate": True, "payment": current}
@@ -151,11 +153,10 @@ class CashfreeGateway:
             updated = self.repo.transition_payment(payment_id, "FAILED", actor="webhook:cashfree",
                                                    note=str(pay.get("payment_message") or kind)[:200])
         else:
-            amount = float(refund.get("refund_amount") or 0)
             remaining = float(current["amount"]) - float(current.get("refunded_amount") or 0)
             updated = self.repo.transition_payment(
                 payment_id, "REFUNDED" if abs(amount - remaining) < 1e-9 else "PARTIALLY_REFUNDED",
-                actor="webhook:cashfree", refund_amount=amount, note=f"refund {refund.get('refund_id')}")
+                actor="webhook:cashfree", refund_amount=amount, note=note, once=bool(refund.get("refund_id")))
         return {"duplicate": False, "payment": updated}
 
     # --------------------------------------------------------------- refund

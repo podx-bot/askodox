@@ -9,6 +9,7 @@ import '../../core/providers/backend_providers.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizRoute;
 import '../pos/data/pos_payment_alerts.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// One kind of money message the phone can say (owner 2026-11-22: "bill paid / loan instalment" too, plus refunds,
 /// cashback, cancelled, generated, autopay -- and a fake message is never read as money, the phone warns instead).
@@ -224,7 +225,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     final language = _mine?.language ?? Localizations.localeOf(context).languageCode;
     final on = _on;
     if (widget.embedded) {
-      if (on == null) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+      if (on == null) return const Padding(padding: EdgeInsets.all(20), child: AskodoxPageLoading());
       return Column(key: const Key('askodoxPaymentVoiceLines'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_loadFailed)
           Text(askodoxWords(te, 'ఫోన్‌లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.',
@@ -294,7 +295,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
               ),
             if (on == null)
-              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+              const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())
             else ...[
               for (final k in _primaryKinds) _row(k, on[k.id] ?? true, te, language),
               if (_callLevel != null) _callCard(te),

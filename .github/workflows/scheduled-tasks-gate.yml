@@ -6,6 +6,7 @@ on:
     paths:
       - 'backend/server.py'
       - 'backend/app/api/routes/scheduled_tasks.py'
+      - 'backend/app/api/caller.py'
       - 'backend/app/api/app_factory.py'
       - 'backend/app/services/scheduled_task_service.py'
       - 'backend/app/services/scheduled_task_delivery_service.py'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'backend/server.py'
       - 'backend/app/api/routes/scheduled_tasks.py'
+      - 'backend/app/api/caller.py'
       - 'backend/app/api/app_factory.py'
       - 'backend/app/services/scheduled_task_service.py'
       - 'backend/app/services/scheduled_task_delivery_service.py'
@@ -28,6 +30,9 @@ on:
       - '.github/workflows/scheduled-tasks-gate.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   scheduled-tasks:
     runs-on: ubuntu-latest
@@ -35,8 +40,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Install gate dependencies
@@ -49,6 +54,8 @@ jobs:
           from pathlib import Path
           from types import SimpleNamespace
 
+          from fastapi import HTTPException
+
           from app.api.routes.scheduled_tasks import (
               ScheduledTaskCreateRequest,
               create_scheduled_task,
@@ -57,6 +64,7 @@ jobs:
           from app.services.scheduled_task_condition_evaluator import ScheduledTaskConditionEvaluator
           from app.services.scheduled_task_delivery_service import ScheduledTaskDeliveryService
           from app.services.scheduled_task_service import ScheduledTaskService
+          from app.services.session_tokens import issue_token
           from app.services.scheduled_task_worker import ScheduledTaskWorker
 
           class FakeResearch:
@@ -168,16 +176,31 @@ jobs:
                   deliveries=deliveries,
                   condition_evaluator=evaluator,
               )
-              checked = evaluating_worker.run_once(now=watch_at + timedelta(seconds=2))
+              # A watch that failed waits ten minutes: it used to ask the paid search again at once (full audit 2026-12-28).
+              assert evaluating_worker.run_once(now=watch_at + timedelta(seconds=2))['claimed'] == 0
+              checked = evaluating_worker.run_once(now=watch_at + timedelta(minutes=11))
               assert checked['delivered'] == 1
               assert service.get(task_id=watch['id'])['last_status'] == 'delivered'
 
               container = SimpleNamespace(
                   scheduled_task_service=service,
                   scheduled_task_delivery_service=deliveries,
-                  settings=SimpleNamespace(database_path=db),
+                  settings=SimpleNamespace(database_path=db, session_token_secret='gate-secret'),
               )
-              request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(container=container)))
+
+              def signed(user_id):
+                  # the person is proven by the session token, never by the id written in the request
+                  headers = {'authorization': 'Bearer ' + issue_token(user_id, 'gate-secret')} if user_id else {}
+                  return SimpleNamespace(headers=headers, app=SimpleNamespace(state=SimpleNamespace(container=container)))
+
+              request = signed('app-user-a')
+              for stranger, code in ((signed(''), 401), (signed('app-user-b'), 403)):
+                  try:
+                      list_scheduled_task_inbox(request=stranger, user_id='app-user-a', unread_only=False, limit=50)
+                  except HTTPException as error:
+                      assert error.status_code == code, error
+                  else:
+                      raise AssertionError('a stranger read another person\'s reminders')
               api_inbox = list_scheduled_task_inbox(
                   request=request,
                   user_id='app-user-a',
@@ -191,7 +214,7 @@ jobs:
                   user_id='app-api-user', title='API task', prompt='Do the task', kind='scheduled',
                   run_at=(watch_at + timedelta(hours=1)).isoformat(), recurrence='weekly', timezone='UTC',
               )
-              api_result = create_scheduled_task(payload, request)
+              api_result = create_scheduled_task(payload, signed('app-api-user'))
               assert api_result['task']['user_id'] == 'app-api-user'
 
           app_factory = Path('app/api/app_factory.py').read_text(encoding='utf-8')

@@ -7,6 +7,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-28 ("కట్టండి" on the agent team design): the three pages around the team map `/pos/:id/agents`.
 /// OK inbox `/pos/:id/agents/inbox` (what waits, yes / no, a push opens it), History `/pos/:id/agents/log` (read only),
@@ -93,7 +94,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
           out['status'] == 'DONE'
               ? (askodoxWords(te, 'సరే చెప్పారు. పని అయింది.', 'Approved. Done.'))
               : out['status'] == 'FAILED'
-                  ? '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}'
+                  ? '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${askodoxAgentReason(out, te)}'
                   : (askodoxWords(te, 'వద్దు అన్నారు. ఆపేశాం.', 'Stopped.')));
       await _load();
     } on AskodoxPosException catch (e) {
@@ -109,7 +110,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
     final title = askodoxWords(te, 'మీ OK కోసం', 'Waiting for your OK');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final team = _team;
-    if (team == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (team == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final settings = askodoxPosMap(team['settings']);
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final role = '${business['my_role']}';
@@ -231,7 +232,7 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
     final title = askodoxWords(te, 'చరిత్ర', 'History');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final all = _rows;
-    if (all == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (all == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final rows = switch (_filter) {
       'ask' => [for (final a in all) if (a['risk'] == 'sensitive') a],
       'stopped' => [for (final a in all) if (a['status'] == 'REJECTED' || a['status'] == 'FAILED') a],
@@ -253,7 +254,14 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
               if (rows.isEmpty)
-                Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఇంకా ఏమీ లేదు.', 'Nothing yet.'), key: const Key('askodoxAgentLogEmpty'), textAlign: TextAlign.center)),
+                AskodoxStepEmpty(
+                  titleKey: const Key('askodoxAgentLogEmpty'),
+                  icon: Icons.history_rounded,
+                  title: askodoxWords(te, 'ఇంకా ఏమీ లేదు.', 'Nothing yet.'),
+                  why: _filter == 'all'
+                      ? askodoxWords(te, 'మీ టీమ్‌కి ఒక పని చెప్పండి. వాళ్లు చేసినవి, మీ OK అడిగినవి ఇక్కడ వస్తాయి.', 'Give your team a job. What they did and what they asked your OK for comes here.')
+                      : askodoxWords(te, 'ఈ రకం పనులు లేవు. పైన "అన్నీ" నొక్కండి.', 'Nothing of this kind. Tap "All" above.'),
+                ),
               for (final a in rows)
                 Padding(
                   key: ValueKey('askodoxAgentLogRow-${a['id']}'),
@@ -266,6 +274,9 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
                           '${_day(a['proposed_at'])} · ${_agentName(_settings, '${a['agent']}', te)}'
                           '${a['mine'] == true ? (askodoxWords(te, ' · మీరు', ' · you')) : ''}',
                           style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                      if (const ['FAILED', 'REJECTED'].contains('${a['status']}') && askodoxAgentReason(a, te).isNotEmpty)
+                        Text(askodoxAgentReason(a, te),
+                            key: ValueKey('askodoxAgentLogReason-${a['id']}'), style: TextStyle(fontSize: 13, color: askodoxStepInk)),
                     ])),
                     const SizedBox(width: 8),
                     AskodoxStepPill(_statusWord('${a['status']}', te), kind: _statusKind('${a['status']}')),
@@ -277,6 +288,12 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
       ]),
     );
   }
+}
+
+/// Why the team did not do something, in the screen's language; an older server only knows the English `error`.
+String askodoxAgentReason(AskodoxJson action, bool te) {
+  final said = '${(te ? action['reason_te'] : action['reason']) ?? ''}'.trim();
+  return said.isNotEmpty ? said : askodoxInWords('${action['error'] ?? ''}'.trim());
 }
 
 class AskodoxAgentSettingsScreen extends ConsumerStatefulWidget {
@@ -332,7 +349,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
     final title = askodoxWords(te, 'టీమ్ సెట్టింగ్స్', 'Team settings');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final settings = _settings;
-    if (settings == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (settings == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final owner = settings['is_owner'] == true;
     final off = <String>{for (final a in (settings['agents_off'] as List? ?? const [])) '$a'};
     return AskodoxStepScaffold(

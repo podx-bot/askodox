@@ -12,7 +12,6 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -62,7 +61,7 @@ class DueSaveIn(BaseModel):
 
 
 @router.post("/read")
-async def due_read(body: DueReadIn, request: Request) -> dict:
+def due_read(body: DueReadIn, request: Request) -> dict:
     from app.api.routes.ai_credits import ai_credits
     from app.services.ai_credits import CreditsError
 
@@ -93,7 +92,7 @@ async def due_read(body: DueReadIn, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    out = await run_in_threadpool(due_reminders.read_paper, getattr(container, "universal_image_service", None), photos)
+    out = due_reminders.read_paper(getattr(container, "universal_image_service", None), photos)
     if not out["read"]:
         credits.release(user, ref)
     return due_reminders.card(out)

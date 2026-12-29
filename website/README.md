@@ -34,7 +34,10 @@ already excludes this folder from the backend image.
   don't change.
 - `server/` — Caddy config and entrypoint. At container start, `build.py`
   regenerates the site from config + environment, so changing a Railway
-  variable and restarting the service updates the website.
+  variable and restarting the service updates the website. `server/wait/` —
+  the two pages people see while the ASKODOX server is starting: one opens
+  itself again after 5 seconds, the other (a form was sent) asks to send it
+  once more. They have no style files or pictures, so they work alone.
 
 ## Settings (Railway variables on the `askodox-website` service)
 
@@ -53,6 +56,15 @@ already excludes this folder from the backend image.
 | `ASKODOX_SITE_SOCIAL_JSON` | e.g. `{"youtube":"https://youtube.com/@askodox"}` |
 | `ASKODOX_SITE_FEATURES_JSON` | Override statuses, e.g. `{"partner_deals":"live"}` |
 | `ASKODOX_SITE_LINKS_JSON` | Replace the partner/affiliate link registry |
+
+The Caddyfile reads three more: `ASKODOX_BACKEND_URL` (the server behind
+/s, /t, /p, /chat ...), `ASKODOX_PROXY_KEY` (the same value on both
+services: only then the server believes the visitor address we pass on) and
+`ASKODOX_WAIT_PAGES` (tests only).
+
+The Website check workflow builds this image and tries the Caddyfile against
+a server that is away. By hand: `CADDY_BIN=/path/to/caddy python -m pytest
+backend/tests/test_audit_release.py`.
 
 ## Form endpoint contract
 

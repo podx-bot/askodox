@@ -140,7 +140,7 @@ def test_a_buyers_look_with_nothing_due_takes_no_write_lock(tmp_path):
                                                       "kind": "takeaway"})
     locks = []
     real_tx = store._tx
-    store._tx = lambda: (locks.append(1), real_tx())[1]
+    store._tx = lambda *a, **k: (locks.append(1), real_tx(*a, **k))[1]  # a look says "do not wait" (2026-12-28)
     now[0] = T0 + timedelta(seconds=10)
     desk.view_mine(CUSTOMER, mine["id"])
     assert locks == []  # placed 10 s ago: nothing to move, no lock

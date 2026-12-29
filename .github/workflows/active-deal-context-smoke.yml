@@ -17,12 +17,15 @@ on:
       - '.github/workflows/active-deal-context-smoke.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   resolver-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify active deal resolver and live-capture merge
         shell: bash
         run: |

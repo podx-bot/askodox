@@ -32,8 +32,10 @@ import json
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from itertools import groupby
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from app.database.columns import add_columns
 from app.services import shop_messages
 from app.services.pos_store import IST, PosError
 
@@ -55,6 +57,7 @@ SCHEMA = [
     " updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS pos_due_auto_days (business_id TEXT NOT NULL, day TEXT NOT NULL,"
     " sent INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, day))",
+    "CREATE INDEX IF NOT EXISTS idx_pos_due_followups_shop ON pos_due_followups(business_id)",
 ]
 MIGRATIONS = [
     ("pos_due_followups", "set_by", "TEXT NOT NULL DEFAULT ''"),
@@ -63,15 +66,18 @@ MIGRATIONS = [
 ]
 
 
-def _safe_pay(conn: sqlite3.Connection, invoice_id: str) -> bool:
-    """Owner 2026-12-11: a bill of an order paid through the safe-pay partner is never chased as a due.
-    Owner 2026-12-22: nor a pay-first order's bill (it is asked on the order itself), nor one of a closed order."""
+def _never_chased(conn: sqlite3.Connection, invoice_ids: Iterable[str]) -> set:
+    """Of these bills, the ones nobody is reminded of. Owner 2026-12-11: a bill of an order paid through the safe-pay partner is never
+    chased as a due. Owner 2026-12-22: nor a pay-first order's bill (it is asked on the order itself), nor one of a closed order."""
+    ids, out = list(invoice_ids), set()
     try:
-        return conn.execute("SELECT 1 FROM pos_desk_orders WHERE invoice_id = ? AND (pay_choice = 'escrow'"
-                            " OR pay_when = 'first' OR stage IN ('rejected', 'cancelled'))",
-                            (invoice_id,)).fetchone() is not None
-    except sqlite3.OperationalError:
-        return False
+        for part in (ids[i:i + 400] for i in range(0, len(ids), 400)):
+            out |= {r["invoice_id"] for r in conn.execute(
+                f"SELECT invoice_id FROM pos_desk_orders WHERE invoice_id IN ({','.join('?' * len(part))}) AND (pay_choice = 'escrow'"
+                " OR pay_when = 'first' OR stage IN ('rejected', 'cancelled'))", part)}
+    except sqlite3.OperationalError:  # a shop without orders yet
+        pass
+    return out
 
 
 def _rupees(paise: int) -> str:
@@ -97,11 +103,7 @@ class PosDuesFollowup:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
-            for table, column, decl in MIGRATIONS:
-                try:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
-                except sqlite3.OperationalError:
-                    pass
+            add_columns(conn, MIGRATIONS)
 
     def _today(self) -> str:
         return self.clock().astimezone(IST).date().isoformat()
@@ -219,6 +221,10 @@ class PosDuesFollowup:
                          " ORDER BY created_at DESC LIMIT 1", (inv["id"],)).fetchone()
         return str(s["phone_key"]) if s is not None else ""
 
+    @staticmethod
+    def _has_link(conn: sqlite3.Connection, invoice_id: str) -> bool:
+        return conn.execute("SELECT 1 FROM pos_bill_shares WHERE invoice_id = ?", (invoice_id,)).fetchone() is not None
+
     def _pay_link(self, conn: sqlite3.Connection, inv: sqlite3.Row, phone: str, actor: str, base_url: str) -> str:
         """The bill's own public page (see / pay); one link per bill, made the first time it is needed."""
         import secrets
@@ -237,31 +243,48 @@ class PosDuesFollowup:
                           self.clock().isoformat()))
         return f"{base_url.rstrip('/')}/b/{token}" if base_url else f"/b/{token}"
 
-    def reminders(self, business_id: str, user: str, *, base_url: str = "") -> Dict[str, Any]:
-        """The owner's "Baaki reminders" list: to remind today (3 days before .. the date), overdue, and later."""
+    def _unpaid(self, conn: sqlite3.Connection, business_id: str) -> List[Tuple[sqlite3.Row, int, Optional[sqlite3.Row]]]:
+        """(bill, still owed, its follow-up) of EVERY bill of the shop that is really unpaid, oldest first. The newest 600 bills that
+        were once unpaid were read before: paid ones took the places, and the oldest dues fell out (full audit 2026-12-28)."""
+        owed = self.bills.open_dues(conn, business_id)
+        skip = _never_chased(conn, owed)
+        rows = {r["invoice_id"]: r for r in conn.execute("SELECT * FROM pos_due_followups WHERE business_id = ?", (business_id,))}
+        return [(inv, owed[inv["id"]], rows.get(inv["id"])) for inv in conn.execute(
+            "SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND balance_paise > 0 ORDER BY issued_at, rowid",
+            (business_id,)).fetchall() if inv["id"] in owed and inv["id"] not in skip]
+
+    def reminders(self, business_id: str, user: str, *, base_url: str = "", only: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+        """The owner's "Baaki reminders" list: to remind today (3 days before .. the date), overdue, and later. ``only``: these
+        bills, wherever they stand in the list. ``more`` = the list was cut (what must be done today comes first)."""
         from app.services.app_calls import callee_for_phone
         from app.services.pos_bills import whatsapp_number
 
         today = self._today()
         rows: list = []
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
             biz = self.store._business_row(conn, business_id)
             auto = {"available": self._auto_available(), "on": self._auto_on(conn, business_id),
                     "owner": biz["owner_user_id"] == user,
                     # ONE price per automatic message in paise (0 = free right now); the owner's own manual send is free.
                     "price_paise": shop_messages.price(self.credits)}
-            invoices = conn.execute(
-                "SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND balance_paise > 0"
-                " ORDER BY issued_at DESC LIMIT 600", (business_id,)).fetchall()
-            for inv in invoices:
-                due = self.bills._due(conn, inv)
-                if due <= 0 or _safe_pay(conn, inv["id"]):
-                    continue
-                row = conn.execute("SELECT * FROM pos_due_followups WHERE invoice_id = ?", (inv["id"],)).fetchone()
+            order = {"remind": 0, "overdue": 1, "later": 2}
+            found: list = []
+            for inv, due, row in self._unpaid(conn, business_id):
                 date = self._pay_date(inv, row)
                 left = self._days_left(date)
                 state = "overdue" if left < 0 else "remind" if left <= REMIND_DAYS_BEFORE else "later"
+                found.append((order[state], date, inv, due, row, left, state))
+            found.sort(key=lambda x: x[:2])
+            to_send = sum(1 for x in found if x[6] == "remind" and not (x[4] is not None and x[4]["owner_sent_day"] == today))
+            wanted = set(only) if only is not None else None
+            listed = found[:LIST_LIMIT] if wanted is None else [x for x in found if x[2]["id"] in wanted]
+            linkless = [x[2] for x in listed if x[6] == "remind" and not self._has_link(conn, x[2]["id"]) and self._phone_of(conn, x[2])]
+            if linkless:  # the database is taken for writing only when a new link has to be made (full audit 2026-12-28)
+                with self.store._tx() as write:
+                    for inv in linkless:
+                        self._pay_link(write, inv, self._phone_of(write, inv), user, base_url)
+            for _, date, inv, due, row, left, state in listed:
                 try:
                     name = json.loads(inv["customer_snapshot"] or "{}").get("name") or ""
                 except (TypeError, ValueError):
@@ -284,11 +307,8 @@ class PosDuesFollowup:
                                     f"{when} ({date}) కట్టాలి.\nచూడటానికి / కట్టడానికి: {link}\n"
                                     f"Reminder from {biz['name']}: {_rupees(due)} due on {date}.")
                 rows.append(item)
-        order = {"remind": 0, "overdue": 1, "later": 2}
-        rows.sort(key=lambda r: (order[r["state"]], r["pay_date"]))
-        rows = rows[:LIST_LIMIT]
-        return {"today": today, "remind_days_before": REMIND_DAYS_BEFORE, "items": rows, "auto": auto,
-                "to_send": sum(1 for r in rows if r["state"] == "remind" and not r["sent_today"])}
+        return {"today": today, "remind_days_before": REMIND_DAYS_BEFORE, "items": rows, "auto": auto, "to_send": to_send,
+                "more": wanted is None and len(found) > len(rows)}
 
     def to_remind(self, business_id: str, user: str) -> int:
         """How many bills are in today's "remind" window with a phone and not yet reminded today. Read only (the
@@ -297,11 +317,7 @@ class PosDuesFollowup:
         count = 0
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
-            for inv in conn.execute("SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND"
-                                    " balance_paise > 0 ORDER BY issued_at DESC LIMIT 600", (business_id,)).fetchall():
-                if self.bills._due(conn, inv) <= 0 or _safe_pay(conn, inv["id"]):
-                    continue
-                row = conn.execute("SELECT * FROM pos_due_followups WHERE invoice_id = ?", (inv["id"],)).fetchone()
+            for inv, _, row in self._unpaid(conn, business_id):
                 left = self._days_left(self._pay_date(inv, row))
                 if 0 <= left <= REMIND_DAYS_BEFORE and self._phone_of(conn, inv) and not (
                         row is not None and row["owner_sent_day"] == today):
@@ -327,50 +343,39 @@ class PosDuesFollowup:
         auto_ok = self._auto_available()
         daily = int(self.auto().get("daily") or 0) if auto_ok else 0
         waiting: List[Dict[str, Any]] = []
+        last = (now.astimezone(IST).date() + timedelta(days=REMIND_DAYS_BEFORE)).isoformat()
         with self.store._connect() as conn:
-            invoices = conn.execute(
-                "SELECT * FROM pos_invoices WHERE status = 'issued' AND balance_paise > 0 ORDER BY issued_at DESC LIMIT 5000").fetchall()
+            # Only bills whose pay date is in the reminder days, of every shop: the newest 5,000 of all shops were read before, so on
+            # a busy server the older dues were never reminded (full audit 2026-12-28).
+            rows = conn.execute(
+                "SELECT i.* FROM pos_invoices i LEFT JOIN pos_due_followups f ON f.invoice_id = i.id WHERE i.status = 'issued' AND"
+                " i.balance_paise > 0 AND COALESCE(NULLIF(f.promised_date, ''), date(i.local_date, ?)) BETWEEN ? AND ?"
+                " ORDER BY i.business_id, i.issued_at", (f"+{DEFAULT_DAYS} days", today, last)).fetchall()
+            invoices = []
+            for business_id, of_shop in groupby(rows, key=lambda r: r["business_id"]):  # they come shop by shop
+                owed = self.bills.open_dues(conn, business_id)
+                unpaid = [r for r in of_shop if r["id"] in owed]
+                skip = _never_chased(conn, [r["id"] for r in unpaid])
+                invoices += [r for r in unpaid if r["id"] not in skip]
         to_send: Dict[str, int] = {}
         for inv in invoices:
-            with self.store._tx() as conn:
-                due = self.bills._due(conn, inv)
-                if due <= 0 or _safe_pay(conn, inv["id"]):
-                    continue
-                biz = self.store._business_row(conn, inv["business_id"])
-                row = self._row(conn, inv["id"], inv["business_id"])
-                share = conn.execute("SELECT phone_key, customer_user FROM pos_bill_shares WHERE invoice_id = ?"
-                                     " ORDER BY (customer_user != '') DESC, created_at LIMIT 1", (inv["id"],)).fetchone()
-                from app.services.account_identity import phone_key
-
-                phone = self._phone_of(conn, inv)
-                customer = (share["customer_user"] if share is not None and share["customer_user"] else "") or \
-                    self.bills._account_user(conn, phone_key(phone) if phone else "")
-                date = self._pay_date(inv, row)
-                left = self._days_left(date)
-                if left < 0 or left > REMIND_DAYS_BEFORE:
-                    continue  # reminders run only from REMIND_DAYS_BEFORE days before up to the pay date
-                if row["owner_sent_day"] != today and phone:
-                    item: Dict[str, Any] = {"business_id": inv["business_id"], "invoice_id": inv["id"], "phone": phone}
-                    if auto_ok and not customer and self._auto_on(conn, inv["business_id"]):
-                        try:
-                            name = json.loads(inv["customer_snapshot"] or "{}").get("name") or ""
-                        except (TypeError, ValueError):
-                            name = ""
-                        item["values"] = [name or "కస్టమర్", str(biz["name"]), _rupees(due), date,
-                                          self._pay_link(conn, inv, phone, "auto", self.base_url)]
-                    waiting.append(item)
-                if left == 0 and row["promised_date"] and row["promise_day_told"] != today:
-                    conn.execute("UPDATE pos_due_followups SET promise_day_told = ? WHERE invoice_id = ?", (today, inv["id"]))
-                    told += 1
-                if not customer or (row["last_reminded"] or "")[:10] == now.astimezone(IST).date().isoformat():
-                    continue  # never twice on one day
-                conn.execute("UPDATE pos_due_followups SET last_reminded = ?, reminders = reminders + 1 WHERE invoice_id = ?",
-                             (now.astimezone(IST).isoformat(), inv["id"]))
-                when = "today / ఈరోజు" if left == 0 else f"{date}"
-                self.notify(customer, f"{biz['name']}: {_rupees(due)} బాకీ / pending",
-                            f"Pay by {when}. Tap to pay, or tell the shop another date. / {when} కట్టాలి. ఇప్పుడు కట్టండి, లేదా వేరే తేదీ చెప్పండి.",
-                            "/me/bills", f"due_reminder:{inv['id']}:{today}")
+            try:
+                with self.store._tx() as conn:
+                    item, day_told, push = self._one_bill(conn, inv, today, now, auto_ok)
+            except Exception as problem:  # noqa: BLE001 - one bad bill never stops the reminders of all the other shops
+                print(f"ASKODOX DUES JOB skipped bill={inv['id']} error={type(problem).__name__}", flush=True)
+                continue
+            if item is not None:
+                waiting.append(item)
+            told += day_told
+            if push is None:
+                continue
+            if self._tell(*push):
                 reminded += 1
+            else:  # not told: the next run of today tries again
+                with self.store._tx() as conn:
+                    conn.execute("UPDATE pos_due_followups SET last_reminded = '', reminders = MAX(0, reminders - 1) WHERE invoice_id = ?",
+                                 (inv["id"],))
         # Outside any transaction: a slow provider never holds the shop's database.
         for item in waiting:
             business_id = item["business_id"]
@@ -385,12 +390,64 @@ class PosDuesFollowup:
                     continue
                 conn.execute("INSERT INTO pos_due_owner_days (business_id, day) VALUES (?, ?)", (business_id, today))
                 owner = self.store._business_row(conn, business_id)["owner_user_id"]
-            self.notify(owner, f"బాకీ: ఈరోజు {count} మందికి గుర్తు చేయాలి / {count} baaki reminders today",
-                        "ఒక్కో పేరు పక్కన WhatsApp నొక్కండి — మెసేజ్ రెడీగా ఉంది. / One tap each on WhatsApp — the message is ready.",
-                        f"/pos/{business_id}/dues", f"due_owner:{business_id}:{today}")
-            owners += 1
+            owners += self._tell(owner, f"బాకీ: ఈరోజు {count} మందికి గుర్తు చేయాలి / {count} baaki reminders today",
+                                 "ఒక్కో పేరు పక్కన WhatsApp నొక్కండి — మెసేజ్ రెడీగా ఉంది. / One tap each on WhatsApp — the message is ready.",
+                                 f"/pos/{business_id}/dues", f"due_owner:{business_id}:{today}")
         return {"bills": len(invoices), "reminded": reminded, "owner_told": told, "owners": owners,
                 "auto_whatsapp": auto_sent}
+
+    def _tell(self, user: str, title: str, body: str, route: str, key: str) -> bool:
+        """One push, NEVER inside a transaction: it writes in the same database file, so it waited 20 seconds for the lock its own
+        thread was holding, every other save on the server waited with it, and then the whole job stopped (full audit 2026-12-28)."""
+        try:
+            self.notify(user, title, body, route, key)
+            return True
+        except Exception as problem:  # noqa: BLE001 - one phone that cannot be reached never stops the other shops' reminders
+            print(f"ASKODOX DUES PUSH failed key={key[:40]} error={type(problem).__name__}", flush=True)
+            return False
+
+    def _one_bill(self, conn: sqlite3.Connection, inv: sqlite3.Row, today: str, now: datetime,
+                  auto_ok: bool) -> Tuple[Optional[Dict[str, Any]], int, Optional[Tuple[str, str, str, str, str]]]:
+        """One unpaid bill in its reminder days: what waits for the owner (or the automatic WhatsApp), whether it is the promised
+        day, and the push for the customer. Only writes what was decided; sending is the caller's, after the transaction."""
+        from app.services.account_identity import phone_key
+
+        item: Optional[Dict[str, Any]] = None
+        told = 0
+        due = self.bills._due(conn, inv)
+        if due <= 0:
+            return None, 0, None
+        biz = self.store._business_row(conn, inv["business_id"])
+        row = self._row(conn, inv["id"], inv["business_id"])
+        share = conn.execute("SELECT phone_key, customer_user FROM pos_bill_shares WHERE invoice_id = ?"
+                             " ORDER BY (customer_user != '') DESC, created_at LIMIT 1", (inv["id"],)).fetchone()
+        phone = self._phone_of(conn, inv)
+        customer = (share["customer_user"] if share is not None and share["customer_user"] else "") or \
+            self.bills._account_user(conn, phone_key(phone) if phone else "")
+        date = self._pay_date(inv, row)
+        left = self._days_left(date)
+        if left < 0 or left > REMIND_DAYS_BEFORE:
+            return None, 0, None  # reminders run only from REMIND_DAYS_BEFORE days before up to the pay date
+        if row["owner_sent_day"] != today and phone:
+            item = {"business_id": inv["business_id"], "invoice_id": inv["id"], "phone": phone}
+            if auto_ok and not customer and self._auto_on(conn, inv["business_id"]):
+                try:
+                    name = json.loads(inv["customer_snapshot"] or "{}").get("name") or ""
+                except (TypeError, ValueError):
+                    name = ""
+                item["values"] = [name or "కస్టమర్", str(biz["name"]), _rupees(due), date,
+                                  self._pay_link(conn, inv, phone, "auto", self.base_url)]
+        if left == 0 and row["promised_date"] and row["promise_day_told"] != today:
+            conn.execute("UPDATE pos_due_followups SET promise_day_told = ? WHERE invoice_id = ?", (today, inv["id"]))
+            told = 1
+        if not customer or (row["last_reminded"] or "")[:10] == now.astimezone(IST).date().isoformat():
+            return item, told, None  # never twice on one day
+        conn.execute("UPDATE pos_due_followups SET last_reminded = ?, reminders = reminders + 1 WHERE invoice_id = ?",
+                     (now.astimezone(IST).isoformat(), inv["id"]))
+        when = "today / ఈరోజు" if left == 0 else f"{date}"
+        return item, told, (customer, f"{biz['name']}: {_rupees(due)} బాకీ / pending",
+                            f"Pay by {when}. Tap to pay, or tell the shop another date. / {when} కట్టాలి. ఇప్పుడు కట్టండి, లేదా వేరే తేదీ చెప్పండి.",
+                            "/me/bills", f"due_reminder:{inv['id']}:{today}")
 
     def _auto_send(self, business_id: str, item: Dict[str, Any], today: str, daily: int) -> bool:
         """One automatic WhatsApp reminder; True only when the provider took it (then the bill leaves today's list)."""
@@ -429,7 +486,9 @@ def auto_whatsapp(container: Any) -> Tuple[Optional[Callable[[str, List[str]], T
         return {"enabled": platform_settings.get("dues.auto_whatsapp") >= 1,
                 "daily": int(platform_settings.get("dues.auto_whatsapp_daily_per_shop"))}
 
-    base = str(getattr(getattr(container, "settings", None), "public_base_url", "") or "").rstrip("/")
+    from app.services import customer_links
+
+    base = customer_links.base(str(getattr(getattr(container, "settings", None), "public_base_url", "") or "").rstrip("/"))
     reg = _registry(container)
     try:
         template = reg.config_value("whatsapp_cloud", "dues_template_name") if reg is not None else ""

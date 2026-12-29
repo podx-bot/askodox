@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
+from app.api.caller import own_id
 from app.services.scheduled_task_delivery_service import ScheduledTaskDeliveryService
 from app.services.scheduled_task_service import ScheduledTaskService
 
@@ -10,7 +11,7 @@ router = APIRouter(prefix="/tasks", tags=["Scheduled Tasks"])
 
 
 class ScheduledTaskCreateRequest(BaseModel):
-    user_id: str = Field(min_length=1, max_length=128)
+    user_id: str = Field(default="", max_length=128)
     title: str = Field(min_length=1, max_length=160)
     prompt: str = Field(min_length=1, max_length=4000)
     kind: str = Field(default="reminder")
@@ -21,11 +22,11 @@ class ScheduledTaskCreateRequest(BaseModel):
 
 
 class ScheduledTaskCancelRequest(BaseModel):
-    user_id: str = Field(min_length=1, max_length=128)
+    user_id: str = Field(default="", max_length=128)
 
 
 class ScheduledTaskReadRequest(BaseModel):
-    user_id: str = Field(min_length=1, max_length=128)
+    user_id: str = Field(default="", max_length=128)
 
 
 def _service(request: Request) -> ScheduledTaskService:
@@ -50,7 +51,7 @@ def _delivery_service(request: Request) -> ScheduledTaskDeliveryService:
 def create_scheduled_task(payload: ScheduledTaskCreateRequest, request: Request) -> dict:
     try:
         task = _service(request).create(
-            user_id=payload.user_id,
+            user_id=own_id(request, payload.user_id),
             title=payload.title,
             prompt=payload.prompt,
             kind=payload.kind,
@@ -67,22 +68,22 @@ def create_scheduled_task(payload: ScheduledTaskCreateRequest, request: Request)
 @router.get("")
 def list_scheduled_tasks(
     request: Request,
-    user_id: str = Query(min_length=1, max_length=128),
+    user_id: str = Query(default="", max_length=128),
     include_disabled: bool = False,
 ) -> dict:
-    tasks = _service(request).list(user_id=user_id, include_disabled=include_disabled)
+    tasks = _service(request).list(user_id=own_id(request, user_id), include_disabled=include_disabled)
     return {"status": "success", "tasks": tasks, "count": len(tasks)}
 
 
 @router.get("/inbox")
 def list_scheduled_task_inbox(
     request: Request,
-    user_id: str = Query(min_length=1, max_length=128),
+    user_id: str = Query(default="", max_length=128),
     unread_only: bool = False,
     limit: int = Query(default=50, ge=1, le=200),
 ) -> dict:
     deliveries = _delivery_service(request).list(
-        user_id=user_id,
+        user_id=own_id(request, user_id),
         unread_only=unread_only,
         limit=limit,
     )
@@ -98,7 +99,7 @@ def mark_scheduled_task_delivery_read(
     try:
         delivery = _delivery_service(request).mark_read(
             delivery_id=delivery_id,
-            user_id=payload.user_id,
+            user_id=own_id(request, payload.user_id),
         )
     except KeyError as error:
         raise HTTPException(status_code=404, detail="Delivery not found") from error
@@ -106,9 +107,9 @@ def mark_scheduled_task_delivery_read(
 
 
 @router.get("/{task_id}")
-def get_scheduled_task(task_id: str, request: Request, user_id: str = Query(min_length=1, max_length=128)) -> dict:
+def get_scheduled_task(task_id: str, request: Request, user_id: str = Query(default="", max_length=128)) -> dict:
     try:
-        task = _service(request).get(task_id=task_id, user_id=user_id)
+        task = _service(request).get(task_id=task_id, user_id=own_id(request, user_id))
     except KeyError as error:
         raise HTTPException(status_code=404, detail="Task not found") from error
     return {"status": "success", "task": task}
@@ -117,7 +118,7 @@ def get_scheduled_task(task_id: str, request: Request, user_id: str = Query(min_
 @router.post("/{task_id}/cancel")
 def cancel_scheduled_task(task_id: str, payload: ScheduledTaskCancelRequest, request: Request) -> dict:
     try:
-        task = _service(request).cancel(task_id=task_id, user_id=payload.user_id)
+        task = _service(request).cancel(task_id=task_id, user_id=own_id(request, payload.user_id))
     except KeyError as error:
         raise HTTPException(status_code=404, detail="Task not found") from error
     return {"status": "success", "task": task}

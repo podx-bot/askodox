@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/share/own_copies.dart';
 import 'package:podx/features/shopkeeper_talk/advisor_desk_screen.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
 import 'package:podx/services/chat_attachment_service.dart';
@@ -33,7 +35,9 @@ class _Desk extends MockApiClient {
 
   @override
   Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) async =>
-      ApiSuccess<T>(_all as T);
+      ApiSuccess<T>((path.endsWith('/papers/p1')
+          ? {'name': 'POS.pdf', 'mime': 'application/pdf', 'data': base64Encode(utf8.encode('%PDF-1'))}
+          : _all) as T);
 
   @override
   Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
@@ -102,6 +106,40 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskAddPaper')));
     await tester.pumpAndSettle();
     expect(find.text('POS.pdf'), findsOneWidget);
+  });
+
+  testWidgets('his paper opens from the folder the phone shares from, and the cleaner knows it', (tester) async {
+    final cache = Directory.systemTemp.createTempSync('askodox-cache');
+    addTearDown(() => cache.deleteSync(recursive: true));
+    final wires = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const paths = MethodChannel('plugins.flutter.io/path_provider'), device = MethodChannel('com.askodox.app/device');
+    wires.setMockMethodCallHandler(paths, (call) async => call.method == 'getTemporaryDirectory' ? cache.path : null);
+    addTearDown(() => wires.setMockMethodCallHandler(paths, null));
+    final api = _Desk()
+      ..desk = {'name': 'Manohar', 'line': '', 'topics': ['insurance'], 'offers': '', 'open': true}
+      ..papers.add({'id': 'p1', 'name': 'POS.pdf'});
+    await pump(tester, api, const AskodoxAdvisorDeskScreen());
+    File? given;
+    // As MainActivity does it: only a file inside the cache folder is handed on.
+    wires.setMockMethodCallHandler(device, (call) async {
+      if (call.method != 'shareFile') return null;
+      final file = File('${(call.arguments as Map)['path']}');
+      if (!file.path.startsWith('${cache.path}/') || !file.existsSync()) return false;
+      given = file;
+      return true;
+    });
+    await tester.runAsync(() async {
+      await tester.tap(find.widgetWithText(TextButton, 'Send'));
+      for (var i = 0; i < 100 && given == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(given, isNotNull);
+    expect(utf8.decode(given!.readAsBytesSync()), '%PDF-1');
+    expect(askodoxIsPassingCopy(given!.uri.pathSegments.last, folder: false), isTrue, reason: 'gone after a day and at the sign-out');
+    expect(find.textContaining('did not open'), findsNothing);
   });
 
   testWidgets('a lead shows what the customer agreed to, and goes when it is closed', (tester) async {

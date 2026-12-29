@@ -79,10 +79,7 @@ def _too_big(request: Request) -> bool:
 
 @router.post("/api/inbound/paymail/mime")
 async def inbound_mailgun(request: Request) -> dict:
-    import time
-
     from app.services.own_bills import MAX_MAIL_BYTES as MAX_BILL_MAIL
-    from app.services.own_bills import own_bills
 
     # Who it is for is known only after reading, so the body is taken up to the bills limit (12 MB), never more.
     body = bytearray()
@@ -92,6 +89,18 @@ async def inbound_mailgun(request: Request) -> dict:
             raise HTTPException(status_code=413, detail="too large")
     request._body = bytes(body)
     form = await request.form(max_files=2, max_fields=80, max_part_size=MAX_BILL_MAIL)
+    raw = form.get("body-mime")
+    if raw is not None and not isinstance(raw, str):
+        raw = await raw.read()
+    # Seen before? ours? then the mail itself: all of it reads and writes the database, so not on the event loop.
+    return await run_in_threadpool(_mail_came, request, form, raw)
+
+
+def _mail_came(request: Request, form: Any, raw: Any) -> dict:
+    import time
+
+    from app.services.own_bills import own_bills
+
     key = os.getenv("MAILGUN_WEBHOOK_SIGNING_KEY", "")
     token = str(form.get("token") or "")
     if not mailgun_signature_ok(key, str(form.get("timestamp") or ""), token, str(form.get("signature") or ""),
@@ -100,19 +109,18 @@ async def inbound_mailgun(request: Request) -> dict:
     service = paymail(request.app.state.container)
     if not service.token_fresh(token):
         raise HTTPException(status_code=403, detail="replay")
-    raw = form.get("body-mime")
-    data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else (await raw.read() if raw else b"")
+    data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else (raw or b"")
     recipient = str(form.get("recipient") or "")
     bills = own_bills(request.app.state.container)
     if bills.takes(recipient):  # our own bills (owner 2026-12-16)
-        result = await run_in_threadpool(bills.receive, data, recipient) if data else {"result": "empty"}
+        result = bills.receive(data, recipient) if data else {"result": "empty"}
         print(f"ASKODOX OWN BILLS: result={result.get('result')} how={result.get('how', '')}", flush=True)
         return {"ok": True}
     if not bank_mail_on():  # owner 2026-12-20: bank mails switched off -- dropped unread, nothing pushed
         return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
-    result = await run_in_threadpool(service.receive, data, recipient)
+    result = service.receive(data, recipient)
     _log(result)
     return {"ok": True}  # 200 always: the provider never retries / bounces (no information leak)
 
@@ -132,8 +140,8 @@ async def inbound_raw(request: Request) -> dict:
         return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
-    service = paymail(request.app.state.container)
-    result = await run_in_threadpool(service.receive, data, request.headers.get("x-askodox-recipient", ""))
+    result = await run_in_threadpool(lambda: paymail(request.app.state.container).receive(
+        data, request.headers.get("x-askodox-recipient", "")))
     _log(result)
     return {"ok": True}
 
@@ -196,11 +204,11 @@ def gmail_filter(body: FilterIn, request: Request) -> dict:
 
 
 @router.post("/api/me/paymail/forwarding")
-async def forwarding_choice(body: ChoiceIn, request: Request) -> dict:
+def forwarding_choice(body: ChoiceIn, request: Request) -> dict:
     user = _user(request, "fwd", 30)
     service = paymail(request.app.state.container)
     try:
-        return await run_in_threadpool(service.confirm_forwarding, user, body.choice)
+        return service.confirm_forwarding(user, body.choice)
     except PayMailError as error:
         raise _fail(error) from None
 

@@ -11,7 +11,9 @@ import '../../pos/presentation/pos_common.dart';
 import 'said_attendance_card.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 3): Today's attendance `/biz/:id/staff/today` and Salary
@@ -48,14 +50,26 @@ class AskodoxAttendanceStepsScreen extends ConsumerStatefulWidget {
 class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> {
   bool get _te => askodoxPosTe(context);
 
+  /// The mark just tapped, seen at once while it is being saved.
+  late final _now = AskodoxShownAtOnce<AskodoxJson>(() {
+    if (mounted) setState(() {});
+  });
+
   Future<void> _mark(String person, String status, {int otMin = 0}) async {
-    try {
-      await ref.read(askodoxPosRepositoryProvider).attendanceMark(widget.businessId, person, _todayDate(), status, otMin: otMin);
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    await _now.tap(person, {'status': status, 'method': 'owner', 'ot_min': otMin}, () async {
+      await repo.attendanceMark(widget.businessId, person, _todayDate(), status, otMin: otMin);
+      if (!mounted) return;
       ref.invalidate(askodoxAttTodayProvider(widget.businessId));
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
-    }
+      try {
+        await ref.read(askodoxAttTodayProvider(widget.businessId).future);
+      } catch (_) {} // it is saved; the list comes with the next look
+    }, refused: (e) {
+      if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+    }, lane: person);
   }
+
+  static bool _here(Object? status) => const ['P', 'OT', 'half'].contains('$status');
 
   /// The page that adds a person, not a list whose own "Add staff" must be tapped again.
   Future<void> _addStaff() async {
@@ -187,12 +201,22 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
             () => context.push('/biz/${widget.businessId}/staff/setup')),
       ],
       body: data.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxAttTodayProvider(widget.businessId))),
         data: (d) {
-          final people = askodoxPosList(d['people']);
           final counts = askodoxPosMap(d['counts']);
-          final present = askodoxPosInt(counts['present']);
+          var present = askodoxPosInt(counts['present']), absent = _absent(counts, askodoxPosList(d['people']).length);
+          final people = [
+            for (final p in askodoxPosList(d['people']))
+              if (_now.of('${p['ref']}') case final mark?) {...p, 'today': {...askodoxPosMap(p['today']), ...mark}} else p,
+          ];
+          for (final p in askodoxPosList(d['people'])) {
+            final mark = _now.of('${p['ref']}');
+            if (mark == null) continue;
+            final (was, now) = (askodoxPosMap(p['today'])['status'], mark['status']);
+            present += (_here(now) ? 1 : 0) - (_here(was) ? 1 : 0);
+            absent += (_here(now) || now == 'leave' ? 0 : 1) - (_here(was) || was == 'leave' ? 0 : 1);
+          }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(askodoxAttTodayProvider(widget.businessId)),
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -209,8 +233,8 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                     te
-                        ? 'రాలేదు ${_absent(counts, people.length)} · ఆలస్యం ${askodoxPosInt(counts['late'])} · దూరంగా ${askodoxPosInt(counts['far'])}'
-                        : askodoxFill('Absent {0} · Late {1} · Far away {2}', [_absent(counts, people.length), askodoxPosInt(counts['late']), askodoxPosInt(counts['far'])]),
+                        ? 'రాలేదు $absent · ఆలస్యం ${askodoxPosInt(counts['late'])} · దూరంగా ${askodoxPosInt(counts['far'])}'
+                        : askodoxFill('Absent {0} · Late {1} · Far away {2}', [absent, askodoxPosInt(counts['late']), askodoxPosInt(counts['far'])]),
                     key: const Key('askodoxAttendanceStepsCounts'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
@@ -442,7 +466,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

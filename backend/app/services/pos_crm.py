@@ -17,12 +17,13 @@ Money stays with the shop: nothing here takes or holds a payment.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services import said_once
+from app.services.pos_bills import PosBills
 from app.services.pos_store import IST, PosError, PosStore, _clean, _id
 
 SOURCES = ("walk_in", "phone_call", "whatsapp", "askodox", "referral", "online", "other")
@@ -34,6 +35,7 @@ QUOTE_STATUSES = ("draft", "sent", "accepted", "rejected", "expired", "billed")
 COMPLAINT_STATUSES = ("open", "in_progress", "resolved", "closed")
 PRIORITIES = ("low", "normal", "high", "urgent")
 FOLLOWUP_STATUSES = ("open", "done", "skipped")
+ROWS_MOST = 300  # rows in one list
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_crm_leads (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, kind TEXT NOT NULL,"
@@ -106,7 +108,9 @@ class PosCrm:
 
     # ------------------------------------------------------------- helpers
     def _staff_ref(self, business_id: str, key: str) -> str:
-        return hashlib.sha256(f"{business_id}|{key}".encode("utf-8")).hexdigest()[:12]
+        from app.services.person_ref import ref
+
+        return ref(key, f"crm:{business_id}")
 
     def _member_key(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:
         row = conn.execute("SELECT phone_key FROM pos_members WHERE business_id = ? AND active = 1 AND app_user_id = ?",
@@ -197,6 +201,9 @@ class PosCrm:
             raise PosError(400, "source", "Unknown source.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
+            was = said_once.seen(conn, business_id, "crm.lead", "", data.get("client_txn_id"))
+            if was is not None:  # the same tap again: the enquiry that was saved
+                return self._lead_out(conn, self._lead_row(conn, business_id, was["id"]), self._member_key(conn, business_id, user))
             customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
             name = _clean(data.get("name"), 80)
             phone = _clean(data.get("phone"), 20)
@@ -227,6 +234,7 @@ class PosCrm:
             if data.get("followup_at"):
                 self._add_followup(conn, business_id, user, {"lead_id": lead_id, "due_at": data["followup_at"],
                                                              "note": data.get("followup_note") or "Follow-up"})
+            said_once.keep(conn, business_id, "crm.lead", "", data.get("client_txn_id"), {"id": lead_id}, now)
             me = self._member_key(conn, business_id, user)
             return self._lead_out(conn, self._lead_row(conn, business_id, lead_id), me)
 
@@ -255,7 +263,10 @@ class PosCrm:
             if text:
                 sql += " AND (name LIKE ? OR phone LIKE ? OR need LIKE ?)"
                 args += [f"%{text}%"] * 3
-            rows = conn.execute(sql + " ORDER BY updated_at DESC LIMIT 300", args).fetchall()
+            # When there are too many, the ones still to be worked on come before the closed ones (full audit 2026-12-28).
+            rows = conn.execute(sql + f" ORDER BY stage IN ({','.join('?' * len(OPEN_STAGES))}) DESC, updated_at DESC LIMIT ?",
+                                (*args, *OPEN_STAGES, ROWS_MOST)).fetchall()
+            rows.sort(key=lambda r: r["updated_at"], reverse=True)
             return [self._lead_out(conn, r, me) for r in rows]
 
     def lead(self, business_id: str, user: str, lead_id: str) -> Dict[str, Any]:
@@ -408,8 +419,13 @@ class PosCrm:
     def add_followup(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
+            was = said_once.seen(conn, business_id, "crm.followup", "", data.get("client_txn_id"))
+            if was is not None:
+                return was
             followup_id = self._add_followup(conn, business_id, user, data)
-            self.store._audit(conn, business_id, user, "crm.followup.add", followup_id, {}, _now_utc(self.store).isoformat())
+            now = _now_utc(self.store).isoformat()
+            self.store._audit(conn, business_id, user, "crm.followup.add", followup_id, {}, now)
+            said_once.keep(conn, business_id, "crm.followup", "", data.get("client_txn_id"), {"id": followup_id}, now)
         return {"id": followup_id}
 
     def followups(self, business_id: str, user: str, *, when: str = "due", mine: bool = False) -> List[Dict[str, Any]]:
@@ -434,7 +450,10 @@ class PosCrm:
             if mine:
                 sql += " AND f.assigned_to = ?"
                 args.append(me)
-            rows = conn.execute(sql + " ORDER BY f.due_utc LIMIT 300", args).fetchall()
+            # The oldest 300 of all time were read: after 300 finished calls the new ones never showed (full audit 2026-12-28).
+            newest = " DESC" if when not in ("due", "upcoming") else ""
+            rows = conn.execute(sql + f" ORDER BY f.status = 'open' DESC, f.due_utc{newest} LIMIT ?", (*args, ROWS_MOST)).fetchall()
+            rows.sort(key=lambda r: r["due_utc"])
         out = []
         for r in rows:
             item = dict(r)
@@ -582,27 +601,34 @@ class PosCrm:
             raise PosError(400, "subject", "Write the complaint in one line.")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "crm")
-            customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
-            name = _clean(data.get("name"), 80)
-            phone = _clean(data.get("phone"), 20)
-            if customer_id:
-                cust = conn.execute("SELECT name, phone FROM pos_customers WHERE id = ?", (customer_id,)).fetchone()
-                name, phone = name or cust["name"], phone or cust["phone"]
-            if not name:
-                raise PosError(400, "name", "Customer name is required.")
-            invoice_id = self._invoice_ok(conn, business_id, data.get("invoice_id"))
-            now = _now_utc(self.store).isoformat()
-            complaint_id = _id("cmp")
-            conn.execute("INSERT INTO pos_crm_complaints (id, business_id, customer_id, name, phone, invoice_id, subject,"
-                         " detail, priority, status, assigned_to, created_by, created_at, updated_at) VALUES"
-                         " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)",
-                         (complaint_id, business_id, customer_id, name, phone, invoice_id, subject,
-                          _clean(data.get("detail"), 1000), priority,
-                          self._assignee(conn, business_id, data.get("assigned_to") or "me", user), user, now, now))
-            self._log(conn, business_id, user, "complaint", f"Complaint: {subject}", customer_id=customer_id,
-                      complaint_id=complaint_id, at=now)
-            self.store._audit(conn, business_id, user, "crm.complaint.add", complaint_id, {"priority": priority}, now)
+            was = said_once.seen(conn, business_id, "crm.complaint", "", data.get("client_txn_id"))
+            complaint_id = was["id"] if was is not None else self._add_complaint(conn, business_id, user, data, subject, priority)
         return self.complaint(business_id, user, complaint_id)
+
+    def _add_complaint(self, conn: sqlite3.Connection, business_id: str, user: str, data: Dict[str, Any], subject: str,
+                       priority: str) -> str:
+        customer_id = self._customer_ok(conn, business_id, data.get("customer_id"))
+        name = _clean(data.get("name"), 80)
+        phone = _clean(data.get("phone"), 20)
+        if customer_id:
+            cust = conn.execute("SELECT name, phone FROM pos_customers WHERE id = ?", (customer_id,)).fetchone()
+            name, phone = name or cust["name"], phone or cust["phone"]
+        if not name:
+            raise PosError(400, "name", "Customer name is required.")
+        invoice_id = self._invoice_ok(conn, business_id, data.get("invoice_id"))
+        now = _now_utc(self.store).isoformat()
+        complaint_id = _id("cmp")
+        conn.execute("INSERT INTO pos_crm_complaints (id, business_id, customer_id, name, phone, invoice_id, subject,"
+                     " detail, priority, status, assigned_to, created_by, created_at, updated_at) VALUES"
+                     " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)",
+                     (complaint_id, business_id, customer_id, name, phone, invoice_id, subject,
+                      _clean(data.get("detail"), 1000), priority,
+                      self._assignee(conn, business_id, data.get("assigned_to") or "me", user), user, now, now))
+        self._log(conn, business_id, user, "complaint", f"Complaint: {subject}", customer_id=customer_id,
+                  complaint_id=complaint_id, at=now)
+        self.store._audit(conn, business_id, user, "crm.complaint.add", complaint_id, {"priority": priority}, now)
+        said_once.keep(conn, business_id, "crm.complaint", "", data.get("client_txn_id"), {"id": complaint_id}, now)
+        return complaint_id
 
     def complaints(self, business_id: str, user: str, *, status: str = "", customer_id: str = "") -> List[Dict[str, Any]]:
         with self.store._connect() as conn:
@@ -618,8 +644,10 @@ class PosCrm:
             if customer_id:
                 sql += " AND customer_id = ?"
                 args.append(customer_id)
-            rows = conn.execute(sql + " ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2"
-                                " ELSE 3 END, created_at DESC LIMIT 300", args).fetchall()
+            urgent = "CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END"
+            # Read open ones first (a closed urgent one took their place), shown in the order as before (full audit 2026-12-28).
+            rows = conn.execute(f"SELECT * FROM ({sql} ORDER BY status IN ('open', 'in_progress') DESC, {urgent}, created_at DESC"
+                                f" LIMIT ?) ORDER BY {urgent}, created_at DESC", (*args, ROWS_MOST)).fetchall()
         out = []
         for r in rows:
             item = dict(r)
@@ -685,12 +713,14 @@ class PosCrm:
             self.store._require(conn, business_id, user, "crm")
             me = self._member_key(conn, business_id, user)
             invoices = []
-            for r in conn.execute("SELECT id, doc_kind, number, local_date, totals, status, balance_paise FROM pos_invoices"
-                                  " WHERE business_id = ? AND customer_id = ? ORDER BY issued_at DESC LIMIT 100",
-                                  (business_id, customer_id)):
-                item = dict(r)
-                item["total_paise"] = int(json.loads(item.pop("totals") or "{}").get("grand_total_paise") or 0)
-                invoices.append(item)
+            rows = conn.execute("SELECT id, doc_kind, number, local_date, totals, status, customer_id, paid_paise, balance_paise"
+                                " FROM pos_invoices WHERE business_id = ? AND customer_id = ? ORDER BY issued_at DESC",
+                                (business_id, customer_id)).fetchall()
+            money = PosBills.money_now(conn, business_id, rows)
+            for r in rows:
+                invoices.append({"id": r["id"], "doc_kind": r["doc_kind"], "number": r["number"], "local_date": r["local_date"],
+                                 "status": r["status"], "balance_paise": money[r["id"]][1],
+                                 "total_paise": int(json.loads(r["totals"] or "{}").get("grand_total_paise") or 0)})
             payments = [dict(r) for r in conn.execute(
                 "SELECT id, method, amount_paise, verification, kind, local_date FROM pos_payments WHERE business_id = ?"
                 " AND customer_id = ? ORDER BY at DESC LIMIT 100", (business_id, customer_id))]
@@ -713,7 +743,7 @@ class PosCrm:
             "billed_paise": billed, "returned_paise": returned, "due_paise": customer.get("balance_paise", 0),
             "last_bill": last, "open_leads": sum(1 for x in leads if x["stage"] in OPEN_STAGES),
             "open_complaints": sum(1 for x in complaints if x["status"] in ("open", "in_progress"))},
-            "invoices": invoices, "payments": payments, "leads": leads, "quotations": quotes,
+            "invoices": invoices[:100], "payments": payments, "leads": leads, "quotations": quotes,
             "complaints": complaints, "followups": followups, "timeline": timeline}
 
     # ------------------------------------------------------ pipeline / today

@@ -197,6 +197,6 @@ def staff_list(request: Request) -> Dict[str, Any]:
 
 @admin_router.post("/feature-requests/{request_id}")
 def staff_set(request_id: int, body: StatusBody, request: Request) -> Dict[str, Any]:
-    _require(request, "analytics:view")
+    _require(request, "growth:manage")
     return _call(requests_inbox(request.app.state.container).set_status, request_id, body.status, note=body.note,
                  push_similar=body.push_similar)

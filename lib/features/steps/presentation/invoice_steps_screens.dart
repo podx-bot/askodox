@@ -16,6 +16,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -97,7 +98,6 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     final refund = inv['customer_id'] == null ? {'method': 'cash', 'amount_paise': total} : null;
     try {
       final note = await _repo.creditNote(widget.businessId, widget.invoiceId, {
-        'client_txn_id': askodoxNewTxnId(),
         'reason': reason,
         'lines': lines,
         if (refund != null) 'refund': refund,
@@ -244,7 +244,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxInvoiceSteps'),
           title: title,
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull ?? const <String, Object?>{};
     final receipt = askodoxReceiptLines(inv, columns: 32, asciiOnly: false);

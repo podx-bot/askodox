@@ -8,6 +8,7 @@ import '../../history/calm_words.dart';
 import '../../page_feedback/page_feedback.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
+import '../../../shared/widgets/net_picture.dart';
 
 // The 3-step page kit (owner 2026-11-22, design artifact RGYB6de8vhoNeDwY3DBG9z "3 స్టెప్స్"): every second page has
 // only three pieces -- (1) one big question or one big number on top, (2) big tiles or one list in the middle,
@@ -871,16 +872,15 @@ class AskodoxStepPersonRow extends StatelessWidget {
           else
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.network(photoUrl,
+              child: AskodoxNetPicture(photoUrl,
                   key: const Key('askodoxStepRowPhoto'),
                   width: 56,
                   height: 56,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => CircleAvatar(
-                        radius: 25,
-                        backgroundColor: bg,
-                        child: Text(letter, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w800)),
-                      )),
+                  fallback: CircleAvatar(
+                    radius: 25,
+                    backgroundColor: bg,
+                    child: Text(letter, style: TextStyle(color: fg, fontSize: 19, fontWeight: FontWeight.w800)),
+                  )),
             ),
           SizedBox(width: _fresh && photoUrl.isEmpty ? 4 : 14),
           Expanded(
@@ -913,6 +913,26 @@ class AskodoxStepPersonRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Under a list that does not hold everything: a tap brings the next ones (never the whole past at once, never a silent cut).
+class AskodoxStepOlder extends StatelessWidget {
+  const AskodoxStepOlder({super.key, required this.label, required this.busy, required this.onTap});
+  final String label;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: OutlinedButton(
+          onPressed: busy ? null : onTap,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: askodoxStepInk),
+          child: busy
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      );
 }
 
 /// A rounded search box ("say / type a name").

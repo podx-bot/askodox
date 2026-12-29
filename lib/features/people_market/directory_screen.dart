@@ -9,7 +9,9 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
+import '../../core/async/within.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): the shops directory -- every kind of shop on ASKODOX by kind and area,
 /// with how far, open now and the rating. One tap opens the shop's own page.
@@ -56,8 +58,11 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
     super.dispose();
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
     if (!mounted) return;
+    final turn = _latest.next(); // another chip tapped meanwhile: only the last question's answer is shown
     setState(() => _loading = true);
     try {
       final out = await _repo.directory({
@@ -68,16 +73,16 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
         if (_openNow) 'open_now': 'true',
         if (_q.text.trim().isNotEmpty) 'q': _q.text.trim(),
       });
-      if (mounted) {
+      if (mounted && _latest.isNow(turn)) {
         setState(() {
           _out = out;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
-    if (mounted) setState(() => _loading = false);
+    if (mounted && _latest.isNow(turn)) setState(() => _loading = false);
   }
 
   @override
@@ -143,7 +148,7 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
         if (_error != null && _out == null)
           AskodoxPosError(error: _error!, onRetry: _load)
         else if (_loading && _out == null)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading()),
         for (final s in shops)
           Card(
             key: Key('askodoxDirShop-${s['id']}'),

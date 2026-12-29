@@ -16,6 +16,7 @@ import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
 /// business, a job seeker / giver, and anyone's own money. The server reads the person's REAL facts (the shop's week,
@@ -232,7 +233,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
         ]),
       );
     }
-    if (overview == null) return const Center(child: CircularProgressIndicator());
+    if (overview == null) return const AskodoxPageLoading();
     final sides = askodoxMentorSidesOf(overview);
     final topics = askodoxMentorTopics(overview, te: te).where((t) => t.side == _side).toList();
     final shops = (overview['shops'] as List?)?.whereType<Map>().toList() ?? const [];

@@ -8,6 +8,7 @@ import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/intelligence_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/guess_chips.dart';
 
 String _lang(bool te) => te ? 'te' : 'en';
@@ -510,7 +511,7 @@ class _AskodoxFraudListScreenState extends ConsumerState<AskodoxFraudListScreen>
             final error = snap.error;
             return Center(child: _ErrorText(error is AskodoxIntelException ? error.message(te) : '$error'));
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final schemes = askodoxList(snap.data!['schemes']);
           return ListView(
             key: const Key('askodoxFraudList'),
@@ -579,7 +580,7 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
             final error = snap.error;
             return Center(child: _ErrorText(error is AskodoxIntelException ? error.message(te) : '$error'));
           }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           final s = askodoxMap(snap.data!['scheme']);
           return ListView(
             key: const Key('askodoxFraudDetail'),

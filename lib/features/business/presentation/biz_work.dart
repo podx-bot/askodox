@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/step_kit.dart' show AskodoxStepEmpty;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Business Kit ways of working 3-5 (owner 2026-11-24, "do all of it"), the CUSTOMER's side: book at a shop
 /// (`/shops/:id/book`) and my own bookings / job cards / monthly plans. The shop's side (bookings, job cards, monthly
@@ -284,7 +285,7 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _rows == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [

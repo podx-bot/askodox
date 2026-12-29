@@ -25,6 +25,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
 from app.services import ai_usage_meter, camera_plan_look
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -477,16 +478,16 @@ class CameraEyes:
             # event clips (2026-12-22): older databases get the day's event-picture count
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
             if "says" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             if "clips" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             if "views" not in cols:
-                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
+                add_column(conn, "ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
             for name in ("lives", "orders", "watches", "reads"):
                 if name not in cols:
-                    conn.execute(f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
+                    add_column(conn, f"ALTER TABLE camera_eye_usage ADD COLUMN {name} INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1195,8 +1196,10 @@ class CameraEyes:
         return plan
 
     def live_order(self, business_id: str, user: str, words: str, marks: Sequence[Dict[str, Any]], orders: Sequence[Dict[str, Any]],
-                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "") -> Dict[str, Any]:
-        """What he said to the live camera -> names put right, orders for it, or an answer. No picture; the words are not kept."""
+                   facts: Sequence[str], asked: str, about: int, writer: Any, changing: str = "", sums: bool = False,
+                   talk: Sequence[Dict[str, Any]] = (), picture: bytes = b"", images: Any = None) -> Dict[str, Any]:
+        """What he said to the live camera -> names put right, orders for it, or an answer to whatever he asked. ``picture`` = what
+        the camera saw when he spoke (faces blurred on the phone); neither it nor the words are kept."""
         from app.services import camera_live_look, camera_live_order as lo
 
         plan = self._open_shop(business_id, user)
@@ -1204,27 +1207,43 @@ class CameraEyes:
         if not words:
             raise EyesError(422, "words", "Say what the camera should do.")
         things = camera_live_look.things_of(plan)
-        if writer is None:
+        if picture:
+            self._picture(picture)
+        if writer is None and (images is None or not picture):
             return lo.clean_order(None, marks, [], [])
         self._use(business_id, user, "orders")
-        with ai_usage_meter.collect() as rows:
-            try:
-                raw = writer(lo.order_prompt(words, marks, orders, facts, asked, things, about, changing))
-            except Exception:
-                raw = ""
-        camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
-        out = lo.clean_order(raw, marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things])
+
+        def answer(seen: bool) -> Dict[str, Any]:
+            def ask(prompt: str) -> Any:
+                if seen:
+                    return self._ask(business_id, "live_order", images, [(picture, "image/jpeg")], prompt, think=False)
+                with ai_usage_meter.collect() as rows:
+                    try:
+                        raw = writer(prompt)
+                    except Exception:
+                        raw = ""
+                camera_plan_look.note_cost(self.db_path, business_id, "live_order", _now().date().isoformat(), rows)
+                return raw
+
+            return lo.understood(ask, lo.order_prompt(words, marks, orders, facts, asked, things, about, changing, talk, seen), marks, [str(o.get("id") or "") for o in orders], [t["key"] for t in things], words,
+                                  [f"{(o.get('calc') or {}).get('f') or ''} {(o.get('calc') or {}).get('only_if') or ''}" for o in orders], sums, seen, [str(t.get(k) or "") for t in talk for k in ("he", "you")], facts)
+
+        seen = bool(picture) and images is not None
+        out = answer(seen)
+        if seen and not out["read"] and writer is not None:
+            out = answer(False)  # the one who looks was busy: the words alone are still understood
         if not out["read"]:
             self._unuse(business_id, "orders")
-        print("ASKODOX LIVE ORDER: read=%s yes=%s names=%d orders=%s stop=%d look=%s other=%s" % (
-            out["read"], out["yes"], len(out["names"]), ",".join(o["kind"] for o in out["orders"]) or "-", len(out["stop"]), out["look"],
+        print("ASKODOX LIVE ORDER: read=%s seen=%s sums=%d yes=%s names=%d orders=%s stop=%d look=%s other=%s" % (
+            out["read"], seen, sum(1 for o in out["orders"] if o.get("calc")), out["yes"], len(out["names"]), ",".join(o["kind"] for o in out["orders"]) or "-", len(out["stop"]), out["look"],
             out["not_camera"]), flush=True)
         return out
 
     def live_watch(self, business_id: str, user: str, pictures: Sequence[bytes], ago: Sequence[float], orders: Sequence[Dict[str, Any]],
-                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any) -> Dict[str, Any]:
+                   marks: Sequence[Dict[str, Any]], told: Sequence[Dict[str, Any]], images: Any, people: Sequence[int] = (),
+                   hand: Optional[bool] = None, wrong: Sequence[str] = ()) -> Dict[str, Any]:
         """Up to three pictures of the ordered spot, in time order (faces blurred on the phone) -> what happened there, what goes
-        on now. Pictures dropped."""
+        on now. Whatever is claimed is looked at a second time before he hears it. Pictures dropped."""
         from app.services import camera_live_order as lo
 
         self._open_shop(business_id, user)
@@ -1237,12 +1256,12 @@ class CameraEyes:
         if images is None:
             return lo.clean_watch(None, ids)
         self._use(business_id, user, "watches")
-        out = lo.clean_watch(self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in pictures],
-                                       lo.watch_prompt(ago, orders, marks, told), think=False), ids, len(pictures))
+        out = lo.watch(lambda some, prompt: self._ask(business_id, "live_watch", images, [(p, "image/jpeg") for p in some], prompt, think=False),
+                       pictures, ago, orders, marks, told, people, hand, wrong)
         if not out["read"]:
             self._unuse(business_id, "watches")
-        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s events=%s" % (
-            len(pictures), len(orders), out["read"], ",".join("sure" if e["sure"] else "maybe" for e in out["events"]) or "-"), flush=True)
+        print("ASKODOX LIVE WATCH: pictures=%d orders=%d read=%s hand=%s people=%s claimed=%d told=%d" % (
+            len(pictures), len(orders), out["read"], hand, "/".join(str(n) for n in people) or "-", out.pop("claimed", 0), len(out["events"])), flush=True)
         return out
 
     def live_read(self, business_id: str, user: str, picture: bytes, mime: str, name: str, images: Any) -> Dict[str, str]:

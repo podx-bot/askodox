@@ -10,7 +10,6 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.ai_credits import ai_credits
@@ -40,7 +39,7 @@ def translate_prompt(text: str, to: str) -> str:
 
 
 @router.post("/api/in-app/face-talk/translate")
-async def face_talk_translate(body: LineIn, request: Request) -> dict:
+def face_talk_translate(body: LineIn, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "face-talk", limit=60)
     text = " ".join(body.text.split())
@@ -61,7 +60,7 @@ async def face_talk_translate(body: LineIn, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    out = str(await run_in_threadpool(ai.write_text, translate_prompt(text, to), max_tokens=400) or "").strip()
+    out = str(ai.write_text(translate_prompt(text, to), max_tokens=400) or "").strip()
     if not out:
         credits.release(user, ref)
         raise HTTPException(status_code=503, detail="TRANSLATE_FAILED")

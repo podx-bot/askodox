@@ -22,6 +22,7 @@ import 'eyes_sync.dart';
 import 'eyes_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../core/i18n/how_many.dart';
 import '../../shared/widgets/teach_card.dart';
 
@@ -1099,7 +1100,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _sync,
               child: ListView(padding: const EdgeInsets.all(16), children: body),

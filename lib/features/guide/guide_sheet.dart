@@ -26,7 +26,7 @@ typedef AskodoxGuideAnswerer = Future<String> Function(
 final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (question, screen, steps, guides, locale) async {
       final pick = ref.read(askodoxGuidePagePickProvider);
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': question,
           'screen': screen,
           'steps': steps,
@@ -55,7 +55,7 @@ typedef AskodoxGuideSimpler = Future<String> Function(String screen, List<String
 
 final askodoxGuideSimplerProvider = Provider<AskodoxGuideSimpler>((ref) => (screen, steps, locale) async {
       try {
-        final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
+        final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': 'I did not understand this screen.',
           'screen': screen,
           'steps': steps,
@@ -71,7 +71,7 @@ final askodoxGuideSimplerProvider = Provider<AskodoxGuideSimpler>((ref) => (scre
 /// Counts a guide step per page pattern (no person): understood / not_understood / simpler / shown / told.
 final askodoxGuideFeedbackProvider = Provider<void Function(String path, String step)>((ref) => (path, step) {
       unawaited(ref
-          .read(apiClientProvider)
+          .read(askodoxSignedApiProvider)
           .post<Map<String, Object?>>('/api/in-app/guide/feedback', body: {'path': path, 'step': step})
           .then((_) => null, onError: (_) => null));
     });

@@ -30,7 +30,7 @@ class AskodoxJunction {
 typedef AskodoxJunctionLookup = Future<AskodoxJunction?> Function(double latitude, double longitude);
 
 final askodoxJunctionLookupProvider = Provider<AskodoxJunctionLookup>((ref) {
-  final client = ref.watch(apiClientProvider);
+  final client = ref.watch(askodoxSignedApiProvider);
   return (latitude, longitude) async {
     try {
       final result = await client.get<Map<String, Object?>>(
@@ -102,6 +102,7 @@ abstract interface class GrowthRepository {
   Future<int?> publishDraft(int draftId, Map<String, Object?> reviewed);
 
   /// Requests broadcast to me as a registered provider (needs sign-in).
+  /// Throws when the server gave no answer: an empty list means that nobody asks for anything.
   Future<List<AskodoxLead>> leads();
 
   /// "I can do this" -> the customer sees my interest and decides.
@@ -141,7 +142,7 @@ class ApiGrowthRepository implements GrowthRepository {
       if (latitude != null) 'latitude=$latitude',
       if (longitude != null) 'longitude=$longitude',
     ].join('&');
-    final data = _data(await _client.get<Map<String, Object?>>('/api/discover/places?$params'));
+    final data = _data(await _client.get<Map<String, Object?>>('/api/discover/places?$params', options: ApiRequestOptions(authToken: authToken)));
     return [
       for (final item in (data?['items'] as List? ?? const []))
         if (item is Map && _num(item['latitude']) != null && _num(item['longitude']) != null)
@@ -159,7 +160,7 @@ class ApiGrowthRepository implements GrowthRepository {
     final data = _data(await _client.post<Map<String, Object?>>('/api/discover/route', body: {
       'pickup': {'latitude': pickup.latitude, 'longitude': pickup.longitude, 'label': pickup.label},
       'drop': {'latitude': drop.latitude, 'longitude': drop.longitude, 'label': drop.label},
-    }));
+    }, options: ApiRequestOptions(authToken: authToken)));
     if (data == null) return null;
     return AskodoxRouteQuote(
       distanceKm: _num(data['distance_km']),
@@ -213,8 +214,9 @@ class ApiGrowthRepository implements GrowthRepository {
   Future<List<AskodoxLead>> leads() async {
     if (!_signedIn) return const [];
     final data = _data(await _client.get<Map<String, Object?>>('/deals/leads', options: _auth));
+    if (data == null) throw StateError('leads unavailable');
     return [
-      for (final lead in (data?['leads'] as List? ?? const []))
+      for (final lead in (data['leads'] as List? ?? const []))
         if (lead is Map && lead['request_id'] != null)
           AskodoxLead(
             requestId: '${lead['request_id']}',

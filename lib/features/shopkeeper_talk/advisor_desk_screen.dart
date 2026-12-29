@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
@@ -188,7 +189,8 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
       final got = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('$_path/papers/$id');
       if (got is ApiSuccess<Map<String, Object?>>) {
         final mime = '${got.data['mime']}';
-        final file = File('${Directory.systemTemp.path}/askodox-paper.${mime == 'application/pdf' ? 'pdf' : mime == 'image/png' ? 'png' : 'jpg'}');
+        // The cache folder: on Android `systemTemp` is another one, and the phone shares nothing from there.
+        final file = File('${(await getTemporaryDirectory()).path}/askodox-paper.${mime == 'application/pdf' ? 'pdf' : mime == 'image/png' ? 'png' : 'jpg'}');
         await file.writeAsBytes(base64Decode('${got.data['data']}'), flush: true);
         ok = await const MethodChannel('com.askodox.app/device').invokeMethod<bool>(
                 'shareFile', <String, Object?>{'path': file.path, 'mime': mime, 'title': '${got.data['name']}'}) ??

@@ -48,14 +48,21 @@ class GoogleMapsService:
         query = " ".join(str(place or "").strip().split())
         if not self.enabled or not query:
             return None
-        try:
+        def fetch() -> Any:
             response = self.client.get(
                 self.GEOCODE_URL,
                 params={"address": query, "region": region, "key": self.api_key},
                 timeout=self.timeout_seconds,
             )
             response.raise_for_status()
-            payload = response.json()
+            return response.json()
+
+        try:
+            # Kept, counted and under the day's brake like every other paid map call: the same village asked a hundred
+            # times was paid a hundred times, and no page showed it (full audit 2026-12-28). Google allows 30 days.
+            payload = external_call_budget.cached_call(
+                "google_geocode", ("name", query.casefold(), region), fetch, ttl=30 * 86_400,
+                cache_if=lambda v: str((v or {}).get("status") or "").upper() == "OK")
         except (httpx.HTTPError, ValueError, TypeError):
             return None
         if str(payload.get("status") or "").upper() != "OK":
@@ -324,10 +331,16 @@ class GoogleMapsService:
             "X-Goog-FieldMask": "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline",
             "Content-Type": "application/json",
         }
-        try:
+        def fetch() -> Any:
             response = self.client.post(self.ROUTES_URL, json=body, headers=headers, timeout=self.timeout_seconds)
             response.raise_for_status()
-            payload = response.json()
+            return response.json()
+
+        try:
+            # Ten steps away and ten minutes later it is the same road with the same traffic.
+            near = tuple((round(p["latitude"], 4), round(p["longitude"], 4)) for p in coords)
+            payload = external_call_budget.cached_call("google_routes", near, fetch, ttl=600,
+                                                       cache_if=lambda v: bool((v or {}).get("routes")))
         except (httpx.HTTPError, ValueError, TypeError):
             return None
         routes = payload.get("routes") or []

@@ -24,6 +24,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import item_reels, video_turns
 from app.services import pos_tax
 from app.services.pos_bill_photo import _date, _number, _unit, norm
 from app.services.pos_store import PAY_METHODS, PERMISSIONS, PosError
@@ -348,7 +349,10 @@ class CameraWork:
         if not images:
             raise PosError(400, "images", "Show something to the camera first.")
         with self.store._tx() as conn:
-            self._role_perms(conn, business_id, user)  # members only, BEFORE any AI call
+            role, perms = self._role_perms(conn, business_id, user)  # members only, BEFORE any AI call
+            if not perms & {"sell", "products", "purchases"}:  # who can use what is read: a waiter's photos used up the shop's reads and
+                # our money, and saving was refused after it (full audit 2026-12-28)
+                raise PosError(403, "permission", "The shop owner has not given you this. Ask the owner to tick it in Staff.", role=role)
             self._count_read(conn, business_id)
             business = self._business(conn, business_id)
         allowed = kinds_for(business.get("template", ""))
@@ -657,8 +661,7 @@ class CameraWork:
                           "unit_price_paise": line["unit_price_paise"], "total_paise": line["total_paise"],
                           "restock": not (damage_seen or food or weighed),
                           "tick": bool(item_name) and _same_name(item_name, line["name"])})
-        paid = int(bill.get("paid_paise") or 0)
-        balance = int(bill.get("balance_paise") or 0)
+        paid, balance = int(bill["paid_now_paise"]), int(bill["due_paise"])  # now: a bill paid later is paid (full audit 2026-12-28)
         walk_in = not bill.get("customer_id")
         method = (bill.get("payments") or [{}])[0].get("method") or "cash"
         if walk_in:
@@ -700,7 +703,7 @@ class CameraWork:
         walk_in = not bill.get("customer_id")
         # Money goes back only when the bill was fully paid (a walk-in bill always is, and the store wants it refunded
         # in full); a customer who still owes on this bill gets the return off their dues instead (design 10).
-        if walk_in or (how == "refund" and int(bill.get("balance_paise") or 0) <= 0):
+        if walk_in or (how == "refund" and int(bill["due_paise"]) <= 0):
             method = str(data.get("refund_method") or "cash")
             if method not in PAY_METHODS:
                 raise PosError(400, "refund", "Choose how the money goes back.")
@@ -776,7 +779,7 @@ class CameraWork:
                    names: Sequence[str] = ()) -> List[bytes]:
         """The clips to join: draft tokens from a video just read (3-hour drafts), or saved items' own reels by id or by
         name (the items were just added to the catalogue, which moves each draft to the item)."""
-        out: List[bytes] = []
+        out: List[Any] = []
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "products")  # members only, before any look-up
             if names:
@@ -788,19 +791,20 @@ class CameraWork:
                         ids.append(row["id"])
                 product_ids = list(product_ids) + ids
             for token in list(tokens)[:REEL_MAX_CLIPS]:
-                row = conn.execute("SELECT clip FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
+                row = conn.execute("SELECT * FROM pos_video_clip_drafts WHERE token = ? AND business_id = ?",
                                    (str(token)[:40], business_id)).fetchone() if self._has("pos_video_clip_drafts",
                                                                                            conn) else None
                 if row is not None:
-                    out.append(bytes(row["clip"]))
+                    out.append(row)
             for pid in list(product_ids)[:REEL_MAX_CLIPS - len(out)]:
-                row = conn.execute("SELECT c.clip FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
+                row = conn.execute("SELECT c.* FROM pos_product_clips c JOIN pos_products p ON p.id = c.product_id"
                                    " WHERE c.product_id = ? AND c.business_id = ? AND p.active = 1",
                                    (str(pid)[:80], business_id)).fetchone() if self._has("pos_product_clips",
                                                                                          conn) else None
                 if row is not None:
-                    out.append(bytes(row["clip"]))
-        return out
+                    out.append(row)
+        # Each one from the disk or the bucket (item_reels.py); one that cannot be fetched now is left out.
+        return [clip for clip in (item_reels.read(self.store.db_path, row) for row in out) if clip]
 
     @staticmethod
     def _has(table: str, conn) -> bool:
@@ -917,7 +921,7 @@ def build_reel(clips: Sequence[bytes], voice: Optional[bytes] = None, *, ffmpeg:
         gate = lock or threading.Semaphore(1)
         with gate:
             try:
-                subprocess.run(cmd, capture_output=True, timeout=timeout, check=True)
+                video_turns.run(cmd, capture_output=True, timeout=timeout, check=True)
             except Exception:
                 return b""
         try:

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/async/within.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/image_studio_service.dart';
 import '../../services/media_picker.dart';
@@ -21,6 +22,7 @@ import '../../core/i18n/app_words.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../home/domain/shopping_mode.dart';
 import 'offer_home_card.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -154,6 +156,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       final km = (d['radius_km'] as num?)?.toDouble() ?? 0;
       if (km > 0) _km = km;
       _noPin = d['no_pin'] == true;
+      _latest.next(); // a count still on its way was for another choice
       _count = answer;
     });
     return '';
@@ -200,14 +203,18 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     return place.hasPlace ? (place.centre.latitude, place.centre.longitude) : (null, null);
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _refreshCount() async {
+    final turn = _latest.next();
     final (lat, lon) = _where;
     final answer = await ref.read(askodoxNoticeRepositoryProvider).preview(
         audience: _audience, shopId: '${_shop?['id'] ?? ''}', km: _km, lat: lat, lon: lon);
-    if (mounted) setState(() => _count = answer);
+    if (mounted && _latest.isNow(turn)) setState(() => _count = answer);
   }
 
   void _choose(String audience, [double? km]) {
+    _latest.next();
     setState(() {
       _audience = audience;
       if (km != null) _km = km;
@@ -657,7 +664,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
       body: answer.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(child: Text(askodoxNoticeReason('failed', te))),
         data: (a) {
           if (!a.ok) return Center(child: Text(askodoxNoticeReason(a.code, te)));

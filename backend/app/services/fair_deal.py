@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.services.pos_store import PosError, _clean
+from app.services.pos_store import PosError, _clean, tables_once
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_fair (id TEXT PRIMARY KEY, order_id TEXT NOT NULL, business_id TEXT NOT NULL,"
@@ -75,6 +75,23 @@ def _sum(conn: sqlite3.Connection, columns: str, invoice_id: Optional[str]) -> i
                                 " ('agreed','paid','closed')", (invoice_id,)).fetchone()["s"])
     except sqlite3.OperationalError:  # a shop where nobody ever needed it
         return 0
+
+
+# The same "taken off the due" for every bill of a shop at once; ``i`` is the bill (``pos_bills`` reads all dues in one question).
+LESS_SQL = ("COALESCE((SELECT SUM(f.less_paise) FROM pos_fair f WHERE f.invoice_id = i.id AND f.status IN ('agreed','paid','closed')), 0)")
+
+
+def has_table(conn: sqlite3.Connection) -> bool:
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pos_fair'").fetchone() is not None
+
+
+def not_kept_of(conn: sqlite3.Connection, business_id: str) -> Dict[str, int]:
+    """{bill id: ``not_kept``} of the whole shop: a list of bills asks once, not once a bill."""
+    if not has_table(conn):
+        return {}
+    return {r["invoice_id"]: int(r["s"] or 0) for r in conn.execute(
+        "SELECT invoice_id, SUM(less_paise + paid_paise) AS s FROM pos_fair WHERE business_id = ? AND status IN"
+        " ('agreed','paid','closed') GROUP BY invoice_id", (business_id,))}
 
 
 def allowed(conn: sqlite3.Connection, invoice_id: Optional[str]) -> int:
@@ -212,8 +229,7 @@ class FairDeal:
     def __init__(self, store: Any, push: Optional[Callable[[str, str, str, str, str], None]] = None,
                  reader: Optional[Callable[..., Dict[str, str]]] = None) -> None:
         self.store, self._push, self.reader = store, push or (lambda *a: None), reader
-        with store._tx() as conn:
-            ensure_schema(conn)
+        tables_once(store, "fair_deal", SCHEMA)
 
     # ------------------------------------------------------------------ reading
     @staticmethod

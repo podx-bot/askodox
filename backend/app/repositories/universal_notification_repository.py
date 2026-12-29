@@ -4,6 +4,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
+from app.database.columns import add_column
+
 
 class UniversalNotificationRepository:
     def __init__(self, db_path: str = "podx.db") -> None:
@@ -56,7 +58,7 @@ class UniversalNotificationRepository:
             )
             notification_cols = {row["name"] for row in conn.execute("PRAGMA table_info(universal_notifications)")}
             if "lead_message" not in notification_cols:
-                conn.execute("ALTER TABLE universal_notifications ADD COLUMN lead_message TEXT")
+                add_column(conn, "ALTER TABLE universal_notifications ADD COLUMN lead_message TEXT")
             cols = {row["name"] for row in conn.execute("PRAGMA table_info(universal_interests)")}
             for name, sql in (
                 ("qualification_status", "TEXT NOT NULL DEFAULT 'NEW'"),
@@ -68,7 +70,7 @@ class UniversalNotificationRepository:
                 ("response_details", "TEXT"),
             ):
                 if name not in cols:
-                    conn.execute(f"ALTER TABLE universal_interests ADD COLUMN {name} {sql}")
+                    add_column(conn, f"ALTER TABLE universal_interests ADD COLUMN {name} {sql}")
 
     def reserve_notification(
         self,

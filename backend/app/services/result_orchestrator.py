@@ -304,7 +304,10 @@ def remember(container, trace_key: str, demand: Dict[str, Any], discovered: Dict
     import json
     import time
 
-    if not trace_key:
+    from app.services import volume
+
+    path = getattr(getattr(container, "settings", None), "database_path", "")
+    if not trace_key or (path and not volume.room_for_notes(path)):
         return
     db = container.database
     _table(db)
@@ -327,9 +330,11 @@ def remember(container, trace_key: str, demand: Dict[str, Any], discovered: Dict
         "latency_ms": discovered.get("latency_ms"),
         **_decision_trace(demand, discovered),
     }
+    from app.repositories.command_center_repository import small_json
+
     db.execute("INSERT OR REPLACE INTO result_diagnostics(trace_key,created_at,query,payload,rendered) "
                "VALUES(?,?,?,?,(SELECT rendered FROM result_diagnostics WHERE trace_key=?))",
-               (trace_key, time.time(), str(demand.get("subject") or "")[:200], json.dumps(payload, default=str),
+               (trace_key, time.time(), str(demand.get("subject") or "")[:200], small_json(payload),
                 trace_key))
     db.execute("DELETE FROM result_diagnostics WHERE trace_key NOT IN "
                "(SELECT trace_key FROM result_diagnostics ORDER BY created_at DESC LIMIT ?)", (_KEEP_ROWS,))

@@ -28,7 +28,7 @@ import '../../features/profile/presentation/profile_screen.dart' show askodoxPro
 import 'chat_pins.dart';
 import 'menu_picks.dart';
 import 'page_use.dart';
-import '../../features/pos/data/pos_repository.dart' show askodoxPosRepositoryProvider, askodoxPosInt, askodoxPosMap;
+import '../../features/pos/data/pos_repository.dart' show askodoxHubShows, askodoxPosRepositoryProvider, askodoxPosInt, askodoxPosMap;
 import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/meeting/meeting_logic.dart' show askodoxMeetingAgents, askodoxMeetingNoKey, AskodoxMeetingAgent;
@@ -849,11 +849,15 @@ class _ShopHeader extends ConsumerWidget {
       if (hub != null) ...[
         const SizedBox(height: 8),
         Row(key: const Key('askodoxMenuShopToday'), children: [
-          figure(askodoxWords(te, 'ఈ రోజు అమ్మకం', "Today's sales"), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))),
-          const SizedBox(width: 6),
-          figure(askodoxWords(te, 'బాకీ', 'Dues'), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
-              tint: AskodoxLook.warnStrong),
-          const SizedBox(width: 6),
+          if (askodoxHubShows(hub, 'sales')) ...[
+            figure(askodoxWords(te, 'ఈ రోజు అమ్మకం', "Today's sales"), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))),
+            const SizedBox(width: 6),
+          ],
+          if (askodoxHubShows(hub, 'dues')) ...[
+            figure(askodoxWords(te, 'బాకీ', 'Dues'), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
+                tint: AskodoxLook.warnStrong),
+            const SizedBox(width: 6),
+          ],
           figure(askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}'),
         ]),
       ],

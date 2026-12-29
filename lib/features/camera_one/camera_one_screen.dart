@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/early_access.dart' show askodoxEarlyAccessSoon;
 import '../../core/i18n/app_words.dart';
+import '../../core/navigation/said_words.dart';
 import '../../shared/widgets/teach_card.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../camera_eyes/eyes_clips.dart';
@@ -24,6 +25,7 @@ import '../pos/data/pos_repository.dart';
 import '../yield/clip_story.dart';
 import '../yield/clip_watch.dart';
 import 'camera_one_logic.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "అవసరం లేదు" on step 1: folded on this phone.
 const askodoxCameraNoLookPrefs = 'askodox.camera.nolook.v1';
@@ -264,7 +266,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       } catch (_) {}
       if (!mounted) return;
     }
-    await _open('/pos/$_id/unload-live?look=1${say.isEmpty ? '' : '&say=${Uri.encodeQueryComponent(say)}'}');
+    await _open(askodoxSaidRoute('/pos/$_id/unload-live?look=1${say.isEmpty ? '' : '&say=${Uri.encodeQueryComponent(say)}'}'));
   }
 
   /// This phone's camera, the page's first and biggest thing; under it what it caught.
@@ -560,7 +562,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా', 'Camera'))),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(key: const ValueKey('askodoxCameraOne'), padding: const EdgeInsets.all(16), children: [

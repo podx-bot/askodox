@@ -438,8 +438,9 @@ def edit_video(video_id: str, body: EditBody, request: Request) -> dict:
             data[key] = value
     meta_changed = any(getattr(body, k) is not None for k in ("title", "caption", "category", "products"))
     status = "PENDING_REVIEW" if meta_changed and record["status"] == "ACTIVE" else None
-    updated = _pf(request).resources.repo.update(video_id, actor=f"user:{user}", action="edit", data=data,
-                                                 name=data.get("title"), status=status)
+    before = record.get("data") or {}
+    updated = _pf(request).resources.repo.update(video_id, actor=f"user:{user}", action="edit", name=data.get("title"), status=status,
+                                                 changes={k: v for k, v in data.items() if k not in before or before[k] != v})
     return _public(updated) | {"listing_ids": data.get("listing_ids") or [],
                                "returned_to_review": status == "PENDING_REVIEW"}
 

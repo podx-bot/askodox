@@ -12,6 +12,8 @@ import 'catalogue_widgets.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -227,9 +229,8 @@ class MyListingsScreen extends ConsumerWidget {
       if (base != null && media.startsWith('catalog-photo:')) {
         return ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: Image.network(base.resolve('/api/catalog/photos/${item['id']}').toString(),
-              width: 48, height: 48, fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
+          child: AskodoxNetPicture(base.resolve('/api/catalog/photos/${item['id']}').toString(),
+              width: 48, height: 48, fallback: const Icon(Icons.image_not_supported_outlined)),
         );
       }
       return Container(
@@ -262,7 +263,7 @@ class MyListingsScreen extends ConsumerWidget {
         label: Text(t('Sell something', 'ఏదైనా అమ్మండి')),
       ),
       body: listings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (_, __) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),

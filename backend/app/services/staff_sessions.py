@@ -13,15 +13,14 @@ import base64
 import hashlib
 import hmac
 import secrets
-import threading
 import time
 from typing import Optional
+
+from app.services.shared_memory import shared
 
 SESSION_SECONDS = 12 * 3600
 HANDOFF_SECONDS = 120
 _DOMAIN = b"askodox-staff-session-v1"
-_codes: dict[str, tuple[int, float]] = {}
-_lock = threading.Lock()
 
 
 def _key(secret: str) -> bytes:
@@ -56,17 +55,10 @@ def verify(token: str, secret: str, *, now: float | None = None) -> Optional[int
 
 def handoff_code(staff_id: int) -> str:
     code = secrets.token_urlsafe(18)
-    with _lock:
-        now = time.time()
-        for key in [k for k, (_, exp) in _codes.items() if exp < now]:
-            _codes.pop(key, None)
-        _codes[code] = (int(staff_id), now + HANDOFF_SECONDS)
+    shared().put("staff-handoff", code, int(staff_id), HANDOFF_SECONDS)
     return code
 
 
 def redeem(code: str) -> Optional[int]:
-    with _lock:
-        found = _codes.pop(str(code or ""), None)  # single use
-    if not found or found[1] < time.time():
-        return None
-    return found[0]
+    found = shared().pop("staff-handoff", str(code or ""))  # single use
+    return int(found) if found is not None else None

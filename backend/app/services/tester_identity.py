@@ -13,9 +13,11 @@ DEMO_PHONE_KEY = "9999999999"  # last 10 digits of onboarding_auth._DEMO_MOBILE
 
 
 def phone_key(user_id: str) -> str:
-    """Last 10 digits of a phone-based id ("" when there are fewer)."""
-    digits = "".join(ch for ch in str(user_id or "") if ch.isdigit())
-    return digits[-10:] if len(digits) >= 10 else ""
+    """The 10 digits of an Indian number behind an id ("" for any other): a foreign number that ends the same is
+    somebody else (full audit 2026-12-28)."""
+    from app.services.account_identity import indian_key
+
+    return indian_key(user_id)
 
 
 def is_demo_account(user_id: str) -> bool:

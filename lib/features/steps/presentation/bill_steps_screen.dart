@@ -32,6 +32,7 @@ import '../../history/calm_words.dart';
 import 'money_faces.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// `/me/business/:id/bill` (owner 2026-11-22, "3 steps"): ① what did they take? (item tiles: tap = 1, tap again =
@@ -199,17 +200,16 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   Future<void> _load() async {
     final repo = ref.read(askodoxPosRepositoryProvider);
+    void show(List<AskodoxJson> rows) {
+      if (!mounted) return;
+      setState(() {
+        _menu = [for (final m in rows) if (m['buy_only'] != true) m]; // a bought item with no selling price is never billed
+        _menuError = null;
+      });
+    }
+
     try {
-      final menu = [
-        for (final m in askodoxPosList((await repo.deskMenu(widget.businessId))['items']))
-          if (m['buy_only'] != true) m, // a bought item with no selling price is never billed
-      ];
-      if (mounted) {
-        setState(() {
-          _menu = menu;
-          _menuError = null;
-        });
-      }
+      show(await repo.keptMenu(widget.businessId, meanwhile: show)); // the tiles of the last time stand there at once
     } catch (e) {
       // Staff who may bill but not open the menu, or no network: the amount pad still works (as the old page did).
       if (mounted) {
@@ -221,13 +221,13 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     }
     unawaited(() async {
       try {
-        final items = await repo.sellableProducts(widget.businessId);
-        final combos = await repo.combos(widget.businessId);
+        final items = await repo.keptItems(widget.businessId);
+        final combos = await repo.keptCombos(widget.businessId);
         // A combo offer is worked out by the counter bill: here such a shop always taps the way of paying.
         if (mounted) setState(() => _full = combos.isEmpty ? {for (final p in items) '${p['id']}': p} : const {});
       } catch (_) {}
     }());
-    unawaited(repo.business(widget.businessId).then((biz) {
+    unawaited(repo.keptBusiness(widget.businessId).then((biz) {
       if (mounted) setState(() => _gstShop = '${biz['registration_type'] ?? 'unregistered'}' != 'unregistered');
     }, onError: (_) {}));
     unawaited(repo.shopState(widget.businessId).then((shop) {
@@ -1781,7 +1781,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   Widget _itemsStep(bool te) {
-    if (_menu == null) return const Center(child: CircularProgressIndicator());
+    if (_menu == null) return const AskodoxPageLoading();
     if (_items.isEmpty) {
       return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         if (_menuError != null)

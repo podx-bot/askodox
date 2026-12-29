@@ -16,6 +16,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// The ONE business hub (owner 2026-11-18, design "నా బిజినెస్ — అన్ని పేజీల ప్లాన్"):
@@ -258,15 +259,19 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
               key: 'askodoxMyBusinessOrderAlerts', perm: 'settings'),
         ]),
     AskodoxBizGroupSpec('money', Icons.account_balance_wallet_outlined, 'Bills & money', 'బిల్లులు & డబ్బు',
-        sub: (h, te) => te
-            ? 'బిల్లు, బాకీ, పేమెంట్ సౌండ్ · ఈ రోజు ${_rs(askodoxPosMap(h['sales'])['paise'])}'
-            : askodoxFill('Bill, dues, payment sound · today {0}', [_rs(askodoxPosMap(h['sales'])['paise'])]),
+        sub: (h, te) => !askodoxHubShows(h, 'sales')
+            ? askodoxWords(te, 'బిల్లు, బాకీ, పేమెంట్ సౌండ్', 'Bill, dues, payment sound')
+            : te
+                ? 'బిల్లు, బాకీ, పేమెంట్ సౌండ్ · ఈ రోజు ${_rs(askodoxPosMap(h['sales'])['paise'])}'
+                : askodoxFill('Bill, dues, payment sound · today {0}', [_rs(askodoxPosMap(h['sales'])['paise'])]),
         strip: (h) {
           final s = askodoxPosMap(h['split']);
           return [
-            ('Cash', 'క్యాష్', _rs(s['cash_paise']), AskodoxLook.adapt(const Color(0xFF2B8251))),
-            ('Online', 'ఆన్‌లైన్', _rs(s['online_paise']), AskodoxLook.adapt(const Color(0xFF0F5E63))),
-            ('Dues', 'బాకీ', _rs(askodoxPosMap(h['dues'])['paise']), AskodoxLook.adapt(const Color(0xFFC15315))),
+            if (askodoxHubShows(h, 'split')) ...[
+              ('Cash', 'క్యాష్', _rs(s['cash_paise']), AskodoxLook.adapt(const Color(0xFF2B8251))),
+              ('Online', 'ఆన్‌లైన్', _rs(s['online_paise']), AskodoxLook.adapt(const Color(0xFF0F5E63))),
+            ],
+            if (askodoxHubShows(h, 'dues')) ('Dues', 'బాకీ', _rs(askodoxPosMap(h['dues'])['paise']), AskodoxLook.adapt(const Color(0xFFC15315))),
           ];
         },
         history: ('Bill history', 'బిల్లుల చరిత్ర', 'Number, customer, date · ✏ same-day edit',
@@ -853,7 +858,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final data = ref.watch(askodoxBizHubProvider(businessId));
     return data.when(
-      loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+      loading: () => const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading()),
       error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxBizHubProvider(businessId))),
       data: (pair) {
         final (business, hub) = pair;
@@ -872,8 +877,10 @@ class AskodoxBizHubBody extends ConsumerWidget {
         ].where((q) => askodoxRouteShownNow(askodoxBizRoute(businessId, q.$1))).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AskodoxBizStrip(cells: [
-            (askodoxWords(te, 'ఈ రోజు అమ్మకం', "Today's sales"), askodoxPaise(askodoxPosInt(sales['paise'])), AskodoxLook.adapt(const Color(0xFF2B8251))),
-            (askodoxWords(te, 'బాకీ', 'Dues'), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), AskodoxLook.adapt(const Color(0xFFC15315))),
+            if (askodoxHubShows(hub, 'sales'))
+              (askodoxWords(te, 'ఈ రోజు అమ్మకం', "Today's sales"), askodoxPaise(askodoxPosInt(sales['paise'])), AskodoxLook.adapt(const Color(0xFF2B8251))),
+            if (askodoxHubShows(hub, 'dues'))
+              (askodoxWords(te, 'బాకీ', 'Dues'), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), AskodoxLook.adapt(const Color(0xFFC15315))),
             (askodoxWords(te, 'పేమెంట్ సౌండ్', 'Payment sound'), te ? '${askodoxPosInt(hub['sounds'])} సార్లు' : '${askodoxPosInt(hub['sounds'])}×',
                 AskodoxLook.adapt(const Color(0xFF0F5E63))),
           ]),
@@ -1009,7 +1016,7 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
       page: group.id,
       onRefresh: refresh,
       children: data.when(
-        loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
+        loading: () => [const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())],
         error: (e, _) => [AskodoxPosError(error: e, onRetry: refresh)],
         data: (pair) {
           final (business, hub) = pair;

@@ -152,7 +152,7 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
             total += len(chunk)
             if total > pos_print.MAX_BODY_BYTES:
                 raise PosError(413, "too_big", "ఫైల్ 25 MB కంటే పెద్దది. చిన్నది చేసి పంపండి.")
-            parser.write(chunk)
+            await run_in_threadpool(parser.write, chunk)  # it encrypts and writes to the disk
             if part["error"] is not None:
                 raise part["error"]
         parser.finalize()
@@ -171,10 +171,13 @@ async def _stream_file(request: Request, engine: pos_print.PosPrint, business_id
 @router.post("/api/pos/order-desk/{business_id}/print/files")
 async def upload_file(business_id: str, request: Request, draft: str = "") -> dict:
     """One file -> {token, draft, pages, kind, url}. Kinds: PDF / JPG / PNG / WebP (counted) + office files (counter)."""
-    _on(request)
-    user = await run_in_threadpool(_user, request, "print-upload", 60)
-    rate_limit.check(request, "print-upload-ip", limit=pos_print.UPLOADS_PER_IP_MINUTE)
-    engine = _engine(request)
+    def first() -> tuple:
+        _on(request)
+        who = _user(request, "print-upload", 60)
+        rate_limit.check(request, "print-upload-ip", limit=pos_print.UPLOADS_PER_IP_MINUTE)
+        return who, _engine(request)
+
+    user, engine = await run_in_threadpool(first)
     try:
         return await _stream_file(request, engine, business_id, user, draft)
     except PosError as error:
@@ -439,7 +442,7 @@ async def device_jobs(request: Request, wait: float = 0.0, since: int = -1, boot
     if boot != feed.boot or since < 0:
         hold = 0.0
     v = await feed.wait(device["business_id"], since, hold)
-    out = await run_in_threadpool(_call, _engine(request).device_jobs, device)
+    out = await run_in_threadpool(lambda: _call(_engine(request).device_jobs, device))
     return {**out, "boot": feed.boot, "v": v}
 
 

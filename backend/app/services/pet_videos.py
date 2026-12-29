@@ -19,6 +19,9 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+from app.services import video_turns
+from app.services import media_store, volume
+
 FEATURE = "pet_video"
 MAX_PHOTOS = 5
 MAX_PHOTO_BYTES = 4_000_000
@@ -197,7 +200,7 @@ def for_phone(clip: bytes) -> bytes:
         src, out = os.path.join(work, "in.mp4"), os.path.join(work, "out.mp4")
         with open(src, "wb") as handle:
             handle.write(clip)
-        run = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mov",
+        run = video_turns.run_behind([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", "-f", "mov",
                               "-i", src, "-t", str(MAX_SECONDS), "-vf", "scale=540:-2,format=yuv420p", "-c:v", "libx264", "-profile:v", "main",
                               "-preset", "veryfast", "-crf", "27", "-c:a", "aac", "-b:a", "64k", "-map_metadata", "-1", "-movflags", "+faststart",
                               out], capture_output=True, timeout=120)
@@ -268,12 +271,11 @@ class PetVideos:
             conn.execute("DELETE FROM own_pets WHERE user_id = ?", (user,))
             # Today's rows stay as 'gone' (no photo, no file): deleting the pet must not refill the day's limit.
             conn.execute("UPDATE own_pet_videos SET state = 'gone' WHERE user_id = ? AND state IN ('ready', 'failed')", (user,))
+            for video_id in ids:  # the file goes from the disk and, when it moved there, from the bucket (media_store.py)
+                media_store.mark_forgotten(conn, "own_pet_videos", f"{video_id}.mp4")
             conn.commit()
-        for video_id in ids:
-            try:
-                os.remove(self._file(video_id))
-            except OSError:
-                pass
+        if ids:
+            media_store.forget_marked(self.db_path)
 
     def erase_user(self, user: str) -> None:
         self.delete(user)
@@ -324,9 +326,7 @@ class PetVideos:
         """making -> ready / failed, once. False = nobody can see a video (closed already, or the pet is gone)."""
         path = self._file(video_id)
         if clip is not None:
-            os.makedirs(self.folder, exist_ok=True)
-            with open(path, "wb") as handle:
-                handle.write(clip)
+            volume.save_whole(path, clip)
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT v.user_id, p.user_id AS has_pet FROM own_pet_videos v LEFT JOIN own_pets p ON p.user_id = v.user_id"
                                " WHERE v.id = ?", (video_id,)).fetchone()
@@ -353,6 +353,7 @@ class PetVideos:
             row = conn.execute("SELECT id FROM own_pet_videos WHERE id = ? AND user_id = ? AND state = 'ready'", (video_id, user)).fetchone()
         if not row:
             return None
+        media_store.ensure_local(self.db_path, self._file(row["id"]))  # an older one lies in the bucket
         try:
             with open(self._file(row["id"]), "rb") as handle:
                 return handle.read()

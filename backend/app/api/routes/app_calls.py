@@ -10,7 +10,6 @@ from contextlib import closing
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -132,11 +131,11 @@ class SayIn(BaseModel):
 
 
 @router.get("/api/calls/ice")
-async def call_ice(request: Request) -> dict:
+def call_ice(request: Request) -> dict:
     _authenticated_app_user(request)
     import httpx
 
-    servers = await run_in_threadpool(ice_servers, _env, httpx.post)
+    servers = ice_servers(_env, httpx.post)
     return {"ice_servers": servers, "relay": has_relay(servers)}
 
 
@@ -243,7 +242,7 @@ def call_ai_talk(call_id: str, request: Request) -> dict:
 
 
 @router.post("/api/calls/{call_id}/ai-say")
-async def call_ai_say(call_id: str, body: SayIn, request: Request) -> dict:
+def call_ai_say(call_id: str, body: SayIn, request: Request) -> dict:
     """The caller talks to ASKODOX AI answering for the person called (their note only)."""
     user = _authenticated_app_user(request)
     rate_limit.check(request, "ask-link-say", limit=20)
@@ -255,7 +254,7 @@ async def call_ai_say(call_id: str, body: SayIn, request: Request) -> dict:
 
     charge, refund = _credits(request)
     try:
-        return await run_in_threadpool(_links(request).say, view["ai_token"], body.text, charge=charge,
-                                       refund=refund)
+        return _links(request).say(view["ai_token"], body.text, charge=charge,
+                                   refund=refund)
     except AskLinkError as error:
         raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message})

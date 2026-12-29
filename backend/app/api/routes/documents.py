@@ -6,6 +6,7 @@ import binascii
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.services import paid_guard
 from app.services.universal_document_service import UniversalDocumentService
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -28,6 +29,7 @@ def analyze_document(payload: DocumentAnalyzeRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail="Empty file")
     if len(file_bytes) > 20 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="File too large")
+    paid_guard.allow(request, "read")
 
     service = getattr(request.app.state.container, "universal_document_service", None)
     if service is None:

@@ -21,6 +21,7 @@ import time
 from contextlib import closing
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pii_mask import mask_sensitive
 
 # (key, English, Telugu). The order is the default order; ``plan`` trims it by the person's time.
@@ -180,7 +181,7 @@ def _connect(db_path: str) -> sqlite3.Connection:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_guide_facts_user ON guide_facts(user_id)")
     cols = {r[1] for r in conn.execute("PRAGMA table_info(guide_sessions)").fetchall()}
     if "tester_group" not in cols:
-        conn.execute("ALTER TABLE guide_sessions ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
+        add_column(conn, "ALTER TABLE guide_sessions ADD COLUMN tester_group TEXT NOT NULL DEFAULT ''")
     conn.execute("""CREATE TABLE IF NOT EXISTS guide_reminder_dismissals (
         user_id TEXT NOT NULL, ref TEXT NOT NULL, forever INTEGER NOT NULL DEFAULT 0, at REAL NOT NULL,
         PRIMARY KEY (user_id, ref))""")

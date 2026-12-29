@@ -30,6 +30,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import shared_memory
+
 PAUSE_TITLE = "Privacy Paused — sensitive information detected."
 PAUSE_TITLE_TE = "మీ ప్రైవసీ కోసం ఆపాను. రహస్య వివరాలు కనిపించాయి."
 PAUSE_MESSAGE = ("Sensitive information detected. ASKODOX screen assistance is paused. Please complete this step "
@@ -186,7 +188,8 @@ class ScreenGuide:
         self.db_path = db_path
         self.llm = llm
         self.clock = clock
-        self._sessions: Dict[str, Dict[str, Any]] = {}  # memory only: never written to disk
+        # memory only: never written to disk (the shared memory of several processes is in RAM too)
+        self._sessions: Any = shared_memory.SharedDict("screen-guide", SESSION_TTL) if shared_memory.many() else {}
         self._lock = threading.Lock()
         with sqlite3.connect(db_path) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS companion_guide_metrics (day TEXT NOT NULL, metric TEXT NOT NULL,"
@@ -232,6 +235,7 @@ class ScreenGuide:
         if not s or s["user"] != user:
             raise KeyError(sid)  # someone else's / ended / expired session
         s["at"] = self.clock()
+        self._sessions[sid] = s
         return s
 
     def step(self, user: str, sid: str, screen: Dict[str, Any]) -> Dict[str, Any]:
@@ -242,6 +246,7 @@ class ScreenGuide:
             if not s["paused"]:
                 self.count("privacy_pause", reason)
             s["paused"] = True
+            self._sessions[sid] = s
             return {"state": "PRIVACY_PAUSED", "reason": reason,
                     "title": PAUSE_TITLE_TE if s["language"] == "te" else PAUSE_TITLE,
                     "message": PAUSE_MESSAGE_TE if s["language"] == "te" else PAUSE_MESSAGE}
@@ -257,6 +262,7 @@ class ScreenGuide:
         step = (model_step(self.llm, s["goal"], clean, s["language"]) if self.llm else None) or rule_step(
             s["goal"], clean, s["language"])
         s["steps"] += 1
+        self._sessions[sid] = s
         self.count("step", step["source"])
         if step.get("failure"):
             self.count("failure", step["failure"])
@@ -267,6 +273,7 @@ class ScreenGuide:
         if s["paused"]:
             self.count("resume")
         s["paused"] = False
+        self._sessions[sid] = s
         return {"state": "ACTIVE"}
 
     def end(self, user: str, sid: str, outcome: str, failure: str = "") -> Dict[str, Any]:

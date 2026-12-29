@@ -22,6 +22,7 @@ from app.api.routes.in_app_deal import (
 from app.core.default_intent_rules import build_default_intent_router
 from app.core.domain_field_requirements import FieldPolicyNotFoundError, missing_fields
 from app.core.intent_domain_router import IntentRouteNotFoundError
+from app.services import person_ref
 from app.services.universal_category_schema import UniversalCategorySchemaRegistry
 from app.services.universal_action_contract import build_action_result
 from app.services.universal_external_result_service import UniversalExternalResultService
@@ -105,10 +106,13 @@ def _ensure_external_tracking_table(container) -> None:
 
 @router.post("/external/click")
 def record_external_click(payload: ExternalClickRequest, request: Request) -> dict:
-    from app.services import rate_limit
+    from app.services import rate_limit, volume
 
     rate_limit.check(request, "external_click", limit=60)  # public, write-only log
     container = request.app.state.container
+    if not (rate_limit.within(request, "external_click_day", limit=2000)
+            and volume.room_for_notes(container.settings.database_path)):
+        return {"recorded": False, "event": "click"}
     _ensure_external_tracking_table(container)
     user_ref = mask_user_id(payload.user_id) if payload.user_id else ""
     container.database.execute(
@@ -902,9 +906,9 @@ def discover_results(payload: UniversalDealCreateRequest, request: Request) -> d
     Identity is required only to act (send a request/order, contact a
     seller) -- never to view results, photos, prices or links."""
     container = request.app.state.container
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "discover", limit=40)
+    paid_guard.allow(request, "search")
     _fill_subject(payload)
     if not _present(payload.subject):
         import uuid as _uuid
@@ -1111,11 +1115,13 @@ def get_matches(deal_id: int, request: Request, background: BackgroundTasks = No
             score = float(score)
             if score > 1:
                 score = score / 100.0
+        # Contacts are shared when both said yes; the id holds the number, so until then a tag stands for the person.
+        tag = person_ref.ref(responder, f"deal:{deal_id}")
         matches.append(
             {
-                "id": responder,
-                "match_id": responder,
-                "provider_id": responder,
+                "id": tag,
+                "match_id": tag,
+                "provider_id": tag,
                 "title": "Interested match",
                 "subtitle": str(item.get("qualification_status") or "Ready to connect"),
                 "score": score,
@@ -1941,6 +1947,7 @@ def _trace_request(container, trace_key: str, payload, user_id: str, *, deal_id=
             "location": (payload.location or {}).get("label") if isinstance(payload.location, dict) else None,
             **dict(payload.dynamic_fields or {}),
         }.items() if _present(v)}
+        slots = {k: _redact_pii(v) if isinstance(v, str) else v for k, v in slots.items()}  # numbers are not kept here
         command_center(container).trace_upsert(
             trace_key,
             deal_id=deal_id,
@@ -2051,7 +2058,7 @@ def _record_discovery(container, flags, demand, source_status, local_match_count
                     f"no_match:{demand.get('id')}",
                     "no_match",
                     f"No local match: {str(demand.get('subject') or demand.get('domain') or '')[:80]}",
-                    str(demand.get("id")),
+                    str(demand.get("id")), once_a_day=True,
                 )
     except Exception:
         pass
@@ -2080,6 +2087,17 @@ def submit_review(deal_id: int, payload: ReviewRequest, request: Request) -> dic
     return {"request_id": deal_id, **result}
 
 
+def _who_offered(container: Any, deal_id: int, match_id: str) -> str:
+    """The person behind a match's tag, among those who said they are interested in THIS request."""
+    if not person_ref.is_ref(match_id):
+        return match_id  # a page opened before 2026-12-28 still holds the plain id
+    rows = container.database.fetchall("SELECT responder_user_id FROM universal_interests WHERE request_id=?", (deal_id,))
+    found = person_ref.find(match_id, [str(dict(r)["responder_user_id"] or "") for r in rows], f"deal:{deal_id}")
+    if not found:
+        raise HTTPException(status_code=404, detail="This offer is no longer there")
+    return found
+
+
 @router.post("/{deal_id}/accept-match")
 def accept_match(deal_id: int, payload: AcceptMatchRequest, request: Request) -> dict:
     container = request.app.state.container
@@ -2099,7 +2117,7 @@ def accept_match(deal_id: int, payload: AcceptMatchRequest, request: Request) ->
     if authenticated_user != demand_owner:
         raise HTTPException(status_code=403, detail="Only this deal's owner can accept a match for it")
     requester = demand_owner
-    responder = _app_user(payload.match_id)
+    responder = _app_user(_who_offered(container, deal_id, payload.match_id))
 
     result = interest_action(
         InterestDecisionRequest(

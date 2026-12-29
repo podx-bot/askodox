@@ -36,7 +36,7 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
-  Future<List<AskodoxJson>> sellableProducts(String id) async => rows;
+  Future<List<AskodoxJson>> products(String id, {String q = ''}) async => rows;
   @override
   Future<List<AskodoxJson>> combos(String id) async => const [];
   @override

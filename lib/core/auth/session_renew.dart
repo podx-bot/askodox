@@ -4,7 +4,7 @@ import '../api/api_client.dart';
 import '../api/api_models.dart';
 import 'auth_log.dart';
 import 'phone_auth.dart';
-import 'sign_out.dart' show AskodoxSessionCheck, askodoxCheckSession;
+import 'sign_out.dart' show AskodoxSessionCheck, askodoxCheckSession, askodoxReadSession;
 
 /// Keeps the ASKODOX session alive without bothering the person (owner 2026-12-07: production showed the
 /// payment-alerts heartbeat, order desk and calls answering 401 every few seconds once a session ran out).
@@ -99,11 +99,9 @@ class AskodoxSessionRenewal {
   }
 
   /// On start: a session older than [renewAfter] gets a new token (the old one stays valid until it ends).
-  Future<String?> renewIfOld(String token) async {
-    final result = await client.get<Map<String, Object?>>('/api/me/session',
-        options: ApiRequestOptions(authToken: token));
-    if (result is! ApiSuccess<Map<String, Object?>>) return null;
-    final issued = (result.data['issued_at'] as num?)?.toInt();
+  /// [issuedAt]: what the start's own session check already read (seconds); null = asked here.
+  Future<String?> renewIfOld(String token, {int? issuedAt}) async {
+    final issued = issuedAt ?? (await askodoxReadSession(client, token)).issuedAt;
     if (issued == null) return null;
     final age = _now().difference(DateTime.fromMillisecondsSinceEpoch(issued * 1000));
     if (age < renewAfter) return null;

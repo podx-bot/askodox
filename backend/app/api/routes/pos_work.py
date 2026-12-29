@@ -102,12 +102,14 @@ class MemberIn(BaseModel):
     due_day: int = Field(default=5, ge=1, le=28)
     start_month: str = Field(default="", max_length=7)
     note: str = Field(default="", max_length=200)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class PayIn(BaseModel):
     month: str = Field(default="", max_length=7)
     amount_paise: int = Field(default=0, ge=0)
     waive: bool = False
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 # ---- bookings: the shop
@@ -232,12 +234,14 @@ class TermMemberIn(BaseModel):
     paid: bool = False
     method: str = Field(default="cash", max_length=20)
     note: str = Field(default="", max_length=200)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class TermRenewIn(BaseModel):
     months: int = Field(default=0, ge=0, le=36)
     amount_paise: int = Field(default=0, ge=0)
     method: str = Field(default="cash", max_length=20)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class TermVisitIn(BaseModel):

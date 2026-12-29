@@ -12,7 +12,9 @@ import '../../pos/presentation/pos_common.dart';
 import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart' show askodoxTenDigits;
 import 'step_kit.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Family shopping list `/me/family-list` (owner 2026-11-25, "ఒక్క టచ్" buyer list): ONE list the whole home shares.
 /// Top = how many things are still needed + the people (add by number), middle = the list (tap = bought ✓; ⋮ on a row =
@@ -27,7 +29,7 @@ class AskodoxFamilyListScreen extends ConsumerStatefulWidget {
 class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
   AskodoxJson? _list;
   bool _loaded = false;
-  bool _busy = false;
+  int _busy = 0;
   String? _error;
 
   bool get _te => askodoxPosTe(context);
@@ -52,17 +54,42 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     if (mounted) setState(() => _loaded = true);
   }
 
+  /// A tick is seen at once and saved behind; the server answers with the whole list, so the saves go one by one.
+  late final _now = AskodoxShownAtOnce<String>(() {
+    if (mounted) setState(() {});
+  });
+
+  List<AskodoxJson> get _items => [
+        for (final i in askodoxPosList(_list?['items']))
+          if (_now.of('${i['id']}') case final state?)
+            {...i, 'state': state, if (state == 'done') 'done_by': 'me'}
+          else
+            i,
+      ];
+
+  void _tick(AskodoxJson i, String state) {
+    final repo = _repo;
+    final list = _id, item = '${i['id']}';
+    unawaited(_now.tap(item, state, () async {
+      final out = await repo.familyItem(list, item, {'state': state});
+      if (out['id'] != null) _list = out;
+    }, refused: (e) {
+      if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+    }));
+  }
+
   Future<void> _run(Future<AskodoxJson> Function() call) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final out = await call();
-      if (mounted && out['id'] != null) setState(() => _list = out);
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    setState(() => _busy++);
+    await _now.inLine(() async {
+      try {
+        final out = await call();
+        if (mounted && out['id'] != null) setState(() => _list = out);
+      } on AskodoxPosException catch (e) {
+        if (mounted) askodoxPosSnack(context, e.message(_te));
+      } finally {
+        if (mounted) setState(() => _busy--);
+      }
+    });
   }
 
   Future<void> _add([String? spoken]) async {
@@ -200,7 +227,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
   }
 
   void _nearby() {
-    final open = [for (final i in askodoxPosList(_list?['items'])) if (i['state'] == 'open') '${i['text']}'];
+    final open = [for (final i in _items) if (i['state'] == 'open') '${i['text']}'];
     if (open.isEmpty) return;
     ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxFamilyNearbyAsk(open, _te));
     context.go('/');
@@ -235,7 +262,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           () => unawaited(_run(() => _repo.familyClearDone(_id)))),
       AskodoxStepMore('askodoxFamilyRename', askodoxWords(te, 'లిస్ట్ పేరు మార్చు', 'Rename list'), Icons.edit_rounded, () => unawaited(_rename())),
     ];
-    if (!_loaded) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     if (_list == null) {
       return AskodoxStepScaffold(
         title: title,
@@ -249,9 +276,9 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         bottom: AskodoxStepBottom(label: askodoxWords(te, 'మళ్ళీ', 'Try again'), onPressed: () => unawaited(_load())),
       );
     }
-    final items = askodoxPosList(_list!['items']);
+    final items = _items;
     final members = askodoxPosList(_list!['members']);
-    final open = askodoxPosInt(_list!['open']);
+    final open = _now.quiet ? askodoxPosInt(_list!['open']) : items.where((i) => i['state'] == 'open').length;
     return AskodoxStepScaffold(
       key: const Key('askodoxFamilyList'),
       title: title,
@@ -299,7 +326,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         buttonKey: const Key('askodoxFamilyAdd'),
         label: askodoxWords(te, 'చేర్చు', 'Add'),
         icon: Icons.add_rounded,
-        busy: _busy,
+        busy: _busy > 0,
         onSpoken: (words) => unawaited(_add(words)),
         onPressed: () => unawaited(_add()),
       ),
@@ -324,7 +351,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         contentPadding: EdgeInsets.zero,
         leading: Checkbox(
           value: done,
-          onChanged: (v) => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': v == true ? 'done' : 'open'}))),
+          onChanged: (v) => _tick(i, v == true ? 'done' : 'open'),
         ),
         title: Text('${i['text']}${'${i['qty']}'.isEmpty ? '' : ' · ${i['qty']}'}',
             style: TextStyle(
@@ -339,7 +366,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
             AskodoxOpenAction(askodoxWords(te, 'మార్చు', 'Edit'), () => unawaited(_edit(i)), key: ValueKey('askodoxFamilyItemEdit-${i['id']}')),
             AskodoxOpenAction(
                 paused ? (askodoxWords(te, 'మళ్ళీ కావాలి', 'Needed again')) : (askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now')),
-                () => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': paused ? 'open' : 'paused'}))),
+                () => _tick(i, paused ? 'open' : 'paused'),
                 key: ValueKey('askodoxFamilyItemPause-${i['id']}')),
             AskodoxOpenAction(askodoxWords(te, 'తీసేయి', 'Delete'), () async {
               if (await askodoxAskYes(context, askodoxWords(te, 'ఇది తీసేయాలా?', 'Delete this?'), te: te)) {
@@ -348,7 +375,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
             }, key: ValueKey('askodoxFamilyItemDelete-${i['id']}'), danger: true),
           ]),
         ]),
-        onTap: () => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': done ? 'open' : 'done'}))),
+        onTap: () => _tick(i, done ? 'open' : 'done'),
       ),
     );
   }

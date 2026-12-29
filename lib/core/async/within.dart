@@ -16,3 +16,19 @@ Future<T> askodoxWithin<T>(Future<T> work, Duration limit, T fallback) {
   });
   return done.future;
 }
+
+/// Questions asked one after the other on one page (a month, a day, a filter, the words of a search): only the LAST one's answer
+/// is shown (full audit 2026-12-28: on a slow line the answer about October came after the one about November, and October's
+/// money stood under November's name).
+///
+/// ```dart
+/// final turn = _latest.next();
+/// final d = await repo.report(month);
+/// if (!mounted || !_latest.isNow(turn)) return;   // the same line first in the `catch`
+/// ```
+class AskodoxLatest {
+  int _turn = 0;
+
+  int next() => ++_turn;
+  bool isNow(int turn) => turn == _turn;
+}

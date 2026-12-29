@@ -12,6 +12,7 @@ import 'pos_payment_alerts_screen.dart';
 import 'pos_queue_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
   'general': ('General shop', 'సాధారణ షాపు'),
@@ -210,7 +211,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
         ],
       ),
       body: data.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const AskodoxPageLoading(),
         error: (e, _) => AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxPosBusinessProvider(widget.businessId))),
         data: (b) {
           final id = widget.businessId;

@@ -10,6 +10,7 @@ import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
 import 'proof_picker.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
 import '../../../core/i18n/how_many.dart';
 
 typedef AskodoxServiceAction = Future<Map<String, Object?>?> Function(String action, Map<String, Object?> data);
@@ -55,7 +56,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
   final _label = TextEditingController();
   final _amount = TextEditingController();
   bool _save = false;
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
 
   bool get te => widget.te;
 
@@ -141,7 +142,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     _number.dispose();
     _label.dispose();
     _amount.dispose();
@@ -149,10 +150,10 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
   }
 
   void _startPoll() {
-    _poll?.cancel();
+    _poll?.stop();
     // While a shop is working on it, the card follows by itself (no pull to refresh needed).
     if (const {'offered', 'accepted', 'paid', 'disputed'}.contains(_card['state'])) {
-      _poll = Timer.periodic(const Duration(seconds: 8), (_) => unawaited(_do('card', const {}, quiet: true)));
+      _poll = AskodoxWhileInFront(const Duration(seconds: 8), () => _do('card', const {}, quiet: true), page: this)..start();
     }
   }
 

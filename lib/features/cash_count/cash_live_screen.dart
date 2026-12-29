@@ -12,6 +12,8 @@ import 'cash_count_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
+import '../../core/net/while_in_front.dart';
 import '../../shared/widgets/teach_card.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
@@ -59,7 +61,9 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
       }
       _camera = controller;
       setState(() {});
-      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) => unawaited(_read()));
+      _tick = Timer.periodic(const Duration(milliseconds: 1200), (_) {
+        if (AskodoxWhileInFront.appInFront) unawaited(_read()); // nothing is read behind another app
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -71,7 +75,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
     _busy = true;
     try {
       final shot = await camera.takePicture();
-      final bytes = await shot.readAsBytes();
+      final bytes = await askodoxReadPicked(shot);
       final out = await ref.read(askodoxPosRepositoryProvider).cashCountOne({'data': base64Encode(bytes), 'mime': 'image/jpeg'});
       _errors = 0;
       final value = out['value'] is num ? (out['value'] as num).toInt() : 0;

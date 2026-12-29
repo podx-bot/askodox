@@ -10,6 +10,7 @@ import '../../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
@@ -137,7 +138,7 @@ class _DealInboxScreenState extends ConsumerState<DealInboxScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _reload);
@@ -310,7 +311,7 @@ class _DealThreadScreenState extends ConsumerState<DealThreadScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const AskodoxPageLoading();
                 }
                 if (snapshot.hasError) return _ErrorState(message: _errorWords(context, snapshot.error), onRetry: _refresh);
                 final data = snapshot.data ?? const <String, Object?>{};

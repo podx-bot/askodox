@@ -16509,6 +16509,186 @@
       ]
     },
     {
+      "id": "shop_link_orders_are_these_real",
+      "name": "Made-up orders from the shop's web link have an end, and the shop answers for all of them at once",
+      "roles": [
+        "shop owner",
+        "shop staff",
+        "customer"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/link-orders"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxLinkOrdersAsk",
+          "askodoxLinkOrdersPicked"
+        ],
+        "symbols": [
+          "AskodoxLinkOrdersAsk"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_audit_people.py"
+        ],
+        "flutter": [
+          "test/audit/audit_people_left_test.dart"
+        ]
+      },
+      "dependencies": [
+        "shop_link_page"
+      ],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: the number on the web form is not proven, so strangers could fill a shop's live orders with made-up ones without end.",
+      "expected_behavior": "At most 40 untaken link orders from numbers new to the shop wait at once; then the page says 'please call the shop' with its number. From 5 on the shop gets one push and a card on Live orders: yes = they stay, change = tick the wrong ones, no = asked once more, then exactly the orders that were on the card are turned down. Taken or paid orders are left alone; known customers are never held back.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "admin_ai_team_meeting",
+      "name": "The AI team meets the owner in the Command Center, by voice",
+      "roles": [
+        "owner"
+      ],
+      "domains": [
+        "platform"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/open"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/company-meeting/state"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/voice"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/hear"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/ask"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-meeting/reports"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_company_meeting.py",
+          "tests/test_admin_meeting_page.py",
+          "tests/test_meeting_whole_walk.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "company_agents_night_reports"
+      ],
+      "status": "approved",
+      "purpose": "Owner 2026-12-28: his AI team sits there and tells him, he asks by voice.",
+      "expected_behavior": "Owner only. Six faces speak one after the other in plain Telugu; he asks by voice, typing or a ready question; numbers only from counted facts; shop and person names never go to the AI or the voice company; a decision ends in yes / change / no; 25 rupees a day at most (company.meeting_rupees_a_day).",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "customer_links_on_askodox_com",
+      "name": "Bill and pay links open on askodox.com",
+      "roles": [
+        "shop owner",
+        "customer"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_customer_links.py",
+          "tests/test_audit_release.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "shop_link_page"
+      ],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: a customer's link showed the server's own address and nothing during a restart.",
+      "expected_behavior": "Links use askodox.com only after the server has seen the website hand its bill page on; otherwise the server's own address. During a restart the customer reads a plain 'one minute' page.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "a_save_said_twice_is_one",
+      "name": "One save counts once, however often the phone sends it",
+      "roles": [
+        "shop owner",
+        "shop staff"
+      ],
+      "domains": [
+        "shop"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_audit_said_twice.py"
+        ],
+        "flutter": [
+          "test/audit/audit_shop_left_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "purpose": "Full audit 2026-12-28: an answer lost on a slow net and a second tap made the same thing twice.",
+      "expected_behavior": "A save carries client_txn_id; the same id gets the first answer again. Older apps without it go on as before.",
+      "history": [
+        {
+          "date": "2026-12-28",
+          "change": "new; not phone verified"
+        }
+      ]
+    },
+    {
       "id": "shop_link_page",
       "name": "Shop link: one free public page per shop (askodox.com/s/<name>) made in 3 steps",
       "roles": [
@@ -28233,7 +28413,7 @@
    "id": "live_look",
    "name": "The live camera: tells what it sees, marks it in red, watches what he says",
    "purpose": "Owner 2026-12-28 (his phone test of the first one: 'I understood nothing'): the camera is on, FIRST tell what is there, mark it in red with numbers (1 scale, 2 cash box, 3 people), I say yes or no; then ask me what to read; read that live and show me; a moment is what I told you to catch; like a man standing there. Owner 2026-12-27: boxes round people and things while looking.",
-   "expected_behavior": "/pos/:id/unload-live?look=1 (camera page, C sheet demo, /my-shop/live-camera). One screen, one thing at a time: (1) one still with blurred faces -> POST camera-eyes/live-look: at most 8 things marked red and numbered, said aloud (4 at most), 'right?' yes / change / no; no answer in 15 s = the sure ones stand. Change / no = touch the mark, right name by chip or words, 'not needed', 'all wrong, look again'. (2) 'What shall I watch?' answered by the one hold-to-talk button or typing (live-order: names, orders, an answer); no answer in 15 s = it watches what goes on by itself. (3) It watches: a number order = the display read on this phone first, the AI only when the phone cannot (live-read), a weighing book; any other order = live-watch with three chosen small pictures when something moved. What happened = line + time + picture, kept on this phone 7 days (askodox_live_moments), said when sure, 'maybe' when not. Orders: count or weights and their sum (code), change, no, end all; the last order is offered the next day. One consent for all of it on this account's phone (askodox.live.ai.v2; an old no stays no) or camera only. Silent while his words are taken, while a video runs, 6 s after a payment, with the voice off, 2 minutes after his last touch. A video is a small button that changes none of it. The app's bottom bar is not drawn there (one talk button). Screen light: AskodoxScreenRest, 5 minutes after the last touch, on every camera page. Heat rests it and it goes on by itself. Nothing is a bill or an entry; nobody is recognised, no gender, age or looks. 403 for children / patients / private rooms. Caps a shop a day: looks 400, orders 200, watches 1500, reads 2000.",
+   "expected_behavior": "/pos/:id/unload-live?look=1 (camera page, C sheet demo, /my-shop/live-camera). One screen, one thing at a time: (1) one still with blurred faces -> POST camera-eyes/live-look: at most 8 things marked red and numbered, said aloud (4 at most), 'right?' yes / change / no; no answer in 15 s = the sure ones stand. Change / no = touch the mark, right name by chip or words, 'not needed', 'all wrong, look again'. (2) 'What shall I watch?' answered by the one hold-to-talk button or typing (live-order: names, orders, an answer); no answer in 15 s = it watches what goes on by itself. (3) It watches: a number order = the display read on this phone first, the AI only when the phone cannot (live-read), a weighing book; any other order = live-watch with three chosen small pictures when something moved. What happened = line + time + picture, kept on this phone 7 days (askodox_live_moments), only what a second look saw too (never 'maybe'); each line can be taken back ('this did not happen', askodoxLiveNotSo). WHATEVER HE ASKS (owner 2026-12-28: no fixed card, the AI brain must answer): with his words go the picture of that moment (faces blurred on the phone), the last talk and what was seen; the brain looks and answers, or gives the camera work; what it does not know ASKODOX's one brain answers on the same page. Sums (a price, a discount, 'only above two kilos') = the brain writes how (calc), the phone works it out; a figure he never said is asked for. Orders: count or weights and their sum (code), change, no, end all; the last order is offered the next day. One consent for all of it on this account's phone (askodox.live.ai.v2; an old no stays no) or camera only. Silent while his words are taken, while a video runs, 6 s after a payment, with the voice off, 2 minutes after his last touch. A video is a small button that changes none of it. The app's bottom bar is not drawn there (one talk button). Screen light: AskodoxScreenRest, 5 minutes after the last touch, on every camera page. Heat rests it and it goes on by itself. Nothing is a bill or an entry; nobody is recognised, no gender, age or looks. 403 for children / patients / private rooms. Caps a shop a day: looks 400, orders 200, watches 1500, reads 2000.",
    "roles": [
     "seller"
    ],
@@ -28271,7 +28451,8 @@
      "askodoxLiveType",
      "askodoxLiveEnd",
      "askodoxLiveMoments",
-     "askodoxLiveVoice"
+     "askodoxLiveVoice",
+     "askodoxLiveNotSo"
     ],
     "symbols": [
      "AskodoxLiveLook",
@@ -28283,7 +28464,8 @@
      "AskodoxLiveScale",
      "AskodoxLiveMotion",
      "askodoxLivePick",
-     "AskodoxScreenRest"
+     "AskodoxScreenRest",
+     "AskodoxLiveCalc"
     ]
    },
    "flags": {},
@@ -28294,18 +28476,21 @@
    "tests": {
     "backend": [
      "tests/test_camera_live_look.py",
-     "tests/test_camera_live_order.py"
+     "tests/test_camera_live_order.py",
+     "tests/test_spoken_sum.py"
     ],
     "flutter": [
      "test/features/camera_live/live_rules_test.dart",
      "test/features/camera_live/live_page_test.dart",
+     "test/features/camera_live/live_sum_test.dart",
      "test/features/camera_eyes/screen_rest_test.dart"
     ]
    },
    "status": "approved",
    "history": [
     "2026-12-27 owner's six points for the live camera; this is part 1, shown on his phone before anybody else gets it",
-    "2026-12-28 owner after his first phone test, with two screenshots and a video: tell first what is seen, red numbered marks, yes / no, then ask what to read, read it live, the brain joined with the camera; and the screen must stay lit 2 to 5 minutes while he sets it up. Replaces the one-thing-at-a-time questions (askodoxLiveAsk, askodoxLiveOffer, askodoxLiveMine, askodoxLiveOut, AskodoxLiveTalk)"
+    "2026-12-28 owner after his first phone test, with two screenshots and a video: tell first what is seen, red numbered marks, yes / no, then ask what to read, read it live, the brain joined with the camera; and the screen must stay lit 2 to 5 minutes while he sets it up. Replaces the one-thing-at-a-time questions (askodoxLiveAsk, askodoxLiveOffer, askodoxLiveMine, askodoxLiveOut, AskodoxLiveTalk)",
+    "2026-12-28 owner at his meat stall: nobody came and nothing changed, yet it said so; rate 240 x weight was not worked out; then: no fixed card, we do not know who will ask what, the AI brain must answer"
    ]
   },
   {

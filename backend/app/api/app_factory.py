@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -67,23 +68,62 @@ from app.database.sqlite_defaults import install as _install_sqlite_wait
 
 _install_sqlite_wait()
 
+from app.services import photo_safety as _photo_safety  # noqa: E402
+
+_photo_safety.install()
+
+
+def on_real_server() -> bool:
+    return os.getenv("APP_ENV", "").strip().lower() == "production" or bool(os.getenv("RAILWAY_ENVIRONMENT"))
+
+
+def _known_sender(container: Any, headers: dict[bytes, bytes]) -> bool:
+    """Asked only for a request bigger than a guest may send. Signature and age of the sign-in, or our own staff's file
+    form (their right is checked by the page itself; a form goes to the disk)."""
+    raw = (headers.get(b"authorization") or b"").decode("latin-1").strip()
+    if raw.lower().startswith("bearer "):
+        from app.services.session_tokens import verify_token
+
+        try:
+            if verify_token(raw[7:].strip(), container.settings.session_token_secret, check_revoked=False):
+                return True
+        except Exception:
+            pass
+    return b"multipart/" in (headers.get(b"content-type") or b"") and any(
+        headers.get(name) for name in (b"x-askodox-staff-session", b"x-askodox-staff-token", b"x-askodox-admin-key"))
+
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="ASKODOX", version="2.0.0")
+    # On the real server the list of every address is nobody's business (full audit 2026-12-28); tests still read
+    # `app.openapi()` directly.
+    shut = {"docs_url": None, "redoc_url": None, "openapi_url": None} if on_real_server() else {}
+    # strict_content_type: a newer FastAPI refuses JSON sent without its content type; phones, payment companies and old
+    # links that send it so must keep working (full audit 2026-12-28).
+    app = FastAPI(title="ASKODOX", version="2.0.0", strict_content_type=False, **shut)
     try:  # Telugu next to the server's English error sentences (owner 2026-12-04); never blocks start-up
         from app.services import error_words
 
         error_words.install(app)
     except Exception:
         pass
+    from app.api.hands import video_busy
+    from app.services.video_turns import Busy
+
+    app.add_exception_handler(Busy, video_busy)
 
     container = UniversalCommerceAppContainer()
+    from app.database.sqlite_defaults import pool_file
+
+    pool_file(container.settings.database_path)  # its connections are used again instead of opened anew (audit 2026-12-28)
     try:  # AI usage metering (counts only) -> AI Credit rates from evidence; never blocks start-up
         from app.services import ai_usage_meter
 
         ai_usage_meter.install(container.settings.database_path)
     except Exception:
         pass
+    from app.services import company_rest
+
+    company_rest.install()  # an outside company that does not answer is not waited for again and again (audit 2026-12-28)
     try:  # test servers only (env ASKODOX_LOCK_WATCH): who holds the database write lock too long
         from app.database.sqlite_defaults import start_lock_watch
 
@@ -288,6 +328,10 @@ def create_app() -> FastAPI:
     container.easy_job_command_service = container.whatsapp_support_only_gate
 
     app.state.container = container
+    # Staff pages: a person's stored code goes out under the server's secret and comes back open (full audit 2026-12-28).
+    from app.api.staff_codes import StaffCodesMiddleware
+
+    app.add_middleware(StaffCodesMiddleware)
     app.add_middleware(RequestObservabilityMiddleware)
     # Live refresh for open shop pages: a successful shop write says "something changed" (speed fix 5).
     from app.api.shop_changes_middleware import ShopChangesMiddleware
@@ -298,6 +342,14 @@ def create_app() -> FastAPI:
     from app.api.ai_usage_user_middleware import AiUsageUserMiddleware
 
     app.add_middleware(AiUsageUserMiddleware, container=container)
+    # In front of everything: how big a request may be, and the words that keep a browser careful (full audit 2026-12-28).
+    from app.api.body_limit import BodyLimitMiddleware
+    from app.api.hands import HandsMiddleware
+    from app.api.safe_headers import SafeHeadersMiddleware
+
+    app.add_middleware(HandsMiddleware, signed_in=lambda headers: _known_sender(container, headers))  # quick work always finds a free hand (full audit 2026-12-28)
+    app.add_middleware(BodyLimitMiddleware, signed_in=lambda headers: _known_sender(container, headers))
+    app.add_middleware(SafeHeadersMiddleware)
     # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).
     from app.services.usage_report import usage_report
 
@@ -574,6 +626,10 @@ def create_app() -> FastAPI:
     from app.api.routes.company_agents import router as company_agents_router
 
     app.include_router(company_agents_router)
+    from app.api.routes.company_meeting import faces as company_meeting_faces, router as company_meeting_router
+
+    app.include_router(company_meeting_router)
+    app.include_router(company_meeting_faces)
     # ONDC buyer app (owner 2026-12-19; design docs/designs/ondc-buyer/): off until ASKODOX_ONDC_MODE says otherwise.
     from app.api.routes.ondc import admin_router as ondc_admin_router, protocol_router as ondc_protocol_router
     from app.api.routes.ondc import router as ondc_router
@@ -828,22 +884,8 @@ def create_app() -> FastAPI:
 
 
 def _redact_access_log_tokens() -> None:
-    """Partner postback URLs carry ?token=..., hosted payment links ?t=...;
-    access logs never show either."""
-    import logging
-    import re
+    """Partner postback URLs carry ?token=..., hosted payment links ?t=..., older apps a whole phone number: the access
+    log never shows any of them (log_safety.py is the one place)."""
+    from app.services import log_safety
 
-    pattern = re.compile(r"((?:token|api_key|apikey|key|secret|(?<=[?&])t)=)[^&\s\"]+", re.IGNORECASE)
-
-    class _Redact(logging.Filter):
-        def filter(self, record: logging.LogRecord) -> bool:
-            if record.args:
-                record.args = tuple(pattern.sub(r"\1[redacted]", a) if isinstance(a, str) else a
-                                    for a in record.args)
-            if isinstance(record.msg, str):
-                record.msg = pattern.sub(r"\1[redacted]", record.msg)
-            return True
-
-    logger = logging.getLogger("uvicorn.access")
-    if not any(isinstance(f, _Redact) or type(f).__name__ == "_Redact" for f in logger.filters):
-        logger.addFilter(_Redact())
+    log_safety.install()

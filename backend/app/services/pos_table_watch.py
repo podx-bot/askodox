@@ -34,7 +34,8 @@ import re
 import sqlite3
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import PERMISSIONS, PosError, PosStore, _id
+from app.database.columns import add_column
+from app.services.pos_store import PosError, PosStore, _id
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_table_sits (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, table_id TEXT NOT NULL,"
@@ -73,7 +74,6 @@ MAX_WAITING = 60            # open waiting-list rows a shop may have
 MAX_PEOPLE = 30
 WAIT_STATES = ("waiting", "called", "seated", "left")
 IST = timezone(timedelta(hours=5, minutes=30))
-_FLOOR = ("tables", "kitchen", "sell")
 _TELL_ROLES = ("owner", "manager", "waiter", "cashier")
 _CLEAN_ROLES = ("manager", "waiter")  # who hears "clean the table" (the owner only when he has none of them)
 _DESK_CLOSED = ("done", "rejected", "cancelled")
@@ -94,10 +94,7 @@ class PosTableWatch:
             for statement in SCHEMA:
                 conn.execute(statement)
             for statement in MIGRATIONS:
-                try:
-                    conn.execute(statement)
-                except sqlite3.OperationalError:
-                    pass  # the column is already there
+                add_column(conn, statement)
 
     # ------------------------------------------------------------------ helpers
     def _floor(self, conn: sqlite3.Connection, business_id: str, user: str) -> str:
@@ -105,7 +102,7 @@ class PosTableWatch:
         role = self.store.role_of(conn, business_id, user)
         if role is None:
             raise PosError(404, "business", "Business not found.")
-        if role == "delivery" or not (PERMISSIONS[role] & set(_FLOOR)):
+        if role == "delivery" or not self.store.works_desk(conn, business_id, user, role):
             raise PosError(403, "permission", f"Your role ({role}) cannot see the tables.", role=role)
         return role
 
@@ -184,16 +181,28 @@ class PosTableWatch:
         since = (now - timedelta(hours=TURN_LOOKBACK_HOURS)).isoformat()
         only = " AND o.business_id = ?" if business_id else ""
         args: tuple = (since, business_id) if business_id else (since,)
-        found: List[tuple] = []
+        wonly = " AND business_id = ?" if business_id else ""
+
+        def look(conn: Any) -> tuple:
+            """(finished table orders without a turn, called parties that sit down now)"""
+            done = conn.execute(
+                "SELECT o.id, o.business_id, o.table_id, o.created_at AS start, o.updated_at AS end FROM pos_orders o"
+                " WHERE o.status = 'billed' AND o.table_id IS NOT NULL AND o.table_id != '' AND o.updated_at > ?" + only +
+                " AND NOT EXISTS (SELECT 1 FROM pos_table_turns x WHERE x.business_id = o.business_id"
+                " AND x.source = 'order:' || o.id)", args).fetchall() if self._has(conn, "pos_orders") else []
+            called = conn.execute("SELECT id, business_id, table_id, called_at FROM pos_table_waitlist WHERE state = 'called'"
+                                  " AND table_id != '' AND called_at > ?" + wonly, args).fetchall()
+            return done, [w for w in called if self._ordered_since(conn, w["business_id"], w["table_id"], w["called_at"])
+                          or conn.execute("SELECT 1 FROM pos_table_sits WHERE business_id = ? AND table_id = ? AND sat_at >= ? LIMIT 1",
+                                          (w["business_id"], w["table_id"], w["called_at"])).fetchone() is not None]
+
+        with self.store._connect() as conn:  # nearly always nothing: then the database is not taken for writing
+            if not any(look(conn)):
+                return 0
         with self.store._tx() as conn:
-            if self._has(conn, "pos_orders"):
-                for r in conn.execute(
-                        "SELECT o.id, o.business_id, o.table_id, o.created_at AS start, o.updated_at AS end FROM pos_orders o"
-                        " WHERE o.status = 'billed' AND o.table_id IS NOT NULL AND o.table_id != '' AND o.updated_at > ?" + only +
-                        " AND NOT EXISTS (SELECT 1 FROM pos_table_turns x WHERE x.business_id = o.business_id"
-                        " AND x.source = 'order:' || o.id)", args):
-                    found.append(("order:" + r["id"], r))
-            for source, r in found:
+            found, seated = look(conn)
+            for r in found:
+                source = "order:" + r["id"]
                 start = r["start"] or r["end"]
                 floor = (datetime.fromisoformat(start) - timedelta(hours=SIT_HOURS)).isoformat() if start else start
                 sit = conn.execute("SELECT sat_at FROM pos_table_sits WHERE business_id = ? AND table_id = ? AND sat_at <= ?"
@@ -202,14 +211,8 @@ class PosTableWatch:
                 conn.execute("INSERT OR IGNORE INTO pos_table_turns (id, business_id, table_id, source, sat_at, ended_at,"
                              " ordered, needs_clean) VALUES (?, ?, ?, ?, ?, ?, 1, 1)",
                              (_id("turn"), r["business_id"], r["table_id"], source, sit["sat_at"] if sit else start, r["end"]))
-            wonly = " AND business_id = ?" if business_id else ""
-            for w in conn.execute("SELECT id, business_id, table_id, called_at FROM pos_table_waitlist WHERE state = 'called'"
-                                  " AND table_id != '' AND called_at > ?" + wonly, args).fetchall():
-                biz, table = w["business_id"], w["table_id"]
-                if self._ordered_since(conn, biz, table, w["called_at"]) or conn.execute(
-                        "SELECT 1 FROM pos_table_sits WHERE business_id = ? AND table_id = ? AND sat_at >= ? LIMIT 1",
-                        (biz, table, w["called_at"])).fetchone() is not None:
-                    conn.execute("UPDATE pos_table_waitlist SET state = 'seated', done_at = ? WHERE id = ?", (now.isoformat(), w["id"]))
+            for w in seated:
+                conn.execute("UPDATE pos_table_waitlist SET state = 'seated', done_at = ? WHERE id = ?", (now.isoformat(), w["id"]))
         return len(found)
 
     # ------------------------------------------------------------------ the customer sat down

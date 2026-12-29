@@ -6,6 +6,8 @@ import binascii
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.services import paid_guard
+
 router = APIRouter(prefix="/vision", tags=["Vision"])
 
 
@@ -43,6 +45,7 @@ def analyze_vision(payload: VisionAnalyzeRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail="empty image")
     if len(image_bytes) > 12 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="image too large")
+    paid_guard.allow(request, "read")  # the same count as /api/attachments/analyze: an old door is not a free door
 
     container = request.app.state.container
     image_service = getattr(container, "universal_image_service", None)
@@ -77,10 +80,12 @@ def analyze_video(payload: VideoAnalyzeRequest, request: Request) -> dict:
         video_bytes = base64.b64decode(payload.video_base64, validate=True)
     except (binascii.Error, ValueError):
         raise HTTPException(status_code=400, detail="invalid video_base64")
+    payload.video_base64 = ""  # the text of a video is 60 MB: not kept for the minutes its reading takes
     if not video_bytes:
         raise HTTPException(status_code=400, detail="empty video")
     if len(video_bytes) > 50 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="video too large")
+    paid_guard.allow(request, "read")
 
     image_service = getattr(request.app.state.container, "universal_image_service", None)
     if image_service is None:

@@ -11,6 +11,8 @@ import '../camera_eyes/eyes_vision.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../core/i18n/how_many.dart';
 import '../../shared/widgets/teach_card.dart';
 
@@ -31,7 +33,7 @@ class AskodoxCameraJobsScreen extends ConsumerStatefulWidget {
 final askodoxGatePhotoProvider = Provider<Future<List<int>?> Function()>((ref) => () async {
       final shot = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1280, maxHeight: 1280, imageQuality: 80);
       if (shot == null) return null;
-      return askodoxEyesBlurForGuess(await shot.readAsBytes());
+      return askodoxEyesBlurForGuess(await askodoxReadPicked(shot));
     });
 
 /// Role words for a person's chip line.
@@ -887,7 +889,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా పనులు', 'Camera jobs'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(14), children: body),

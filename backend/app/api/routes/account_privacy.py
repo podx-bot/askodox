@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import time
 from typing import Callable, Optional
@@ -21,6 +22,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
+from app.services import rate_limit
 
 router = APIRouter(prefix="/api/me", tags=["privacy"])
 
@@ -29,8 +31,33 @@ _USER_COLUMNS = ("user_id", "app_user_id", "seller_user_id", "buyer_user_id", "o
                  "requester_user_id", "responder_user_id")
 # Internal/staff tables are not the customer's data export.
 _SKIP_TABLES = {"flow_traces", "admin_audit_log", "admin_staff", "admin_notifications", "feature_flags",
-                "integration_checks", "growth_api_usage", "account_deletions"}
+                "integration_checks", "growth_api_usage", "account_deletions",
+                # A staff person's note about a customer's complaints: told to nobody (owner 2026-12-26), so never here.
+                "pos_fair_clears"}
 _SECRET_COLUMNS = {"token", "password", "otp", "otp_hash", "secret", "photo_jpeg", "jpeg"}
+
+
+_SECRET_NAME = re.compile(r"(_hash|_enc|token|secret|passcode|_code|device_key)$")
+_PERSON = re.compile(r"(app-phone-)(\d{4,})")
+
+
+def _is_secret(column: str) -> bool:
+    name = column.lower()
+    return name in _SECRET_COLUMNS or bool(_SECRET_NAME.search(name))
+
+
+def _own_row(row: dict, user_id: str) -> dict:
+    """The person's own data, without somebody else's number. An account id IS the number, so "export my data" used to
+    give the other side's number of every order and request, also before they agreed (full audit 2026-12-28)."""
+    mine = user_id.rsplit("-", 1)[-1]
+
+    def hide(m: "re.Match[str]") -> str:
+        return m.group(0) if m.group(2) == mine else m.group(1) + "\u2022" * (len(m.group(2)) - 4) + m.group(2)[-4:]
+
+    out = {k: _PERSON.sub(hide, v) if isinstance(v, str) else v for k, v in row.items()}
+    if "requester_user_id" in row and row["requester_user_id"] != user_id and not row.get("contact_shared"):
+        out.pop("delivery_address", None)  # shown only after the person said yes
+    return out
 
 
 def _db(request: Request) -> str:
@@ -117,17 +144,20 @@ def put_notification_settings(payload: NotificationSettingsRequest, request: Req
 @router.get("/export")
 def export_my_data(request: Request) -> dict:
     user_id = _authenticated_app_user(request)
-    data: dict[str, list[dict]] = {}
+    # It reads every table of the database: a few times a day is plenty for a person, and a script gets no further.
+    rate_limit.check_key(user_id, "my_data", limit=10, window_seconds=86_400,
+                         words="You have downloaded your data many times today. Please try again tomorrow.")
+    from app.services import account_export
+    from app.services.field_crypt import open_
+
+    def clean(table: str, row: sqlite3.Row) -> dict:
+        return _own_row({k: open_(row[k]) for k in row.keys() if not _is_secret(k)}, user_id)
+
     with closing(sqlite3.connect(_db(request))) as conn:
         conn.row_factory = sqlite3.Row
-        for table, cols in _user_tables(conn):
-            where = " OR ".join(f'"{c}"=?' for c in cols)
-            rows = conn.execute(f'SELECT * FROM "{table}" WHERE {where} LIMIT 500', [user_id] * len(cols)).fetchall()
-            if rows:
-                from app.services.field_crypt import open_
-
-                data[table] = [{k: open_(row[k]) for k in row.keys() if k.lower() not in _SECRET_COLUMNS} for row in rows]
-    return {"user_id": user_id, "exported_at": int(time.time()), "data": data}
+        data, more = account_export.collect(conn, user_id, dict(_user_tables(conn)), clean)
+    # "more": tables with older rows than the newest 500 given here; before 2026-12-28 they were cut without a word.
+    return {"user_id": user_id, "exported_at": int(time.time()), "data": data, "more": more}
 
 
 @router.delete("")
@@ -239,6 +269,18 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.shop_follows import erase_in as erase_shop_places
 
         erase_shop_places(conn, user_id)  # where their shops stand on the map (often a home)
+        from app.services.video_files import erase_in as erase_videos
+
+        erase_videos(conn, user_id)  # videos they put into the app; the files go right after (below)
+        from app.services.item_reels import erase_in as erase_item_reels
+
+        erase_item_reels(conn, user_id)  # the short reels of the items of their shops
+        from app.services.reel_machine import erase_in as erase_reels
+
+        erase_reels(conn, user_id)  # auto reels: the plan (it went on by itself), its photos and videos
+        from app.services.availability_watch import erase_in as erase_watches
+
+        erase_watches(conn, user_id)  # "tell me when it is there"
         from app.services.workforce import erase_in as erase_workforce
 
         waiting = erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired
@@ -356,6 +398,12 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
                 conn.execute(f"DELETE FROM {team_table} WHERE user_id=?", (user_id,))
         conn.execute("INSERT OR REPLACE INTO account_deletions(user_id, deleted_at) VALUES(?,?)", (user_id, now))
         conn.commit()
+    try:  # the video files leave the disk now, the bucket with the next run of the media job
+        from app.services.media_store import forget_marked
+
+        forget_marked(db_path)
+    except Exception:
+        pass
     for notice in waiting if tell else ():  # somebody was waiting for this person
         try:
             tell(*notice)

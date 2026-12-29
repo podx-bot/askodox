@@ -22,6 +22,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, Optional
 
+from app.database.columns import add_column
+
 KEEP_DAYS = 30
 MIN_CHARS = 6
 MAX_CHARS = 300
@@ -118,7 +120,7 @@ class AnswerLibrary:
             have = {r[1] for r in conn.execute("PRAGMA table_info(answer_library)")}
             for column in ("sig", "shape"):
                 if column not in have:
-                    conn.execute(f"ALTER TABLE answer_library ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                    add_column(conn, f"ALTER TABLE answer_library ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=10)

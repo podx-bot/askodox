@@ -130,6 +130,8 @@ class PushToTalk:
 
     def _delete_clips(self, conn: sqlite3.Connection, where: str, args: tuple) -> int:
         rows = conn.execute(f"SELECT id, path FROM ptt_clips WHERE {where}", args).fetchall()
+        if not rows:  # every look for new clips comes by here: nothing old = nothing is saved, so nobody else's save is waited for
+            return 0
         for row in rows:
             try:
                 os.remove(row["path"])

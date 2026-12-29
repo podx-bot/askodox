@@ -27,7 +27,7 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from app.services.account_identity import phone_key
+from app.services.account_identity import account_of, indian_key
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -163,7 +163,7 @@ def _clean(value: Any, limit: int) -> str:
 
 
 def _phone(value: Any) -> str:
-    return (phone_key(value) or "")[-10:]
+    return indian_key(value)
 
 
 def _times(value: Any) -> List[str]:
@@ -247,12 +247,9 @@ class FollowUpPlans:
     def _user_of_phone(conn: sqlite3.Connection, key: str) -> str:
         if not key:
             return ""
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'auth_accounts'").fetchone():
-            row = conn.execute("SELECT user_id FROM auth_accounts WHERE phone_key = ? ORDER BY rowid DESC LIMIT 1",
-                               (key,)).fetchone()
-            if row and row[0]:
-                return str(row[0])
-        return f"app-phone-{key}"
+        # Nobody signs in with it yet: the push looks again when it is sent (PushService._person), so a person who
+        # joins next week still gets the reminders.
+        return account_of(conn, key) or f"app-phone-{key}"
 
     def _clean_steps(self, steps: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
         out = []

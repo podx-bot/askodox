@@ -18,6 +18,7 @@ import re
 import subprocess
 from typing import Any, Dict, List, Optional
 
+from app.services import video_turns
 from app.services import product_video as pv
 
 W, H, FPS = pv.W, pv.H, pv.FPS
@@ -173,6 +174,7 @@ class CollectionPainter:
         return img
 
 
+@video_turns.for_later
 def render(groups: List[List[Any]], items: List[Dict[str, Any]], prices: List[str], theme: str,
            lines: List[Dict[str, str]], audio: Optional[str], out: str, *, exe: str) -> Dict[str, Any]:
     """Write the MP4. {"ok": True, "seconds": n} or {"ok": False, "reason": ...}."""
@@ -198,7 +200,7 @@ def render(groups: List[List[Any]], items: List[Dict[str, Any]], prices: List[st
     args += ["-t", f"{total_frames / FPS:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
              "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", tmp]
     try:
-        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(video_turns.polite(args), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for fi in range(total_frames):
             s = next((k for k in range(len(lines)) if bounds[k] <= fi < bounds[k + 1]), len(lines) - 1)
             span = max(1, bounds[s + 1] - bounds[s])

@@ -18,6 +18,8 @@ import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraC
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/place_row.dart';
+import '../../../core/share/own_copies.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
@@ -171,7 +173,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
         final file = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1200, imageQuality: 70);
         askodoxCameraDone();
         if (file == null) return null;
-        final bytes = await file.readAsBytes();
+        final bytes = await askodoxReadPicked(file);
         return _repo.addWorkDoc(kind, base64Encode(bytes), 'image/jpeg');
       });
 
@@ -456,7 +458,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final title = askodoxWords(te, 'నేను పని చేస్తా', 'I want work');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final me = _me;
-    if (me == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (me == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     if (me['worker'] == null) return _setup(me, title);
     return _overview(me, title);
   }

@@ -32,6 +32,8 @@ from html.parser import HTMLParser
 from typing import Any, Callable, ClassVar, Iterable
 from urllib.parse import urlparse
 
+from app.database.columns import add_column
+
 STOCK_STATES = ("IN_STOCK", "OUT_OF_STOCK", "UNKNOWN")
 COMMISSION_STATES = ("ACTIVE", "INACTIVE", "UNKNOWN")
 CHECK_SOURCES = ("manual", "feed", "api", "page_metadata", "postback")
@@ -401,7 +403,7 @@ class AffiliateCatalog:
             have = {r["name"] for r in conn.execute("PRAGMA table_info(affiliate_products)")}
             for column, ddl in _NEW_COLUMNS.items():
                 if column not in have:
-                    conn.execute(f"ALTER TABLE affiliate_products ADD COLUMN {column} {ddl}")
+                    add_column(conn, f"ALTER TABLE affiliate_products ADD COLUMN {column} {ddl}")
             # #127 rows: platform from the URL, stock text to the three states.
             for row in conn.execute("SELECT id, original_product_url, stock_status, platform FROM affiliate_products"
                                     " WHERE platform='' OR stock_status NOT IN ('IN_STOCK','OUT_OF_STOCK','UNKNOWN')"

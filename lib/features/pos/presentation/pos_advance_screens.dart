@@ -8,6 +8,7 @@ import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Shop advance (store credit). ASKODOX only keeps the record: the money is
 /// with the shop. Every deposit, deduction and refund waits for the
@@ -137,7 +138,7 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(key: const Key('askodoxAdvanceSettings'), padding: const EdgeInsets.all(12), children: [
                   AskodoxMoreNote(te: te, title: askodoxWords(te, 'అడ్వాన్స్ అంటే ఏమిటి', 'What an advance is'), lines: [
             askodoxWords(te, 'కస్టమర్లు ముందుగా డబ్బు ఇస్తే, అది వారి పేరు మీద నమోదు అవుతుంది; తర్వాత బిల్లులకు వాడుకోవచ్చు. ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి — మీరు సొంతంగా బ్యాలెన్స్ తగ్గించలేరు.', 'When customers pay in advance it is recorded in their name and used for later bills. The customer approves every change in their own app — you can never lower the balance by yourself.'),
@@ -225,6 +226,8 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     }
   }
 
+  final _once = AskodoxSaveOnce();
+
   Future<void> _request(String kind) async {
     final te = askodoxPosTe(context);
     final view = _view;
@@ -273,11 +276,11 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
     final paise = askodoxParsePaise(amount.text);
     if (ok != true || paise == null || paise <= 0 || !mounted) return;
     try {
-      await ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
+      await _once.save([kind, paise, method], (id) => ref.read(askodoxPosRepositoryProvider).requestAdvance(widget.businessId, widget.customerId, kind, {
         'amount_paise': paise,
         if (kind != 'redeem') 'method': method,
-        'client_txn_id': askodoxNewTxnId(),
-      });
+        'client_txn_id': id,
+      }));
       if (mounted) {
         askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం పంపాం.', 'Sent to the customer for approval.'));
         await _load();
@@ -456,7 +459,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(key: const Key('askodoxMyAdvances'), padding: const EdgeInsets.all(12), children: [

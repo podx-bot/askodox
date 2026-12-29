@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
+from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
+from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.fair_deal import FairDeal
 from app.services.shop_changes import bump
@@ -142,14 +144,12 @@ def photo(business_id: str, fair_id: str, photo_id: str, request: Request) -> di
 
 # ---------------------------------------------------------------- no app: plain forms on the tracking page
 @router.post("/t/{token}/fair", include_in_schema=False)
-async def link_fair(token: str, request: Request):
-    from fastapi.concurrency import run_in_threadpool
+def link_fair(token: str, request: Request, form: FormData = Depends(whole_form)):
     from fastapi.responses import RedirectResponse
     from app.services import rate_limit
     from app.services.pos_store import PosError
 
     rate_limit.check(request, "track-fair", limit=20)
-    form = await request.form()
 
     def number(key: str) -> int:
         try:
@@ -174,7 +174,7 @@ async def link_fair(token: str, request: Request):
         _bump(request, order_id)
         return ""
 
-    return RedirectResponse(f"/t/{token}{await run_in_threadpool(save)}", status_code=303)
+    return RedirectResponse(f"/t/{token}{save()}", status_code=303)
 
 
 # ---------------------------------------------------------------- staff

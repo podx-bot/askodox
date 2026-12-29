@@ -1,0 +1,55 @@
+name: Server packages with known holes
+
+# Once a week: does a package of the server have a published security hole? Asks the public list (pip-audit), reads nothing of
+# ours but backend/requirements.txt. ONE issue stays open while there is something to raise, and closes by itself after
+# (full audit 2026-12-28). Also on a change of that file, so a pull request sees at once whether it helps.
+on:
+  schedule:
+    - cron: '30 23 * * 0' # Monday 05:00 in India
+  pull_request:
+    paths: ['backend/requirements.txt', '.github/workflows/packages-audit.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12' # the one of the server (Dockerfile)
+      - name: Ask the list
+        id: ask
+        run: |
+          python -m pip install -q 'pip-audit==2.10.1'
+          # exit 1 of pip-audit = it found holes; every other trouble leaves no readable answer behind
+          pip-audit -r backend/requirements.txt --progress-spinner off --format json --desc off > holes.json || true
+          code=0; python tool/old_packages.py holes.json > holes.md || code=$?
+          cat holes.md | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) echo 'result=clean' >> "$GITHUB_OUTPUT" ;;
+            1) echo 'result=holes' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'The list could not be asked.'; exit 1 ;;
+          esac
+      - name: One issue while there is something to raise
+        if: github.event_name != 'pull_request' && steps.ask.outputs.result == 'holes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tool/tell_owner.py open --topic old-packages --title 'Server packages with known security holes' \
+            --text 'Raise these in backend/requirements.txt, then all backend tests must be green. This closes by itself after the next weekly look.' \
+            --text-file holes.md
+      - name: Nothing left to raise
+        if: github.event_name != 'pull_request' && steps.ask.outputs.result == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tool/tell_owner.py close --topic old-packages --text 'No known hole is left in the packages of the server.'
+      - name: The verdict
+        env:
+          RESULT: ${{ steps.ask.outputs.result }}
+        run: test "$RESULT" = 'clean'

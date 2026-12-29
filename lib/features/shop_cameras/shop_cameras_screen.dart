@@ -16,6 +16,8 @@ import 'rack_areas_screen.dart';
 import 'shop_cameras_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'cam_sign_in.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/teach_card.dart';
 
 /// DVR address / user / password: on THIS phone only, per shop (account-scoped, see `askodoxAccountScopedKeys`).
@@ -32,6 +34,11 @@ Future<List<int>?> askodoxFetchCamPicture(String url, String user, String passwo
     var res = await client.get(uri).timeout(const Duration(seconds: 8));
     if (res.statusCode == 401) {
       final challenge = askodoxDigestChallenge(res.headers['www-authenticate'] ?? '');
+      if (challenge.isNotEmpty) {
+        await askodoxCamAskedSafely(uri);
+      } else if (!await askodoxCamMayAskOpenly(uri)) {
+        return null; // not the recorder that was set up: the password stays here
+      }
       final auth = challenge.isEmpty
           ? 'Basic ${base64Encode(utf8.encode('$user:$password'))}'
           : askodoxDigestHeader(
@@ -141,6 +148,10 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       final prefs = await SharedPreferences.getInstance();
       final raw = jsonDecode(prefs.getString(askodoxShopCamPrefsKey) ?? '{}');
       final all = raw is Map ? Map<String, Object?>.from(raw) : <String, Object?>{};
+      final had = all[widget.businessId];
+      if (had is! Map || had['password'] != _pass.text || had['host'] != _host.text.trim()) {
+        await askodoxCamForgetWay(Uri.tryParse(askodoxCamSnapshotUrl(_brand, _host.text, 1, custom: _custom.text)));
+      }
       all[widget.businessId] = {'host': _host.text.trim(), 'user': _user.text.trim(), 'password': _pass.text, 'custom': _custom.text.trim()};
       await prefs.setString(askodoxShopCamPrefsKey, jsonEncode(all));
     } catch (_) {
@@ -397,7 +408,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ కెమెరాలు · AI', 'Shop cameras · AI'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : ListView(padding: const EdgeInsets.all(16), children: [
               _card(key: const ValueKey('askodoxShopCamToday'), title: askodoxWords(te, 'ఈ రోజు', 'Today'), children: [
                 if (lines.isEmpty)

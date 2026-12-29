@@ -6,7 +6,7 @@ import os
 import re
 from typing import Any
 
-from google import genai
+from app.services.gemini_client import gemini_client
 
 
 class EventIntentExtractor:
@@ -24,7 +24,7 @@ class EventIntentExtractor:
     def __init__(self, api_key: str = "", model: str = "gemini-3.6-flash", client: Any | None = None) -> None:
         self.api_key = str(api_key or os.getenv("GEMINI_API_KEY") or "").strip()
         self.model = str(model or os.getenv("GEMINI_VOICE_MODEL") or "gemini-3.6-flash").strip() or "gemini-3.6-flash"
-        self._client = client or (genai.Client(api_key=self.api_key) if self.api_key else None)
+        self._client = client or (gemini_client(self.api_key) if self.api_key else None)
 
     @classmethod
     def looks_like_event(cls, message: str) -> bool:

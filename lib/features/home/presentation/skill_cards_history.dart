@@ -145,7 +145,7 @@ class _BillsCardState extends ConsumerState<AskodoxBillsSkillCard> with Automati
       _open = null;
     });
     try {
-      final d = await _repo.billHistory(widget.businessId, from: _from, to: _to, due: _due, q: _no, customer: '${_who?['id'] ?? ''}');
+      final d = await _repo.billHistory(widget.businessId, from: _from, to: _to, due: _due, q: _no, customer: '${_who?['id'] ?? ''}', sums: true);
       if (!mounted || ask != _ask) return;
       setState(() {
         _data = d;
@@ -171,11 +171,15 @@ class _BillsCardState extends ConsumerState<AskodoxBillsSkillCard> with Automati
 
   String _summary() {
     final te = _te;
-    final sum = _good.fold(0, (a, b) => a + askodoxPosInt(b['total_paise']));
-    final due = _good.fold(0, (a, b) => a + askodoxPosInt(b['due_paise']));
+    // The sums over all the bills that fit, also the ones that are not on the phone; an older server does not send them.
+    final kinds = askodoxPosMap(askodoxPosMap(_data['sums'])['kinds']);
+    int whole(String kind, String what) => askodoxPosInt(askodoxPosMap(kinds[kind])[what]);
+    final all = kinds.isNotEmpty;
+    final sum = all ? whole('all', 'total_paise') : _good.fold(0, (a, b) => a + askodoxPosInt(b['total_paise']));
+    final due = all ? whole('due', 'total_paise') : _good.fold(0, (a, b) => a + askodoxPosInt(b['due_paise']));
     final who = _who == null ? '' : '${_who!['name']}: ';
     if (_bills.isEmpty) return '$who${askodoxWords(te, 'బిల్లులు లేవు.', 'No bills.')}';
-    final count = _more ? '${_good.length}+' : '${_good.length}';
+    final count = all ? '${whole('all', 'count') - whole('cancelled', 'count')}' : _more ? '${_good.length}+' : '${_good.length}';
     final head = '$who${askodoxWords(te, 'బిల్లులు', 'Bills')} $count, ${askodoxWords(te, 'మొత్తం', 'total')} ${askodoxStepRupees(sum)}.';
     return due > 0 ? '$head ${askodoxWords(te, 'ఇంకా రావాల్సింది', 'Still due')} ${askodoxStepRupees(due)}.' : head;
   }

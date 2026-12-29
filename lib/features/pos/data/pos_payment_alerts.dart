@@ -540,6 +540,15 @@ Future<String> askodoxPaymentAlertInstallKey() async {
   return key;
 }
 
+/// The shop's payments stay on THIS phone (nothing is reported to the shop): its listener has no sign-in on purpose.
+String askodoxPayAlertPhoneOnlyKey(String businessId) => 'askodox.pos.payalert.phoneonly.$businessId';
+
+/// Money that came this long ago is written down, never said as if it came now (the push says the same, Kotlin).
+bool askodoxPaymentTooLateToSay(Object? detectedAt, DateTime now) {
+  final at = DateTime.tryParse('${detectedAt ?? ''}');
+  return at != null && now.difference(at) > const Duration(minutes: 3);
+}
+
 /// Sends phone detections the native side could not upload (offline / app closed). Never drops one silently:
 /// a refusal is stored on the local event with the server's code.
 Future<int> askodoxSyncPaymentAlerts(AskodoxPosRepository repo, AskodoxPaymentAlertsBridge bridge, String businessId,
@@ -549,6 +558,9 @@ Future<int> askodoxSyncPaymentAlerts(AskodoxPosRepository repo, AskodoxPaymentAl
     if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null || e['archived'] == true) {
       continue;
     }
+    // What the phone keeps to itself on purpose (Kotlin never sends these): a likely fake SMS and a line out of an app's
+    // summary. The shop's other phones would say them as money that came.
+    if (e['status'] == 'suspect_sender' || e['from_summary'] == true) continue;
     final localId = '${e['local_id'] ?? ''}';
     if (localId.isEmpty) continue;
     final spoken = '${e['spoken'] ?? ''}';
@@ -945,26 +957,45 @@ Future<int> _joinStaffShopVoices(AskodoxPosRepository repo, AskodoxPaymentAlerts
   var unsure = false; // no net / no answer for a shop: what was known before stays
   try {
     final key = await askodoxPaymentAlertInstallKey();
+    final label = 'Phone ${key.substring(key.length - 4)}';
+    // The shop whose payments this phone itself LISTENS for ('' = its switch is off, and off stays off).
+    final status = await bridge.status();
+    final saved = await SharedPreferences.getInstance();
+    var counter = '${status['shopBusinessId'] ?? ''}';
+    if (counter.isNotEmpty && saved.getBool(askodoxPayAlertPhoneOnlyKey(counter)) == true) counter = '';
     for (final shop in await repo.businesses()) {
+      final id = '${shop['id']}';
       final role = '${shop['my_role'] ?? ''}';
-      if (role.isEmpty || role == 'owner') continue;
-      staff++;
+      final owner = role == 'owner';
+      // Full audit 2026-12-28: the owner's own counter phone was skipped here, so its listener kept the sign-in it was set
+      // up with; once that was over, no payment reached the shop's history and nothing said so.
+      if (role.isEmpty || (owner && id != counter)) continue;
+      if (!owner) staff++;
       try {
-        final out = await repo.registerAlertDevice('${shop['id']}', {
+        var hears = true;
+        if (owner) {
+          final me = (await repo.alertDevices(id)).where((d) => d['mine'] == true && d['label'] == label).firstOrNull;
+          if (me?['revoked'] == true) continue; // taken out by hand: it does not come back by itself
+          hears = me?['speaks_remote'] != false;
+        }
+        final out = await repo.registerAlertDevice(id, {
           'device_key': key,
-          'label': 'Phone ${key.substring(key.length - 4)}',
-          'listener_on': false,
-          'speaks_remote': true,
+          'label': label,
+          'listener_on': id == counter && status['listenerAllowed'] == true,
+          'speaks_remote': hears,
         });
         final device = '${out['device_id'] ?? ''}';
-        if (device.isNotEmpty && await bridge.joinShop('${shop['id']}', device, baseUrl: baseUrl, token: token)) joined++;
+        if (device.isNotEmpty && await bridge.joinShop(id, device, baseUrl: baseUrl, token: token)) {
+          if (!owner) joined++;
+          // What the listener could not send with the old sign-in goes now, with its own time.
+          if (id == counter) await askodoxSyncPaymentAlerts(repo, bridge, id, device);
+        }
       } on AskodoxPosException catch (e) {
         if (e.retryable) unsure = true; // else: this shop does not use payment alerts, or the owner turned them off
       }
     }
-    final prefs = await SharedPreferences.getInstance();
-    if (joined > 0 || !unsure) await prefs.setBool(askodoxPayAlertJoinedKey, joined > 0);
-    if (staff == 0) await prefs.remove(askodoxPayAlertHearOnlyKey); // left by an earlier number, or no longer staff
+    if (joined > 0 || !unsure) await saved.setBool(askodoxPayAlertJoinedKey, joined > 0);
+    if (staff == 0) await saved.remove(askodoxPayAlertHearOnlyKey); // left by an earlier number, or no longer staff
   } catch (_) {
     unsure = true;
   }

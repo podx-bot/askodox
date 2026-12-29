@@ -27,7 +27,6 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
-from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/api/images", tags=["image-studio"])
 _LOG = logging.getLogger("askodox.image_studio")
@@ -103,7 +102,7 @@ def _no(code: str, reason: str, **extra: Any) -> dict:
 
 
 @router.post("/edit")
-async def edit_or_create(payload: StudioRequest, request: Request) -> dict:
+def edit_or_create(payload: StudioRequest, request: Request) -> dict:
     """With photos (in the order attached): edit them as the customer's words say
     -- the words name which photo changes. Without photos: make a new picture."""
     from app.api.routes.ai_credits import ai_credits
@@ -140,9 +139,9 @@ async def edit_or_create(payload: StudioRequest, request: Request) -> dict:
         raise
     prompt = payload.prompt.strip()
     if images:
-        result, reason = await run_in_threadpool(getattr(service, "edit_fast", service.edit), images, prompt)
+        result, reason = getattr(service, "edit_fast", service.edit)(images, prompt)
     else:
-        result, reason = await run_in_threadpool(getattr(service, "generate_fast", service.generate), prompt)
+        result, reason = getattr(service, "generate_fast", service.generate)(prompt)
     if result is None:
         credits.release(user, ref)
         _finish(container, use_id, "failed", reason=reason)
@@ -241,7 +240,7 @@ def brand_strip(data: bytes, mime_type: str) -> bytes:
 
 
 @router.post("/try-on")
-async def try_on(payload: TryOnRequest, request: Request) -> dict:
+def try_on(payload: TryOnRequest, request: Request) -> dict:
     """Your photo (or your room's) + the item's photo -> how it looks. Never stored; labelled as an AI picture."""
     from app.api.routes.ai_credits import ai_credits
     from app.api.routes.in_app_deal import _authenticated_app_user
@@ -281,7 +280,7 @@ async def try_on(payload: TryOnRequest, request: Request) -> dict:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
         raise
-    result, reason = await run_in_threadpool(getattr(service, "edit_fast", service.edit), images,
+    result, reason = getattr(service, "edit_fast", service.edit)(images,
                                              try_on_prompt(payload.mode, payload.item_name, payload.item_size))
     if result is None:
         credits.release(user, ref)
@@ -290,7 +289,7 @@ async def try_on(payload: TryOnRequest, request: Request) -> dict:
                      getattr(service, "model", ""), reason)
         return _no("provider_failed", "The picture could not be made this time. Please try again.", detail=reason)
     _finish(container, use_id, "ok", model=result.model)
-    shown = await run_in_threadpool(brand_strip, result.data, result.mime_type)
+    shown = brand_strip(result.data, result.mime_type)
     return {"ok": True, "kind": "try_on", "mode": payload.mode, "model": result.model,
             "mime_type": "image/jpeg" if shown[:3] == b"\xff\xd8\xff" else result.mime_type,
             "image_base64": base64.b64encode(shown).decode("ascii"),

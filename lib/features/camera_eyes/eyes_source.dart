@@ -382,7 +382,7 @@ class AskodoxEyesSources {
     // this phone's cameras never fall through to the DVR (20 is not a DVR channel)
     if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.picture(sub: sub);
     final link = helpers[cam];
-    if (link != null) return _mark(cam, await _helperClient.picture(link, sub: sub));
+    if (link != null) return _mark(cam, await _helperClient.picture(_known(cam, link), sub: sub));
     if (askodoxOnvifSplit(cam) case (final i, final ch)) {
       if (i >= onvif.length) return null;
       // the runner and the recorder may ask at the same moment: one request to the camera, shared (its sign-in state
@@ -413,7 +413,7 @@ class AskodoxEyesSources {
   Future<List<int>?> colorPicture(int cam, {int outW = 320}) async {
     if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.colorPicture(outW: outW);
     final link = helpers[cam];
-    if (link != null) return _mark(cam, await _helperClient.picture(link, sub: true));
+    if (link != null) return _mark(cam, await _helperClient.picture(_known(cam, link), sub: true));
     List<int>? jpeg;
     if (askodoxOnvifSplit(cam) != null) {
       jpeg = await picture(cam, sub: true);
@@ -432,7 +432,7 @@ class AskodoxEyesSources {
       g = await _lens(cam)?.look(w, h);
     } else if (helpers[cam] case final link?) {
       final t0 = _clock();
-      g = _mark(cam, await _helperClient.look(link, w, h));
+      g = _mark(cam, await _helperClient.look(_known(cam, link), w, h));
       if (!offlineSince.containsKey(cam)) _note(g == null || _clock().difference(t0) > const Duration(seconds: 1));
     } else if (askodoxEyesIsRtsp(cam)) {
       g = await rtsp?.look(cam, w, h);
@@ -505,7 +505,12 @@ class AskodoxEyesSources {
     final found = await _helperClient.scan();
     for (final f in found) {
       if (f.id == link.id && f.host != link.host) {
-        final moved = link.moved(f.host);
+        var moved = link.moved(f.host);
+        // Everybody on the Wi-Fi can say this id: the key goes there only when the phone shows that it holds it. One that
+        // never could (an older app on it) is followed as before.
+        final shows = await _helperClient.holdsKey(moved) == true;
+        if (!shows && link.proves) continue;
+        if (shows) moved = moved.proven();
         helpers[cam] = moved;
         onMoved?.call(cam, moved);
         return;
@@ -516,6 +521,22 @@ class AskodoxEyesSources {
   Future<Map<String, Object?>?> helperStatus(int cam) async {
     final link = helpers[cam];
     return link == null ? null : _helperClient.status(link);
+  }
+
+  final _asked = <int>{};
+
+  /// An old phone paired before it could show that it holds the key is asked once in a run: when its app was updated since,
+  /// that is remembered, and from then on only that phone gets the key.
+  AskodoxEyesHelperLink _known(int cam, AskodoxEyesHelperLink link) {
+    if (!link.proves && _asked.add(cam)) {
+      unawaited(_helperClient.holdsKey(link).then((shows) {
+        if (shows != true || helpers[cam] != link) return;
+        final known = link.proven();
+        helpers[cam] = known;
+        onMoved?.call(cam, known);
+      }));
+    }
+    return link;
   }
 
   Future<void> close() async {

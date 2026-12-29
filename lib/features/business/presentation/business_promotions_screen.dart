@@ -9,6 +9,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// My Business -> Promotions & Coupons: the seller's own offers
@@ -81,7 +82,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
       body: session.user == null
           ? Center(child: Text(t('Sign in to manage offers.', 'సైన్ ఇన్ చేయండి.')))
           : offers.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AskodoxPageLoading(),
               error: (_, __) => Center(
                   child: TextButton(
                       onPressed: () => ref.invalidate(_offersProvider),

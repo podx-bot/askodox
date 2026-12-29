@@ -16,6 +16,8 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_columns
+
 IST = timezone(timedelta(hours=5, minutes=30))
 KINDS = ("insurance", "vehicle_rc", "puc", "licence", "electricity", "water", "gas", "phone", "rent", "school_fee",
          "loan_emi", "tax", "subscription", "other")
@@ -34,6 +36,7 @@ SCHEMA = (
     " 'on', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_me_due_user ON me_due_reminders(user_id, status)",
 )
+COLUMNS = (("me_due_reminders", "told_at", "TEXT NOT NULL DEFAULT ''"),)  # when a push was last handed over
 
 PROMPT = (
     "You read a photo of ONE paper a person must pay or renew on time (insurance policy, vehicle RC, PUC, driving "
@@ -140,6 +143,7 @@ class DueReminders:
         with self._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            add_columns(conn, COLUMNS)
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -223,7 +227,11 @@ class DueReminders:
             return {"sent": 0}
         today = now.date()
         sent = 0
+        ready: List[Tuple[Tuple[str, str, str, str, str], str, str]] = []
         with self._connect() as conn:
+            # Marked as sent by the version that could not send (see below): these people were never told, so they still get it.
+            if conn.execute("SELECT 1 FROM me_due_reminders WHERE sent != '' AND told_at = '' LIMIT 1").fetchone():
+                conn.execute("UPDATE me_due_reminders SET sent = '' WHERE sent != '' AND told_at = ''")
             rows = conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND due_on >= ? AND due_on <= ?",
                                 (today.isoformat(), (today + timedelta(days=61)).isoformat())).fetchall()
             for row in rows:
@@ -233,16 +241,21 @@ class DueReminders:
                 due_marks = [m for m in marks if m >= left and str(m) not in done]
                 if not due_marks:
                     continue
-                conn.execute("UPDATE me_due_reminders SET sent = ? WHERE id = ?",
-                             (",".join(sorted(done | {str(m) for m in due_marks})), row["id"]))
+                conn.execute("UPDATE me_due_reminders SET sent = ?, told_at = ? WHERE id = ?",
+                             (",".join(sorted(done | {str(m) for m in due_marks})), now.isoformat(), row["id"]))
                 what = KIND_TE.get(row["kind"], "") + (f" ({row['title']})" if row["title"] else "") + \
                     (f" ···{row['last4']}" if row["last4"] else "")
                 when = "ఈరోజే" if left == 0 else (f"రేపు" if left == 1 else f"{left} రోజుల్లో")
                 money = f" · ₹{row['amount_paise'] / 100:g}" if row["amount_paise"] else ""
-                try:
-                    self.notify(row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఇక గుర్తు చేయొద్దు",
-                                f"/me/due/{row['id']}", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}")
-                    sent += 1
-                except Exception:
-                    pass
+                ready.append(((row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఇక గుర్తు చేయొద్దు",
+                               f"/me/due/{row['id']}", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}"), row["id"], row["sent"]))
+        # Only now, with the marks saved and the database free: the push writes in the same file, so sent from inside it waited 20
+        # seconds for its own lock, every save on the server waited with it, and the reminder never came (full audit 2026-12-28).
+        for words, rid, before in ready:
+            try:
+                self.notify(*words)
+                sent += 1
+            except Exception:  # noqa: BLE001 - this one is tried again in the next hour; the others go out
+                with self._connect() as conn:
+                    conn.execute("UPDATE me_due_reminders SET sent = ? WHERE id = ?", (before, rid))
         return {"sent": sent}

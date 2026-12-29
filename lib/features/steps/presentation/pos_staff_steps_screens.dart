@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 const _roles = ['manager', 'cashier', 'waiter', 'kitchen', 'accountant', 'attendant', 'delivery'];
 
@@ -609,7 +610,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           key: const Key('askodoxPosStaffSteps'),
           title: title,
           more: _more(),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final current = [for (final m in rows) if (m['active'] == true) m]..sort((a, b) => (a['role'] == 'owner' ? 0 : 1).compareTo(b['role'] == 'owner' ? 0 : 1));
     final removed = [for (final m in rows) if (m['active'] != true) m];

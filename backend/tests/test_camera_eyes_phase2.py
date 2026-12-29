@@ -140,7 +140,8 @@ def test_weighing_becomes_a_paid_bill_at_its_own_time_marked_camera(tmp_path, mo
     assert [m["key"] for m in out["made"]] == ["w001", "w002"]
     assert out["failed"] == [{"key": "w003", "reason": "product"}], "only kg / g items become camera bills"
     bill = store.invoice(biz, OWNER, out["made"][0]["invoice_id"])
-    assert bill["issued_at"].startswith("2026-12-11T09:15") and bill["offline"]
+    # The same moment; kept in world time like every bill (2026-12-28).
+    assert datetime.fromisoformat(bill["issued_at"]) == datetime(2026, 12, 11, 9, 15, tzinfo=ce.IST) and bill["offline"]
     line = bill["lines"][0]
     assert line["qty_milli"] == 1250 and line["weight"]["source"] == "camera_estimate"
     grand = bill["totals"]["grand_total_paise"]

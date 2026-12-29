@@ -14,6 +14,8 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/share/own_copies.dart';
+import '../../core/net/while_in_front.dart';
 import '../../core/i18n/talk_lines.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -26,7 +28,7 @@ final askodoxPetPhotosProvider = Provider<Future<List<Uint8List>> Function({requ
       final files = camera
           ? [await picker.pickImage(source: ImageSource.camera, maxWidth: 1600, maxHeight: 1600, imageQuality: 85)]
           : await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 85, limit: 5);
-      return [for (final file in files.whereType<XFile>().take(5)) await file.readAsBytes()];
+      return [for (final file in files.whereType<XFile>().take(5)) await askodoxReadPicked(file)];
     });
 
 String _t(String lang, String en, String te, String hi) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
@@ -141,7 +143,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
 
   /// The question on the page: photo / here / `make:` + action id / delete; '' = none.
   String _ask = '';
-  Timer? _poll;
+  late final _poll = AskodoxWhileInFront(const Duration(seconds: 8), () => _load(quiet: true), page: this);
   VideoPlayerController? _player;
   File? _clip;
   String _playing = '';
@@ -159,7 +161,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
   @override
   void dispose() {
     _turn++;
-    _poll?.cancel();
+    _poll.stop();
     final player = _player;
     final clip = _clip;
     unawaited(() async {
@@ -200,8 +202,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         _note = note;
         if (!now.asked && _ask.isEmpty) _ask = 'here';
       });
-      _poll?.cancel();
-      if (now.making) _poll = Timer(const Duration(seconds: 8), () => unawaited(_load(quiet: true)));
+      now.making ? _poll.start() : _poll.stop();
       return now;
     }
     final code = _codeOf((out as ApiError<Map<String, Object?>>).failure);
@@ -213,7 +214,6 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
         _recharge = code == 'AI_CREDITS_LOW';
       }
     });
-    if (quiet && (_pet?.making ?? false)) _poll = Timer(const Duration(seconds: 15), () => unawaited(_load(quiet: true)));
     return null;
   }
 

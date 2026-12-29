@@ -9,7 +9,9 @@ Universal: no topic lists. The only words matched are the think-deeper command i
 """
 from __future__ import annotations
 
+import contextvars
 import re
+from typing import Any
 
 _TELUGU = re.compile(r"[ఀ-౿]")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
@@ -39,6 +41,20 @@ _ASK = re.compile(
     re.IGNORECASE)
 _YES = re.compile(r"^\s*(అవును|సరే|ఓకే|చేయి|చేయండి|ok|okay|yes|ya|yeah|sure|haan|ha|हाँ|हां|ठीक\s*है|avunu|sare|"
                   r"cheyi|cheyandi|karo|kar\s*do)\s*[.!]*\s*$", re.IGNORECASE)
+
+
+# Full audit 2026-12-28: "think deeper" is the most expensive answer there is. The route says whether this caller may
+# have one more now (`paid_guard` row "deep"); no = the same question is answered again by the ordinary model.
+_MAY: contextvars.ContextVar[Any] = contextvars.ContextVar("askodox_may_think_deeper", default=None)
+
+
+def ask_first(may: Any) -> None:
+    _MAY.set(may)
+
+
+def may_go() -> bool:
+    may = _MAY.get()
+    return True if may is None else bool(may())
 
 
 def asked(user_text: str, history: list[dict[str, str]] | None = None) -> bool:

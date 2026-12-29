@@ -15,7 +15,7 @@ from datetime import timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services import pay_when
-from app.services.pos_store import PosError
+from app.services.pos_store import PosError, tables_once
 
 SCHEMA = ("CREATE TABLE IF NOT EXISTS pos_change (order_id TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
           " note_paise INTEGER NOT NULL DEFAULT 0, has TEXT NOT NULL DEFAULT '', from_shop_paise INTEGER NOT NULL DEFAULT 0,"
@@ -154,15 +154,9 @@ def extra_cash(conn: sqlite3.Connection, order_id: str) -> int:
 class ChangeMoney:
     def __init__(self, store: Any, push: Optional[Callable[[str, str, str, str, str], None]] = None) -> None:
         self.store, self._push = store, push or (lambda *a: None)
-        with store._tx() as conn:
-            ensure_schema(conn)
-            if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_dlv_jobs'").fetchone() is None:
-                from app.services.pos_delivery_jobs import MIGRATIONS, SCHEMA as JOBS
+        from app.services.pos_delivery_jobs import MIGRATIONS, SCHEMA as JOBS
 
-                for statement in JOBS:  # an order can be noted before the first delivery person ever existed
-                    conn.execute(statement)
-                for table, column, kind in MIGRATIONS:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        tables_once(store, "change_money", [SCHEMA, *JOBS], MIGRATIONS)  # an order can be noted before the first delivery person ever existed
 
     # ------------------------------------------------------------------ finding the order
     @staticmethod

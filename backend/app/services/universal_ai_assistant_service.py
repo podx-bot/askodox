@@ -15,7 +15,6 @@ import time
 from typing import Any
 
 import httpx
-from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
@@ -24,7 +23,8 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import openai_models
+from app.services import company_rest, openai_models
+from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
 
@@ -1074,10 +1074,13 @@ class UniversalAIAssistantService:
         self.clock = clock
         self.api_key = str(api_key or "").strip()
         self.model = str(model or "gemini-3.6-flash").strip()
-        self.client = client or (genai.Client(api_key=self.api_key) if self.api_key else None)
+        self.client = client or (gemini_client(self.api_key) if self.api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
         self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
-        self.http = http_client or httpx.Client(timeout=20.0)
+        # One chat asks twice at once (planner + early answer): with httpx's own 100 connections the 51st chat waited for a
+        # free one inside its 8 s limit, and after 5 quiet seconds every connection was made anew (audit 2026-12-28).
+        self.http = http_client or httpx.Client(timeout=20.0, limits=httpx.Limits(
+            max_connections=300, max_keepalive_connections=60, keepalive_expiry=30))
         # APK 1305: deterministic conversation-relation layer. Corrects the
         # model's probabilistic new_need judgment and anchors result-deck
         # retirement to the ACTIVE need instead of message order.
@@ -1249,12 +1252,12 @@ class UniversalAIAssistantService:
             if getattr(response, "status_code", 200) == 400 and self._refused_thinking(
                     chosen, 400, str(getattr(response, "text", "") or "")):
                 response = post()
-            for attempt in range(self.BUSY_RETRIES):
+            for attempt in range(self._busy_retries()):
                 # A busy provider (429 rate limit / 503 / 529 overloaded) is normal at a spike: wait a moment and ask
                 # again instead of sending the person an empty answer.
                 if getattr(response, "status_code", 200) not in self.BUSY_STATUS:
                     break
-                time.sleep(self._busy_wait(response, attempt))
+                self._wait_busy(self._busy_wait(response, attempt))
                 response = post()
             response.raise_for_status()
             data = response.json()
@@ -1284,6 +1287,23 @@ class UniversalAIAssistantService:
 
     BUSY_STATUS = (429, 503, 529)
     BUSY_RETRIES = 3
+    MANY_WAITING = 3  # as many chats wait for the busy company already: this one asks once more, not three times
+    _waiting_lock = threading.Lock()
+    _waiting_now = 0
+
+    @classmethod
+    def _busy_retries(cls) -> int:
+        return 1 if cls._waiting_now >= cls.MANY_WAITING else cls.BUSY_RETRIES
+
+    @classmethod
+    def _wait_busy(cls, seconds: float) -> None:
+        with cls._waiting_lock:
+            UniversalAIAssistantService._waiting_now += 1
+        try:
+            time.sleep(seconds)
+        finally:
+            with cls._waiting_lock:
+                UniversalAIAssistantService._waiting_now -= 1
 
     @staticmethod
     def _busy_wait(response: Any, attempt: int) -> float:
@@ -1305,7 +1325,7 @@ class UniversalAIAssistantService:
         call_started = time.monotonic()
         first_token_ms = -1
         usage: dict[str, Any] = {}
-        refused = False
+        refused = begun = False
         busy_wait = 0.0
         try:
             with self.http.stream(
@@ -1316,11 +1336,12 @@ class UniversalAIAssistantService:
                       "messages": [{"role": "user", "content": self._content(prompt, cache_upto)}]},
                 timeout=timeout,
             ) as response:
+                begun = response.status_code < 400
                 if response.status_code >= 400:
                     response.read()
                     if self._refused_thinking(chosen, response.status_code, str(getattr(response, "text", "") or "")):
                         refused = True
-                    elif response.status_code in self.BUSY_STATUS and _attempt < self.BUSY_RETRIES:
+                    elif response.status_code in self.BUSY_STATUS and _attempt < self._busy_retries():
                         busy_wait = self._busy_wait(response, _attempt)
                     else:
                         response.raise_for_status()
@@ -1348,11 +1369,12 @@ class UniversalAIAssistantService:
                         err = event.get("error") or {}
                         raise RuntimeError(f"stream error {err.get('type')}: {str(err.get('message'))[:200]}")
             if busy_wait:
-                time.sleep(busy_wait)
+                self._wait_busy(busy_wait)
                 return self._stream_claude(prompt, chosen, max_tokens, timeout, on_text, cache_upto=cache_upto,
                                            _attempt=_attempt + 1)
             if refused:
                 return self._stream_claude(prompt, chosen, max_tokens, timeout, on_text, cache_upto=cache_upto)
+            company_rest.answered("api.anthropic.com", "/v1/messages")
             text = "".join(parts).strip()
             if stop_reason == "max_tokens":
                 logger.warning("universal_ai_assistant: claude answer cut at max_tokens (model=%s)", chosen)
@@ -1366,6 +1388,8 @@ class UniversalAIAssistantService:
             _observe_ai("anthropic", ok=bool(text))
             return text
         except Exception as exc:
+            if begun and company_rest.is_failure(exc):  # it began and then went silent
+                company_rest.failed("api.anthropic.com", "/v1/messages", type(exc).__name__)
             _observe_ai("anthropic", error=exc)
             status, kind, detail = "", "", ""
             response = getattr(exc, "response", None)
@@ -1732,9 +1756,9 @@ class UniversalAIAssistantService:
         streamed = bool(text) and gate is not None and gate.shown
         if not text and self.configured:
             try:
-                client = self.client or genai.Client(api_key=self.api_key)
+                client = self.client or gemini_client(self.api_key)
                 config = types.GenerateContentConfig(
-                    temperature=0.3, max_output_tokens=3072,
+                    temperature=0.3, max_output_tokens=3072, http_options=gemini_wait(90),  # a long written answer
                     thinking_config=types.ThinkingConfig(thinking_budget=0))
                 response = self._generate_with_retry(client, prompt, config)
                 text = str(getattr(response, "text", "") or "").strip()
@@ -1884,9 +1908,9 @@ class UniversalAIAssistantService:
         text = self._call_claude(prompt, max_tokens=max_tokens, temperature=0.4, timeout=30.0)
         if not text and self.configured:
             try:
-                client = self.client or genai.Client(api_key=self.api_key)
+                client = self.client or gemini_client(self.api_key)
                 config = types.GenerateContentConfig(
-                    temperature=0.4, max_output_tokens=max_tokens,
+                    temperature=0.4, max_output_tokens=max_tokens, http_options=gemini_wait(90 if max_tokens > 2048 else 30),
                     thinking_config=types.ThinkingConfig(thinking_budget=0))
                 text = str(getattr(self._generate_with_retry(client, prompt, config), "text", "") or "").strip()
                 _observe_ai("gemini", ok=bool(text))
@@ -2150,7 +2174,7 @@ class UniversalAIAssistantService:
                 return {"ok": False, "state": provider_health.NEEDS_CONFIGURATION, "status_code": None,
                         "detail": "Gemini API key is not set on this deployment"}
             try:
-                client = self.client or genai.Client(api_key=self.api_key)
+                client = self.client or gemini_client(self.api_key)
                 config = types.GenerateContentConfig(
                     temperature=0, max_output_tokens=8, thinking_config=types.ThinkingConfig(thinking_budget=0))
                 client.models.generate_content(model=self.model, contents="Reply with OK.", config=config)
@@ -2271,9 +2295,9 @@ class UniversalAIAssistantService:
         deep_question = (deep_think.previous_question(history)
                          if deep_think.chip_or_yes(self.own_words(clean), history) else "")
         if deep_question:
-            _REQUEST.deep = True
+            _REQUEST.deep = deep_think.may_go()
             redone = True
-            clean = askodox_self.fix_spoken_name(deep_question)
+            clean = askodox_self.fix_spoken_name(deep_question[:16_000])
         clean_location = str(location or "").strip()[:300]
         ledger = advice_memory.sanitize_ledger(advice_given)
 
@@ -2922,7 +2946,7 @@ class UniversalAIAssistantService:
                                "plain text used as the reply" if data else "falling back")
         if data is None and self.configured:
             try:
-                client = self.client or genai.Client(api_key=self.api_key)
+                client = self.client or gemini_client(self.api_key)
                 config = types.GenerateContentConfig(
                     temperature=0.15,
                     max_output_tokens=2048,

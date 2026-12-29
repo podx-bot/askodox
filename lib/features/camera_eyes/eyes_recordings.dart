@@ -8,6 +8,7 @@ import 'eyes_clips.dart';
 import 'eyes_recorder.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/teach_card.dart';
 
 /// Plays back the main phone's own recording, like a DVR. Two views: EVENTS (owner 2026-12-22: each change saved as a
@@ -316,7 +317,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'రికార్డింగ్', 'Recording'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : empty
               ? Padding(
                   padding: const EdgeInsets.all(24),

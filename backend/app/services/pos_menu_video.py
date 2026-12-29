@@ -20,13 +20,14 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.services import video_turns
 from app.services import cash_video
 from app.services.pos_menu_photo import _crop, _norm
+from app.services.video_on_disk import Video, lying_at
 
 MAX_SECONDS = 180          # a longer clip: only the first 3 minutes are read (the app says so)
 MAX_FRAMES = 120
@@ -96,14 +97,12 @@ def _clean(value: Any, limit: int) -> str:
     return "" if text.casefold() in ("", "null", "none", "unknown", "n/a") else text[:limit]
 
 
-def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float, bytes]:
-    """Video bytes -> (JPEG frames in time order, seconds, 16 kHz mono WAV of its sound or b''). Empty when unreadable."""
+def video_frames(data: Video, mime: str) -> Tuple[List[bytes], float, bytes]:
+    """A video -> (JPEG frames in time order, seconds, 16 kHz mono WAV of its sound or b''). Empty when unreadable."""
     if not data:
         return [], 0.0, b""
     with tempfile.TemporaryDirectory(prefix="menuv-") as work:
-        src = os.path.join(work, "in" + cash_video._SUFFIX.get(mime, ".mp4"))
-        with open(src, "wb") as handle:
-            handle.write(data)
+        src = lying_at(data, os.path.join(work, "in" + cash_video._SUFFIX.get(mime, ".mp4")))
         seconds = cash_video.seconds_of(src)
         span = min(seconds, MAX_SECONDS) if seconds else MAX_SECONDS
         fps = max(0.5, min(1.0, MAX_FRAMES / span)) if span else 1.0
@@ -113,9 +112,12 @@ def video_frames(data: bytes, mime: str) -> Tuple[List[bytes], float, bytes]:
                "-frames:v", str(MAX_FRAMES), os.path.join(work, "f_%04d.jpg")]
         sound = os.path.join(work, "sound.wav")
         try:
-            subprocess.run(cmd, capture_output=True, timeout=150, check=False)
-            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS), "-vn",
-                            "-ac", "1", "-ar", "16000", sound], capture_output=True, timeout=90, check=False)
+            with video_turns.turn():
+                video_turns.run(cmd, capture_output=True, timeout=150, check=False)
+                video_turns.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", src, "-t", str(MAX_SECONDS), "-vn",
+                                 "-ac", "1", "-ar", "16000", sound], capture_output=True, timeout=90, check=False)
+        except video_turns.Busy:  # nothing is wrong with the video: "try again", never "could not be read" (hands.py answers)
+            raise
         except Exception:
             pass
         names = sorted(n for n in os.listdir(work) if n.startswith("f_") and n.endswith(".jpg"))
@@ -136,7 +138,7 @@ CLIP_MAX_BYTES = 1_500_000
 MAX_CLIPS = 40
 
 
-def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> List[bytes]:
+def cut_clips(data: Video, mime: str, at_seconds: Sequence[Optional[float]]) -> List[bytes]:
     """The shop video -> one short MP4 per item (480 px, ~6 s around where the item is seen best, its own sound kept:
     the seller often says the price). b'' for an item without a time, a clip too big, or ffmpeg trouble. The video is
     never kept; only the clips the owner then says yes to are saved."""
@@ -145,9 +147,7 @@ def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> 
     if not data or not wanted:
         return out
     with tempfile.TemporaryDirectory(prefix="menuclip-") as work:
-        src = os.path.join(work, "in" + cash_video._SUFFIX.get(mime, ".mp4"))
-        with open(src, "wb") as handle:
-            handle.write(data)
+        src = lying_at(data, os.path.join(work, "in" + cash_video._SUFFIX.get(mime, ".mp4")))
         ffmpeg = cash_video._ffmpeg()
 
         def one(job: Tuple[int, float]) -> Tuple[int, bytes]:
@@ -158,7 +158,7 @@ def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> 
                    "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
                    "-movflags", "+faststart", dst]
             try:
-                subprocess.run(cmd, capture_output=True, timeout=60, check=False)
+                video_turns.run(cmd, capture_output=True, timeout=60, check=False, inside=True, cores=1)
                 if os.path.exists(dst) and 2000 < os.path.getsize(dst) <= CLIP_MAX_BYTES:
                     with open(dst, "rb") as handle:
                         return index, handle.read()
@@ -166,9 +166,12 @@ def cut_clips(data: bytes, mime: str, at_seconds: Sequence[Optional[float]]) -> 
                 pass
             return index, b""
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            for index, clip in pool.map(one, wanted):
-                out[index] = clip
+        try:
+            with video_turns.turn(), ThreadPoolExecutor(max_workers=video_turns.CORES) as pool:
+                for index, clip in pool.map(one, wanted):
+                    out[index] = clip
+        except video_turns.Busy:
+            pass  # the list of items is there; only the little reels are missing
     return out
 
 
@@ -306,9 +309,10 @@ def combine(answers: Sequence[Tuple[int, Dict[str, Any]]], frames: Sequence[byte
     return {"items": items, "read": bool(items), "shop": shop, "seconds": round(seconds, 1), "frames": len(frames)}
 
 
-def read_video(image_service: Any, data: bytes, mime: str,
+def read_video(image_service: Any, data: Video, mime: str,
                transcribe: Optional[Callable[[bytes], str]] = None) -> Dict[str, Any]:
-    """Video -> {"items": [...], "shop": {...}, "read", "seconds", "frames", "hints"}. Haiku only; never raises."""
+    """Video -> {"items": [...], "shop": {...}, "read", "seconds", "frames", "hints"}. Haiku only; raises only
+    ``video_turns.Busy``."""
     empty = combine([], [])
     empty["hints"] = []
     if not data or image_service is None or not getattr(image_service, "anthropic_api_key", ""):

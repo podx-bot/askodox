@@ -1,5 +1,6 @@
 import '../flags/askodox_release_phase.dart';
 import '../flags/early_access.dart';
+import 'said_words.dart';
 
 /// The page that shows a message's own words when it has no page of its own to open.
 const askodoxMessageRoute = '/message';
@@ -15,7 +16,10 @@ String? askodoxNotificationTarget({String? route, String title = '', String body
       (uri.path != '/' || uri.hasQuery) &&
       askodoxRouteShownNow(uri.path) &&
       !askodoxEarlyAccessSoon(uri.path);
-  if (open) return r;
+  // Its words to act on never come this way (no push of ours has any): the page opens, it does nothing by itself.
+  if (open) return askodoxWithoutSaid(r);
   if (title.trim().isEmpty && body.trim().isEmpty) return uri == null ? null : r;
-  return Uri(path: askodoxMessageRoute, queryParameters: {'title': title.trim(), 'body': body.trim()}).toString();
+  final own = Uri(path: askodoxMessageRoute, queryParameters: {'title': title.trim(), 'body': body.trim()}).toString();
+  askodoxOwnMessage(own);
+  return own;
 }

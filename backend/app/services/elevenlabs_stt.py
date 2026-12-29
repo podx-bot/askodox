@@ -10,6 +10,7 @@ Never raises: every failure is a result with ``success=False`` and a status. The
 from __future__ import annotations
 
 import os
+import threading
 from typing import Any, Dict, Optional
 
 import httpx
@@ -34,6 +35,19 @@ def sarvam_listening_allowed() -> bool:
     return os.getenv("ASKODOX_SARVAM_STT", "").strip().lower() in {"1", "yes", "true", "on"}
 
 
+_shared: Optional[httpx.Client] = None
+_shared_lock = threading.Lock()
+
+
+def _http() -> httpx.Client:
+    """One set of kept connections for everybody's mic: before, every spoken message opened a new one (audit 2026-12-28)."""
+    global _shared
+    with _shared_lock:
+        if _shared is None or _shared.is_closed:
+            _shared = httpx.Client(limits=httpx.Limits(max_connections=64, max_keepalive_connections=8, keepalive_expiry=20.0))
+        return _shared
+
+
 def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str = "",
                key: Optional[str] = None, client: Optional[httpx.Client] = None,
                timeout_seconds: float = 30.0) -> Dict[str, Any]:
@@ -50,32 +64,30 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
     # Each try: (model, with the language hint?). A refused request (400 / 404 / 422) moves on to the next try;
     # auth / quota / server errors stop at once (another model would fail the same way).
     tries = [(m, bool(hint)) for m in models] + ([(models[0], False)] if hint else [])
-    own = client is None
-    http = client or httpx.Client()
+    http = client or _http()
     response = None
     model = models[0]
-    try:
-        for model, with_hint in tries:
-            data = {"model_id": model, "tag_audio_events": "false", "diarize": "false"}
-            if with_hint:
-                data["language_code"] = hint
+
+    def ask(data: Dict[str, str]) -> Any:
+        return http.post(API_URL, headers={"xi-api-key": secret}, data=data,
+                         files={"file": ("voice.m4a", audio_bytes, mime_type or "audio/mp4")},
+                         timeout=httpx.Timeout(timeout_seconds, connect=3.0))
+
+    for model, with_hint in tries:
+        data = {"model_id": model, "tag_audio_events": "false", "diarize": "false"}
+        if with_hint:
+            data["language_code"] = hint
+        try:
             try:
-                response = http.post(
-                    API_URL,
-                    headers={"xi-api-key": secret},
-                    data=data,
-                    files={"file": ("voice.m4a", audio_bytes, mime_type or "audio/mp4")},
-                    timeout=httpx.Timeout(timeout_seconds, connect=3.0),
-                )
-            except httpx.TimeoutException:
-                return {"success": False, "status": "ELEVENLABS_STT_TIMEOUT"}
-            except Exception:
-                return {"success": False, "status": "ELEVENLABS_STT_ERROR"}
-            if response.status_code == 200 or response.status_code not in (400, 404, 422):
-                break
-    finally:
-        if own:
-            http.close()
+                response = ask(data)
+            except httpx.RemoteProtocolError:  # a kept connection the other side had closed meanwhile: a new one, once
+                response = ask(data)
+        except httpx.TimeoutException:
+            return {"success": False, "status": "ELEVENLABS_STT_TIMEOUT"}
+        except Exception:
+            return {"success": False, "status": "ELEVENLABS_STT_ERROR"}
+        if response.status_code == 200 or response.status_code not in (400, 404, 422):
+            break
     if response is None or response.status_code != 200:
         code = getattr(response, "status_code", 0)
         return {"success": False, "status": "ELEVENLABS_STT_HTTP_ERROR", "status_code": code,

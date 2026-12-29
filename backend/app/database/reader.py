@@ -5,12 +5,17 @@ opened a NEW SQLite connection twice per request. A new connection parses the wh
 indexes, ~3 ms of CPU), so the ~16 requests of one app open spent most of their time there, all at once. A worker
 thread now keeps its connection. A database file that was replaced (restore, test reset) gets a new connection.
 Autocommit, so every SELECT sees the newest data (WAL).
+
+The server's own file comes from the one pool now (`pool.py`, full audit 2026-12-28): a hundred worker threads then share
+a few connections instead of keeping one each (1.3 MB apiece).
 """
 from __future__ import annotations
 
 import os
 import sqlite3
 import threading
+
+from app.database import sqlite_defaults
 
 _local = threading.local()
 _MAX_FILES = 4
@@ -25,6 +30,8 @@ def _file_id(path: str):
 
 
 def read_conn(path: str) -> sqlite3.Connection:
+    if sqlite_defaults.is_own(path):
+        return sqlite3.connect(path, timeout=20.0, isolation_level=None)
     cache = getattr(_local, "conns", None)
     if cache is None:
         cache = _local.conns = {}

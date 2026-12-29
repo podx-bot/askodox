@@ -251,7 +251,7 @@ def pay_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
             '<p class="note">Card / UPI details are entered on Razorpay\'s own checkout; ASKODOX never sees them. '
             'When done, go back to the ASKODOX app.</p>')
     page = _PAGE.replace("__BODY__", body).replace("__CONFIG__", js.dumps(config).replace("</", "<\\/"))
-    page = page.replace("__ID__", js.dumps(purchase["id"])).replace("__T__", js.dumps(t))
+    page = page.replace("__ID__", js.dumps(purchase["id"])).replace("__T__", js.dumps(t).replace("</", "<\\/"))
     return HTMLResponse(page, headers={"Content-Security-Policy": _PAY_CSP, "X-Frame-Options": "DENY",
                                        "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
 

@@ -6,12 +6,17 @@ below ₹1. ``preview`` shows old -> new without writing; ``apply`` writes every
 product history + audit rows a single edit makes (edits apply to FUTURE bills only; issued bills keep their prices).
 Rates by quantity (tiers), pack prices and a separately set online price are NOT touched -- the answer says how many
 items have them so the owner can check those by hand.
+
+ONE yes changes the prices ONCE (full audit 2026-12-28): "+10%" tapped again after a lost answer made +21%. The phone sends one
+id for one yes (``client_txn_id``, said_once.py) and the old prices it showed (``shown``: item id -> paise). When one of them is no
+longer the price, nothing is changed and the person looks at the new list first.
 """
 from __future__ import annotations
 
 import json
 from typing import Any, Dict, List
 
+from app.services import said_once
 from app.services.pos_store import PosError, PosStore
 
 MODES = ("up_percent", "down_percent", "up_rupees", "down_rupees", "set")
@@ -99,10 +104,25 @@ def preview(store: PosStore, business_id: str, user: str, data: Dict[str, Any]) 
     return {"items": lines, "changing": sum(1 for l in lines if l["changes"]), "not_changed": untouched}
 
 
+def _once_more(conn, business_id: str, was: Dict[str, Any]) -> Dict[str, Any]:
+    """The answer the first tap would have got, with nothing changed a second time."""
+    names = {r["id"]: r for r in conn.execute("SELECT id, name, menu_group FROM pos_products WHERE business_id = ?", (business_id,))}
+    items = [{"id": pid, "name": names[pid]["name"], "group": names[pid]["menu_group"] or "", "old_paise": old, "new_paise": new,
+              "changes": True} for pid, old, new in was["lines"] if pid in names]
+    return {"changed": len(was["lines"]), "product_ids": [pid for pid, _, _ in was["lines"]], "items": items,
+            "not_changed": was["not_changed"], "again": True}
+
+
 def apply(store: PosStore, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    txn, shown = data.get("client_txn_id"), data.get("shown")
     with store._tx() as conn:
         store._require(conn, business_id, user, "products")
+        was = said_once.seen(conn, business_id, "prices", "", txn)
+        if was is not None:
+            return _once_more(conn, business_id, was)
         lines, untouched = _plan(store, conn, business_id, data)
+        if shown is not None and any(shown.get(line["id"]) != line["old_paise"] for line in lines if line["changes"]):
+            raise PosError(409, "prices_changed", "Some prices have changed since you saw this list. Nothing was changed now. Look at the new list first.")
         now = store.clock().isoformat()
         done: List[str] = []
         for line in lines:
@@ -118,4 +138,6 @@ def apply(store: PosStore, business_id: str, user: str, data: Dict[str, Any]) ->
                          " VALUES (?, ?, ?, ?, ?, ?)", (line["id"], business_id, version, json.dumps(change), user, now))
             store._audit(conn, business_id, user, "product.update", line["id"], change, now)
             done.append(line["id"])
+        said_once.keep(conn, business_id, "prices", "", txn, {"lines": [[line["id"], line["old_paise"], line["new_paise"]]
+                                                                          for line in lines if line["changes"]], "not_changed": untouched}, now)
     return {"changed": len(done), "product_ids": done, "items": lines, "not_changed": untouched}

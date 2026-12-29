@@ -11,6 +11,7 @@ import '../pos/data/pos_repository.dart';
 import '../shops/domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../core/i18n/how_many.dart';
 
 /// Way 8 (owner 2026-11-30): seats / tickets for cinema screens, buses and event halls -- ONE engine
@@ -286,7 +287,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సీట్లు & టికెట్లు', 'Seats & tickets'))),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(key: const Key('askodoxSeatsOwner'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (_error.isNotEmpty) Text(_error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 Text(askodoxWords(te, 'స్క్రీన్లు / బస్సులు / హాళ్లు', 'Screens / buses / halls'),
@@ -429,7 +430,7 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
-          if (map.isEmpty && _error.isEmpty) const Center(child: CircularProgressIndicator()),
+          if (map.isEmpty && _error.isEmpty) const AskodoxPageLoading(),
           if (map.isNotEmpty)
             AskodoxSeatMap(
                 map: map,
@@ -481,7 +482,7 @@ class AskodoxPublicShowsScreen extends ConsumerWidget {
         future: ref.read(askodoxPosRepositoryProvider).publicShows(businessId),
         builder: (context, snap) {
           if (!snap.hasData) {
-            return Center(child: snap.hasError ? Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.')) : const CircularProgressIndicator());
+            return snap.hasError ? Center(child: Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.'))) : const AskodoxPageLoading();
           }
           final shows = snap.data!;
           if (shows.isEmpty) return Center(child: Text(askodoxWords(te, 'ఇప్పుడు షోలు లేవు.', 'No shows right now.')));
@@ -526,7 +527,7 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
         future: _tickets,
         builder: (context, snap) {
           if (!snap.hasData) {
-            return Center(child: snap.hasError ? Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.')) : const CircularProgressIndicator());
+            return snap.hasError ? Center(child: Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.'))) : const AskodoxPageLoading();
           }
           final list = snap.data!;
           if (list.isEmpty) return Center(child: Text(askodoxWords(te, 'ఇంకా టికెట్లు లేవు.', 'No tickets yet.')));

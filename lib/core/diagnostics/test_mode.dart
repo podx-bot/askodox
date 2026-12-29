@@ -1,14 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/router/app_router.dart';
 import '../api/api_client.dart';
 import '../api/api_models.dart';
 import '../providers/backend_providers.dart';
+import '../startup/after_start.dart';
 
 /// Test Mode Diagnostics (owner request 2026-10-29; server:
 /// backend/app/services/test_diagnostics.py).
@@ -85,6 +88,9 @@ class AskodoxTestLog {
 void askodoxTestLog(String kind, {String? screen, Map<String, Object?> detail = const {}}) =>
     AskodoxTestLog.instance.add(kind, screen: screen, detail: detail);
 
+/// Account-scoped (sign_out.dart).
+const askodoxTestModeLastKey = 'askodox.testmode.last.v1';
+
 @immutable
 class AskodoxTestModeState {
   const AskodoxTestModeState({this.enabled = false, this.allowed = false, this.expiresAt});
@@ -111,9 +117,37 @@ class AskodoxTestModeController extends StateNotifier<AskodoxTestModeState> {
 
   Future<void> _load() async {
     if (!_signedIn) return;
+    if (!AskodoxAfterStart.isOver) {
+      await _asLastTime();
+      await AskodoxAfterStart.over;
+      if (!mounted) return;
+    }
     try {
       final result = await _client.get<Map<String, Object?>>('/api/me/test-mode', options: _auth);
-      if (result is ApiSuccess<Map<String, Object?>>) _apply(result.data);
+      if (result is ApiSuccess<Map<String, Object?>>) {
+        _apply(result.data);
+        unawaited(_keep(result.data));
+      }
+    } catch (_) {}
+  }
+
+  /// What the server said last on this phone: a test that is running goes on from the first second of the next start, and the
+  /// question itself waits until Home is drawn (after_start.dart).
+  Future<void> _asLastTime() async {
+    try {
+      final last = jsonDecode((await SharedPreferences.getInstance()).getString(askodoxTestModeLastKey) ?? '');
+      if (last is! Map) return;
+      final ends = DateTime.tryParse('${last['expires_at'] ?? ''}');
+      if (ends != null && ends.isBefore(DateTime.now())) last['enabled'] = false;
+      _apply(Map<String, Object?>.from(last));
+    } catch (_) {} // never asked on this phone
+  }
+
+  Future<void> _keep(Map<String, Object?> data) async {
+    if (!AskodoxAfterStart.waits || !mounted) return;
+    try {
+      await (await SharedPreferences.getInstance()).setString(askodoxTestModeLastKey,
+          jsonEncode({for (final k in const ['enabled', 'allowed', 'expires_at']) k: data[k]}));
     } catch (_) {}
   }
 
@@ -123,6 +157,7 @@ class AskodoxTestModeController extends StateNotifier<AskodoxTestModeState> {
       final result = await _client.put<Map<String, Object?>>('/api/me/test-mode', body: {'enabled': on}, options: _auth);
       if (result is ApiSuccess<Map<String, Object?>>) {
         _apply(result.data);
+        unawaited(_keep(result.data));
         return true;
       }
     } catch (_) {}
@@ -143,6 +178,7 @@ class AskodoxTestModeController extends StateNotifier<AskodoxTestModeState> {
     AskodoxTestLog.instance.configure(on: on, sink: on ? _send : null);
     final info = _router?.routeInformationProvider;
     if (on) {
+      info?.removeListener(_onRoute); // asked twice at a start: as it was last time, then as the server says
       info?.addListener(_onRoute);
       _onRoute();
       _previousOnError ??= FlutterError.onError;

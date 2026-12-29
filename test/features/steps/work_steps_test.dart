@@ -316,7 +316,9 @@ void main() {
     await _tap(tester, 'askodoxMonthlyStepsMember');
     await _tap(tester, 'askodoxMemberWaive');
     await _tap(tester, 'askodoxMonthlyAskYes');
-    expect(api.calls['POST /api/pos/businesses/b1/monthly/members/m2/pay'], {'waive': true, 'month': '2026-12'});
+    // ... with the id that makes a second tap after a lost answer the same yes (audit 2026-12-28).
+    expect(api.calls['POST /api/pos/businesses/b1/monthly/members/m2/pay'],
+        {'waive': true, 'month': '2026-12', 'client_txn_id': isNotEmpty});
     expect(find.byKey(const Key('askodoxMonthlySteps1')), findsOneWidget);
   });
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../companion/companion_hub.dart';
+import 'history_files.dart';
 
 /// History status filters.
 enum AskodoxConversationStatus { active, matched, completed }
@@ -62,12 +65,21 @@ class AskodoxConversationSnapshot {
 /// The account's copy of History on the server (`/api/me/conversations`), so
 /// uninstalling, resetting or a new phone never loses it.
 abstract interface class AskodoxHistoryBackup {
-  /// Mirrors one saved conversation (best effort; never blocks the chat).
-  Future<void> push(AskodoxConversationSnapshot snapshot);
+  /// False = nobody is signed in: nothing is sent or asked.
+  bool get canSend;
 
-  /// Everything the account has backed up; null when not signed in / offline.
-  Future<List<AskodoxConversationSnapshot>?> pull();
+  /// Puts one conversation there (best effort; never blocks the chat). False = it did not arrive, try again later.
+  Future<bool> push(AskodoxConversationSnapshot snapshot);
+
+  /// What the server has, only id and time (full audit 2026-12-28: every start brought 50 whole chats the phone already
+  /// had). [all] = a server from before that answered with the chats themselves. Null when not signed in / offline.
+  Future<({Map<String, DateTime> known, List<AskodoxConversationSnapshot> all})?> known();
+
+  /// These conversations, whole.
+  Future<List<AskodoxConversationSnapshot>?> pull(List<String> ids);
 }
+
+DateTime _time(Object? iso) => DateTime.tryParse('${iso ?? ''}') ?? DateTime(2000);
 
 /// Token-proven calls only: without a real session token nothing is sent.
 class ApiHistoryBackup implements AskodoxHistoryBackup {
@@ -85,49 +97,132 @@ class ApiHistoryBackup implements AskodoxHistoryBackup {
   }
 
   @override
-  Future<void> push(AskodoxConversationSnapshot snapshot) async {
-    final token = _real;
-    if (token == null) return;
-    try {
-      await _client().put<Object?>('/api/me/conversations/${Uri.encodeComponent(snapshot.id)}',
-          body: {'snapshot': snapshot.toJson()}, options: ApiRequestOptions(authToken: token));
-    } catch (_) {}
-  }
+  bool get canSend => _real != null;
 
   @override
-  Future<List<AskodoxConversationSnapshot>?> pull() async {
+  Future<bool> push(AskodoxConversationSnapshot snapshot) async {
+    final token = _real;
+    if (token == null) return false;
+    final body = askodoxHistoryForServer(snapshot.toJson());
+    if (body == null) return true; // larger than the server takes, words alone: sending it again and again helps nobody
+    try {
+      final out = await _client().put<Object?>('/api/me/conversations/${Uri.encodeComponent(snapshot.id)}',
+          body: {'snapshot': body}, options: ApiRequestOptions(authToken: token));
+      if (out is ApiSuccess<Object?>) return true;
+      final code = out is ApiError<Object?> ? out.failure.statusCode ?? 0 : 0;
+      return code == 400 || code == 413; // refused for good
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<Object?, Object?>?> _ask(String path) async {
     final token = _real;
     if (token == null) return null;
     try {
-      final out = await _client().get<Object?>('/api/me/conversations', options: ApiRequestOptions(authToken: token));
-      if (out is! ApiSuccess<Object?>) return null;
-      final data = out.data;
-      final list = data is Map ? data['conversations'] : null;
-      if (list is! List) return null;
-      return list.map(AskodoxConversationSnapshot.fromJson).whereType<AskodoxConversationSnapshot>().toList();
+      final out = await _client().get<Object?>(path, options: ApiRequestOptions(authToken: token));
+      final data = out is ApiSuccess<Object?> ? out.data : null;
+      return data is Map ? data : null;
     } catch (_) {
       return null;
     }
   }
+
+  static List<AskodoxConversationSnapshot>? _whole(Map<Object?, Object?>? data) => switch (data?['conversations']) {
+        final List list => list.map(AskodoxConversationSnapshot.fromJson).whereType<AskodoxConversationSnapshot>().toList(),
+        _ => null,
+      };
+
+  @override
+  Future<({Map<String, DateTime> known, List<AskodoxConversationSnapshot> all})?> known() async {
+    final data = await _ask('/api/me/conversations?known=1');
+    if (data == null) return null;
+    if (data['known'] case final List list) {
+      return (
+        known: {for (final row in list) if (row is Map && row['id'] != null) '${row['id']}': _time(row['updated_at'])},
+        all: const <AskodoxConversationSnapshot>[],
+      );
+    }
+    final all = _whole(data);
+    return all == null ? null : (known: {for (final c in all) c.id: c.updatedAt}, all: all);
+  }
+
+  @override
+  Future<List<AskodoxConversationSnapshot>?> pull(List<String> ids) async =>
+      _whole(await _ask('/api/me/conversations?ids=${ids.map(Uri.encodeQueryComponent).join(',')}'));
 }
 
-/// Newest-first list of saved conversations: on the phone (SharedPreferences,
+/// One chat as the server takes it: it refuses more than 400,000 bytes, so the longest chats had no copy there at all and
+/// went up in vain after every turn. The oldest result cards stay behind first, then the oldest deals; the words always go.
+/// Null = even the words alone are too much. The copy on the phone stays whole.
+Map<String, Object?>? askodoxHistoryForServer(Map<String, Object?> chat, {int most = 390000}) {
+  int size(Object? json) => utf8.encode(jsonEncode(json)).length;
+  if (size(chat) <= most) return chat;
+  final data = Map<String, Object?>.from(chat['data'] is Map ? (chat['data'] as Map).cast<String, Object?>() : const {});
+  final small = {...chat, 'data': data};
+  for (final part in const ['results', 'deals']) {
+    final rows = data[part];
+    if (rows is! Map) continue;
+    final left = Map<Object?, Object?>.from(rows);
+    data[part] = left;
+    var now = size(small);
+    final oldest = left.keys.toList()..sort((a, b) => (int.tryParse('$a') ?? 0).compareTo(int.tryParse('$b') ?? 0));
+    for (final turn in oldest) {
+      if (now <= most) break;
+      now -= size({'$turn': left.remove(turn)}) - 2;
+    }
+    if (size(small) <= most) return small;
+  }
+  return null;
+}
+
+/// Newest-first list of saved conversations: on the phone (one file each,
 /// fast + offline) AND backed up to the account, restored after a reinstall.
+///
+/// [state] is the short list: where files are kept its [AskodoxConversationSnapshot.data] is empty and [open] brings a
+/// chat whole. The web app (and older widget tests) keeps all of it in the settings, as before.
 class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationSnapshot>> {
-  AskodoxConversationArchive({this.backup}) : super(const []) {
+  AskodoxConversationArchive({this.backup, this.sendAfter = const Duration(seconds: 20)})
+      : _mine = AskodoxHistoryFiles.instance.time,
+        super(const []) {
+    if (_files.used) _files.unwritten = _write;
     _load();
   }
 
   final AskodoxHistoryBackup? backup;
 
-  static const _key = 'askodox.conversation_archive.v1';
+  /// Several turns and answers in a row go up once, not the whole chat each time.
+  final Duration sendAfter;
+
+  static const _key = AskodoxHistoryFiles.oldKey;
   static const _currentKey = 'askodox.conversation_current.v1';
   static const _limit = 50;
 
+  AskodoxHistoryFiles get _files => AskodoxHistoryFiles.instance;
+
+  /// The number whose chats these are (see [AskodoxHistoryFiles.time]).
+  final int _mine;
+
+  /// Whole chats not yet on the disk; the newest words of a chat are here until they are written.
+  final Map<String, AskodoxConversationSnapshot> _unwritten = {};
+  final Set<String> _toDelete = {};
+  bool _listChanged = false;
+  Future<void>? _writing;
+
+  /// Chats the server does not have yet, or has older.
+  final Set<String> _toSend = {};
+  Timer? _sendTimer;
+  Future<void>? _sending;
+
   Future<void>? _loading;
+
+  /// The move of the older versions' text into files (runs once, behind the chat).
+  @visibleForTesting
+  Future<void> moved = Future<void>.value();
 
   Future<void> ready() => _loading ?? Future<void>.value();
 
+  /// The line of a chat; its words are in [open].
   AskodoxConversationSnapshot? byId(String id) {
     for (final item in state) {
       if (item.id == id) return item;
@@ -135,39 +230,172 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
     return null;
   }
 
+  /// A chat with everything that was in it, or null.
+  Future<AskodoxConversationSnapshot?> open(String id) async {
+    await ready();
+    if (!_files.used) return byId(id);
+    final waiting = _unwritten[id];
+    if (waiting != null) return waiting;
+    if (byId(id) == null) return null;
+    return AskodoxConversationSnapshot.fromJson(await _files.read(id));
+  }
+
+  static AskodoxConversationSnapshot _line(AskodoxConversationSnapshot chat) => AskodoxConversationSnapshot(
+      id: chat.id, title: chat.title, updatedAt: chat.updatedAt, status: chat.status, data: const {});
+
   Future<void> save(AskodoxConversationSnapshot snapshot) async {
     await ready();
-    state = [snapshot, ...state.where((item) => item.id != snapshot.id)].take(_limit).toList();
-    await _persist(currentId: snapshot.id);
+    if (!mounted) return;
+    _put([snapshot, ...state.where((item) => item.id != snapshot.id)], [snapshot]);
+    _sendSoon(snapshot.id);
+    await Future.wait([_write(), setCurrent(snapshot.id)]);
+  }
+
+  /// [next] = the list, newest first; [whole] = the chats in it whose words are new.
+  void _put(List<AskodoxConversationSnapshot> next, Iterable<AskodoxConversationSnapshot> whole) {
+    final stays = next.take(_limit).toList();
+    if (!_files.used) {
+      state = stays;
+      return;
+    }
+    final ids = {for (final c in stays) c.id};
+    for (final c in whole) {
+      if (ids.contains(c.id)) _unwritten[c.id] = c;
+    }
+    for (final c in [...state, ...next]) {
+      if (ids.contains(c.id)) continue;
+      _unwritten.remove(c.id);
+      _toSend.remove(c.id);
+      _toDelete.add(c.id);
+    }
+    _toDelete.removeAll(ids);
+    _listChanged = true;
+    state = [for (final c in stays) _line(c)];
+  }
+
+  /// Writes what is waiting, one chat after another; what comes while it writes goes with it. A chat the disk refused stays
+  /// in memory and is tried again with the next change.
+  Future<void> _write() {
+    if (!_files.used) return _persist();
+    return _writing ??= _writeAll();
+  }
+
+  Future<void> _writeAll() async {
+    await null; // [_writing] is known from here on
+    final refused = <String>{};
+    var listRefused = false;
+    try {
+      while (true) {
+        final next = _unwritten.values.where((c) => !refused.contains(c.id)).firstOrNull;
+        if (next != null) {
+          if (!await _files.write(_mine, next.id, next.toJson())) {
+            refused.add(next.id);
+          } else if (identical(_unwritten[next.id], next)) {
+            _unwritten.remove(next.id);
+          }
+        } else if (_listChanged && mounted && !listRefused) {
+          _listChanged = false;
+          final lines = [for (final c in state) if (!refused.contains(c.id)) c.toJson()..remove('data')];
+          listRefused = !await _files.writeList(_mine, lines);
+          if (listRefused) _listChanged = true;
+        } else if (_toDelete.isNotEmpty) {
+          final id = _toDelete.first;
+          _toDelete.remove(id);
+          await _files.remove(_mine, id);
+        } else {
+          return;
+        }
+      }
+    } finally {
+      _writing = null; // together with the last look: a chat saved in between would have waited for the next change
+    }
+  }
+
+  void _sendSoon(String id) {
     final b = backup;
-    if (b != null) unawaited(b.push(snapshot));
+    if (b == null || !b.canSend) return;
+    _toSend.add(id);
+    _sendTimer ??= Timer(sendAfter, () => unawaited(sendNow()));
+  }
+
+  /// What the server does not have yet goes up now: 20 seconds after a change, when the app is left, after a start.
+  Future<void> sendNow() {
+    _sendTimer?.cancel();
+    _sendTimer = null;
+    return _sending ??= _send().whenComplete(() {
+      _sending = null;
+    });
+  }
+
+  /// One after another, also what was said while an earlier one was still going up.
+  Future<void> _send() async {
+    final b = backup;
+    if (b == null) return;
+    while (mounted && _toSend.isNotEmpty) {
+      final id = _toSend.first;
+      final chat = await open(id);
+      _toSend.remove(id);
+      if (chat == null) continue;
+      if (!await b.push(chat)) {
+        _toSend.add(id); // no net: with the next change, or the next start
+        return;
+      }
+    }
   }
 
   /// Brings back the account's History (after a reinstall / on a new phone)
   /// and merges it with what is on this phone: per conversation the newer
-  /// copy wins; nothing on the phone is dropped.
+  /// copy wins; nothing on the phone is dropped. Only what differs travels.
   Future<int> restore() async {
     final b = backup;
-    if (b == null) return 0;
+    if (b == null || !b.canSend) return 0;
     await ready();
-    final remote = await b.pull();
-    if (remote == null || remote.isEmpty || !mounted) return 0;
-    final byId = {for (final item in state) item.id: item};
+    final there = await b.known();
+    if (there == null || !mounted) return 0;
+    bool newer(String id, DateTime at) => switch (byId(id)) { null => true, final mine => at.isAfter(mine.updatedAt) };
+
+    // The newest that fit beside what is here: an older one would only be thrown away again.
+    final wanted = [for (final e in there.known.entries) if (newer(e.key, e.value)) e]
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final times = [...state.map((c) => c.updatedAt), ...wanted.where((e) => byId(e.key) == null).map((e) => e.value)]
+      ..sort((a, b) => b.compareTo(a));
+    final last = times.length > _limit ? times[_limit - 1] : DateTime(1900);
+    final ids = [for (final e in wanted) if (!e.value.isBefore(last)) e.key];
     var added = 0;
-    for (final r in remote) {
-      final local = byId[r.id];
-      if (local == null || r.updatedAt.isAfter(local.updatedAt)) {
-        if (local == null) added++;
-        byId[r.id] = r;
+    if (there.all.isNotEmpty) {
+      added = await _take([for (final c in there.all) if (ids.contains(c.id)) c]);
+    } else {
+      for (var i = 0; i < ids.length && mounted; i += 10) {
+        final some = await b.pull(ids.sublist(i, i + 10 > ids.length ? ids.length : i + 10));
+        if (some == null) break;
+        added += await _take(some);
       }
     }
-    final merged = byId.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    state = merged.take(_limit).toList();
-    await _persist();
-    // Conversations only on this phone (made before signing in) go up too.
+    if (!mounted) return added;
+    // Conversations only on this phone (made before signing in, or the app was closed before they went) go up too.
     for (final item in state) {
-      if (!remote.any((r) => r.id == item.id)) unawaited(b.push(item));
+      final at = there.known[item.id];
+      if (at == null || item.updatedAt.isAfter(at)) _toSend.add(item.id);
     }
+    if (_toSend.isNotEmpty) await sendNow();
+    return added;
+  }
+
+  /// Somebody signed in: the chats this number left on this phone are back ([AskodoxHistoryFiles.bringBack]), then the server's.
+  Future<int> signedIn() async {
+    await ready();
+    _load();
+    return restore();
+  }
+
+  Future<int> _take(List<AskodoxConversationSnapshot> chats) async {
+    if (!mounted) return 0;
+    final mine = {for (final item in state) item.id: item};
+    final came = [for (final c in chats) if (mine[c.id] == null || c.updatedAt.isAfter(mine[c.id]!.updatedAt)) c];
+    if (came.isEmpty) return 0;
+    final added = came.where((c) => !mine.containsKey(c.id)).length;
+    _put({...mine, for (final c in came) c.id: c}.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)), came);
+    await _write();
     return added;
   }
 
@@ -185,36 +413,78 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
       final prefs = await SharedPreferences.getInstance();
       if (id == null) {
         await prefs.remove(_currentKey);
-      } else {
+      } else if (prefs.getString(_currentKey) != id) {
         await prefs.setString(_currentKey, id);
       }
     } catch (_) {}
+  }
+
+  static List<AskodoxConversationSnapshot> _read(String? raw) {
+    try {
+      final decoded = raw == null ? null : jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded.map(AskodoxConversationSnapshot.fromJson).whereType<AskodoxConversationSnapshot>().toList();
+    } catch (_) {
+      return const []; // A corrupt archive starts empty rather than crashing History.
+    }
   }
 
   void _load() {
     _loading = () async {
       try {
         final prefs = await SharedPreferences.getInstance();
-        final raw = prefs.getString(_key);
-        if (raw == null || !mounted) return;
-        final decoded = jsonDecode(raw);
-        if (decoded is! List) return;
-        state = decoded
-            .map(AskodoxConversationSnapshot.fromJson)
-            .whereType<AskodoxConversationSnapshot>()
-            .toList();
+        final old = _read(prefs.getString(_key));
+        if (!_files.used) {
+          if (mounted && old.isNotEmpty) state = old;
+          return;
+        }
+        final kept = await _files.readList((whole) => AskodoxConversationSnapshot.fromJson(whole)?.toJson()?..remove('data'));
+        if (!mounted) return;
+        final mine = {for (final c in state) c.id: c};
+        for (final row in kept) {
+          final line = AskodoxConversationSnapshot.fromJson(row);
+          if (line != null && (mine[line.id] == null || line.updatedAt.isAfter(mine[line.id]!.updatedAt))) mine[line.id] = line;
+        }
+        // The one text of the versions before: each chat becomes a file, once. The text goes only when all are written.
+        final fromOld = [for (final c in old) if (mine[c.id] == null || c.updatedAt.isAfter(mine[c.id]!.updatedAt)) c];
+        final all = {...mine, for (final c in fromOld) c.id: c}.values.toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        if (fromOld.isEmpty) {
+          state = all;
+        } else {
+          _put(all, fromOld);
+        }
+        moved = _moveOld(prefs);
       } catch (_) {
         // A corrupt archive starts empty rather than crashing History.
       }
     }();
   }
 
-  Future<void> _persist({String? currentId}) async {
+  Future<void> _moveOld(SharedPreferences prefs) async {
+    try {
+      if (prefs.containsKey(_key)) {
+        final ids = {..._unwritten.keys};
+        await _write();
+        if (_mine == _files.time && !ids.any(_unwritten.containsKey) && !_listChanged) await prefs.remove(_key);
+      }
+      await _files.moveOldKept(prefs);
+    } catch (_) {}
+  }
+
+  /// The settings way (web): everything in one text.
+  Future<void> _persist() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, jsonEncode([for (final item in state) item.toJson()]));
-      if (currentId != null) await prefs.setString(_currentKey, currentId);
     } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _sendTimer?.cancel();
+    if (_files.unwritten == _write) _files.unwritten = null;
+    super.dispose();
   }
 }
 
@@ -230,8 +500,15 @@ final askodoxConversationArchiveProvider =
   // Restore once at start (a signed-in reinstall) and again whenever someone signs in.
   unawaited(archive.restore());
   ref.listen(authSessionProvider, (previous, next) {
-    if (next.user != null && previous?.user == null) unawaited(archive.restore());
+    if (next.user != null && previous?.user == null) unawaited(archive.signedIn());
   });
+  try {
+    // Left (another app, the screen off): what still waits goes up now, Android may end the app at any time.
+    final life = AppLifecycleListener(onHide: () => unawaited(archive.sendNow()));
+    ref.onDispose(life.dispose);
+  } catch (_) {
+    // No screen (a plain test).
+  }
   return archive;
 });
 

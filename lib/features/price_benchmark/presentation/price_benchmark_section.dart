@@ -6,6 +6,7 @@ import '../../../l10n_generated/app_localizations.dart';
 import '../application/price_benchmark_providers.dart';
 import '../domain/price_benchmark_models.dart';
 import '../domain/price_benchmark_services.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 class PriceBenchmarkSection extends ConsumerWidget {
   const PriceBenchmarkSection({
@@ -43,7 +44,7 @@ class PriceBenchmarkSection extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         benchmark.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const AskodoxPageLoading(),
           error: (_, __) => _Message(
             icon: Icons.sync_problem,
             text: l.comparisonUnavailable,

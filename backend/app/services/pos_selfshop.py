@@ -30,6 +30,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
+from app.database import look_first
 from app.services import pos_tax
 from app.services.pos_store import PosError, PosStore, _clean, _id, _round_div
 
@@ -78,11 +79,11 @@ class PosSelfShop:
 
     def _today_code(self, conn: sqlite3.Connection, business_id: str) -> str:
         day = self.store._local(self._now())
-        row = conn.execute("SELECT code FROM pos_selfshop_codes WHERE business_id = ? AND day = ?",
-                           (business_id, day)).fetchone()
-        if row:
-            return row["code"]
-        for _ in range(20):
+        for _ in range(20):  # looked at again each time: another page may have made today's code this very moment
+            row = conn.execute("SELECT code FROM pos_selfshop_codes WHERE business_id = ? AND day = ?",
+                               (business_id, day)).fetchone()
+            if row:
+                return row["code"]
             code = f"{secrets.randbelow(900000) + 100000}"
             try:
                 conn.execute("INSERT INTO pos_selfshop_codes (business_id, day, code) VALUES (?, ?, ?)",
@@ -94,8 +95,8 @@ class PosSelfShop:
 
     def _expire(self, conn: sqlite3.Connection, where: str, args: tuple) -> None:
         now = self._now().isoformat()
-        conn.execute(f"UPDATE pos_selfshop_sessions SET status = 'EXPIRED', closed_at = ? WHERE status IN"
-                     f" ('OPEN', 'CHECKOUT') AND expires_at < ? AND {where}", (now, now, *args))
+        look_first.update(conn, "pos_selfshop_sessions", "status = 'EXPIRED', closed_at = ?", (now,),
+                          f"status IN ('OPEN', 'CHECKOUT') AND expires_at < ? AND {where}", (now, *args))
 
     def _session(self, conn: sqlite3.Connection, session_id: str) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM pos_selfshop_sessions WHERE id = ?", (session_id,)).fetchone()
@@ -229,7 +230,7 @@ class PosSelfShop:
 
     # ------------------------------------------------------------ staff: settings
     def settings(self, business_id: str, user: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
             s = self._settings_row(conn, business_id)
             self._expire(conn, "business_id = ?", (business_id,))
@@ -297,14 +298,14 @@ class PosSelfShop:
             return self._view(conn, row)
 
     def mine(self, user: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self._expire(conn, "customer_user = ?", (user,))
             rows = conn.execute("SELECT * FROM pos_selfshop_sessions WHERE customer_user = ? AND status IN"
                                 " ('OPEN', 'CHECKOUT', 'BILLED') ORDER BY started_at DESC LIMIT 5", (user,)).fetchall()
             return {"sessions": [self._view(conn, r) for r in rows]}
 
     def view(self, user: str, session_id: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             return self._view(conn, self._own(conn, user, session_id))
 
     def scan(self, user: str, session_id: str, barcode: str) -> Dict[str, Any]:
@@ -313,7 +314,7 @@ class PosSelfShop:
             if row["status"] != "OPEN":
                 raise PosError(409, "status", "This list is locked for checkout. Reopen it to add more.")
             code, product, pack = self._find_barcode(conn, row["business_id"], barcode)
-            stock = self.store._stock_map(conn, row["business_id"]).get(product["id"], 0)
+            stock = self.store._stock_of(conn, row["business_id"], product["id"])
             card = self._product_card(product, pack, stock)
             if pack is None and product["unit"] in WEIGHED_UNITS:
                 return {"added": False, "reason": "weigh_at_counter", "item": card, "session": self._view(conn, row)}
@@ -403,12 +404,12 @@ class PosSelfShop:
 
     # ------------------------------------------------------------ staff: exit check + bill
     def staff_view(self, business_id: str, user: str, session_id: str) -> Dict[str, Any]:
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             return self._view(conn, self._staff_session(conn, business_id, user, session_id), staff=True)
 
     def by_exit_code(self, business_id: str, user: str, code: str) -> Dict[str, Any]:
         digits = "".join(ch for ch in str(code or "") if ch.isdigit())
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
             self._expire(conn, "business_id = ?", (business_id,))
             row = conn.execute("SELECT * FROM pos_selfshop_sessions WHERE business_id = ? AND status = 'CHECKOUT' AND"

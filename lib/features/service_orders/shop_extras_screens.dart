@@ -12,6 +12,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/guess_chips.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): category extras for every shop that sells clothes, shoes, phones,
@@ -203,7 +204,7 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
       body: _error != null && charts == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : charts == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                   if (charts.isEmpty)
                     Padding(
@@ -290,7 +291,7 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
     if (out == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'నా సైజు', 'My size'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final chart = askodoxPosMap(out['chart']);
@@ -476,7 +477,7 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
       body: _error != null && menu == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : menu == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   for (final m in menu)
                     ListTile(
@@ -755,7 +756,7 @@ class _MyExchangesState extends ConsumerState<AskodoxMyExchangesScreen> {
       body: _error != null && rows == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : rows == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -899,7 +900,7 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
     if (d == null) {
       return AskodoxStepScaffold(
         title: askodoxWords(te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'),
-        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()),
+        body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading(),
       );
     }
     final asks = askodoxPosList(d['asks']);

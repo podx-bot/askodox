@@ -33,6 +33,7 @@ import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../../shared/widgets/header_menu.dart' show askodoxLanguageChoices;
 import '../../../shared/widgets/more_note.dart';
 import '../../money_home/payment_voice_sheet.dart' show AskodoxPaymentVoiceSheet;
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
@@ -288,7 +289,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               ? askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice')
               : askodoxWords(te, 'నా ఫోన్ పేమెంట్లు', 'My phone payments'))),
       body: mine == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : askodoxOneSetupOn
               ? _onePage(mine, te)
               : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [

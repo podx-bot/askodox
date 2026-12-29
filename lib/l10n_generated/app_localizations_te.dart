@@ -896,8 +896,7 @@ class AppLocalizationsTe extends AppLocalizations {
   }
 
   @override
-  String get pricesSimilar =>
-      'దగ్గరి షాపుల్లో, ఆన్‌లైన్‌లో ధరలు దాదాపు ఒకటే.';
+  String get pricesSimilar => 'దగ్గరి షాపుల్లో, ఆన్‌లైన్‌లో ధరలు దాదాపు ఒకటే.';
 
   @override
   String get stalePriceWarning =>

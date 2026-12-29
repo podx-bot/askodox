@@ -122,7 +122,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
     try {
       final out = await ref
           .read(askodoxPosRepositoryProvider)
-          .cashCountVideo({'data': base64Encode(clip.bytes), 'mime': clip.mimeType});
+          .cashCountVideo(clip.upload);
       result = AskodoxCashVideoResult.from(out);
       hints = [for (final h in (out['hints'] is List ? out['hints'] as List : const [])) '$h'];
       if (result.lines.isEmpty && !hints.contains('not_money') && !hints.contains('unreadable')) {

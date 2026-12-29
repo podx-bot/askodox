@@ -345,6 +345,7 @@
 "Rate after the work is done and paid.": "పని పూర్తై, డబ్బు చెల్లించాక రేటింగ్ ఇవ్వండి.",
 "Razorpay could not create the QR. Check that QR codes are enabled on your Razorpay account.": "Razorpay QR తయారు చేయలేకపోయింది. మీ Razorpay ఖాతాలో QR codes ఆన్‌లో ఉన్నాయో చూడండి.",
 "Razorpay did not accept these keys. Check the key id and secret.": "Razorpay ఈ keys ని ఒప్పుకోలేదు. key id, secret సరిచూడండి.",
+"Razorpay did not answer. Please send this again later.": "Razorpay నుంచి జవాబు రాలేదు. కొంచెం తర్వాత మళ్లీ పంపండి.",
 "Razorpay key id looks like rzp_test_... or rzp_live_...": "Razorpay key id rzp_test_... లేదా rzp_live_... లా ఉంటుంది.",
 "Read and accept the shop-advance terms first.": "ముందు షాప్ అడ్వాన్స్ నిబంధనలు చదివి ఒప్పుకోండి.",
 "Read and accept the terms first.": "ముందు నిబంధనలు చదివి ఒప్పుకోండి.",
@@ -393,6 +394,7 @@
 "Site and month (YYYY-MM), please.": "సైట్, నెల (YYYY-MM) ఇవ్వండి.",
 "Some chosen items are not on this order or are already billed.": "ఎంచుకున్న కొన్ని ఐటమ్స్ ఈ ఆర్డర్‌లో లేవు, లేదా ఇప్పటికే బిల్ అయ్యాయి.",
 "Some items were never sent to the kitchen; send the KOT first or confirm billing them.": "కొన్ని ఐటమ్స్ కిచెన్‌కి పంపనే లేదు; ముందు KOT పంపండి, లేదా వాటిని బిల్ చేయాలని నిర్ధారించండి.",
+"Some prices have changed since you saw this list. Nothing was changed now. Look at the new list first.": "ఈ లిస్ట్ చూశాక కొన్ని ధరలు మారాయి. ఇప్పుడు ఏదీ మార్చలేదు. ముందు కొత్త లిస్ట్ చూడండి.",
 "Some serial / IMEI numbers from this bill are already sold; return them first or record a debit note with the supplier.": "ఈ బిల్‌లోని కొన్ని serial / IMEI నంబర్లు ఇప్పటికే అమ్ముడయ్యాయి; ముందు వాటిని రిటర్న్ చేయండి, లేదా సప్లయర్‌తో debit note నమోదు చేయండి.",
 "Someone already took this order.": "ఈ ఆర్డర్‌ను ఇప్పటికే ఎవరో తీసుకున్నారు.",
 "Someone else changed this lead. Reload and try again.": "ఈ lead ను ఇంకెవరో మార్చారు. రీలోడ్ చేసి మళ్ళీ ప్రయత్నించండి.",
@@ -451,7 +453,7 @@
 "The owner's role cannot be changed.": "యజమాని పాత్ర మార్చలేము.",
 "The photo could not be read.": "ఫోటో చదవలేకపోయాము.",
 "The photo is too big (max 400 KB).": "ఫోటో చాలా పెద్దది (గరిష్టం 400 KB).",
-"The photo must be smaller than 300 KB.": "ఫోటో 300 KB కంటే చిన్నది ఉండాలి.",
+"The photo must be smaller than 2 MB.": "ఫోటో 2 MB కంటే చిన్నది ఉండాలి.",
 "The shop already accepted this order. Ask the shop to cancel it.": "షాప్ ఈ ఆర్డర్‌ను ఇప్పటికే అంగీకరించింది. రద్దు చేయమని షాప్‌ని అడగండి.",
 "The shop location is not valid.": "షాప్ లొకేషన్ సరిగ్గా లేదు.",
 "The shop owner has not added a UPI ID yet (Profile -> Payment methods).": "షాప్ యజమాని ఇంకా UPI ID చేర్చలేదు (Profile -> Payment methods).",
@@ -507,6 +509,7 @@
 "This order is too old to change now. Call the shop.": "ఈ ఆర్డర్ పాతది, ఇప్పుడు మార్చలేం. షాపుకి కాల్ చేయండి.",
 "This order was already answered.": "ఈ ఆర్డర్‌కి ఇప్పటికే జవాబు ఇచ్చారు.",
 "This patient has a recorded allergy that matches.": "ఈ రోగికి నమోదైన అలర్జీ దీనికి సరిపోతుంది.",
+"This payment is being checked right now. Please send it again.": "ఈ పేమెంట్‌ని ఇప్పుడే చూస్తున్నాం. కొంచెం తర్వాత మళ్లీ పంపండి.",
 "This payment app is not in the shop's allowed list.": "ఈ పేమెంట్ యాప్ షాప్ అనుమతించిన లిస్ట్‌లో లేదు.",
 "This person is not in the shop.": "ఈ వ్యక్తి షాప్‌లో లేరు.",
 "This phone only hears payment alerts for the shop; it does not report payments.": "ఈ ఫోన్ షాప్ పేమెంట్ అలర్ట్స్ మాత్రమే వింటుంది; పేమెంట్లు రిపోర్ట్ చేయదు.",
@@ -870,5 +873,7 @@
 "Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు.",
 "This shop is not open yet: do the test order first, then say it is all right.": "ఈ షాపు ఇంకా తెరవలేదు. ముందు ఒక పరీక్ష ఆర్డర్ చేసి చూడండి, అంతా బాగుంటే చెప్పండి.",
 "This is a test order: nothing was sold, so no bill is made.": "ఇది పరీక్ష ఆర్డర్. ఏమీ అమ్మలేదు, అందుకే బిల్లు వేయలేదు.",
-"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు."
+"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు.",
+"This was not finished. Please check once and do it again.": "ఇది మధ్యలో ఆగిపోయింది. ఒకసారి చూసి మళ్ళీ చేయండి.",
+"The customer changed the review meanwhile. Please read it again.": "కస్టమర్ ఇప్పుడే ఈ రివ్యూని మార్చారు. మళ్ళీ చదివి చెప్పండి."
 }

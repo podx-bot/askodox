@@ -8,6 +8,7 @@ import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Held bills and quotations (drafts -- not financial records).
 class AskodoxPosDraftsScreen extends ConsumerStatefulWidget {
@@ -36,7 +37,7 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
         future: _drafts,
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const AskodoxPageLoading();
           if (snap.data!.isEmpty) return Center(child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing on hold.')));
           return ListView(key: const Key('askodoxPosDrafts'), children: [
             for (final d in snap.data!)

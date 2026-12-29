@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../shop_cameras/shop_cameras_logic.dart';
+import '../shop_cameras/cam_sign_in.dart';
 
 // Camera eyes (owner 2026-12-10): ONE client per DVR on the shop Wi-Fi. It keeps the HTTP client and the Digest
 // challenge, so a picture twice a second costs one request (no 401 round trip each time). A wrong password stops at
@@ -63,6 +64,12 @@ class AskodoxEyesDvr {
         final firstTime = _challenge.isEmpty && !_basic;
         if (!firstTime && !stale) {
           state = AskodoxEyesDvrState.wrongPassword;
+          return null;
+        }
+        if (fresh.isNotEmpty) {
+          await askodoxCamAskedSafely(uri);
+        } else if (!await askodoxCamMayAskOpenly(uri)) {
+          state = AskodoxEyesDvrState.unreachable; // this is not the recorder that was set up: the password stays here
           return null;
         }
         _challenge = fresh;

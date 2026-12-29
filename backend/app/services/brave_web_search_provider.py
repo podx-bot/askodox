@@ -29,7 +29,8 @@ import httpx
 from app.services import external_call_budget
 
 STALE_MAX_AGE = timedelta(days=3)
-STALE_MAX_ROWS = 3000
+STALE_MAX_ROWS = 300  # a second limit, kept by the clean-up job (tidy_up.py)
+MAX_PAYLOAD = 400_000  # letters; a longer answer is not kept at all (cut in the middle it could not be read again)
 
 
 class LastGoodStore:
@@ -40,14 +41,16 @@ class LastGoodStore:
         with sqlite3.connect(db_path) as conn:
             conn.execute("CREATE TABLE IF NOT EXISTS search_last_good (cache_key TEXT PRIMARY KEY, "
                          "payload_json TEXT NOT NULL, fetched_at TEXT NOT NULL)")
+            conn.execute("CREATE INDEX IF NOT EXISTS search_last_good_at ON search_last_good (fetched_at)")
 
     def save(self, key: str, payload: Any) -> None:
         try:
+            text, now = json.dumps(payload), datetime.now(timezone.utc)
+            if len(text) > MAX_PAYLOAD:
+                return
             with sqlite3.connect(self.db_path) as conn:
-                conn.execute("INSERT OR REPLACE INTO search_last_good VALUES (?,?,?)",
-                             (key, json.dumps(payload)[:400_000], datetime.now(timezone.utc).isoformat()))
-                conn.execute("DELETE FROM search_last_good WHERE cache_key NOT IN (SELECT cache_key FROM "
-                             "search_last_good ORDER BY fetched_at DESC LIMIT ?)", (STALE_MAX_ROWS,))
+                conn.execute("INSERT OR REPLACE INTO search_last_good VALUES (?,?,?)", (key, text, now.isoformat()))
+                conn.execute("DELETE FROM search_last_good WHERE fetched_at < ?", ((now - STALE_MAX_AGE).isoformat(),))
         except (sqlite3.Error, TypeError, ValueError):
             pass
 
@@ -63,7 +66,10 @@ class LastGoodStore:
         fetched = datetime.fromisoformat(row[1])
         if datetime.now(timezone.utc) - fetched > STALE_MAX_AGE:
             return None
-        return json.loads(row[0]), row[1]
+        try:
+            return json.loads(row[0]), row[1]
+        except ValueError:  # an old copy that was cut in the middle
+            return None
 
 
 def _rate_headers(headers: Any) -> dict[str, Any]:

@@ -24,6 +24,8 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.database.columns import add_column
+
 AUDIENCE = "shop"
 TERM_DAYS = 30
 WARN_PCT = 80
@@ -114,7 +116,7 @@ _ADDED = (("shop_plan_terms", "snap", "TEXT NOT NULL DEFAULT ''"), ("shop_plan_c
 def migrate(conn: sqlite3.Connection) -> None:
     for table, column, kind in _ADDED:
         if column not in {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+            add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
 
 def rows_of(conn: sqlite3.Connection, sql: str, args: Any = ()) -> List[Dict[str, Any]]:

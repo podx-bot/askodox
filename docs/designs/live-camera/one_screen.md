@@ -199,5 +199,45 @@ Third round (two fresh readers checked the repairs of the second one: 14 more fa
 - Sending the phone's Android version to forbid the mic during a video: the mic is tried, the line tells what to do.
 - The real check on his own stills through GitHub: refused by the session's rules (no release may be made), so the stills never leave this session; they are looked at here with the same model.
 
+## 9. After his test at his stall (2026-12-28) -- BINDING, wins over everything above
+
+His words: nobody came, nobody left, the meat did not change, and the page said all three. "Look at the scale, rate 240, tell me the
+total" failed. And, when he was told that a price line was being built: "no fixed card, we do not know who will ask what; the AI brain must answer".
+
+### 9.1 Only what is so
+- "Maybe" is no happening: not said, not listed (old ones in the list vanish), not counted. Whatever the first look claims is looked at again,
+  distrustfully (first picture beside the one that shows it, people counted in both). A coming or going needs a changed count; while the phone
+  stands still two counts that agree (the second look's and the phone's own finder's) are enough.
+- The phone tells how many people it saw at each picture and whether it was in a hand. A turn of the phone throws the older pictures away.
+- Every line has "this did not happen": it goes from the list and the count, and the next looks are told of it.
+
+### 9.2 Whatever he asks, the brain answers (no fixed card, no list of questions)
+- With his words goes the picture of that moment (faces blurred on the phone), the last talk and what was seen. The brain answers by looking, or
+  gives the camera work, or both. No picture (not blurred, no light) = it answers from the rest and says so when it had to look.
+- What needs the shop's books, the web or anything outside the picture goes on to ASKODOX's one brain (the bar's: `askodoxPageBrainProvider`);
+  its answer stands and is spoken on this page. Only what a page cannot show opens the chat.
+- SUMS: the brain says HOW (`calc`: a small sum over `x` = the number on the display, `total`, `n`; `only_if` = when to speak), the phone works it
+  out for every weighing. So a price, a discount, a price for a dozen, "tell me above 2 kilos", "10 rupees a glass" are all one thing, and nobody
+  wrote code for any of them. A sum in an answer is written `{=2.5*240}` and worked out by the server. The model never does arithmetic.
+- A figure in a sum must stand in his words, in a running work, or (when he said "as on the board") on the picture; else it is asked for.
+- What it understood is shown under the work ("weight × 240"), so that a wrong hearing is seen at once.
+
+### 9.3 After a second fresh reader (15 faults found and mended, each with a test)
+- FIGURES: also said in words beside a digit, a moment ago (last talk), as kilos + grams, as a percent already worked out. 10, 100, 250, 1000 only divide,
+  they are no price. A price read off a board is told ("I read 180 on the board"). The same rule for every `{=..}` in an answer: no price said = it is asked for.
+- "Between 5 and 10 kilos" is a condition (`x>=5 and x<=10`). A condition nobody can work out = no work is begun, he is asked again; never "every weight" instead.
+  A CHANGE of a running work that is not understood leaves that work as it is.
+- A changed work keeps its book: weighings, the count ("14 teas so far"), since when.
+- "Now: ..." is only the last look's; empty = the line goes. With nobody counted, no line that says somebody does something.
+- HAPPENINGS: who left is judged by the newest picture; came / left is read from the line itself; a second look without an answer is asked once more, and when
+  neither yes nor no comes the phone keeps the picture from before and shows it again (twice). What was seen before a turn of the phone is never "before".
+- THE PICTURE of his words is taken when his finger leaves the button (`AskodoxHoldMic.onLetGo`), not when the words have been written down, and stays with
+  words that are sent again.
+- TOTALS HE ASKED FOR (an order with a sum or a condition) are said also when he did not touch the phone for long, wait up to a minute behind another voice or
+  a payment, and are said once more when he asks once more. 8.7 (silent after two minutes) stays for everything else.
+- "The same as last time?" says the price it would take.
+- An answer stands under its own question; words said meanwhile are joined, none is lost. It stays until it has been said and read, above the works.
+- THE ONE BRAIN's answer always stays here; its page or link is one button, its chips are buttons. Results and cards: "I will show this in the chat". No answer = said as it is.
+- "This did not happen" is told to the looks for ten minutes.
 ### 8.x Answers that fit (2026-12-29)
 A running order ends with "ఇది ముగించు", not కాదు (what runs is ended with ముగించు). What he says is heard as before.
