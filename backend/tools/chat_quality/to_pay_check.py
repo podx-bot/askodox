@@ -39,15 +39,16 @@ def main() -> int:
     if sunday <= today:  # the Sunday evening of today may be over: this check needs a day to come
         print("run on another day than Sunday"); return 0
     summed = ["45.5, 46.25, 44, 47.35 kalipi 123 tho guninchu"]  # 183.1 x 123 = 22521.3
+    plain = ["add 45.5, 46.25, 44, 47.35 and multiply the total by 123"]
     nine = f"{sunday}T21:00+05:30"
     talks = [  # words, language, (amount, pay day, reminder) kept at the end or None, the action of the last words
-        ([*summed, "save the bill i have to pay on monday remind me on sunday eveing 9 clock", "yes"], "en", (2252130, monday, nine), "to_pay"),
+        ([*plain, "save the bill i have to pay on monday remind me on sunday eveing 9 clock", "yes"], "en", (2252130, monday, nine), "to_pay"),
         ([*summed, "ఈ బిల్లు సేవ్ చెయ్యి, సోమవారం కట్టాలి, ఆదివారం రాత్రి 9 కి గుర్తు చెయ్యి", "అవును"], "te", (2252130, monday, nine), "to_pay"),
         (["repu current bill 1450 kattali, gurthu cheyi", "avunu"], "te", (145000, tomorrow, ""), "to_pay"),
         (["सोमवार को किराया 8000 देना है, याद दिलाना", "नहीं"], "hi", None, "to_pay"),
         (["supplier ki 12000 somavaram ivvali, aadivaram ratri 9 ki gurthu cheyi", "15000 cheyi", "avunu"], "te", (1500000, monday, nine), "to_pay"),
         (["450+380+220 kalipi save cheyi, somavaram kattali", "avunu"], "te", (105000, monday, ""), "to_pay"),
-        ([*summed, "save the bill, pay on monday", "yes", "remind me on sunday 9 at night instead", "yes"], "en", (2252130, monday, nine), "to_pay"),
+        ([*plain, "save the bill, pay on monday", "yes", "remind me on sunday 9 at night instead", "yes"], "en", (2252130, monday, nine), "to_pay"),
         (["save this and remind me\nAttachment facts: Type: DOCUMENT\nVisible text: APSPDCL electricity bill ; Amount payable 1450.00 ; Due date " + f"{today + timedelta(days=12):%d/%m/%Y}", "yes"], "en",
          (145000, today + timedelta(days=12), ""), "to_pay"),
         ([*summed, "inko 100 kalupu"], "te", None, "exact_sums"),

@@ -151,7 +151,9 @@ def test_a_push_google_could_not_take_is_sent_again(tmp_path):
 
 def test_it_never_says_it_cannot(book):
     got, ask = _turn(book, {}, WORDS, [say("I can't save bills or set reminders, please set it on your phone.")], [use("keep", **KEEP)], before=HISTORY)
-    assert got["chips"] and ask.forced == ["", "any"]
+    assert got["chips"] and ask.forced == ["any", "any"]
+    asks, _ = _turn(book, {}, "remind me about the rent", [use("say", why="pay_day_missing", words="On which day do you pay it?")])
+    assert asks["reply"] == "On which day do you pay it?" and not asks["chips"]
 
 
 def test_the_calculator_hands_over_what_is_no_sum():

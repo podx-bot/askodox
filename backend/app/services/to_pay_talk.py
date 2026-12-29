@@ -28,7 +28,9 @@ never say that ASKODOX cannot save a bill or set a reminder.
 - They want one kept, or to be reminded of it: call `keep` in this very turn with what is known from the whole talk. "The bill" / "it" after a sum = the total in
   rupees that was given last, always in `rupees`: never ask which amount. The day of paying is needed: missing = ask only that. No amount anywhere = leave it out, do not ask.
 - Days: a weekday they said goes as that word ("monday"), "today" / "tomorrow" too: ASKODOX finds the date. Only a date they said ("the 5th", "January 20") goes as YYYY-MM-DD. "Evening 9" / "night 9" = 21:00. No reminder time said = leave `remind_on` and `remind_at` out.
-- ASKODOX itself reads it out and asks their yes. Never ask in words whether to keep it, never say it is kept.
+  "repu" / "రేపు" / "kal" about paying = tomorrow, "somavaram" = monday, "aadivaram" = sunday.
+- ASKODOX itself reads it out and asks their yes: `keep` is that question. Never ask in words whether to keep or change it, never say it is kept.
+- Words of your own go only through `say`: the day of paying is missing, you cannot tell which one of KEPT they mean, or an answer from KEPT.
 - Several things to pay in one breath = one `keep` for each, all in this turn. A photo's bill: its amount and its due date stand in the attachment facts.
 - They change something while it waits: `keep` again with everything, all that wait. They change one of KEPT (another time, day, amount): `keep` with all of it and `instead_of`. They agree in other words: `confirm`. They do not want it: `drop`.
 - They ask what they have to pay: answer from KEPT, as "what you gave me to keep"; KEPT is nothing = `leave`. They paid one: `paid`. No more reminders for one: `stop`.
@@ -47,6 +49,8 @@ TOOLS: list[dict[str, Any]] = [
         "remind_at": {"type": "string", "description": "HH:MM, 24 hours, only when they said a time"},
         "every": {"type": "string", "enum": [e for e in EVERY if e], "description": "only when they said it comes again"},
         "instead_of": {"type": "string", "description": "the id in KEPT this one takes the place of"}}}},
+    {"name": "say", "description": "Your own words to them. Never to ask whether to save or change something: that is `keep`.", "input_schema": {"type": "object", "required": ["why", "words"], "properties": {
+        "why": {"type": "string", "enum": ["pay_day_missing", "which_one_of_kept", "answer_from_kept"]}, "words": {"type": "string"}}}},
     exact_sums.TOOL,
     {"name": "confirm", "description": "They agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "drop", "description": "They do not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
@@ -213,7 +217,7 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
         elif messages or t["role"] == "user":
             messages.append({"role": t["role"], "content": t["text"]})
     seen = "\n".join([*(t["text"] for t in talk), shown, listed(waiting, 2), kept_words])
-    may, note, force, doubted = exact_sums.numbers(seen), "", "", False
+    may, note, force, doubted = exact_sums.numbers(seen), "", "any", False
 
     def one_of_kept(given: dict[str, Any]) -> str:
         rid = short.get(str(given.get("id") or given.get("instead_of") or "").strip().rstrip(":"))
@@ -223,11 +227,13 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
 
     for _round in range(MAX_ROUNDS):
         data = ask(system=system + note, tools=TOOLS, messages=messages, force=force)
-        force = ""
+        force = "any"  # left free, it asked "shall I save it?" in its own words and the yes that followed kept nothing (real model 2026-12-29)
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         uses = [b for b in blocks if b.get("type") == "tool_use"]
-        if not uses:
-            reply = _own_language(" ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip(), language)
+        spoken = [str((u.get("input") or {}).get("words") or "") for u in uses if u.get("name") == "say"] if all(u.get("name") == "say" for u in uses) else []
+        if spoken or not uses:
+            texts = spoken or [str(b.get("text") or "") for b in blocks if b.get("type") == "text"]
+            reply = _own_language(" ".join(re.sub(r"[*_#`]+", "", t).strip() for t in texts).strip(), language)
             own = {n for n in exact_sums.numbers(reply) - may if n > 31 and n != now.year and n != now.year + 1}
             if reply and not own and not _refuses(reply):
                 return done(reply, waits=waiting)
@@ -260,6 +266,8 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
                                         "`rupees` is missing. An amount for it stands in this talk (after a sum: the total given last) = `keep` again with it; truly none = the same again.")
                     new.append(c)
                     answer = "ready"
+                elif name == "say":
+                    answer = "Not said: something else comes with it."
                 elif name in ("paid", "stop"):
                     over.append((name, one_of_kept(given)))
                     answer = "ready"
