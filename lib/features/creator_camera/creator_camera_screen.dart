@@ -649,12 +649,11 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
         actions: [
           if (_stage == _Stage.recording) _recChip(te),
           if (_stage != _Stage.recording)
-            TextButton.icon(
-              key: const Key('askodoxCreatorCameraMine'),
-              onPressed: () => askodoxOpenCreatorVideos(context, te: te),
-              style: TextButton.styleFrom(foregroundColor: AskodoxLook.camText),
-              icon: const Icon(Icons.video_library_rounded),
-              label: Text(askodoxWords(te, 'నా వీడియోలు', 'My videos')),
+            IconButton(
+              key: const Key('askodoxCreatorCameraSettings'),
+              tooltip: askodoxWords(te, 'కెమెరా సెట్టింగ్స్', 'Camera settings'),
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () => _settingsSheet(te),
             ),
         ],
       ),
@@ -708,7 +707,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
     final camera = _camera;
     final good = _hint == AskodoxFrameHint.ok;
     final color = good ? AskodoxLook.camInPlace : AskodoxLook.accent;
-    final glassesOn = ref.watch(askodoxGlassesProvider).on;
     final clear = askodoxClarityLine(_clarity, _lang);
     final line = _stage == _Stage.check
         ? _checkLine(_hint, _light)
@@ -760,6 +758,14 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                           left: 0,
                           right: 0,
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            if (_zoomSteps.every((z) => (_zoom - z).abs() >= 0.15))
+                              Container(
+                                key: const Key('askodoxCreatorCameraZoomNow'),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(color: AskodoxLook.camScrim, borderRadius: BorderRadius.circular(99)),
+                                child: Text('${_zoom.toStringAsFixed(1)}x',
+                                    style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800)),
+                              ),
                             for (final z in _zoomSteps)
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -769,14 +775,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                                   label: Text('${z.round()}x'),
                                   onSelected: (_) => unawaited(_setZoom(z, now: true)),
                                 ),
-                              ),
-                            if (_zoomSteps.every((z) => (_zoom - z).abs() >= 0.15))
-                              Container(
-                                key: const Key('askodoxCreatorCameraZoomNow'),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(color: AskodoxLook.camScrim, borderRadius: BorderRadius.circular(99)),
-                                child: Text('${_zoom.toStringAsFixed(1)}x',
-                                    style: const TextStyle(color: AskodoxLook.camText, fontWeight: FontWeight.w800)),
                               ),
                           ]),
                         ),
@@ -813,45 +811,6 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           ),
         ),
       ),
-      if (_stage == _Stage.check)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Wrap(spacing: 8, runSpacing: 6, children: [
-            FilterChip(
-              key: const Key('askodoxCreatorCameraVoice'),
-              selected: _voiceOn,
-              label: Text(askodoxWords(te, 'వాయిస్ గైడ్', 'Voice guide')),
-              onSelected: (v) => setState(() => _voiceOn = v),
-            ),
-            _plain(const Key('askodoxCreatorCameraOrientation'),
-                _sideways ? Icons.stay_current_landscape_rounded : Icons.stay_current_portrait_rounded,
-                _sideways ? askodoxWords(te, 'అడ్డం వీడియో', 'Wide video') : askodoxWords(te, 'నిలువు వీడియో', 'Tall video')),
-            if (_noiseOnPhone != null)
-              FilterChip(
-                key: const Key('askodoxCreatorCameraNoise'),
-                selected: _clean,
-                label: Text(_noiseOnPhone!
-                    ? (askodoxWords(te, 'నాయిస్ ఫిల్టర్', 'Noise filter'))
-                    : (askodoxWords(te, 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్‌లో తక్కువ)', 'Noise filter (weak on this phone)'))),
-                onSelected: (v) => unawaited(_setClean(v, byHand: true)),
-              ),
-            FilterChip(
-              key: const Key('askodoxCreatorCameraAutoPause'),
-              selected: _autoPause,
-              label: Text(askodoxWords(te, 'బయటికి వెళ్తే ఆటో పాజ్', 'Auto pause when I leave')),
-              onSelected: (v) => setState(() => _autoPause = v),
-            ),
-            if (glassesOn)
-              _plain(const Key('askodoxCreatorCameraGlasses'), Icons.headset_rounded, askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause'))
-            else
-              ActionChip(
-                key: const Key('askodoxCreatorCameraGlasses'),
-                avatar: const Icon(Icons.headset_rounded, size: 18),
-                label: Text(askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button')),
-                onPressed: () => context.push('/glasses'),
-              ),
-          ]),
-        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -886,27 +845,83 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
               ),
             ),
           ),
-          _round(
-            key: 'askodoxCreatorCameraHelp',
-            icon: Icons.help_outline_rounded,
-            label: askodoxWords(te, 'ఎలా?', 'How?'),
-            onTap: () => _howSheet(te),
-          ),
+          // Owner 2026-12-29 ("inner pages must be easy"): one red button, my videos, turn the camera; the rest is set
+          // once and stands behind the button on top.
+          if (_stage == _Stage.check)
+            _round(
+              key: 'askodoxCreatorCameraMine',
+              icon: Icons.video_library_rounded,
+              label: askodoxWords(te, 'నా వీడియోలు', 'My videos'),
+              onTap: () => askodoxOpenCreatorVideos(context, te: te),
+            )
+          else
+            const Expanded(child: SizedBox.shrink()),
         ]),
       ),
     ]);
   }
 
-  /// A fact among the switches: plain words, so it does not look like something to tap.
-  Widget _plain(Key key, IconData icon, String words) => Padding(
-        key: key,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 18, color: AskodoxLook.camMuted),
-          const SizedBox(width: 6),
-          Flexible(child: Text(words, style: const TextStyle(color: AskodoxLook.camText, fontSize: 14))),
-        ]),
-      );
+  /// What is set once: each line one switch, already chosen well; "how" last.
+  void _settingsSheet(bool te) {
+    unawaited(showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, redraw) {
+          Widget line(String key, String words, bool on, void Function(bool) change) => SwitchListTile(
+                key: Key(key),
+                value: on,
+                title: Text(words),
+                onChanged: (v) {
+                  setState(() => change(v));
+                  redraw(() {});
+                },
+              );
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                line('askodoxCreatorCameraVoice', askodoxWords(te, 'వాయిస్ గైడ్', 'Voice guide'), _voiceOn, (v) => _voiceOn = v),
+                line('askodoxCreatorCameraAutoPause', askodoxWords(te, 'బయటికి వెళ్తే ఆటో పాజ్', 'Auto pause when I leave'),
+                    _autoPause, (v) => _autoPause = v),
+                if (_noiseOnPhone != null)
+                  SwitchListTile(
+                    key: const Key('askodoxCreatorCameraNoise'),
+                    value: _clean,
+                    title: Text(_noiseOnPhone!
+                        ? askodoxWords(te, 'నాయిస్ ఫిల్టర్', 'Noise filter')
+                        : askodoxWords(te, 'నాయిస్ ఫిల్టర్ (ఈ ఫోన్‌లో తక్కువ)', 'Noise filter (weak on this phone)')),
+                    onChanged: (v) async {
+                      await _setClean(v, byHand: true);
+                      if (sheet.mounted) redraw(() {});
+                    },
+                  ),
+                ListTile(
+                  key: const Key('askodoxCreatorCameraGlasses'),
+                  leading: const Icon(Icons.headset_rounded),
+                  title: Text(ref.read(askodoxGlassesProvider).on
+                      ? askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ = పాజ్', 'Earbuds button = pause')
+                      : askodoxWords(te, 'ఇయర్‌బడ్స్ బటన్ ఆన్ చేయండి', 'Turn on the earbuds button')),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    unawaited(context.push('/glasses'));
+                  },
+                ),
+                ListTile(
+                  key: const Key('askodoxCreatorCameraHelp'),
+                  leading: const Icon(Icons.help_outline_rounded),
+                  title: Text(askodoxWords(te, 'ఎలా?', 'How?')),
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    _howSheet(te);
+                  },
+                ),
+              ]),
+            ),
+          );
+        },
+      ),
+    ));
+  }
 
   Widget _round({required String key, required IconData icon, required String label, required VoidCallback onTap}) =>
       Expanded(child: Column(mainAxisSize: MainAxisSize.min, children: [

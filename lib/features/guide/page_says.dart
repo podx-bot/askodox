@@ -5,7 +5,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/askodox_app_bar.dart' show askodoxBrandHiddenOn;
 import '../agents/agent_pages.dart' show askodoxAgentExtraPages;
-import '../money_home/money_home_pages.dart' show AskodoxLaunchPage, askodoxBuyerPages, askodoxSellerPages;
+import '../money_home/money_home_pages.dart' show AskodoxLaunchPage, askodoxBuyerPages, askodoxEarnPages, askodoxSellerPages;
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import 'eye_bar.dart' show AskodoxEyeBarWords;
@@ -156,8 +156,8 @@ final askodoxPageSays = <String, AskodoxPageSays>{
   '/me/monthly': const AskodoxPageSays(opens: ['b.memberships', 'b.dues']),
   '/me/service-orders': const AskodoxPageSays(opens: ['b.directory', 'b.bills']),
   '/me/kitchen': const AskodoxPageSays(opens: ['b.cart', 'b.directory']),
-  '/me/work': const AskodoxPageSays(opens: ['b.deliveries', 'b.partner']),
-  '/hire': const AskodoxPageSays(opens: ['b.work', 'b.myposts']),
+  '/me/work': const AskodoxPageSays(opens: ['s.mydeliveries', 's.partner']),
+  '/hire': const AskodoxPageSays(opens: ['s.mywork', 'b.myposts']),
   '/posts': const AskodoxPageSays(opens: ['b.myposts', 'b.directory']),
   '/posts/mine': const AskodoxPageSays(opens: ['b.posts', 'b.reels']),
 };
@@ -200,6 +200,7 @@ AskodoxPageSaysHave askodoxPageSaysHaveOf(AskodoxJson? shop) {
         if (shop != null) ...askodoxSellerPages(id, shop, merged: false),
         ...askodoxBuyerPages,
         ...askodoxAgentExtraPages(),
+        if (shop == null) ...askodoxEarnPages,
         if (shop != null) ...askodoxAgentExtraPages(shop: id, owner: '${shop['my_role'] ?? shop['role']}' == 'owner'),
       ])
         if ((p.route ?? '').isNotEmpty) page(p),

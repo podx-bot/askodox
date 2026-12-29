@@ -7,6 +7,8 @@ import '../../../core/i18n/app_words.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_app_bar.dart';
 import '../../../shared/widgets/back_arrow.dart';
+import '../../../shared/widgets/big_tile.dart';
+import '../../money_home/earn_start.dart' show askodoxPartnerTiles;
 import '../../pos/data/pos_repository.dart';
 import '../../profile/data/user_profile_repository.dart';
 import 'join_card.dart';
@@ -25,11 +27,22 @@ final askodoxMyPartnerProvider = FutureProvider.autoDispose<AskodoxJson?>((ref) 
 
 /// `/me/join-partner` (owner phone 2026-12-22: "I tapped delivery, it only told me something and asked how to join; the
 /// real thing never came"): the form itself, name and town filled in. Applied already = where the application stands.
-class AskodoxJoinPartnerScreen extends ConsumerWidget {
-  const AskodoxJoinPartnerScreen({super.key});
+class AskodoxJoinPartnerScreen extends ConsumerStatefulWidget {
+  const AskodoxJoinPartnerScreen({super.key, this.kind = ''});
+
+  /// `?as=delivery | driver | home`: that work's own form. '' = asked first with three pictures (owner 2026-12-29).
+  final String kind;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AskodoxJoinPartnerScreen> createState() => _AskodoxJoinPartnerScreenState();
+}
+
+class _AskodoxJoinPartnerScreenState extends ConsumerState<AskodoxJoinPartnerScreen> {
+  late String _kind = askodoxJoinKinds.containsKey(widget.kind) ? widget.kind : '';
+  bool _sentOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     final signedIn = ref.watch(authSessionProvider).user != null;
     final mine = ref.watch(askodoxMyPartnerProvider);
@@ -65,17 +78,122 @@ class AskodoxJoinPartnerScreen extends ConsumerWidget {
       _ => askodoxWords(te, 'మీ దరఖాస్తు అందింది. ASKODOX సిబ్బంది పత్రాలు చూస్తున్నారు.',
           'Your application is here. ASKODOX staff are checking your papers.'),
     };
+    final fill = line == null || again;
+    // A correction is of the application already sent, so its work is not asked again.
+    if (line == null && _kind.isEmpty) {
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+        Text(askodoxWords(te, 'ఏ పని చేస్తారు?', 'Which work do you do?'),
+            style: TextStyle(fontSize: 24, height: 1.4, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+        const SizedBox(height: 12),
+        AskodoxBigTiles(tiles: askodoxPartnerTiles(te, (k) => setState(() => _kind = k))),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-      if (line != null) _Say(text: line, note: note),
-      if (line == null || again)
+      if (line != null && fill) _Say(text: line, note: note),
+      if (line != null && !fill) ..._stands(te, status, line, mine!),
+      if (fill) ...[
+        if (!again)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('askodoxJoinOtherWork'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => setState(() => _kind = ''),
+              child: Text(askodoxWords(te, 'వేరే పని', 'Another work')),
+            ),
+          ),
         AskodoxJoinCard(
+          key: ValueKey('askodoxJoinForm-$_kind'),
           te: te,
           open: true,
           again: again,
+          kind: again ? '' : _kind,
           name: '${mine?['name'] ?? [me?.name, me?.lastName].whereType<String>().join(' ')}'.trim(),
           town: '${mine?['town'] ?? askodoxTownOf(me?.address)}',
+          onSent: () => ref.invalidate(askodoxMyPartnerProvider),
         ),
+      ],
     ]);
+  }
+
+  /// Where the application stands, in three steps (it was two lines on an empty page), and what was sent.
+  List<Widget> _stands(bool te, String status, String line, AskodoxJson mine) {
+    final active = status == 'ACTIVE', off = status == 'DISABLED';
+    final steps = [
+      askodoxWords(te, 'దరఖాస్తు అందింది', 'Application received'),
+      active ? askodoxWords(te, 'పత్రాలు చూశాం', 'Papers checked') : askodoxWords(te, 'పత్రాలు చూస్తున్నాం', 'Checking your papers'),
+      askodoxWords(te, 'పని మొదలు', 'Work starts'),
+    ];
+    final now = active ? 2 : 1;
+    final sent = <String>[
+      '${mine['name'] ?? ''}',
+      '${mine['town'] ?? ''}',
+      [for (final x in [...?(mine['services'] as List?), ...?(mine['trades'] as List?)]) askodoxJoinServiceName('$x', te)].join(', '),
+    ].where((x) => x.trim().isNotEmpty);
+    return [
+      Container(
+        height: 150,
+        margin: const EdgeInsets.only(bottom: 20),
+        decoration: BoxDecoration(color: AskodoxLook.saidTint, borderRadius: BorderRadius.circular(24)),
+        child: ExcludeSemantics(child: Icon(Icons.two_wheeler, size: 92, color: AskodoxLook.accentText)),
+      ),
+      if (!off)
+        for (var i = 0; i < steps.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Row(children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: i < now ? AskodoxLook.good : (i == now ? AskodoxLook.accent : AskodoxLook.line),
+                child: i < now
+                    ? Icon(Icons.check_rounded, color: AskodoxLook.inkOn(AskodoxLook.good))
+                    : Text('${i + 1}',
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: i == now ? AskodoxLook.onAccent : AskodoxLook.inkOn(AskodoxLook.line))),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(steps[i],
+                    style: TextStyle(
+                        fontSize: 19,
+                        height: 1.4,
+                        fontWeight: i == now ? FontWeight.w700 : FontWeight.w600,
+                        color: i > now ? AskodoxLook.muted : AskodoxLook.text)),
+              ),
+            ]),
+          ),
+      Text(
+          active || off
+              ? line
+              : askodoxWords(te, 'జవాబు ఈ పేజీలోనే కనిపిస్తుంది. మీరు ఇప్పుడు ఏమీ చేయనక్కర్లేదు.',
+                  'The answer shows on this page. There is nothing for you to do now.'),
+          key: const Key('askodoxJoinStatus'),
+          style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.text)),
+      const SizedBox(height: 16),
+      if (active) ...[
+        FilledButton(
+          key: const Key('askodoxJoinMyDeliveries'),
+          style: FilledButton.styleFrom(
+              backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent, minimumSize: const Size.fromHeight(56)),
+          onPressed: () => context.push('/me/deliveries'),
+          child: Text(askodoxWords(te, 'నా డెలివరీ పని', 'My delivery work')),
+        ),
+        const SizedBox(height: 12),
+      ],
+      OutlinedButton(
+        key: const Key('askodoxJoinSent'),
+        style: OutlinedButton.styleFrom(foregroundColor: AskodoxLook.text, minimumSize: const Size.fromHeight(56)),
+        onPressed: () => setState(() => _sentOpen = !_sentOpen),
+        child: Text(_sentOpen ? askodoxWords(te, 'మూసేయి', 'Close') : askodoxWords(te, 'నేను పంపినవి చూడు', 'See what I sent')),
+      ),
+      if (_sentOpen)
+        for (final x in sent)
+          Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(x, style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.text))),
+    ];
   }
 }
 

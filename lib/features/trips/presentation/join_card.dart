@@ -19,6 +19,32 @@ const askodoxJoinVehicles = <String, (String, String, List<String>)>{
   'any': ('ఇంటి పనులు (ప్లంబర్, ఎలక్ట్రీషియన్...)', 'Home service (plumber, electrician...)', ['home_service']),
 };
 
+/// Each work has its own registration (owner 2026-12-29): the vehicles of that work and what each may take there.
+/// First = chosen at the start. Repairs / home jobs have no vehicle to choose.
+const askodoxJoinKinds = <String, Map<String, List<String>>>{
+  'delivery': {
+    'two_wheeler': ['parcel', 'food', 'grocery', 'medical', 'documents'],
+    'bicycle': ['food', 'grocery', 'medical', 'documents'],
+    'three_wheeler': ['parcel', 'goods_tempo'],
+    'van': ['goods_mini_truck', 'packers_movers'],
+    'truck': ['goods_lorry', 'packers_movers'],
+  },
+  'driver': {
+    'two_wheeler': ['ride_bike'],
+    'three_wheeler': ['ride_auto'],
+    'car': ['ride_taxi', 'ride_outstation', 'ride_airport'],
+  },
+  'home': {
+    'any': ['home_service'],
+  },
+};
+
+/// A service's name for the "what I sent" list.
+String askodoxJoinServiceName(String id, bool te) {
+  final w = _serviceWords[id] ?? _tradeWords[id];
+  return w == null ? id : (te ? w.$1 : askodoxInWords(w.$2));
+}
+
 /// The same ids as the server's `delivery_jobs.TRADES`.
 const _tradeWords = {
   'ac_fridge': ('AC, ఫ్రిజ్', 'AC, fridge'), 'electrician': ('కరెంట్ పని', 'Electrician'), 'plumber': ('ప్లంబర్', 'Plumber'), 'carpenter': ('వడ్రంగి', 'Carpenter'),
@@ -38,7 +64,7 @@ const _serviceWords = <String, (String, String)>{
 /// "Become a driver / delivery partner — 0% commission": the general join card (chat, ☰ menu). Joining happens ON the
 /// card: name, vehicle, what you take, your town and the location agreement (required -- the owner's rule).
 class AskodoxJoinCard extends ConsumerStatefulWidget {
-  const AskodoxJoinCard({super.key, required this.te, this.invite = const {}, this.open = false, this.again = false, this.name = '', this.town = ''});
+  const AskodoxJoinCard({super.key, required this.te, this.invite = const {}, this.open = false, this.again = false, this.name = '', this.town = '', this.kind = '', this.onSent});
 
   final bool te;
   final Map<String, Object?> invite;
@@ -50,6 +76,12 @@ class AskodoxJoinCard extends ConsumerStatefulWidget {
   final bool again;
   final String name, town;
 
+  /// A key of [askodoxJoinKinds]: only that work's vehicles and jobs are asked. '' = all (chat card, a correction).
+  final String kind;
+
+  /// The application went through (the page then shows where it stands).
+  final VoidCallback? onSent;
+
   @override
   ConsumerState<AskodoxJoinCard> createState() => _JoinCardState();
 }
@@ -57,8 +89,11 @@ class AskodoxJoinCard extends ConsumerStatefulWidget {
 class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
   late final _name = TextEditingController(text: widget.name);
   late final _town = TextEditingController(text: widget.town);
-  String _vehicle = 'two_wheeler';
-  late Set<String> _services = {...askodoxJoinVehicles['two_wheeler']!.$3};
+  Map<String, List<String>> get _ways =>
+      askodoxJoinKinds[widget.kind] ?? {for (final v in askodoxJoinVehicles.entries) v.key: v.value.$3};
+  bool get _own => askodoxJoinKinds.containsKey(widget.kind);
+  late String _vehicle = _ways.keys.first;
+  late Set<String> _services = {..._ways[_vehicle]!};
   late bool _open = widget.open;
   bool _agree = false, _busy = false;
   String _done = '';
@@ -93,6 +128,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
         'trip_location_consent': true,
       });
       if (!mounted) return;
+      if (widget.onSent != null) return widget.onSent!();
       setState(() => _done = askodoxWords(te, 'దరఖాస్తు అందింది. ASKODOX సిబ్బంది మీ పత్రాలు (లైసెన్స్, RC, ఇన్సూరెన్స్ / ID) చూసి ఓకే చేస్తారు. తర్వాత ఆన్‌లైన్ అవ్వవచ్చు.', 'Application received. ASKODOX staff check your documents (licence, RC, insurance / ID) and approve; then you can go online.'));
     } on AskodoxPosException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
@@ -150,28 +186,31 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                 controller: _town,
                 decoration: InputDecoration(labelText: askodoxWords(te, 'మీ ఊరు', 'Your town'))),
             const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final v in askodoxJoinVehicles.entries)
-                ChoiceChip(
-                  key: ValueKey('askodoxJoinVehicle-${v.key}'),
-                  label: Text(te ? v.value.$1 : askodoxInWords(v.value.$2)),
-                  selected: _vehicle == v.key,
-                  onSelected: (_) => setState(() {
-                    _vehicle = v.key;
-                    _services = {...v.value.$3};
-                  }),
-                ),
-            ]),
+            if (_ways.length > 1)
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final v in _ways.keys)
+                  ChoiceChip(
+                    key: ValueKey('askodoxJoinVehicle-$v'),
+                    label: Text(te ? askodoxJoinVehicles[v]!.$1 : askodoxInWords(askodoxJoinVehicles[v]!.$2)),
+                    selected: _vehicle == v,
+                    onSelected: (_) => setState(() {
+                      _vehicle = v;
+                      _services = {..._ways[v]!};
+                    }),
+                  ),
+              ]),
             const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final s in _serviceWords.entries)
-                FilterChip(
-                  key: ValueKey('askodoxJoinService-${s.key}'),
-                  label: Text(te ? s.value.$1 : askodoxInWords(s.value.$2)),
-                  selected: _services.contains(s.key),
-                  onSelected: (on) => setState(() => on ? _services.add(s.key) : _services.remove(s.key)),
-                ),
-            ]),
+            // One job only = nothing to choose.
+            if (!_own || _ways[_vehicle]!.length > 1)
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final s in _own ? _ways[_vehicle]! : _serviceWords.keys)
+                  FilterChip(
+                    key: ValueKey('askodoxJoinService-$s'),
+                    label: Text(askodoxJoinServiceName(s, te)),
+                    selected: _services.contains(s),
+                    onSelected: (on) => setState(() => on ? _services.add(s) : _services.remove(s)),
+                  ),
+              ]),
             if (_services.contains('home_service')) ...[
               const SizedBox(height: 12),
               Text(askodoxWords(te, 'ఇంటి పనుల్లో మీకు ఏవి వచ్చు? వాటికే పిలుస్తాం.', 'Which home jobs can you do? You will be asked only for those.'), style: const TextStyle(fontWeight: FontWeight.w700)),

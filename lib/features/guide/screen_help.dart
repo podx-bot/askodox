@@ -1463,10 +1463,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'వరుస నొక్కితే తెరుచుకుంటుంది. వెతకండి బటన్‌తో పేరు, బిల్లు నంబర్, మొత్తం వెతకవచ్చు; "ఇంకా పాతవి చూపించు" తో పాత రోజులు వస్తాయి.',
   ]),
   '/me/join-partner': _H('Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి', [
-    'Your name and town are filled in. Choose your vehicle and the work you take, agree to share location during trips only, then tap Send application.',
+    'Choose what you do: delivery, driver, or repairs and home jobs. Your name and town are filled in. Choose your vehicle and the work you take, agree to share location during trips only, then tap Send application.',
     'ASKODOX staff check your papers. The answer shows on this page.',
   ], [
-    'మీ పేరు, ఊరు ముందే నింపి ఉంటాయి. వాహనం, తీసుకునే పనులు ఎంచుకోండి, ట్రిప్ సమయంలో మాత్రమే లొకేషన్ షేర్ అవ్వడానికి ఒప్పుకోండి, దరఖాస్తు పంపు నొక్కండి.',
+    'డెలివరీ, డ్రైవర్, రిపేర్: ఏ పని చేస్తారో నొక్కండి. మీ పేరు, ఊరు ముందే నింపి ఉంటాయి. వాహనం, తీసుకునే పనులు ఎంచుకోండి, ట్రిప్ సమయంలో మాత్రమే లొకేషన్ షేర్ అవ్వడానికి ఒప్పుకోండి, దరఖాస్తు పంపు నొక్కండి.',
     'ASKODOX సిబ్బంది మీ పత్రాలు చూస్తారు. జవాబు ఈ పేజీలోనే కనిపిస్తుంది.',
   ]),
   '/me/guide-help': _H('Learn ASKODOX', 'నేర్చుకోండి', [

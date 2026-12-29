@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/camera_ai/ai_detect.dart';
 import 'package:podx/features/camera_ai/ai_frames.dart';
 import 'package:podx/features/camera_ai/ai_jobs.dart';
+import 'package:podx/features/camera_ai/ai_ride.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 
 AskodoxAiThing thing(String label, double cx, double cy, double w, double h, {double score = 0.8}) =>
@@ -229,7 +230,17 @@ void main() {
       expect(d.feed(1300, leftOpen: 0.1, rightOpen: 0.1, kmh: 40), [AskodoxAiDriver.sleepy]);
       final parked = AskodoxAiDrowsy();
       expect(parked.feed(0, leftOpen: 0.1, rightOpen: 0.1, kmh: 0), isEmpty);
-      expect(parked.feed(2000, leftOpen: 0.1, rightOpen: 0.1, kmh: 0), isEmpty);
+      expect(parked.feed(2000, leftOpen: 0.1, rightOpen: 0.1, kmh: 0), [AskodoxAiDriver.sleepy]);
+      expect(parked.closed, isTrue);
+      // one look that lost the eyes does not start the count again
+      final lost = AskodoxAiDrowsy();
+      expect(lost.feed(0, leftOpen: 0.1, rightOpen: 0.1, kmh: null), isEmpty);
+      expect(lost.feed(600, kmh: null), isEmpty);
+      expect(lost.feed(1300, leftOpen: 0.1, rightOpen: 0.1, kmh: null), [AskodoxAiDriver.sleepy]);
+      // looking down while standing is not sleep; with the speed unknown it counts
+      final down = AskodoxAiDrowsy();
+      expect(down.feed(0, leftOpen: 0.9, rightOpen: 0.9, headX: -30, kmh: 0), isEmpty);
+      expect(down.feed(2500, leftOpen: 0.9, rightOpen: 0.9, headX: -30, kmh: 0), isEmpty);
       final dark = AskodoxAiDrowsy();
       var said = <AskodoxAiDriver>[];
       for (var t = 0; t < 30 * 120; t += 120) {
@@ -259,6 +270,32 @@ void main() {
       expect(trip.feed(6 * 60 * 1000, 0, 17.001, 78.0), isFalse);
       expect(trip.feed(9 * 60 * 1000 + 1, 0, 17.001, 78.0), isTrue);
     });
+  });
+
+  test('at the gate: another group than the chosen one is offered only when it is really there', () {
+    final s = AskodoxAiSeen();
+    const man = [AskodoxAiThing('person', 0.9, 0.4, 0.2, 0.6, 0.9)];
+    for (var i = 0; i < 5; i++) {
+      s.feed(man);
+    }
+    expect(s.instead('cattle'), isNull);
+    s.feed(man);
+    expect(s.instead('cattle'), 'people');
+    expect(s.instead('people'), isNull);
+    s.feed(const [AskodoxAiThing('cow', 0.9, 0.1, 0.2, 0.6, 0.9)]);
+    expect(s.instead('cattle'), isNull);
+  });
+
+  test('a phone standing sideways: the face is looked for turned, and the turn that found it stays', () {
+    final t = AskodoxAiFaceTurn();
+    expect(t.turn, 0);
+    for (var i = 0; i < 3; i++) {
+      t.saw(false);
+    }
+    expect(t.turn, 90);
+    t.saw(true);
+    t.saw(false);
+    expect(t.turn, 90);
   });
 
   group('home', () {

@@ -403,6 +403,36 @@ class AskodoxAiPen {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ what is at the gate
+
+/// Which group of [askodoxAiTargets] stands in front of the camera, from the last 12 looks.
+class AskodoxAiSeen {
+  final _looks = <Set<String>>[];
+
+  void feed(List<AskodoxAiThing> things) {
+    _looks.add({
+      for (final t in askodoxAiTargets.entries)
+        if (askodoxAiOf(things, t.value).isNotEmpty) t.key
+    });
+    if (_looks.length > 12) _looks.removeAt(0);
+  }
+
+  /// Another group than [chosen], seen in 6 of the last 12 looks while the chosen one was in none. Null = no guess.
+  String? instead(String chosen) {
+    if (_looks.any((l) => l.contains(chosen))) return null;
+    String? best;
+    var most = 5;
+    for (final k in askodoxAiTargets.keys) {
+      final n = _looks.where((l) => l.contains(k)).length;
+      if (n > most) {
+        most = n;
+        best = k;
+      }
+    }
+    return best;
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ 3.5 vehicle
 
 enum AskodoxAiVehicle { bike, car, auto, tractor, lorry }
@@ -572,40 +602,47 @@ double askodoxAiRedShare(AskodoxAiSquare s, AskodoxAiThing t) {
 /// What the driver camera says.
 enum AskodoxAiDriver { sleepy, teaBreak, noFace }
 
-/// Drowsiness: both eyes closed (open-probability < 0.25) for 1.2 s, or head down (Euler X < -25) for 2 s, while
-/// moving > 20 km/h (or in test). Unknown eyes never count as closed (design 7): no face -> "noFace" once.
+/// Drowsiness: both eyes closed (open-probability < 0.25) for 1.2 s at ANY speed, or head down (Euler X < -25) for
+/// 2 s while moving > 20 km/h, with the speed unknown ([kmh] null), or in test. Owner 2026-12-29: closed eyes gave
+/// no alert, because the watch waited silently for 20 km/h from the GPS. Unknown eyes never count as closed (design
+/// 7), but up to [_grace] looks without them do not start the count again: no face -> "noFace" once.
 /// 3 sleepy alerts in 30 minutes -> "take a tea break" once.
 class AskodoxAiDrowsy {
   int? _closedSince, _downSince, _lastSaid;
   final _said = <int>[];
   bool _teaSaid = false, _noFaceSaid = false;
   int _missing = 0;
+  static const _grace = 2;
 
-  List<AskodoxAiDriver> feed(int t, {double? leftOpen, double? rightOpen, double? headX, required double kmh,
+  /// What the last looks saw, for the page: true = closed, false = open, null = the eyes are not seen.
+  bool? get closed => _missing > _grace ? null : _closedNow;
+  bool? _closedNow;
+
+  List<AskodoxAiDriver> feed(int t, {double? leftOpen, double? rightOpen, double? headX, required double? kmh,
       bool test = false}) {
     final out = <AskodoxAiDriver>[];
     final face = leftOpen != null && rightOpen != null;
     if (!face) {
-      _closedSince = null;
-      _downSince = null;
-      if (++_missing >= 20 && !_noFaceSaid) {
+      _missing++;
+      if (_missing > _grace) {
+        _closedSince = null;
+        _downSince = null;
+      }
+      if (_missing >= 20 && !_noFaceSaid) {
         _noFaceSaid = true;
         out.add(AskodoxAiDriver.noFace);
       }
       return out;
     }
     _missing = 0;
-    if (!(test || kmh > 20)) {
-      _closedSince = null;
-      _downSince = null;
-      return out;
-    }
-    if (leftOpen < 0.25 && rightOpen < 0.25) {
+    _closedNow = leftOpen < 0.25 && rightOpen < 0.25;
+    if (_closedNow == true) {
       _closedSince ??= t;
     } else {
       _closedSince = null;
     }
-    if (headX != null && headX < -25) {
+    // looking down at the phone while standing is not sleep; the speed gate stays for the head alone
+    if ((test || kmh == null || kmh > 20) && headX != null && headX < -25) {
       _downSince ??= t;
     } else {
       _downSince = null;
@@ -802,6 +839,7 @@ enum AskodoxAiLine {
   sleepy,
   teaBreak,
   noFace,
+  onlyEyes,
   babyCry,
   areYouOk,
   fall,
@@ -837,6 +875,11 @@ const _lines = <AskodoxAiLine, Map<String, String>>{
     'te': 'నిద్ర చూడటం ఆఫ్, ముఖం కనిపించట్లేదు',
     'en': 'Sleep check off, face not visible',
     'hi': 'नींद की जाँच बंद, चेहरा नहीं दिख रहा'
+  },
+  AskodoxAiLine.onlyEyes: {
+    'te': 'ఇప్పుడు మీ కళ్ళు మాత్రమే చూస్తున్నాను, రోడ్డు మీరే చూసుకోండి',
+    'en': 'I watch only your eyes now, please watch the road yourself',
+    'hi': 'अब मैं सिर्फ़ आपकी आँखें देख रहा हूँ, सड़क आप ख़ुद देखिए'
   },
   AskodoxAiLine.babyCry: {'te': 'పాప ఏడుస్తోంది', 'en': 'The baby is crying', 'hi': 'बच्चा रो रहा है'},
   AskodoxAiLine.areYouOk: {
