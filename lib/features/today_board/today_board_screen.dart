@@ -362,7 +362,12 @@ class _NumbersCard extends StatelessWidget {
                                           fontFeatures: AskodoxLook.figures))),
                               FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted))),
+                                  child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 88), // two long words go on two lines
+                                      child: Text(label,
+                                          maxLines: 2,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)))),
                             ]),
                           ),
                         ),
