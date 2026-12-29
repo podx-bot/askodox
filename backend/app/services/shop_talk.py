@@ -32,6 +32,7 @@ PAGES = ("money.dues", "staff.attendance", "money.stock", "menu.stock", "money.h
          "orders.incoming", "money.day", "money.gst", "settings.gst", "money.bill", "menu.add", "staff.add", "money.purchases")  # hub pages whose work is talked about here
 MAX_ROUNDS = 6
 WORK = "#work"  # the same store keeps the talk of joining to work (work_talk.py) under the person's id + this
+TO_PAY = "#topay"  # what they have to pay (to_pay_talk.py)
 SUMS = "#sums"  # and the last sum said in the chat (exact_sums.py)
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
@@ -140,6 +141,8 @@ WHAT IS TRUE
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
+- What the shop keeper himself has to PAY on a day, kept or remembered ("save this bill, I pay Monday, remind me Sunday 9"), or a reminder for himself = `leave`: another part of
+  ASKODOX does it. Never say it cannot be saved or remembered.
 - Their words are about something else (a picture post or poster, setting up a camera, a general question) = call `leave` at once,
   without any words. Short words that lean on what YOU said last ("take it", "yes", "that shop", a name, a number) are never `leave`. A thing they only want to understand about these you answer yourself, shortly.
 
@@ -1796,6 +1799,6 @@ def _bare(text: str) -> str:
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_talks'").fetchone():
-        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?, ?)", (user, user + WORK, user + SUMS))
+        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?, ?, ?)", (user, user + WORK, user + SUMS, user + TO_PAY))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_bill_reads'").fetchone():
         conn.execute("DELETE FROM shop_bill_reads WHERE app_user_id = ?", (user,))

@@ -31,7 +31,7 @@ TOOL: dict[str, Any] = {
 
 RULES = """- SUMS: every total, product, difference or percent comes from `calculate`, never from your head, also a small one. A photo's numbers: write
   down EVERY row of it, a serial number (1, 2, 3 ...) is not a value, and keep different things apart (weights, how many birds / boards / bags, rupees), one row of
-  the calculator each. "Add", "plus", "కలుపు", "kalupu", "యాడ్", "जोड़ो" = ALWAYS +, never x: it goes onto the total you just gave ("add 123 to it"). Only a rate ("per kilo",
+  the calculator each. "Add", "plus", "కలుపు", "kalupu", "యాడ్", "जोड़ो" = ALWAYS +, never x: it goes onto the total you just gave ("add 123 to it"). "guninchu", "గుణించు", "गुणा", "multiply" = ALWAYS x, also after an "add" ("kalipi 123 tho guninchu" = the total x 123). Else only a rate ("per kilo",
   "a kilo", "చొప్పున", "కిలోకి", "రేటు", "into") = x. Rupees to be added while there is only a weight and no rupees anywhere: ask in one short question whether it is the rate of a kilo. Answer with the total first, and for a list say how many numbers you added, so they can match it with their paper.
   A number the photo shows with "?" or that you cannot read: say which row, never guess it. A total written on the paper that differs from yours: say both.
 """
@@ -43,11 +43,18 @@ SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator
 - Only one thing truly missing (no numbers anywhere, a rate they must tell) = ask that one thing.
 - If they say the total was wrong, read the photo's rows once more from the start and calculate again.
 - Plain spoken words, no markdown, no tables. """ + SAY_LITTLE + """
-- Their words are not about a sum at all = call `leave` at once, without words.
+- Their words ask for anything besides a sum (save the bill, remind me, send it, "I pay on Monday", a question about ASKODOX) = call `leave` at once, without
+  words: another part of ASKODOX does it. Only when a NEW sum has to be worked out and it is not something to be
+  saved, paid or remembered ("add 123 too and send it to him") = work it out, say the total, and nothing about the rest. Never say that something cannot be done, saved, sent or remembered.
 
 EVERY WORD YOU SAY IS IN %(language)s"""
 
-LEAVE = {"name": "leave", "description": "Their words are not about a sum.", "input_schema": {"type": "object", "properties": {}}}
+LEAVE = {"name": "leave", "description": "Their words are not about a sum, or they want something done with it (saved, remembered, sent).", "input_schema": {"type": "object", "properties": {
+    "to_pay": {"type": "boolean", "description": "true = it is a bill or money THEY have to pay, to be saved or remembered"}}}}
+
+
+class ToPay(Exception):
+    """The words after a sum: keep it as something they have to pay (to_pay_talk.py)."""
 
 
 class SumError(ValueError):
@@ -207,7 +214,7 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
     # What ASKODOX said before may be the wrong total they complain about: never a proof that a number is right.
     theirs = "\n".join(m["content"] for m in messages if m["role"] == "user")
     may: set[float] = numbers(theirs)
-    done, note, force = False, "", ""
+    done, note, force, sure = False, "", "", False
     for _round in range(5):
         data = ask(system=SYSTEM % {"language": language} + note, tools=[TOOL, LEAVE], messages=messages, force=force)
         force = ""
@@ -218,7 +225,13 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
             odd = {n for n in numbers(reply) - may if n > 12}
             alien = bool(reply and script is not None and not script.search(reply) and re.search(r"[^\W\d_]", reply))
             if reply and not odd and not alien:
-                return reply
+                # Words without a sum and without a question: it speaks for what is not its own ("I can't save bills", owner's phone 2026-12-29).
+                if done or sure or "?" in reply:
+                    return reply
+                print("ASKODOX SUMS sent back: no sum in it", flush=True)
+                sure, force = True, "any"
+                note = "\n\nBEFORE YOU ANSWER THIS TIME: `calculate` if they want a sum, else `leave`."
+                continue
             if alien and not odd:
                 print("ASKODOX SUMS sent back: another language", flush=True)
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: that was another language. Say the same again in {language}"
@@ -227,6 +240,8 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
             note = "\n\nBEFORE YOU ANSWER THIS TIME: say only figures the calculator gave you or they told you."
             force = "" if done else "calculate"
             continue
+        if any(u.get("name") == "leave" and (u.get("input") or {}).get("to_pay") is True for u in uses):
+            raise ToPay()
         if any(u.get("name") == "leave" for u in uses):
             return None
         answers = []
