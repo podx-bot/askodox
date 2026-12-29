@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/net/while_in_front.dart';
 import '../../services/push_registration.dart';
 import '../../services/reply_speech_service.dart';
 import '../pos/data/pos_repository.dart';
 import 'web_bridge.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../../shared/widgets/page_loading.dart';
 import 'web_pay_voice_logic.dart';
 
 /// Payment voice on an iPhone (owner 2026-12-14, "సరే ఇది కూడా అటాచ్ చేయండి చూద్దాం ఎంతవరకు వర్కౌట్ అయిద్దో").
@@ -41,7 +43,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
   bool _screenOn = false;
   bool _speaking = false;
   bool _busy = false;
-  Timer? _timer;
+  late final _again = AskodoxWhileInFront(_every, _poll, page: this);
   String _lastText = '';
   String _lastAmount = '';
   String _voiceProblem = '';
@@ -60,7 +62,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    _again.stop();
     askodoxWebLetScreenSleep();
     super.dispose();
   }
@@ -122,15 +124,13 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
               : 'The browser did not allow sound. Turn off the silent switch and tap "Voice on" again.')
           : '';
     });
-    _timer?.cancel();
-    _timer = Timer.periodic(_every, (_) => _poll());
-    await _poll();
+    _again.stop();
+    _again.start(now: true);
   }
 
   /// "ముగించు" (end the running listening, three-answers rule): stops listening and lets the screen sleep.
   Future<void> _turnOff() async {
-    _timer?.cancel();
-    _timer = null;
+    _again.stop();
     await askodoxWebLetScreenSleep();
     if (mounted) {
       setState(() {
@@ -227,7 +227,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
                   child: Text(te ? 'ఎలా?' : 'How?'),
                 ),
               ),
-            if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+            if (_loading) const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading()),
             if (_loadError != null)
               _Note(_loadError!, action: TextButton(onPressed: _loadShops, child: Text(te ? 'మళ్ళీ' : 'Again'))),
             if (!_loading && _loadError == null && _shops.isEmpty)
