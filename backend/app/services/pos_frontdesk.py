@@ -164,8 +164,8 @@ class _SameStage(Exception):
 
 
 # Demo world 2026-12-20: "preparing" / "ready" can be set by the kitchen screen (KOT) a moment before the owner's
-# own tap lands; a second tap on the step the order is already at is a no-op, not an error.
-_GOT_IT_OR_DONE = ("preparing", "ready", "handed", "served", "delivered", "done")
+# own tap lands ("packed" by the auto steps, 2026-12-29); a second tap on the step the order is already at is a no-op, not an error.
+_GOT_IT_OR_DONE = ("preparing", "ready", "packed", "handed", "served", "delivered", "done")
 
 
 class PosFrontDesk:
