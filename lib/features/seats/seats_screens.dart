@@ -521,7 +521,9 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
         TextButton(
             key: const Key('askodoxMyTicketsNear'),
             onPressed: () => context.push('/shows/near'),
-            child: Text(askodoxWords(te, 'దగ్గర షోలు', 'Shows near me'))),
+            child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36),
+                child: Text(askodoxWords(te, 'దగ్గర షోలు', 'Shows near me'), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis))),
       ]),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _tickets,

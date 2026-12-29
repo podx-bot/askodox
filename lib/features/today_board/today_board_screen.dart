@@ -257,10 +257,15 @@ class _SkyCard extends StatelessWidget {
                         backgroundColor: AskodoxBoardArt.ringTrack)),
                 Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Text(small,
-                      key: const Key('askodoxBoardRing'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w800, color: ink)),
+                  // A long word gets a wider line made smaller, so it is never cut in the middle.
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                          width: small.length > 16 ? 84 : 68,
+                          child: Text(small,
+                              key: const Key('askodoxBoardRing'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 12, height: 1.25, fontWeight: FontWeight.w800, color: ink)))),
                 ),
               ]),
             ),
@@ -355,10 +360,14 @@ class _NumbersCard extends StatelessWidget {
                                           fontWeight: FontWeight.w900,
                                           color: AskodoxLook.text,
                                           fontFeatures: AskodoxLook.figures))),
-                              Text(label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+                              FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 88), // two long words go on two lines
+                                      child: Text(label,
+                                          maxLines: 2,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)))),
                             ]),
                           ),
                         ),

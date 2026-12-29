@@ -121,10 +121,10 @@ BACKGROUND: Tuple[str, ...] = (
 _BACKGROUND_RE = re.compile("^(?:" + "|".join(BACKGROUND) + ")")
 
 AREA_NAMES = {
-    "chat": "Chat", "talk": "మాట్లాడటం & కాల్స్", "photos": "ఫోటోలు", "videos": "వీడియోలు & రీల్స్", "shopping": "కొనడం & Orders",
-    "rides": "Delivery & Rides", "recharge": "రీఛార్జ్ & బిల్లులు", "money": "డబ్బు & బాకీలు", "home": "ఇల్లు & నా పనులు",
-    "support": "సాయం & సలహాలు", "bills": "బిల్లింగ్", "items": "Items & Stock", "orders": "షాప్ Orders",
-    "customers": "Customers & బాకీలు", "staff": "స్టాఫ్", "payment_voice": "Payment వాయిస్ setup", "cameras": "కెమెరాలు",
+    "chat": "చాట్", "talk": "మాట్లాడటం & కాల్స్", "photos": "ఫోటోలు", "videos": "వీడియోలు & రీల్స్", "shopping": "కొనడం, ఆర్డర్లు",
+    "rides": "డెలివరీ, రైడ్స్", "recharge": "రీఛార్జ్ & బిల్లులు", "money": "డబ్బు & బాకీలు", "home": "ఇల్లు & నా పనులు",
+    "support": "సాయం & సలహాలు", "bills": "బిల్లింగ్", "items": "ఐటమ్స్, స్టాక్", "orders": "షాపు ఆర్డర్లు",
+    "customers": "కస్టమర్లు, బాకీలు", "staff": "స్టాఫ్", "payment_voice": "డబ్బు వచ్చిందని చెప్పే గొంతు", "cameras": "కెమెరాలు",
     "shop_talk": "షాపు AI తో మాట్లాడి కొనడం", "join": "షాపు పెట్టుకోవడం", "works": "పనివాళ్ళు, రైడ్, పార్సిల్ అడగడం", "health": "ఆరోగ్యం, హాస్పిటల్",
     "mic": "మైక్‌లో చెప్పడం", "radio": "రేడియో", "invite": "వేరేవాళ్ళని పిలవడం", "shop_ai": "షాపు లెక్కలు AI ని అడగడం", "setup": "షాపు సెట్టింగ్స్",
     "other": "ఇతర పనులు",

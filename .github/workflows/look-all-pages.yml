@@ -10,17 +10,17 @@ on:
         required: false
         default: ""
       lang:
-        description: "Screen language: empty = Telugu, or one with a list in backend/app/assets/app_words (hi)"
+        description: "Screen language: empty = Telugu, or one with a list in backend/app/assets/app_words (hi, ta, kn, ml, mr)"
         required: false
         default: ""
   push:
     branches: ["claude/new-look**"]
 
 permissions:
-  contents: write # the pictures (demo names only) go to the branches look-all-pages-0 .. 5
+  contents: write # the pictures (demo names only) go to the branches look-all-pages-0 .. 5 (look-all-pages-ta-0 .. for a language)
 
 concurrency:
-  group: look-all-pages-${{ github.ref }}
+  group: look-all-pages-${{ github.ref }}-${{ github.event.inputs.lang }}
   cancel-in-progress: true
 
 env:
@@ -89,10 +89,13 @@ jobs:
           test -d build/all_pages
       - name: Keep the pictures on their own branch
         if: always()
+        env:
+          # look-all-pages-3, or look-all-pages-ta-3 when a language was asked for.
+          KEEP: look-all-pages-${{ github.event.inputs.lang && format('{0}-', github.event.inputs.lang) }}${{ matrix.shard }}
         run: |
           test -d build/all_pages || exit 0
           tail -c 20000 pages.log > build/all_pages/log-${{ matrix.shard }}.txt || true
-          cd build/all_pages && git init -q -b "look-all-pages-${{ matrix.shard }}"
+          cd build/all_pages && git init -q -b "$KEEP"
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -A && git commit -qm "Pages of ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:look-all-pages-${{ matrix.shard }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:$KEEP"

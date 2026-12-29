@@ -514,7 +514,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
       'today' => askodoxWords(te, 'ఈ రోజు', 'Today'),
       'week' => askodoxWords(te, 'ఈ వారం', 'This week'),
       'all' => askodoxWords(te, 'అన్నీ', 'All time'),
-      _ => te ? monthsTe[DateTime.now().month - 1] : monthsEn[DateTime.now().month - 1],
+      _ => te ? monthsTe[DateTime.now().month - 1] : askodoxWordsFor(monthsEn[DateTime.now().month - 1]),
     };
   }
 
@@ -1380,7 +1380,7 @@ class _AskodoxMoneyMonthScreenState extends State<AskodoxMoneyMonthScreen> {
         Wrap(spacing: 8, children: [
           for (var b = 0; b < 3; b++)
             ChoiceChip(
-              label: Text(te ? months[DateTime(now.year, now.month - b).month - 1] : monthsEn[DateTime(now.year, now.month - b).month - 1]),
+              label: Text(te ? months[DateTime(now.year, now.month - b).month - 1] : askodoxWordsFor(monthsEn[DateTime(now.year, now.month - b).month - 1])),
               selected: _back == b,
               onSelected: (_) => setState(() => _back = b),
             ),
