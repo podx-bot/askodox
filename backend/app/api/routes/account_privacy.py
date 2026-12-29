@@ -233,6 +233,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.company_agents import erase_in as erase_company_reports
 
         erase_company_reports(conn, user_id)  # our night reports about their shops, photos they allowed in our posts
+        from app.services.answer_checker import erase_in as erase_answer_checks
+
+        erase_answer_checks(conn, user_id)  # a tester's chat turns kept to check the answers
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers

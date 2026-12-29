@@ -817,6 +817,13 @@ def _company_agents(container: Any) -> Any:
     return company_agents.run_soon(container)
 
 
+def _answer_checker(container: Any) -> Any:
+    """The chat answers of staff and testers are read again; what is wrong waits for the owner's yes."""
+    from app.services import answer_checker
+
+    return answer_checker.look_soon(container)
+
+
 def _online_plans(container: Any) -> Any:
     """Online orders of the shops' plans: the trial's day words, ends of plans, "80 % used", "it waits" (online_plans.py)."""
     from datetime import datetime, timezone
@@ -870,7 +877,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
             ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
-            ("company_agents", 600.0, _company_agents), ("unfinished", 300.0, _unfinished),
+            ("company_agents", 600.0, _company_agents), ("answer_checker", 600.0, _answer_checker), ("unfinished", 300.0, _unfinished),
             ("customer_links", 300.0, _customer_links)]
 
 

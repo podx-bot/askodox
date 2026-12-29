@@ -43,6 +43,26 @@ def _audit(request: Request, principal: Dict[str, Any], action: str, ref: str) -
     command_center(request.app.state.container).audit(principal["id"], action, "company_agents", ref)
 
 
+def keep_settings(container: Any, who: str, wanted: Dict[str, Any], reason: str) -> Dict[str, Any]:
+    """Write platform settings (a value of None is left alone); what was written comes back."""
+    from app.api.routes.platform import platform
+
+    store, done = platform(container).resources, {}
+    for key, value in wanted.items():
+        if value is None:
+            continue
+        rows = [r for r in store.list("platform_settings") if r["data"].get("key") == key]
+        for row in rows:
+            store.update("platform_settings", row["id"], {"value": value}, actor=who)
+            if row["status"] != "ACTIVE":
+                store.action("platform_settings", row["id"], "enable", actor=who)
+        if not rows:
+            store.create("platform_settings", {"key": key, "value": value, "reason": reason}, actor=who)
+        done[key] = value
+    platform_settings.invalidate()
+    return done
+
+
 @router.get("")
 def company_agents(request: Request) -> Dict[str, Any]:
     from app.api.routes.command_center import _can
@@ -74,21 +94,8 @@ def answer(proposal_id: str, body: AnswerIn, request: Request) -> Dict[str, Any]
 @router.put("/settings")
 def save(body: SettingsIn, request: Request) -> Dict[str, Any]:
     """The same rows as Settings -> platform settings, so there is one place they live."""
-    from app.api.routes.platform import platform
-
     principal = _staff(request, owner=True)
-    store = platform(request.app.state.container).resources
     wanted = {"company.on": None if body.on is None else int(body.on), "company.rupees_a_night": body.rupees_a_night}
-    for key, value in wanted.items():
-        if value is None:
-            continue
-        rows = [r for r in store.list("platform_settings") if r["data"].get("key") == key]
-        for row in rows:
-            store.update("platform_settings", row["id"], {"value": value}, actor=principal["id"])
-            if row["status"] != "ACTIVE":
-                store.action("platform_settings", row["id"], "enable", actor=principal["id"])
-        if not rows:
-            store.create("platform_settings", {"key": key, "value": value, "reason": "company agents"}, actor=principal["id"])
+    for key, value in keep_settings(request.app.state.container, principal["id"], wanted, "company agents").items():
         _audit(request, principal, "company_setting", f"{key}={value}")
-    platform_settings.invalidate()
     return {"on": bool(platform_settings.get("company.on")), "rupees_a_night": platform_settings.get("company.rupees_a_night")}

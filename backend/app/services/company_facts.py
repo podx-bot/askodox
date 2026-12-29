@@ -404,6 +404,19 @@ def _alerts(n: Night, s: Sheet) -> None:
         s.about(f"alert:{r['id']}", title, ("fix",), "alerts")
 
 
+def _checked(n: Night, s: Sheet) -> None:
+    """The answer checker's count (answer_checker.py)."""
+    from app.services.answer_checker import counts
+
+    c = counts(n.db)
+    if c["wrong"]:
+        s.add(f"గత 7 రోజుల్లో సరిచూసిన చాట్ జవాబులు {c['looked']}, అందులో తప్పు {c['wrong']}", private=True,
+              mouth=f"ఈ వారం {many(c['looked'], 'చాట్ జవాబు', 'చాట్ జవాబులు')} సరిచూశాం, అందులో {many(c['wrong'], 'తప్పు', 'తప్పులు')} దొరికాయి" if c["wrong"] > 1
+              else "ఈ వారం చాట్‌లో ఒక జవాబు తప్పు వెళ్ళింది")
+        if c["waiting"]:
+            s.about("answers:wrong", "తప్పు అనిపించిన చాట్ జవాబులు", ("fix",), "today")
+
+
 def _pages(n: Night, s: Sheet) -> None:
     for r in n.rows("SELECT page, SUM(understood = 0) AS no, COUNT(DISTINCT user_id) AS people, COUNT(DISTINCT CASE WHEN understood = 0 THEN user_id END) AS lost"
                     " FROM page_feedback WHERE created_at >= ? GROUP BY page HAVING no > 0 ORDER BY no DESC LIMIT 3", (n.ago(7),)):
@@ -527,7 +540,7 @@ READS: Dict[str, tuple] = {
     "sellers": (("షాపులు", _shops), ("చేరడం", _joining), ("ట్రయల్‌లు", _trials), ("షాప్ లింక్‌లు", _links_without_orders)),
     "marketing": (("డిమాండ్", _demand),),
     "social": (("పోస్టులు", _posts),),
-    "audit": (("హెచ్చరికలు", _alerts), ("AI తెలియనివి", _gaps), ("పేజీ సలహాలు", _pages), ("ఆర్డర్లు", _orders),
+    "audit": (("హెచ్చరికలు", _alerts), ("చాట్ జవాబులు", _checked), ("AI తెలియనివి", _gaps), ("పేజీ సలహాలు", _pages), ("ఆర్డర్లు", _orders),
               ("ఆర్డర్ సమస్యలు", _unhappy), ("AI కాల్స్", _ai_failures)),
     "care": (("సపోర్ట్", _support), ("ఆర్డర్ కేర్", _care_cases), ("చూడని ఆర్డర్లు", _silent_shops)),
     "ceo": (("వాడినవాళ్లు", _people), ("మిగతా రిపోర్టులు", _others)),

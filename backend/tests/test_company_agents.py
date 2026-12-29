@@ -65,13 +65,13 @@ class Model:
                                                               "text": "నమస్కారం, ఏమైనా సాయం కావాలా?"}] if found else []}, ensure_ascii=False)
 
 
-def test_off_by_default_and_only_at_night(box):
+def test_on_since_his_yes_and_only_at_night(box):
     container, client = box
     model = Model()
     assert ca.run(container, now=TUESDAY.replace(hour=12), writer=model) == {"hours": False}
     client.put("/admin/cc/company-agents/settings", json={"on": False}, headers=ADMIN)
     assert ca.run(container, now=TUESDAY, writer=model) == {"off": True} and not model.prompts
-    assert dict((k, d) for k, (_, _, d) in __import__("app.services.platform_schema", fromlist=["x"]).SETTING_BOUNDS.items())["company.on"] == 0
+    assert dict((k, d) for k, (_, _, d) in __import__("app.services.platform_schema", fromlist=["x"]).SETTING_BOUNDS.items())["company.on"] == 1
     assert any(name == "company_agents" for name, _, _ in periodic_jobs.default_jobs())
     assert ca.in_hours(datetime(2026, 12, 28, 23, 59, tzinfo=timezone.utc)) and not ca.in_hours(datetime(2026, 12, 29, 0, 0, tzinfo=timezone.utc))
 
