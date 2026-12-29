@@ -8,6 +8,8 @@ on:
     paths:
       - "backend/app/services/exact_sums.py"
       - "backend/tools/chat_quality/sums_check.py"
+      - "backend/app/services/shop_talk.py"
+      - ".github/workflows/sums-check.yml"
 
 permissions:
   contents: read
