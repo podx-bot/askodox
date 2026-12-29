@@ -384,6 +384,7 @@ def test_a_talk_ends_when_the_person_does_something_else(tmp_path):
             meter.reset_user(token)
 
     request("chat", talk=True, input_tokens=1000)
+    meter.talk_turn("t1")
     request("voice_out", chars=100)       # the answer's voice
     request("chat", input_tokens=1000)    # their own chat: the talk is over
     request("voice_out", chars=100)
