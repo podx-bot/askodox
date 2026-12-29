@@ -12,7 +12,7 @@ from app.api.routes import admin_console_nav as nav
 from app.services import data_notices
 from app.services.session_tokens import issue_token
 from app.services.support_desk import desk
-from app.services.usage_report import KEEP_DAYS, UsageReport, classify
+from app.services.usage_report import AREA_NAMES, AREAS, KEEP_DAYS, SHOP_AREAS, UsageReport, classify, shop_of
 
 NOW = datetime(2026, 12, 16, 6, 0, tzinfo=timezone.utc)
 KEY = "owner-usage-" + uuid.uuid4().hex[:6]
@@ -30,10 +30,29 @@ A, B, C = "app-phone-9876500001", "app-phone-919876500002", "app-phone-987650000
     ("/api/pos/me/order-rules/say", ("business", "orders", "")),
     ("/api/in-app/assistant/decide", ("own", "chat", "")),
     ("/api/me/reels/auto/switch", ("own", "videos", "")),
+    ("/api/me/counter-talk/t1/say", ("own", "shop_talk", "")),
+    ("/api/me/join-talk", ("business", "join", "")),
+    ("/api/pos/businesses", ("business", "join", "")),
+    ("/api/pos/businesses/b1/ask", ("business", "shop_ai", "b1")),
+    ("/api/in-app/voice/transcribe", ("own", "mic", "")),
+    ("/api/referrals/claim", ("own", "invite", "")),
 ])
 def test_paths_land_on_the_right_side(path, found):
     assert classify("POST", path) == found
     assert classify("GET", path) is None
+
+
+@pytest.mark.parametrize("path,found", [
+    ("/api/pos/businesses/b1/ask", ("shop", "b1")), ("/api/shops/b1/posts", ("shop", "b1")),
+    ("/api/shops/b1/ask", ("customer", "b1")), ("/api/pos/shops/b1/orders", ("customer", "b1")),
+    ("/api/pos/businesses", ("", "")), ("/api/in-app/assistant/decide", ("", "")),
+])
+def test_whose_shop_an_ai_call_works_for(path, found):
+    assert shop_of(path) == found
+
+
+def test_every_area_has_its_words():
+    assert {a for _p, _s, a in AREAS} | set(SHOP_AREAS.values()) <= set(AREA_NAMES)
 
 
 @pytest.mark.parametrize("path", [

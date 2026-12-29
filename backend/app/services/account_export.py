@@ -37,6 +37,7 @@ MINE: Dict[str, Tuple[str, ...]] = {
     # my own work in a shop
     "pos_attendance": ("phone_key",), "pos_salary_paid": ("phone_key",), "pos_staff_advances": ("phone_key",),
     "pos_staff_bonus": ("phone_key",), "pos_staff_pay": ("phone_key",),
+    "ai_cost_days": ("who",),  # what the AI did for me, counts
     # my home camera
     "camera_ai_links": ("owner",), "camera_ai_alerts": ("owner",), "camera_ai_join_tries": ("user",),
 }

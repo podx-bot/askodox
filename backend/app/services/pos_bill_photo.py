@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.services import pos_tax
+from app.services.ai_usage_meter import carry
 from app.services.pos_store import UNITS, PosError
 
 MAX_PHOTOS = 4
@@ -98,7 +99,7 @@ def read_bill(image_service: Any, images: Sequence[Tuple[bytes, str]], today: st
         pages = [one(photos[0])]
     else:
         with ThreadPoolExecutor(max_workers=len(photos)) as pool:
-            pages = list(pool.map(one, photos))
+            pages = list(pool.map(carry(one), photos))
     pages = [p for p in pages if p]
     if not pages:
         return empty

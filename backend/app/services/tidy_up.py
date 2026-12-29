@@ -48,6 +48,8 @@ CLEAN: Tuple[Rule, ...] = (
     # A year and a bit: staff pages look back up to 365 days.
     Rule("pf_events", "at", 400, "app_records"),
     Rule("ai_usage_user_daily", "day", 400, "app_records"),
+    Rule("ai_cost_days", "day", 400, "app_records"),
+    Rule("ai_cost_hours", "day", 800),  # sums of an hour, nobody in them: this year beside the last
     Rule("video_events", "created_at", 400, "app_records"),
     Rule("growth_events", "created_at", 400, "app_records"),
     Rule("demand_alerts", "sent_at", 400, "app_records"),

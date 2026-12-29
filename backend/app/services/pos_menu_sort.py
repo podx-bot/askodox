@@ -9,6 +9,7 @@ import re
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services import shared_memory
+from app.services.ai_usage_meter import carry
 
 PROMPT = (
     "You sort the items of ONE shop's menu. For each numbered item name (any language), give the menu section it "
@@ -74,7 +75,7 @@ def sort_menu(items: List[Dict[str, Any]], write_text: Callable[..., str], chunk
         if not parts:
             return {}
         with ThreadPoolExecutor(max_workers=max(1, min(workers, len(parts)))) as pool:
-            answers = list(pool.map(read, parts))
+            answers = list(pool.map(carry(read), parts))
         got: Dict[int, Dict[str, Any]] = {}
         for part, found in zip(parts, answers):
             for n, _ in part:
@@ -231,5 +232,5 @@ class MenuSortJobs:
         if wait:
             work()
         else:
-            threading.Thread(target=work, daemon=True).start()
+            threading.Thread(target=carry(work), daemon=True).start()
         return self._view(job)
