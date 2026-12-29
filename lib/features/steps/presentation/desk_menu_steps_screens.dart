@@ -1132,7 +1132,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: AskodoxStepBigNumber('${items.length}',
-              label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : askodoxFill('items · {0} out today', [out])) : (te ? 'ఐటమ్స్' : 'items')),
+              label: out > 0 ? (te ? 'ఐటమ్స్ · $out ఈ రోజు లేవు' : askodoxFill('items · {0} out today', [out])) : (te ? 'ఐటమ్స్' : askodoxWordsFor('items'))),
         ),
         if (items.length > 6)
           Padding(

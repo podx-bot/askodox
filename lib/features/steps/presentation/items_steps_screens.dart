@@ -167,7 +167,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                 AskodoxStepBigNumber('${items.length}',
-                    label: low > 0 ? (te ? 'సరుకులు · $low తక్కువ స్టాక్' : askodoxFill('items · {0} low on stock', [low])) : (te ? 'సరుకులు' : 'items'), size: 44),
+                    label: low > 0 ? (te ? 'సరుకులు · $low తక్కువ స్టాక్' : askodoxFill('items · {0} low on stock', [low])) : (te ? 'సరుకులు' : askodoxWordsFor('items')), size: 44),
                 const SizedBox(height: 10),
                 AskodoxStepSearch(
                     fieldKey: const Key('askodoxItemsStepsSearch'),

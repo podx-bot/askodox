@@ -12860,5 +12860,7 @@
 "The minimum order is ₹{0}.": "कम से कम ₹{0} का ऑर्डर चाहिए।",
 "Add ₹{0} more and send it again.": "₹{0} का और जोड़कर फिर भेजिए।",
 "This shop takes returns within {0} days of the bill.": "यह दुकान बिल के {0} दिन के अंदर सामान वापस लेती है।",
-"{0} of {1} online orders are used.": "{1} में से {0} ऑनलाइन ऑर्डर हो चुके हैं।"
+"{0} of {1} online orders are used.": "{1} में से {0} ऑनलाइन ऑर्डर हो चुके हैं।",
+"items": "आइटम",
+"{0} h": "{0} घंटे"
 }
