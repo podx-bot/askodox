@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
-_MAX = 1500
+_MAX = 4500  # a page of weights is long: a cut list gives a wrong total (owner 2026-12-29)
 
 
 _PAGE_MARKER = re.compile(r"\[Page \d+\]")

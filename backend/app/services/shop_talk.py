@@ -20,7 +20,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import quote
 
 from app.services.aloud import SAY_LITTLE
-from app.services import pos_bulk_price, pos_tax, sell_price, shop_eyes, shop_reach
+from app.services import exact_sums, pos_bulk_price, pos_tax, sell_price, shop_eyes, shop_reach
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
 from app.services.pos_store import PosError
@@ -126,7 +126,7 @@ DOING THINGS
   biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
   with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
 """ + shop_reach.SYSTEM.strip() + shop_eyes.SYSTEM + """
-- "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
+""" + exact_sums.RULES + """- "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
 - NOT AGREED YET (below) = you spoke of something else in between: `propose` it again, corrected, when they want it.
@@ -139,7 +139,7 @@ WHAT IS TRUE
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
-- Their words are about something else (a picture post or poster, setting up a camera, a sum of plain numbers, a general question) = call `leave` at once,
+- Their words are about something else (a picture post or poster, setting up a camera, a general question) = call `leave` at once,
   without any words. Short words that lean on what YOU said last ("take it", "yes", "that shop", a name, a number) are never `leave`. A thing they only want to understand about these you answer yourself, shortly.
 
 TODAY: %(today)s
@@ -225,7 +225,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
                                       "person; a question (how much, when will he pay) is answered in words.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
-    *shop_reach.TOOLS, *shop_eyes.TOOLS,
+    *shop_reach.TOOLS, *shop_eyes.TOOLS, exact_sums.TOOL,
     {"name": "confirm", "description": "The shop keeper agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "drop", "description": "The shop keeper does not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "leave", "description": "Their words are not about anything you look after.", "input_schema": {"type": "object", "properties": {}}},
@@ -1459,7 +1459,7 @@ _ASKS_CANCEL = re.compile(r"రద్దు\s+చే[^.!?]*\?|रद्द\s+क
 _SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u097f]")}
 
 
-def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
+def wrong_words(reply: str, known: str, said: str, language: str = "", worked: Any = ()) -> str:
     """Why this answer may not be shown ("" = fine): money that is in no record, or a claim that something was written."""
     if _ASKS_TO_WRITE.search(reply):
         return ("you asked in words whether to write it. Call `propose` now with what they told you (no way of paying said = cash). Only when "
@@ -1468,11 +1468,17 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
         return "you asked in words whether to cancel. Call `propose` with bill_cancel (or order_no) now: their yes is asked with it."
     if _ASKS_CASH.search(reply):
         return "never ask how much cash is there. To close the day call `propose` with day_close and no rupees: the figure of the books is shown for their yes."
-    if _CLAIMS.search(reply):
+    # "I added 6 weights" after the calculator is a sum, not a change in the books.
+    if _CLAIMS.search(re.sub(r"కలిపాను|కలిపేశాను|जोड़ दिया|\bI(?:'ve| have)? added\b", "", reply) if worked else reply):
         return "nothing was written: ASKODOX writes only after propose and their yes. Do not say it is done."
-    odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
+    # A total the calculator gave is as good as one in the books (owner 2026-12-29: the right total was sent back three times).
+    odd = _figures(reply) - _figures(known) - exact_sums.numbers(said) - set(worked)
     if odd:
-        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there. (About selling online: call `in_hand` with every figure told so far and use its figures.)"
+        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there. A sum of numbers they gave or showed = call `calculate` first and say its figure. (About selling online: call `in_hand` with every figure told so far and use its figures.)"
+    if exact_sums.FACTS in said:  # weights and counts of a photo carry no rupee sign: a total from the model's own head is caught too
+        own = {n for n in exact_sums.numbers(reply) - exact_sums.numbers(known) - exact_sums.numbers(said) - set(worked) if n > 31}
+        if own:
+            return f"{', '.join(f'{n:g}' for n in sorted(own))} is your own sum. Call `calculate` with every row of the photo and say its figure."
     if _foreign(reply, language):
         return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
@@ -1502,9 +1508,9 @@ def _foreign(reply: str, language: str) -> bool:
 
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
-         before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
+         before: Optional[list[dict[str, Any]]] = None, facts: str = "") -> Optional[dict[str, Any]]:
     """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for};
-    None = not for this talk (nothing changed).
+    None = not for this talk (nothing changed). ``facts`` = what a photo sent with these words shows.
     ``ask(system=, tools=, messages=)`` = one model call."""
     words = str(words or "").strip()[:1500]
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -1514,13 +1520,14 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     asked = bool(waiting) and bool(state.get("asked"))
     today, at = desk.now().date(), _at(language)
     talk = list(state.get("talk") or []) or [
-        {"role": "assistant" if t.get("role") == "assistant" else "user", "text": str(t.get("text") or "")[:600]}
+        {"role": "assistant" if t.get("role") == "assistant" else "user", "text": exact_sums.cut(t.get("text"), 600)}
         for t in (before or [])[-10:] if str(t.get("text") or "").strip()]
+    shown = exact_sums.with_facts(words, facts)
     calls = 0
     written = list(state.get("wrote") or [])[-3:]  # what ASKODOX itself wrote in this talk, for the words that follow
 
     def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "") -> dict[str, Any]:
-        kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
+        kept = [*talk, {"role": "user", "text": shown}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
         return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed,
                 "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
 
@@ -1586,8 +1593,10 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             messages.append({"role": t["role"], "content": t["text"]})
     if messages and messages[-1]["role"] == "user":
         messages.append({"role": "assistant", "content": "…"})
-    messages.append({"role": "user", "content": words})
+    messages.append({"role": "user", "content": shown})
     known, note, checked, spare = look, "", 0, ""
+    told_all = shown + "\n" + "\n".join(t["text"] for t in talk)
+    worked: set[float] = set()  # what the calculator gave in this turn
     for _round in range(MAX_ROUNDS):
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                     "today": today.strftime("%Y-%m-%d, %A"),
@@ -1599,7 +1608,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
         reply = _own_language(reply, language)
         if not uses:
-            why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
+            why = wrong_words(reply, known, told_all, language, worked) if reply else "say something to the shop keeper."
             if not why or (checked >= 2 and why.startswith("you answered in another language") and language in _SCRIPT and _SCRIPT[language].search(reply)
                            and len(re.findall(r"[A-Za-z]", reply)) < 60):
                 return done(_spoken_dates(reply, language, today), waits=waiting)
@@ -1675,6 +1684,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     told = desk.gst(given.get("month"))
                 elif name == "in_hand":
                     told = desk.in_hand(given)
+                elif name == "calculate":
+                    told, figures = exact_sums.run(given, told_all + "\n" + known)
+                    worked |= figures
                 elif name == "month_of":
                     told = desk.month_of(given.get("id"), given.get("month"))
                 else:
@@ -1691,6 +1703,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             except ToolError as error:
                 told, failed = str(error), True
                 known += "\n" + told
+            except exact_sums.SumError as error:
+                told, failed = str(error), True
             except PosError as error:
                 told, failed = error.message, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": told, **({"is_error": True} if failed else {})})

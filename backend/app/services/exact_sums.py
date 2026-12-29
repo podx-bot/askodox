@@ -1,0 +1,229 @@
+"""Sums are worked out by code, never in the model's head (owner 2026-12-29: a photo of weights, "add them all, then add 123 rupees"
+came back wrong or not at all: "even a calculator is not used").
+
+``run`` = the ``calculate`` tool of every talk that may add something up; ``turn`` = the chat's own talk for a sum that belongs to
+no shop book. The model only reads and writes down the numbers; the total, the count and the product are done here with Decimal."""
+from __future__ import annotations
+
+import ast
+import re
+from decimal import ROUND_HALF_UP, Decimal, DivisionByZero, InvalidOperation, localcontext
+from typing import Any, Callable, Optional
+
+from app.services.aloud import SAY_LITTLE
+
+CAPABILITY = "exact_sums"  # put in by the route only: the routing AI may hand a sum over
+FACTS = "Attachment facts:"
+MAX_ROWS, MAX_LETTERS, MAX_NUMBERS = 40, 6000, 600
+KEEP_FACTS = 4500  # letters of a photo's words kept in a talk
+# A comma belongs to a number only the way money is written (1,23,456): "45,46" is two numbers, never 4546.
+_ONE = r"(?:\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)|\d+)(?:\.\d+)?|\.\d+"
+_NUMBER = re.compile(_ONE)
+
+TOOL: dict[str, Any] = {
+    "name": "calculate",
+    "description": "The calculator. EVERY sum goes through it: adding a list, weight x rate, minus, percent, average. Never work a sum out yourself. "
+                   "Write every number exactly as it stands in the photo or as they said it, none left out, none twice.",
+    "input_schema": {"type": "object", "required": ["rows"], "properties": {"rows": {"type": "array", "items": {
+        "type": "object", "required": ["name", "sum"], "properties": {
+            "name": {"type": "string", "description": "a short name in English letters without spaces, like total_weight; a later row may use it"},
+            "sum": {"type": "string", "description": "numbers, names of earlier rows and + - * / ( ) only: 45.5+46.2+44, then total_weight*123, then bill*5/100"}}}}}}}
+
+RULES = """- SUMS: every total, product, difference or percent comes from `calculate`, never from your head, also a small one. A photo's numbers: write
+  down EVERY row of it, a serial number (1, 2, 3 ...) is not a value, and keep different things apart (weights, how many birds / boards / bags, rupees), one row of
+  the calculator each. "123 rupees" said beside weights = the rate for each kilo when they speak of a rate, else an amount to add: take what fits their words
+  and say which you did. Answer with the total first, and for a list say how many numbers you added, so they can match it with their paper.
+  A number the photo shows with "?" or that you cannot read: say which row, never guess it. A total written on the paper that differs from yours: say both.
+"""
+
+SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator that is never wrong.
+
+""" + RULES + """- Their words lean on what was said before ("add 123 too", "without the last one", "again"): use the earlier numbers of this talk and its photo.
+- Only one thing truly missing (no numbers anywhere, a rate they must tell) = ask that one thing.
+- If they say the total was wrong, read the photo's rows once more from the start and calculate again.
+- Plain spoken words, no markdown, no tables. """ + SAY_LITTLE + """
+- Their words are not about a sum at all = call `leave` at once, without words.
+
+EVERY WORD YOU SAY IS IN %(language)s"""
+
+LEAVE = {"name": "leave", "description": "Their words are not about a sum.", "input_schema": {"type": "object", "properties": {}}}
+
+
+class SumError(ValueError):
+    """Said back to the model."""
+
+
+def numbers(text: Any) -> set[float]:
+    """Every number written in these words ("1,23,456.50" is one number)."""
+    return {float(n.replace(",", "")) for n in _NUMBER.findall(str(text or "")) if n.strip(",.")}
+
+
+def _plain(value: Decimal) -> str:
+    text = format(value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), "f")
+    return (text.rstrip("0").rstrip(".") if "." in text else text) or "0"
+
+
+def _work(node: ast.AST, known: dict[str, Decimal], used: list[Decimal]) -> Decimal:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        raise SumError("internal")  # numbers are named before parsing: a float never gets in
+    if isinstance(node, ast.Name):
+        if node.id not in known:
+            raise SumError(f"{node.id} is not a row above.")
+        if node.id.startswith("n__"):
+            used.append(known[node.id])
+        return known[node.id]
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = _work(node.operand, known, used)
+        return -value if isinstance(node.op, ast.USub) else value
+    raise SumError("Only numbers, names of earlier rows and + - * / ( ).")
+
+
+def _value(tree: ast.AST, known: dict[str, Decimal], used: list[Decimal]) -> Decimal:
+    """A long list leans to the left hundreds deep: walked with a stack of our own, not by calling ourselves."""
+    todo: list[tuple[ast.AST, bool]] = [(tree, False)]
+    values: list[Decimal] = []
+    while todo:
+        node, ready = todo.pop()
+        if isinstance(node, ast.BinOp):
+            if not isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+                raise SumError("Only + - * /.")
+            if not ready:
+                todo += [(node, True), (node.right, False), (node.left, False)]
+                continue
+            right, left = values.pop(), values.pop()
+            if isinstance(node.op, ast.Add):
+                values.append(left + right)
+            elif isinstance(node.op, ast.Sub):
+                values.append(left - right)
+            elif isinstance(node.op, ast.Mult):
+                values.append(left * right)
+            else:
+                values.append(left / right)
+        else:
+            values.append(_work(node, known, used))
+    return values[0]
+
+
+def run(given: Any, seen: str = "") -> tuple[str, set[float]]:
+    """The calculator's answer in words for the model, and the figures it may now say. ``seen`` = all it was told or shown."""
+    rows = (given or {}).get("rows") if isinstance(given, dict) else None
+    rows = [r for r in rows if isinstance(r, dict) and str(r.get("sum") or "").strip()] if isinstance(rows, list) else []
+    if not rows:
+        raise SumError("Give the rows, each with a name and a sum.")
+    if len(rows) > MAX_ROWS:
+        raise SumError(f"At most {MAX_ROWS} rows at once.")
+    there = numbers(seen)
+    names: dict[str, Decimal] = {}
+    lines, figures = [], set()
+    for at, row in enumerate(rows):
+        name = re.sub(r"\W+", "_", str(row.get("name") or ""), flags=re.ASCII).strip("_").lower() or f"row_{at + 1}"
+        if name[0].isdigit() or name.startswith("n__"):
+            name = f"row_{name}"
+        text = str(row["sum"]).replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace("₹", "")
+        if len(text) > MAX_LETTERS:
+            raise SumError(f"{name}: too long, split it into rows.")
+        known = dict(names)
+
+        def named(found: Any) -> str:
+            key = f"n__{len(known)}"
+            known[key] = Decimal(found.group(0).replace(",", ""))
+            return key
+
+        # A digit inside a row's own name (row_1) is no number.
+        text = re.sub(rf"(?<![\w.])(?:{_ONE})(?![\w.])", named, text)
+        if len(known) - len(names) > MAX_NUMBERS:
+            raise SumError(f"{name}: too many numbers, split it into rows.")
+        used: list[Decimal] = []
+        try:
+            with localcontext() as exact:
+                exact.prec = 40
+                tree = ast.parse(re.sub(r"[A-Za-z_]\w*", lambda m: m.group(0) if m.group(0).startswith("n__") else m.group(0).lower(), text).strip(), mode="eval").body
+                value = _value(tree, known, used)
+                shown = _plain(value)
+        except (SyntaxError, RecursionError, MemoryError, ValueError) as error:
+            raise SumError(f"{name}: {error if isinstance(error, SumError) else 'not a sum. Only numbers, names of earlier rows and + - * / ( ).'}") from None
+        except (DivisionByZero, InvalidOperation):
+            raise SumError(f"{name}: this cannot be divided or is too big.") from None
+        names[name] = value
+        two = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        whole = value.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        figures |= {abs(float(value)), abs(float(shown)), abs(float(two)), abs(float(whole))}
+        list_ = len(used) > 2 and re.fullmatch(r"[\s+\w]+", text) is not None
+        if list_:
+            figures.add(float(len(used)))
+        strange = [_plain(n) for n in used if there and float(n) not in there and n not in (100, 1000)]
+        lines.append(f"{name} = {shown}" + (f" ({len(used)} numbers added)" if list_ else "")
+                     + (f". NOT in their words or the photo as figures: {', '.join(strange[:12])}. Fine only if they said it in words; else read again and correct." if strange else ""))
+    return "\n".join(lines), figures
+
+
+def with_facts(words: str, facts: str) -> str:
+    """The person's words with what their photo shows (as the model reads them)."""
+    facts = str(facts or "").strip()
+    return f"{words}\n{FACTS} {facts[:KEEP_FACTS]}".strip() if facts else words
+
+
+def cut(text: Any, short: int) -> str:
+    """A turn of the talk: long words are cut, what a photo showed is not (the numbers to add stand there)."""
+    words, mark, facts = str(text or "").partition(FACTS)
+    return with_facts(words.strip()[:short], facts) if mark else words[:short]
+
+
+def prompt_block(capabilities: Any) -> str:
+    """Routing prompt: the AI hands a sum over instead of doing it."""
+    if CAPABILITY not in tuple(capabilities or ()):
+        return ""
+    return ("- sums: true when the person wants numbers worked out: add up a list or the figures in a photo (weights, bills, counts, a notebook page, a "
+            "calculator tape), multiply by a rate, add or take away an amount, a percent, an average, or changes / doubts such a sum you just gave ('add 123 "
+            "rupees too', 'total wrong', 'మొత్తం కలుపు', 'టోటల్ ఎంత', 'calculate chey'). You are bad at sums, a calculator does it: then reply = \"\", "
+            "chat_card \"\", make \"\", no numbers from you. Not this: advice where a sum is only a small part (which loan, is it worth it), a price or fact to "
+            "look up, dates, a school lesson that asks HOW to do it, a bill to be made or saved, what the shop's own books hold; else false.\n")
+
+
+def chosen(data: Any, capabilities: Any) -> bool:
+    return CAPABILITY in tuple(capabilities or ()) and isinstance(data, dict) and str(data.get("sums")).strip().lower() == "true"
+
+
+def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, facts: str = "", before: Optional[list[dict[str, Any]]] = None) -> Optional[str]:
+    """One sum in the chat -> the words to say; None = not a sum, or no usable answer (the chat answers as before)."""
+    talk = [{"role": "assistant" if t.get("role") == "assistant" else "user", "content": cut(t.get("text"), 1200)}
+            for t in (before or [])[-10:] if str(t.get("text") or "").strip()]
+    now = with_facts(str(words or "").strip()[:4000], facts)
+    messages: list[dict[str, Any]] = []
+    for t in [*talk, {"role": "user", "content": now}]:
+        if messages and messages[-1]["role"] == t["role"]:
+            messages[-1]["content"] += "\n" + t["content"]
+        elif messages or t["role"] == "user":
+            messages.append(dict(t))
+    seen = "\n".join(m["content"] for m in messages)
+    # What ASKODOX said before may be the wrong total they complain about: never a proof that a number is right.
+    theirs = "\n".join(m["content"] for m in messages if m["role"] == "user")
+    may: set[float] = numbers(theirs)
+    done, note, force = False, "", ""
+    for _round in range(5):
+        data = ask(system=SYSTEM % {"language": language} + note, tools=[TOOL, LEAVE], messages=messages, force=force)
+        force = ""
+        blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
+        uses = [b for b in blocks if b.get("type") == "tool_use"]
+        if not uses:
+            reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
+            odd = {n for n in numbers(reply) - may if n > 12}
+            if reply and not odd:
+                return reply
+            print(f"ASKODOX SUMS sent back: {'a figure of its own' if odd else 'no words'} calculated={done}", flush=True)
+            note = "\n\nBEFORE YOU ANSWER THIS TIME: say only figures the calculator gave you or they told you."
+            force = "" if done else "calculate"
+            continue
+        if any(u.get("name") == "leave" for u in uses):
+            return None
+        answers = []
+        for use in uses:
+            try:
+                told, figures = run(use.get("input"), seen)
+                may |= figures
+                done, failed = True, False
+            except SumError as error:
+                told, failed = str(error), True
+            answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": told, **({"is_error": True} if failed else {})})
+        messages += [{"role": "assistant", "content": blocks}, {"role": "user", "content": answers}]
+    return None
