@@ -1,13 +1,13 @@
 00:00 +0: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
 00:00 +0: (setUpAll)
-00:00 +0: before page
-SHOT plans-before-page
-00:03 +1: before phone
-SHOT plans-before-phone
-00:04 +2: after page
-SHOT plans-after-page
-00:05 +3: after phone
-SHOT plans-after-phone
-00:06 +4: (tearDownAll)
-00:06 +4: All tests passed!
+00:00 +0: before setup
+SHOT plans-before-setup
+00:01 +1: before credits
+SHOT plans-before-credits
+00:02 +2: after setup
+SHOT plans-after-setup
+00:03 +3: after credits
+SHOT plans-after-credits
+00:04 +4: (tearDownAll)
+00:04 +4: All tests passed!
 exit=0
