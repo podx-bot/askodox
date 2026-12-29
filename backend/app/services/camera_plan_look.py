@@ -271,8 +271,10 @@ def costs(db_path: str, now: datetime, days: int = 30) -> Dict[str, Any]:
 def plan_name(database_path: str, business_id: str) -> Dict[str, Any]:
     """Does this shop's plan decide which tasks it may use, and which plan runs now? Off = every task is free."""
     try:
-        from app.services.shop_plans import BY_CODE, ShopPlans
+        from app.services.shop_plans import BY_CODE, PUT_AWAY, ShopPlans
 
+        if all(f"shop_{key}" in PUT_AWAY for key in camera_tasks.PLAN_KEYS):  # nobody can buy them: they lock nothing
+            return {"on": False, "has": ""}
         plans = ShopPlans(database_path)
         conn = plans._connect()
         try:

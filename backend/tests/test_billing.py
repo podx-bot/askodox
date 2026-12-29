@@ -217,6 +217,10 @@ def test_no_card_data_is_ever_stored(env):
 def test_a_shop_plan_is_bought_for_one_shop_with_test_money(env, monkeypatch):
     """Owner 2026-12-16: plans page -> checkout -> gateway PAID -> the term runs; photos count; staff switch guards."""
     client, container, _ = env
+    from app.services import shop_plans as sp
+
+    away = sp.PUT_AWAY
+    monkeypatch.setattr(sp, "PUT_AWAY", frozenset())  # the old plans as they were sold
     for attr in ("shop_plans", "ai_credits", "pos_store", "pos_frontdesk"):
         monkeypatch.setattr(container, attr, None, raising=False)
     uid, me = _user(container)
@@ -260,3 +264,13 @@ def test_a_shop_plan_is_bought_for_one_shop_with_test_money(env, monkeypatch):
     assert "shop_gold" not in {p["code"] for p in client.get("/api/plans").json()["items"]}
     staff = client.get("/admin/cc/shop-plans", headers=OWNER).json()
     assert staff["terms"][0]["n"] == 1 and staff["uses_30_days"][0]["kind"] == "voice"
+    # Owner 2026-12-29: put away -- not on the page, not in what can be bought, not in the staff's lists; the running one stays.
+    monkeypatch.setattr(sp, "PUT_AWAY", away)
+    after = client.get(page, headers=me).json()
+    assert {p["code"] for p in after["plans"]} == {"online_100", "online_300", "online_1000", "camera_addon"} and after["trials"] == []
+    assert [t["code"] for t in after["terms"]] == ["shop_gold"]
+    refused = client.post("/api/billing/checkout", headers=me, json=buy)
+    assert refused.status_code == 409 and "PLAN_PUT_AWAY" in refused.text
+    for path, rows in (("/api/billing/options", "items"), ("/admin/cc/billing/status", "plans"), ("/admin/cc/growth/plans", "items"), ("/admin/cc/shop-plans", "codes")):
+        listed = client.get(path, headers=me if path.startswith("/api") else OWNER).json()[rows]
+        assert listed and not away & {p.get("code") or p.get("plan_code") for p in listed}, path
