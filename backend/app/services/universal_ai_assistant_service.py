@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, exact_sums, openai_models
+from app.services import company_rest, exact_sums, openai_models, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -2390,6 +2390,7 @@ class UniversalAIAssistantService:
             + askodox_self.prompt_block()
             + ai_choice.prompt_block()
             + exact_sums.prompt_block(capabilities)
+            + to_pay_talk.prompt_block(capabilities)
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2573,6 +2574,9 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
+                return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
+                        "entities": entities, "to_pay": True}
             if "shop_talk" in tuple(chat_cards or ()):
                 # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
                 picked = ai_choice.read(data, chat_cards)

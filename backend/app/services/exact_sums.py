@@ -43,11 +43,12 @@ SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator
 - Only one thing truly missing (no numbers anywhere, a rate they must tell) = ask that one thing.
 - If they say the total was wrong, read the photo's rows once more from the start and calculate again.
 - Plain spoken words, no markdown, no tables. """ + SAY_LITTLE + """
-- Their words are not about a sum at all = call `leave` at once, without words.
+- Their words ask for anything besides a sum (save the bill, remind me, send it, "I pay on Monday", a question about ASKODOX) = call `leave` at once, without
+  words, also when a sum stands in the same words: another part of ASKODOX does it. Never say that something cannot be done, saved, sent or remembered.
 
 EVERY WORD YOU SAY IS IN %(language)s"""
 
-LEAVE = {"name": "leave", "description": "Their words are not about a sum.", "input_schema": {"type": "object", "properties": {}}}
+LEAVE = {"name": "leave", "description": "Their words are not about a sum, or they want something done with it (saved, remembered, sent).", "input_schema": {"type": "object", "properties": {}}}
 
 
 class SumError(ValueError):
@@ -207,7 +208,7 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
     # What ASKODOX said before may be the wrong total they complain about: never a proof that a number is right.
     theirs = "\n".join(m["content"] for m in messages if m["role"] == "user")
     may: set[float] = numbers(theirs)
-    done, note, force = False, "", ""
+    done, note, force, sure = False, "", "", False
     for _round in range(5):
         data = ask(system=SYSTEM % {"language": language} + note, tools=[TOOL, LEAVE], messages=messages, force=force)
         force = ""
@@ -218,7 +219,13 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
             odd = {n for n in numbers(reply) - may if n > 12}
             alien = bool(reply and script is not None and not script.search(reply) and re.search(r"[^\W\d_]", reply))
             if reply and not odd and not alien:
-                return reply
+                # Words without a sum and without a question: it speaks for what is not its own ("I can't save bills", owner's phone 2026-12-29).
+                if done or sure or "?" in reply:
+                    return reply
+                print("ASKODOX SUMS sent back: no sum in it", flush=True)
+                sure, force = True, "any"
+                note = "\n\nBEFORE YOU ANSWER THIS TIME: `calculate` if they want a sum, else `leave`."
+                continue
             if alien and not odd:
                 print("ASKODOX SUMS sent back: another language", flush=True)
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: that was another language. Say the same again in {language}"

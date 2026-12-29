@@ -865,7 +865,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("camera_trial_tick", 300.0, _camera_trial_tick),
             ("camera_jobs_tick", 60.0, _camera_jobs_tick),
-            ("due_reminders", 3600.0, _due_reminders),
+            ("due_reminders", 60.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
