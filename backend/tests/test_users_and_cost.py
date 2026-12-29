@@ -53,6 +53,7 @@ def test_nothing_recorded_is_no_data_and_never_zero(db):
     out = cost_report.report(db, RATES, now=NOW)
     assert out["cost_paise"] is None and out["value_paise"] is None and out["hours"] is None and out["works"] == [] and out["each"] == {"person": None, "shop": None}
     assert out["sms"]["count"] is None and out["orders"]["order_paise"] is None
+    put(db, HOURS, ("2026-12-29", 9, "own", "chat", 1, 1, 5.0))
     assert cost_report.report(db, RATES, day="2026-12-20", now=NOW)["before_book"] is True
 
 
@@ -83,18 +84,21 @@ def test_a_month_has_its_days_and_a_deleted_person_changes_no_sum(db):
     assert out["cost_paise"] == 300 and out["kind"] == "month" and out["last"] == DAY and len(out["days"]) == 20 and out["days"][-1] == {"day": DAY, "paise": 100}
     assert out["each"]["person"] == {"count": 2, "paise": 100}
     december = cost_report.report(db, RATES, month="2026-12", now=NOW)
-    assert december["cost_paise"] == 100 and december["days"][0]["day"] == cost_report.SINCE
+    assert december["cost_paise"] == 100 and december["days"][0]["day"] == "2026-12-31" and december["part_book"] is True
     assert cost_report.report(db, RATES, month="2027-09", now=NOW)["month"] == "2027-01", "a month to come = this month"
 
 
 def test_a_town_of_few_shops_is_not_told(db):
-    for i, address in enumerate(["Vuyyuru, AP"] * 3 + ["Gudivada, AP", ""]):
+    for i, address in enumerate(["Main Road, Vuyyuru, AP", "5-12, ఉయ్యూరు", "vuyyuru"] + ["Main Road, Gudivada", ""]):
         put(db, "INSERT INTO pos_businesses(id, owner_user_id, name, address, created_at) VALUES(?,?,?,?,?)", (f"b{i}", f"o{i}", "Secret Shop", address, "2027-01-02T00:00:00+00:00"))
         put(db, DAYS, (DAY, "shop", f"b{i}", "photo", 1, 1, 100.0))
     out = cost_report.report(db, RATES, now=NOW)
-    assert out["towns"] == [{"town": "Vuyyuru", "shops": 3, "paise": 300}, {"town": "", "shops": 2, "paise": 200}]
+    assert out["towns"] == [{"town": "ఉయ్యూరు", "shops": 3, "paise": 300}, {"town": "", "shops": 2, "paise": 200}]
     text = json.dumps([out, cost_report.csv_rows(out)], ensure_ascii=False)
-    assert "Gudivada" not in text and "Secret" not in text and "b0" not in text
+    assert "గుడివాడ" not in text and "Main Road" not in text and "Secret" not in text and "b0" not in text
+
+    put(db, "UPDATE pos_businesses SET owner_user_id = ?", ("one-owner",))
+    assert [t["town"] for t in cost_report.report(db, RATES, now=NOW)["towns"]] == [""], "three shops of one owner point to that person"
 
 
 def test_plan_prices_are_judged_only_by_enough_orders_made_by_talk(db):
@@ -106,6 +110,7 @@ def test_plan_prices_are_judged_only_by_enough_orders_made_by_talk(db):
     plans = cost_report.report(db, RATES, now=NOW, plan_of=lambda code: {"price": 1000} if code == "online_100" else None)["orders"]["plans"]
     first = next(p for p in plans if p["orders"] == 100)
     each = round(58 * 200 / 30) + few["rest_paise"]
+    assert {p["camera"] for p in plans} == {False, True}
     assert first["price_paise"] == 100_000 and first["cost_paise"] == 100 * each + 300_00 and first["left_paise"] == first["price_paise"] - first["cost_paise"]
 
 
@@ -153,14 +158,15 @@ def test_who_came_back_and_a_deleted_person_is_not_one_who_stayed_away(db):
     week, month = join_report.report(db, days=30, now=NOW)["back"]["people"]
     assert (week["of"], week["came"], week["percent"]) == (7, 4, 57) and month["of"] == 0 and month["percent"] is None
     put(db, "INSERT INTO account_deletions(user_id, deleted_at) VALUES(?,?)", (users[6], int(NOW.timestamp())))
-    assert join_report.report(db, days=30, now=NOW)["back"]["people"][0]["of"] == 6
+    out = join_report.report(db, days=30, now=NOW)
+    assert out["back"]["people"][0]["of"] == out["joined"]["people"]["all"] == 6 and out["left"] == 1
 
 
 def test_sign_in_tries_are_read_even_when_their_trail_was_cut(db):
     put(db, "INSERT INTO pf_events(event, at, detail_json) VALUES(?,?,?)", ("signin_trace", "2027-01-19T01:00:00+00:00", json.dumps({"outcome": "code_sent", "lines": ["x" * 9000]})[:4000]),
         ("signin_trace", "2027-01-19T01:00:00+00:00", json.dumps({"outcome": "late_code_sent"})), ("signin_trace", "2027-01-19T01:00:00+00:00", json.dumps({"outcome": "signed_in"})),
         ("signin_trace", "2026-10-01T01:00:00+00:00", json.dumps({"outcome": "failed"})))
-    assert join_report.report(db, days=7, now=NOW)["sign_in"] == {"code_sent": 2, "signed_in": 1, "failed": 0, "abandoned": 0}
+    assert join_report.report(db, days=7, now=NOW)["sign_in"] == {"code_sent": 2, "signed_in": 1, "failed": 0}
 
 
 def test_nobody_yet(db):

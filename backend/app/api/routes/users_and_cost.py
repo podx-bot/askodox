@@ -25,7 +25,8 @@ def cost(request: Request, day: str = Query("", max_length=10), month: str = Que
     container = request.app.state.container
     shop_plans(container)  # writes the plans of the catalog once, so their prices of today can be read
     try:
-        out = cost_report.report(container.settings.database_path, ai_credits(container).settings()["rates_paise"], day=day, month=month,
+        settings = ai_credits(container).settings()
+        out = cost_report.report(container.settings.database_path, settings["rates_paise"], day=day, month=month, charging=bool(settings["charging"]),
                                  plan_of=growth(container).plan)
     except ValueError:
         raise HTTPException(status_code=422, detail="day = YYYY-MM-DD, month = YYYY-MM") from None

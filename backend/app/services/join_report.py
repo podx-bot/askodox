@@ -13,17 +13,16 @@ from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from app.services import company_today
+from app.services import company_today, online_plans
 from app.services.account_identity import phone_key
 from app.services.usage_report import AREA_NAMES
 
 IST = company_today.IST
 PERIODS = (7, 30, 90)
 MIN_SHARE = 5   # fewer people than this = the numbers alone, no percent
-ORDER_BUCKETS = ((0, 0), (1, 99), (100, 299), (300, None))  # the sizes of the online plans
 TALK_SINCE = "2026-12-29"  # the mic, joining and buying by talk have names of their own from this day; before it they stood under "other"
 _OUTCOME = re.compile(r'"outcome":\s*"([a-z_]+)"')
-SIGN_IN = ("code_sent", "signed_in", "failed", "abandoned")
+SIGN_IN = ("code_sent", "signed_in", "failed")  # the app tells no "left in the middle" at sign-in
 
 
 def _india_day(at: Any) -> str:
@@ -52,15 +51,18 @@ def report(db_path: str, *, days: int = 30, staff: Iterable[str] = (), testers: 
     start = (today - timedelta(days=days - 1)).isoformat()
     left_out = set(staff) | (set() if with_testers else set(testers))
     with closing(sqlite3.connect(db_path, timeout=10)) as conn:
+        online_plans.ensure_schema(conn)
+        sizes = sorted(online_plans.boxes(conn)[f"orders.{code}"] for code in ("online_100", "online_300"))  # what each plan holds today
         r = company_today._Read(conn, today)
         gone = {u for (u,) in r.all("SELECT a.user_id FROM account_deletions d JOIN auth_accounts a ON a.user_id = d.user_id"
                                     " WHERE d.deleted_at >= CAST(strftime('%s', a.last_sign_in_at) AS INTEGER)")}  # came back with the same number = here again
         ours = lambda user: phone_key(user) in left_out  # noqa: E731
+        left = sum(1 for u in gone if not ours(u))
         shops = [(b, o, _india_day(at)) for b, o, at in r.all("SELECT id, owner_user_id, created_at FROM pos_businesses") if not ours(o)]
         owners = {o for _b, o, _d in shops}
         people = {}
         for user, at in r.all("SELECT user_id, created_at FROM auth_accounts"):
-            if user not in owners and not ours(user):
+            if user not in owners and not ours(user) and user not in gone:
                 people[user] = _india_day(at)
         since = (r.all("SELECT MIN(day) FROM usage_days") or [(None,)])[0][0]
         rows = [x for x in r.all("SELECT day, user_id, side, area, uses FROM usage_days") if not ours(x[1])]
@@ -91,7 +93,7 @@ def report(db_path: str, *, days: int = 30, staff: Iterable[str] = (), testers: 
         if day >= start:
             areas[(side, area)][0] += uses
             areas[(side, area)][1].add(user)
-    here = {u: d for u, d in people.items() if u not in gone and d}
+    here = {u: d for u, d in people.items() if d}
     owned: Dict[str, str] = {}
     for _b, owner, day in shops:
         if day and owner not in gone:
@@ -102,12 +104,12 @@ def report(db_path: str, *, days: int = 30, staff: Iterable[str] = (), testers: 
     chats = [sum(areas[(s, "chat")][0] for s in ("own", "business") if (s, "chat") in areas), set().union(*(areas[(s, "chat")][1] for s in ("own", "business") if (s, "chat") in areas))]
     return {
         "days": days, "as_of": today.isoformat(), "start": start, "with_testers": with_testers, "since": since, "talk_since": TALK_SINCE,
-        "joined": period, "trend": [{"day": d, "people": joined["people"][d], "shops": joined["shops"][d]} for d in span],
+        "joined": period, "left": left, "trend": [{"day": d, "people": joined["people"][d], "shops": joined["shops"][d]} for d in span],
         "ways": [{"key": "shop_link", "n": (links[0][0] or 0) if links else 0}, {"key": "invite", "n": len(invited)}, {"key": "staff_call", "n": len(called)}],
         "sign_in": {k: tries.get(k, 0) for k in SIGN_IN} if tries else None,
         "steps": ways,
         "back": {"people": _back(here, used, today, since) if since else None, "shops": _back(owned, used, today, since) if since else None, "min": MIN_SHARE},
         "areas": sorted(({"side": s, "area": a, "name": AREA_NAMES.get(a, a), "uses": n, "people": len(who)} for (s, a), (n, who) in areas.items()), key=lambda x: (-x["people"], -x["uses"])),
         "talk": {"mic": speaks[0], "mic_people": len(speaks[1]), "chat": chats[0], "chat_people": len(chats[1])},
-        "orders": [{"from": lo, "to": hi, "shops": sum(1 for b, _o, _d in shops if lo <= orders.get(b, 0) and (hi is None or orders.get(b, 0) <= hi))} for lo, hi in ORDER_BUCKETS],
+        "orders": [{"from": lo, "to": hi, "shops": sum(1 for b, _o, _d in shops if lo <= orders.get(b, 0) and (hi is None or orders.get(b, 0) <= hi))} for lo, hi in ((0, 0), (1, sizes[0]), (sizes[0] + 1, sizes[1]), (sizes[1] + 1, None))],
     }

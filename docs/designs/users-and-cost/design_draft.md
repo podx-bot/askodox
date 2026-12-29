@@ -25,10 +25,10 @@ Service `cost_report.py`, reads only. Our own staff and testers are IN the cost 
 4. Whose: ordinary people, shops, customers of shops, joining, nobody.
 5. Per person, per shop: both numbers from `ai_cost_days` (so a deleted account never lifts the average). Per order: only orders made by
    talk (`ai_talk_costs` with an order), with the talks that ended without one in it. Nothing recorded = "no data", never 0.
-6. Shops by town: `region(address)`; a town with fewer than 3 shops goes into "other towns".
+6. Shops by town: a town of the known list found in the address (`town_of`); a town with fewer than 3 different owners, or none we know = "other towns".
 7. Not AI: sign-in SMS (`signin_trace` code_sent x price, ESTIMATE, ten a day free), Google Maps (count only), the bills typed for the month.
-8. "Is it enough for our plan prices?": for each online plan the price without GST beside orders x (talk cost + `trial.rest_paise`) + the
-   credits that come with the plan; only from 30 orders by talk on; until then "n of 30". Play / gateway fees are named as not in it.
+8. "Is it enough for our plan prices?": for each online plan the price without GST beside orders (the Command Center boxes, `plan_numbers`) x (talk cost + `trial.rest_paise`) + the
+   credits that come with the plan; only from 30 orders by talk on; until then "n of 30". Camera, Play fee and server are named as not in it.
 Each number carries a mark: measured / estimate / typed. Day and month switch, reads again every minute while open, CSV of the page's rows.
 
 ## 3. Page "చేరినవాళ్ళు" (`joined`, analytics:view) `GET /admin/cc/join-report?days=7|30|90&testers=0|1`
@@ -38,10 +38,10 @@ Service `join_report.py`. People = `auth_accounts` (no shop), shops = `pos_busin
    Shop-link installs are counts with no person, so ways are told as counts, never as shares of the joined.
 3. Where they stop: tries to sign in by how they ended (`signin_trace` has no person in it, so tries, not people), then `company_today.ways` for shops and buyers over the period.
 4. Came back: of those who joined 8+ days ago, how many used it on another day within 7 days; of those 31+ days ago, in days 8 to 30.
-   Used = did something (a look alone is not counted, said on the page). Deleted accounts are left out; days are India days.
+   Used = did something (a look alone is not counted, said on the page). Deleted accounts are left out of every count of people, and their number is told; days are India days.
    Only people who joined on or after the first day of `usage_days`. Fewer than 5 people = numbers only, no percent.
 5. What they use: areas of `usage_days` with people and uses; said by mic against typed chat.
-6. Online orders of a shop in 30 days: 0, 1-99, 100-299, 300 and more (the plan sizes).
+6. Online orders of a shop in 30 days: none, up to the small plan, up to the middle one, more (sizes from the boxes).
 Nobody's name or number is on either page; a shop is only counted.
 
 ## 4. Not done here
