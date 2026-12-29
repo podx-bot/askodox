@@ -69,7 +69,7 @@ class BoxIn(BaseModel):
     box: str = Field(max_length=16_000)
     news: bool = False
     # phase 2: which fixed tray words this box asks for (the box itself stays sealed)
-    hint: Optional[Literal["arrival", "practice", "offline", "day_report", "counter_wait"]] = None
+    hint: Optional[Literal["arrival", "practice", "offline", "day_report", "counter_wait", "blind"]] = None
 
 
 class SaleRowIn(BaseModel):

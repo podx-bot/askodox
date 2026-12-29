@@ -93,6 +93,37 @@ def test_an_end_far_from_the_drop_is_asked_and_still_in_keeps_help_on(env, pushe
     assert client.post(f"/api/dispatch/trips/network/{job}/ended", headers=customer, json={"answer": "in"}).status_code == 409
 
 
+def test_a_star_says_nothing_about_getting_down_and_nothing_hides_the_question(env, pushed):
+    """Fresh review 2026-12-29: a star made the family page say "they told us they got down"."""
+    client, container, _ = env
+    job, (cid, customer), (did, driver), pickup, drop = _ride(client, container)
+    link = client.post(f"/api/dispatch/trips/network/{job}/share", headers=customer).json()["link"].rsplit("/", 1)[1]
+    _set(container, job, dj.IN_TRANSIT)
+    _point(container, job, did, pickup)
+    client.post(f"/api/dispatch/trips/network/{job}/step", headers=driver, json={"to": "DELIVERED"})
+    client.post(f"/api/dispatch/trips/{job}/rate", headers=customer, json={"stars": 1, "reason": "unsafe"})
+    page = client.get(f"/r/{link}").text
+    assert "దిగానని" not in page and "డ్రైవర్ చెప్పారు" in page and "maps" in page
+    card = client.get(f"/api/dispatch/trips/{job}", headers=customer).json()
+    assert card["ended_ask"] == "open" and card["sos"] is True
+    client.post("/api/dispatch/request", headers=customer, json={"kind": "parcel", "pickup": pickup, "drop": drop})
+    assert client.get("/api/dispatch/me", headers=customer).json()["trip"]["job_id"] == job, "a newer request does not hide it"
+    client.post(f"/api/dispatch/trips/network/{job}/ended", headers=customer, json={"answer": "in"})
+    client.delete("/api/dispatch/consent", headers=driver)
+    assert routes.trips(container).latest(f"network:{job}") is not None, "the driver cannot wipe the last place"
+    with routes.safety(container)._connect() as conn:  # hours later they are still in it
+        conn.execute("UPDATE trip_ends SET asked_at = ? WHERE job_id = ?", ((datetime.now(timezone.utc) - timedelta(hours=5)).isoformat(), job))
+    _set(container, job, dj.CONFIRMED, minutes_ago=300)
+    assert client.get(f"/r/{link}").status_code == 200
+    assert any(f.key == f"ride_in:{job}" for f in ts.check_trips(container.settings.database_path)[0])
+    from app.api.routes.account_privacy import erase_account
+
+    erase_account(container.settings.database_path, cid)
+    with routes.safety(container)._connect() as conn:
+        for table in ("trip_ends", "trip_share_no", "trip_cancel_whys"):
+            assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE customer = ?", (cid,)).fetchone()[0] == 0
+
+
 def test_an_end_at_the_drop_asks_nothing(env, pushed):
     client, container, _ = env
     job, (cid, customer), (did, driver), pickup, drop = _ride(client, container)
@@ -165,7 +196,7 @@ def test_said_too_often_by_one_person_the_rule_holds_and_three_people_wake_staff
     assert s.drivers_who_ask() == [], "one person's word, however often, is one person"
     s.cancelled_why({"id": "k", "requester": "c2", "partner_user": "d"}, "driver_asked", 0)
     s.cancelled_why({"id": "l", "requester": "c3", "partner_user": "d"}, "driver_asked", 0)
-    assert s.drivers_who_ask() == [("l", 3)]
+    assert [(n, job) for _k, n, job in s.drivers_who_ask()] == [(3, "l")] and "d" != s.drivers_who_ask()[0][0]
     s.forget_all("d")
     assert s.drivers_who_ask() == []
 

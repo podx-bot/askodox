@@ -41,8 +41,8 @@ charging and with no answer from the phone, end near / far / unknown, "still in 
 family page in each state with no number / fare / code, words in te / hi / en. Dart + server: a patch on 2018, staff first.
 
 ## V2 -- BINDING (after a fresh reader; built as written here)
-- **The ride is never given back to the driver.** Its status stays "ended"; the question is a row of its own (`trip_ends`: open / in / out), good for two
-  hours. It is asked whenever the end is NOT proven at the drop: more than 700 m away, a point older than 5 minutes, or none. Only the passenger sees and
+- **The ride is never given back to the driver.** Its status stays "ended"; the question is a row of its own (`trip_ends`: open / in / out), an unanswered
+  question is good for two hours, "still in it" holds until "I got down" (a day at most). It is asked whenever the end is NOT proven at the drop: more than 700 m away, a point older than 5 minutes, or none. Only the passenger sees and
   answers it. Stars from an older app do not switch off help that is on.
 - "Still in it": SOS and the family link go on, a red staff alert at once, the owner's phone too.
 - Why it was cancelled lives in `trip_cancel_whys` only. "The driver asked me" twice in 30 days costs the customer nothing (the amount is kept there for
@@ -52,3 +52,5 @@ family page in each state with no number / fare / code, words in te / hi / en. D
 - The family page shows a place only with its India time, a calm line when it is older than 3 minutes, and never "112 was called".
 - Taking back the location agreement does not wipe a ride that runs or had an SOS; the ordinary purge does.
 - Every door is the same: the older `/api/delivery/jobs/*` ends, cancels and boards by the same rules.
+- After the code review: "they told us they got down" only when they did (a star or a confirm is no answer); that ride stands first on Home; the driver
+  switching his agreement off never wipes its last place.

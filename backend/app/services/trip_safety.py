@@ -11,6 +11,7 @@ section V2 binding).
 """
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -34,6 +35,7 @@ NIGHT_FROM, NIGHT_TO = 21, 5  # India time
 END_NEAR_METRES = 700
 END_FRESH_MINUTES = 5
 END_HOURS = 2  # how long after the driver's end the passenger can still say "I am in the vehicle"
+IN_HOURS = 24  # "still in it" holds until they say they got down; a forgotten one ends after a day
 SHARE_AFTER_END = 60  # minutes the family page goes on telling how the ride ended
 WHYS = ("not_needed", "late", "driver_asked")
 DRIVER_ASKED_PEOPLE = 3  # different customers in WHY_DAYS days: staff look at the driver
@@ -384,12 +386,20 @@ class TripSafety:
         return dict(row) if row else {}
 
     def end_state(self, job_id: str) -> str:
-        """open | in while it still counts (END_HOURS after the driver's end), 'out', or '' (never asked / long over)."""
+        """open (END_HOURS) | in (until they say out, IN_HOURS at most), 'out', or '' (never asked / long over)."""
         row = self.end_row(job_id)
         if not row or row["state"] == "out":
             return row.get("state", "")
         since = datetime.now(timezone.utc) - datetime.fromisoformat(row["asked_at"])
-        return row["state"] if since <= timedelta(hours=END_HOURS) else ""
+        return row["state"] if since <= timedelta(hours=IN_HOURS if row["state"] == "in" else END_HOURS) else ""
+
+    def ends_waiting(self) -> List[str]:
+        """Trip keys whose passenger has not said they got down: the last place stays, whatever the driver switches off."""
+        now = datetime.now(timezone.utc)
+        with self._connect() as conn:
+            rows = conn.execute("SELECT job_id FROM trip_ends WHERE (state = 'in' AND asked_at >= ?) OR (state = 'open' AND asked_at >= ?)",
+                                ((now - timedelta(hours=IN_HOURS)).isoformat(), (now - timedelta(hours=END_HOURS)).isoformat())).fetchall()
+        return [f"network:{r['job_id']}" for r in rows]
 
     def answer_end(self, job_id: str, customer: str, state: str) -> bool:
         with self._connect() as conn:
@@ -397,7 +407,7 @@ class TripSafety:
                                 (state, datetime.now(timezone.utc).isoformat(), job_id, customer)).rowcount == 1
 
     def still_in(self) -> List[Dict[str, Any]]:
-        since = (datetime.now(timezone.utc) - timedelta(hours=END_HOURS)).isoformat()
+        since = (datetime.now(timezone.utc) - timedelta(hours=IN_HOURS)).isoformat()
         with self._connect() as conn:
             return [dict(r) for r in conn.execute("SELECT * FROM trip_ends WHERE state = 'in' AND asked_at >= ?", (since,))]
 
@@ -415,13 +425,14 @@ class TripSafety:
                              " AND at >= ?", (customer, since)).fetchone()[0]
         return n < DRIVER_ASKED_FREE
 
-    def drivers_who_ask(self) -> List[Tuple[str, int]]:
+    def drivers_who_ask(self) -> List[Tuple[str, int, str]]:
+        """(a key of the driver without their number, how many different customers, the newest such ride)."""
         since = (datetime.now(timezone.utc) - timedelta(days=WHY_DAYS)).isoformat()
         with self._connect() as conn:
-            rows = conn.execute("SELECT partner_user, COUNT(DISTINCT customer) AS n, MAX(job_id) AS job FROM trip_cancel_whys WHERE"
+            rows = conn.execute("SELECT partner_user, COUNT(DISTINCT customer) AS n, MAX(at) AS newest, job_id AS job FROM trip_cancel_whys WHERE"
                                 " why = 'driver_asked' AND at >= ? AND partner_user != '' GROUP BY partner_user HAVING n >= ?",
                                 (since, DRIVER_ASKED_PEOPLE)).fetchall()
-        return [(r["job"], r["n"]) for r in rows]
+        return [(hashlib.sha256(r["partner_user"].encode()).hexdigest()[:12], r["n"], r["job"]) for r in rows]
 
     def shared_job(self, token: str) -> Optional[str]:
         if not token or len(token) > 40:
@@ -533,8 +544,8 @@ def check_trips(db_path: str):
     for row in s.still_in():
         found.append(Found(f"ride_in:{row['job_id']}", "red", "డ్రైవర్ రైడ్ ముగించారు, కస్టమర్ ఇంకా బండిలో ఉన్నారు",
                            f"రైడ్ {row['job_id']}: ఇంకా బండిలోనే ఉన్నానని కస్టమర్ చెప్పారు. వెంటనే కాల్ చేయండి.", view="mobility"))
-    for job, n in s.drivers_who_ask():
-        found.append(Found(f"driver_asks:{job}", "orange", "రద్దు చేయమని అడిగే డ్రైవర్",
+    for key, n, job in s.drivers_who_ask():
+        found.append(Found(f"driver_asks:{key}", "orange", "రద్దు చేయమని అడిగే డ్రైవర్",
                            f"{WHY_DAYS} రోజుల్లో {n} మంది కస్టమర్లు 'డ్రైవర్ రద్దు చేయమన్నారు' అన్నారు. చివరి రైడ్ {job}.", view="mobility", looks=1))
     for customer, n in s.many_unpaid():
         found.append(Found(f"fees:{customer}", "orange", "రద్దు ఫీజులు ఇవ్వలేదు",

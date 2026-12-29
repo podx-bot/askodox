@@ -25,6 +25,7 @@ import '../pos/data/pos_repository.dart';
 import '../yield/clip_story.dart';
 import '../yield/clip_watch.dart';
 import 'camera_one_logic.dart';
+import 'camera_stays.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
 
 /// "అవసరం లేదు" on step 1: folded on this phone.
@@ -578,6 +579,16 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
                       if (_phone.registered || _paired || _plan['device'] != null) _watching(),
                       if (_wanted && _job != null) ...[_stepTwo(), _stepOne()] else ...[_stepOne(), _stepTwo()],
                       _moments(),
+                      TextButton(
+                          key: const ValueKey('askodoxCameraStays'),
+                          onPressed: () => unawaited(showModalBottomSheet<void>(
+                              context: context,
+                              showDragHandle: true,
+                              isScrollControlled: true,
+                              builder: (_) => SafeArea(
+                                  child: SingleChildScrollView(
+                                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20), child: AskodoxCameraStays(te: _te))))),
+                          child: Text(askodoxWords(_te, 'కెమెరా ఎలా పెట్టాలి?', 'How should the camera be put?'))),
                       TextButton(
                           key: const ValueKey('askodoxCameraWho'),
                           onPressed: () => unawaited(_open('/pos/$_id/camera-jobs')),

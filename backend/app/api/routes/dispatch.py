@@ -35,7 +35,7 @@ from app.services import outside_apps
 from app.services.delivery_jobs import DeliveryError
 from app.services.dispatch import DECLINE_REASONS, DECLINE_WORDS, Dispatcher, DispatchError
 from app.services.trip_live import TripError, TripLive, metres
-from app.services.trip_safety import END_HOURS, SHARE_AFTER_END, TripSafety, end_is_proven, is_night, is_passenger
+from app.services.trip_safety import IN_HOURS, SHARE_AFTER_END, TripSafety, end_is_proven, is_night, is_passenger
 
 router = APIRouter(prefix="/api/dispatch", tags=["dispatch"])
 admin_router = APIRouter(tags=["dispatch-admin"])
@@ -383,7 +383,7 @@ def tick_all(container: Any) -> Dict[str, Any]:
     from app.services.demand_real import visits
 
     visits(container).purge()
-    return {"moved": moved, "checked": checks, "purged": trips(container).purge(keep=safety(container).sos_trips())}
+    return {"moved": moved, "checked": checks, "purged": trips(container).purge(keep=safety(container).sos_trips() + safety(container).ends_waiting())}
 
 
 def _shop_of(store: Any, job_id: str) -> str:
@@ -434,7 +434,7 @@ def card(container: Any, job: Dict[str, Any], user: str, te: bool = True) -> Dic
         "sos": job["kind"] in dj.RIDE_KINDS and status in LIVE,
     }
     ended = safety(container).end_state(job["id"]) if status in (dj.DELIVERED, dj.CONFIRMED) and job.get("requester") == user else ""
-    if ended == "in" or (ended == "open" and status == dj.DELIVERED):
+    if ended in ("open", "in"):  # also after a star: it must not switch the help off
         out["ended_ask"], out["sos"] = ended, True  # the driver ended it, the passenger has not said they got down
     out["ask_why"] = bool(out["cancellable"] and job.get("partner_user") and is_passenger(job["kind"]))
     for q in (view or {}).get("quotes") or []:  # said BEFORE the customer chooses this driver
@@ -901,7 +901,7 @@ def _nothing_going_on(container: Any, user: str) -> Optional[Dict[str, Any]]:
                         (user, *open_jobs)).fetchone():
             return None
         if conn.execute("SELECT 1 FROM trip_ends WHERE customer = ? AND state IN ('open', 'in') AND asked_at >= ? LIMIT 1",
-                        (user, (datetime.now(timezone.utc) - timedelta(hours=END_HOURS)).isoformat())).fetchone():
+                        (user, (datetime.now(timezone.utc) - timedelta(hours=IN_HOURS)).isoformat())).fetchone():
             return None
         if conn.execute("SELECT 1 FROM pf_records WHERE resource = 'delivery_partners' AND archived = 0 AND"
                         " json_extract(data_json, '$.user_ref') IN (?, ?) LIMIT 1", (user_ref(user), user)).fetchone():
@@ -935,10 +935,12 @@ def me(request: Request, te: bool = True) -> dict:
     out: Dict[str, Any] = {"trip": None, "offers": [], "driving": [], "partner": None,
                            "consent": trips(container).consent(user),
                            "fees_owed": safety(container).fees_of(partner_user=user)[:5]}
-    for job in js.for_requester(user, limit=5):
-        if job["status"] in OPEN or (job["status"] == dj.NEEDS_PARTNER and _recent(job)) or (
-                is_passenger(job["kind"]) and job["status"] in (dj.DELIVERED, dj.CONFIRMED)
-                and safety(container).end_state(job["id"]) in (("open", "in") if job["status"] == dj.DELIVERED else ("in",))):
+    asked = js.for_requester(user, limit=5)
+    waiting = safety(container).ends_waiting()
+    # a ride whose passenger may still be in the vehicle stands before anything newer
+    asked = [j for j in asked if f"network:{j['id']}" in waiting] + [j for j in asked if f"network:{j['id']}" not in waiting]
+    for job in asked:
+        if f"network:{job['id']}" in waiting or job["status"] in OPEN or (job["status"] == dj.NEEDS_PARTNER and _recent(job)):
             job = _tick(container, job)
             out["trip"] = card(container, job, user, te)
             break
@@ -1251,7 +1253,7 @@ def withdraw_consent(request: Request) -> dict:
             data["available"] = False
             _delivery()._resources(container).repo.update(rec["id"], actor=user, action="availability", data=data)
     running = [f"network:{j['id']}" for j in _delivery().jobs(container).for_partner(user, limit=50) if j["status"] in LIVE]
-    return trips(container).withdraw(user, keep=running + safety(container).sos_trips())
+    return trips(container).withdraw(user, keep=running + safety(container).sos_trips() + safety(container).ends_waiting())
 
 
 @router.get("/join-invite")
@@ -1581,8 +1583,8 @@ def _share_view(container: Any, job: Dict[str, Any], mine: bool = True) -> Optio
         state = safety(container).end_state(job["id"]) if mine else ""
         if not mine or (state != "in" and not _recent(job, SHARE_AFTER_END)):
             return None
-        how = {"in": "in", "out": "out"}.get(state) or ("cancelled" if status == dj.CANCELLED else "out" if status == dj.CONFIRMED
-                                                        else "open" if state == "open" else "there")
+        # "they told us" only when they did: a star or a confirm says nothing about getting down
+        how = state or ("cancelled" if status == dj.CANCELLED else "there")
     person = _person(container, job) or {}
     key = f"network:{job['id']}"
     t = trips(container)

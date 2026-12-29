@@ -728,3 +728,104 @@ bool askodoxEyesTurned(List<double> before, List<int> now) {
   }
   return diff >= now.length * 0.6;
 }
+
+// ------------------------------------------------------------------------------------------------ does it still see?
+
+/// How much a picture varies (standard deviation of its cells) and how bright it is.
+({double spread, double mean}) askodoxEyesShapes(List<int> grid) {
+  if (grid.isEmpty) return (spread: 0, mean: 0);
+  final mean = grid.fold<int>(0, (a, b) => a + b) / grid.length;
+  final sq = grid.fold<double>(0, (a, b) => a + (b - mean) * (b - mean)) / grid.length;
+  return (spread: math.sqrt(sq), mean: mean);
+}
+
+/// Does a camera that stays still see its usual view (owner 2026-12-28, docs/designs/four-videos/camera_stays.md)?
+/// Feed it every look; it answers once 'covered' or 'turned' when that lasted [hold], and once 'back' when the view is there again.
+class AskodoxEyesSight {
+  static const hold = Duration(seconds: 60), learn = Duration(minutes: 5), settled = Duration(minutes: 15);
+  static const _shapes = 12.0; // a picture with something in it
+
+  List<double>? _view;
+  double _spread = 0;
+  DateTime? _viewSince, _since, _last, _fine;
+  String _may = '';
+  int _looks = 0;
+
+  /// '' | 'covered' | 'turned': what was told and is still so.
+  String told = '';
+
+  /// The flat picture is dark: lights out looks the same as a hand over the lens.
+  bool dark = false;
+
+  /// Since when it is as it is now.
+  DateTime? get since => _since;
+
+  void reset() {
+    _view = null;
+    _viewSince = _since = _last = _fine = null;
+    _may = told = '';
+    _looks = 0;
+    dark = false;
+  }
+
+  String feed(List<int> grid, DateTime now, {bool turns = false}) {
+    if (_last != null && now.difference(_last!) > const Duration(minutes: 5)) {
+      _may = '';
+      _since = null;
+      _looks = 0;
+    }
+    _last = now;
+    final s = askodoxEyesShapes(grid);
+    final view = _view;
+    if (view == null) {
+      if (s.spread < _shapes) return ''; // nothing to compare with yet: a dark shop before it opens
+      _view = askodoxEyesBackground(null, grid);
+      _spread = s.spread;
+      _viewSince = now;
+      return '';
+    }
+    final flat = s.spread < _shapes && s.spread < _spread * 0.25;
+    final other = !flat && !turns && now.difference(_viewSince!) >= learn && askodoxEyesTurned(view, grid);
+    final may = flat ? 'covered' : (other ? 'turned' : '');
+    if (may.isEmpty) {
+      _view = askodoxEyesBackground(view, grid);
+      _spread = _spread * 0.9 + s.spread * 0.1;
+      _may = '';
+      _since = null;
+      _looks = 0;
+      if (told.isEmpty) return '';
+      _fine ??= now;
+      if (now.difference(_fine!) < const Duration(seconds: 10)) return '';
+      told = '';
+      _fine = null;
+      return 'back';
+    }
+    _fine = null;
+    if (may != _may) {
+      _may = may;
+      _since = now;
+      _looks = 0;
+    }
+    _looks++;
+    dark = flat && s.mean < 14;
+    final lasted = now.difference(_since!);
+    if (may == 'turned' && lasted >= settled) {
+      reset(); // it stands there now: from here on this is its view
+      return '';
+    }
+    if (told == may || lasted < hold || _looks < 3) return '';
+    told = may;
+    return may;
+  }
+
+  /// Not told after all (lights out): asked again only when it changes.
+  void hush() => told = _may;
+}
+
+/// One line for the camera phone and the owner's page.
+String askodoxEyesBlindWords(String why, bool te) => switch (why) {
+      'covered' => askodoxWords(te, 'ఏమీ కనిపించడం లేదు. ఏదో అడ్డం ఉందేమో, లైట్లు ఆగి ఉండొచ్చు.',
+          'It sees nothing. Something may be in front of it, or the lights are off.'),
+      'turned' => askodoxWords(te, 'వేరే వైపు చూస్తోంది. ఎవరో తిప్పారేమో చూడండి.', 'It looks somewhere else. Please check whether it was moved.'),
+      _ => askodoxWords(te, 'మళ్ళీ కనిపిస్తోంది.', 'It sees again.'),
+    };

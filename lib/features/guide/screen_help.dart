@@ -2202,11 +2202,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'For a camera that stays in the shop all day: open "CCTV, an old phone, the report". Step 1: tap Start; I watch for a few days and give one report. Not needed? Tap "Not needed".',
     'Step 2, with that part open: say on the mic below what the camera should do, for example "tell me when people wait at the counter". Yes, then choose this phone, an old phone or CCTV / DVR.',
     'Moments: what happened comes as small pictures with the time. Tap one to play it. They stay on the phone that watches.',
+    'How to put a camera that stays: higher than a hand can reach, two cameras seeing each other, the wire in a pipe, the recorder locked away, a battery (UPS) for power cuts. If a camera is covered or turned, the phone that watches tells you.',
   ], [
     '"కెమెరా ఆన్ చెయ్యి" నొక్కి, ఈ ఫోన్‌ని షాప్ వైపు పెట్టండి. ఏం కనిపిస్తుందో నేను చెప్తాను, మీరు అవును, కాదు అనండి, తర్వాత ఏం చూడాలో చెప్పండి. కింద మైక్‌లో కూడా చెప్పొచ్చు. పట్టుకున్నవి ఇక్కడే కనిపిస్తాయి.',
     'షాప్‌లోనే ఉండి రోజంతా చూసే కెమెరా కావాలంటే "CCTV, పాత ఫోన్, రిపోర్ట్" తెరవండి. స్టెప్ 1: మొదలుపెట్టు నొక్కండి, కొన్ని రోజులు చూసి ఒక రిపోర్ట్ ఇస్తాను. వద్దంటే "అవసరం లేదు" నొక్కండి.',
     'స్టెప్ 2, ఆ భాగం తెరిచాక: కెమెరా ఏం చేయాలో కింద మైక్‌లో చెప్పండి, ఉదా: "కౌంటర్ దగ్గర జనం వేచి ఉంటే చెప్పు". అవును అని, ఈ ఫోన్, పాత ఫోన్ లేదా CCTV / DVR ఎంచుకోండి.',
     'మూమెంట్స్: అక్కడ జరిగినవి టైమ్‌తో చిన్న బొమ్మలుగా వస్తాయి. నొక్కితే ఆడుతుంది. అవి చూస్తున్న ఫోన్‌లోనే ఉంటాయి.',
+    'షాప్‌లోనే ఉండే కెమెరా: చేతికి అందనంత ఎత్తులో, రెండు కెమెరాలు ఒకదాన్ని ఒకటి చూసేలా, వైర్ పైపులో, రికార్డర్ తాళం వేసిన చోట, కరెంట్ పోతే బ్యాటరీ (UPS). కెమెరాకి అడ్డం వచ్చినా, ఎవరైనా తిప్పినా చూస్తున్న ఫోన్ చెప్తుంది.',
   ]),
   '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
     'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',

@@ -991,6 +991,22 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             key: ValueKey('askodoxEyesOffline-$o')),
       ));
     }
+    final yesterday = DateTime.now().subtract(const Duration(days: 1)).toIso8601String().substring(0, 16);
+    for (final b in _book.blind.reversed.take(3)) {
+      final parts = b.split('|');
+      if (parts.length < 4 || parts[1].length < 16 || parts[1].compareTo(yesterday) < 0) continue;
+      final at = parts[1].substring(11, 16), end = parts[3].length >= 16 ? parts[3].substring(11, 16) : '';
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(
+            end.isEmpty
+                ? '⚠ ${parts.first} · $at · ${askodoxEyesBlindWords(parts[2], te)}'
+                : te
+                    ? '${parts.first}: $at నుండి $end వరకు కనిపించలేదు. ఇప్పుడు కనిపిస్తోంది.'
+                    : askodoxFill('{0}: nothing seen from {1} to {2}. It sees again now.', [parts.first, at, end]),
+            key: ValueKey('askodoxEyesBlind-$b')),
+      ));
+    }
     if (_book.practice > 0) {
       out.add(Padding(
         padding: const EdgeInsets.only(bottom: 8),

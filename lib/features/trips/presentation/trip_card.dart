@@ -131,6 +131,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   }
 
   void _set(Map<String, Object?> fresh) {
+    if (!mounted) return; // the sheet was closed while the server answered
     setState(() => _card = fresh);
     widget.onChanged?.call(fresh);
     _pace();
@@ -140,13 +141,19 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     }
   }
 
+  bool _sending = false;
+
   Future<void> _shareRide(AskodoxPosRepository repo, String id) async {
+    if (_sending) return;
+    _sending = true;
     try {
       final got = await repo.dispatchShare(id);
       await askodoxShareText('${(te ? got['text_te'] : askodoxInWords(got['text_en'])) ?? ''}');
       _set(await repo.dispatchTrip(id, te: te));
     } on AskodoxPosException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+    } finally {
+      _sending = false;
     }
   }
 
@@ -569,8 +576,8 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         const SizedBox(height: 4),
         Text(
             inside
-                ? askodoxWords(te, 'ASKODOX వాళ్ళకి చెప్పాం. ప్రమాదం అనిపిస్తే కింద SOS నొక్కండి, 112 కి కాల్ చేయండి.',
-                    'We told the ASKODOX team. If you feel in danger press SOS below and call 112.')
+                ? askodoxWords(te, 'ప్రమాదం అనిపిస్తే ఇప్పుడే కింద SOS నొక్కి 112 కి కాల్ చేయండి. ASKODOX కి కూడా తెలుస్తుంది, కానీ మేము 24 గంటలూ చూడలేం.',
+                    'If you feel in danger press SOS below now and call 112. ASKODOX is told too, but we do not watch 24 hours.')
                 : askodoxWords(te, 'డ్రైవర్ రైడ్ ముగించారు.', 'The driver ended the ride.'),
             style: TextStyle(color: AskodoxLook.warnText)),
         const SizedBox(height: 8),
@@ -726,8 +733,8 @@ class _WhyCancelState extends State<_WhyCancel> {
           ] else ...[
             if (widget.fee > 0) ...[
               const SizedBox(height: 6),
-              Text(te ? 'డ్రైవర్ బయలుదేరారు. ఇప్పుడు రద్దు చేస్తే ₹${widget.fee} డ్రైవర్‌కి ఇవ్వాలి.'
-                  : askodoxFill('The driver has already started. If you cancel now, ₹{0} goes to the driver.', [widget.fee]),
+              Text(te ? 'డ్రైవర్ బయలుదేరారు. మీ అంతట మీరు రద్దు చేస్తే ₹${widget.fee} డ్రైవర్‌కి ఇవ్వాలి.'
+                  : askodoxFill('The driver has already started. If you cancel yourself, ₹{0} goes to the driver.', [widget.fee]),
                   key: const Key('askodoxTripWhyFee')),
             ],
             _choice('not_needed', askodoxWords(te, 'ఇక అవసరం లేదు', 'Not needed any more'), () => end('not_needed')),

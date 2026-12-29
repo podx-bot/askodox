@@ -11212,6 +11212,47 @@
       ]
     },
     {
+      "id": "camera_that_stays",
+      "name": "A camera that stays: how to put it, and told when it is covered or turned",
+      "purpose": "Owner 2026-12-28 (four videos, part 3): a shop knows how to put its camera so it is not lost, and hears at once when it sees nothing.",
+      "expected_behavior": "Design docs/designs/four-videos/camera_stays.md. AskodoxEyesSight says 'covered' (flat picture) or 'turned' (another picture, light evened out) after 60 seconds, by day only; lights out before closing or on every camera is not told. One push to the owner and managers (box hint 'blind', at most one every ten minutes a shop) and a line for a day on the camera eyes page, with the time it saw again. No picture leaves the phone. The guide is one drawn picture and five lines in a sheet on the camera page.",
+      "roles": [
+        "owner",
+        "manager"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxCameraStays"
+        ],
+        "symbols": [
+          "AskodoxEyesSight",
+          "AskodoxCameraStays"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_sight_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-28 (four videos, in this order)",
+          "date": "2026-12-29"
+        }
+      ]
+    },
+    {
       "id": "seller_pay_when",
       "name": "When the money is paid: the seller decides, the buyer says yes or no",
       "purpose": "Owner 2026-12-22: money on arrival (cash or the shop's own QR, then the parcel is handed over) everywhere; a shop or driver may ask for it first, and the buyer accepts that before ordering or leaves.",
