@@ -75,7 +75,12 @@ def prompt_block(capabilities: Any) -> str:
 
 
 def chosen(data: Any, capabilities: Any) -> bool:
-    return CAPABILITY in tuple(capabilities or ()) and isinstance(data, dict) and str(data.get("to_pay")).strip().lower() == "true"
+    if CAPABILITY not in tuple(capabilities or ()) or not isinstance(data, dict):
+        return False
+    # Its own name for the same choice with the field left out ("set_bill_reminder", real model 2026-12-29); not for this talk = it leaves.
+    name = str(data.get("action") or "").strip().lower()
+    own = re.search(r"remind|save|keep", name) and re.search(r"(?:^|_)(?:bill|payment|pay|due|rent|emi|fee|premium)s?(?:_|$)", name)
+    return str(data.get("to_pay")).strip().lower() == "true" or bool(own and not data.get("chat_card") and not data.get("make"))
 
 
 def money(paise: Optional[int]) -> str:

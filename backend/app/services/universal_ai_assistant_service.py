@@ -961,7 +961,8 @@ PLANNER_PROMPT = (
     "conversation. Else \"\".\n"
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
     "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
-    "buy, to find shops / people, for videos, or for advice / a decision.\n"
+    "buy, to find shops / people, for videos, for advice / a decision, or when they tell ASKODOX to do it for them (save this "
+    "bill, remind me on Sunday).\n"
     "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
     "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
@@ -2525,7 +2526,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual

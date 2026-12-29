@@ -49,7 +49,12 @@ SYSTEM = """You do sums for a person in India, inside ASKODOX, with a calculator
 
 EVERY WORD YOU SAY IS IN %(language)s"""
 
-LEAVE = {"name": "leave", "description": "Their words are not about a sum, or they want something done with it (saved, remembered, sent).", "input_schema": {"type": "object", "properties": {}}}
+LEAVE = {"name": "leave", "description": "Their words are not about a sum, or they want something done with it (saved, remembered, sent).", "input_schema": {"type": "object", "properties": {
+    "to_pay": {"type": "boolean", "description": "true = it is a bill or money THEY have to pay, to be saved or remembered"}}}}
+
+
+class ToPay(Exception):
+    """The words after a sum: keep it as something they have to pay (to_pay_talk.py)."""
 
 
 class SumError(ValueError):
@@ -235,6 +240,8 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
             note = "\n\nBEFORE YOU ANSWER THIS TIME: say only figures the calculator gave you or they told you."
             force = "" if done else "calculate"
             continue
+        if any(u.get("name") == "leave" and (u.get("input") or {}).get("to_pay") is True for u in uses):
+            raise ToPay()
         if any(u.get("name") == "leave" for u in uses):
             return None
         answers = []

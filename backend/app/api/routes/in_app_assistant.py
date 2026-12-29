@@ -418,8 +418,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message)
     if talked:
         return talked
+    from app.services import exact_sums, to_pay_talk
     # "Add 123 to it" right after a sum goes straight back to the calculator (real model 2026-12-29: once it went to the advisor instead).
-    summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
+    try:
+        summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
+    except exact_sums.ToPay:  # "save this bill, I pay on Monday": straight there, the planner once answered it with how-to steps
+        summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message)
+        if talked:
+            return talked
     if summed:
         if on_text is not None:
             on_text(summed)
@@ -490,8 +496,6 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         cards = _chat_cards(request, payload, capabilities)
         if cards and _accepts(service.decide, "chat_cards"):
             extra["chat_cards"] = cards
-        from app.services import exact_sums, to_pay_talk
-
         if getattr(service, "anthropic_api_key", ""):
             extra["capabilities"] = [*capabilities, exact_sums.CAPABILITY, *([to_pay_talk.CAPABILITY] if _signed_user(request) else [])]
         if on_text is not None and _accepts(service.decide, "on_text"):
@@ -547,7 +551,15 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
 
         if decision and decision.get("sums"):
-            summed = _sums_talk(service, user_words, payload.message, locale, history, request=request)
+            try:
+                summed = _sums_talk(service, user_words, payload.message, locale, history, request=request)
+            except exact_sums.ToPay:
+                summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message)
+                if talked:
+                    if on_text is not None:
+                        on_text(None)
+                        on_text(talked.reply)
+                    return talked
             if summed:
                 if on_text is not None:
                     on_text(None)  # words of the routing AI already shown are taken back
@@ -860,6 +872,11 @@ def _sums_talk(service: Any, words: str, message: str, locale: str | None, histo
     try:
         said = exact_sums.turn(words, ask=shopkeeper_talk.asker(service), facts=service.attachment_facts_of(message), before=history,
                                language=shop_talk._LANG.get(code, "the language they write in, in its own script."), script=shop_talk._SCRIPT.get(code)) or ""
+    except exact_sums.ToPay:
+        if request is not None and _signed_user(request):
+            shop_talk_store(request).save(_signed_user(request) + shop_talk.SUMS, None)
+            raise
+        said = ""
     except Exception:
         logger.exception("exact_sums: turn failed")
         said = ""

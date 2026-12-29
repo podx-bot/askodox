@@ -162,6 +162,19 @@ def test_the_calculator_hands_over_what_is_no_sum():
     assert es.turn("add 20 kilos", ask=Ask([say("Twenty kilos at which rate?")]), language="English", before=HISTORY) == "Twenty kilos at which rate?"
 
 
+def test_after_a_sum_it_goes_straight_to_what_they_have_to_pay(monkeypatch, tmp_path):
+    from app.services import shopkeeper_talk
+
+    kept = st.TalkStore(str(tmp_path / "t.db"))
+    kept.save(ME + st.SUMS, {"last": HISTORY[-1]["text"]})
+    monkeypatch.setattr(route, "shop_talk_store", lambda _r: kept)
+    monkeypatch.setattr(route, "_signed_user", lambda _r: ME)
+    monkeypatch.setattr(shopkeeper_talk, "asker", lambda _s: Ask([use("leave", to_pay=True)]))
+    with pytest.raises(es.ToPay):
+        route._sums_go_on(object(), _Service, WORDS, WORDS, "en", HISTORY)
+    assert not kept.get(ME + st.SUMS)
+
+
 def test_the_ai_chooses_it_and_the_next_words_come_back(monkeypatch, tmp_path, book):
     from types import SimpleNamespace
 
@@ -170,6 +183,8 @@ def test_the_ai_chooses_it_and_the_next_words_come_back(monkeypatch, tmp_path, b
 
     assert "to_pay: true" in tp.prompt_block([tp.CAPABILITY]) and not tp.prompt_block([])
     assert tp.chosen({"to_pay": True}, [tp.CAPABILITY]) and not tp.chosen({"to_pay": True}, []) and not tp.chosen({"to_pay": False}, [tp.CAPABILITY])
+    assert tp.chosen({"action": "set_bill_reminder"}, [tp.CAPABILITY]) and not tp.chosen({"action": "set_reminder"}, [tp.CAPABILITY])
+    assert not tp.chosen({"action": "save_bill", "chat_card": "shop_talk"}, [tp.CAPABILITY])
     kept, request = st.TalkStore(str(tmp_path / "t.db")), SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(container=None)))
     monkeypatch.setattr(route, "shop_talk_store", lambda _r: kept)
     monkeypatch.setattr(route, "_signed_user", lambda _r: ME)
