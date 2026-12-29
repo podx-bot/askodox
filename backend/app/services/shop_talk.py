@@ -1514,16 +1514,10 @@ def _foreign(reply: str, language: str) -> bool:
 
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
-<<<<<<< HEAD
          before: Optional[list[dict[str, Any]]] = None, facts: str = "") -> Optional[dict[str, Any]]:
-    """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for};
-    None = not for this talk (nothing changed). ``facts`` = what a photo sent with these words shows.
-=======
-         before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
     """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for,
     "bills" = the bills made now, drawn under the answer as the shop's own paper};
-    None = not for this talk (nothing changed).
->>>>>>> origin/main
+    None = not for this talk (nothing changed). ``facts`` = what a photo sent with these words shows.
     ``ask(system=, tools=, messages=)`` = one model call."""
     words = str(words or "").strip()[:1500]
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -1539,15 +1533,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     calls = 0
     written = list(state.get("wrote") or [])[-3:]  # what ASKODOX itself wrote in this talk, for the words that follow
 
-<<<<<<< HEAD
-    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "") -> dict[str, Any]:
-        kept = [*talk, {"role": "user", "text": shown}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
-        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed,
-=======
     def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "", bills: tuple[dict[str, str], ...] = ()) -> dict[str, Any]:
-        kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
+        kept = [*talk, {"role": "user", "text": shown}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
         return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed, "bills": list(bills),
->>>>>>> origin/main
                 "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
 
     def write() -> dict[str, Any]:
