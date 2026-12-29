@@ -10,6 +10,7 @@ import random
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -59,6 +60,18 @@ def main() -> int:
     owner, person = "app-phone-9200009901", "app-phone-9200009902"
     pos_frontdesk._store(_Req).create_business(owner, {"name": "Sai Chicken", "registration_type": "unregistered", "state_code": "37"})
     heads = {who: {"Authorization": f"Bearer {issue_token(who, app.state.container.settings.session_token_secret)}"} for who in (owner, person)}
+    for who in (owner, person):  # testers: a wrong total is put right before or under the answer (answer_checker.py), as on their phones
+        test_runs._store(app.state.container).add_tester(who)
+
+    def in_the_end(got: dict, who: str) -> str:
+        """What stands in the chat when the look at the answer is over."""
+        for _ in range(20 if got.get("check_id") else 0):
+            time.sleep(3)
+            end = client.get(f"/api/in-app/answer-check/{got['check_id']}", headers=heads[who]).json()
+            if end["state"] != "wait":
+                return end.get("text") or str(got.get("reply") or "")
+        return str(got.get("reply") or "")
+
     luck = random.Random(29)
     rows = [(luck.randrange(3500, 5200) / 100, luck.randrange(12, 25)) for _ in range(34)]
     weight, birds = round(sum(r[0] for r in rows), 2), sum(r[1] for r in rows)
@@ -84,7 +97,7 @@ def main() -> int:
                 caps = CAPS if who == owner else [{"seller_mode": "buyer_mode"}.get(c, c) for c in CAPS if c != "shopping_tools"]
                 for words, want in said:
                     got = client.post("/api/in-app/assistant", headers=heads[who], json={"message": words, "locale": "te", "capabilities": caps, "history": history}).json()
-                    reply = str(got.get("reply") or "")
+                    reply = in_the_end(got, who)
                     ok = bool(re.search(r"[\u0c00-\u0c7f]", reply)) and all(any(abs(n - w) < 0.006 or (w > 1000 and abs(n - w) < 0.51) for n in numbers(reply)) for w in want)
                     bad += not ok
                     print(f"{'OK  ' if ok else 'FAIL'} [{'shop' if who == owner else 'me'} {got.get('action')}] {words.split(chr(10))[0]} -> {reply}   want {want}", flush=True)

@@ -30,6 +30,7 @@ KEEP_DAYS, STUCK_MINUTES = 14, 30
 BATCH, MAX_CALLS = 6, 5  # turns a call, calls a look
 TOKENS = 2600
 ONE_TOKENS = 1600  # one turn, with the whole right answer
+ASKED_LETTERS, TALK_LETTERS = 1000 + exact_sums.KEEP_FACTS + 100, 400  # a photo's list of numbers is kept whole
 HOLD_SECONDS, BILL_SECONDS = 12.0, 8.0  # how long an answer with money in it may wait for the look
 FACTS = "Attachment facts:"
 # What was wrong -> the word shown. The app itself did the wrong thing in APP: a lesson for the brain alone does not repair it.
@@ -76,7 +77,8 @@ _WHOLE = """
 For a wrong one "right_answer" is sent to the person as it stands: the WHOLE answer they should have got, in their language and letters, plain spoken words, no
 markdown, nothing you are not sure of, and it never says that something was done or saved. When the right answer needs something you cannot see, ask them for it there.
 "sorry": one short line in the same language and letters, that what you said just before was wrong.
-"work": for kind sum, the sum itself in rows for a calculator, numbers as they stand in the turn: [{{"name": "total", "sum": "2*240+72"}}]; the last row is the answer."""
+"work": for kind sum, the sum itself in rows for a calculator, numbers as they stand in the turn: [{{"name": "total", "sum": "2*240+72"}}],
+one row for each figure your right_answer tells, a long list written out in full, no other rows."""
 Writer = Callable[[str, int], str]
 
 
@@ -160,11 +162,11 @@ def keep(db: str, user: str, *, asked: str, history: List[Dict[str, str]], decis
         why, right = f"“{written}” అని చెప్పింది, సరైనది {_plain(total)}.", f"{written.rsplit('=', 1)[0].strip()} = {_plain(total)}"
     elif not reply.strip() and did in ("action=-", "action=UNKNOWN"):
         state, kind, why = "wrong", "no_answer", "అడిగినదానికి జవాబే రాలేదు."
-    talk = [{"role": str(t.get("role") or "")[:10], "text": mask_sensitive(str(t.get("text") or ""))[:400]} for t in history[-6:]]
+    talk = [{"role": str(t.get("role") or "")[:10], "text": exact_sums.cut(mask_sensitive(str(t.get("text") or "")), TALK_LETTERS)} for t in history[-6:]]
     row = uuid.uuid4().hex[:16]
     with closing(_connect(db)) as conn:
         conn.execute("INSERT INTO answer_checks(id, user_id, at, asked, talk, answer, did, language, state, kind, why, right_answer) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (row, user, _now().isoformat(), mask_sensitive(str(asked))[:2600], json.dumps(talk, ensure_ascii=False), mask_sensitive(reply)[:3000], mask_sensitive(did),
+                     (row, user, _now().isoformat(), mask_sensitive(str(asked))[:ASKED_LETTERS], json.dumps(talk, ensure_ascii=False), mask_sensitive(reply)[:3000], mask_sensitive(did),
                       str(language or "")[:10], state, kind, mask_sensitive(why)[:400], mask_sensitive(right)[:900]))
     return row
 
@@ -301,7 +303,7 @@ def _made(decision: Dict[str, Any]) -> bool:
 def _may_tell(decision: Dict[str, Any]) -> bool:
     """Never while a yes of theirs is awaited: a figure told now would not be the one their yes writes."""
     entities = decision.get("entities") if isinstance(decision.get("entities"), dict) else {}
-    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option", "create_poster")
+    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option", "create_poster", "to_pay")
 
 
 class Held:
@@ -402,8 +404,8 @@ def begin(container: Any, user: str, *, asked: str, history: List[Dict[str, str]
     now = Now(row)
     # What was hidden from the check (a phone number) must not go out as dots, and a cut answer cannot be told whole.
     reply = str(decision.get("reply") or "")
-    short = any(len(str(t.get("text") or "")) > 400 for t in history[-6:])  # keep() cuts them
-    whole = not cut and mask_sensitive(asked) == asked and mask_sensitive(reply) == reply and len(asked) <= 2600 and len(reply) <= 3000
+    short = any(exact_sums.cut(t.get("text"), TALK_LETTERS) != str(t.get("text") or "") for t in history[-6:])  # keep() cuts them
+    whole = not cut and mask_sensitive(asked) == asked and mask_sensitive(reply) == reply and len(asked) <= ASKED_LETTERS and len(reply) <= 3000
     may = whole and _may_tell(decision)
 
     def work() -> None:
@@ -418,14 +420,15 @@ def begin(container: Any, user: str, *, asked: str, history: List[Dict[str, str]
     return now
 
 
-def _figure(c: Dict[str, Any], seen: str) -> Optional[float]:
-    """What the calculator makes of the judge's own rows, when that figure stands in the right answer; else None."""
+def _figures(c: Dict[str, Any], seen: str) -> Optional[List[float]]:
+    """What the calculator makes of the judge's own rows, when every one of these figures stands in the right answer; else None."""
     rows = [r for r in c.get("work") or [] if isinstance(r, dict)] if isinstance(c.get("work"), list) else []
     try:  # the rows are the model's: anything may stand there
-        value = exact_sums.last_value({"rows": rows}, seen)
+        values = exact_sums.ends({"rows": rows}, seen)
     except Exception:  # noqa: BLE001
         return None
-    return value if any(abs(value - n) <= 1 for n in exact_sums.numbers(c.get("right_answer"))) else None
+    told = exact_sums.numbers(c.get("right_answer"))
+    return values if values and all(any(abs(v - n) <= 1 for n in told) for v in values) else None
 
 
 def _agree(looks: List[Optional[Dict[str, Any]]], seen: str) -> bool:
@@ -434,8 +437,8 @@ def _agree(looks: List[Optional[Dict[str, Any]]], seen: str) -> bool:
         return False
     if all(c["kind"] != "sum" for c in looks):
         return True
-    figures = [_figure(c, seen) for c in looks]
-    return None not in figures and max(figures) - min(figures) <= 1
+    figures = [_figures(c, seen) for c in looks]
+    return all(f is not None and len(f) == len(figures[0]) and all(abs(x - y) <= 1 for x, y in zip(f, figures[0])) for f in figures)
 
 
 def _look_at_one(container: Any, now: Now, may: bool, writer: Optional[Writer], model: str, no_sums: bool = False) -> None:

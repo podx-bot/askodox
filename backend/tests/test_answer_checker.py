@@ -261,12 +261,25 @@ def test_what_waits_for_a_yes_or_was_already_done_is_not_changed(box, monkeypatc
         assert bool(final["check_id"]) == ("waits" not in more.get("entities", {}))
 
 
+def test_two_totals_are_both_worked_out(box, monkeypatch):
+    container, client, _db = box
+    head = person(container)
+    facts = "\nAttachment facts: " + " ; ".join(f"{n}) {40 + n}.5 , 12" for n in range(1, 31))
+    weights, birds = "+".join(f"{40 + n}.5" for n in range(1, 31)), "+".join(["12"] * 30)
+    brain(monkeypatch, container, "బరువు 1440.22 కేజీలు, కోళ్ళు 360. = 1440.22")
+    good = {**SUM, "right_answer": "మొత్తం బరువు 1680 కేజీలు, కోళ్ళు 360.", "work": [{"name": "w", "sum": weights}, {"name": "b", "sum": birds}]}
+    the_judge(monkeypatch, good)
+    assert stream(client, head, "అన్నీ కలుపు" + facts)[-1]["decision"]["reply"] == good["right_answer"]
+    the_judge(monkeypatch, {**good, "right_answer": "మొత్తం బరువు 1680 కేజీలు, కోళ్ళు 340."})
+    assert "1440.22" in stream(client, head, "అన్నీ కలిపి చెప్పు" + facts)[-1]["decision"]["reply"]
+
+
 def test_a_photo_list_that_was_cut_is_never_added_up_again(box, monkeypatch):
     container, client, _db = box
     head = person(container)
     prompts = the_judge(monkeypatch, SUM)
     brain(monkeypatch, container, "మొత్తం 312 రూపాయలు.")
-    final = stream(client, head, ASKED + "\nAttachment facts: " + "45.5, " * 400)[-1]["decision"]
+    final = stream(client, head, ASKED + "\nAttachment facts: " + "45.5, " * 900)[-1]["decision"]
     assert final["reply"].startswith("మొత్తం 312") and len(prompts) == 1
 
 

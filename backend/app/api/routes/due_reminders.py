@@ -29,7 +29,7 @@ def service(container: Any) -> DueReminders:
         push = push_service(container)
 
         def notify(user_id: str, title: str, body: str, route: str, event_key: str) -> None:
-            push.notify(user_id, title=title, body=body, route=route, event_key=event_key)
+            push.notify(user_id, title=title, body=body, route=route, event_key=event_key, must=True)
 
         existing = DueReminders(container.settings.database_path, notify=notify)
         try:

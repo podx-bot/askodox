@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, exact_sums, openai_models
+from app.services import company_rest, exact_sums, openai_models, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -961,7 +961,8 @@ PLANNER_PROMPT = (
     "conversation. Else \"\".\n"
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
     "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
-    "buy, to find shops / people, for videos, or for advice / a decision.\n"
+    "buy, to find shops / people, for videos, for advice / a decision, or when they tell ASKODOX to do it for them (save this "
+    "bill, remind me on Sunday).\n"
     "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
     "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
@@ -2390,6 +2391,7 @@ class UniversalAIAssistantService:
             + askodox_self.prompt_block()
             + ai_choice.prompt_block()
             + exact_sums.prompt_block(capabilities)
+            + to_pay_talk.prompt_block(capabilities)
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2524,7 +2526,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2573,6 +2575,9 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
+                return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
+                        "entities": entities, "to_pay": True}
             if "shop_talk" in tuple(chat_cards or ()):
                 # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
                 picked = ai_choice.read(data, chat_cards)
