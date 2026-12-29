@@ -15,7 +15,7 @@ import '../home/domain/shopping_mode.dart';
 import '../money_home/money_home_pages.dart';
 import '../money_home/money_home_store.dart';
 import '../money_home/payment_voice_sheet.dart' show askodoxOpenPaymentVoice;
-import '../money_home/shop_setup_card.dart';
+import '../money_home/earn_start.dart';
 import '../pos/presentation/pos_queue_card.dart';
 import 'agent_pages.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
@@ -460,7 +460,7 @@ class AskodoxAgentPanel extends ConsumerWidget {
   }
 }
 
-/// A person on the business side with no shop yet: the one-card shop setup.
+/// A person on the business side with no shop yet: what do you do? (a shop, delivery, driver, repairs, work for others).
 class AskodoxOneShopSetup extends ConsumerWidget {
   const AskodoxOneShopSetup({super.key});
 
@@ -469,7 +469,7 @@ class AskodoxOneShopSetup extends ConsumerWidget {
         // The card is a scrolling page of its own: inside another scroll it needs a height.
         builder: (context, box) => SizedBox(
           height: box.hasBoundedHeight ? box.maxHeight : MediaQuery.sizeOf(context).height * .62,
-          child: AskodoxShopSetupCard(onCreated: (id) async {
+          child: AskodoxEarnStart(onCreated: (id) async {
             await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
             ref.invalidate(askodoxMyShopsProvider);
           }),

@@ -125,6 +125,21 @@ String askodoxLaunchFolderName(String id, bool te) {
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)
 
+/// The person's OWN earning work, with or without a shop (owner 2026-12-29: earning = My Business, spending = Me).
+const askodoxEarnPageIds = ['s.mydeliveries', 's.mywork', 's.partner'];
+
+List<AskodoxLaunchPage> get askodoxEarnPages => <AskodoxLaunchPage>[
+      // The person's own delivery work for every shop they work for (colour, offers, the job, money).
+      AskodoxLaunchPage('s.mydeliveries', 'My delivery work', 'నా డెలివరీ పని', Icons.delivery_dining_rounded,
+          AskodoxLook.accentText,
+          route: '/me/deliveries'),
+      AskodoxLaunchPage('s.mywork', 'I want work', 'నేను పని చేస్తా', Icons.engineering_rounded, AskodoxLook.accentText,
+          route: '/me/work'),
+      AskodoxLaunchPage('s.partner', 'Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి',
+          Icons.two_wheeler, AskodoxLook.accentText,
+          route: '/me/join-partner'),
+    ];
+
 /// The Buyer side: the person's own money, bills, orders from shops and shops they follow. History lives in the ☰ menu;
 /// Home, Live Work and Ask are on the bottom bar, the bell on the header -- never repeated here.
 List<AskodoxLaunchPage> get askodoxBuyerPages => <AskodoxLaunchPage>[
@@ -148,11 +163,6 @@ List<AskodoxLaunchPage> get askodoxBuyerPages => <AskodoxLaunchPage>[
       route: '/me/tickets'),
   AskodoxLaunchPage('b.jobs', 'My repairs & orders', 'నా రిపేర్లు & ఆర్డర్లు', Icons.build_circle_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       route: '/me/jobs'),
-  // The person's own delivery work for every shop they work for (colour, offers, the job, money).
-  AskodoxLaunchPage('b.deliveries', 'My delivery work', 'నా డెలివరీ పని', Icons.delivery_dining_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
-      route: '/me/deliveries'),
-  AskodoxLaunchPage('b.work', 'I want work', 'నేను పని చేస్తా', Icons.engineering_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
-      route: '/me/work'),
   AskodoxLaunchPage('b.hire', 'Hire a worker', 'పని వాళ్ళు కావాలి', Icons.person_search_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/hire'),
   AskodoxLaunchPage('b.monthly', 'My monthly plans', 'నా నెలవారీ', Icons.event_repeat_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
@@ -265,7 +275,7 @@ AskodoxLaunchLayout askodoxBuyerShippedLayout() => const AskodoxLaunchLayout([
         'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
         'b.prescription', 'b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups',
       ]),
-      AskodoxLaunchEntry.folder('step.a.people', '', ['b.work', 'b.hire', 'b.deliveries']),
+      AskodoxLaunchEntry.folder('step.a.people', '', ['b.hire']),
       AskodoxLaunchEntry.folder('step.a.camera', '', ['b.cameraai', 'b.creatorcam']),
       AskodoxLaunchEntry.folder('step.a.marketing', '', ['b.reels', 'b.myposts']),
       AskodoxLaunchEntry.folder('step.a.manager', '', ['b.meeting', 'b.mentor', 'b.skills']),

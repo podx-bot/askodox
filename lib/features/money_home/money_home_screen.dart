@@ -25,7 +25,7 @@ import 'money_home_pages.dart';
 import 'money_home_store.dart';
 import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
-import 'shop_setup_card.dart';
+import 'earn_start.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/app_words.dart';
@@ -272,7 +272,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       error: (e, _) => _retry(te, () => ref.invalidate(askodoxMyShopsProvider)),
       data: (list) {
         if (list.isEmpty) {
-          return AskodoxShopSetupCard(onCreated: (id) async {
+          return AskodoxEarnStart(onCreated: (id) async {
             await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
             ref.invalidate(askodoxMyShopsProvider);
           });

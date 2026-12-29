@@ -84,7 +84,7 @@ final askodoxGuidePagesProvider = Provider<AskodoxGuidePages>((ref) => (path) as
           }
         }
       } catch (_) {} // no net / signed out: the person's own pages still open
-      for (final p in askodoxBuyerPages) {
+      for (final p in [...askodoxBuyerPages, ...askodoxEarnPages]) {
         add(p.id, p.en, p.te, p.route);
       }
       return out;
