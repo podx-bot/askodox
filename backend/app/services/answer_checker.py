@@ -31,7 +31,7 @@ BATCH, MAX_CALLS = 6, 5  # turns a call, calls a look
 TOKENS = 2600
 ONE_TOKENS = 1600  # one turn, with the whole right answer
 ASKED_LETTERS, TALK_LETTERS = 1000 + exact_sums.KEEP_FACTS + 100, 400  # a photo's list of numbers is kept whole
-HOLD_SECONDS, BILL_SECONDS = 12.0, 8.0  # how long an answer with money in it may wait for the look
+HOLD_SECONDS, BILL_SECONDS = 15.0, 8.0  # how long an answer with money in it may wait for the look
 FACTS = "Attachment facts:"
 # What was wrong -> the word shown. The app itself did the wrong thing in APP: a lesson for the brain alone does not repair it.
 KINDS = {"sum": "లెక్క తప్పు", "did_wrong": "అడగనిది చేసింది", "misread": "అడిగింది అర్థం కాలేదు", "fact": "తప్పు సమాచారం", "promise": "చేయనిది చేశానంది",

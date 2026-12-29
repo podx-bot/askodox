@@ -30,7 +30,7 @@ on known right and wrong turns.
 ## V2: at once (owner 2026-12-29 21:14 "when a mistake comes, does it not repair it and answer rightly at once?", plan shown, "Yes")
 Same people only: staff and testers.
 1. MONEY OR A SUM IN THE ANSWER: held from the first figure on (`Held`; words before it go out as they come), read again, and it goes out repaired. At most
-   `HOLD_SECONDS` 12 (a spoken bill 8); then it goes out as it is and 2 applies. A bill two looks call "not asked for" is dropped and the chat's AI answers.
+   `HOLD_SECONDS` 15 (a spoken bill 8); then it goes out as it is and 2 applies. A bill two looks call "not asked for" is dropped and the chat's AI answers.
 2. ANY OTHER ANSWER goes out as before with `check_id`; the app asks `GET /api/in-app/answer-check/{id}` every 3 s, 14 times, and adds "what I said was wrong,
    this is right" under it (aloud when that turn was spoken, never over the person's own words).
 3. WHAT THE PERSON IS TOLD is stricter than what the owner's page shows: two looks that know nothing of each other must both say wrong; a sum only when the

@@ -209,13 +209,23 @@ def assistant_decision(payload: AssistantRequest, request: Request) -> Assistant
     return _checked(payload, request, _assistant_answer(payload, request))
 
 
+def _held_for(request: Request, tell: Any) -> Any:
+    """Staff and testers: an answer with money in it is held from the first figure on until it was read again. None = everybody else."""
+    from app.services import answer_checker
+
+    try:
+        return answer_checker.Held(tell) if answer_checker.for_them(request.app.state.container, _signed_user(request)) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _checked(payload: AssistantRequest, request: Request, decision: AssistantDecision, held: Any = None) -> AssistantDecision:
     """Staff and testers' turns are read again at once (answer_checker.py): an answer with money in it goes out repaired, any other gets
     its right answer a moment later. Everybody else's, and a check that fails, go out as they are."""
     from app.services import answer_checker, exact_sums
 
-    container, user = request.app.state.container, _signed_user(request)
     try:
+        container, user = request.app.state.container, _signed_user(request)
         if answer_checker.for_them(container, user):
             facts = payload.message.partition(FACTS_MARK)[2].strip()
             words = _user_words(container.universal_ai_assistant_service, payload.message)
@@ -269,10 +279,7 @@ async def assistant_decision_stream(payload: AssistantRequest, request: Request)
         except RuntimeError:  # the server is closing: nobody reads any more
             pass
 
-    from app.services import answer_checker
-
-    # An answer with money in it is held from the first figure on until it was read again (staff and testers).
-    held = answer_checker.Held(tell) if await run_in_threadpool(answer_checker.for_them, request.app.state.container, _signed_user(request)) else None
+    held = await run_in_threadpool(_held_for, request, tell)
     say = held or tell
 
     def on_text(piece: str | None) -> None:
