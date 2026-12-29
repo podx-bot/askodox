@@ -12,6 +12,7 @@ import '../../../services/media_picker.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_item_icons.dart';
 import '../domain/pos_money.dart';
+import '../domain/shop_forms.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../shared/widgets/net_picture.dart';
@@ -115,7 +116,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               Text(priceText, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
               if (stock != null)
-                Text('${askodoxWords(te, 'స్టాక్', 'Stock')} ${askodoxQty(askodoxPosInt(stock), '${product['unit']}')}',
+                Text('${askodoxWords(te, 'స్టాక్', 'Stock')} ${askodoxQty(askodoxPosInt(stock), askodoxUnitWord('${product['unit']}', te))}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 10.5, color: low ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : AskodoxLook.adapt(const Color(0xFF5A4530)))),
@@ -172,7 +173,27 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
   final _minimum = TextEditingController();
   bool _busy = false;
 
-  String get _unit => '${widget.product['unit'] ?? ''}';
+  String get _unitKey => '${widget.product['unit'] ?? ''}';
+  String get _unit => askodoxUnitWord(_unitKey, askodoxPosTe(context));
+
+  /// Quantities people buy of this kind of item (Business Kit), one tap each instead of typing 0.25.
+  List<int> get _steps {
+    final forms = AskodoxShopForms.of(ref.read(askodoxPosBusinessProvider(widget.businessId)).valueOrNull);
+    final own = forms?.steps(_unitKey) ?? const <int>[];
+    if (own.isNotEmpty) return own;
+    return _unitKey == 'kg' || _unitKey == 'l' ? const [250, 500, 1000, 5000, 10000] : const [2000, 5000, 10000];
+  }
+
+  void _addStep(int milli) {
+    final price = askodoxPosInt(widget.product['price_paise']);
+    final text = _plain(milli);
+    if (_rows.any((r) => r.qty.text.trim() == text)) return;
+    setState(() {
+      _rows.removeWhere((r) => r.qty.text.trim().isEmpty && r.total.text.trim().isEmpty);
+      // Starts at the ordinary price for that quantity; the owner types his own over it.
+      _rows.add(_TierRow(text, askodoxPaise(askodoxRoundDiv(price * milli, 1000), symbol: false).replaceAll(',', '')));
+    });
+  }
 
   @override
   void initState() {
@@ -187,6 +208,10 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     final min = widget.product['min_qty_milli'];
     _minimum.text = min == null || askodoxPosInt(min) <= 0 ? '' : _plain(askodoxPosInt(min));
   }
+
+  bool get _byWeight => const {'kg', 'l', 'm'}.contains(_unitKey);
+
+  String _stepWords(bool te) => [for (final s in _steps.take(3)) askodoxQtyWord(s, _unitKey, te)].join(', ');
 
   static String _plain(int milli) {
     final v = milli / 1000;
@@ -205,7 +230,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
 
   void _addRow() {
     // A useful first row: a quarter of a kilo / litre, else empty.
-    final first = _rows.isEmpty && (_unit == 'kg' || _unit == 'l');
+    final first = _rows.isEmpty && (_unitKey == 'kg' || _unitKey == 'l');
     _rows.add(_TierRow(first ? '0.25' : '', ''));
   }
 
@@ -405,7 +430,9 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 key: const Key('askodoxPosTieredRate'),
                 contentPadding: EdgeInsets.zero,
                 value: false,
-                title: Text(askodoxWords(te, 'పరిమాణం బట్టి వేరే ధరలు (పావు కిలో, కిలో, 10 కిలోలు…)', 'Different rates by quantity (¼ kg, 1 kg, 10 kg…)')),
+                title: Text(te
+                    ? 'ఎక్కువ కొంటే వేరే ధర (${_stepWords(te)})'
+                    : askodoxFill('A different rate for more ({0})', [_stepWords(te)])),
               ),
             ]),
           ),
@@ -413,6 +440,17 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
             Text(
                 askodoxWords(te, 'ఎంత పరిమాణానికి ఎంత ధరో రాయండి. ఎక్కువ కొంటే ఆ వరుసలోని రేటు వాడుతుంది.', 'Write the price for each quantity. Larger amounts use the rate of the biggest row they reach.'),
                 style: const TextStyle(fontSize: 12)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final s in _steps)
+                  ActionChip(
+                    key: ValueKey('askodoxPosTierStep-$s'),
+                    label: Text(askodoxQtyWord(s, _unitKey, te), style: const TextStyle(fontSize: 15)),
+                    onPressed: () => _addStep(s),
+                  ),
+              ]),
+            ),
             for (var i = 0; i < _rows.length; i++)
               Row(key: ValueKey('askodoxPosTier-$i'), children: [
                 Expanded(
@@ -421,9 +459,9 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     controller: _rows[i].qty,
                     number: true,
                     label: te ? 'పరిమాణం ($_unit)' : askodoxFill('Quantity ({0})', [_unit]),
-                    guideEn: 'How much the customer buys for this rate, in $_unit. A quarter kilo is 0.25.',
-                    guideTe: 'ఈ ధరకు కస్టమర్ ఎంత కొంటారో ($_unit లో). పావు కిలో = 0.25.',
-                    exampleEn: '0.25 · 1 · 10 · 100',
+                    guideEn: _byWeight ? 'How much the customer buys for this rate, in $_unit. A quarter is 0.25.' : 'How many the customer buys for this rate.',
+                    guideTe: _byWeight ? 'ఈ ధరకు కస్టమర్ ఎంత కొంటారో ($_unit లో). పావు = 0.25.' : 'ఈ ధరకు కస్టమర్ ఎన్ని కొంటారో.',
+                    exampleEn: _byWeight ? '0.25 · 1 · 10' : '3 · 6 · 12',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -432,9 +470,9 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     key: ValueKey('askodoxPosTierTotal-$i'),
                     controller: _rows[i].total,
                     number: true,
-                    label: askodoxWords(te, 'ఆ పరిమాణానికి ధర (₹)', 'Price for that (₹)'),
-                    guideEn: 'The total price for that quantity, not per unit. Example: ¼ kg for ₹45.',
-                    guideTe: 'ఆ పరిమాణానికి మొత్తం ధర (ఒక్క యూనిట్ ధర కాదు). ఉదా: పావు కిలో ₹45.',
+                    label: askodoxWords(te, 'ఎంత ధర (₹)', 'Price for that (₹)'),
+                    guideEn: 'The total price for that quantity, not for one.',
+                    guideTe: 'ఆ పరిమాణానికి మొత్తం ధర. ఒక్కదాని ధర కాదు.',
                     exampleEn: '45',
                   ),
                 ),
@@ -459,7 +497,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
             label: te ? 'కనీసం ఎంత అమ్ముతారు ($_unit, ఖాళీ = ఎంతైనా)' : askodoxFill('Smallest quantity you sell ({0}, empty = any)', [_unit]),
             guideEn: 'The smallest amount you sell of this item. The bill refuses less. Leave empty to sell any amount.',
             guideTe: 'ఈ సరుకు కనీసం ఎంత అమ్ముతారో. అంతకంటే తక్కువ బిల్లులో రాదు. ఎంతైనా అమ్మితే ఖాళీగా ఉంచండి.',
-            exampleEn: '0.25',
+            exampleEn: _byWeight ? '0.25' : '1',
           ),
           Align(
             alignment: Alignment.centerRight,

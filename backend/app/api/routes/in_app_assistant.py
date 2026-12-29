@@ -903,6 +903,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                              source="universal_ai",  # the app shows only the sources it knows as the AI's answer
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
                              entities={**({"billed_shop": done["billed"]} if done.get("billed") else {}),  # made now, on this phone
+                                       **({"made_bills": done["bills"]} if done.get("bills") else {}),  # the app draws the paper
                                        **({"wrote": str(done["wrote"])} if done.get("wrote") else {})},  # the page in front reads again
                              reply_language=str(locale or ""))
 

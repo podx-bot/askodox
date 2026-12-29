@@ -364,6 +364,8 @@ def test_a_bill_by_talk_one_yes_never_twice(shop):
     for _ in range(2):
         done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
         assert done["reply"].startswith("బిల్లు వేశాను. ") and "బిల్లు నంబర్" in done["reply"]
+        assert [b["business"] for b in done["bills"]] == [shop.id]  # the app draws this very bill (owner 2026-12-29)
+        assert shop.store.invoice(shop.id, OWNER, done["bills"][0]["invoice"])["number"] in done["reply"]
     assert sold(shop)["invoices"] == 1 and sold(shop)["payments"]["cash"]["net_paise"] == 12000 and shop.stock() == 98_000
     # the price moved before the yes: nothing is billed with the old figure
     asked = st.turn({}, "1 కిలో", shop.desk(), ask=Brain(bill_of(shop, goods=[{**rice, "qty": 1}])))

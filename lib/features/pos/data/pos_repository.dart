@@ -747,8 +747,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> chatBill(String text, {required bool te}) =>
       _send('POST', '/api/pos/chat-bill', body: {'text': text, 'te': te});
   /// Main chat sums / spoken bills (owner 2026-11-30): {reply, card, pending}; card null + no reply = ordinary talk.
-  Future<AskodoxJson> calcBill(String text, {required bool te}) =>
-      _send('POST', '/api/pos/calc-bill', body: {'text': text, 'te': te});
+  /// [asked] = the chat's own question is open: only a sum / bill said as such is one.
+  Future<AskodoxJson> calcBill(String text, {required bool te, bool asked = false}) =>
+      _send('POST', '/api/pos/calc-bill', body: {'text': text, 'te': te, 'asked': asked});
 
   /// The calc bill card's Save / Don't save (owner 2026-12-03: nothing is saved without the person's yes).
   Future<AskodoxJson> calcBillConfirm(String id, {required bool save, required bool te}) =>

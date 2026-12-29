@@ -2,7 +2,7 @@
 came back wrong or not at all: "even a calculator is not used").
 
 ``run`` = the ``calculate`` tool of every talk that may add something up; ``turn`` = the chat's own talk for a sum that belongs to
-no shop book. The model only reads and writes down the numbers; the total, the count and the product are done here with Decimal."""
+no shop book. The model only reads and writes down the numbers; the total, the count and the product are done here with Decimal. Rule: .claude/rules/exact-sums.md."""
 from __future__ import annotations
 
 import ast

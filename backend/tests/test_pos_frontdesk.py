@@ -103,6 +103,7 @@ def test_delivery_needs_address_and_runs_to_delivered(env):
     desk.confirm(biz, COOK, order["id"])
     desk.advance(biz, COOK, order["id"], "ready")
     desk.advance(biz, COOK, order["id"], "packed")
+    assert desk.advance(biz, COOK, order["id"], "packed")["stage"] == "packed", "packed by itself a moment before: a tap is no error"
     with pytest.raises(PosError) as e:
         desk.advance(biz, COOK, order["id"], "out_for_delivery")
     assert e.value.code == "assignee"
