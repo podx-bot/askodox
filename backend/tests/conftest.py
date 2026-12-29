@@ -16,6 +16,15 @@ if not os.getenv("PODX_DATABASE_PATH"):
 import pytest  # noqa: E402
 
 
+@pytest.fixture()
+def plans_shown(monkeypatch):
+    """The paid plans as they will be from April (owner 2026-12-29 hid them till then): `shown` is on, so their rules run."""
+    from app.services import shop_plans
+
+    monkeypatch.setattr(shop_plans, "SHOWN", True)
+    monkeypatch.setattr(shop_plans, "_SEEN", {})
+
+
 @pytest.fixture(autouse=True)
 def _fresh_rate_limits():
     """Per-client limits (incl. the Command Center sign-in lockout) are

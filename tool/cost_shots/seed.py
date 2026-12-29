@@ -69,6 +69,13 @@ for d in range(58):
         c.execute("INSERT INTO ai_talk_costs(talk_id, kind, business_id, order_id, day, turns, chat_paise, voice_out_paise) VALUES(?,?,?,?,?,?,?,?)", (f"t{d}-{n}", "counter", "b1", f"o{d}-{n}" if n < 3 else "", day, 5, 90, 210))
 for _ in range(7): c.execute("INSERT INTO staff_call_shops VALUES('joined','2027-02-20T05:00:00+00:00')")
 c.execute("INSERT INTO company_month_bills VALUES('2027-02','server',180000,'x','x')"); c.commit(); c.close()
+from app.services.app_counts import AppCounts
+counts = AppCounts(db)
+for name, n in (("vuyyuru", 46), ("vijayawada", 38), ("gudivada", 21), ("guntur", 14), ("hyderabad", 11), ("machilipatnam", 9), ("andhra pradesh", 12), ("telangana", 4), ("tenali", 2), ("other", 5)):
+    for _ in range(n): counts.town(name, now=NOW)
+    for _ in range(n // 2): counts.town(name, now=NOW - timedelta(days=30))
+for way, n in (("play", 61), ("shop_link", 34), ("ad", 12), ("product_page", 6), ("partner_invite", 3), ("unknown", 4)):
+    for _ in range(n): counts.installed(way, now=NOW - timedelta(days=random.randint(0, 25)))
 rates = DEFAULT_SETTINGS["rates_paise"]
 data = {"day": cost_report.report(db, rates, now=NOW), "month": cost_report.report(db, rates, month="2027-02", now=NOW), "join": join_report.report(db, days=30, now=NOW),
         "empty": cost_report.report(db, rates, day="2026-12-20", now=NOW)}

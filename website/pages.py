@@ -945,7 +945,7 @@ def privacy(cfg: dict) -> Page:
 <p>In the app we show one short line where we ask for each of these; the full details are below and in the app's <strong>Your privacy</strong> screen.</p>
 <ul>
 <li><strong>Mobile number:</strong> only for sign-in; never shown to others without your OK.</li>
-<li><strong>Location:</strong> to find shops near you, and where your own shop stands; your exact spot is never shown, except the place of your shop.</li>
+<li><strong>Location:</strong> to find shops near you, and where your own shop stands; your exact spot is never shown, except the place of your shop. We also count, without names, how many people use ASKODOX in each town.</li>
 <li><strong>Voice:</strong> only turned into text; ASKODOX does not keep the audio.</li>
 <li><strong>Chats:</strong> used to answer you; download or delete them any time.</li>
 <li><strong>Payment messages:</strong> read on your phone. Only what is needed to speak, and for the shop's count, leaves it.</li>
@@ -967,6 +967,7 @@ def privacy(cfg: dict) -> Page:
 <li><strong>Account.</strong> Your phone number, used to sign in with a one-time code sent by SMS, and any name or profile details you add. To fill the code in for you, Android shows that one message to the app only after you tap Allow; the app has no permission to read your SMS inbox.</li>
 <li><strong>Your conversations.</strong> What you type or say to ASKODOX, and photos or files you choose to share, so it can understand and answer your request.</li>
 <li><strong>Location.</strong> Your device location only when you allow it, used to find nearby options. Others see your general area, never your exact location. If you run a shop: when you make its bills in the app, the phone notes where, and that place becomes the place of your shop, shown to customers. We tell you when that happens; for a business that may be run from a home we ask you first; and you can take it off the map any time in Business details.</li>
+<li><strong>Town and how you got the app: counts only.</strong> To see where ASKODOX is used and how people find it, the app tells us once a month just the name of the town (or state) of the place it has for you, chosen by you or found when you allow location, and once after a new installation which way it was installed (Google Play, a shop's link, an advertisement). These are sent without your name, number, account or exact location; we keep only how many, for 400 days, and the internet address a request comes from is not kept with them. With no place in the app, no town is counted.</li>
 <li><strong>Listings, requests and orders.</strong> What you list, the requests you send or receive, and their status.</li>
 <li><strong>Device and notifications.</strong> Basic device information and, if you allow notifications, a notification token.</li>
 <li><strong>Voice.</strong> When you use the mic, your recording is sent to a speech-to-text provider to turn it into text. Replies are read aloud using a text-to-speech provider, which receives the words to be spoken.</li>

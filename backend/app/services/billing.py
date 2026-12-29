@@ -271,8 +271,11 @@ def options(container: Any, user_id: str) -> Dict[str, Any]:
     provider = pf.checkout_provider() if feature_enabled(container, "payments.online") else None
     mode = (pf.registry.status(provider).get("mode") or "test") if provider else None
     items = []
+    from app.api.routes.shop_plans import shop_plans
+
+    shown = shop_plans(container).settings()["shown"]
     for plan in growth(container).plans():
-        if str(plan.get("audience") or "") not in SOLD or plan["code"] in sp.PUT_AWAY:
+        if str(plan.get("audience") or "") not in SOLD or plan["code"] in sp.PUT_AWAY or (plan["audience"] == SHOP_AUDIENCE and not shown):
             continue
         reason = "NO_PAYMENT_GATEWAY" if not provider else eligibility(container, user_id, plan, mode or "test")
         if not reason and plan["audience"] == ADDON_AUDIENCE and not feature_enabled(container, RADIO_FLAG):

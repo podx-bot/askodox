@@ -91,7 +91,7 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
           'orders',
           t(orders == 1 ? 'ఒక కొత్త ఆర్డర్ వచ్చింది. చూపించనా?' : '$orders కొత్త ఆర్డర్లు వచ్చాయి. చూపించనా?',
               orders == 1 ? 'एक नया ऑर्डर आया है। दिखाऊँ?' : '$orders नए ऑर्डर आए हैं। दिखाऊँ?',
-              orders == 1 ? 'One new order came. Shall I show it?' : '$orders new orders came. Shall I show them?'),
+              askodoxSaid(orders == 1 ? 'One new order came. Shall I show it?' : '{0} new orders came. Shall I show them?', [orders])),
           say: t('కొత్త ఆర్డర్లు చూపించు', 'नए ऑर्डर दिखाओ', askodoxSaid('Show the new orders')),
           open: askodoxBizRoute(shop, 'orders.incoming')),
     if (duesPaise > 0 && money)
@@ -105,14 +105,14 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
                   ? '$people लोगों से ${askodoxShortPaise(duesPaise)} लेना है। याद दिलाऊँ?'
                   : '${askodoxShortPaise(duesPaise)} लेना है। याद दिलाऊँ?',
               people > 1
-                  ? '$people people owe you ${askodoxShortPaise(duesPaise)}. Shall I send reminders?'
-                  : '${askodoxShortPaise(duesPaise)} is due to you. Shall I send a reminder?'),
+                  ? askodoxSaid('{0} people owe you {1}. Shall I send reminders?', [people, askodoxShortPaise(duesPaise)])
+                  : askodoxSaid('{0} is due to you. Shall I send a reminder?', [askodoxShortPaise(duesPaise)])),
           say: t('బాకీ గుర్తులు పంపు', 'बाकी की याद भेजो', askodoxSaid('Send dues reminders'))),
     if (low > 0)
       AskodoxHomeOffer(
           'stock',
           t(low == 1 ? 'ఒక ఐటమ్ స్టాక్ తక్కువగా ఉంది. చూపించనా?' : '${askodoxHowMany(low, 'ఐటమ్', 'ఐటమ్స్')} స్టాక్ తక్కువగా ఉన్నాయి. చూపించనా?',
-              'कम स्टॉक वाली चीज़ें: $low। दिखाऊँ?', low == 1 ? 'One item is low in stock. Shall I show it?' : '$low items are low in stock. Shall I show them?'),
+              'कम स्टॉक वाली चीज़ें: $low। दिखाऊँ?', askodoxSaid(low == 1 ? 'One item is low in stock. Shall I show it?' : '{0} items are low in stock. Shall I show them?', [low])),
           say: t('స్టాక్ తక్కువ ఉన్నవి ఏవి?', 'कौन सी चीज़ें कम हैं?', askodoxSaid('What is low in stock?'))),
   ];
 }

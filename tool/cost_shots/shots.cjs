@@ -11,7 +11,7 @@ const server = http.createServer((q, s) => { const u = new URL(q.url, "http://x"
   j({}); });
 server.listen(0, "127.0.0.1", async () => { const base = "http://127.0.0.1:" + server.address().port + "/admin/console";
   const b = await chromium.launch({ env: phoneLetters(dir), args: AT_HOME });
-  for (const [dev, w, h, dark] of [["phone", 390, 800, 0], ["desk", 1280, 860, 0], ["dark", 390, 800, 1]]) for (const [name, hash, act] of [["cost_day", "#costbook"], ["cost_month", "#costbook", "costPick('month','2027-02')"], ["cost_before", "#costbook", "costPick('day','2026-12-20')"], ["joined", "#joined"]]) {
+  for (const [dev, w, h, dark] of [["phone", 390, 800, 0], ["desk", 1280, 860, 0], ["dark", 390, 800, 1]]) for (const [name, hash, act] of [["joined", "#joined"]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 700 ? 2 : 1, colorScheme: dark ? "dark" : "light" }); await c.addInitScript(() => { try { sessionStorage.setItem("askodox_console", "stf_test"); } catch (e) {} });
     const p = await c.newPage(); p.on("pageerror", e => log.push(dev + " " + name + " " + e)); p.on("console", m => m.type() === "error" && log.push(dev + " " + name + " " + m.text()));
     await p.goto(base + hash); await p.waitForTimeout(700); if (act) { await p.evaluate(act); await p.waitForTimeout(400); } await p.evaluate(() => { const u = document.querySelectorAll('.uc')[19]; if (u) u.click(); });

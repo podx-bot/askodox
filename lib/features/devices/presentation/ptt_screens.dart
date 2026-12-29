@@ -354,7 +354,9 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
             // One node = the switch has its name (Screen Auditor 2026-12-05).
             MergeSemantics(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(askodoxWords(te, 'ఆటో-ప్లే', 'Auto-play')),
+                ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .25),
+                    child: Text(askodoxWords(te, 'ఆటో-ప్లే', 'Auto-play'), maxLines: 2, overflow: TextOverflow.ellipsis)),
                 Switch(key: const Key('askodoxPttAutoplay'), value: _autoPlay, onChanged: (v) => setState(() => _autoPlay = v)),
               ]),
             ),

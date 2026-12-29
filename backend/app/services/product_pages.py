@@ -13,7 +13,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 PUBLIC_BASE = "https://askodox.com"
-PLAY_URL = "https://play.google.com/store/apps/details?id=com.askodox.askodox"
+PLAY_URL = "https://play.google.com/store/apps/details?id=com.askodox.askodox&amp;referrer=utm_source%3Dproduct_page"
 SOURCES = ("fb", "ig", "yt", "wa", "app", "web")
 
 

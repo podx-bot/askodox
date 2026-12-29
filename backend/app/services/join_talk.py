@@ -10,7 +10,7 @@ import time
 from typing import Any, Callable, Optional
 
 from app.services.aloud import SAY_LITTLE
-from app.services import business_kit, join_open, kit_pages
+from app.services import business_kit, join_open, kit_pages, shop_plans
 from app.services import shopkeeper_talk as st
 
 MAX_ROUNDS = 6
@@ -49,6 +49,9 @@ NOT_YET: dict[str, str] = {
     "8": "selling through BookMyShow, redBus and the like",
     "9": "lab or scan reports sent to the patient, insurance or Aarogyasri claims, beds, admissions and operations, a video visit, machines connected",
 }
+
+_COST = """What it costs beyond that: say that some AI work is paid from a recharge and that nothing is taken without their yes; name no amounts."""
+_FREE_NOW = """What it costs beyond that: ASKODOX is free now and nothing is ever taken without their yes; name no plan, no amount and no date, and say nothing about later prices."""
 
 SYSTEM = """You are ASKODOX, an app for the shops and services of India, and you speak for it yourself. Somebody has come to join it with their business. You receive them the
 way a warm, clever person at a good office would: you listen, understand their work, tell them what they get, and write everything down by yourself while you talk.
@@ -447,6 +450,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     if opener:
         tools, rules_text, must = join_open.tools(TOOLS), join_open.prompt(SYSTEM), join_open.missing
         file = join_open.with_qr(file, qr) if qr else file
+    if not shop_plans.shown_last():
+        rules_text = rules_text.replace(_COST, _FREE_NOW)
 
     def make() -> str:
         """The yes in the real joining: the shop is made, or changed, and what did not work is said."""
@@ -572,7 +577,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             elif call.get("name") == "open_shop" and opener:
                 why = opener.open(shop, file) if at == "done" else "Only after their yes on the paper."
                 opened = opened or not why
-                failed, told = bool(why), why or ("The shop is OPEN to customers now. Be glad with them in one or two sentences: the first orders are free of any plan, their own link is ready to share on WhatsApp.")
+                failed, told = bool(why), why or ("The shop is OPEN to customers now. Be glad with them in one or two sentences: the orders that come now cost them nothing, their own link is ready to share on WhatsApp.")
             elif call.get("name") == "go_in_as_customer":
                 if at != "done":
                     failed, told = True, "Only after their yes on the paper."
