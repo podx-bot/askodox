@@ -10,7 +10,6 @@ from app.api.routes import admin_console
 random.seed(4)
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 db = os.path.join(out, "demo.db")
-cost_report.SINCE = "2026-12-29"
 NOW = datetime(2027, 2, 24, 15, 40, tzinfo=timezone.utc)
 UsageReport(db)
 c = sqlite3.connect(db); online_plans.ensure_schema(c); meter._schema(c); c.execute(company_today.SCHEMA)
@@ -34,6 +33,11 @@ for i, town in enumerate(towns):
             for n in range(random.choice([0, 0, 3, 12, 40, 130, 320])):
                 c.execute("INSERT INTO online_orders(order_id, business_id, kind, counted_at, day) VALUES(?,?,?,?,?)", (f"o{i}-{n}", f"b{i}", "pickup", "x", "2027-02-1" + str(n % 10)))
             for n in range(random.randint(1, 6)): c.execute("INSERT INTO shop_activity_days VALUES(?,?)", (f"b{i}", str(n)))
+for i in range(len(towns)):
+    at = c.execute("SELECT created_at FROM pos_businesses WHERE id = ?", (f"b{i}",)).fetchone()[0][:10]
+    for k in range(random.choice([0, 1, 3, 10])):
+        day = (datetime.fromisoformat(at) + timedelta(days=random.randint(1, 25))).date().isoformat()
+        for area in ("bills", "items", "orders"): c.execute("INSERT OR IGNORE INTO usage_days VALUES(?,?,?,?,?,?)", (day, f"app-phone-90000000{i:02d}", f"b{i}", "business", area, random.randint(1, 9)))
 people = []
 for i in range(260):
     d = random.triangular(0, 57, 50); at = start + timedelta(days=d)
@@ -47,7 +51,7 @@ for i in range(260):
             c.execute("INSERT OR IGNORE INTO usage_days VALUES(?,?,?,?,?,?)", (day.date().isoformat(), u, "", "own", area, random.randint(1, 6)))
     if random.random() < .3: c.execute("INSERT INTO pos_desk_orders VALUES('b1',?,?)", (u, random.choice(["done", "new"])))
     if random.random() < .15: c.execute("INSERT INTO growth_referrals VALUES('REGISTERED',?,?)", (u, at.isoformat()))
-    for o in ["code_sent"] + (["signed_in"] if random.random() < .85 else [random.choice(["failed", "abandoned"])]):
+    for o in ["code_sent"] + (["signed_in"] if random.random() < .85 else [random.choice(["failed"])]):
         c.execute("INSERT INTO pf_events VALUES('signin_trace',?,?)", (at.isoformat(), json.dumps({"outcome": o})))
 for d in range(58):
     day = (start + timedelta(days=d)).date().isoformat(); grow = .4 + d / 60
