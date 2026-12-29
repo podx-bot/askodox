@@ -294,6 +294,12 @@ class ChatCalc:
         return conn
 
     # pending ------------------------------------------------------------
+    def drop(self, user: str, bill_id: str) -> None:
+        """That very bill waits for a yes no more; another one stays."""
+        with self._connect() as conn:
+            if str((self._pending(conn, user) or {}).get("id") or "") == bill_id:
+                conn.execute("DELETE FROM chat_calc_pending WHERE user_id = ?", (user,))
+
     def _pending(self, conn: sqlite3.Connection, user: str) -> Optional[Dict[str, Any]]:
         row = conn.execute("SELECT data, at FROM chat_calc_pending WHERE user_id = ?", (user,)).fetchone()
         if row is None:

@@ -7875,7 +7875,7 @@
       "id": "answer_checker_agent",
       "name": "The agent that checks the chat's answers",
       "purpose": "Owner 2026-12-29: 'why can't even small errors be solved ... calculations, answers?' A wrong answer is found before he meets it.",
-      "expected_behavior": "Chat turns of staff and testers only are kept masked for 14 days. Sums written in an answer are worked out again by code; every 10 minutes the strongest model reads what waits, six turns a call, under checker.rupees_a_day. Right, wrong or cannot know; a wrong one waits on the today page with the right answer: yes / change = an approved answer_corrections row the brain follows, and what the app itself did wrong stays under to_fix; no = it was fine. One alert while something waits. It never changes code and never approves its own finding.",
+      "expected_behavior": "Chat turns of staff and testers only are kept masked for 14 days. Sums written in an answer are worked out again by code; every 10 minutes the strongest model reads what waits, six turns a call, under checker.rupees_a_day. Right, wrong or cannot know; a wrong one waits on the today page with the right answer: yes / change = an approved answer_corrections row the brain follows, and what the app itself did wrong stays under to_fix; no = it was fine. One alert while something waits. It never changes code and never approves its own finding. AT ONCE (owner 2026-12-29): an answer with money or a sum in it is held up to 15 s and goes out repaired, any other is put right under it in the same chat (check_id); only what two looks call wrong, a sum only when the calculator agrees, never while a yes is awaited.",
       "roles": [
         "staff"
       ],
@@ -7883,6 +7883,11 @@
         "admin"
       ],
       "api": [
+        {
+          "method": "GET",
+          "path": "/api/in-app/answer-check/{check_id}",
+          "response_keys": []
+        },
         {
           "method": "GET",
           "path": "/admin/cc/answer-checks",

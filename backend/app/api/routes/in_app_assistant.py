@@ -154,6 +154,8 @@ class AssistantDecision(BaseModel):
     card: dict[str, Any] | None = None
     # The language this answer was written in (the person's own: script or romanized, else the app's locale).
     reply_language: str = ""
+    # The answer is still being read again (answer_checker.py, staff and testers): the app asks /answer-check/{id} for its end.
+    check_id: str = ""
     # Explainer engine (owner 2026-12-03): one picture per '@@' story slide, [{caption, url}] in slide order --
     # the scene with its part lit, or the step drawn on the person's own photo. Older apps ignore it.
     story_pictures: list[dict[str, str]] = Field(default_factory=list)
@@ -204,22 +206,51 @@ def _chat_guard(request: Request) -> None:
 @router.post("/assistant", response_model=AssistantDecision)
 def assistant_decision(payload: AssistantRequest, request: Request) -> AssistantDecision:
     _chat_guard(request)
-    decision = _assistant_answer(payload, request)
-    _check_later(payload, request, decision)
-    return decision
+    return _checked(payload, request, _assistant_answer(payload, request))
 
 
-def _check_later(payload: AssistantRequest, request: Request, decision: AssistantDecision) -> None:
-    """The answer checker reads staff and testers' turns later (answer_checker.py); the answer never waits for it."""
+def _held_for(request: Request, tell: Any) -> Any:
+    """Staff and testers: an answer with money in it is held from the first figure on until it was read again. None = everybody else."""
     from app.services import answer_checker
 
     try:
-        facts = payload.message.partition(FACTS_MARK)[2].strip()
-        words = _user_words(request.app.state.container.universal_ai_assistant_service, payload.message)
-        answer_checker.note(request.app.state.container, _signed_user(request), asked=words[:1000] + (f"\n{FACTS_MARK} {facts[:1500]}" if facts else ""),
-                            history=[{"role": t.role, "text": t.text} for t in payload.history[-6:]], decision=decision.model_dump(), language=payload.locale)
+        return answer_checker.Held(tell) if answer_checker.for_them(request.app.state.container, _signed_user(request)) else None
     except Exception:  # noqa: BLE001
-        logger.warning("answer check: not noted")
+        return None
+
+
+def _checked(payload: AssistantRequest, request: Request, decision: AssistantDecision, held: Any = None) -> AssistantDecision:
+    """Staff and testers' turns are read again at once (answer_checker.py): an answer with money in it goes out repaired, any other gets
+    its right answer a moment later. Everybody else's, and a check that fails, go out as they are."""
+    from app.services import answer_checker, exact_sums
+
+    try:
+        container, user = request.app.state.container, _signed_user(request)
+        if answer_checker.for_them(container, user):
+            facts = payload.message.partition(FACTS_MARK)[2].strip()
+            words = _user_words(container.universal_ai_assistant_service, payload.message)
+            told = decision.model_dump()
+            now = answer_checker.begin(container, user, asked=words[:1000] + (f"\n{FACTS_MARK} {facts[:exact_sums.KEEP_FACTS]}" if facts else ""),
+                                       history=[{"role": t.role, "text": t.text} for t in payload.history[-6:]], decision=told, language=payload.locale,
+                                       cut=len(words) > 1000 or len(facts) > exact_sums.KEEP_FACTS)
+            out = answer_checker.put_right(container, now, told, held)
+            return decision if out is told else decision.model_copy(update={k: out[k] for k in ("reply", "suggestions", "next_question", "check_id")})
+    except Exception:  # noqa: BLE001
+        logger.warning("answer check: not done", exc_info=True)
+    if held is not None:
+        held.let_go()
+    return decision
+
+
+@router.get("/answer-check/{check_id}")
+def answer_check_end(check_id: str, request: Request) -> dict:
+    """The app asks a few times after an answer that carried ``check_id``: wait | ok | fixed + the words to add to the chat."""
+    from app.services import answer_checker
+
+    user = _signed_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in")
+    return answer_checker.correction(request.app.state.container, user, check_id[:32])
 
 
 @router.post("/assistant/stream")
@@ -248,12 +279,15 @@ async def assistant_decision_stream(payload: AssistantRequest, request: Request)
         except RuntimeError:  # the server is closing: nobody reads any more
             pass
 
+    held = await run_in_threadpool(_held_for, request, tell)
+    say = held or tell
+
     def on_text(piece: str | None) -> None:
-        tell("reset") if piece is None else tell("delta", piece)
+        say("reset") if piece is None else say("delta", piece)
 
     # The streamed reply is complete (the rest of the decision is still being written): {"type":"text_done"}.
     # Older apps ignore an unknown type.
-    on_text.text_done = lambda: tell("text_done")  # type: ignore[attr-defined]
+    on_text.text_done = lambda: say("text_done")  # type: ignore[attr-defined]
     # A live search is starting: one short "let me check" line the app may say at once ({"type":"hold","text":...}).
     on_text.hold = lambda text: tell("hold", text)  # type: ignore[attr-defined]
     # A real long step starts now (web search, pictures, a file ...): {"type":"stage","stage":name} for the app's status
@@ -262,8 +296,7 @@ async def assistant_decision_stream(payload: AssistantRequest, request: Request)
 
     def work() -> None:
         try:
-            decision = _assistant_answer(payload, request, on_text=on_text)
-            _check_later(payload, request, decision)
+            decision = _checked(payload, request, _assistant_answer(payload, request, on_text=on_text), held)
         except Exception:
             logger.exception("in_app_assistant.stream failed")
             decision = AssistantDecision(reply="", domain="UNKNOWN", transactional=False, action="",
@@ -961,7 +994,8 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
                              entities={**({"billed_shop": done["billed"]} if done.get("billed") else {}),  # made now, on this phone
                                        **({"made_bills": done["bills"]} if done.get("bills") else {}),  # the app draws the paper
-                                       **({"wrote": str(done["wrote"])} if done.get("wrote") else {})},  # the page in front reads again
+                                       **({"wrote": str(done["wrote"])} if done.get("wrote") else {}),
+                                       **({"waits": "yes"} if done["state"].get("waiting") else {})},  # the page in front reads again
                              reply_language=str(locale or ""))
 
 

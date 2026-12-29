@@ -165,6 +165,16 @@ def run(given: Any, seen: str = "") -> tuple[str, set[float]]:
     return "\n".join(lines), figures
 
 
+def ends(given: Any, seen: str = "") -> list[float]:
+    """The figures no later row uses (the answers), for code that compares them (answer_checker.py). A number nobody wrote = refused."""
+    text, _ = run(given, seen)
+    if ". NOT in their words" in text:
+        raise SumError("a number that stands nowhere")
+    rows = {name: float(rest.split(" ", 1)[0]) for name, rest in (line.split(" = ", 1) for line in text.splitlines())}
+    used = {w.lower() for r in given["rows"] for w in re.findall(r"[A-Za-z_]\w*", str(r.get("sum") or ""))}
+    return sorted(value for name, value in rows.items() if name not in used)
+
+
 def with_facts(words: str, facts: str) -> str:
     """The person's words with what their photo shows (as the model reads them)."""
     facts = str(facts or "").strip()

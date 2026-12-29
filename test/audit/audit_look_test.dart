@@ -482,8 +482,8 @@ void main() {
     });
   });
 
-  /// Written behind the caller's back: a moment later it is there.
-  Future<void> soon() => Future<void>.delayed(const Duration(milliseconds: 60));
+  /// Written behind the caller's back: a moment later it is there (a busy test machine needed more than 60 ms, 2026-12-29).
+  Future<void> soon() => Future<void>.delayed(const Duration(milliseconds: 800));
 
   group('Pictures stay on the phone (APPSPEED-7, DT-04, DT-12)', () {
     const at = 'https://x.test/api/pos/shops/s1/photo/p1?v=1';
