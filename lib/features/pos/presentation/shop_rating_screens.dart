@@ -270,12 +270,12 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
               key: Key(key),
               borderRadius: BorderRadius.circular(12),
               onTap: onTap,
-              child: SizedBox(
-                height: 60,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
                   Icon(icon, color: fg, size: 20),
                   const SizedBox(height: 3),
-                  Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+                  Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
                 ]),
               ),
             ),

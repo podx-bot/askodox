@@ -418,7 +418,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
               Icons.filter_9_plus_rounded, () {
             final pieces = askodoxSelfShopPieces(items);
             context.push(Uri(path: '/tools/count', queryParameters: {
-              'what': te ? 'వస్తువులు' : 'items',
+              'what': te ? 'వస్తువులు' : askodoxWordsFor('items'),
               if (pieces != null) 'expect': '$pieces',
               'photo': 'camera',
             }).toString());

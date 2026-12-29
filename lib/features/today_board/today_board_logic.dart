@@ -60,7 +60,7 @@ class AskodoxShopHours {
 String askodoxBoardSpan(int minutes, {required bool te}) {
   final h = minutes ~/ 60, m = minutes % 60;
   if (h == 0) return te ? '$m ని' : askodoxFill('{0} min', [m]);
-  if (m == 0) return te ? '$h గం' : '$h h';
+  if (m == 0) return te ? '$h గం' : askodoxFill('{0} h', [h]);
   return te ? '$h గం $m ని' : askodoxFill('{0} h {1} min', [h, m]);
 }
 

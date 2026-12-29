@@ -186,7 +186,11 @@ class AskodoxPosError extends StatelessWidget {
       leading: const Icon(Icons.error_outline),
       title: Text(text),
       subtitle: Text(reason, style: TextStyle(color: AskodoxLook.muted)),
-      trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(askodoxWords(te, 'మళ్ళీ', 'Retry'))),
+      trailing: onRetry == null
+          ? null
+          : ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110), // long words of some languages took the whole line
+              child: TextButton(onPressed: onRetry, child: FittedBox(child: Text(askodoxWords(te, 'మళ్ళీ', 'Retry'))))),
     );
     // Screen Auditor 2026-12-05: inside another list (the business pages) a ListView here had no height and the
     // whole page broke when loading failed. The full empty state only when the space is bounded.

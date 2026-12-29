@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/app.dart';
 import 'package:podx/config/router/app_router.dart';
+import 'package:podx/config/theme/askodox_fonts.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/config/theme/askodox_theme_choice.dart';
@@ -95,7 +96,7 @@ void main() {
     ..sort();
   container.dispose();
   final env = Platform.environment;
-  // LOOK_LANG=hi: the same pages with the words of backend/app/assets/app_words/hi.json.
+  // LOOK_LANG=hi, ta, kn, ml, mr: the same pages with the words of backend/app/assets/app_words/<lang>.json.
   final lang = (env['LOOK_LANG'] ?? '').isEmpty ? 'te' : env['LOOK_LANG']!;
   final list = File('backend/app/assets/app_words/$lang.json');
   final words = list.existsSync() ? (jsonDecode(list.readAsStringSync()) as Map).cast<String, String>() : const <String, String>{};
@@ -108,8 +109,11 @@ void main() {
     await lookFont('NotoSansTelugu', ['assets/fonts/noto/NotoSansTelugu-Regular.ttf', 'assets/fonts/noto/NotoSansTelugu-Bold.ttf']);
     const files = 'backend/app/assets/app_files';
     await lookFont('AnekTelugu', ['$files/AnekTelugu-Regular.ttf', '$files/AnekTelugu-Bold.ttf']);
-    if (lang == 'hi') {
-      await lookFont('NotoSansDevanagari', ['assets/fonts/noto/NotoSansDevanagari-Regular.ttf', 'assets/fonts/noto/NotoSansDevanagari-Bold.ttf']);
+    // Devanagari is in the app; the letters of the other languages are fetched from the server's files, like AnekTelugu.
+    final script = lang == 'hi' || lang == 'mr' ? 'NotoSansDevanagari' : askodoxFontFamilyForLanguage(lang);
+    if (script != null) {
+      final from = script == 'NotoSansDevanagari' ? 'assets/fonts/noto' : files;
+      await lookFont(script, ['$from/$script-Regular.ttf', '$from/$script-Bold.ttf']);
     }
     await lookFont('AskodoxBrand', ['assets/fonts/brand/AskodoxBrand-Black.otf']);
     final material = '${env['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
