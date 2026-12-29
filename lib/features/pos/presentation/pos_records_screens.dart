@@ -395,9 +395,12 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
     }
   }
 
+  final Set<String> _saving = {};
+
   Future<void> _save(AskodoxJson row) async {
     final te = askodoxPosTe(context);
     final phone = '${row['phone']}';
+    if (!_saving.add(phone)) return; // tapped twice: it is on its way
     final name = '${row['name'] ?? ''}'.trim().isEmpty ? phone : '${row['name']}';
     try {
       await ref.read(askodoxPosRepositoryProvider).addCustomer(widget.businessId, {'name': name, 'phone': phone});
@@ -407,6 +410,8 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
       widget.onSaved?.call();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
+    } finally {
+      _saving.remove(phone);
     }
   }
 

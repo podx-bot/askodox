@@ -129,12 +129,12 @@ def test_the_page_follows_the_order_when_an_outside_app_took_it(env):
 def test_routes(tmp_path):
     import server
 
-    with TestClient(server.app) as client:
-        assert client.get("/t/static/where.js").headers["content-type"].startswith("text/javascript")
-        assert client.get("/t/nosuchtoken1234").status_code == 404
-        assert client.post("/t/nosuchtoken1234/where", data={"address": "Main road"}, follow_redirects=False).status_code == 303
-        assert client.post("/api/pos/businesses/b/desk/fast-order", json={"items": [{"product_id": "p"}],
-                                                                           "client_txn_id": "ctr-fast-0010"}).status_code == 401
+    client = TestClient(server.app)  # no 'with': that ends the server they all share, its database too
+    assert client.get("/t/static/where.js").headers["content-type"].startswith("text/javascript")
+    assert client.get("/t/nosuchtoken1234").status_code == 404
+    assert client.post("/t/nosuchtoken1234/where", data={"address": "Main road"}, follow_redirects=False).status_code == 303
+    assert client.post("/api/pos/businesses/b/desk/fast-order", json={"items": [{"product_id": "p"}],
+                                                                       "client_txn_id": "ctr-fast-0010"}).status_code == 401
 
 
 def test_i_gave_it_is_one_tap_from_the_kitchen(env):
@@ -305,9 +305,9 @@ def test_the_free_person_is_asked_for_twenty_seconds(env):
 def test_live_routes_need_a_sign_in():
     import server
 
-    with TestClient(server.app) as client:
-        assert client.get("/api/pos/businesses/b/desk/deliveries").status_code == 401
-        assert client.post("/api/pos/businesses/b/desk/orders/o/place", json={"text": "Main road"}).status_code == 401
+    client = TestClient(server.app)  # no 'with': that ends the server they all share, its database too
+    assert client.get("/api/pos/businesses/b/desk/deliveries").status_code == 401
+    assert client.post("/api/pos/businesses/b/desk/orders/o/place", json={"text": "Main road"}).status_code == 401
 
 
 def test_a_yes_without_the_location_agreement_is_never_lost_silently(env):

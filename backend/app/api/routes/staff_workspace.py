@@ -38,7 +38,7 @@ from app.api.routes.affiliate_catalog import _audit, _brief, catalog
 from app.api.routes.command_center import _principal, command_center
 from app.services import affiliate_catalog as ac
 from app.services import governance as gov
-from app.services import staff_sessions
+from app.services import small_picture, staff_sessions, volume
 
 _LOG = logging.getLogger("askodox.staff_workspace")
 
@@ -576,9 +576,9 @@ MAX_PRODUCT_VIDEO = 30 * 1024 * 1024  # bytes; the 60-second limit is checked on
 
 
 @router.post("/admin/cc/workspace/items/{item_id}/video")
-async def attach_video(item_id: int, request: Request, file: UploadFile = File(...),
-                       description: str = Form("", max_length=4000), description_te: str = Form("", max_length=4000),
-                       description_ta: str = Form("", max_length=4000)) -> dict:
+def attach_video(item_id: int, request: Request, file: UploadFile = File(...),
+                 description: str = Form("", max_length=4000), description_te: str = Form("", max_length=4000),
+                 description_ta: str = Form("", max_length=4000)) -> dict:
     """Staff uploads a video they made outside ASKODOX for ONE store item. It
     shows in Videos with the item's buy link under it. Optional for every item.
     Owner: ASKODOX. Staff who may publish -> ACTIVE; others -> PENDING_REVIEW."""
@@ -593,7 +593,7 @@ async def attach_video(item_id: int, request: Request, file: UploadFile = File(.
     owner = item.get("submitted_by") == principal["id"]
     if not (_can_publish(principal) or (owner and item.get("item_type") in _types(principal))):
         raise HTTPException(status_code=403, detail=gov.FORBIDDEN)
-    data = await file.read(MAX_PRODUCT_VIDEO + 1)
+    data = file.file.read(MAX_PRODUCT_VIDEO + 1)
     if len(data) > MAX_PRODUCT_VIDEO:
         raise HTTPException(status_code=413, detail="Videos up to 30 MB")
     ext = native_video._video_ext(data)
@@ -619,11 +619,11 @@ async def attach_video(item_id: int, request: Request, file: UploadFile = File(.
 
 
 @router.post("/admin/cc/workspace/uploads")
-async def upload_photo(request: Request, file: UploadFile = File(...)) -> dict:
+def upload_photo(request: Request, file: UploadFile = File(...)) -> dict:
     principal = _workspace(request)
     if not _types(principal):
         raise HTTPException(status_code=403, detail=gov.FORBIDDEN)
-    data = await file.read(MAX_UPLOAD + 1)
+    data = file.file.read(MAX_UPLOAD + 1)
     return _save_photo(request, data)
 
 
@@ -655,11 +655,13 @@ def _save_photo(request: Request, data: bytes) -> dict:
     ext = next((e for magic, e in _IMAGE_MAGIC.items() if data.startswith(magic)), None)
     if ext is None or (ext == ".webp" and data[8:12] != b"WEBP"):
         raise HTTPException(status_code=415, detail="JPEG, PNG or WebP photos only")
-    name = hashlib.sha256(data).hexdigest()[:32] + ext
-    folder = _upload_dir(request)
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, name), "wb") as handle:
-        handle.write(data)
+    data, mime = small_picture.small(data)  # a 5 MB camera photo was sent into every 72 x 48 result card
+    ext = ".jpg" if mime == "image/jpeg" else ext
+    path = os.path.join(_upload_dir(request), hashlib.sha256(data).hexdigest()[:32] + ext)
+    if not os.path.exists(path):
+        volume.need_room(path, len(data))
+        volume.save_whole(path, data)
+    name = os.path.basename(path)
     base = str(request.base_url).rstrip("/").replace("http://", "https://")
     return {"url": f"{base}/media/staff/{name}", "name": name}
 
@@ -670,13 +672,16 @@ def _upload_dir(request: Request) -> str:
 
 
 @router.get("/media/staff/{name}")
-def staff_media(name: str, request: Request) -> FileResponse:
+def staff_media(name: str, request: Request, w: int = 0) -> FileResponse:
+    """``?w=240`` = a small copy for lists and cards (made once, kept beside the photo)."""
     if not re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|webp)", name):
         raise HTTPException(status_code=404, detail="Not found")
     path = os.path.join(_upload_dir(request), name)
-    if not os.path.exists(path):
+    from app.services import media_store
+
+    if not media_store.ensure_local(request.app.state.container.settings.database_path, path):  # a lost disk: from the bucket
         raise HTTPException(status_code=404, detail="Not found")
-    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400",
+    return FileResponse(small_picture.tile_file(path, w), headers={"Cache-Control": "public, max-age=86400",
                                        "X-Content-Type-Options": "nosniff"})
 
 
@@ -719,6 +724,37 @@ def my_tasks(request: Request) -> dict:
         container = request.app.state.container
         items = [{**t, "answers": staff_calls.answers_for(container, t["id"])} if t in calls else t for t in items]
     return {"items": items}
+
+
+class ReviewDecision(BaseModel):
+    keep: bool
+    at: str = Field(default="", max_length=60)  # which words the staff person read (the task's evidence)
+
+
+@router.post("/admin/cc/workspace/shop-reviews/{task_id}")
+def shop_review_decision(task_id: str, body: ReviewDecision, request: Request) -> dict:
+    """A shop review that reports have hidden: shown again, or taken away (full audit 2026-12-28)."""
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.pos_store import PosError
+
+    principal = _workspace(request)
+    if not _can(principal, "tasks:view"):
+        raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} (needs tasks:view)")
+    task = next((t for t in _my_tasks(request, principal) if t["id"] == task_id), None)
+    review_id = str((((task or {}).get("data") or {}).get("evidence") or {}).get("review_id") or "")
+    if not review_id:
+        raise HTTPException(status_code=404, detail="task not found")
+    note = "shown again" if body.keep else "removed"
+    try:
+        _desk(request).ratings.decide(review_id, body.keep, body.at)
+    except PosError as error:
+        if error.status == 409:
+            raise HTTPException(status_code=409, detail="కస్టమర్ ఇప్పుడే ఈ రివ్యూని మార్చారు. కొత్త మాటలు చదివి చెప్పండి.")
+        note = "the customer deleted it"  # nothing left to decide
+    pf = _pf(request)
+    pf.resources.update("staff_tasks", task_id, {"result_note": note}, actor=principal["id"])
+    pf.resources.action("staff_tasks", task_id, "done", actor=principal["id"])
+    return {"ok": True, "review": note}
 
 
 class CallResultBody(BaseModel):
@@ -1031,6 +1067,7 @@ def make_item_reel(item_id: int, body: ReelBody, request: Request) -> dict:
         raise HTTPException(status_code=422, detail="The item needs a title")
     price = reel_maker.price_text(item.get("price"), str(item.get("currency") or "INR"))
     folder = os.path.join(os.path.dirname(os.path.abspath(container.settings.database_path)), "video_uploads")
+    volume.need_room(folder, 60 * volume.MB)
     os.makedirs(folder, exist_ok=True)
     stem = _hashlib.sha256(f"reel:{item_id}:{time.time_ns()}".encode()).hexdigest()[:32]
     base = str(request.base_url).rstrip("/").replace("http://", "https://")
@@ -1244,6 +1281,7 @@ def make_ai_video(item_id: int, body: AiVideoBody, request: Request) -> dict:
         raise HTTPException(status_code=422, detail="The item needs a title")
     reviews = product_video.clean_reviews(body.reviews)
     folder = os.path.join(os.path.dirname(os.path.abspath(container.settings.database_path)), "video_uploads")
+    volume.need_room(folder, 60 * volume.MB)
     os.makedirs(folder, exist_ok=True)
     stem = _hashlib.sha256(f"aivideo:{item_id}:{time.time_ns()}".encode()).hexdigest()[:32]
     base = str(request.base_url).rstrip("/").replace("http://", "https://")
@@ -1362,6 +1400,7 @@ def make_collection_video(body: CollectionVideoBody, request: Request) -> dict:
                                                         "collection video. / LIVE ప్రోడక్ట్‌లు మాత్రమే.")
         items.append(item)
     folder = os.path.join(os.path.dirname(os.path.abspath(container.settings.database_path)), "video_uploads")
+    volume.need_room(folder, 60 * volume.MB)
     os.makedirs(folder, exist_ok=True)
     stem = _hashlib.sha256(f"collection:{ids}:{time.time_ns()}".encode()).hexdigest()[:32]
     photo_sets = [_item_photo_files(request, item, folder, f"{stem}.{k}")[:3] for k, item in enumerate(items)]
@@ -1525,18 +1564,16 @@ _EDIT_MIME = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 
 
 @router.post("/admin/cc/workspace/image-edit")
-async def image_edit(request: Request, prompt: str = Form(..., min_length=3, max_length=1000),
-                     first: UploadFile = File(...), second: UploadFile = File(...)) -> dict:
+def image_edit(request: Request, prompt: str = Form(..., min_length=3, max_length=1000),
+               first: UploadFile = File(...), second: UploadFile = File(...)) -> dict:
     """Edit one photo with a reference photo (OpenAI images/edits). Staff only;
     no key -> ok=false with a reason, never a made-up image."""
     import base64
 
-    from starlette.concurrency import run_in_threadpool
-
     _workspace(request)
     images: list[tuple[bytes, str]] = []
     for upload in (first, second):
-        data = await upload.read(MAX_UPLOAD + 1)
+        data = upload.file.read(MAX_UPLOAD + 1)
         if not data or len(data) > MAX_UPLOAD:
             raise HTTPException(status_code=400, detail="each photo must be 1 byte to 5 MB")
         ext = next((e for magic, e in _IMAGE_MAGIC.items() if data.startswith(magic)), "")
@@ -1546,7 +1583,7 @@ async def image_edit(request: Request, prompt: str = Form(..., min_length=3, max
     service = getattr(request.app.state.container, "openai_image_service", None)
     if service is None or not getattr(service, "configured", False):
         return ImageEditResult(ok=False, reason="OPENAI_API_KEY is not set on this deployment").model_dump()
-    result, reason = await run_in_threadpool(service.edit, images, prompt.strip())
+    result, reason = service.edit(images, prompt.strip())
     if result is None:
         return ImageEditResult(ok=False, reason=reason or "no image returned").model_dump()
     return ImageEditResult(ok=True, model=result.model, mime_type=result.mime_type,

@@ -15,6 +15,7 @@ import '../pos/presentation/pos_common.dart';
 import 'skills_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/teach_card.dart';
 
 /// Skill Engine (owner 2026-12-04; design canvas DwHvLtuB5V6t163ML8yo5G board 1-4): ONE preview of a skill ASKODOX
@@ -181,7 +182,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
         ]),
       );
     }
-    if (skill == null) return const Center(child: CircularProgressIndicator());
+    if (skill == null) return const AskodoxPageLoading();
     return Column(children: [
       Expanded(
         child: SingleChildScrollView(
@@ -545,7 +546,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
       );
     }
     final skills = _skills;
-    if (skills == null) return const Center(child: CircularProgressIndicator());
+    if (skills == null) return const AskodoxPageLoading();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(

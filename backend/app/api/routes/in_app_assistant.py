@@ -4,7 +4,10 @@ from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
+import hashlib
+import json
 import logging
 import re
 import time
@@ -205,34 +208,42 @@ def assistant_decision(payload: AssistantRequest, request: Request) -> Assistant
 
 
 @router.post("/assistant/stream")
-def assistant_decision_stream(payload: AssistantRequest, request: Request) -> Any:
+async def assistant_decision_stream(payload: AssistantRequest, request: Request) -> Any:
     """The same answer as ``/assistant``, streamed as JSON lines so the app shows a long
     answer (how-to guide / advice) word by word while it is written:
     ``{"type":"delta","text":...}`` pieces, ``{"type":"reset"}`` when a started answer is
     replaced by a fallback, and ONE final ``{"type":"final","decision":{...}}`` -- exactly
-    the ``/assistant`` JSON, which the app treats as the real answer."""
-    _chat_guard(request)
+    the ``/assistant`` JSON, which the app treats as the real answer.
+
+    The words come from the writing thread to the event loop: an answer being written holds none of the server's hands
+    (app/api/hands.py; before 2026-12-28 forty open chats stopped every bill and order)."""
+    await run_in_threadpool(_chat_guard, request)
+    import asyncio
     import json
-    import queue
     import threading
 
     from fastapi.responses import StreamingResponse
 
-    pieces: "queue.Queue[tuple[str, Any]]" = queue.Queue()
-    done = object()
+    loop = asyncio.get_running_loop()
+    pieces: "asyncio.Queue[tuple[str, Any]]" = asyncio.Queue()
+
+    def tell(kind: str, value: Any = None) -> None:
+        try:
+            loop.call_soon_threadsafe(pieces.put_nowait, (kind, value))
+        except RuntimeError:  # the server is closing: nobody reads any more
+            pass
 
     def on_text(piece: str | None) -> None:
-        pieces.put(("reset", None) if piece is None else ("delta", piece))
+        tell("reset") if piece is None else tell("delta", piece)
 
     # The streamed reply is complete (the rest of the decision is still being written): {"type":"text_done"}.
     # Older apps ignore an unknown type.
-    on_text.text_done = lambda: pieces.put(("text_done", None))  # type: ignore[attr-defined]
+    on_text.text_done = lambda: tell("text_done")  # type: ignore[attr-defined]
     # A live search is starting: one short "let me check" line the app may say at once ({"type":"hold","text":...}).
-    on_text.hold = lambda text: pieces.put(("hold", text))  # type: ignore[attr-defined]
+    on_text.hold = lambda text: tell("hold", text)  # type: ignore[attr-defined]
     # A real long step starts now (web search, pictures, a file ...): {"type":"stage","stage":name} for the app's status
     # line (owner 2026-12-10). Older apps ignore it.
-    on_text.stage = lambda name: (  # type: ignore[attr-defined]
-        pieces.put(("stage", name)) if name in chat_stages.STAGES else None)
+    on_text.stage = lambda name: tell("stage", name) if name in chat_stages.STAGES else None  # type: ignore[attr-defined]
 
     def work() -> None:
         try:
@@ -241,16 +252,18 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
             logger.exception("in_app_assistant.stream failed")
             decision = AssistantDecision(reply="", domain="UNKNOWN", transactional=False, action="",
                                          confidence=0.0, source="fallback")
-        pieces.put(("final", decision))
-        pieces.put(("end", done))
+        try:
+            tell("final", json.dumps({"type": "final", "decision": decision.model_dump()}, ensure_ascii=False))
+        finally:
+            tell("end")
 
     from app.services import ai_usage_meter
 
     threading.Thread(target=ai_usage_meter.carry(work), name="assistant-stream", daemon=True).start()
 
-    def lines():
+    async def lines():
         while True:
-            kind, value = pieces.get()
+            kind, value = await pieces.get()
             if kind == "end":
                 return
             if kind == "delta":
@@ -264,7 +277,7 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
             elif kind == "stage":
                 yield json.dumps({"type": "stage", "stage": value}) + "\n"
             else:
-                yield json.dumps({"type": "final", "decision": value.model_dump()}, ensure_ascii=False) + "\n"
+                yield value + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -326,6 +339,14 @@ def _for_the_chat_room(decision: dict, user_words: str) -> bool:
 
 
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
+    from app.services import deep_think, paid_guard
+
+    # The talk so far comes from the phone: only its last part, each turn no longer than a message may be. Cut, never
+    # refused: older phones send long talks.
+    payload = payload.model_copy(update={"history": [
+        turn if len(turn.text) <= MAX_CHAT_MESSAGE else turn.model_copy(update={"text": turn.text[:MAX_CHAT_MESSAGE]})
+        for turn in payload.history[-40:]]})
+    deep_think.ask_first(lambda: paid_guard.allowed(request, "deep"))
     page = payload.page
     if page is not None:
         payload = payload.model_copy(update={"message": payload.message + _page_words(page, payload.message)})
@@ -393,17 +414,26 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
     lib_key = None
+    memory: list[str] | None = None  # read once for one question: here, or below for the model
     try:
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
 
-        if page is None and not standing and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        # Only an answer made from these words ALONE may be kept for the next person: a photo's facts, a place or what is
+        # on the screen are not in the key (full audit 2026-12-28).
+        alone = " ".join(payload.message.split()) == " ".join(str(user_words).split()) and not payload.searched_for \
+            and not payload.location.strip()
+        if page is None and not standing and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
-            lib_key = answer_library.key(user_words, locale, capabilities)
-            kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
-                user_words, locale, capabilities)
-            if kept:
-                return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
+            # What ASKODOX remembers about this person goes to the model with the words: such an answer is theirs alone.
+            # It is never kept for the next person, and they never get an answer made for somebody else.
+            memory = _user_memory(request)
+            if not memory:
+                lib_key = answer_library.key(user_words, locale, capabilities)
+                kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
+                    user_words, locale, capabilities)
+                if kept:
+                    return AssistantDecision(**{**kept, "source": "library"}, reply_language=locale)
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
@@ -419,11 +449,15 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["advice_given"] = payload.advice_given
         if capabilities:
             extra["capabilities"] = capabilities
-        memory = _user_memory(request)
+        if memory is None:
+            memory = _user_memory(request)
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
-        lessons = _lessons(container, payload.message) + _business_lessons(request)
+        trade = _business_lessons(request)
+        if trade:
+            lib_key = None  # know-how for this person's own kind of shop: not everybody's answer
+        lessons = _lessons(container, payload.message) + trade
         if lessons and _accepts(service.decide, "lessons"):
             extra["lessons"] = lessons
         # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
@@ -1162,22 +1196,21 @@ def _video_button_label(decision: dict) -> str:
 def photo_video_file(token: str, request: Request):
     """The photo video as an MP4 (made in the background when the answer went out; a tap waits for it), 24 h."""
     from fastapi import HTTPException
-    from fastapi.responses import Response
+    from app.api.ranged import ranged
     from app.services import photo_video
 
     container = request.app.state.container
     data = photo_video.make_video(container, container.settings.database_path, token)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="video/mp4",
-                    headers={"Content-Disposition": 'inline; filename="askodox-video.mp4"'})
+    return ranged(request, data, "video/mp4", {"Content-Disposition": 'inline; filename="askodox-video.mp4"'})
 
 
 @router.get("/explain/{token}/video")
 def explain_video(token: str, request: Request):
     """The picture story as an MP4, made the first time it is opened (voice per caption) and kept 24 h."""
     from fastapi import HTTPException
-    from fastapi.responses import Response
+    from app.api.ranged import ranged
     from app.services import explainer
 
     container = request.app.state.container
@@ -1185,8 +1218,7 @@ def explain_video(token: str, request: Request):
     print(f"ASKODOX EXPLAINER VIDEO: made={data is not None}", flush=True)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="video/mp4",
-                    headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
+    return ranged(request, data, "video/mp4", {"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
 
 
 def _with_stock_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
@@ -2209,7 +2241,7 @@ def _guide_shop_items(request: Request, business_id: str) -> str:
 
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
-_GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+_GUIDE_PAGE_LINES: dict[tuple[str, ...], str] = {}
 
 
 _GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open|button)\s*)?\]", re.IGNORECASE)
@@ -2298,16 +2330,19 @@ def guide_feedback(payload: GuideFeedbackIn, request: Request) -> dict:
 def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     """The on-screen guide answers a question about using the app, grounded on the screen's own help text
     and the list of guides. Plain text; "" when no model answered (the app says so honestly)."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "guide_ask", limit=20)
+    paid_guard.allow(request, "ask")
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
     # Owner 2026-11-24 ("I did not understand" -- no sales executive should have to explain): say it again in the
     # simplest words with one everyday example, from the same screen help only.
     simpler = payload.mode == "simpler"
     page = payload.mode == "page"
-    page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10])
+    # The line is written from the steps the CALLER sends: they are part of the key, or a stranger's made-up steps would
+    # be told to everybody who opens this page (full audit 2026-12-28).
+    page_key = (payload.screen.strip()[:120], (payload.locale or "en").lower()[:10],
+                hashlib.sha256(json.dumps(payload.steps, ensure_ascii=False).encode()).hexdigest()[:24])
     if page and page_key in _GUIDE_PAGE_LINES:
         return {"answer": _GUIDE_PAGE_LINES[page_key], "source": "kept"}
     # "say" (owner 2026-12-07: "why only Telugu and English?"): a line the eye speaks (something did not go through,
@@ -2446,6 +2481,22 @@ class SpeakRequest(BaseModel):
 LOCKED_ELEVENLABS_TIMEOUT_S = 20.0
 
 
+def _voice_letters(request: Request, payload: SpeakRequest) -> Any:
+    """Counts the letters the voice company is paid for (full audit 2026-12-28). A kept line costs nothing and is never
+    counted, so a new phone may still fetch its whole pack of payment sounds. Every phone in use asks without its
+    sign-in, so the count is by address until it sends one. The payment voice and the new page lines have their own rows
+    (paid_guard.py says why, and how many letters a busy counter speaks)."""
+    from app.services import paid_guard
+
+    job = "guide" if payload.purpose == "guide" else "pay" if paid_guard.payment_voice(
+        request, text=payload.text, engine=payload.engine, voice=payload.voice, purpose=payload.purpose, words=payload.words) else ""
+
+    def ask(letters: int) -> None:
+        paid_guard.allow(request, job or ("say_short" if letters <= paid_guard.SHORT_LINE else "say"), letters)
+
+    return ask
+
+
 @router.post("/voice/speak")
 def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
     """Main Chat reply voice through the existing Sarvam Bulbul v3 pipeline
@@ -2469,6 +2520,7 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
             # apps still send Profile / payment-alert choices (male, female2 ...): ignored, the header below echoes them
             # so those apps keep accepting the audio.
             try:
+                from app.services import elevenlabs_tts
                 from app.services.elevenlabs_tts import KEEP_MODEL
                 extra = {"keep": True, "model_override": KEEP_MODEL} if payload.purpose == "guide" else {}
                 from app.services import voice_tags
@@ -2486,8 +2538,9 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                     said = aloud(said, payload.locale)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
-                spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
-                                           timeout_seconds=wait, **extra)
+                with elevenlabs_tts.before_paying(_voice_letters(request, payload)):
+                    spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
+                                               timeout_seconds=wait, **extra)
             except TypeError:  # a test double without the timeout argument
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale)
             _observe_elevenlabs(spoken)
@@ -2604,23 +2657,35 @@ def _audio_mime_type(content_type: str | None, filename: str | None) -> str:
     return "audio/mp4"
 
 
+MAX_VOICE_BYTES = 10 * 1024 * 1024  # about ten minutes of a phone's recording
+
+
 @router.post("/voice/transcribe")
-async def transcribe_in_app_voice(
+def transcribe_in_app_voice(
     request: Request,
     audio: UploadFile = File(...),
     locale: str = Form(default=""),
 ) -> dict[str, Any]:
     """Transcribe the app mic. Owner 2026-12-09: ElevenLabs (Scribe) only -- Sarvam is stopped; it listens again only
     when ASKODOX_SARVAM_STT=yes (emergency switch)."""
+    from app.services import paid_guard
+
     container: Any = request.app.state.container
-    audio_bytes = await audio.read()
+    paid_guard.allow(request, "listen")
+    audio_bytes = audio.file.read(MAX_VOICE_BYTES + 1)
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio upload")
-    mime = _audio_mime_type(audio.content_type, audio.filename)
-    from starlette.concurrency import run_in_threadpool
+    if len(audio_bytes) > MAX_VOICE_BYTES:
+        raise HTTPException(status_code=413, detail="This recording is too long -- please say it in parts")
+    return hear_words(container, audio_bytes, audio.content_type, audio.filename, locale)
+
+
+def hear_words(container: Any, audio_bytes: bytes, content_type: str | None, filename: str | None, locale: str = "") -> dict[str, Any]:
+    """The one speech reader, for the app's mic and for the owner's AI team meeting (company_meeting.py). Never keeps the audio."""
+    mime = _audio_mime_type(content_type, filename)
     from app.services import elevenlabs_stt
 
-    result = await run_in_threadpool(elevenlabs_stt.transcribe, audio_bytes, mime_type=mime, locale=locale)
+    result = elevenlabs_stt.transcribe(audio_bytes, mime_type=mime, locale=locale)
     print(f"ASKODOX VOICE LISTEN path=elevenlabs ok={bool(result.get('success'))} status={result.get('status')} "
           f"code={result.get('status_code', '')} reason={result.get('reason', '')} model={result.get('model', '')} "
           f"bytes={len(audio_bytes)}", flush=True)
@@ -2666,7 +2731,7 @@ class SupportTurn(BaseModel):
 
 class SupportEscalationRequest(BaseModel):
     issue: str = Field(min_length=1, max_length=2000)
-    category: str = "GENERAL"
+    category: str = "GENERAL"  # every text here is cut to a size in the route, never refused: old phones send long ones
     critical: bool = False
     conversation: list[SupportTurn] = Field(default_factory=list)
     requirement: dict[str, Any] = Field(default_factory=dict)
@@ -2722,20 +2787,52 @@ def support_channels(case_id: Any = None) -> dict[str, Any]:
     }
 
 
+def _cut_text(value: Any, size: int) -> str:
+    return str(value or "")[:size]
+
+
+def _small_json(value: dict[str, Any], size: int) -> dict[str, Any]:
+    """The person's need as sent, unless it is far bigger than any real one: then its short values only."""
+    import json
+
+    if len(json.dumps(value, default=str)) <= size:
+        return value
+    short = {_cut_text(k, 60): _cut_text(v, 200) for k, v in list(value.items())[:40]}
+    return {**short, "cut": True}
+
+
+def _support_guard(request: Request) -> None:
+    """Each ticket is an e-mail and a notification to our team (full audit 2026-12-28): a script must not bury the real
+    ones. A person who really writes stays far below."""
+    from app.services import paid_guard, rate_limit
+
+    user = paid_guard.person(request)
+    if user:
+        rate_limit.check_key(user, "support_escalate", limit=6, window_seconds=600)
+        rate_limit.check_key(user, "support_escalate_day", limit=30, window_seconds=86_400)
+        return
+    rate_limit.check(request, "support_escalate", limit=6, window_seconds=600)
+    rate_limit.check(request, "support_escalate_day", limit=30, window_seconds=86_400)
+    rate_limit.check_key("*", "support_escalate_all", limit=60, window_seconds=3600)
+
+
 @router.post("/support/escalate")
 def escalate_to_support(payload: SupportEscalationRequest, request: Request) -> dict[str, Any]:
     container: Any = request.app.state.container
     if not _feature_enabled(container, "support.escalation"):
         raise HTTPException(status_code=503, detail="SUPPORT_ESCALATION_DISABLED")
+    _support_guard(request)
+    cut = _cut_text
+    payload.category = cut(payload.category, 80)
     context = {
-        "conversation": [turn.model_dump() for turn in payload.conversation[-30:]],
-        "requirement": payload.requirement,
-        "deal_id": payload.deal_id,
-        "counterpart": payload.counterpart,
-        "actions_tried": payload.actions_tried[-20:],
-        "status": payload.status,
-        "active_role": payload.active_role,
-        "locale": payload.locale,
+        "conversation": [{"role": cut(turn.role, 20), "text": cut(turn.text, 2000)} for turn in payload.conversation[-30:]],
+        "requirement": _small_json(payload.requirement, 20_000),
+        "deal_id": cut(payload.deal_id, 80) or None,
+        "counterpart": cut(payload.counterpart, 80) or None,
+        "actions_tried": [cut(a, 200) for a in payload.actions_tried[-20:]],
+        "status": cut(payload.status, 80),
+        "active_role": cut(payload.active_role, 80),
+        "locale": cut(payload.locale, 20),
         # The in-app AI answered first; the ticket records that it tried.
         "ai_attempted": any(turn.role != "user" for turn in payload.conversation),
     }
@@ -2895,9 +2992,9 @@ def _localizer(container: Any):
 @router.post("/assistant/localize")
 def localize_question(payload: LocalizeRequest, request: Request) -> dict:
     """One short customer-facing question in the conversation language."""
-    from app.services import rate_limit
+    from app.services import paid_guard
 
-    rate_limit.check(request, "localize", limit=60)
+    paid_guard.allow(request, "ask")
     language = payload.language.strip()
     text = " ".join(payload.text.split())
     if language.lower().split("-")[0] == "en":

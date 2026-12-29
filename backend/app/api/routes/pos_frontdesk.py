@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, model_validator
 
 from app.api.routes.pos import _call, _restaurant, _store, _user
@@ -119,6 +119,12 @@ class ConfirmIn(BaseModel):
 
 class ReasonIn(BaseModel):
     reason: str = Field(default="", max_length=160)
+
+
+class LinkOrdersIn(BaseModel):
+    """The shop's answer about many orders of new numbers from its web link: ``refuse`` = not real, ``keep`` = real."""
+    refuse: list[str] = Field(default_factory=list, max_length=300)
+    keep: list[str] = Field(default_factory=list, max_length=300)
 
 
 class AdvanceIn(BaseModel):
@@ -383,6 +389,14 @@ def desk_reject(business_id: str, order_id: str, body: ReasonIn, request: Reques
     return _call(_desk(request).reject, business_id, _user(request, "desk", 300), order_id, body.reason)
 
 
+@router.post("/businesses/{business_id}/desk/link-orders")
+def desk_link_orders(business_id: str, body: LinkOrdersIn, request: Request) -> dict:
+    """"Are these orders real?" (``link_ask`` of the orders list): turns down all of ``refuse``, leaves ``keep`` in peace."""
+    from app.services import link_orders
+
+    return _call(link_orders.answer, _desk(request), business_id, _user(request, "desk", 300), body.refuse, body.keep)
+
+
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/advance")
 def desk_advance(business_id: str, order_id: str, body: AdvanceIn, request: Request) -> dict:
     return _call(_desk(request).advance, business_id, _user(request, "desk", 300), order_id, body.stage, body.assignee,
@@ -563,12 +577,6 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     as a preview, plus the shop details the video shows. Nothing is saved until /menu/import; the video is not kept.
     One AI Credits ``image`` use (free while charging is OFF; given back when nothing was read)."""
     import base64
-    import uuid
-
-    from app.api.routes.ai_credits import ai_credits
-    from app.api.routes.shop_plans import plan_use
-    from app.services import pos_menu_video
-    from app.services.ai_credits import CreditsError
 
     if len(body.data) > 82_000_000:
         raise HTTPException(status_code=413, detail="VIDEO_TOO_LARGE")
@@ -578,10 +586,31 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
         raise HTTPException(status_code=400, detail="Video could not be read.") from None
     if not data:
         raise HTTPException(status_code=400, detail="Send a video of your items.")
-    mime = str(body.mime or "video/mp4").lower()
+    return _menu_video(request, business_id, _user(request, "desk-video", 6), data, body.mime)
+
+
+@router.post("/businesses/{business_id}/desk/menu/video/file")
+def desk_menu_video_file(business_id: str, request: Request, file: UploadFile = File(...),
+                         mime: str = Form("video/mp4", max_length=100)) -> dict:
+    """The same with the video sent as the file it is (audit 2026-12-28): a third less to send, never in memory whole."""
+    from app.api import uploaded
+
+    user = _user(request, "desk-video", 6)
+    with uploaded.on_disk(file, empty="Send a video of your items.") as video:
+        return _menu_video(request, business_id, user, video, mime)
+
+
+def _menu_video(request: Request, business_id: str, user: str, data: Any, said: str) -> dict:
+    import uuid
+
+    from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import plan_use
+    from app.services import pos_menu_video
+    from app.services.ai_credits import CreditsError
+
+    mime = str(said or "video/mp4").lower()
     if mime not in pos_menu_video.VIDEO_MIMES:
         mime = "video/mp4"
-    user = _user(request, "desk-video", 6)
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
@@ -821,10 +850,10 @@ class SaysPaidIn(BaseModel):
 @router.post("/businesses/{business_id}/bills/{invoice_id}/send")
 def bill_send(business_id: str, invoice_id: str, body: BillSendIn, request: Request) -> dict:
     """The bill to the customer's number: their ASKODOX inbox when they use the app, else a WhatsApp text + link."""
-    from app.api.routes.partners import _public_base
+    from app.api.routes.partners import customer_base
 
     return _call(_bills(request).send, business_id, _user(request, "bill-send", 120), invoice_id, body.phone,
-                 base_url=_public_base(request))
+                 base_url=customer_base(request))
 
 
 @router.post("/businesses/{business_id}/bills/{invoice_id}/settle")
@@ -944,9 +973,9 @@ def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/bills")
 def bill_history(business_id: str, request: Request, date_from: str = "", date_to: str = "", due: bool = False,
-                 q: str = "", customer: str = "") -> dict:
+                 q: str = "", customer: str = "", skip: int = 0, before: str = "", sums: bool = False) -> dict:
     return _call(_bills(request).history, business_id, _user(request, "bills", 300), date_from=date_from[:10],
-                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80])
+                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80], skip=skip, before=before[:80], sums=sums)
 
 
 @router.get("/me/bills")
@@ -1017,10 +1046,10 @@ class DueDateIn(BaseModel):
 @router.get("/businesses/{business_id}/dues/reminders")
 def dues_reminders(business_id: str, request: Request) -> dict:
     """Owner 2026-11-20: today's baaki reminders (3 days before the pay date .. the date) with the WhatsApp text ready."""
-    from app.api.routes.partners import _public_base
+    from app.api.routes.partners import customer_base
 
     return _call(_dues_with_auto(request).reminders, business_id, _user(request, "dues", 120),
-                 base_url=_public_base(request))
+                 base_url=customer_base(request))
 
 
 class DueAutoIn(BaseModel):
@@ -1058,7 +1087,7 @@ def dues_call(business_id: str, invoice_id: str, request: Request) -> dict:
     follow = dues_followup(request.app.state.container, _store(request), _bills(request))
     store = _store(request)
     with store._connect() as conn:
-        store._require(conn, business_id, user, "sell")
+        _call(store._require, conn, business_id, user, "sell")  # said as "not allowed", it was a server error (full audit 2026-12-28)
         inv = conn.execute("SELECT * FROM pos_invoices WHERE id = ? AND business_id = ?", (invoice_id, business_id)).fetchone()
         if inv is None:
             raise HTTPException(status_code=404, detail="Bill not found.")
@@ -1151,6 +1180,13 @@ def _rupees(paise: int) -> str:
     return f"₹{paise // 100:,}" if paise % 100 == 0 else f"₹{paise / 100:,.2f}"
 
 
+def _day_here(at: Any) -> str:
+    """The day in India: a bill made at 1 at night is kept as the evening before in world time."""
+    from app.services.pos_store import IST
+
+    return datetime.fromisoformat(str(at)).astimezone(IST).date().isoformat()
+
+
 @bill_page_router.get("/b/{token}")
 def bill_page(token: str, request: Request):
     """Public page of ONE bill (the unguessable link the shop sent on WhatsApp): items, total, and a button that
@@ -1227,7 +1263,7 @@ def bill_page(token: str, request: Request):
             '.ok{color:#1f7a4a;font-weight:700;font-size:17px;margin:10px}'
             f'.f{{text-align:center;font-size:11.5px;color:{M};padding-top:8px}}@media print{{.b{{display:none}}}}</style></head><body>'
             '<div class="p"><div class="top"><span>నెం. ' + esc(str(bill["number"])) + '</span><span>' + title + '</span><span>'
-            + esc(str(bill["issued_at"])[:10]) + '</span></div><div class="hd"><h1>' + esc(bill["shop"]) + '</h1>'
+            + esc(_day_here(bill["issued_at"])) + '</span></div><div class="hd"><h1>' + esc(bill["shop"]) + '</h1>'
             + (f'<div>{shop_line}</div>' if shop_line else '') + f'<div><b>{phone}{gst_line}</b></div></div>'
             + (f'<div class="cu">శ్రీ <b>{who}</b></div>' if who else '')
             + '<table><tr><th>ఐటమ్</th><th class="c">పరిమాణం</th><th class="r">రేటు</th><th class="r">మొత్తం</th></tr>'
@@ -1556,8 +1592,12 @@ def shop_page(business_id: str, request: Request) -> dict:
 
 @router.post("/shops/{business_id}/review")
 def write_review(business_id: str, body: ReviewIn, request: Request) -> dict:
-    return _call(_desk(request).ratings.write_review, _user(request, "review", 10), business_id, body.stars, body.text,
-                 [p.model_dump() for p in body.photos])
+    ratings = _desk(request).ratings
+    out = _call(ratings.write_review, _user(request, "review", 10), business_id, body.stars, body.text,
+                [p.model_dump() for p in body.photos])
+    if out["waits"]:  # it was hidden before: nobody sees the new words until our person has looked at them
+        _ask_our_person(request, out["id"], ratings.held(out["id"]))
+    return out
 
 
 @router.delete("/shops/{business_id}/review")
@@ -1572,52 +1612,91 @@ def reply_review(business_id: str, review_id: str, body: ReplyIn, request: Reque
 
 @router.post("/shops/reviews/{review_id}/report")
 def report_review(review_id: str, request: Request) -> dict:
-    return _call(_desk(request).ratings.report, _user(request, "review", 20), review_id)
+    ratings = _desk(request).ratings
+    out = _call(ratings.report, _user(request, "review", 20), review_id)
+    if out["hidden"]:
+        _ask_our_person(request, review_id, ratings.held(review_id))
+    return out
+
+
+def _ask_our_person(request: Request, review_id: str, review: Optional[dict]) -> None:
+    """A review hidden by reports waits for ONE person's yes / no on the staff page (full audit 2026-12-28)."""
+    if review is None:
+        return
+    from app.api.routes.platform import platform
+    from app.api.routes.staff_workspace import create_task_once
+    from app.services import call_back
+    from app.services.push_service import push_service
+
+    container = request.app.state.container
+    before = ("ఈ రివ్యూని ముందు చూసి నిర్ణయించాం. కస్టమర్ ఇప్పుడు మళ్ళీ రాశారు; మీరు చూసేవరకు ఎవరికీ కనపడదు." if review["checked_at"] else
+              "ఈ షాపు రివ్యూని కొందరు తప్పు అన్నారు, అందుకే ఇప్పుడు ఎవరికీ కనపడట్లేదు.")
+    photos = f" ఫోటోలు: {review['photos']}." if review["photos"] else ""
+    data = {"title": f"రివ్యూ చూడండి: {review['shop']}"[:120], "kind": "support", "priority": "normal", "assignee_role": "any",
+            "dedupe_key": f"shop_review:{review_id}", "evidence": {"review_id": review_id, "at": review["at"]},
+            "why": f"{before} {review['stars']} స్టార్లు: “{review['text'][:600]}”{photos}",
+            "expected_action": "నిజమైన కస్టమర్ మాటే అనిపిస్తే మళ్ళీ చూపించండి. తిట్లు, ఇతరుల వివరాలు ఉంటే తీసేయండి."}
+    try:
+        pf = platform(container)
+        task, new = create_task_once(pf, data, actor="system:shop_review")
+        if not new:  # it still waits with the words of before
+            pf.resources.update("staff_tasks", task["id"], {"why": data["why"], "evidence": data["evidence"]}, actor="system:shop_review")
+        for who in (call_back.people(container) if new else ()):
+            push_service(container).notify_async(who, title="ఒక రివ్యూ చూడాలి · Look at a review", body=str(review["shop"])[:80], route="/profile",
+                                                 event_key=f"shop_review:{review_id}:{review['at']}")  # a second round is told too
+    except Exception:  # noqa: BLE001 - the report itself is kept; the next report asks again
+        print(f"ASKODOX SHOP REVIEW task not made review={review_id}", flush=True)
 
 
 @router.get("/businesses/{business_id}/desk/menu/clip/{token}")
 def desk_menu_clip(business_id: str, token: str, request: Request):
     """The owner plays an item's reel in the video preview before saving (owner 2026-12-04). The token is a random
     32-hex draft id that lives 3 hours, so the in-app player needs no sign-in header."""
-    from fastapi.responses import Response
-
     from app.services import rate_limit
 
     rate_limit.check(request, "desk-clip", limit=300)
-    clip = _call(_desk(request).clip_draft, business_id, "", token)
-    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "private, max-age=600"})
+    return _reel(request, _call(_desk(request).clip_draft_row, business_id, "", token), "private, max-age=600")
+
+
+def _reel(request: Request, row: Any, cache: str):
+    from app.services import item_reels
+
+    answer = item_reels.shown(_store(request).db_path, row, request, {"Cache-Control": cache})
+    if answer is None:
+        raise HTTPException(status_code=404, detail={"code": "clip", "message": "No reel for this item."})
+    return answer
 
 
 @router.get("/shops/{business_id}/clip/{product_id}")
 def shop_clip(business_id: str, product_id: str, request: Request):
     """An item's own reel from the shop video, public like its photo (a video player carries no sign-in)."""
-    from fastapi.responses import Response
-
     from app.services import rate_limit
 
     rate_limit.check(request, "shop-clip", limit=120)
-    clip = _call(_desk(request).product_clip, business_id, product_id)
-    return Response(clip, media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
+    return _reel(request, _call(_desk(request).product_clip_row, business_id, product_id), "public, max-age=3600")
 
 
 @router.get("/shops/{business_id}/photo/{kind}/{photo_id}")
-def shop_photo(business_id: str, kind: str, photo_id: str, request: Request):
+def shop_photo(business_id: str, kind: str, photo_id: str, request: Request, w: int = 0):
+    """``?w=240`` = a small copy for a list (small_picture.py)."""
     from fastapi.responses import Response
 
-    from app.services import rate_limit
+    from app.services import rate_limit, small_picture
 
     # Public like the shop page photos on a map (an <img> carries no sign-in); limited per client.
     rate_limit.check(request, "shop-photo", limit=300)
     if kind == "review":
         out = _call(_desk(request).ratings.photo, photo_id)
-        return Response(out["image"], media_type=out["mime"], headers={"Cache-Control": "public, max-age=3600"})
+        image, mime = small_picture.tile(out["image"], w)
+        return Response(image, media_type=mime if w else out["mime"], headers={"Cache-Control": "public, max-age=3600"})
     store = _store(request)
     with store._connect() as conn:
         row = conn.execute("SELECT image, mime FROM pos_product_photos WHERE business_id = ? AND product_id = ?",
                            (business_id, photo_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Photo not found.")
-    return Response(bytes(row["image"]), media_type=row["mime"], headers={"Cache-Control": "public, max-age=3600"})
+    image, mime = small_picture.tile(bytes(row["image"]), w)
+    return Response(image, media_type=mime if w else row["mime"], headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/businesses/{business_id}/welcome")
@@ -1666,7 +1745,7 @@ def business_hub(business_id: str, request: Request) -> dict:
     store = _store(request)
     with store._connect() as conn:
         role = _call(store._require, conn, business_id, user, "view")
-        out = pos_hub.summary(conn, business_id)
+        out = pos_hub.summary(conn, business_id, pos_hub.money_hidden(store, conn, business_id, user, role))
     out["role"] = role
     return out
 
@@ -1692,8 +1771,8 @@ def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
     user = _user(request, "ask", 60)
     store = _store(request)
     with store._connect() as conn:
-        _call(store._require, conn, business_id, user, "view")
-        numbers = pos_hub.summary(conn, business_id)
+        role = _call(store._require, conn, business_id, user, "view")
+        numbers = pos_hub.summary(conn, business_id, pos_hub.money_hidden(store, conn, business_id, user, role))
     service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
     if service is None or not hasattr(service, "write_text"):
         raise HTTPException(503, "The AI helper is not available right now.")
@@ -1774,9 +1853,9 @@ def cashbook_remove(business_id: str, entry_id: str, request: Request, undo: boo
 
 @router.get("/businesses/{business_id}/dues")
 def dues(business_id: str, request: Request) -> dict:
-    """Everyone who still owes money, biggest first, with their bills (read from the bill history)."""
+    """Everyone who still owes money, biggest first, with ALL their open bills (oldest first)."""
     user = _user(request, "dues", 240)
-    bills = _call(_bills(request).history, business_id, user, only_due=True, limit=1000)["bills"]
+    bills = _call(_bills(request).due_bills, business_id, user)
     return _cashbook(request).dues(business_id, user, bills)
 
 
@@ -1825,6 +1904,7 @@ class PayIn(BaseModel):
 class StaffAdvanceIn(BaseModel):
     amount_paise: int = Field(ge=1, le=100_000_000)
     note: str = Field(default="", max_length=120)
+    client_txn_id: str = Field(default="", max_length=64)  # the same yes twice gives it once
 
 
 class TaskIn(BaseModel):
@@ -1894,7 +1974,8 @@ def staff_pay_set(business_id: str, ref: str, body: PayIn, request: Request) -> 
 
 @router.post("/businesses/{business_id}/staff/{ref}/advance")
 def staff_advance(business_id: str, ref: str, body: StaffAdvanceIn, request: Request) -> dict:
-    return _call(_att(request).advance, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note)
+    return _call(_att(request).advance, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note,
+                 txn=body.client_txn_id)
 
 
 class StaffBonusIn(StaffAdvanceIn):
@@ -1910,7 +1991,7 @@ class HolidayIn(BaseModel):
 @router.post("/businesses/{business_id}/staff/{ref}/bonus")
 def staff_bonus(business_id: str, ref: str, body: StaffBonusIn, request: Request) -> dict:
     return _call(_att(request).bonus, business_id, _user(request, "att-mark", 60), ref[:20], body.amount_paise, body.note,
-                 body.month)
+                 body.month, txn=body.client_txn_id)
 
 
 @router.get("/businesses/{business_id}/attendance/holidays")

@@ -18,6 +18,7 @@ import re
 import subprocess
 from typing import Any, Callable, Optional
 
+from app.services import video_turns
 from app.services import video_watermark as wm
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")
@@ -130,7 +131,7 @@ def command(exe: str, photos: list[str], card: str, out: str, seconds: float,
 
 def make_reel(photos: list[str], title: str, price: str, out: str, *, seconds: float = DEFAULT_SECONDS,
               audio: Optional[str] = None, exe: Optional[str] = None,
-              run: Callable[..., Any] = subprocess.run) -> dict[str, Any]:
+              run: Callable[..., Any] = video_turns.run_behind) -> dict[str, Any]:
     """Write the reel to ``out``. Returns {"ok": True, "seconds": n} or
     {"ok": False, "reason": ...}; never raises."""
     photos = [p for p in photos if p and os.path.exists(p)][:MAX_PHOTOS]

@@ -191,6 +191,15 @@ def test_delayed_and_future_notifications(env):
         alerts.report(biz, OWNER, _event(owner_dev, "9", detected_at=(clock.now + timedelta(hours=1)).isoformat()))
 
 
+def test_a_payment_sent_long_after_it_came_is_shown_but_never_said_as_new(env):
+    _, alerts, biz, owner_dev, _, pushes, _, clock = env
+    came = clock.now - timedelta(hours=5)
+    alerts.report(biz, OWNER, _event(owner_dev, "71", detected_at=came.isoformat()))
+    assert pushes[-1][-1]["sent_at"] == str(int(came.timestamp() * 1000)), "the phone's own rule: older than 3 minutes = not spoken"
+    alerts.report(biz, OWNER, _event(owner_dev, "72", detected_at=(clock.now - timedelta(seconds=20)).isoformat()))
+    assert "sent_at" not in pushes[-1][-1], "a payment of now is said at once"
+
+
 def test_restart_keeps_history_and_retention_expires(env, tmp_path):
     store, alerts, biz, owner_dev, _, _, _, clock = env
     alerts.report(biz, OWNER, _event(owner_dev, "1"))

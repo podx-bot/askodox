@@ -5,6 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+from app.database.columns import add_column
 from app.services.seller_tiers import compute_tier
 
 
@@ -39,7 +40,7 @@ class SellerProfileRepository:
                 """
             )
             try:
-                conn.execute(
+                add_column(conn,
                     "ALTER TABLE seller_profiles ADD COLUMN "
                     "is_service_provider INTEGER NOT NULL DEFAULT 0"
                 )

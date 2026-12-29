@@ -7,7 +7,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app.services import money_library, money_study_live, rate_limit
+from app.services import money_library, money_study_live, paid_guard, rate_limit
 
 router = APIRouter(prefix="/api/money-study", tags=["money-study"])
 
@@ -43,6 +43,7 @@ def money_insurer(request: Request, body: Dict[str, Any]) -> Dict[str, Any]:
     """A company's own published numbers (claim ratios, solvency, complaints) with year + source -- looked up live,
     every figure checked against its snippet, kept 30 days for everyone. Numbers only, never a verdict."""
     rate_limit.check(request, "money_study_insurer", limit=10, window_seconds=60)
+    paid_guard.allow(request, "search")
     return money_study_live.service(request.app.state.container).insurer(
         str(body.get("name") or "")[:120], str(body.get("language") or "en"))
 

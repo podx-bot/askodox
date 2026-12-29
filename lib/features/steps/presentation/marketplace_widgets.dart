@@ -8,6 +8,7 @@ import 'said_answers.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/share/own_copies.dart';
 
 /// Owner 2026-12-11: every marketplace flow ends with only three answers -- now
 /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు; కాదు already means "no, stop, nothing lost").
@@ -175,6 +176,6 @@ Future<List<AskodoxJson>> askodoxPickPhotos({int max = 2, bool camera = false}) 
     files.addAll(await picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 70, limit: max));
   }
   return [
-    for (final f in files.take(max)) {'data': base64Encode(await f.readAsBytes()), 'mime': 'image/jpeg'},
+    for (final f in files.take(max)) {'data': base64Encode(await askodoxReadPicked(f)), 'mime': 'image/jpeg'},
   ];
 }

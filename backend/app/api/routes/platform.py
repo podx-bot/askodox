@@ -28,10 +28,11 @@ import json
 import time
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
+from app.api.read_first import raw_body
 from app.repositories.platform_repository import (
     EVENT_IDS,
     LEDGER_STATES,
@@ -1317,6 +1318,9 @@ class TrackBody(BaseModel):
     detail: Dict[str, Any] = Field(default_factory=dict)
 
 
+TRACK_A_DAY = 5000  # notes from one address: a whole village behind one address still fits
+
+
 @router.post("/api/track")
 def track(body: TrackBody, request: Request) -> dict:
     from app.services import rate_limit
@@ -1324,6 +1328,11 @@ def track(body: TrackBody, request: Request) -> dict:
     rate_limit.check(request, "track", limit=240)
     if body.event not in CLIENT_EVENTS:
         raise HTTPException(status_code=400, detail="Unknown client event")
+    from app.services import volume
+
+    # One address could write 345,000 rows a day; the rows live 400 days on a small disk (full audit 2026-12-28).
+    if not (rate_limit.within(request, "track_day", limit=TRACK_A_DAY) and volume.room_for_notes(_pf(request).repo.db_path)):
+        return {"recorded": False}
     ids = {k: str(v)[:80] for k, v in body.ids.items() if k in EVENT_IDS and k != "user_ref" and v}
     user = _optional_user(request)
     if user:
@@ -1724,8 +1733,7 @@ def my_reward_action(reward_id: str, body: RewardClaimBody, request: Request) ->
 
 
 @router.post("/api/payments/webhook/{provider}")
-async def payment_webhook(provider: str, request: Request) -> dict:
-    body = await request.body()
+def payment_webhook(provider: str, request: Request, body: bytes = Depends(raw_body)) -> dict:
     pf = _pf(request)
     if provider == "razorpay" and request.headers.get("x-razorpay-signature"):
         # Razorpay's own signed webhook format (Dashboard -> Webhooks -> this URL).
@@ -1922,8 +1930,13 @@ def enrich_discovery_videos(container: Any, demand: Dict[str, Any], matches: Lis
         source = YouTubeDataSource(key, pf.http_json,
                                    region=str(getattr(container.settings, "search_country", "IN") or "IN"))
         def fetch():
-            # search.list = 100 units + videos.list = 1 unit, reserved only on a cache miss.
-            if not pf.registry.spend("youtube_data", 101):
+            # search.list = 100 units + videos.list = 1 unit, reserved only on a cache miss. YouTube gives about 89 searches a
+            # day: visitors without a sign-in may use 35 of them, so one stranger cannot take the day from everybody.
+            from app.services.ai_usage_meter import current_user
+            from app.services.shared_memory import shared
+
+            guest_over = not current_user() and shared().add_up("youtube_guest", "all", 101, 86_400, limit=35 * 101)
+            if guest_over or not pf.registry.spend("youtube_data", 101):
                 raise QuotaExhausted()
             return source.search(f"{subject} review", limit=6, language=language)
 

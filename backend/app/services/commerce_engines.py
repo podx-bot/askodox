@@ -34,6 +34,11 @@ _STOP = {"the", "a", "an", "in", "near", "me", "for", "to", "of", "and", "i", "w
          "best", "with", "my", "on", "at", "is", "it", "some", "any", "please", "find", "get"}
 
 
+def _in_script(value: Any) -> str:
+    """A value inside <script>: "</script>" in a link must not end it."""
+    return json.dumps(value).replace("</", "<\\/")
+
+
 def words(*texts: Any) -> set[str]:
     out: set[str] = set()
     for text in texts:
@@ -132,7 +137,7 @@ class SmartLinkEngine:
 </head><body><main><h1>{title}</h1><p id="s">Opening…</p><ul>{links}</ul>
 <p style="font-size:12px;color:#667">If nothing opens, choose a link above.</p></main>
 <script>
-var first={json.dumps(first)}, second={json.dumps(second)};
+var first={_in_script(first)}, second={_in_script(second)};
 function go(u){{ if(u) window.location.href=u; }}
 if(first){{ var t=setTimeout(function(){{ document.getElementById('s').textContent='Opening in the browser…'; go(second); }}, 1400);
   document.addEventListener('visibilitychange',function(){{ if(document.hidden) clearTimeout(t); }}); go(first); }}

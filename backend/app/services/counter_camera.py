@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
 from app.services.pos_store import IST, MAX_BILL_MS, PERMISSIONS, PosError
 
 DAILY_SEES = 1500  # hand-overs a shop a day (a busy tea stall sells ~800 cups a day)
@@ -176,7 +177,7 @@ class CounterCamera:
             have = {r[1] for r in conn.execute("PRAGMA table_info(counter_camera_asks)")}
             for col, kind in ASK_COLUMNS:
                 if col not in have:
-                    conn.execute(f"ALTER TABLE counter_camera_asks ADD COLUMN {col} {kind}")
+                    add_column(conn, f"ALTER TABLE counter_camera_asks ADD COLUMN {col} {kind}")
 
     # ---------------------------------------------------------------------------------------------- basics
     def _today(self) -> str:
@@ -503,7 +504,10 @@ class CounterCamera:
         from app.services import bill_goods
 
         now = self.clock()
-        with self.store._tx() as conn:
+        # Asked every 5 seconds by an open counter page, so only read (full audit 2026-12-28); each change below names the state it
+        # leaves, so an answer given at the same moment is never written over.
+        waits = " AND status IN ('pending', 'answering')"
+        with self.store._connect() as conn:
             role = self.store._require(conn, business_id, user, "sell")
             state = self._state(conn, business_id)
             products = {p["id"]: p for p in bill_goods.sellable(conn, business_id)}
@@ -517,7 +521,7 @@ class CounterCamera:
                 at = _parse(row["at"]) or now
                 if row["status"] in ("pending", "answering"):
                     if now - at > EXPIRE:
-                        conn.execute("UPDATE counter_camera_asks SET status = 'expired' WHERE id = ?", (row["id"],))
+                        conn.execute("UPDATE counter_camera_asks SET status = 'expired' WHERE id = ?" + waits, (row["id"],))
                         continue
                 total = None
                 if not json.loads(row["asks_json"]) and not row["open_bill"]:
@@ -528,7 +532,7 @@ class CounterCamera:
                         total = row["total_paise"]
                 if row["status"] in ("pending", "answering") and total is not None and self._by_hand(conn, business_id,
                                                                                                      at, total):
-                    conn.execute("UPDATE counter_camera_asks SET status = 'by_hand' WHERE id = ?", (row["id"],))
+                    conn.execute("UPDATE counter_camera_asks SET status = 'by_hand' WHERE id = ?" + waits, (row["id"],))
                     continue
                 upi = self._upi_candidate(conn, business_id, row["id"], at, total) if total else None
                 out.append((row, total, upi))

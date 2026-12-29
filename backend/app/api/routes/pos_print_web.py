@@ -17,9 +17,12 @@ import secrets
 from contextlib import closing
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.datastructures import FormData
 
+from app.api.read_first import whole_form
 from app.api.routes.pos_print import _engine, _on, _stream_file
 from app.api.routes.shop_links import HEADERS, _order_error, _page_or_redirect, links
 from app.services import pos_print, rate_limit
@@ -101,10 +104,13 @@ def _upload_error(exc: Any) -> str:
 
 async def _upload(request: Request, page: Dict[str, Any], draft: str) -> Optional[str]:
     """One file into ``draft``; returns the error text (None = saved)."""
-    rate_limit.check(request, "print-upload-ip", limit=pos_print.UPLOADS_PER_IP_MINUTE)
+    def first() -> pos_print.PosPrint:
+        rate_limit.check(request, "print-upload-ip", limit=pos_print.UPLOADS_PER_IP_MINUTE)
+        return _engine(request)
+
     fields: Dict[str, str] = {}
     try:
-        await _stream_file(request, _engine(request), page["business_id"], _owner_ref(draft), draft, fields)
+        await _stream_file(request, await run_in_threadpool(first), page["business_id"], _owner_ref(draft), draft, fields)
     except PosError as exc:
         return exc.message
     return None
@@ -123,7 +129,7 @@ def print_start(slug: str, request: Request):
 @router.post("/s/{slug}/print", response_class=HTMLResponse)
 async def print_upload(slug: str, request: Request):
     """One file (multipart ``file``, honeypot ``website``) -> a new draft -> 303 to the review."""
-    page, info, other = _shop(request, slug)
+    page, info, other = await run_in_threadpool(_shop, request, slug)
     if other is not None:
         return other
     lang = pages.lang_of(request)
@@ -203,20 +209,21 @@ def print_review(slug: str, draft: str, request: Request):
 @router.post("/s/{slug}/print/{draft}/file", response_class=HTMLResponse)
 async def print_add_file(slug: str, draft: str, request: Request):
     """"+ ఇంకో ఫైల్": one more file into the same draft."""
-    page, info, other = _shop(request, slug)
+    page, info, other = await run_in_threadpool(_shop, request, slug)
     if other is not None:
         return other
     lang = pages.lang_of(request)
-    if not _DRAFT.match(draft) or not _draft_files(request, page["business_id"], draft):
+    if not _DRAFT.match(draft) or not await run_in_threadpool(_draft_files, request, page["business_id"], draft):
         return _html(pages.message_html(page, lang, pages.T[lang]["gone"]), 404)
     error = await _upload(request, page, draft)
     if error is not None:
-        return _review(request, page, info, draft, _draft_files(request, page["business_id"], draft), {}, lang, error=error)
+        return await run_in_threadpool(lambda: _review(
+            request, page, info, draft, _draft_files(request, page["business_id"], draft), {}, lang, error=error))
     return _see(f"/s/{page['slug']}/print/{draft}?lang={lang}")
 
 
 @router.post("/s/{slug}/print/{draft}", response_class=HTMLResponse)
-async def print_review_post(slug: str, draft: str, request: Request):
+def print_review_post(slug: str, draft: str, request: Request, form: FormData = Depends(whole_form)):
     """``do`` = quote (same page, new total) / send (with ``seen_total``) / stop (files deleted at once)."""
     rate_limit.check(request, "print-web-send", limit=30)
     page, info, other = _shop(request, slug)
@@ -226,7 +233,7 @@ async def print_review_post(slug: str, draft: str, request: Request):
     t = pages.T[lang]
     if not _DRAFT.match(draft):
         return _html(pages.message_html(page, lang, t["gone"]), 404)
-    values = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+    values = {k: v for k, v in form.items() if isinstance(v, str)}
     action = values.get("do") or "quote"
     business_id = page["business_id"]
     sent = _sent_order(request, business_id, draft)

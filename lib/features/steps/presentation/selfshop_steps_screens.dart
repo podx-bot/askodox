@@ -13,6 +13,7 @@ import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../config/theme/askodox_look.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 String _name(AskodoxJson item, bool te) =>
     te && '${item['name_te'] ?? ''}'.isNotEmpty ? '${item['name_te']}' : '${item['name'] ?? ''}';
@@ -176,7 +177,7 @@ class _SelfShopOwnerStepsState extends ConsumerState<AskodoxSelfShopOwnerStepsSc
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -426,7 +427,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : s == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['total_paise'])),
                       key: const Key('askodoxSelfShopCheckStepsTotal'),
@@ -741,7 +742,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxShopScanSteps'),
           title: askodoxWords(te, 'స్కాన్ చేసి కొనండి', 'Scan & shop'),
-          body: const Center(child: CircularProgressIndicator()));
+          body: const AskodoxPageLoading());
     }
 
     if (s == null) {

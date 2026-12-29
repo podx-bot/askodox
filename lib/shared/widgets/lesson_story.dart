@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../features/guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'picture_viewer.dart';
+import 'net_picture.dart';
 
 /// One slide of a picture story: a big picture sign, a short title, one sentence.
 class AskodoxStorySlide {
@@ -188,16 +189,15 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
                       child: Stack(fit: StackFit.expand, children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(url,
+                          child: AskodoxNetPicture(url,
                               key: ValueKey('askodoxStoryPicture-$i'),
                               fit: BoxFit.contain,
                               semanticLabel: s.title,
-                              errorBuilder: (context, error, stack) => Center(
-                                    child: FittedBox(
-                                      child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture,
-                                          style: const TextStyle(fontSize: 72)),
-                                    ),
-                                  )),
+                              fallback: Center(
+                                child: FittedBox(
+                                  child: Text(s.picture.isEmpty ? '${i + 1}' : s.picture, style: const TextStyle(fontSize: 72)),
+                                ),
+                              )),
                         ),
                         Positioned(
                           right: 6,

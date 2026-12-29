@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from app.services import account_identity
 from app.services.pos_store import PosError, PosStore
 from app.services.pos_work import PosBookings, PosJobs, PosMonthly
 
@@ -61,6 +62,7 @@ def test_rooms_by_day_and_chairs_by_time_never_double_booked(env):
 
 def test_job_card_from_received_to_ready_tells_the_customer(env):
     store, _, jobs, _, shop, pushes, _ = env
+    account_identity.resolve(store.db_path, "9400000602")  # this customer signs in to ASKODOX
     first = jobs.create(shop, OWNER, {"item": "Redmi Note 12", "details": "screen broken", "phone": "94000 00602",
                                       "estimate_paise": 250000, "advance_paise": 50000, "ready_by": "2026-12-02",
                                       "client_txn_id": "t1"})
@@ -75,7 +77,9 @@ def test_job_card_from_received_to_ready_tells_the_customer(env):
     assert pushes[-1][0] == CUSTOMER and "రెడీ" in pushes[-1][2] and "2000" in pushes[-1][2]
     assert ready["whatsapp_url"].startswith("https://wa.me/919400000602?text=")
     other = jobs.update(shop, OWNER, second["id"], {"status": "ready"})
-    assert other["whatsapp_url"].startswith("https://wa.me/919400000699") and pushes[-1][0] == "app-phone-9400000699"
+    # Lakshmi is not on ASKODOX: the shop's screen must open WhatsApp, never say "told in ASKODOX" (full audit 2026-12-28).
+    assert other["whatsapp_url"].startswith("https://wa.me/919400000699") and other["in_app"] is False
+    assert pushes[-1][0] == CUSTOMER
     listed = jobs.for_business(shop, OWNER)
     assert [j["status"] for j in listed["jobs"]] == ["ready", "ready"] and listed["counts"]["ready"] == 2
     assert jobs.update(shop, OWNER, first["id"], {"status": "delivered"})["status"] == "delivered"

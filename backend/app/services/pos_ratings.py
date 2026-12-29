@@ -21,8 +21,12 @@ from typing import Any, Dict, List, Optional
 
 from app.services import business_kit
 from app.services.shop_follows import PROFILE_PRIVATE, category_labels
-from app.services.pos_store import PosError, PosStore, phone_key, schema_once
+from app.services.account_identity import indian_key
+from app.services.pos_store import PosError, PosStore, tables_once
 
+# Stars of the shop's own people do not count, also those given before the rule.
+NOT_OWN = ("user_id NOT IN (SELECT app_user_id FROM pos_members WHERE business_id = ?1 AND active = 1 AND app_user_id IS NOT NULL)"
+           " AND user_id NOT IN (SELECT owner_user_id FROM pos_businesses WHERE id = ?1)")
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_ratings (business_id TEXT NOT NULL, user_id TEXT NOT NULL, ref TEXT NOT NULL,"
     " product_id TEXT NOT NULL DEFAULT '', stars INTEGER NOT NULL, at TEXT NOT NULL,"
@@ -40,7 +44,10 @@ SCHEMA = (
     " hello TEXT NOT NULL DEFAULT '', again TEXT NOT NULL DEFAULT '', thanks TEXT NOT NULL DEFAULT '',"
     " updated_at TEXT NOT NULL)",
 )
+COLUMNS = (("pos_reviews", "checked_at", "TEXT NOT NULL DEFAULT ''"),)  # when our person looked at these words and decided
 
+# pos_reviews.status: shown; held = hidden until our person has looked; removed = our person took it away; erased = the writer
+# deleted a held / removed one: nothing of it is left but the fact, so writing it again is no way round our person.
 FINISHED = ("served", "handed", "delivered", "done")
 MAX_PHOTO = 400_000
 REPORTS_TO_HIDE = 3
@@ -64,7 +71,7 @@ class PosRatings:
     def __init__(self, store: PosStore, clock=None) -> None:
         self.store = store
         self.clock = clock or _now
-        schema_once(self.store, "pos_ratings", lambda conn: [conn.execute(sql) for sql in SCHEMA])
+        tables_once(self.store, "pos_ratings", SCHEMA, COLUMNS)
 
     # ------------------------------------------------------------------ who may rate
     def _name(self, conn: sqlite3.Connection, user: str) -> str:
@@ -78,11 +85,11 @@ class PosRatings:
         if conn.execute("SELECT 1 FROM pos_desk_orders WHERE business_id = ? AND customer_user = ? AND stage IN"
                         f" ({','.join('?' * len(FINISHED))}) LIMIT 1", (business_id, user, *FINISHED)).fetchone():
             return True
-        key = phone_key(user)
-        if len(key) >= 10:
+        key = indian_key(user)
+        if key:
             try:
                 if conn.execute("SELECT 1 FROM pos_invoices i JOIN pos_customers c ON c.id = i.customer_id WHERE"
-                                " i.business_id = ? AND c.phone LIKE ? LIMIT 1", (business_id, "%" + key[-10:])).fetchone():
+                                " i.business_id = ? AND c.phone LIKE ? LIMIT 1", (business_id, "%" + key)).fetchone():
                     return True
             except sqlite3.Error:
                 pass
@@ -93,7 +100,7 @@ class PosRatings:
         """What to rate for this finished order, or None (not finished / not theirs / already rated / asked twice)."""
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
-            if row is None or row["stage"] not in FINISHED:
+            if row is None or row["stage"] not in FINISHED or self.store.role_of(conn, row["business_id"], user) is not None:
                 return None
             if conn.execute("SELECT 1 FROM pos_ratings WHERE user_id = ? AND ref = ? LIMIT 1", (user, order_id)).fetchone():
                 return None
@@ -124,6 +131,12 @@ class PosRatings:
                 conn.execute("INSERT OR REPLACE INTO pos_rating_asks (user_id, ref, state, at) VALUES (?, ?, ?, ?)",
                              (user, order_id, state, now))
                 return {"saved": 0, "later": True}
+            if self.store.role_of(conn, row["business_id"], user) is not None:
+                # The shop's own people give it no stars (they could place and finish orders all day, full audit 2026-12-28). The card
+                # just closes: phones out there show nothing for an error here.
+                conn.execute("INSERT OR REPLACE INTO pos_rating_asks (user_id, ref, state, at) VALUES (?, ?, 'done', ?)",
+                             (user, order_id, now))
+                return {"saved": 0, "later": False}
             ordered = {i["product_id"] for i in json.loads(row["items_json"])}
             saved = 0
             rows = [("", shop_stars)] + [(pid, s) for pid, s in (items or {}).items() if pid in ordered]
@@ -144,16 +157,16 @@ class PosRatings:
     def summary(conn: sqlite3.Connection, business_id: str) -> Dict[str, Any]:
         """Shop stars from ratings + reviews (each person's latest view counts once per order / review)."""
         stars = [r["stars"] for r in conn.execute(
-            "SELECT stars FROM pos_ratings WHERE business_id = ? AND product_id = ''", (business_id,))]
+            f"SELECT stars FROM pos_ratings WHERE business_id = ?1 AND product_id = '' AND {NOT_OWN}", (business_id,))]
         stars += [r["stars"] for r in conn.execute(
-            "SELECT stars FROM pos_reviews WHERE business_id = ? AND status = 'shown'", (business_id,))]
+            f"SELECT stars FROM pos_reviews WHERE business_id = ?1 AND status = 'shown' AND {NOT_OWN}", (business_id,))]
         dist = {str(n): stars.count(n) for n in range(5, 0, -1)}
         return {"average": round(sum(stars) / len(stars), 1) if stars else None, "count": len(stars), "by_stars": dist}
 
     @staticmethod
     def item_ratings(conn: sqlite3.Connection, business_id: str) -> Dict[str, Dict[str, Any]]:
         return {r["product_id"]: {"average": round(r["avg"], 1), "count": r["n"]} for r in conn.execute(
-            "SELECT product_id, AVG(stars) AS avg, COUNT(*) AS n FROM pos_ratings WHERE business_id = ? AND product_id != ''"
+            f"SELECT product_id, AVG(stars) AS avg, COUNT(*) AS n FROM pos_ratings WHERE business_id = ?1 AND product_id != '' AND {NOT_OWN}"
             " GROUP BY product_id", (business_id,))}
 
     # ------------------------------------------------------------------ reviews (shop only, words + photos)
@@ -170,15 +183,18 @@ class PosRatings:
             biz = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
             if biz is None:
                 raise PosError(404, "business", "Shop not found.")
-            if biz["owner_user_id"] == user:
+            if biz["owner_user_id"] == user or self.store.role_of(conn, business_id, user) is not None:
                 raise PosError(403, "own_shop", "You cannot review your own shop.")
             if not self._bought(conn, business_id, user):
                 raise PosError(403, "not_customer", "Only people who bought here can write a review.")
             now = self.clock().isoformat()
-            old = conn.execute("SELECT id FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
+            old = conn.execute("SELECT id, status FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
             rid = old["id"] if old else f"rev_{uuid.uuid4().hex[:16]}"
+            waits = bool(old) and old["status"] != "shown"  # hidden before: the new words wait for our person too
             if old:
-                conn.execute("UPDATE pos_reviews SET stars = ?, text = ?, updated_at = ? WHERE id = ?", (stars, words, now, rid))
+                conn.execute("UPDATE pos_reviews SET stars = ?, text = ?, updated_at = ?, status = ?, created_at = CASE WHEN status ="
+                             " 'erased' THEN ? ELSE created_at END WHERE id = ?",
+                             (stars, words, now, "held" if waits else "shown", now, rid))
             else:
                 conn.execute("INSERT INTO pos_reviews (id, business_id, user_id, stars, text, created_at, updated_at)"
                              " VALUES (?, ?, ?, ?, ?, ?, ?)", (rid, business_id, user, stars, words, now, now))
@@ -192,14 +208,19 @@ class PosRatings:
                     raise PosError(400, "photo", "Photos must be JPEG / PNG under 400 KB.")
                 conn.execute("INSERT INTO pos_review_photos (id, review_id, business_id, mime, image, created_at)"
                              " VALUES (?, ?, ?, ?, ?, ?)", (f"rph_{uuid.uuid4().hex[:16]}", rid, business_id, mime, raw, now))
-        return {"id": rid, "stars": stars, "text": words}
+        return {"id": rid, "stars": stars, "text": words, "waits": waits}
 
     def delete_review(self, user: str, business_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT id FROM pos_reviews WHERE business_id = ? AND user_id = ?", (business_id, user)).fetchone()
+            row = conn.execute("SELECT id, status FROM pos_reviews WHERE business_id = ? AND user_id = ? AND status != 'erased'",
+                               (business_id, user)).fetchone()
             if row:
                 conn.execute("DELETE FROM pos_review_photos WHERE review_id = ?", (row["id"],))
-                conn.execute("DELETE FROM pos_reviews WHERE id = ?", (row["id"],))
+                if row["status"] == "shown":
+                    conn.execute("DELETE FROM pos_reviews WHERE id = ?", (row["id"],))
+                else:  # deleting a hidden one and writing it again would bring it back without our person's word
+                    conn.execute("UPDATE pos_reviews SET status = 'erased', text = '', stars = 0, reply = '', reply_at = NULL,"
+                                 " reports = '[]' WHERE id = ?", (row["id"],))
         return {"deleted": bool(row)}
 
     def reply(self, business_id: str, user: str, review_id: str, text: str) -> Dict[str, Any]:
@@ -209,7 +230,7 @@ class PosRatings:
             if self.store.role_of(conn, business_id, user) not in ("owner", "manager"):
                 raise PosError(403, "permission", "Only the owner or a manager can reply.")
             words, _ = mask_words(_clean(text, 400))
-            n = conn.execute("UPDATE pos_reviews SET reply = ?, reply_at = ? WHERE id = ? AND business_id = ?",
+            n = conn.execute("UPDATE pos_reviews SET reply = ?, reply_at = ? WHERE id = ? AND business_id = ? AND status != 'erased'",
                              (words, self.clock().isoformat(), review_id, business_id)).rowcount
             if not n:
                 raise PosError(404, "review", "Review not found.")
@@ -217,13 +238,41 @@ class PosRatings:
 
     def report(self, user: str, review_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT reports, status FROM pos_reviews WHERE id = ?", (review_id,)).fetchone()
+            row = conn.execute("SELECT business_id, reports, status, updated_at, checked_at FROM pos_reviews WHERE id = ?"
+                               " AND status != 'erased'", (review_id,)).fetchone()
             if row is None:
                 raise PosError(404, "review", "Review not found.")
+            if self.store.role_of(conn, row["business_id"], user) is not None:
+                return {"reported": True, "hidden": False}  # a shop cannot hide what a customer wrote about it (full audit 2026-12-28)
             who = set(json.loads(row["reports"] or "[]")) | {user}
-            status = "held" if len(who) >= REPORTS_TO_HIDE else row["status"]
+            # Words our person looked at and let stand are not hidden again by more reports, only when they are changed.
+            decided = row["checked_at"] and row["updated_at"] <= row["checked_at"]
+            status = "held" if row["status"] == "shown" and len(who) >= REPORTS_TO_HIDE and not decided else row["status"]
             conn.execute("UPDATE pos_reviews SET reports = ?, status = ? WHERE id = ?", (json.dumps(sorted(who)), status, review_id))
-        return {"reported": True, "hidden": status == "held"}
+        return {"reported": True, "hidden": status != "shown"}
+
+    def held(self, review_id: str) -> Optional[Dict[str, Any]]:
+        """A review that waits for our person's decision: shop, stars, words, how many photos, when written (never who wrote it or
+        who reported it). Else None."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT r.stars, r.text, r.updated_at AS at, r.checked_at, b.name AS shop, (SELECT COUNT(*) FROM"
+                               " pos_review_photos p WHERE p.review_id = r.id) AS photos FROM pos_reviews r JOIN pos_businesses b ON b.id = r.business_id"
+                               " WHERE r.id = ? AND r.status = 'held'", (review_id,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def decide(self, review_id: str, keep: bool, at: str = "") -> Dict[str, Any]:
+        """Our person's word on a reported review: shown again, or gone for others. Three friends of a shop hid a true review for ever,
+        because nobody was ever asked (full audit 2026-12-28). ``at`` = the words our person read were written then: words changed
+        meanwhile are not decided with them."""
+        status = "shown" if keep else "removed"
+        with self.store._tx() as conn:
+            row = conn.execute("SELECT updated_at FROM pos_reviews WHERE id = ? AND status != 'erased'", (review_id,)).fetchone()
+            if row is not None and at and row["updated_at"] != at:
+                raise PosError(409, "changed", "The customer changed the review meanwhile. Please read it again.")
+            if row is None or not conn.execute("UPDATE pos_reviews SET status = ?, checked_at = ? WHERE id = ?",
+                                (status, self.clock().isoformat(), review_id)).rowcount:
+                raise PosError(404, "review", "Review not found.")
+        return {"id": review_id, "status": status}
 
     def photo(self, photo_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -235,11 +284,11 @@ class PosRatings:
 
     def _reviews(self, conn: sqlite3.Connection, business_id: str, user: str, limit: int = 20) -> List[Dict[str, Any]]:
         out = []
-        for r in conn.execute("SELECT * FROM pos_reviews WHERE business_id = ? AND (status = 'shown' OR user_id = ?)"
+        for r in conn.execute("SELECT * FROM pos_reviews WHERE business_id = ? AND (status = 'shown' OR (user_id = ? AND status != 'erased'))"
                               " ORDER BY updated_at DESC LIMIT ?", (business_id, user, limit)):
             name = self._name(conn, r["user_id"]) or "ASKODOX customer"
             out.append({"id": r["id"], "stars": r["stars"], "text": r["text"], "name": name.split(" ")[0],
-                        "mine": r["user_id"] == user, "at": r["updated_at"], "reply": r["reply"], "reply_at": r["reply_at"],
+                        "mine": r["user_id"] == user, "waits": r["status"] == "held", "removed": r["status"] == "removed", "at": r["updated_at"], "reply": r["reply"], "reply_at": r["reply_at"],
                         "photos": [p["id"] for p in conn.execute(
                             "SELECT id FROM pos_review_photos WHERE review_id = ? ORDER BY created_at", (r["id"],))]})
         return out

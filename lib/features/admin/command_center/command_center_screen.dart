@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'command_center_api.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX Admin Command Center (Phases 18-23). Real backend data only;
 /// every action is authorised server-side. Kept out of the customer chat.
@@ -206,7 +207,7 @@ class _LoaderState extends State<_Loader> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return Center(

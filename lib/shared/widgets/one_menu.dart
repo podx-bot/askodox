@@ -15,7 +15,7 @@ import '../../features/home/application/conversation_archive.dart'
 import '../../features/home/application/saved_options.dart' show askodoxSavedOptionsProvider;
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
-import '../../features/pos/data/pos_repository.dart' show askodoxPosInt, askodoxPosMap;
+import '../../features/pos/data/pos_repository.dart' show askodoxHubShows, askodoxPosInt, askodoxPosMap;
 import '../../features/pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'header_menu.dart' show askodoxNewChatMenuValue, askodoxRestoreChatPrefix;
@@ -110,13 +110,17 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     final hub = pair?.$2;
     var today = hub == null
         ? null
-        : '${askodoxWords(te, 'అమ్మకం', 'Sales')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))} · '
-            '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · '
-            '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
+        : [
+            if (askodoxHubShows(hub, 'sales'))
+              '${askodoxWords(te, 'అమ్మకం', 'Sales')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))}',
+            if (askodoxHubShows(hub, 'dues'))
+              '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))}',
+            '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
+          ].join(' · ');
     // New look: the day's sales stand big on Home; what still waits (dues, orders) stays in sight here. Money only for a
     // person the owner lets see reports.
     if (AskodoxLook.fresh && hub != null) {
-      final money = askodoxBizAllowed('reports', pair!.$1);
+      final money = askodoxBizAllowed('reports', pair!.$1) && askodoxHubShows(hub, 'dues');
       today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxShortPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
           '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
     }

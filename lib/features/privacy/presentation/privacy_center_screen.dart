@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,17 +10,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../config/theme/askodox_new_look.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
+import '../../../core/auth/app_restart.dart';
+import '../../../core/auth/forget_account.dart';
+import '../../../core/auth/phone_auth.dart' show askodoxPhoneAuthProvider;
+import '../../../core/auth/sign_out.dart' show askodoxAccountGoingKey;
+import '../../../core/flags/early_access.dart' show askodoxResetEarlyAccess;
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/push_registration.dart';
-import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsForget;
 import '../../location/application/location_controller.dart';
 import '../../../core/startup/startup_hint.dart';
-import '../../camera_live/live_moments.dart' show askodoxLiveMomentStoreProvider;
 import '../domain/data_notes.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/i18n/how_many.dart';
 
 /// "Your privacy" in plain words, with only actions that really work:
 /// download my data, forget saved places, delete my account. Details sit
@@ -163,7 +168,10 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not download your data right now.', askodoxTalk('ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.')));
+      final often = result is ApiError<Map<String, Object?>> && result.failure.type == ApiFailureType.rateLimit;
+      _say(often // the server's end for one day (full audit 2026-12-28): trying again now would not help
+          ? askodoxWords(_te, 'ఈ రోజు చాలాసార్లు డౌన్‌లోడ్ చేశారు. రేపు మళ్ళీ ప్రయత్నించండి.', 'You have downloaded your data many times today. Please try again tomorrow.')
+          : _t('Could not download your data right now.', askodoxTalk('ఇప్పుడు మీ డేటా డౌన్‌లోడ్ కాలేదు.')));
       return;
     }
     final json = const JsonEncoder.withIndent('  ').convert(result.data);
@@ -197,10 +205,14 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
 
   Future<void> _deleteAccount() async {
     final typed = TextEditingController();
+    final prefs = await SharedPreferences.getInstance();
+    final unsent = askodoxUnsentBills(prefs);
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          scrollable: true, // small phones, with the keyboard up
           title: Text(_t('Delete your account?', 'మీ ఖాతా తొలగించాలా?')),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_t(
@@ -209,6 +221,18 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
               'మీ లిస్టింగ్‌లు తీసేస్తాం, ఓపెన్‌లో ఉన్న రిక్వెస్ట్‌లు మూసేస్తాం, అన్ని చోట్లా సైన్ అవుట్ అవుతారు. '
                   'ఇతరులతో చేసిన ఆర్డర్లు వారి కోసం రికార్డులో ఉంటాయి. ఇది తిరిగి రాదు.',
             )),
+            const SizedBox(height: 8),
+            Text(_t('Chats, papers, videos and recordings kept on this phone are removed too.',
+                'ఈ ఫోన్‌లో ఉన్న చాట్లు, పేపర్లు, వీడియోలు, రికార్డింగ్‌లు కూడా తీసేస్తాం.')),
+            if (unsent > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                  _te
+                      ? 'ఈ ఫోన్‌లో వేసిన ${askodoxHowMany(unsent, 'బిల్లు', 'బిల్లులు')} ఇంకా ASKODOX కి చేరలేదు. ${unsent == 1 ? 'అది పోతుంది' : 'అవి పోతాయి'}.'
+                      : askodoxFill('{0} bills made on this phone have not reached ASKODOX yet. They will be lost.', [unsent]),
+                  key: const Key('askodoxDeleteUnsentBills'),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.bad)),
+            ],
             const SizedBox(height: 12),
             TextField(
               key: const Key('askodoxDeleteConfirmField'),
@@ -229,34 +253,57 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
         ),
       ),
     );
-    typed.dispose();
+    // The box is still on the screen while the question fades away.
+    unawaited(Future<void>.delayed(const Duration(seconds: 1), typed.dispose));
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
-    final result = await ref
-        .read(apiClientProvider)
-        .delete<Map<String, Object?>>('/api/me?confirm=DELETE', options: _auth);
-    if (!mounted) return;
-    setState(() => _busy = false);
+    // Everything asked for after the server's answer is taken now: the person may have gone back meanwhile, and this page
+    // goes away as soon as nobody is signed in. An account that is gone on the server is forgotten here all the same.
+    final account = ref.read(authSessionProvider).user?.id;
+    final again = AskodoxAppRestart.of(context);
+    final session = ref.read(authSessionProvider.notifier);
+    final places = ref.read(locationControllerProvider.notifier);
+    final push = ref.read(askodoxPushRegistrationProvider);
+    final phoneAuth = ref.read(askodoxPhoneAuthProvider);
+    final said = _t('Your account was deleted.', 'మీ ఖాతా తొలగించాం.');
+    final api = ref.read(apiClientProvider);
+    final options = _auth;
+    if ((account ?? '').isNotEmpty) await prefs.setString(askodoxAccountGoingKey, account!);
+    final result = await api.delete<Map<String, Object?>>('/api/me?confirm=DELETE', options: options);
+    if (mounted) setState(() => _busy = false);
     if (result is! ApiSuccess<Map<String, Object?>>) {
-      _say(_t('Could not delete the account right now. Please try again.', askodoxTalk('ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.')));
+      await prefs.remove(askodoxAccountGoingKey);
+      if (mounted) _say(_t('Could not delete the account right now. Please try again.', askodoxTalk('ఇప్పుడు ఖాతా తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.')));
       return;
     }
-    // Forget the session on this phone too.
-    final prefs = await SharedPreferences.getInstance();
-    for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name',
-        askodoxNewLookMayKey, askodoxNewLookOldKey, 'askodox.newlook.asks.v1']) {
-      await prefs.remove(key);
+    if (again != null && mounted) {
+      unawaited(showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(canPop: false, child: AlertDialog(key: const Key('askodoxAccountDeleted'), content: Text(said))),
+      ));
     }
+    // This phone stops receiving pushes (the server already removed the tokens; it is not asked again: this session is over,
+    // and its "no" would sign the phone out in the middle of this), and its own Google sign-in ends too: with it the deleted
+    // number could still ask for a new session.
+    for (final step in [push.signOutDevice, phoneAuth.signOut, places.clearSaved, session.logout]) {
+      try {
+        await step().timeout(const Duration(seconds: 8));
+      } catch (_) {} // one that fails or hangs never keeps the rest on the phone
+    }
+    await askodoxForgetAccount(prefs, account);
     askodoxResetNewLook();
-    await askodoxPayAlertsForget(prefs);
-    await ref.read(askodoxLiveMomentStoreProvider).forget(); // the live camera's pictures of what happened
+    askodoxResetEarlyAccess();
     AskodoxStartupHint.onboardingComplete = false;
-    await ref.read(locationControllerProvider.notifier).clearSaved();
-    // This phone stops receiving pushes (the server already removed the tokens).
-    await ref.read(askodoxPushRegistrationProvider).unregister();
-    await ref.read(authSessionProvider.notifier).logout();
+    AskodoxStartupHint.checkPayVoice = false;
+    if (again != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 1500)); // the line above can be read
+      await askodoxForgetAccountKeys(prefs, account);
+      again();
+      return;
+    }
     if (!mounted) return;
-    _say(_t('Your account was deleted.', 'మీ ఖాతా తొలగించాం.'));
+    _say(said);
     context.go('/');
   }
 

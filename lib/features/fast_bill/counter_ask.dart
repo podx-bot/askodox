@@ -7,6 +7,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/while_in_front.dart';
 import '../../core/i18n/how_many.dart';
 
 // COUNTER CAMERA, the owner's card (design counter-camera, binding 15-17): the camera phone saw goods put down on the
@@ -105,7 +106,7 @@ class AskodoxCounterAsk extends ConsumerStatefulWidget {
 }
 
 class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
-  Timer? _poll;
+  late final _poll = AskodoxWhileInFront(const Duration(seconds: 5), _read, page: this);
   bool _on = false;
   List<AskodoxJson> _asks = const [];
   final Map<int, String> _picks = {};
@@ -129,7 +130,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll.stop();
     for (final c in _prices.values) {
       c.dispose();
     }
@@ -156,13 +157,13 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
         final top = _ask;
         if (top == null || top['id'] != _askId) _fresh(top);
       });
-      _poll?.cancel();
-      if (on) _poll = Timer(const Duration(seconds: 5), _read);
+      _poll.every = const Duration(seconds: 5);
+      on ? _poll.start() : _poll.stop();
     } catch (_) {
       // no net / older server: try again while the counter camera may be on
       if (mounted && (_on || first)) {
-        _poll?.cancel();
-        _poll = Timer(const Duration(seconds: 15), _read);
+        _poll.every = const Duration(seconds: 15);
+        _poll.start();
       }
     }
   }

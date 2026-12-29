@@ -126,6 +126,9 @@ def _session_token_secret() -> str:
         # This repo is public: a fixed fallback would let anyone sign tokens for any account. On a real server with
         # no secret set, use a random one for this process instead (people sign in again after a restart, but
         # nobody can forge a session).
+        together = os.getenv("ASKODOX_START_SECRET", "").strip()  # made by serve.py: the same for all its processes
+        if together:
+            return together
         global _RANDOM_SESSION_SECRET
         if not _RANDOM_SESSION_SECRET:
             import secrets

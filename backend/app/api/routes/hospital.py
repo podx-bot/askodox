@@ -45,6 +45,7 @@ class TokenIn(BaseModel):
     name: str = Field(max_length=60)
     phone: str = Field(default="", max_length=20)
     complaint: str = Field(default="", max_length=300)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes (said_once.py)
 
 
 class StatusIn(BaseModel):
@@ -131,6 +132,7 @@ def pharmacy(business_id: str, request: Request) -> Dict[str, Any]:
 # ---- patient
 @router.post("/hospital/{business_id}/op/suggest")
 def suggest(business_id: str, body: SuggestIn, request: Request) -> Dict[str, Any]:
+    rate_limit.check(request, "hospital-suggest", limit=240)  # a fixed name first: made-up ids each opened a new count
     rate_limit.check(request, f"hospital-suggest:{business_id}", limit=120)
     return _call(kit(request).suggest, business_id, body.text, _te(request))
 

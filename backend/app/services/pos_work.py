@@ -24,8 +24,10 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.account_identity import phone_key
-from app.services.pos_store import IST, PosError
+from app.database import look_first
+from app.services import said_once
+from app.services.account_identity import account_of, indian_key
+from app.services.pos_store import IST, PosError, tables_once
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_book_items (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, name TEXT NOT NULL,"
@@ -109,9 +111,11 @@ def _phone(value: Any) -> str:
     return digits if len(digits) == 10 else ""
 
 
-def _app_user(phone: str) -> str:
-    """The ASKODOX account of a 10-digit number (an account id is 'app-phone-<number>'); '' when there is no number."""
-    return f"app-phone-{phone}" if phone else ""
+def _told_in_app(conn: sqlite3.Connection, user: str, phone: str) -> str:
+    """The account to tell: the person who asked from the app, else whoever signs in with the number the shop wrote (also
+    when they joined later). '' = not on ASKODOX: the shop's screen opens WhatsApp instead of saying "told in ASKODOX"."""
+    made_up = bool(phone) and user == f"app-phone-{phone}"  # rows from before 2026-12-28 hold an id built from the number
+    return user if user and not made_up else account_of(conn, phone)
 
 
 def _wa(phone: str, text: str) -> str:
@@ -128,16 +132,7 @@ class _Base:
         self.store = store
         self.notify = notify or (lambda user, title, body, route, key: None)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            have = {r[1] for r in conn.execute("PRAGMA table_info(pos_jobs)")}
-            for column, kind in JOB_MIGRATIONS:
-                if column not in have:
-                    try:
-                        conn.execute(f"ALTER TABLE pos_jobs ADD COLUMN {column} {kind}")
-                    except sqlite3.OperationalError:
-                        pass  # another worker added it first
+        tables_once(store, "pos_work", SCHEMA, [("pos_jobs", column, kind) for column, kind in JOB_MIGRATIONS])
 
     def _now(self) -> str:
         return self.clock().isoformat()
@@ -271,10 +266,17 @@ class PosBookings(_Base):
         if people > int(item["capacity"]):
             raise PosError(400, "people", f"{item['name']} takes at most {item['capacity']}.")
         start, end = self._span(item, data)
+        now = self._now()
         if self._taken(conn, item_id, start, end):
+            # Said again after a lost answer (the same person, the same time, a few minutes later): that IS this booking.
+            own = conn.execute("SELECT * FROM pos_bookings WHERE item_id = ? AND start_utc = ? AND end_utc = ? AND created_by = ?"
+                               " AND customer_name = ? AND customer_phone = ? AND people = ? AND status = 'booked' AND created_at >= ?",
+                               (item_id, start.isoformat(), end.isoformat(), by, name, phone, people,
+                                (self.clock() - timedelta(minutes=15)).isoformat())).fetchone()
+            if own is not None:
+                return {"row": own, "item": item}
             raise PosError(409, "taken", f"{item['name']} is already booked for that time. Choose another time.")
         booking_id = _id("bkg")
-        now = self._now()
         conn.execute("INSERT INTO pos_bookings (id, business_id, item_id, customer_user, customer_name, customer_phone,"
                      " start_utc, end_utc, people, note, status, created_by, created_at, updated_at) VALUES"
                      " (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'booked', ?, ?, ?)",
@@ -293,7 +295,7 @@ class PosBookings(_Base):
                             " status = 'booked'", (user, business_id)).fetchone()["n"] >= 5:
                 raise PosError(409, "too_many", "You already have 5 bookings here. Cancel one first.")
             made = self._insert(conn, business_id, str(data.get("item_id") or ""), data, by=user, customer_user=user,
-                                name=name, phone=phone_key(user)[-10:] if phone_key(user) else "")
+                                name=name, phone=indian_key(user))
             view = self._view(conn, made["row"], for_shop=False)
             owner = shop["owner_user_id"]
         when = datetime.fromisoformat(view["start"]).astimezone(IST).strftime("%d %b %I:%M %p")
@@ -307,7 +309,7 @@ class PosBookings(_Base):
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "customers")
             made = self._insert(conn, business_id, str(data.get("item_id") or ""), data, by=user,
-                                customer_user=_app_user(phone), name=_clean(data.get("name"), 60), phone=phone)
+                                customer_user=account_of(conn, phone), name=_clean(data.get("name"), 60), phone=phone)
             return self._view(conn, made["row"], for_shop=True)
 
     def for_business(self, business_id: str, user: str, day: str = "") -> Dict[str, Any]:
@@ -318,11 +320,11 @@ class PosBookings(_Base):
             raise PosError(400, "day", "day must be YYYY-MM-DD.")
         low = datetime.combine(on, time(0, 0), IST).astimezone(timezone.utc).isoformat()
         high = datetime.combine(on + timedelta(days=1), time(0, 0), IST).astimezone(timezone.utc).isoformat()
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             cut = (self.clock() - timedelta(minutes=30)).isoformat()
-            conn.execute("UPDATE pos_bookings SET status = 'no_show', updated_at = ? WHERE business_id = ? AND"
-                         " status = 'booked' AND end_utc < ?", (self._now(), business_id, cut))
+            look_first.update(conn, "pos_bookings", "status = 'no_show', updated_at = ?", (self._now(),),
+                              "business_id = ? AND status = 'booked' AND end_utc < ?", (business_id, cut))
             rows = conn.execute("SELECT * FROM pos_bookings WHERE business_id = ? AND start_utc < ? AND end_utc > ?"
                                 " ORDER BY start_utc", (business_id, high, low)).fetchall()
             upcoming = conn.execute("SELECT COUNT(*) AS n FROM pos_bookings WHERE business_id = ? AND status = 'booked'"
@@ -342,7 +344,7 @@ class PosBookings(_Base):
             conn.execute("UPDATE pos_bookings SET status = ?, updated_at = ? WHERE id = ?", (status, self._now(), booking_id))
             view = self._view(conn, conn.execute("SELECT * FROM pos_bookings WHERE id = ?", (booking_id,)).fetchone(),
                               for_shop=True)
-            customer = row["customer_user"]
+            customer = _told_in_app(conn, row["customer_user"], row["customer_phone"])
         if status == "cancelled" and customer:
             self.notify(customer, "బుకింగ్ రద్దు / Booking cancelled", f"{view['item']}", "/me/bookings",
                         f"booking-cancel:{booking_id}")
@@ -350,13 +352,14 @@ class PosBookings(_Base):
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
         with self.store._connect() as conn:
-            rows = conn.execute("SELECT * FROM pos_bookings WHERE customer_user = ? ORDER BY start_utc DESC LIMIT 50",
-                                (user,)).fetchall()
+            rows = conn.execute("SELECT * FROM pos_bookings WHERE customer_user = ? OR (? != '' AND customer_phone = ?)"
+                                " ORDER BY start_utc DESC LIMIT 50", (user, indian_key(user), indian_key(user))).fetchall()
             return [self._view(conn, r, for_shop=False) for r in rows]
 
     def cancel_mine(self, user: str, booking_id: str) -> Dict[str, Any]:
         with self.store._tx() as conn:
-            row = conn.execute("SELECT * FROM pos_bookings WHERE id = ? AND customer_user = ?", (booking_id, user)).fetchone()
+            row = conn.execute("SELECT * FROM pos_bookings WHERE id = ? AND (customer_user = ? OR (? != '' AND"
+                               " customer_phone = ?))", (booking_id, user, indian_key(user), indian_key(user))).fetchone()
             if row is None:
                 raise PosError(404, "booking", "Booking not found.")
             if row["status"] != "booked":
@@ -421,7 +424,7 @@ class PosJobs(_Base):
             conn.execute("INSERT INTO pos_jobs (id, business_id, token, customer_name, customer_phone, customer_user, item,"
                          " details, estimate_paise, advance_paise, ready_by, status, history, created_by, created_at,"
                          " updated_at, client_txn_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?)",
-                         (job_id, business_id, token, _clean(data.get("name"), 60), phone, _app_user(phone), item,
+                         (job_id, business_id, token, _clean(data.get("name"), 60), phone, account_of(conn, phone), item,
                           _clean(data.get("details"), 600), estimate, advance, ready_by,
                           json.dumps([{"status": "received", "at": now}]), user, now, now, txn))
             return self._view(conn.execute("SELECT * FROM pos_jobs WHERE id = ?", (job_id,)).fetchone())
@@ -483,13 +486,14 @@ class PosJobs(_Base):
             conn.execute(f"UPDATE pos_jobs SET {sets}, history = ?, updated_at = ? WHERE id = ?",
                          (*changes.values(), json.dumps(history[-20:]), now, job_id))
             fresh = conn.execute("SELECT * FROM pos_jobs WHERE id = ?", (job_id,)).fetchone()
-        out = self._view(fresh)
+            person = _told_in_app(conn, fresh["customer_user"], fresh["customer_phone"])
+        out = {**self._view(fresh), "in_app": bool(person)}
         if changes.get("status") == "ready":
             balance = out["balance_paise"]
             words = (f"{shop}: మీ {fresh['item']} రెడీ (టోకెన్ {fresh['token']})."
                      + (f" మిగతా {_rupees(balance)}." if balance else "") + " వచ్చి తీసుకోండి.")
-            if fresh["customer_user"]:
-                self.notify(fresh["customer_user"], f"{shop}: రెడీ / Ready", words, "/me/jobs", f"job-ready:{job_id}")
+            if person:
+                self.notify(person, f"{shop}: రెడీ / Ready", words, "/me/jobs", f"job-ready:{job_id}")
             out["whatsapp_url"] = _wa(fresh["customer_phone"], words)
         if changes.get("status") in ("drop", "delivered", "cancelled") and fresh["kind"]:
             from app.services.service_orders import after_status
@@ -498,7 +502,7 @@ class PosJobs(_Base):
         return out
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        key = phone_key(user)[-10:] if phone_key(user) else ""
+        key = indian_key(user)
         with self.store._connect() as conn:
             rows = conn.execute("SELECT j.*, b.name AS shop FROM pos_jobs j JOIN pos_businesses b ON b.id = j.business_id"
                                 " WHERE j.customer_user = ? OR (? != '' AND j.customer_phone = ?) ORDER BY j.created_at"
@@ -556,28 +560,30 @@ class PosMonthly(_Base):
             if conn.execute("SELECT 1 FROM pos_month_plans WHERE id = ? AND business_id = ? AND active = 1",
                             (str(data.get("plan_id") or ""), business_id)).fetchone() is None:
                 raise PosError(404, "plan", "Choose one of the shop's plans.")
-            member_id = _id("mmb")
-            conn.execute("INSERT INTO pos_month_members (id, business_id, plan_id, customer_name, customer_phone,"
-                         " customer_user, start_month, due_day, status, note, created_at, updated_at) VALUES"
-                         " (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
-                         (member_id, business_id, data["plan_id"], name, phone, _app_user(phone),
-                          str(data.get("start_month") or self._month())[:7], due_day, _clean(data.get("note"), 200),
-                          now, now))
+            txn = data.get("client_txn_id")
+            if said_once.seen(conn, business_id, "month.member", str(data["plan_id"]), txn) is None:
+                conn.execute("INSERT INTO pos_month_members (id, business_id, plan_id, customer_name, customer_phone,"
+                             " customer_user, start_month, due_day, status, note, created_at, updated_at) VALUES"
+                             " (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)",
+                             (_id("mmb"), business_id, data["plan_id"], name, phone, account_of(conn, phone),
+                              str(data.get("start_month") or self._month())[:7], due_day, _clean(data.get("note"), 200),
+                              now, now))
+                said_once.keep(conn, business_id, "month.member", str(data["plan_id"]), txn, {}, now)
         return self.month(business_id, user)
 
     def _ensure_dues(self, conn: sqlite3.Connection, business_id: str, month: str) -> None:
         """This month's due for every active member who started by then (made when looked at, never twice)."""
-        now = self._now()
-        for m in conn.execute("SELECT m.id, p.amount_paise FROM pos_month_members m JOIN pos_month_plans p ON"
-                              " p.id = m.plan_id WHERE m.business_id = ? AND m.status = 'active' AND m.start_month <= ?",
-                              (business_id, month)).fetchall():
+        missing = ("FROM pos_month_members m JOIN pos_month_plans p ON p.id = m.plan_id WHERE m.business_id = ? AND m.status = 'active'"
+                   " AND m.start_month <= ? AND NOT EXISTS (SELECT 1 FROM pos_month_dues d WHERE d.member_id = m.id AND d.month = ?)")
+        args = (business_id, month, month)
+        if conn.execute(f"SELECT 1 {missing} LIMIT 1", args).fetchone():  # none missing = nothing is written (full audit 2026-12-28)
             conn.execute("INSERT OR IGNORE INTO pos_month_dues (member_id, business_id, month, amount_paise, updated_at)"
-                         " VALUES (?, ?, ?, ?, ?)", (m["id"], business_id, month, m["amount_paise"], now))
+                         f" SELECT m.id, m.business_id, ?, p.amount_paise, ? {missing}", (month, self._now(), *args))
 
     def month(self, business_id: str, user: str, month: str = "") -> Dict[str, Any]:
         month = month[:7] if re.fullmatch(r"\d{4}-\d{2}", month[:7] or "") else self._month()
         today = self.clock().astimezone(IST)
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             shop = self._shop(conn, business_id)["name"]
             self._ensure_dues(conn, business_id, month)
@@ -605,15 +611,19 @@ class PosMonthly(_Base):
         """Record what the shop received for a member's month (full, part) or waive it. Money stays with the shop."""
         month = str(data.get("month") or self._month())[:7]
         waive = bool(data.get("waive"))
+        txn = data.get("client_txn_id")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "collect" if not waive else "customers")
+            again = said_once.seen(conn, business_id, "month.pay", member_id, txn) is not None
             self._ensure_dues(conn, business_id, month)
             due = conn.execute("SELECT * FROM pos_month_dues WHERE member_id = ? AND business_id = ? AND month = ?",
                                (member_id, business_id, month)).fetchone()
             if due is None:
                 raise PosError(404, "member", "No due for that member and month.")
             now = self._now()
-            if waive:
+            if again:
+                pass  # said again after a lost answer: it is in already
+            elif waive:
                 conn.execute("UPDATE pos_month_dues SET status = 'waived', updated_at = ? WHERE member_id = ? AND month = ?",
                              (now, member_id, month))
             else:
@@ -622,6 +632,8 @@ class PosMonthly(_Base):
                 conn.execute("UPDATE pos_month_dues SET paid_paise = ?, status = ?, paid_at = ?, updated_at = ? WHERE"
                              " member_id = ? AND month = ?", (paid, "paid" if paid >= due["amount_paise"] else "due",
                                                                now, now, member_id, month))
+            if not again:
+                said_once.keep(conn, business_id, "month.pay", member_id, txn, {}, now)
         return self.month(business_id, user, month)
 
     def set_member(self, business_id: str, user: str, member_id: str, status: str) -> Dict[str, Any]:
@@ -635,9 +647,9 @@ class PosMonthly(_Base):
         return self.month(business_id, user)
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        key = phone_key(user)[-10:] if phone_key(user) else ""
+        key = indian_key(user)
         month = self._month()
-        with self.store._tx() as conn:
+        with self.store._connect() as conn:
             rows = conn.execute("SELECT m.*, p.name AS plan, p.amount_paise, b.name AS shop FROM pos_month_members m JOIN"
                                 " pos_month_plans p ON p.id = m.plan_id JOIN pos_businesses b ON b.id = m.business_id WHERE"
                                 " m.status = 'active' AND (m.customer_user = ? OR (? != '' AND m.customer_phone = ?))",

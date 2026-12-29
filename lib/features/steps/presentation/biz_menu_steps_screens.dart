@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../business/presentation/biz_menu.dart' show askodoxBizMenuProvider, askodoxMenuSections, askodoxSectionOf;
 import '../../pos/data/pos_repository.dart';
@@ -10,6 +13,7 @@ import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 String _sectionLabel(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
@@ -62,7 +66,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
           title: title, more: more, body: AskodoxPosError(error: menu.error!, onRetry: () => ref.invalidate(askodoxBizMenuProvider(id))));
     }
     final items = menu.valueOrNull;
-    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final q = _search.text.trim().toLowerCase();
     final found = q.isEmpty
         ? const <AskodoxJson>[]
@@ -143,29 +147,28 @@ class AskodoxBizSectionStepsScreen extends ConsumerStatefulWidget {
 class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
   String _filter = 'all';
 
-  /// Switched on / off on this page before the menu reloads.
-  final _on = <String, bool>{};
-  final _busy = <String>{};
+  /// Switched on / off: seen at once, saved behind, back again when it was refused.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
 
-  bool _isOn(AskodoxJson it) => _on['${it['id']}'] ?? it['available'] == true;
+  bool _isOn(AskodoxJson it) => _now.of('${it['id']}') ?? it['available'] == true;
 
-  Future<void> _toggle(AskodoxJson it, bool on) async {
+  void _toggle(AskodoxJson it, bool on) {
     final pid = '${it['id']}';
-    setState(() {
-      _on[pid] = on;
-      _busy.add(pid);
-    });
-    try {
-      await ref.read(askodoxPosRepositoryProvider).deskAvailability(widget.businessId, pid, on);
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    unawaited(_now.tap(pid, on, () async {
+      await repo.deskAvailability(widget.businessId, pid, on);
+      if (!mounted) return;
       ref.invalidate(askodoxBizMenuProvider(widget.businessId));
-    } on AskodoxPosException catch (e) {
+      try {
+        await ref.read(askodoxBizMenuProvider(widget.businessId).future);
+      } catch (_) {} // it is saved; the list comes with the next look
+    }, refused: (e) {
       if (mounted) {
-        setState(() => _on[pid] = !on);
-        askodoxPosSnack(context, e.message(askodoxPosTe(context)));
+        askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(askodoxPosTe(context)));
       }
-    } finally {
-      if (mounted) setState(() => _busy.remove(pid));
-    }
+    }, lane: pid));
   }
 
   @override
@@ -183,7 +186,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
           title: title, more: more, body: AskodoxPosError(error: menu.error!, onRetry: () => ref.invalidate(askodoxBizMenuProvider(id))));
     }
     final items = menu.valueOrNull;
-    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (items == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final all = [for (final it in items) if (askodoxSectionOf(it) == section) it];
     // Veg / non-veg chips only where the shop marks food (a food shop).
     final food = all.any((it) => '${it['food_type'] ?? ''}'.isNotEmpty);
@@ -255,7 +258,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
                 action: Switch(
                   key: Key('askodoxMenuItemOn-${it['id']}'),
                   value: _isOn(it),
-                  onChanged: _busy.contains('${it['id']}') ? null : (v) => _toggle(it, v),
+                  onChanged: (v) => _toggle(it, v),
                 ),
                 onTap: () => context.push('/biz/$id/menu/item/${it['id']}'),
               ),

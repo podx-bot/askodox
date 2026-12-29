@@ -43,7 +43,7 @@ class _CollectQrSheetState extends State<_CollectQrSheet> {
   bool _busy = false;
 
   Future<void> _refresh() async {
-    final list = await widget.repo.collectRequests(widget.businessId);
+    final list = await widget.repo.collectRequests(widget.businessId, only: '${_req['id'] ?? ''}');
     for (final r in list) {
       if (r['id'] == _req['id'] && mounted) setState(() => _req = r);
     }

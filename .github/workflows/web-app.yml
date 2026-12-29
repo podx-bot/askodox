@@ -13,6 +13,7 @@ on:
       - 'web/**'
       - 'assets/**'
       - 'pubspec.yaml'
+      - 'pubspec.lock'
       - 'l10n.yaml'
       - '.github/workflows/web-app.yml'
   pull_request:
@@ -39,16 +40,16 @@ jobs:
     env:
       API_BASE_URL: ${{ vars.API_BASE_URL || 'https://podx-ai-connect-production-3279.up.railway.app' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Use pinned Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: bash tool/pub_get.sh
 
       # Sign-in on the web is Firebase phone sign-in: it needs a Firebase WEB app (repo variables
       # FIREBASE_WEB_APP_ID + FIREBASE_WEB_API_KEY) and askodox.com in Firebase -> Authentication -> Authorized domains.

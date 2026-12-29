@@ -11,33 +11,23 @@ class AskodoxBillMenu {
   List<AskodoxPosItemRef> get refs =>
       [for (final m in menu) AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no']))];
 
-  static final _kept = Expando<Map<String, (DateTime, Future<AskodoxBillMenu>)>>();
+  static const _again = Duration(minutes: 5);
 
-  static Future<AskodoxBillMenu> of(AskodoxPosRepository repo, String businessId) {
-    final mine = _kept[repo] ??= {};
-    final had = mine[businessId];
-    if (had != null && DateTime.now().difference(had.$1) < const Duration(minutes: 5)) return had.$2;
-    final now = _load(repo, businessId);
-    mine[businessId] = (DateTime.now(), now);
-    now.then((_) {}, onError: (Object _) {
-      mine.remove(businessId);
-    });
-    return now;
-  }
-
-  static Future<AskodoxBillMenu> _load(AskodoxPosRepository repo, String businessId) async {
+  /// From the shop's kept lists (kept_lists.dart): the same ones the bill page and the counter use, and dropped when an item is
+  /// saved on this phone.
+  static Future<AskodoxBillMenu> of(AskodoxPosRepository repo, String businessId) async {
     // Together, not one after another; without the item details the counter page makes the bill.
     final details = () async {
       try {
         final got = await Future.wait<Object?>(
-            [repo.sellableProducts(businessId), repo.combos(businessId), repo.business(businessId)]);
+            [repo.keptItems(businessId, again: _again), repo.keptCombos(businessId, again: _again), repo.keptBusiness(businessId, again: _again)]);
         return (askodoxPosList(got[0]), askodoxPosList(got[1]), askodoxPosMap(got[2]));
       } catch (_) {
         return (const <AskodoxJson>[], const <AskodoxJson>[], const <String, Object?>{});
       }
     }();
     final menu = [
-      for (final m in askodoxPosList((await repo.deskMenu(businessId))['items']))
+      for (final m in await repo.keptMenu(businessId, again: _again))
         if (m['buy_only'] != true && m['available'] != false) m,
     ];
     final (items, combos, biz) = await details;
@@ -460,7 +450,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   /// The counter page does what a card cannot (QR, బాకీ, prices by quantity ...), with the same items in it.
   void _toCounter(String pay) {
     final say = [_saidLines, pay].where((s) => s.trim().isNotEmpty).join(' ');
-    unawaited(context.push('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}'));
+    unawaited(context.push(askodoxSaidRoute('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}')));
   }
 
   void _no() => setState(() {

@@ -7,6 +7,10 @@
   with `mode: patch` (`release_version` = that release). Do NOT start a Play bundle, do NOT ask for a Play upload.
 - A native change (Kotlin, manifest, gradle, a new / changed plugin) = a new Shorebird `release` (.aab, uploaded to Play
   once); only then give a Play bundle link. Later Dart fixes patch that new release.
+- SHARE (full audit 2026-12-28): `rollout` empty = every phone while only testers have the app. Once ASKODOX is open to everybody
+  (repository variable `ASKODOX_APP_PUBLIC` = `yes`) a patch starts with 10 of 100 phones: after an hour without an "app does not
+  open" alert dispatch `mode: rollout`, `rollout: 100`. A bad patch: `mode: rollback`. Steps: docs/RELEASE_ROLLBACK.md.
+- The merge message on main must not hold `[skip ci]`: the patch waits for that commit's green checks.
 - Phones take a patch on the next app restart (close and open the app twice to be sure).
 - A patch is the WHOLE Dart code of the branch it is built from. When main holds a native change the release lacks
   (2026-12-11: #858 camera eyes), build patches from the patch branch named in CLAUDE.md (one per release: 2012 `claude/patch-2012-p2`, 2011

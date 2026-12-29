@@ -15,6 +15,7 @@ import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 ("3-step design for the remaining pages"): the Business Kit work pages in 3 pieces -- ONE set of
@@ -565,7 +566,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
                 ]),
                 const SizedBox(height: 8),
                 if (_data == null)
-                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                  const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())
                 else ...[
                   AskodoxStepBigNumber('${jobs.length}',
                       label: switch (_tab) {
@@ -1080,7 +1081,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
       body: _error != null && _data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : _data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -1588,7 +1589,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
                 _DayChips(day: _day, onDay: _pickDay, prefix: 'askodoxBookDay'),
                 const SizedBox(height: 8),
                 if (_data == null)
-                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                  const Padding(padding: EdgeInsets.all(24), child: AskodoxPageLoading())
                 else ...[
                   AskodoxStepBigNumber('${list.length}',
                       label: te ? '${_dayWords(_day, te)} బుకింగ్స్' : askodoxFill('Bookings · {0}', [_dayWords(_day, te)]), size: 44),

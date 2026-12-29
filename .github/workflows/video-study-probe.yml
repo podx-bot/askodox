@@ -16,12 +16,15 @@ on:
     branches-ignore: [main]
     paths: ['.github/video-study-probe.json', '.github/workflows/video-study-probe.yml']
 
+permissions:
+  contents: read
+
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Study a real short video end to end
         env:
           BASE_URL: ${{ inputs.base_url || 'https://podx-ai-connect-production-3279.up.railway.app' }}

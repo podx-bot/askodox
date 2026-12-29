@@ -29,6 +29,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.services import field_crypt, paymail, paymail_banks
+from app.services.shared_memory import one_at_a_time
 
 PREFIX = "bills-"
 MAX_MAIL_BYTES = 12_000_000
@@ -244,7 +245,6 @@ class OwnBills:
                  dnsfunc: Any = None, background: bool = True) -> None:
         self.db_path, self.write_text, self.image_service = db_path, write_text, image_service
         self.domain, self.http, self.clock, self.dnsfunc, self.background = domain, http, clock, dnsfunc, background
-        self._read_lock = threading.Lock()
         with closing(self._conn()) as conn:
             conn.executescript("""
                 CREATE TABLE IF NOT EXISTS own_bills (
@@ -408,9 +408,12 @@ class OwnBills:
     def _check_picture(data: bytes) -> None:
         from PIL import Image
 
+        from app.services import photo_safety
+
         try:
-            with Image.open(io.BytesIO(data)) as image:  # the header only: nothing is unpacked
-                if image.width * image.height > 60_000_000:
+            with Image.open(io.BytesIO(data)) as image:
+                width, height = photo_safety.sent_size(image)
+                if width * height > 60_000_000:
                     raise BillError(413, "ఫోటో చాలా పెద్దది. చిన్న ఫోటో ఇవ్వండి.")
         except BillError:
             raise
@@ -469,11 +472,12 @@ class OwnBills:
             self.read_waiting()
 
     def read_waiting(self, limit: int = 20) -> int:
-        """Bills not read yet, one by one (one reader at a time; a bill that fails 6 times is left for a person)."""
-        if not self._read_lock.acquire(blocking=False):
-            return 0
+        """Bills not read yet, one by one (one reader at a time on the whole machine, each reading is paid; a bill that
+        fails 6 times is left for a person)."""
         done = 0
-        try:
+        with one_at_a_time("own-bills", wait=False) as mine:
+            if not mine:
+                return 0
             with closing(self._conn()) as conn:
                 ids = [r["id"] for r in conn.execute(
                     "SELECT id FROM own_bills WHERE reading='waiting' AND archived=0 ORDER BY id LIMIT ?", (limit,))]
@@ -487,8 +491,6 @@ class OwnBills:
                     self._read(int(bill_id))
                 except Exception as error:  # noqa: BLE001 - the next bill still gets read
                     print(f"ASKODOX OWN BILLS: read failed ({type(error).__name__})", flush=True)
-        finally:
-            self._read_lock.release()
         return done
 
     def _known(self, domain: str) -> Optional[Dict[str, Any]]:

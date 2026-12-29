@@ -24,6 +24,7 @@ import uuid
 from email.message import EmailMessage
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from app.database.columns import add_column
 from app.repositories.platform_repository import now_iso
 from app.services.commerce_finance import (
     STATUS_LIVE,
@@ -108,7 +109,7 @@ class Outbox:
             columns = {r[1] for r in conn.execute("PRAGMA table_info(pf_outbox)")}
             for column in ("delivery_status", "delivery_error", "delivery_at", "attempts"):
                 if column not in columns:  # provider receipts (sent / delivered / read / failed)
-                    conn.execute(f"ALTER TABLE pf_outbox ADD COLUMN {column} TEXT")
+                    add_column(conn, f"ALTER TABLE pf_outbox ADD COLUMN {column} TEXT")
             # A customer's own choice: channels they do not want messages on.
             conn.execute("CREATE TABLE IF NOT EXISTS pf_comm_optouts (user_ref TEXT NOT NULL, channel TEXT NOT NULL, "
                          "at TEXT NOT NULL, source TEXT, PRIMARY KEY(user_ref, channel))")

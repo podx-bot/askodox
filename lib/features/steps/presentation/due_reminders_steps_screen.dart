@@ -12,6 +12,7 @@ import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-11: due-date reminders from a paper `/me/due-reminders`. A photo of a card / policy / bill ->
 /// the server reads it -> a card lists only what is kept -> అవును saves / సరిచెయ్యి (fix the name, date, amount) /
@@ -230,7 +231,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : list.isEmpty
                   ? Center(child: Text(askodoxBoth(_te, 'ఇంకా ఏమీ లేవు', 'Nothing yet'), key: Key('askodoxDueEmpty')))
                   : ListView(padding: const EdgeInsets.all(12), children: [for (final r in list) _row(r)]),

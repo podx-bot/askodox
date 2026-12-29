@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+import '../core/auth/session_token.dart';
+
 /// Names the customer's GPS point ("Vuyyuru, Andhra Pradesh"):
 /// 1. the phone's own geocoder (Android, no API key);
 /// 2. the backend's `GET /api/discover/place` (Geocoding, then the nearest
@@ -75,13 +78,13 @@ class PlaceNameService {
   }
 
   Future<String?> _fromBackend(double latitude, double longitude) async {
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client
           .get(Uri.parse('$_baseUrl/api/discover/place').replace(queryParameters: {
             'latitude': '$latitude',
             'longitude': '$longitude',
-          }))
+          }), headers: askodoxTokenHeader())
           .timeout(const Duration(seconds: 8));
       if (response.statusCode < 200 || response.statusCode >= 300) return null;
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));

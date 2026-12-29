@@ -8,6 +8,7 @@ import 'package:podx/features/camera_ai/ai_frames.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 import 'package:podx/features/camera_live/live_look.dart';
 import 'package:podx/features/camera_live/live_pictures.dart';
+import 'package:podx/features/camera_live/live_sum.dart';
 
 /// The live look (owner 2026-12-27, docs/designs/live-camera section 8): the rules without a camera.
 AskodoxAiThing thing(String label, double cx, double cy, {double w = 0.2, double h = 0.4, double score = 0.8}) =>
@@ -263,6 +264,32 @@ void main() {
       expect(b.total, 3700);
     });
 
+    test('what he wants worked out goes on what lies there now; what was finished before keeps its own', () {
+      const at240 = AskodoxLiveCalc(f: 'x*240', show: '₹{v}', te: '{v} రూపాయలు', en: '{v} rupees', adds: true);
+      final b = AskodoxLiveWeighs()
+        ..value(1850, at(0))
+        ..glimpse(0)
+        ..value(1365, at(30))
+        ..work(at240);
+      expect([for (final r in b.rows) b.result(r)], [null, 327.6]);
+      expect((b.said(b.rows.last, false), b.line(b.rows.last, false)), ('1 kilo 365 grams, 327 rupees 60 paise', '1.365 kg = ₹327.60'));
+      b
+        ..glimpse(0)
+        ..work(const AskodoxLiveCalc(f: 'x*260', adds: true)); // finished with its price: it keeps it
+      expect((b.result(b.rows.last), b.sum), (327.6, 327.6));
+      // he says it just after he took it off: it is that weighing he asks about
+      final c = AskodoxLiveWeighs()
+        ..value(2000, at(0))
+        ..glimpse(0)
+        ..work(at240);
+      expect(c.result(c.rows.single), 480);
+      // without the bowl: each has its result, together they are no total
+      final d = AskodoxLiveWeighs()
+        ..value(1850, at(0))
+        ..work(const AskodoxLiveCalc(f: 'x-0.35', te: '{v} కిలోలు'));
+      expect((d.result(d.rows.single), d.sum), (1.5, null));
+    });
+
     test('goods put on one after the other: one row that goes up', () {
       final b = AskodoxLiveWeighs()
         ..value(500, at(0))
@@ -382,6 +409,13 @@ void main() {
       expect([for (final p in w.take(at(15), 'last')) p.$1], ['after', 'again', 'last'], reason: 'nothing falls between two looks');
     });
 
+    test('how many people the phone saw at each picture, -1 before it looked', () {
+      DateTime at(int s) => DateTime(2026, 12, 28, 10, 0, s);
+      final log = [(at(10), 0), (at(20), 1), (at(30), 0)];
+      expect(askodoxLiveCrowd(log, [at(5), at(12), at(24), at(31)]), [-1, 0, 1, 0]);
+      expect(askodoxLiveCrowd(const [], [at(5)]), [-1]);
+    });
+
     test('a movement that never ends is looked at after three seconds; no movement = now and then', () {
       final w = AskodoxLiveWatch<int>()..take(at(0), 0);
       for (var s = 6.0; s < 9; s += 0.5) {
@@ -411,11 +445,11 @@ void main() {
   test('a moment a week old is gone, and one shop never shows another shop\'s', () {
     final now = DateTime(2026, 12, 28, 10);
     final raw = jsonEncode({
-      'a': [AskodoxLiveMoment(now, 'x', 'x', count: 2, sure: false).toJson(), AskodoxLiveMoment(now.subtract(const Duration(days: 8)), 'old', 'old').toJson()],
+      'a': [AskodoxLiveMoment(now, 'x', 'x', count: 2, grams: 1850).toJson(), AskodoxLiveMoment(now, 'maybe', 'maybe', sure: false).toJson(), AskodoxLiveMoment(now.subtract(const Duration(days: 8)), 'old', 'old').toJson()],
       'b': [AskodoxLiveMoment(now, 'y', 'y').toJson()],
     });
     final got = askodoxLiveMomentsOf(raw, 'a', now);
-    expect([for (final m in got) (m.te, m.count, m.sure)], [('x', 2, false)]);
+    expect([for (final m in got) (m.te, m.count, m.grams)], [('x', 2, 1850)]);
     expect(askodoxLiveMomentsOf('broken', 'a', now), isEmpty);
   });
 

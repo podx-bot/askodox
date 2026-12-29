@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from fastapi import APIRouter, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -25,7 +24,7 @@ class WriteIn(BaseModel):
 
 
 @router.post("/write-for-app")
-async def write_for_app(request: Request, body: WriteIn) -> Dict[str, Any]:
+def write_for_app(request: Request, body: WriteIn) -> Dict[str, Any]:
     user = _authenticated_app_user(request)
     rate_limit.check(request, f"write-for-app:{user}", limit=20)
     ai = getattr(request.app.state.container, "universal_ai_assistant_service", None)
@@ -35,4 +34,4 @@ async def write_for_app(request: Request, body: WriteIn) -> Dict[str, Any]:
             return ""
         return ai.write_text(prompt, max_tokens=300) or ""
 
-    return await run_in_threadpool(write, body.words, write_text)
+    return write(body.words, write_text)

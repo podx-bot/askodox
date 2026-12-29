@@ -5,12 +5,13 @@ import re
 import secrets
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.services.session_tokens import issue_token
+from app.services.shared_memory import SharedDict, many
 
 router = APIRouter(prefix="/onboarding", tags=["Onboarding"])
 
@@ -23,8 +24,28 @@ class _OtpEntry:
     last_sent_at: float
 
 
+class _TogetherOtps:
+    """The same codes in every process of the server (serve.py): asked in one, typed in another."""
+
+    def __init__(self) -> None:
+        self._kept = SharedDict("sign-in-code", 600)
+
+    def get(self, mobile: str) -> _OtpEntry | None:
+        found = self._kept.get(mobile)
+        return _OtpEntry(**found) if found else None
+
+    def __setitem__(self, mobile: str, entry: _OtpEntry) -> None:
+        self._kept[mobile] = asdict(entry)
+
+    def pop(self, mobile: str, default: object = None) -> object:
+        return self._kept.pop(mobile, default)
+
+    def clear(self) -> None:
+        self._kept.clear()
+
+
 _lock = threading.RLock()
-_otps: dict[str, _OtpEntry] = {}
+_otps: dict[str, _OtpEntry] = _TogetherOtps() if many() else {}  # type: ignore[assignment]
 _TTL_SECONDS = 5 * 60
 _RESEND_SECONDS = 45
 _MAX_ATTEMPTS = 5
@@ -154,6 +175,7 @@ def verify_otp(payload: VerifyOtpRequest, request: Request) -> dict:
             raise HTTPException(status_code=429, detail="Too many attempts. Request a new OTP.")
         if not secrets.compare_digest(entry.digest, _digest(mobile, otp)):
             entry.attempts_left -= 1
+            _otps[mobile] = entry
             raise HTTPException(status_code=400, detail="Incorrect OTP.")
         _otps.pop(mobile, None)
 
@@ -235,6 +257,12 @@ def verify_firebase(payload: FirebaseVerifyRequest, request: Request) -> dict:
         raise HTTPException(status_code=401, detail=f"Sign-in could not be verified ({error})") from None
     except Exception:
         raise HTTPException(status_code=503, detail="Sign-in could not be checked right now. Try again.") from None
+    from app.services import account_identity
+
+    if account_identity.foreign_lookalike(claims["phone_number"]):
+        raise HTTPException(status_code=422, detail={
+            "code": "country", "message": "ASKODOX works with Indian mobile numbers (+91) now.",
+            "message_te": "ఇప్పుడు ఇండియా మొబైల్ నంబర్‌తో (+91) మాత్రమే లోపలికి రావచ్చు."})
     return signed_in(request.app.state.container, _mobile(claims["phone_number"]))
 
 

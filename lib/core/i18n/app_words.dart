@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/own_files.dart';
 import 'talk_lines.dart';
 
 /// APP WORDS IN EVERY LANGUAGE (demo test 2026-12-22, design docs/designs/app-words-every-language/): the app writes
@@ -134,6 +136,65 @@ void askodoxSetWordsForTest(String lang, Map<String, String> words) {
 
 const _prefsKey = 'askodox.appwords.v1.';
 const _markKey = 'askodox.appwords.mark.';
+
+/// The words of ONE language are half a megabyte: they live in a file of their own, never in the settings, which Android
+/// reads whole before the first page (audit SPACE-13). Null = this build keeps no files (web): the settings, as before.
+Future<File?> _file(String code) async {
+  final dir = await askodoxOwnFolder('askodox_appwords');
+  return dir == null ? null : File('${dir.path}/$code.json');
+}
+
+Future<String?> _read(String code) async {
+  final file = await _file(code);
+  if (file != null && await file.exists()) return file.readAsString();
+  return (await SharedPreferences.getInstance()).getString('$_prefsKey$code');
+}
+
+/// Kept for the languages in use only (the screen's and the chat's): what an earlier choice left (settings of older builds,
+/// files, marks) goes. The mark says which words these are, so the server need not send them again.
+Future<void> _keep(String code, String words, String mark) async {
+  final prefs = await SharedPreferences.getInstance();
+  final file = await _file(code);
+  final inUse = {code, askodoxWordsLanguage, _chatLang};
+  if (file == null) {
+    await prefs.setString('$_prefsKey$code', words);
+  } else {
+    await askodoxWriteWhole(file, utf8.encode(words));
+    await for (final other in file.parent.list()) {
+      if (other is File && !inUse.any((lang) => other.path == '${file.parent.path}/$lang.json')) await other.delete();
+    }
+  }
+  // An empty mark = an older server: the next start asks for the words again.
+  if (mark.isEmpty) {
+    await prefs.remove('$_markKey$code');
+  } else {
+    await prefs.setString('$_markKey$code', mark);
+  }
+  for (final key in prefs.getKeys().toList()) {
+    final old = key.startsWith(_prefsKey) && (file != null ? !await _alone(key) : !inUse.contains(key.substring(_prefsKey.length)));
+    if (old || (key.startsWith(_markKey) && !inUse.contains(key.substring(_markKey.length)))) await prefs.remove(key);
+  }
+}
+
+/// True while the settings hold the only copy of the words of a language in use (it has no file yet).
+Future<bool> _alone(String key) async {
+  final lang = key.substring(_prefsKey.length);
+  if (lang != askodoxWordsLanguage && lang != _chatLang) return false;
+  final file = await _file(lang);
+  return file == null || !await file.exists();
+}
+
+/// A Telugu or an English screen needs none, but an older build may have left Hindi in the settings: into its file, once.
+Future<void> _outOfSettings() async {
+  final prefs = await SharedPreferences.getInstance();
+  for (final key in prefs.getKeys().where((k) => k.startsWith(_prefsKey)).toList()) {
+    final file = await _file(key.substring(_prefsKey.length));
+    if (file == null) return;
+    if (!await file.exists()) await askodoxWriteWhole(file, utf8.encode(prefs.getString(key) ?? '{}'));
+    await prefs.remove(key);
+  }
+}
+
 int _tries = 0;
 Timer? _again;
 
@@ -149,17 +210,24 @@ Future<void> askodoxLoadAppWords(String lang, AskodoxWordsFetch fetch) async {
   if (!askodoxAppWordsOn) return;
   _again?.cancel();
   _asked.remove(code);
+  if (code.isEmpty || code == 'en' || code == 'te') {
+    try {
+      await _outOfSettings();
+    } catch (_) {}
+    return;
+  }
   await _bring(code, fetch);
 }
 
 Future<void> _bring(String code, AskodoxWordsFetch fetch) async {
   if (code.isEmpty || code == 'en' || code == 'te' || !_asked.add(code)) return;
   try {
-    final prefs = await SharedPreferences.getInstance();
-    final kept = prefs.getString('$_prefsKey$code');
-    if (kept != null && !_dicts.containsKey(code)) {
-      _marks[code] = prefs.getString('$_markKey$code') ?? '';
+    final kept = _dicts.containsKey(code) ? null : await _read(code);
+    if (kept != null && (askodoxWordsLanguage == code || _chatLang == code)) {
+      final mark = _marks[code] = (await SharedPreferences.getInstance()).getString('$_markKey$code') ?? '';
       _use(code, (jsonDecode(kept) as Map).cast<String, String>());
+      final file = await _file(code);
+      if (file != null && !await file.exists()) await _keep(code, kept, mark); // out of the settings of an older build, once
     }
   } catch (_) {}
   await _fetch(code, fetch);
@@ -179,9 +247,7 @@ Future<void> _fetch(String code, AskodoxWordsFetch fetch) async {
       _marks[code] = now;
       _use(code, words);
       try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('$_prefsKey$code', jsonEncode(words));
-        await prefs.setString('$_markKey$code', now);
+        await _keep(code, jsonEncode(words), now);
       } catch (_) {}
     }
     final done = (body['done'] as num?)?.toInt() ?? 0;

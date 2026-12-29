@@ -13,6 +13,7 @@ import '../../core/providers/backend_providers.dart';
 import '../native_video/native_video.dart';
 import 'creator_library.dart';
 import '../../shared/widgets/icon_tips.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../core/i18n/talk_lines.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -100,7 +101,7 @@ class _CreatorVideos extends ConsumerStatefulWidget {
 }
 
 class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
-  final _library = AskodoxCreatorLibrary();
+  late final _library = AskodoxCreatorLibrary(account: ref.read(authSessionProvider).user?.id);
   List<AskodoxCreatorClip>? _clips;
   final Set<String> _busy = {};
   final Map<String, String> _notes = {};
@@ -186,7 +187,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
         const SizedBox(height: 8),
         Expanded(
           child: clips == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : clips.isEmpty
                   ? Center(
                       child: Text(te ? 'ఇంకా వీడియోలు లేవు' : askodoxWordsFor('No videos yet'),

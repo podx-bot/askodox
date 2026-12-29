@@ -12,6 +12,8 @@ import '../../steps/presentation/step_kit.dart' show AskodoxStepPersonRow, askod
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/net_picture.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// The person's orders from shops (`/order-desk`): the button "My orders & updates" opens this page, and until 2026-12-26
@@ -78,7 +80,7 @@ class UpdatesScreen extends ConsumerWidget {
             updates.when(
               loading: () => const Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+                child: AskodoxPageLoading(),
               ),
               error: (_, __) => ListTile(
                 title: Text(t('Could not load updates.', askodoxTalk('అప్‌డేట్స్ లోడ్ కాలేదు.'))),
@@ -284,7 +286,7 @@ class _PromotionCardState extends State<_PromotionCard> {
           SizedBox(
             height: imageHeight,
             width: double.infinity,
-            child: Image.network(p.imageUrl!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+            child: AskodoxNetPicture(p.imageUrl!, width: double.infinity, height: imageHeight),
           ),
         ListTile(
           dense: p.size == 'compact',

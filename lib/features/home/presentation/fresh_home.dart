@@ -12,7 +12,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
-import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
+import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxHubShows, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../../pos/domain/pos_money.dart' show askodoxShortPaise;
 import '../../pos/domain/money_ledger.dart' show askodoxItemsFromPhone;
 import '../../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
@@ -272,7 +272,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
     // The shop's money in big letters only for a person the owner lets see reports.
     final money = pair != null && askodoxBizAllowed('reports', pair.$1);
     final sales =
-        hub == null || !money || hub['sales'] is! Map ? null : askodoxPosInt(askodoxPosMap(hub['sales'])['paise']);
+        hub == null || !money || hub['sales'] is! Map || !askodoxHubShows(hub, 'sales') ? null : askodoxPosInt(askodoxPosMap(hub['sales'])['paise']);
     final yesterday = shop == null || sales == null
         ? null
         : ref.watch(_yesterdayProvider(shop)).valueOrNull;

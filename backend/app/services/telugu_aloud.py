@@ -81,6 +81,8 @@ _PER = {"kg": "కిలో", "కిలో": "కిలో", "కేజీ": "�
 _MONEY = re.compile(rf"(?<![\w.,\-])(?:₹|Rs\.?)\s?({_NUM})(?:\.(\d{{1,2}}))?(?![\d,]\d|\.\d|\s?-\s?[\d₹])"
                     rf"(?:\s?/\s?({'|'.join(sorted(_PER, key=len, reverse=True))})(?![A-Za-z]))?(/-)?([ఀ-౿]*)")
 
+_FROM_TO = re.compile(r" (?:నుంచి|నుండి|వరకు|దాకా)(?![ఀ-౿])")
+
 
 def _money(m: Match[str]) -> str:
     rupees, paise, per, tail = _int(m[1]), int((m[2] or "0").ljust(2, "0")), m[3], m[5] or ""
@@ -98,7 +100,7 @@ def _money(m: Match[str]) -> str:
     if per:
         said, of = f"{_PER[per]} {said}", f"{_PER[per]} {of}"
     if not tail:
-        return said
+        return of if _FROM_TO.match(m.string, m.end()) else said  # "₹79 నుంచి" -> "డెబ్బై తొమ్మిది రూపాయల నుంచి"
     return of if tail == "ల" else of + tail  # "₹500కి" -> "ఐదు వందల రూపాయలకి"
 
 

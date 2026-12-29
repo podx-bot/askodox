@@ -8,6 +8,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
@@ -55,7 +56,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
       body: !signedIn
           ? Center(child: Text(t('Sign in to see your memory.', 'సైన్ ఇన్ చేయండి.')))
           : memory.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const AskodoxPageLoading(),
               error: (_, __) => Center(
                 child: TextButton(
                   key: const Key('askodoxMemoryRetry'),

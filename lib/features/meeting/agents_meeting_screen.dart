@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/within.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
@@ -16,6 +17,7 @@ import '../pos/presentation/pos_common.dart';
 import 'meeting_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Agents Meeting (owner 2026-12-04, reference: a voice "team update meeting"; design canvas XihJBk8qG1vv3md6rwWirN).
 /// The person's OWN agents report what happened and each asks ONE yes / no. Nothing to set up: the agents come from
@@ -48,7 +50,10 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     setState(() {
       _data = null;
       _error = null;
@@ -57,7 +62,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       final prefs = await SharedPreferences.getInstance();
       final no = prefs.getStringList(askodoxMeetingNoKey(_scope, DateTime.now())) ?? const [];
       final data = _shop == null ? await _repo.myMeeting() : await _repo.shopMeeting(_shop!);
-      if (!mounted) return;
+      if (!mounted || !_latest.isNow(turn)) return;
       setState(() {
         _data = data;
         _no = no.toSet();
@@ -67,7 +72,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
         unawaited(_say(askodoxMeetingSpeech(data, te: _te)));
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
   }
 
@@ -173,7 +178,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       );
     }
     final data = _data;
-    if (data == null) return const Center(child: CircularProgressIndicator());
+    if (data == null) return const AskodoxPageLoading();
     final agents = askodoxMeetingAgents(data, te: te, said: _no);
     if (agents.isEmpty) {
       return Center(

@@ -76,7 +76,7 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
     if (answer != 'yes' || !context.mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, askodoxNewTxnId());
+      await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, '');
       messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'కట్టారు అని రాశాం ✓', 'Marked paid ✓'))));
       return true;
     } on AskodoxPosException catch (e) {

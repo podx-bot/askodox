@@ -28,6 +28,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from app.database.columns import add_column
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -135,7 +136,7 @@ def _ensure_schema(store: Any) -> None:
             have = {r[1] for r in conn.execute("PRAGMA table_info(pos_school_students)").fetchall()}
             if "guardian_consent_at" not in have:
                 try:
-                    conn.execute("ALTER TABLE pos_school_students ADD COLUMN guardian_consent_at TEXT NOT NULL DEFAULT ''")
+                    add_column(conn, "ALTER TABLE pos_school_students ADD COLUMN guardian_consent_at TEXT NOT NULL DEFAULT ''")
                 except sqlite3.OperationalError as exc:  # another server process added it first
                     if "duplicate column" not in str(exc).lower():
                         raise

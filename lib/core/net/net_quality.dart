@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'server_restart.dart';
+import 'while_in_front.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/net_picture.dart';
 
 /// Owner 2026-11-23 (ASKODOX Lite step 2): where 4G is weak or the net is slow the app turns to "Lite mode" by itself --
 /// the reply text comes at once and its voice plays after it has downloaded, result photos wait for a tap -- and goes
@@ -39,10 +41,11 @@ const askodoxNetGoodRun = 2;
 /// The watcher's clock (see [askodoxNetCheckDue]).
 const askodoxNetTick = Duration(seconds: 5);
 
-/// Is a reading due on this [tick] of the 5 s clock? No net = every tick (nothing is spent, and the strip must go as soon
-/// as the net is back), slow net = every 10 s, good net = every 2 minutes. Pure.
-bool askodoxNetCheckDue(AskodoxNet now, int tick) => switch (now) {
-      AskodoxNet.offline => true,
+/// Is a reading due on this [tick] of the 5 s clock? No net = every tick (the strip must go as soon as the net is back,
+/// owner 2026-12-15) for the first minute, after that every 30 s ([sameFor] = ticks since the net went; audit 2026-12-28:
+/// a phone without net kept its radio awake all day), slow net = every 10 s, good net = every 2 minutes. Pure.
+bool askodoxNetCheckDue(AskodoxNet now, int tick, {int sameFor = 0}) => switch (now) {
+      AskodoxNet.offline => sameFor <= 12 || sameFor % 6 == 0,
       AskodoxNet.slow => tick % 2 == 0,
       AskodoxNet.good => tick % 24 == 0,
     };
@@ -56,7 +59,9 @@ class AskodoxNetQuality with WidgetsBindingObserver {
   bool get lite => state.value != AskodoxNet.good;
 
   Future<int?> Function()? _probe;
-  Timer? _timer;
+  AskodoxWhileInFront? _clock;
+  int _tick = 0;
+  int _sameFor = 0;
   int _goodRun = 0;
   bool _busy = false;
   bool _observing = false;
@@ -64,11 +69,14 @@ class AskodoxNetQuality with WidgetsBindingObserver {
   /// Starts watching with [probe] (ms of one tiny request, null on failure).
   void start(Future<int?> Function() probe) {
     _probe = probe;
-    _timer?.cancel();
-    // Slow / offline is re-checked often (to leave Lite mode soon); good net only now and then.
-    _timer = Timer.periodic(askodoxNetTick, (t) {
-      if (askodoxNetCheckDue(state.value, t.tick)) unawaited(check());
-    });
+    _clock?.stop();
+    _tick = _sameFor = 0;
+    // Slow / offline is re-checked often (to leave Lite mode soon); good net only now and then; nothing at all while
+    // ASKODOX is not on the screen.
+    _clock = AskodoxWhileInFront(askodoxNetTick, () {
+      if (askodoxNetCheckDue(state.value, ++_tick, sameFor: ++_sameFor)) unawaited(check());
+    })
+      ..start();
     if (!_observing) {
       WidgetsBinding.instance.addObserver(this);
       _observing = true;
@@ -77,8 +85,8 @@ class AskodoxNetQuality with WidgetsBindingObserver {
   }
 
   void stop() {
-    _timer?.cancel();
-    _timer = null;
+    _clock?.stop();
+    _clock = null;
     _probe = null;
     if (_observing) {
       WidgetsBinding.instance.removeObserver(this);
@@ -89,7 +97,15 @@ class AskodoxNetQuality with WidgetsBindingObserver {
   /// Back from the phone's settings or another app (the clock may have slept there): look at once, not at the next tick.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && lite) unawaited(check());
+    if (state != AppLifecycleState.resumed || !lite) return;
+    _sameFor = 0; // looked at often again
+    unawaited(check());
+  }
+
+  /// The server really answered a request of the app (RestApiClient): with "No internet" on the screen that is the sign
+  /// that the net is back, so it is looked at now instead of at the next turn.
+  void heard() {
+    if (state.value == AskodoxNet.offline) unawaited(check());
   }
 
   /// One reading now (also called when a question is sent and when a request fails).
@@ -128,6 +144,7 @@ class AskodoxNetQuality with WidgetsBindingObserver {
     if (ms == null && AskodoxServerRestart.instance.waiting.value) return;
     final next = askodoxNetAfter(state.value, _goodRun, ms);
     _goodRun = next.goodRun;
+    if (next.state != state.value) _sameFor = 0;
     state.value = next.state;
   }
 
@@ -139,24 +156,31 @@ class AskodoxNetQuality with WidgetsBindingObserver {
   }
 }
 
-/// The real probe: the server's tiny `/health` answer, 6 s limit.
-Future<int?> Function() askodoxHealthProbe(Uri base, {http.Client? client}) => () async {
-      // Owner 2026-11-28 (friend's phone on Wi-Fi showed "No internet"): ANY answer from the server proves the net works,
-      // even a 5xx from a busy server; and one failed try is repeated once before the phone is called offline.
-      for (var attempt = 0; attempt < 2; attempt++) {
-        final watch = Stopwatch()..start();
-        final c = client ?? http.Client();
-        try {
-          await c.get(base.resolve('/health')).timeout(const Duration(seconds: 8));
-          return watch.elapsedMilliseconds;
-        } catch (_) {
-          // try once more below
-        } finally {
-          if (client == null) c.close();
+/// The real probe: the server's tiny `/health` answer. The connection is kept between two readings (the 10 s ones of a
+/// slow net): a new one each time cost a TLS handshake every 10 s and was counted as slowness, so a weak phone stayed in
+/// Lite mode longer than it should. After a failure a new one is made (the phone may be on another net now).
+Future<int?> Function() askodoxHealthProbe(Uri base, {http.Client? client, http.Client Function() open = http.Client.new}) {
+  http.Client? kept;
+  return () async {
+    // Owner 2026-11-28 (friend's phone on Wi-Fi showed "No internet"): ANY answer from the server proves the net works,
+    // even a 5xx from a busy server; and one failed try is repeated once before the phone is called offline.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final watch = Stopwatch()..start();
+      final c = client ?? (kept ??= open());
+      try {
+        await c.get(base.resolve('/health')).timeout(const Duration(seconds: 8));
+        return watch.elapsedMilliseconds;
+      } catch (_) {
+        // try once more below
+        if (client == null) {
+          c.close();
+          kept = null;
         }
       }
-      return null;
-    };
+    }
+    return null;
+  };
+}
 
 /// The strip above the chat while Lite mode is on (nothing when the net is good).
 class AskodoxLiteBanner extends StatelessWidget {
@@ -195,8 +219,9 @@ class AskodoxLiteBanner extends StatelessWidget {
 
 /// A result photo: loads by itself on a good net; in Lite mode it waits for a tap (saves data, cards come at once).
 class AskodoxLiteImage extends StatefulWidget {
-  const AskodoxLiteImage(this.url, {super.key, required this.fallback, this.fit = BoxFit.cover});
+  const AskodoxLiteImage(this.url, {super.key, required this.fallback, this.fit = BoxFit.cover, this.width, this.height});
   final String url;
+  final double? width, height;
   final Widget fallback;
   final BoxFit fit;
 
@@ -212,7 +237,8 @@ class _AskodoxLiteImageState extends State<AskodoxLiteImage> {
         valueListenable: AskodoxNetQuality.instance.state,
         builder: (context, net, _) {
           if (net == AskodoxNet.good || _asked) {
-            return Image.network(widget.url, fit: widget.fit, errorBuilder: (_, __, ___) => widget.fallback);
+            return AskodoxNetPicture(widget.url,
+                width: widget.width, height: widget.height, fit: widget.fit, fallback: widget.fallback, waiting: widget.fallback);
           }
           return InkWell(
             key: const Key('askodoxLitePhotoTap'),

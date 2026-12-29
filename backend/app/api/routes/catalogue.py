@@ -23,7 +23,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import catalogue_templates
+from app.services import catalogue_templates, small_picture
 
 router = APIRouter(prefix="/api/catalog", tags=["catalogue"])
 
@@ -82,7 +82,7 @@ def _photo_bytes(value: str | None) -> bytes | None:
         raise HTTPException(status_code=413, detail="photo too large (max 600 KB)")
     if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n"):
         raise HTTPException(status_code=415, detail="photo must be JPEG or PNG")
-    return data
+    return small_picture.small(data)[0]
 
 
 @router.get("/filters/{key}")
@@ -199,14 +199,14 @@ def publish_catalogue(key: str, payload: PublishCatalogue, request: Request) -> 
 
 
 @router.get("/photos/{product_id}")
-def catalogue_photo(product_id: int, request: Request) -> Response:
-    """A published item's photo (public, like the listing itself)."""
+def catalogue_photo(product_id: int, request: Request, w: int = 0) -> Response:
+    """A published item's photo (public, like the listing itself). ``?w=240`` = a small copy for a list."""
     with closing(sqlite3.connect(_photos_db(request.app.state.container))) as conn:
         row = conn.execute(
             "SELECT p.jpeg FROM catalog_item_photos p JOIN seller_products s ON s.id=p.product_id "
             "WHERE p.product_id=? AND s.active=1", (product_id,)).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="no photo")
-    data = bytes(row[0])
+    data, _ = small_picture.tile(bytes(row[0]), w)
     return Response(content=data, media_type="image/png" if data[:4] == b"\x89PNG" else "image/jpeg",
                     headers={"Cache-Control": "public, max-age=3600"})

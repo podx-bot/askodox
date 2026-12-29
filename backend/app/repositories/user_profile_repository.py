@@ -13,6 +13,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
+from app.database.columns import add_column
 from app.services.field_crypt import open_, seal
 
 EDITABLE = (
@@ -94,11 +95,11 @@ class UserProfileRepository:
             )
             columns = {row[1] for row in conn.execute("PRAGMA table_info(user_profiles)")}
             if "upi_id" not in columns:  # the seller's own UPI ID (VPA) for direct payments
-                conn.execute("ALTER TABLE user_profiles ADD COLUMN upi_id TEXT")
+                add_column(conn, "ALTER TABLE user_profiles ADD COLUMN upi_id TEXT")
             for column in ("email", "active_role", "links_json", "role_details_json", "last_name", "business_email",
                            "business_subcategory", "phones_json", "addresses_json", "business_name_policy_json"):
                 if column not in columns:
-                    conn.execute(f"ALTER TABLE user_profiles ADD COLUMN {column} TEXT")
+                    add_column(conn, f"ALTER TABLE user_profiles ADD COLUMN {column} TEXT")
             conn.commit()
 
     @staticmethod

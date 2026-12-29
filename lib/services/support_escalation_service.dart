@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/net/kept_http.dart';
+
 /// Result of handing a conversation to ASKODOX Support.
 class AskodoxSupportCase {
   const AskodoxSupportCase({
@@ -46,7 +48,7 @@ class SupportEscalationService {
     String locale = '',
     String? authToken,
   }) async {
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client
           .post(
@@ -92,7 +94,7 @@ class SupportEscalationService {
   /// unavailable -- never a guessed status.
   Future<Map<String, Object?>?> caseStatus(String caseId, {String? authToken}) async {
     if (authToken == null || authToken.isEmpty) return null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client.get(
         Uri.parse('$_baseUrl/api/in-app/support/cases/$caseId'),
@@ -112,7 +114,7 @@ class SupportEscalationService {
   /// case reopens). Returns the updated case, or null when it failed.
   Future<Map<String, Object?>?> reply(String caseId, String message, {String? authToken}) async {
     if (authToken == null || authToken.isEmpty || message.trim().isEmpty) return null;
-    final client = _client ?? http.Client();
+    final client = _client ?? askodoxKeptHttp;
     try {
       final response = await client.post(
         Uri.parse('$_baseUrl/api/in-app/support/cases/$caseId/reply'),

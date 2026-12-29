@@ -6,8 +6,9 @@ import re
 import threading
 from typing import Any, Dict, List, Optional
 
-from google import genai
 from google.genai import types
+
+from app.services.gemini_client import LONG, gemini_client, wait
 
 
 class ProductPriceListAIService:
@@ -18,7 +19,7 @@ class ProductPriceListAIService:
         self.catalog = catalog_repository
         self.pending = pending_repository
         self.users = user_repository
-        self.client = client or (genai.Client(api_key=api_key) if api_key else None)
+        self.client = client or (gemini_client(api_key) if api_key else None)
         self.reengagement = reengagement_service
 
     def process_text(self, sender_mobile: str, message: str) -> Optional[str]:
@@ -126,7 +127,7 @@ class ProductPriceListAIService:
                 response = self.client.models.generate_content(
                     model=model,
                     contents=[types.Part.from_bytes(data=content, mime_type=mime_type), prompt],
-                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                    config=types.GenerateContentConfig(response_mime_type="application/json", http_options=wait(LONG)),  # a whole PDF
                 )
                 payload = self._parse_json(str(getattr(response, "text", "") or ""))
                 confidence = self._confidence(payload)

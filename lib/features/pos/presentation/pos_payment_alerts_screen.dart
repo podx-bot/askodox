@@ -30,6 +30,9 @@ import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import '../../../shared/widgets/net_picture.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/card_away.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
@@ -219,7 +222,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   bool _busy = false;
   bool _phoneOnly = false;
   bool _switchedOff = false; // the owner switched this person's payment sound OFF (server 403 payment_alerts)
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
   final _announced = <String>{};
   // One-question-at-a-time setup (domain/payment_alert_setup.dart).
   List<AskodoxJson> _apps = const [];
@@ -254,7 +257,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    _timer?.stop();
     if (_primary) _bridge.onEvent(null);
     _search.dispose();
     super.dispose();
@@ -264,7 +267,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     await _refresh(first: true);
     await _loadSetup();
     if (!mounted || widget.pollEvery == Duration.zero || !_primary) return;
-    _timer = Timer.periodic(widget.pollEvery, (_) => _poll());
+    _timer = AskodoxWhileInFront(widget.pollEvery, _poll, page: this)..start();
   }
 
   Iterable<String> get _appPackages {
@@ -543,7 +546,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     }
   }
 
-  String get _phoneOnlyKey => 'askodox.pos.payalert.phoneonly.$_id';
+  String get _phoneOnlyKey => askodoxPayAlertPhoneOnlyKey(_id);
 
   /// The shop's switch, turned by the person's own hand.
   Future<void> _switchShop(bool on) async {
@@ -604,7 +607,8 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         final text = '${askodoxPosMap(e['announcement'])[lang] ?? ''}';
         var state = 'seen';
         // Owner 2026-11-18: no amount = written only, never "amount not clear" aloud.
-        if (speaks && text.isNotEmpty && (e['amount_paise'] != null || e['test'] == true)) {
+        if (speaks && text.isNotEmpty && (e['amount_paise'] != null || e['test'] == true) &&
+            !askodoxPaymentTooLateToSay(e['detected_at'], DateTime.now())) {
           final out = await _bridge.speakRemote(id, text, lang);
           if (out == 'duplicate') continue; // already spoken (and acknowledged) from the push while closed
           if (out == 'unavailable' || out == 'not_set_up') await _bridge.speakText(text, lang);
@@ -761,7 +765,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AskodoxPageLoading()
           : _switchedOff
               ? ListView(key: const Key('askodoxPayAlertSwitchedOff'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                   Text(askodoxWords(te, 'యజమాని మీ ఫోన్‌కి పేమెంట్ సౌండ్ ఆఫ్ చేశారు.', 'The owner switched payment sound off for your phone.'),
@@ -789,7 +793,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                         child: ListTile(
                           leading: const Icon(Icons.phone_android),
                           title: Text(askodoxWords(te, 'ఫోన్-మాత్రమే మోడ్', 'Phone-only mode')),
-                          subtitle: Text(askodoxWords(te, 'సర్వర్ ఇప్పుడు అందట్లేదు / ఇంకా అప్‌డేట్ కాలేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది. హిస్టరీ ఈ ఫోన్‌లోనే ఉంటుంది, సిబ్బంది ఫోన్లకు వెళ్ళదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
+                          subtitle: Text(askodoxWords(te, 'సర్వర్ ఇప్పుడు అందట్లేదు. వాయిస్ ఈ ఫోన్‌లో పనిచేస్తుంది. హిస్టరీ ఈ ఫోన్‌లోనే ఉంటుంది, సిబ్బంది ఫోన్లకు వెళ్ళదు.', 'Server not reachable / not updated yet. Voice works on this phone; history stays on this phone; staff phones are not alerted.')),
                         ),
                       ),
                     ...switch (view) {
@@ -1325,7 +1329,7 @@ class _AskodoxPosProviderCardState extends ConsumerState<AskodoxPosProviderCard>
   Future<void> _saveQr(String url, bool te, {required bool share}) async {
     setState(() => _busy = true);
     try {
-      final res = await http.get(Uri.parse(url));
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 30));
       if (res.statusCode != 200 || res.bodyBytes.isEmpty) throw StateError('qr ${res.statusCode}');
       final mime = (res.headers['content-type'] ?? '').contains('jpeg') ? 'image/jpeg' : 'image/png';
       var saved = false;
@@ -1378,7 +1382,7 @@ class _AskodoxPosProviderCardState extends ConsumerState<AskodoxPosProviderCard>
                 icon: const Icon(Icons.copy, size: 16),
                 label: Text(askodoxWords(te, 'URL కాపీ', 'Copy URL'))),
             if (qr.isNotEmpty)
-              Center(child: Image.network(qr, key: const Key('askodoxPayAlertQr'), height: 220, errorBuilder: (context, error, stack) => SelectableText(qr))),
+              Center(child: AskodoxNetPicture(qr, key: const Key('askodoxPayAlertQr'), height: 220, fit: BoxFit.contain, fallback: SelectableText(qr))),
             if (qr.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

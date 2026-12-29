@@ -1,6 +1,6 @@
 """Sales page for a shop: today / this week / this month, read ONLY from the bills the shop already made
 (owner 2026-11-16). Nothing here is stored or invented: totals = issued invoices minus credit notes, payments = what
-the cashier recorded, dues = the unpaid balance on those bills. Cancelled bills are counted separately, never in sales."""
+the cashier recorded, dues = what is still owed on those bills today. Cancelled bills are counted separately, never in sales."""
 from __future__ import annotations
 
 import json
@@ -8,6 +8,7 @@ import re
 from datetime import date, timedelta
 from typing import Any, Dict, List
 
+from app.services.pos_bills import PosBills
 from app.services.pos_store import PosError, PosStore
 
 PERIODS = ("day", "week", "month")
@@ -44,9 +45,10 @@ class PosSales:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "reports")
             rows = conn.execute(
-                "SELECT id, doc_kind, number, issued_at, local_date, customer_snapshot, totals, status, paid_paise,"
+                "SELECT id, doc_kind, number, issued_at, local_date, customer_id, customer_snapshot, totals, status, paid_paise,"
                 " balance_paise FROM pos_invoices WHERE business_id = ? AND local_date BETWEEN ? AND ?"
                 " ORDER BY issued_at DESC", (business_id, a, b)).fetchall()
+            money = PosBills.money_now(conn, business_id, rows)
             sales_paise = returns_paise = cancelled = dues = 0
             bills = 0
             days: Dict[str, Dict[str, int]] = {}
@@ -69,7 +71,8 @@ class PosSales:
                     continue
                 bills += 1
                 sales_paise += grand
-                dues += int(r["balance_paise"] or 0)
+                paid, due = money[r["id"]]
+                dues += due
                 day["sales_paise"] += grand
                 day["bills"] += 1
                 issued_ids.append(r["id"])
@@ -79,8 +82,7 @@ class PosSales:
                     except ValueError:
                         customer = ""
                     recent.append({"id": r["id"], "number": r["number"], "at": r["issued_at"], "customer": customer,
-                                   "total_paise": grand, "paid_paise": int(r["paid_paise"] or 0),
-                                   "balance_paise": int(r["balance_paise"] or 0)})
+                                   "total_paise": grand, "paid_paise": paid, "balance_paise": due})
             methods: Dict[str, int] = {}
             for p in conn.execute("SELECT method, amount_paise FROM pos_payments WHERE business_id = ? AND local_date"
                                   " BETWEEN ? AND ?", (business_id, a, b)):

@@ -24,6 +24,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
+from app.database.columns import add_column
 from app.services.pos_store import PosError, _id
 
 FLAG = "payments.escrow"
@@ -175,7 +176,7 @@ class SafePay:
                 conn.execute(statement)
             cols = {r[1] for r in conn.execute("PRAGMA table_info(pos_businesses)")}
             if "escrow_account" not in cols:
-                conn.execute("ALTER TABLE pos_businesses ADD COLUMN escrow_account TEXT NOT NULL DEFAULT ''")
+                add_column(conn, "ALTER TABLE pos_businesses ADD COLUMN escrow_account TEXT NOT NULL DEFAULT ''")
 
     # ----------------------------------------------------------------------------------------- gates ---
     def provider(self) -> Optional[Any]:

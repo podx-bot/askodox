@@ -15,7 +15,9 @@ import '../../pos/data/pos_repository.dart';
 import 'my_business_screens.dart' show askodoxBoxMic;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/guess_chips.dart';
+import '../../../shared/widgets/net_picture.dart';
 
 /// What the AI designer is asked for a shop's daily post: the subject is the owner's own words; the picture carries a
 /// short greeting / offer line for the occasion in the owner's language; never phone numbers, links or real faces.
@@ -264,6 +266,17 @@ class AskodoxShopFeedScreen extends ConsumerStatefulWidget {
 class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
   late final Future<List<AskodoxJson>> _feed = ref.read(askodoxPosRepositoryProvider).myFeed();
 
+  Future<void> _share(AskodoxJson post, String text) async {
+    try {
+      final bytes = await _postBytes(ref, post);
+      await askodoxShareImage(bytes, name: 'askodox-${post['business_id']}', text: text);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(askodoxWords(_shopTe(context), 'ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The picture did not come. Try again.'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _shopTe(context);
@@ -273,7 +286,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
         future: _feed,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AskodoxPageLoading();
           }
           if (snapshot.hasError) {
             return Center(
@@ -294,14 +307,13 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final post = posts[index];
-              final bytes = base64Decode('${post['image_base64'] ?? ''}');
               final caption = '${post['caption']}';
               return Card(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Image.memory(bytes, fit: BoxFit.cover),
+                    _PostPicture(post),
                     Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(
@@ -310,9 +322,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
                           IconButton(
                             tooltip: askodoxWords(te, 'షేర్', 'Share'),
                             icon: const Icon(Icons.share_outlined),
-                            onPressed: () => askodoxShareImage(bytes,
-                                name: 'askodox-${post['business_id']}',
-                                text: '$caption\n${post['credit']}'),
+                            onPressed: () => _share(post, '$caption\n${post['credit']}'),
                           ),
                           TextButton(
                             onPressed: () => context.push('/shops/${post['business_id']}'),
@@ -328,6 +338,54 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Where one post's picture is, and the sign-in it is opened with; null = this build has no server.
+(String, Map<String, String>)? _postPicture(WidgetRef ref, AskodoxJson post) {
+  final base = ref.read(appConfigProvider).apiBaseUrl;
+  final token = ref.read(askodoxSignedApiProvider).token ?? '';
+  if (base == null || '${post['id'] ?? ''}'.isEmpty) return null;
+  return (base.resolve('/api/shop-posts/${post['id']}/image').toString(), {if (token.isNotEmpty) 'Authorization': 'Bearer $token'});
+}
+
+/// An older server puts the picture into the list.
+Uint8List? _inside(AskodoxJson post) {
+  final text = '${post['image_base64'] ?? ''}';
+  return text.isEmpty ? null : base64Decode(text);
+}
+
+Future<Uint8List> _postBytes(WidgetRef ref, AskodoxJson post) async {
+  final inside = _inside(post);
+  if (inside != null) return inside;
+  final (url, headers) = _postPicture(ref, post)!;
+  return AskodoxPictures.bytes(url, headers: headers);
+}
+
+/// Drawn when it comes into view (the list builds only what is near the screen), then kept on the phone. Its square place is
+/// there from the start, so nothing jumps when it comes.
+class _PostPicture extends ConsumerWidget {
+  const _PostPicture(this.post);
+  final AskodoxJson post;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final inside = _inside(post);
+    if (inside != null) return Image.memory(inside, fit: BoxFit.cover);
+    final at = _postPicture(ref, post);
+    final nothing = ColoredBox(color: AskodoxLook.line);
+    return AspectRatio(
+      aspectRatio: 1,
+      child: at == null
+          ? nothing
+          : Image(
+              key: Key('askodoxFeedPicture-${post['id']}'),
+              image: askodoxNetImage(context, at.$1, headers: at.$2),
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              frameBuilder: (_, child, frame, now) => frame == null && !now ? nothing : child,
+              errorBuilder: (_, __, ___) => nothing),
     );
   }
 }

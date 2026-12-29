@@ -17,7 +17,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from app.services import fair_deal
+from app.database.columns import add_column
 from app.services.pos_store import PosError
 
 log = logging.getLogger(__name__)
@@ -37,11 +37,11 @@ ORDER_COLUMNS = (("pay_when", "TEXT NOT NULL DEFAULT ''"), ("pay_by", "TEXT"), (
 def ensure_schema(conn: sqlite3.Connection) -> None:
     for name, kind in ORDER_COLUMNS:
         try:
-            conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {name} {kind}")
+            add_column(conn, f"ALTER TABLE pos_desk_orders ADD COLUMN {name} {kind}")
         except sqlite3.OperationalError:
             pass
     try:
-        conn.execute("ALTER TABLE pos_order_rules ADD COLUMN pay_first TEXT NOT NULL DEFAULT '[]'")
+        add_column(conn, "ALTER TABLE pos_order_rules ADD COLUMN pay_first TEXT NOT NULL DEFAULT '[]'")
     except sqlite3.OperationalError:
         pass
 
@@ -79,24 +79,16 @@ def is_first(row: Any) -> bool:
 
 def due_paise(conn: sqlite3.Connection, invoice_id: Optional[str]) -> Optional[int]:
     """What is still due on the bill right now; None = no live bill."""
-    if not invoice_id:
-        return None
-    inv = conn.execute("SELECT status, balance_paise FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
-    if inv is None or inv["status"] != "issued":
-        return None
     from app.services.pos_bills import PosBills
 
-    return max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, invoice_id) - fair_deal.allowed(conn, invoice_id))
+    return PosBills.still_due(conn, invoice_id)
 
 
 def received_paise(conn: sqlite3.Connection, invoice_id: Optional[str]) -> int:
-    if not invoice_id:
-        return 0
-    row = conn.execute("SELECT totals FROM pos_invoices WHERE id = ? AND status = 'issued'", (invoice_id,)).fetchone()
-    if row is None:
-        return 0
-    total = int(json.loads(row["totals"] or "{}").get("grand_total_paise") or 0)
-    return max(0, total - int(due_paise(conn, invoice_id) or 0) - fair_deal.not_kept(conn, invoice_id))
+    """Money the shop has for this bill right now."""
+    from app.services.pos_bills import PosBills
+
+    return PosBills.paid_now(conn, invoice_id)
 
 
 def unpaid(conn: sqlite3.Connection, row: Any) -> bool:
@@ -278,15 +270,6 @@ def void_bill(desk: Any, row: Dict[str, Any], why: str) -> bool:
                                                  " AND kind = 'bill_settle'", (row["invoice_id"],))]
     try:
         desk.store.cancel_invoice(biz, owner, row["invoice_id"], why)
-        if settled:  # money taken after billing: cancel_invoice reverses only what was paid while billing
-            with desk.store._tx() as conn:
-                at = desk.store.clock()
-                for pay in settled:
-                    desk.store._insert_payment(conn, biz, row["invoice_id"], pay["customer_id"], pay["method"],
-                                               -int(pay["amount_paise"]), "order cancelled", "reversal", owner, at)
-                    if pay["customer_id"]:
-                        desk.store._ledger(conn, biz, pay["customer_id"], "cancel_payment", row["invoice_id"],
-                                           debit=int(pay["amount_paise"]), at=at, note="payment returned", user=owner)
         return True
     except PosError as error:
         if error.code == "status":

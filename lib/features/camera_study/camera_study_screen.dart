@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/teach_card.dart';
 
 /// Camera Study (owner 2026-11-30): ASKODOX watches the shop's real work once and proposes the setup.
@@ -93,7 +92,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
     if (picked.isEmpty) return;
     await _run(() async {
-      final out = await _repo.cameraStudyClip(widget.businessId, _id, base64Encode(picked.first.bytes));
+      final out = await _repo.cameraStudyClip(widget.businessId, _id, picked.first.upload);
       _study = {...?_study, 'clips': out['clips']};
     });
   }
@@ -120,7 +119,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కెమెరా సెటప్', 'Camera setup'))),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(key: const Key('askodoxCameraStudy'), padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
                 AskodoxTeach(
                   id: 'camera-study',

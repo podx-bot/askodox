@@ -24,6 +24,7 @@ import '../shop_plans/shop_plan_limit.dart';
 import 'camera_work_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/kept_http.dart' show askodoxFetchTo;
 import '../../core/i18n/how_many.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
@@ -301,7 +302,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     await _work(
         askodoxWords(_te, 'వీడియో చూస్తున్నాను (కొంచెం సమయం పడుతుంది)...', 'Watching the video (this takes a little while)...'),
         () async {
-      final out = await _repo.deskMenuVideo(_id, {'data': base64Encode(video.bytes), 'mime': video.mimeType});
+      final out = await _repo.deskMenuVideo(_id, video.upload);
       final items = askodoxPosList(out['items']);
       _card = {'kind': 'video'};
       _editVideo = false;
@@ -564,10 +565,7 @@ class _CameraWorkState extends ConsumerState<AskodoxCameraWorkScreen> {
     try {
       final tmp = await getTemporaryDirectory();
       final file = File('${tmp.path}/askodox-shop-${DateTime.now().millisecondsSinceEpoch}.mp4');
-      final client = HttpClient();
-      final response = await (await client.getUrl(_videoUri(_reelPath))).close();
-      await response.pipe(file.openWrite());
-      client.close();
+      await askodoxFetchTo(file, _videoUri(_reelPath));
       await _device.invokeMethod<bool>(
           'shareFile', {'path': file.path, 'mime': 'video/mp4', 'title': askodoxWords(_te, 'వీడియో షేర్', 'Share video')});
     } catch (_) {

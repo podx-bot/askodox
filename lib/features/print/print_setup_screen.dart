@@ -12,6 +12,7 @@ import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart';
 import '../steps/presentation/step_kit.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// The print QR poster text (design 15.10): what the customer does, in plain words.
 const askodoxPrintPosterLabel = '📄 ప్రింట్ కోసం స్కాన్ చేయండి · Scan to print';
@@ -545,7 +546,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
           () => context.push('/desk/$_id')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (_biz == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (_biz == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     return switch (_step) {
       1 => AskodoxStepScaffold(
           key: const Key('askodoxPrintSetup'),

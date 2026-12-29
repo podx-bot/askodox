@@ -55,8 +55,10 @@ def _text(value: Any, limit: int) -> str:
 
 
 def phone_of(user: str) -> str:
-    match = re.fullmatch(r"app-phone-(\d{10})", user or "")
-    return match.group(1) if match else ""
+    from app.services.account_identity import indian_key
+
+    # Whoever signed in by Firebase is app-phone-91<number>: "exactly ten digits" refused everybody (2026-12-28).
+    return indian_key(user) if str(user or "").startswith("app-phone-") else ""
 
 
 def may_join(user: str) -> bool:

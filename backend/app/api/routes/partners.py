@@ -23,10 +23,11 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
+from app.api.read_first import json_or_form
 from app.repositories.partner_revenue_repository import (
     CONVERSION_STATES,
     REVENUE_SOURCES,
@@ -89,6 +90,13 @@ def _public_base(request: Request) -> str:
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     return f"{proto}://{host}"
+
+
+def customer_base(request: Request) -> str:
+    """The address in a link a CUSTOMER opens (a bill, a payment page)."""
+    from app.services import customer_links
+
+    return customer_links.base(_public_base(request))
 
 
 # ------------------------------------------------------------- public --
@@ -160,7 +168,7 @@ def _trace_partner(request: Request, context: dict, event: str) -> None:
 
 
 @router.api_route("/api/partners/{slug}/postback", methods=["GET", "POST"])
-async def partner_postback(slug: str, request: Request) -> dict:
+def partner_postback(slug: str, request: Request, sent: dict[str, Any] = Depends(json_or_form)) -> dict:
     from app.services import rate_limit
 
     rate_limit.check(request, "partner_postback", limit=300)
@@ -168,15 +176,7 @@ async def partner_postback(slug: str, request: Request) -> dict:
     partner = repo.partner_by_slug(slug)
     if partner is None:
         raise HTTPException(status_code=404, detail="Unknown partner")
-    params: dict[str, Any] = dict(request.query_params)
-    if request.method == "POST":
-        try:
-            body = await request.json()
-            if isinstance(body, dict):
-                params.update(body)
-        except Exception:
-            form = await request.form()
-            params.update({k: v for k, v in form.items()})
+    params: dict[str, Any] = {**request.query_params, **sent}
     try:
         result = partners_service.handle_postback(repo, partner, params)
         coupon = str(params.get("coupon") or params.get("coupon_code") or "").strip()

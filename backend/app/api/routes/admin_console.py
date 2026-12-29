@@ -13,6 +13,7 @@ import json
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
+from app.api.routes import admin_meeting_page
 from app.api.routes.admin_console_nav import NAV, SEARCH_WORDS
 
 router = APIRouter(tags=["admin-console"])
@@ -101,7 +102,7 @@ aside a small{color:#a9cfd0;font-size:12.5px}aside a.on small{color:#57432f}asid
 @media(max-width:700px){.card>table{table-layout:fixed}.card>table th,.card>table td{white-space:normal;overflow-wrap:break-word;padding:9px 6px}.card>table input:not([type=checkbox]){width:100%;min-width:0}.tdt th{white-space:normal}.tdt td,.tdt th{padding:9px 6px}}
 @media(max-width:700px){.cts{grid-template-columns:1fr 1fr;gap:10px}.ct{padding:13px;min-height:108px}.cols{grid-template-columns:1fr}.stiles{grid-template-columns:1fr 1fr;gap:10px}.stile{padding:12px}.stile .si{font-size:22px}.stile .tw{display:none}.tiles{grid-template-columns:1fr}.guide{grid-template-columns:1fr}.top .search{min-width:0}}
 @media(max-width:900px){#env,.who{display:none}.hits{width:92vw}.app{grid-template-columns:1fr}aside{position:fixed;left:-260px;width:248px;z-index:30;transition:left .2s}aside.open{left:0}.menu{display:inline-block}.page{padding:14px}}
-</style></head><body>
+__MEETING_CSS__</style></head><body>
 <div id="login" class="login" style="display:none">
   <h2>ASKODOX Console</h2><div class="muted">Owner admin key లేదా మీ staff token తో sign in చేయండి.</div>
   <input id="cred" type="password" placeholder="Admin key or staff token (stf_...)" autocomplete="off">
@@ -190,7 +191,7 @@ function explainError(e){const st=e&&e.status||0,m=String(e&&e.message||""),t=er
    '<div><b>ఎందుకు?</b> '+t[0]+'</div><div style="margin-top:6px"><b>ఏం చేయాలి?</b> '+t[1]+'</div></div>'}
 async function render(){const p=document.querySelector("#page");renderCrumbs();p.innerHTML='<div class="muted">Load అవుతోంది…</div>';
   try{if(VIEW==="home")return await home();if(VIEW.startsWith("sec:"))return sectionPage(VIEW.slice(4));
-    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset,usage,today,supportdesk,shopplans,alerts,ownbills,fairdesk}[VIEW];await (f||home)()}
+    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset,usage,today,meeting,supportdesk,shopplans,alerts,ownbills,fairdesk}[VIEW];await (f||home)()}
   catch(e){p.innerHTML=explainError(e)}}
 function tile(i){return '<div class="tile" data-id="'+esc(i.id)+'" onclick="go(\''+i.id+'\')"><div class="tt"><b>'+esc(i.label)+'</b>'+(pend(i.id)?'<span class="badge b-warn">'+pend(i.id)+' review కావాలి</span>':'')+'</div><div class="muted tw">'+esc(i.what)+'</div></div>'}
 function sectionPage(id){const s=NAV.find(x=>x.id===({business:"money",insights:"usage",growth:"money",ai:"catalogue",content:"catalogue",messages:"people"}[id]||id));if(!s)return home();
@@ -210,7 +211,7 @@ async function homeTiles(){const T=[],tile=(n,c,l,v,s,view)=>T.push({n,h:'<div c
 async function home(){const pg=document.querySelector("#page");
   const secs=visSecs().map(s=>{const n=secPend(s),cnt=visCats(s).reduce((a,c)=>a+visItems(c).length,0);
     return '<div class="stile" data-sec="'+s.id+'" style="--c:'+s.color+'" onclick="go(\'sec:'+s.id+'\')"><div class="si">'+s.icon+'</div><div class="st"><b>'+esc(s.label)+'</b><div class="muted tw">'+esc(s.what)+'</div></div><div class="sm">'+cnt+' pages'+(n?' · <span class="badge b-warn">'+n+' review కావాలి</span>':'')+'</div></div>'}).join("");
-  pg.innerHTML='<h1>నమస్తే '+esc(ME.name||"")+'</h1><div class="sub" id="home_line">ఈరోజు పనులు చూస్తున్నాం…</div><div id="home_strip"></div><div class="cts" id="home_tiles"></div>'+
+  pg.innerHTML='<h1>నమస్తే '+esc(ME.name||"")+'</h1><div class="sub" id="home_line">ఈరోజు పనులు చూస్తున్నాం…</div>'+(can("staff:manage")?mtCard():'')+'<div id="home_strip"></div><div class="cts" id="home_tiles"></div>'+
    '<h3 class="cath">ఈరోజు ఏమి చూడాలి</h3><div id="home_today"><div class="muted">Check చేస్తున్నాం…</div></div>'+
    '<h3 class="cath">అన్నీ ఒకే చోట</h3><div class="stiles">'+secs+'</div>';
   homeTiles();const out=[];const add=(lvl,title,todo,view,btn)=>out.push({lvl,title,todo,view,btn});
@@ -511,8 +512,11 @@ function tdAgents(a,may){if(!a)return '<div class="card muted">ఇంకా ల�
    (P.length?'<h3>మీ మాట కోసం</h3>':'')+P.map((p,i)=>'<div class="card"><b>'+esc(p.what)+'</b><div class="muted">'+esc(p.why||"")+'</div>'+(p.text?'<div class="mono">'+esc(p.text)+'</div>':'')+
     (p.state==="waiting"&&may?'<div class="bar"><button class="p" onclick="tdAnswer('+i+',\'yes\')">అవును</button><button onclick="document.querySelector(\'#td_c'+i+'\').hidden=false">సరిచెయ్యి</button><button onclick="tdAnswer('+i+',\'no\')">కాదు</button></div>'+
      '<div id="td_c'+i+'" hidden><input id="td_w'+i+'" placeholder="ఎలా మార్చాలో రాయండి"> <button class="p" onclick="tdAnswer('+i+',\'change\')">పంపు</button></div>':'<div>'+badge(p.state)+'</div>')+'</div>').join("")}
+/* His answer to an agent's proposal, the same way here and in the meeting: the page and the ready words come under r.open. */
+async function agentAnswer(id,answer,words){const r=await call("company-agents/proposals/"+encodeURIComponent(id),"POST",{answer,words:answer==="change"?words:""}),o=r&&r.open||{};
+  return {proposal:r&&r.proposal||{},view:ITEMS[o.view]?o.view:"",text:o.text||""}}
 async function tdAnswer(i,answer){const p=STATE.tdProposals[i],w=document.querySelector("#td_w"+i),words=w?w.value.trim():"";if(answer==="change"&&!words){w.focus();return}
-  try{const r=await call("company-agents/proposals/"+encodeURIComponent(p.id),"POST",{answer,words:answer==="change"?words:""});if(answer==="yes"&&r&&r.view){go(r.view);return}today()}catch(e){alert(errText(e))}}
+  try{const r=await agentAnswer(p.id,answer,words);if(answer==="yes"&&r.view){go(r.view);return}today()}catch(e){alert(errText(e))}}
 function tdBox(id,v,x){return '<input class="td_b" data-part="'+x.part+'" data-key="'+esc(id)+'" data-was="'+esc(v??"")+'" type="number" step="any" '+(x.least!==undefined?'min="'+x.least+'" max="'+x.most+'"':'min="0"')+' value="'+esc(v??"")+'" '+(x.may?'':'disabled')+'>'}
 async function today(){const d=await call("today"+(STATE.tdDay?"?day="+STATE.tdDay:"")),B=d.boxes,C=d.can,T=d.trials,K=d.care;STATE.td=d;
   const line=(label,box,unit)=>'<tr><td>'+esc(label)+'</td><td>'+box+'</td><td class="muted">'+esc(unit||"")+'</td></tr>',mins=m=>m===null||m===undefined?"":m<60?m+" నిమిషాలు":m<2880?Math.floor(m/60)+" గంటలు":Math.floor(m/1440)+" రోజులు";
@@ -720,12 +724,13 @@ async function supportdesk(){const d=await call("support-desk");const C={red:"c2
 /* ------------------------------------------------------- alerts + our own bills (owner 2026-12-16) -- */
 const alBtn=a=>a.link?'<a class="lb" target="_blank" rel="noopener" href="'+esc(a.link)+'">'+esc(a.button)+'</a>':a.view?'<button class="p" onclick="go(\''+esc(a.view)+'\')">'+esc(a.button)+'</button>':'';
 const alCard=(a,d,done)=>{const m=a.view==="ownbills"?d.can_bills:d.can_system;return '<div class="card ac" style="border-left:6px solid '+(done?"#2E6B3E":a.level==="red"?"#B0362A":"#C77700")+'"><b>'+(done?"✅ ":a.level==="red"?"🔴 ":"🟠 ")+esc(a.title)+'</b><p>'+esc(a.todo)+'</p>'+(done?'<div class="muted">'+(a.closed_by==="auto"?"సరైపోయింది":"చూశాం")+' · '+when(a.closed_at*1000)+'</div>':'<div class="bar">'+alBtn(a)+(m?' <button onclick="alAct('+a.id+',\'done\')">చూశాను</button> <button onclick="alAct('+a.id+',\'later\')">రేపు గుర్తు చేయి</button>':'')+'</div><div class="muted">'+when(a.opened_at*1000)+' నుండి</div>')+'</div>'};
-async function alerts(){const d=await call("alerts");const N={providers:"Quota, keys",elevenlabs:"ElevenLabs quota",builds:"APK / builds",expiry:"Items గడువు",pages:"Affiliate items పేజీలు",errors:"Errors",backup:"రాత్రి backup",bills:"మన బిల్లులు"};
+async function alerts(){const d=await call("alerts");const N={providers:"Quota, keys",elevenlabs:"ElevenLabs quota",builds:"APK / builds",expiry:"Items గడువు",pages:"Affiliate items పేజీలు",errors:"Errors",backup:"Backup",bills:"మన బిల్లులు",trips:"రైడ్ భద్రత",disk:"Disk, memory",slow:"నెమ్మది పేజీలు",jobs:"వెనక జరిగే పనులు",paid:"Guests వాడకం",crowd:"ఎంతమంది వస్తున్నారు",start:"కొత్త server version",starts:"App తెరుచుకోవడం",site_key:"askodox.com తాళం"};
   document.querySelector("#page").innerHTML=head("హెచ్చరికలు","తప్పు జరిగితే ఇక్కడ కనిపిస్తుంది, మీ phone కి కూడా వస్తుంది. సరైపోతే తనంతట తనే పోతుంది.",'<button onclick="alerts()">మళ్ళీ చూడు</button>')+
   (d.open.length?d.open.map(a=>alCard(a,d)).join(""):'<div class="card okcard">✅ ఇప్పుడు హెచ్చరికలు లేవు.</div>')+
   (d.later.length?'<h3 class="cath">రేపు చూద్దాం అన్నవి</h3>'+d.later.map(a=>alCard(a,d)).join(""):'')+
   (d.fixed.length?'<h3 class="cath">ఈ వారం సరైపోయినవి</h3>'+d.fixed.map(a=>alCard(a,d,true)).join(""):'')+
-  '<h3 class="cath">ఏవేవి చూస్తున్నాం</h3>'+grid(d.checks,[["name","ఏమిటి",v=>esc(N[v]||v)],["last_at","చివరిగా చూసింది",v=>when(v*1000)],["ok","",v=>v?badge("OK"):'<span class="badge b-warn">చూడలేకపోయాం</span>']])}
+  '<h3 class="cath">ఏవేవి చూస్తున్నాం</h3>'+grid(d.checks,[["name","ఏమిటి",v=>esc(N[v]||v)],["last_at","చివరిగా చూసింది",v=>when(v*1000)],["ok","",v=>v?badge("OK"):'<span class="badge b-warn">చూడలేకపోయాం</span>']])+
+  ((d.server_errors||[]).length?'<h3 class="cath">Server తప్పులు (30 రోజులు; ఎవరిదో, ఏం రాశారో ఉండదు)</h3>'+grid(d.server_errors,[["page","పేజీ"],["error","తప్పు"],["line","Code లో ఎక్కడ"],["n","ఎన్నిసార్లు"],["last_at","చివరిగా",v=>when(v*1000)]]):'')}
 async function alAct(id,what){try{await call("alerts/"+id,"POST",{what})}catch(e){alert(errText(e));return}alerts()}
 const obMoney=(v,c)=>v==null?"—":(c==="INR"?"₹":c==="USD"?"$":(c?c+" ":""))+(v/100).toLocaleString("en-IN",{minimumFractionDigits:v%100?2:0,maximumFractionDigits:2});
 const obMonth=(m,by)=>{const d=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+by,1));return d.toISOString().slice(0,7)};
@@ -1263,6 +1268,8 @@ function assistantOp(i){const op=(STATE.asOps||[])[i];if(!op)return;
     STATE.sePrefill=op.inputs.join("\n");STATE.se={target:op.target||"auto",items:[]};go("smartentry");return}
   if(op.kind==="open_view"){if(op.view==="resultdiag"&&op.query)STATE.rdq=op.query;go(op.view)}}
 
+__MEETING_JS__async function meeting(){mtPage()}
+
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&h!==VIEW&&ME){VIEW=h;renderNav();render()}});
 if(CRED)signIn();else document.querySelector("#login").style.display="block";
 document.querySelector("#cred").addEventListener("keydown",e=>{if(e.key==="Enter")signIn()});
@@ -1272,6 +1279,8 @@ document.querySelector("#cred").addEventListener("keydown",e=>{if(e.key==="Enter
 # The ONE console map (heading -> category -> page) goes in as data.
 PAGE = PAGE.replace("__NAV_JSON__", json.dumps(NAV, ensure_ascii=False).replace("</", "<\\/"))
 PAGE = PAGE.replace("__SEARCH_WORDS_JSON__", json.dumps(SEARCH_WORDS, ensure_ascii=False).replace("</", "<\\/"))
+# The AI team meeting has its own file for the look and the behaviour; it runs in this same page.
+PAGE = PAGE.replace("__MEETING_CSS__", admin_meeting_page.CSS.lstrip("\n")).replace("__MEETING_JS__", admin_meeting_page.script().lstrip("\n"))
 
 
 @router.get("/admin/console", response_class=HTMLResponse, include_in_schema=False)
@@ -1285,4 +1294,5 @@ def admin_console() -> HTMLResponse:
                                    "style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; "
                                    "media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
                                    "form-action 'self'; object-src 'none'",
-        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"})
+        # The microphone is for the AI team meeting, on this page alone; the browser still asks him first.
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=()"})

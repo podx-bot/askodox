@@ -4,6 +4,7 @@ import os
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 from app.models.session import ConversationStep
@@ -161,7 +162,11 @@ async def receive_webhook(request: Request) -> dict:
     except Exception as error:
         visible_log(f"WHATSAPP PAYLOAD JSON ERROR: {error}")
         raise HTTPException(status_code=400, detail="Invalid webhook JSON payload.")
+    return await run_in_threadpool(_received, container, payload)
 
+
+def _received(container, payload: dict) -> dict:
+    """All of the work: database, AI and messages (never on the event loop, full audit 2026-12-28)."""
     try:
         statuses = extract_delivery_statuses(payload)
         text_messages = extract_text_messages(payload)

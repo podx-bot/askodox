@@ -19,7 +19,7 @@ from typing import Any, Dict, List
 
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills, mode_of, pay_choice
-from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean
+from app.services.pos_store import PosError, PosStore, _clean
 
 
 # An amount with no item ("55, cash"): one quiet item per GST rate carries all of them (price typed each time), so the
@@ -48,7 +48,9 @@ class PosQuickBill:
                         return row["id"]
         if not name and len(key) < 10:
             raise PosError(400, "customer", "Pending balance needs the customer's name or phone number.")
-        return self.store.add_customer(business_id, user, {"name": name or f"Customer {key[-4:]}", "phone": phone})["id"]
+        return self.store.add_customer(business_id, user, {"name": name or f"Customer {key[-4:]}", "phone": phone,
+                                                           "client_txn_id": f"{str(data.get('client_txn_id') or '')[:60]}-who"
+                                                           if data.get("client_txn_id") else ""})["id"]
 
     def _amount_item(self, business_id: str, user: str, rate_bp: int) -> Any:
         """The quiet item for an amount with no name; the first bill makes it, whoever is billing."""
@@ -75,7 +77,7 @@ class PosQuickBill:
         rate_bp = int(data.get("rate_bp") or 0)
         with self.store._connect() as conn:
             role = self.store._require(conn, business_id, user, "sell")
-        can_override = "price_override" in PERMISSIONS[role]
+            can_override = "price_override" in self.store.permissions_of(conn, business_id, user, role)  # the owner's tick counts
         lines: List[Dict[str, Any]] = []
         total = 0
         for index, raw in enumerate(raw_lines, start=1):
@@ -156,7 +158,10 @@ class PosQuickBill:
             with self.store._connect() as conn:
                 old = conn.execute("SELECT number, status FROM pos_invoices WHERE id = ? AND business_id = ?",
                                    (revise_of, business_id)).fetchone()
-            if old is None or old["status"] != "issued":
+                # Said again after a lost answer: the new bill is there and the old one is cancelled already.
+                again = conn.execute("SELECT 1 FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?",
+                                     (business_id, txn)).fetchone()
+            if old is None or (old["status"] != "issued" and not again):
                 raise PosError(409, "revise", "That bill cannot be changed (not found or already cancelled).")
             old_number = old["number"]
         # GST can make the bill a little more or less than the typed total: the pending balance is whatever is left.
@@ -184,7 +189,8 @@ class PosQuickBill:
             # The new bill is made first; only then the old one is cancelled (same day only -- GST rule), so a failure
             # never leaves the customer without a bill.
             try:
-                self.store.cancel_invoice(business_id, user, revise_of, f"revised -> {result.get('number', '')}")
+                if old["status"] == "issued":
+                    self.store.cancel_invoice(business_id, user, revise_of, f"revised -> {result.get('number', '')}")
                 result["revised_from"] = old_number
             except PosError as error:
                 result["revise_note"] = error.message

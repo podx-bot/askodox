@@ -1,6 +1,7 @@
 import os
 from typing import Any
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
 from app.services.runtime_readiness_service import RuntimeReadinessService
 
@@ -35,33 +36,45 @@ def _readiness_payload(settings, database_ok: bool) -> dict:
 
 
 @router.get("/")
-def home() -> dict:
+async def home() -> dict:
     return {
         "status": "Running",
         "app": "ASKODOX",
     }
 
 
-@router.get("/health")
-def health() -> dict:
-    """Process liveness probe for Railway and load balancers.
+@router.get("/health", response_model=None)
+async def health() -> dict | JSONResponse:
+    """Process liveness probe for Railway, load balancers and the phones.
 
-    Keep this endpoint dependency-free so transient database or external-service
-    problems do not make a healthy application process fail deployment health
-    checks. Dependency readiness is reported by /readiness instead.
+    Answered from memory, on the event loop: never the database, never an outside service, never one of the 40 worker
+    threads (forty people waiting for an AI answer made it silent, and Railway restarts a silent server; full audit
+    2026-12-28). Right after a start it says 503 until the new version has looked at itself once (start_check.py); "wrong"
+    is there only while that look finds something.
+    Dependency readiness is reported by /readiness instead.
     """
-    return {
+    from app.services import start_check
+
+    said = {
         "status": "healthy",
         "app": "ASKODOX",
         # The deployed commit (public, not a secret): lets a smoke test wait
         # until an environment serves exactly the pushed code.
         "commit": os.getenv("RAILWAY_GIT_COMMIT_SHA", "")[:12],
     }
+    wrong = start_check.failed()
+    if start_check.ready():
+        return {**said, "wrong": wrong} if wrong else said
+    return JSONResponse({**said, "status": "starting", "wrong": wrong}, status_code=503,
+                        headers={"Retry-After": "3", "Cache-Control": "no-store"})
 
 
 @router.get("/readiness")
 def readiness(request: Request) -> dict:
     """Safe pre-live-test readiness summary. Never returns API keys or tokens."""
+    from app.services import rate_limit
+
+    rate_limit.check(request, "readiness", limit=20)
     container = request.app.state.container
     try:
         database_ok = bool(container.database.health_check())
@@ -120,6 +133,9 @@ def _search_health(container) -> dict:
 
 @router.get("/health/search")
 def search_health(request: Request) -> dict:
+    from app.services import rate_limit
+
+    rate_limit.check(request, "search_health", limit=20)
     return _search_health(request.app.state.container)
 
 

@@ -313,4 +313,4 @@ class AskodoxVideoService {
 }
 
 final askodoxVideoServiceProvider =
-    Provider<AskodoxVideoService>((ref) => AskodoxVideoService(ref.watch(apiClientProvider)));
+    Provider<AskodoxVideoService>((ref) => AskodoxVideoService(ref.watch(askodoxSignedApiProvider)));

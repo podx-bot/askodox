@@ -315,7 +315,7 @@ def safe_pay_page(basket_id: str, request: Request, t: str = "") -> HTMLResponse
             '<p class="note">డబ్బు payment partner దగ్గర ఉంటుంది, ASKODOX దగ్గర కాదు. డెలివరీ తర్వాతే షాప్‌కి వెళ్తుంది. '
             'Card / UPI వివరాలు Razorpay పేజీలోనే వేస్తారు; ASKODOX చూడదు. అయిపోయాక ASKODOX యాప్‌కి తిరిగి వెళ్లండి.</p>')
     page = _PAGE.replace("__BODY__", body).replace("__CONFIG__", js.dumps(config).replace("</", "<\\/"))
-    page = page.replace("__ID__", js.dumps(basket_id[:64])).replace("__T__", js.dumps(t))
+    page = page.replace("__ID__", js.dumps(basket_id[:64]).replace("</", "<\\/")).replace("__T__", js.dumps(t).replace("</", "<\\/"))
     return HTMLResponse(page, headers=_PAGE_HEADERS)
 
 

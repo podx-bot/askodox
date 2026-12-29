@@ -11,6 +11,7 @@ import '../domain/order_steps.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
 
 /// Front desk, customer side (owner 2026-11-15): the table requests panel and the menu marks. The customer's menu and
 /// order page is the 3-step `/order-desk` (its old page here was removed 2026-12-11, stage 2 of tester advice 25).
@@ -53,18 +54,18 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
   AskodoxJson? _data;
   final _say = TextEditingController();
   bool _busy = false;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(const Duration(seconds: 10), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     _say.dispose();
     super.dispose();
   }

@@ -10,6 +10,7 @@ from app.services import app_words
 from app.services.app_words import AppWords, ok
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+BRANDS = {"Galaxy Wearable", "Google Pay"}  # names of other apps: written the same in every language
 
 
 def test_allow_list_is_up_to_date_with_the_app_code():
@@ -27,6 +28,7 @@ def test_a_translation_that_loses_a_number_or_brand_word_is_refused():
 
 def test_fill_keeps_good_lines_and_marks_bad_ones(tmp_path, monkeypatch):
     monkeypatch.setattr(app_words, "english", lambda: ["Yes", "Pay ₹40 by UPI"])
+    monkeypatch.setattr(app_words, "checked", lambda lang: {})  # a language no person has read yet: the model writes it
 
     def fake(prompt):
         lines = json.loads(prompt[prompt.index("\n[") + 1:])
@@ -51,6 +53,7 @@ def test_route_refuses_telugu_english_and_unknown(tmp_path, monkeypatch):
 
 def test_model_down_marks_nothing_failed(tmp_path, monkeypatch):
     monkeypatch.setattr(app_words, "english", lambda: ["Yes"])
+    monkeypatch.setattr(app_words, "checked", lambda lang: {})
     w = AppWords(str(tmp_path / "w.db"), write_text=lambda p: "")
     assert w.fill("hi") == {"done": 0, "failed": 0}
     assert w.words("hi", start=False)["done"] == 0
@@ -92,6 +95,9 @@ def test_every_read_list_covers_the_app_and_keeps_numbers_and_brands():
     for path in lists:
         said = json.loads(path.read_text(encoding="utf-8"))
         bad = [e for e, t in said.items() if e in everything and t != e and not ok(e, t)]
-        same = [e for e, t in said.items() if t == e and len(e) > 9]  # only a brand or a unit may stay as it is
+        same = [e for e, t in said.items() if t == e and len(e) > 9 and e not in BRANDS]  # only a brand or a unit may stay as it is
         assert not same, (path.name, same[:5])
         assert not bad, (path.name, bad[:5])
+        if path.stem == "hi":  # every line of the app is read in Hindi: a new line needs its Hindi here
+            missing = [e for e in everything if e not in said]
+            assert not missing, (path.name, len(missing), missing[:5])

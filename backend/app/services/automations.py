@@ -163,13 +163,16 @@ class Automations:
         have = {r["product_id"]: int(r["qty"] or 0) for r in conn.execute(
             "SELECT product_id, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
             (business_id,))}
-        first = {r["product_id"]: r["at"] for r in conn.execute(
-            "SELECT product_id, MIN(at) AS at FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
-            (business_id,))}
+        # Asked item by item, so the index gives only the days looked at: reading every movement ever made took over a second at a
+        # busy shop, at every Home open of its owner (full audit 2026-12-28).
         marks = ",".join("?" * len(OUT_KINDS))
-        used = {r["product_id"]: -int(r["qty"] or 0) for r in conn.execute(
-            f"SELECT product_id, SUM(qty_milli) AS qty FROM pos_stock_moves WHERE business_id = ? AND kind IN ({marks})"
-            " AND at >= ? GROUP BY product_id", (business_id, *OUT_KINDS, since))}
+        first, used = {}, {}
+        for r in conn.execute(
+                "SELECT p.id, (SELECT MIN(m.at) FROM pos_stock_moves m WHERE m.business_id = p.business_id AND m.product_id = p.id) AS at,"
+                " (SELECT SUM(m.qty_milli) FROM pos_stock_moves m WHERE m.business_id = p.business_id AND m.product_id = p.id AND"
+                f" m.at >= ? AND m.kind IN ({marks})) AS qty FROM pos_products p WHERE p.business_id = ? AND p.active = 1 AND"
+                " p.track_stock = 1 AND p.is_service = 0", (since, *OUT_KINDS, business_id)):
+            first[r["id"]], used[r["id"]] = r["at"], -int(r["qty"] or 0)
         out: Dict[str, Dict[str, Any]] = {}
         for pid, item in items.items():
             start = None

@@ -23,6 +23,8 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/shared/maps/place_row.dart' show AskodoxStillMap, askodoxOpenWay;
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
 /// Top = where the order is now (one big line), middle = ONE list (the steps with their times, then the items and the
@@ -43,7 +45,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
   AskodoxJson? _order;
   Object? _error;
   bool _ratingAsked = false;
-  Timer? _timer;
+  AskodoxWhileInFront? _timer;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -52,12 +54,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
   void initState() {
     super.initState();
     unawaited(_load());
-    _timer = Timer.periodic(const Duration(seconds: 8), (_) => unawaited(_load()));
+    _timer = AskodoxWhileInFront(const Duration(seconds: 8), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _timer?.stop();
     super.dispose();
   }
 
@@ -71,6 +73,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
         _order = o;
         _error = null;
       });
+      if (_closed.contains('${o['stage']}')) _timer?.stop(); // nothing on it can change any more (audit 2026-12-28)
       if (o['can_rate'] == true && !_ratingAsked) {
         _ratingAsked = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _rate());
@@ -380,7 +383,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     ];
     final title = o == null ? (askodoxWords(te, 'నా ఆర్డర్', 'My order')) : '${o['business_name'] ?? ''}';
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (o == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (o == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final waiting = askodoxOrderAwaitsShop(o);
     final payLink = askodoxOrderPayLink(o);
     final invoice = o['invoice'] is Map ? askodoxPosMap(o['invoice']) : null;

@@ -27,7 +27,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.services.account_identity import phone_key
+from app.services.account_identity import indian_key
 from app.services.pos_store import IST, PosError
 from app.services.shop_directory import pin
 
@@ -324,8 +324,7 @@ class ServiceOrders:
         txn = _clean(data.get("client_txn_id"), 64)
         measure_copy = ""
         now = self._now()
-        key = phone_key(user)
-        phone = key[-10:] if key else ""
+        phone = indian_key(user)
         with self.store._tx() as conn:
             shop = self.store._business_row(conn, business_id)
             if (shop["status"] or "open") != "open":

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/file_upload.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/media_picker.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxHoldMic;
@@ -24,8 +25,10 @@ import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMas
 import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/shown_at_once.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 16): the shop's menu `/desk/:id/menu`. Top = how many items, middle = ONE list
@@ -323,7 +326,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     AskodoxJson? out;
     var note = '';
     try {
-      out = await _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime});
+      out = await _repo.deskMenuVideo(widget.businessId, AskodoxUpload.bytes(bytes, mime: mime));
     } on AskodoxPosException catch (e) {
       if (e.code == 'PLAN_LIMIT' && mounted) unawaited(askodoxShowPlanLimit(context, widget.businessId, 'video_catalogue'));
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
@@ -597,6 +600,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     }
   }
 
+  /// "Finished for today" / "back on the menu", seen at once while it is being saved.
+  late final _now = AskodoxShownAtOnce<bool>(() {
+    if (mounted) setState(() {});
+  });
+
+  AskodoxJson _shown(AskodoxJson m) => _now.of('${m['id']}') == null ? m : {...m, 'available': _now.of('${m['id']}')};
+
   String _rupees(int paise) => askodoxPaise(paise);
 
   Future<void> _item(AskodoxJson m) async {
@@ -649,8 +659,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     );
     if (action == null || !mounted) return;
     if (action == 'avail') {
-      await _do(() => _repo.deskAvailability(widget.businessId, id, !on));
-      await _load();
+      final repo = _repo;
+      await _now.tap(id, !on, () async {
+        await repo.deskAvailability(widget.businessId, id, !on);
+        await _load();
+      }, refused: (e) {
+        if (mounted) askodoxPosSnack(context, (e is AskodoxPosException ? e : const AskodoxPosException('failed')).message(_te));
+      }, lane: id);
     } else if (action == 'today') {
       await _do(() => _repo.deskTodayOnly(widget.businessId, id, !today));
       await _load();
@@ -948,7 +963,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                   Text(askodoxWords(te, 'ఇది మీ వెబ్‌సైట్ అని ఒక్కసారి చూపించండి', 'Prove once that this website is yours'),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
-                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ వెబ్‌సైట్‌లో ఉండాలి, లేదా ఈ కోడ్‌ని వెబ్‌సైట్‌లో (footer / About) పెట్టండి. మీ షాప్‌ని వేరేవాళ్ళు కాపీ చేయకుండా ఇది.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). This is so that nobody can copy another shop.')),
+                  Text(askodoxWords(te, 'మీ ASKODOX నంబర్ వెబ్‌సైట్‌లో ఉండాలి, లేదా ఈ కోడ్‌ని అందులో (footer / About) పెట్టండి. వేరేవాళ్ళు మీ షాప్‌ని కాపీ చేయకుండా.', 'Your ASKODOX number must be on the website, or put this code on it (footer / About). This is so that nobody can copy another shop.')),
                   const SizedBox(height: 8),
                   SelectableText(_siteCode, key: const Key('askodoxDeskMenuStepsSiteCode'),
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1)),
@@ -1091,8 +1106,8 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
     if (_error != null) {
       return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     }
-    final items = _items;
-    if (items == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    final items = _items == null ? null : [for (final m in _items!) _shown(m)];
+    if (items == null) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     final q = _search.text.trim().toLowerCase();
     final shown = [for (final m in items) if (q.isEmpty || '${m['name']}'.toLowerCase().contains(q) || '#${m['item_no']}' == q) m];
     final out = items.where((m) => m['available'] != true).length;

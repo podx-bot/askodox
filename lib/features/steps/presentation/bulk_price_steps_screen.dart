@@ -11,6 +11,7 @@ import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Bulk price change `/pos/:id/prices` (owner 2026-11-25, "ఒక్క టచ్" seller list): change many prices in 3 steps --
@@ -101,10 +102,12 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
   Future<void> _apply() async {
     setState(() => _busy = true);
     try {
-      final out = await _repo.bulkPrice(widget.businessId, _body, apply: true);
+      final out = await _repo.bulkPrice(widget.businessId, _body, apply: true, shown: askodoxPosList(_preview?['items']));
       if (mounted) setState(() => _done = out);
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));
+      // Somebody changed a price meanwhile (or the first tap did it and its answer was lost): the new list, then a new yes.
+      if (mounted && e.code == 'prices_changed') await _toPreview();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -123,7 +126,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       AskodoxStepMore('askodoxBulkPriceItems', askodoxWords(te, 'ఐటమ్స్ పేజీ', 'Items page'), Icons.inventory_2_rounded,
           () => context.push('/pos/${widget.businessId}/catalogue')),
     ];
-    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     if (_done != null) return _finished(title);
     return switch (_step) {
       1 => _which(title, more),

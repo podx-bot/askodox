@@ -11,6 +11,8 @@ import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/ptt_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/guess_chips.dart';
 import '../../../core/i18n/how_many.dart';
 
@@ -181,7 +183,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                 final e = snap.error;
                 return Text(e is AskodoxPttException ? e.message(te) : '$e');
               }
-              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              if (!snap.hasData) return const AskodoxPageLoading();
               return Column(children: [
                 for (final c in snap.data!)
                   Card(
@@ -220,7 +222,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
   late final AskodoxPttAudio _audio;
   final _clips = <AskodoxPttClip>[];
   final _played = <String>{};
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   Timer? _limit;
   DateTime? _talkStarted;
   bool _talking = false;
@@ -234,12 +236,12 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
     _repo = ref.read(askodoxPttRepositoryProvider);
     _audio = ref.read(askodoxPttAudioProvider);
     unawaited(_refresh(initial: true));
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => unawaited(_refresh()));
+    _poll = AskodoxWhileInFront(const Duration(seconds: 4), _refresh, page: this)..start();
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     _limit?.cancel();
     if (_talking) unawaited(_audio.stop());
     super.dispose();

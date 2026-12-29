@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxLead, growthRepositoryProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
+import '../../pos/presentation/customer_picker.dart' show AskodoxCustomerFinder;
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_crm_screens.dart'
     show
@@ -30,7 +31,9 @@ import 'crm_steps_screens.dart' show askodoxCrmQuoteStatus;
 import 'step_kit.dart';
 import 'supplier_sheet.dart' show askodoxGstStateChoices;
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/async/within.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-24 (3-step design, work pages batch 2): Customer list `/pos/:id/customers`, Enquiries
@@ -49,7 +52,9 @@ class AskodoxCustomersStepsScreen extends ConsumerStatefulWidget {
 
 class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
   int _step = 0; // 0 = the list, 1..3 = a new customer
-  List<AskodoxJson>? _list;
+  late final _finder = AskodoxCustomerFinder(_repo, widget.businessId, () {
+    if (mounted) setState(() {});
+  });
   Object? _error;
   final _search = TextEditingController();
   final _name = TextEditingController();
@@ -76,6 +81,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
 
   @override
   void dispose() {
+    _finder.stop();
     _search.dispose();
     _name.dispose();
     _phone.dispose();
@@ -84,15 +90,10 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
 
   Future<void> _load() async {
     try {
-      final l = await _repo.customers(widget.businessId);
-      if (mounted) {
-        setState(() {
-          _list = l;
-          _error = null;
-        });
-      }
+      await _finder.load(again: Duration.zero);
+      if (mounted) setState(() => _error = null);
     } catch (e) {
-      if (mounted && _list == null) setState(() => _error = e);
+      if (mounted && _finder.all == null) setState(() => _error = e);
     }
   }
 
@@ -267,9 +268,8 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
           ),
         );
     }
-    final all = _list;
-    final q = _search.text.trim().toLowerCase();
-    final shown = all == null ? const <AskodoxJson>[] : [for (final c in all) if (q.isEmpty || '${c['name']}'.toLowerCase().contains(q)) c];
+    final all = _finder.all;
+    final shown = _finder.shown;
     final owed = all?.fold<int>(0, (s, c) => s + (askodoxPosInt(c['balance_paise']) > 0 ? askodoxPosInt(c['balance_paise']) : 0)) ?? 0;
     return AskodoxStepScaffold(
       key: const Key('askodoxCustomersSteps0'),
@@ -278,7 +278,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
       body: _error != null && all == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : all == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -288,11 +288,12 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
                     AskodoxStepSearch(
                       fieldKey: const Key('askodoxCustomersStepsSearch'),
                       controller: _search,
-                      hint: askodoxWords(te, 'పేరు వెతకండి', 'Search a name'),
-                      onChanged: (_) => setState(() {}),
+                      hint: askodoxWords(te, 'పేరు / ఫోన్ నంబర్', 'Name / phone number'),
+                      onChanged: _finder.type,
                     ),
                     const SizedBox(height: 6),
-                    if (shown.isEmpty)
+                    if (_finder.looking) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                    if (shown.isEmpty && !_finder.looking)
                       AskodoxStepEmpty(title: askodoxWords(te, 'కస్టమర్లు లేరు', 'No customers'), titleKey: const Key('askodoxCustomersStepsNone'), why: askodoxWords(te, 'బాకీ ఉన్నవాళ్లను, తరచూ వచ్చేవాళ్లను ఇక్కడ చేర్చితే గుర్తు చేయడం సులువు. కింద "కొత్త కస్టమర్" నొక్కండి.', 'Add people who owe you or come often, so reminders are easy. Tap "New customer" below.')),
                     for (final c in shown)
                       AskodoxStepPersonRow(
@@ -380,10 +381,13 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
         _ => _leads != null,
       };
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
-    final view = _view;
+    final turn = _latest.next();
+    bool now() => mounted && _latest.isNow(turn);
     try {
-      switch (view) {
+      switch (_view) {
         case 'today':
           final pipe = await _repo.crmPipeline(_id);
           final due = await _repo.crmFollowups(_id);
@@ -392,7 +396,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           try {
             requests = await ref.read(growthRepositoryProvider).leads();
           } catch (_) {}
-          if (mounted) {
+          if (now()) {
             setState(() {
               _pipe = pipe;
               _due = due;
@@ -401,20 +405,20 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           }
         case 'quotations':
           final q = await _repo.crmQuotations(_id);
-          if (mounted) setState(() => _quotes = q);
+          if (now()) setState(() => _quotes = q);
         case 'complaints':
           final c = await _repo.crmComplaints(_id, status: _allComplaints ? '' : 'active');
-          if (mounted) setState(() => _complaints = c);
+          if (now()) setState(() => _complaints = c);
         case 'reports':
           final r = await _repo.crmReport(_id, _from, _to);
-          if (mounted) setState(() => _report = r);
+          if (now()) setState(() => _report = r);
         default:
           final l = await _repo.crmLeads(_id, stage: _filter == 'all' ? '' : _filter, mine: _mine);
-          if (mounted) setState(() => _leads = l);
+          if (now()) setState(() => _leads = l);
       }
-      if (mounted && view == _view) setState(() => _error = null);
+      if (now()) setState(() => _error = null);
     } catch (e) {
-      if (mounted && view == _view) setState(() => _error = e);
+      if (now()) setState(() => _error = e);
     }
   }
 
@@ -466,6 +470,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       _from = askodoxPosToday(picked.start);
       _to = askodoxPosToday(picked.end);
       _report = null;
+      _error = null;
     });
     await _load();
   }
@@ -652,7 +657,11 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
               label: Text(askodoxWords(te, 'నావి', 'Mine')),
               selected: _mine,
               onSelected: (v) {
-                setState(() => _mine = v);
+                setState(() {
+                  _mine = v;
+                  _leads = null;
+                  _error = null;
+                });
                 unawaited(_load());
               }),
           const SizedBox(width: 6),
@@ -792,6 +801,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           setState(() {
             _allComplaints = v == 'all';
             _complaints = null;
+            _error = null;
           });
           unawaited(_load());
         },
@@ -895,7 +905,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
     } else if (_error != null && !_loaded) {
       list = AskodoxPosError(error: _error!, onRetry: _load);
     } else if (!_loaded) {
-      list = const Center(child: CircularProgressIndicator());
+      list = const AskodoxPageLoading();
     } else {
       list = RefreshIndicator(
         onRefresh: _load,
@@ -1827,7 +1837,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     } else if (cards == null) {
       body = _cardsError != null
           ? AskodoxPosError(error: _cardsError!, onRetry: _loadCards)
-          : const Center(child: CircularProgressIndicator());
+          : const AskodoxPageLoading();
     } else {
       body = RefreshIndicator(
         onRefresh: _loadCards,
@@ -2181,7 +2191,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
       body: _error != null && data == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : data == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

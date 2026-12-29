@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _store, _user
 from app.services.pos_store import PosError
-from app.services import business_kit
+from app.services import business_kit, small_picture
 from app.services.shop_follows import ShopFollows, shop_categories
 
 router = APIRouter(tags=["Shop follows"])
@@ -127,10 +127,11 @@ def draft_shop_post(business_id: str, body: PostDraftIn, request: Request) -> Di
 
 
 @router.get("/api/me/feed")
-def my_feed(request: Request) -> Dict[str, Any]:
-    """Pictures from the shops this person follows (newest first). Each picture is opened by its own id below."""
+def my_feed(request: Request, pictures: int = 1) -> Dict[str, Any]:
+    """Pictures from the shops this person follows (newest first). ``?pictures=0`` = the list alone, each picture is
+    then opened by its own id below; the apps in use get the pictures inside, as before."""
     user = _user(request, bucket="shop_feed", limit=240)
-    return {"posts": _service(request).feed(user)}
+    return {"posts": _service(request).feed(user, pictures=bool(pictures))}
 
 
 @router.get("/api/shop-posts/{post_id}/image")
@@ -141,7 +142,7 @@ def shop_post_image(post_id: str, request: Request) -> Response:
     except PosError as error:
         raise HTTPException(status_code=error.status,
                             detail={"code": error.code, "message": error.message})
-    return Response(content=data, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(content=data, media_type=small_picture.mime_of(data), headers={"Cache-Control": "private, max-age=3600"})
 
 
 class ShopProfileIn(BaseModel):

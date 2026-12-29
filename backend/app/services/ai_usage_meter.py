@@ -31,9 +31,11 @@ import sqlite3
 import threading
 import time
 from contextlib import closing, contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Iterator, List, Optional
 from urllib.parse import urlparse
+
+from app.database.columns import add_column
 
 _log = logging.getLogger(__name__)
 
@@ -67,7 +69,7 @@ def _schema(conn: sqlite3.Connection) -> None:
     have = {row[1] for row in conn.execute("PRAGMA table_info(ai_usage_daily)")}
     for column in _ADDED:
         if column not in have:
-            conn.execute(f"ALTER TABLE ai_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+            add_column(conn, f"ALTER TABLE ai_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
 
 # What the user sees: four groups (the meter's own features fold into them).
 USER_FEATURES = ("chat", "voice", "web_search", "image")
@@ -521,9 +523,11 @@ def markup(p: Dict[str, Any]) -> float:
     return round(1 / ai_share, 2) if ai_share > 0 else float("inf")
 
 
-def report(db_path: str, *, days: int = 7) -> Dict[str, Any]:
+def report(db_path: str, *, days: int = 7, before: str = "") -> Dict[str, Any]:
+    """The last ``days`` India days with today; with ``before`` (an India date) the ``days`` whole days before it: "yesterday" is not
+    the few hours of today since midnight."""
     p = prices(db_path)
-    since = india_day(max(1, days) - 1)
+    since = (date.fromisoformat(before) - timedelta(days=max(1, days))).isoformat() if before else india_day(max(1, days) - 1)
     with closing(sqlite3.connect(db_path)) as conn:
         _schema(conn)
         conn.row_factory = sqlite3.Row
@@ -531,8 +535,8 @@ def report(db_path: str, *, days: int = 7) -> Dict[str, Any]:
             "SELECT feature, provider, model, SUM(calls) AS calls, SUM(errors) AS errors, SUM(input_tokens) AS"
             " input_tokens, SUM(output_tokens) AS output_tokens, SUM(cache_read_tokens) AS cache_read_tokens,"
             " SUM(cache_write_tokens) AS cache_write_tokens, SUM(chars) AS chars, SUM(seconds) AS seconds FROM"
-            " ai_usage_daily WHERE day >= ? GROUP BY feature, provider, model ORDER BY feature, calls DESC",
-            (since,)).fetchall()]
+            " ai_usage_daily WHERE day >= ? AND day < ? GROUP BY feature, provider, model ORDER BY feature, calls DESC",
+            (since, before or "9999")).fetchall()]
     factor = markup(p)
     by_feature: Dict[str, Dict[str, Any]] = {}
     for r in rows:

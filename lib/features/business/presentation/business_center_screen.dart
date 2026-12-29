@@ -7,6 +7,7 @@ import '../../../shared/widgets/navigator_section.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/business_center_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -56,7 +57,7 @@ class BusinessCenterScreen extends ConsumerWidget {
           : RefreshIndicator(
               onRefresh: () async => ref.invalidate(businessCenterProvider(language)),
               child: data.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const AskodoxPageLoading(),
                 error: (_, __) => ListView(children: [
                   ListTile(
                     key: const Key('askodoxBusinessError'),

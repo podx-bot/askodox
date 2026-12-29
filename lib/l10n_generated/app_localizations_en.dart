@@ -591,7 +591,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow business performance analytics';
 
   @override
-  String get marketComparisonAnalytics => 'Allow comparing with the market (totals only)';
+  String get marketComparisonAnalytics =>
+      'Allow comparing with the market (totals only)';
 
   @override
   String get collectedCategories => 'View the kinds of activity we collect';
@@ -704,7 +705,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resolveConflict => 'Resolve conflict';
 
   @override
-  String get priceConflictExample => 'Price changed on this phone and on the server';
+  String get priceConflictExample =>
+      'Price changed on this phone and on the server';
 
   @override
   String get localValue => 'Value on this phone';
@@ -784,8 +786,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestDataDownload => 'Request data download';
 
   @override
-  String get placeholderOnly =>
-      'Sample only—no request leaves this device.';
+  String get placeholderOnly => 'Sample only—no request leaves this device.';
 
   @override
   String get deleteAccount => 'Delete account';

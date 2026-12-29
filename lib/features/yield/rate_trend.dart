@@ -8,6 +8,7 @@ import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../core/i18n/how_many.dart';
 
 /// Rate trend (owner 2026-11-27, design "రేటు ట్రెండ్ · 7 రోజులు"): for one item, the real cost of a kg against the
@@ -120,7 +121,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'రేటు ట్రెండ్ · 7 రోజులు', 'Rate trend · 7 days'))),
       body: SafeArea(
         child: !state.loaded
-            ? const Center(child: CircularProgressIndicator())
+            ? const AskodoxPageLoading()
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (items.isEmpty)
                   Text(

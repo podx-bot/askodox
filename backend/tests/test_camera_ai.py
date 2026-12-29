@@ -47,8 +47,9 @@ def test_pair_with_code_or_qr_and_the_watcher_says_yes(home):
     ai.alert(WATCHER, "baby_cry", push=push)
     assert [u for u, *_ in push.data] == [WATCHER], "a pending listener gets nothing"
     assert ai.approve(WATCHER, GRANDMA, True) == {"state": "on"}
-    assert ai.links(GRANDMA)["watching"] == [{"id": WATCHER, "who": "…5001", "state": "on",
-                                              "since": ai.links(GRANDMA)["watching"][0]["since"]}]
+    watching = ai.links(GRANDMA)["watching"]
+    assert [(w["who"], w["state"]) for w in watching] == [("…5001", "on")]
+    assert WATCHER not in str(watching), "an id is the whole number too (full audit 2026-12-28)"
     ai.pair_join(UNCLE, start["code"], push)
     assert ai.approve(WATCHER, UNCLE, False) == {"state": "removed"}
     with pytest.raises(CameraAiError) as own:

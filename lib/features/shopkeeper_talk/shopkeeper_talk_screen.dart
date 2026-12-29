@@ -22,6 +22,8 @@ import 'see_on_me.dart';
 import 'talk_bill_pdf.dart';
 import 'talk_print.dart';
 import 'hear_all.dart';
+import '../../shared/widgets/net_picture.dart';
+import '../../core/net/while_in_front.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -219,7 +221,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   /// Nobody spoke: the seller tells how the order goes. Never over the person's own words; a failure is asked again.
   void _askNews() {
     if (!mounted) return;
-    if (_busy || _listening || _asking != null) {
+    if (_busy || _listening || _asking != null || !AskodoxWhileInFront.appInFront) {
       _newsAt = Timer(const Duration(seconds: 3), _askNews);
       return;
     }
@@ -753,11 +755,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       borderRadius: BorderRadius.circular(12),
       child: url.isEmpty
           ? none
-          : Image.network(url,
-              height: turns ? 190 : 110,
-              width: double.infinity,
-              fit: turns ? BoxFit.contain : BoxFit.cover,
-              errorBuilder: (_, __, ___) => none),
+          : AskodoxNetPicture(url,
+              height: turns ? 190 : 110, width: double.infinity, fit: turns ? BoxFit.contain : BoxFit.cover, fallback: none),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (turns)

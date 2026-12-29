@@ -16,6 +16,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
+from app.services import volume
 from app.services.governance import all_permissions, redact
 
 # ------------------------------------------------------------ permissions --
@@ -295,6 +297,29 @@ def mask_user_id(user_id: Any) -> str:
 
 
 TRACE_KEEP = 5000  # newest flow traces kept
+TRACE_ROOM = 24_000  # letters of one trace: 5,000 of the biggest are about 120 MB, usual ones about 5 MB
+
+
+def small_json(data: dict[str, Any], *, each: int = 300, room: int = TRACE_ROOM) -> str:
+    """What a page sent, kept short: a stranger's 8 MB "extra detail" used to be stored whole (full audit 2026-12-28)."""
+
+    def cut(value: Any, depth: int = 0) -> Any:
+        if isinstance(value, str):
+            return value[:each]
+        if isinstance(value, dict) and depth < 5:
+            return {str(k)[:60]: cut(v, depth + 1) for k, v in list(value.items())[:60]}
+        if isinstance(value, (list, tuple)) and depth < 5:
+            return [cut(v, depth + 1) for v in value[:60]]
+        return value if isinstance(value, (int, float, bool)) or value is None else str(value)[:each]
+
+    text = json.dumps(cut(data), ensure_ascii=False, default=str)
+    if len(text) <= room:
+        return text
+    kept: dict[str, Any] = {"too_long": True}
+    for key, value in cut(data).items():
+        if len(json.dumps({**kept, key: value}, ensure_ascii=False, default=str)) <= room:
+            kept[key] = value
+    return json.dumps(kept, ensure_ascii=False, default=str)
 
 
 
@@ -356,6 +381,13 @@ class CommandCenterRepository:
                     created_at TEXT NOT NULL,
                     UNIQUE(demand_id, source)
                 );
+                CREATE TABLE IF NOT EXISTS discovery_daily (
+                    day TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    n INTEGER NOT NULL,
+                    PRIMARY KEY (day, source, status)
+                );
                 CREATE TABLE IF NOT EXISTS integration_checks (
                     name TEXT PRIMARY KEY,
                     ok INTEGER NOT NULL,
@@ -381,6 +413,7 @@ class CommandCenterRepository:
                     read INTEGER NOT NULL DEFAULT 0,
                     created_at TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_admin_notifications_day ON admin_notifications(kind, created_at);
                 -- 2026-09-30: reusable approvals (ORANGE / RED changes). The
                 -- proposed state is a safe, redacted description plus the
                 -- named executor's parameters -- never code, SQL or secrets.
@@ -416,13 +449,13 @@ class CommandCenterRepository:
             # 2026-09-30: who (role) / risk / result on every audit row.
             for column in ("actor_role TEXT", "risk TEXT", "result TEXT"):
                 try:
-                    conn.execute(f"ALTER TABLE admin_audit_log ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE admin_audit_log ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass  # already present
             # 2026-10-04: a staff member can sign in from the ASKODOX app /
             # a phone browser with their own OTP-verified number.
             try:
-                conn.execute("ALTER TABLE admin_staff ADD COLUMN app_user_id TEXT")
+                add_column(conn, "ALTER TABLE admin_staff ADD COLUMN app_user_id TEXT")
             except sqlite3.OperationalError:
                 pass
 
@@ -468,23 +501,29 @@ class CommandCenterRepository:
             row = conn.execute("SELECT * FROM admin_staff WHERE app_user_id=? AND active=1",
                                (app_user_id,)).fetchone()
             if row is None and app_user_id.startswith("app-phone-"):
-                # "+91 98..." and "98..." are the same person: match the last 10 digits.
-                tail = "".join(ch for ch in app_user_id if ch.isdigit())[-10:]
+                # "+91 98..." and "98..." are the same person; a foreign number that ends the same is not.
+                from app.services.account_identity import indian_key, same_number
+
+                tail = indian_key(app_user_id)
                 for candidate in conn.execute("SELECT * FROM admin_staff WHERE app_user_id LIKE ? AND active=1",
-                                              (f"%{tail}",)).fetchall():
-                    if len(tail) == 10 and "".join(ch for ch in candidate["app_user_id"] if ch.isdigit())[-10:] == tail:
+                                              (f"%{tail}",)).fetchall() if tail else []:
+                    if same_number(candidate["app_user_id"], app_user_id):
                         row = candidate
                         break
         return self._staff(row) if row else None
 
     def link_staff_app_user(self, staff_id: int, app_user_id: Optional[str]) -> Optional[Dict[str, Any]]:
-        """One verified app identity per staff member (None unlinks)."""
+        """One verified app identity per staff member (None unlinks), and one staff account per number however it was
+        written ("+91 98..." / "98...": staff_by_app_user takes them for one person too)."""
+        from app.services.account_identity import same_number
+
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")  # two people linking the same number at once: the second one is told
             if app_user_id:
-                other = conn.execute("SELECT id FROM admin_staff WHERE app_user_id=? AND id!=?",
-                                     (app_user_id, int(staff_id))).fetchone()
-                if other:
-                    raise ValueError(f"That number is already linked to staff #{other['id']}")
+                for other in conn.execute("SELECT id, app_user_id FROM admin_staff WHERE app_user_id IS NOT NULL AND id!=?",
+                                          (int(staff_id),)).fetchall():
+                    if other["app_user_id"] == app_user_id or same_number(other["app_user_id"], app_user_id):
+                        raise ValueError(f"That number is already linked to staff #{other['id']}")
             conn.execute("UPDATE admin_staff SET app_user_id=?, updated_at=? WHERE id=?",
                          (app_user_id or None, _now(), int(staff_id)))
         return self.get_staff(staff_id)
@@ -804,6 +843,8 @@ class CommandCenterRepository:
         now = _now()
         with self._connect() as conn:
             row = conn.execute("SELECT data_json FROM flow_traces WHERE trace_key=?", (trace_key,)).fetchone()
+            if row is None and not volume.room_for_notes(self.db_path):
+                return
             data = json.loads(row["data_json"]) if row else {}
             stage = fields.pop("stage", None)
             deal_id = fields.pop("deal_id", None)
@@ -816,12 +857,12 @@ class CommandCenterRepository:
             if row:
                 conn.execute(
                     "UPDATE flow_traces SET data_json=?, stage=COALESCE(?, stage), deal_id=COALESCE(?, deal_id), updated_at=? WHERE trace_key=?",
-                    (json.dumps(data, ensure_ascii=False), stage, deal_id, now, trace_key),
+                    (small_json(data), stage, deal_id, now, trace_key),
                 )
             else:
                 conn.execute(
                     "INSERT INTO flow_traces(trace_key,deal_id,data_json,stage,created_at,updated_at) VALUES(?,?,?,?,?,?)",
-                    (trace_key, deal_id, json.dumps(data, ensure_ascii=False), stage, now, now),
+                    (trace_key, deal_id, small_json(data), stage, now, now),
                 )
                 # Guest browsing is public: keep the trace table bounded.
                 conn.execute(
@@ -842,7 +883,7 @@ class CommandCenterRepository:
             events.append({**event, "at": now})
             del events[:-limit]
             conn.execute("UPDATE flow_traces SET data_json=?, updated_at=? WHERE trace_key=?",
-                         (json.dumps(data, ensure_ascii=False), now, trace_key))
+                         (small_json(data), now, trace_key))
             return True
 
     def trace_stage_for_deal(self, deal_id: Any, stage: str, **fields: Any) -> None:
@@ -889,9 +930,13 @@ class CommandCenterRepository:
 
     # --------------------------------------------------------- notifications --
 
-    def notify_once(self, event_key: str, kind: str, title: str, entity_id: Any = None) -> bool:
-        """Admin notification for an event, at most once per event_key."""
+    def notify_once(self, event_key: str, kind: str, title: str, entity_id: Any = None, *, once_a_day: bool = False) -> bool:
+        """Admin notification for an event, at most once per event_key (and, when asked, once a day for the same words:
+        a hundred people looking for one missing thing are one line for the staff, not a hundred)."""
         with self._connect() as conn:
+            if once_a_day and conn.execute("SELECT 1 FROM admin_notifications WHERE kind=? AND title=? AND created_at>=?"
+                                           " LIMIT 1", (kind, title[:200], _now()[:10])).fetchone():
+                return False
             cur = conn.execute(
                 "INSERT OR IGNORE INTO admin_notifications(event_key,kind,title,entity_id,read,created_at) VALUES(?,?,?,?,0,?)",
                 (event_key, kind, title[:200], None if entity_id is None else str(entity_id), _now()),

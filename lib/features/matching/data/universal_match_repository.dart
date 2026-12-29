@@ -850,7 +850,8 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
         ..._payload(deal, userId),
         'trace': {...?trace, 'auth_gate': authGate},
       },
-      options: ApiRequestOptions(timeout: const Duration(seconds: 30)),
+      // Open to a guest too; with the sign-in the server counts the search for the person, not for the address.
+      options: ApiRequestOptions(timeout: const Duration(seconds: 30), authToken: authToken),
     );
     if (response is ApiError<Map<String, Object?>>) {
       throw StateError(response.failure.message ?? 'Unable to load results.');

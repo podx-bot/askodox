@@ -9,6 +9,7 @@ import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../shared/widgets/guess_chips.dart';
 
 /// Price talk with the shop (owner 2026-12-05, problem 10 of the e-commerce list). The buyer offers a price; the
@@ -309,7 +310,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
           ),
           const SizedBox(height: 12),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
-          if (_loading) const Center(child: CircularProgressIndicator()),
+          if (_loading) const AskodoxPageLoading(),
           if (!_loading && _rows.isEmpty) Text(askodoxWords(te, 'బేరాలు ఏవీ లేవు.', 'No price requests.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             Card(

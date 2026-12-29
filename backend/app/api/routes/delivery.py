@@ -173,6 +173,7 @@ class JobBody(BaseModel):
     stops: List[Point] = Field(default_factory=list, max_length=dj.MAX_STOPS)
     details: Details = Field(default_factory=Details)
     schedule_at: str = Field(default="", max_length=25)
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes: tapped again after a lost answer = the same job
 
 
 def _resolve_point(container: Any, point: Point, which: str) -> Dict[str, Any]:
@@ -233,6 +234,9 @@ def create_job(body: JobBody, request: Request) -> dict:
     from app.api.routes.platform import platform
 
     registry = platform(container).registry
+    before = jobs(container).asked_before(user, body.client_txn_id)
+    if before:
+        return _view(container, before, user)
 
     def ready(key: str) -> bool:
         try:
@@ -250,7 +254,7 @@ def create_job(body: JobBody, request: Request) -> dict:
                                      partners=[p for p in _partners(container) if not docs_missing(p)],
                                      matching_enabled=feature_enabled(container, "delivery.matching"),
                                      integration_ready=ready, order_id=body.order_id, details=details,
-                                     schedule_at=body.schedule_at, fare_rule=rule, stops=stops)
+                                     schedule_at=body.schedule_at, fare_rule=rule, stops=stops, client_txn_id=body.client_txn_id)
     except DeliveryError as error:
         raise _error(error) from None
     return _view(container, job, user)

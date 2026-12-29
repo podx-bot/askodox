@@ -1478,6 +1478,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): off until the owner switches it on; AI rupees of one night.
     "company.on": (0, 1, 0),
     "company.rupees_a_night": (0, 500, 10),
+    "company.meeting_rupees_a_day": (0, 500, 25),  # AI team meeting (company_meeting.py): listening + answers + voices of one day
     # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
     "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it

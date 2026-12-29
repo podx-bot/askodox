@@ -1,0 +1,65 @@
+name: Backend tests (every file)
+
+# EVERY backend/tests/test_*.py, in six parts side by side (full audit 2026-12-28: 141 of 492 files ran in no workflow, among
+# them sign-in tokens, hidden numbers and who hears whose payments). Nothing is listed here by hand and there is no path
+# filter: a check that sometimes does not run cannot be a required one. How it runs a file: tool/backend_tests.py.
+#
+# `backend-tests` (the last job) is the ONE name to require in Settings -> Branches -> main, and the name
+# tool/checks_green.py asks for before a patch goes to the phones. Do not rename it alone.
+on:
+  push:
+    branches: [main, 'claude/patch-*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a new push to a pull request ends the older run; every commit of main and of a patch branch keeps its own verdict
+concurrency:
+  group: backend-tests-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    name: part ${{ matrix.part }} of 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false # all faults at once, not one a day
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12' # the one of the server (Dockerfile)
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Letters of Indian scripts and pictures, as on the server (Dockerfile)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libraqm0 libfribidi0 libharfbuzz0b fonts-noto-color-emoji
+      - name: Install backend
+        run: python -m pip install -q -r backend/requirements.txt pytest
+      - name: A browser, only where a test of this part looks at a page in one
+        run: |
+          if python tool/backend_tests.py --part ${{ matrix.part }} --parts 6 --names | xargs grep -l 'playwright.sync_api'; then
+            { python -m pip install -q 'playwright==1.63.0' && python -m playwright install --with-deps --only-shell chromium; } \
+              || echo '::warning::No browser could be fetched: those tests skip themselves.'
+          fi
+      - name: Every test file of this part, each in its own process
+        run: python tool/backend_tests.py --part ${{ matrix.part }} --parts 6
+
+  backend-tests:
+    needs: part
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All six parts passed
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: |
+          echo "parts: $RESULT"
+          test "$RESULT" = 'success'

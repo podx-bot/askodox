@@ -29,6 +29,7 @@ import 'shop_setup_card.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
 Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
@@ -267,7 +268,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     if (!signedIn) return _signIn(te);
     final shops = ref.watch(askodoxMyShopsProvider);
     return shops.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const AskodoxPageLoading(),
       error: (e, _) => _retry(te, () => ref.invalidate(askodoxMyShopsProvider)),
       data: (list) {
         if (list.isEmpty) {
@@ -398,10 +399,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   AskodoxLook.adapt(const Color(0xFF0F5E63))),
             ]
           : [
-        (askodoxWords(te, 'ఈ రోజు అమ్మకం', 'Today'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
-            AskodoxLook.adapt(const Color(0xFF2B8244))),
-        (askodoxWords(te, 'బాకీ', 'Dues'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
-            AskodoxLook.adapt(const Color(0xFFC15315))),
+        if (askodoxHubShows(hub, 'sales'))
+          (askodoxWords(te, 'ఈ రోజు అమ్మకం', 'Today'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
+              AskodoxLook.adapt(const Color(0xFF2B8244))),
+        if (askodoxHubShows(hub, 'dues'))
+          (askodoxWords(te, 'బాకీ', 'Dues'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
+              AskodoxLook.adapt(const Color(0xFFC15315))),
         (askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
             AskodoxLook.adapt(const Color(0xFF0F5E63))),
       ],

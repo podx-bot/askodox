@@ -312,7 +312,8 @@ class AiCredits:
         """Today's free part: {total, left, used}. Yesterday's rows never count (use it or lose it)."""
         total = int(plan["daily_free_paise"])
         today = self._today()
-        conn.execute("INSERT OR IGNORE INTO ai_credit_first_day(user_id, day) VALUES(?, ?)", (user_id, today.isoformat()))
+        if conn.execute("SELECT 1 FROM ai_credit_first_day WHERE user_id = ?", (user_id,)).fetchone() is None:  # once in a life
+            conn.execute("INSERT OR IGNORE INTO ai_credit_first_day(user_id, day) VALUES(?, ?)", (user_id, today.isoformat()))
         days = int(plan["daily_free_days"])
         if total > 0 and days > 0:
             first = conn.execute("SELECT day FROM ai_credit_first_day WHERE user_id = ?", (user_id,)).fetchone()[0]

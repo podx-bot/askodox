@@ -10,6 +10,7 @@ import '../../core/diagnostics/test_mode.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/startup/after_start.dart';
 import '../../core/update/patch_status.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../../shared/widgets/back_arrow.dart';
@@ -127,6 +128,7 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    AskodoxAfterStart.now(); // the staff row is looked for here
     final code = Localizations.localeOf(context).languageCode;
     final te = code == 'te';
     final seller = ref.watch(askodoxSellerModeProvider);

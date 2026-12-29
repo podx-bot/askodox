@@ -8,21 +8,23 @@ on:
       - 'backend/app/repositories/purchase_history_repository.py'
       - '.github/workflows/deal-completion-memory-smoke.yml'
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install route smoke dependencies
         run: python -m pip install --quiet fastapi pydantic
-      - name: Verify completed deal automatically becomes OASAT purchase memory
+      - name: Verify completed deal automatically becomes purchase memory
         working-directory: backend
         run: |
           python - <<'PY'
           import os, tempfile
           from app.repositories.purchase_history_repository import PurchaseHistoryRepository
           from app.services.deal_completion_memory_service import DealCompletionMemoryService
-          from app.services.oasat_history_context import OASATHistoryContext
           fd,path=tempfile.mkstemp(suffix='.db'); os.close(fd)
           try:
             repo=PurchaseHistoryRepository(path); writer=DealCompletionMemoryService(repo)
@@ -35,11 +37,9 @@ jobs:
             assert len(repo.recent_purchases('u1')) == 1
             memory=repo.latest_item_purchase('u1','Rice')
             assert memory['quantity']==10 and memory['unit_price']==60 and memory['seller_name']=='Local Store'
-            ctx=OASATHistoryContext(repo).for_item('u1','Rice')
-            assert ctx['has_history'] is True and ctx['last_purchase']['last_unit_price']==60
             service=writer.record({'deal_id':'d2','status':'CLOSED','domain':'SERVICES','buyer_id':'u1','subject':'Plumber','quantity':1,'unit_price':500})
             assert service['recorded'] is False
-            print('deal completion -> structured purchase memory -> OASAT recall passed')
+            print('deal completion -> structured purchase memory passed')
           finally:
             os.remove(path)
           PY

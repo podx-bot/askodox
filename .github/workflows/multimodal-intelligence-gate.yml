@@ -11,9 +11,9 @@ on:
       - 'backend/app/api/routes/vision.py'
       - 'backend/app/api/app_factory.py'
       - 'backend/app/services/universal_image_service.py'
-      - 'lib/services/vision_api_service.dart'
+      - 'backend/app/api/uploaded.py'
+      - 'lib/core/api/file_upload.dart'
       - 'lib/services/multimodal_capture_service.dart'
-      - 'lib/features/search/application/product_discovery_controller.dart'
       - 'lib/features/home/presentation/askodox_primary_home_screen.dart'
       - '.github/workflows/multimodal-intelligence-gate.yml'
   pull_request:
@@ -25,12 +25,15 @@ on:
       - 'backend/app/api/routes/vision.py'
       - 'backend/app/api/app_factory.py'
       - 'backend/app/services/universal_image_service.py'
-      - 'lib/services/vision_api_service.dart'
+      - 'backend/app/api/uploaded.py'
+      - 'lib/core/api/file_upload.dart'
       - 'lib/services/multimodal_capture_service.dart'
-      - 'lib/features/search/application/product_discovery_controller.dart'
       - 'lib/features/home/presentation/askodox_primary_home_screen.dart'
       - '.github/workflows/multimodal-intelligence-gate.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   multimodal-intelligence:
@@ -39,12 +42,66 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Install gate dependencies
-        run: pip install fastapi pydantic
+        run: pip install fastapi pydantic python-multipart httpx
+      - name: Verify the chat's attachment doors (as text and as a file) with a real request
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          import sys
+          import tempfile
+          from types import SimpleNamespace
+
+          sys.path.insert(0, os.getcwd())
+          from fastapi import FastAPI
+          from fastapi.testclient import TestClient
+
+          from app.api.routes.attachments import router
+
+          PHOTO = b'\x89PNG\r\n\x1a\naskodox-image'
+          seen = []
+
+          class FakeImageService:
+              def analyze(self, image_bytes, mime_type, caption, **_):
+                  seen.append((image_bytes, mime_type, caption))
+                  return {
+                      'side': 'NEED', 'domain': 'PRODUCT', 'subject': 'test product', 'brand': 'Test brand',
+                      'visible_text': 'ASKODOX TEST LABEL', 'price': 250, 'currency': 'INR', 'quantity': 2, 'unit': 'kg',
+                      'location_text': 'Test town', 'confidence': 0.99,
+                  }
+
+          app = FastAPI()
+          app.include_router(router)
+          app.state.container = SimpleNamespace(
+              universal_image_service=FakeImageService(),
+              settings=SimpleNamespace(database_path=os.path.join(tempfile.mkdtemp(), 'gate.db')),
+          )
+          phone = TestClient(app)
+          about = {'filename': 'a.png', 'mime_type': 'image/png', 'user_text': 'find this nearby', 'language': 'en'}
+
+          as_text = phone.post('/api/attachments/analyze',
+                               json={'file_base64': base64.b64encode(PHOTO).decode('ascii'), **about})
+          as_file = phone.post('/api/attachments/analyze/file', data=about, files={'file': ('a.png', PHOTO, 'image/png')})
+          for answer in (as_text, as_file):
+              assert answer.status_code == 200, answer.text
+              said = answer.json()
+              assert said['status'] == 'success' and said['attachment']['kind'] == 'image', said
+              assert said['analysis']['subject'] == 'test product', said
+              for word in ('test product', 'Test brand', 'ASKODOX TEST LABEL', '250', '2 kg', 'Test town'):
+                  assert word in said['facts'], (word, said['facts'])
+          assert [s[:2] for s in seen] == [(PHOTO, 'image/png')] * 2, 'the real bytes reach the reader, both ways'
+          assert all('find this nearby' in s[2] for s in seen), seen
+
+          refused = phone.post('/api/attachments/analyze', json={'file_base64': 'not-base64!!', **about})
+          assert refused.status_code == 400, refused.text
+          print('CHAT ATTACHMENT DOORS: PASS')
+          PY
+
       - name: Verify registered vision endpoint and structured analysis
         run: |
           python - <<'PY'
@@ -113,19 +170,11 @@ jobs:
           assert 'PODX visual commerce brain' not in image_service
 
           root = Path('..')
-          controller = (root / 'lib/features/search/application/product_discovery_controller.dart').read_text(encoding='utf-8')
           capture = (root / 'lib/services/multimodal_capture_service.dart').read_text(encoding='utf-8')
-          vision_client = (root / 'lib/services/vision_api_service.dart').read_text(encoding='utf-8')
           # Camera / gallery / video now live in Main Chat (the old discovery
           # screen was unreachable and is removed).
           screen = (root / 'lib/features/home/presentation/askodox_primary_home_screen.dart').read_text(encoding='utf-8')
 
-          assert 'extractMockText' not in controller
-          assert 'local://pending-product-image.jpg' not in controller
-          assert 'capture.captureCamera()' in controller
-          assert 'capture.chooseGallery()' in controller
-          assert 'visionApiServiceProvider' in controller
-          assert '/vision/analyze' in vision_client
           assert 'ImageSource.camera' in capture
           assert 'ImageSource.gallery' in capture
           # Main Chat: Camera / Photos / Video / Files go through ONE injectable
@@ -141,6 +190,9 @@ jobs:
           assert 'askodoxMediaPickerProvider' in screen
           assert 'chatAttachmentServiceProvider' in screen
           assert "'/api/attachments/analyze'" in attach_client
+          # A video and any other big file goes up as it is; as text only what is small, or to a server without the file door.
+          assert "'/api/attachments/analyze/file'" in attach_client and 'file: attachment.upload' in attach_client
+          assert "'file_base64': base64Encode(attachment.bytes)" in attach_client
           assert 'final encoded = base64Encode(attachment.bytes);' in attach_client
           assert "'file_base64': encoded" in attach_client
           # A backend without the unified route (404/405) is served by the
@@ -156,13 +208,8 @@ jobs:
           assert 'Please inspect this attachment and help me.' not in screen
           assert 'Camera OCR is being connected' not in screen
           assert 'Image understanding is being connected' not in screen
-          assert 'String _visionText(Map<String, dynamic> analysis)' in controller
           for field in ('visible_text', 'subject', 'brand', 'model', 'quantity', 'price', 'location_text', 'constraints'):
-              assert f"'{field}'" in controller, f'missing structured vision field: {field}'
-          assert controller.count('universalDealControllerProvider.notifier') >= 3
-          assert 'startVoiceSearch' in controller
-          assert 'voicePreference' in controller
-          assert 'languageCode' in controller
+              assert f"data['{field}']" in attach_client, f'missing structured vision field: {field}'
 
           print('MULTIMODAL INTELLIGENCE GATE: PASS')
           PY

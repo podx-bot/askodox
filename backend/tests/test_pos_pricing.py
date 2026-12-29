@@ -80,3 +80,19 @@ def test_item_photo(env):
     with pytest.raises(PosError) as e:
         cat.photo(biz, "app-phone-9000000001", dal["id"])
     assert e.value.status == 404
+
+
+def test_a_big_png_of_an_older_phone_is_kept_small(env):
+    """The studio's photo came as a PNG over 300 KB and was refused after the free picture was used."""
+    import io
+    import os
+
+    from PIL import Image
+
+    store, cat, biz, dal = env
+    out = io.BytesIO()
+    Image.frombytes("RGB", (400, 500), os.urandom(600000)).save(out, "PNG")
+    assert len(out.getvalue()) > 500 * 1024
+    cat.set_photo(biz, OWNER, dal["id"], out.getvalue())
+    image, mime = cat.photo(biz, OWNER, dal["id"])
+    assert mime == "image/jpeg" and len(image) < 300 * 1024

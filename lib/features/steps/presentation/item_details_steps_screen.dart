@@ -16,6 +16,7 @@ import '../../selling/data/catalogue_repository.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Pieces the stock book says are in the shop for [product]: only for tracked whole-piece stock (null otherwise).
 int? askodoxShelfExpect(Map<String, Object?>? product) {
@@ -58,6 +59,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
+  final _once = AskodoxSaveOnce();
 
   @override
   void initState() {
@@ -266,13 +268,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     );
     if (go != true || !mounted) return;
     try {
-      await _repo.stock(widget.businessId, {
-        'product_id': p['id'],
-        'kind': kind,
-        'qty_milli': askodoxParseMilli(qty),
-        'reason': reason.trim(),
-        'client_txn_id': askodoxNewTxnId(),
-      });
+      final move = {'product_id': p['id'], 'kind': kind, 'qty_milli': askodoxParseMilli(qty), 'reason': reason.trim()};
+      await _once.save(move, (id) => _repo.stock(widget.businessId, {...move, 'client_txn_id': id}));
       if (!mounted) return;
       askodoxPosSnack(context, askodoxWords(te, '✓ స్టాక్ మారింది.', '✓ Stock changed.'));
       await _refreshProduct();
@@ -1112,7 +1109,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
         }),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
-    if (p == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (p == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final visible = _specs.where(_visible).toList();
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final name = '${te && '${p['name_te'] ?? ''}'.isNotEmpty ? p['name_te'] : p['name']}';

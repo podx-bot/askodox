@@ -12,6 +12,8 @@ import '../data/talk_repository.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 Color get _green => AskodoxLook.adapt(const Color(0xFF2B8254));
@@ -189,7 +191,7 @@ class _AskodoxTalkScreenState extends ConsumerState<AskodoxTalkScreen> {
       body: !signedIn
           ? Center(child: Text(askodoxTalkProblemText('signin', te), key: const Key('askodoxTalkSignIn')))
           : _accepted == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const AskodoxPageLoading()
               : _accepted == false
                   ? AskodoxTalkRules(te: te, onAccept: _accept)
                   : ListView(padding: const EdgeInsets.all(16), children: [
@@ -276,7 +278,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   final List<AskodoxTalkMessage> _messages = [];
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   AskodoxTalkRoom? _room;
   String? _mutedUntil;
   String? _speaking;
@@ -289,12 +291,12 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
   void initState() {
     super.initState();
     _openAndLoad();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load());
+    _poll = AskodoxWhileInFront(const Duration(seconds: 4), _load, page: this)..start();
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     _text.dispose();
     _scroll.dispose();
     widget.device.invokeMethod<bool>('stopSpeaking').catchError((_) => false);

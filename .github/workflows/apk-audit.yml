@@ -28,7 +28,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUNS: ${{ inputs.runs || 'b1271=36657289220 b1272=36715666028' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Download APKs
         shell: bash
         run: |
@@ -46,7 +46,7 @@ jobs:
           echo "ARGS=$args" >> "$GITHUB_ENV"
       - name: Audit
         run: python3 tool/apk_audit/audit.py audit-out $ARGS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: apk-audit

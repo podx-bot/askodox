@@ -15,6 +15,7 @@ import 'guide_arrange.dart';
 import 'guide_reminders.dart';
 import 'guide_session_logic.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 enum _Phase { loading, time, consent, talk, summary }
 
@@ -311,7 +312,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
     switch (_phase) {
       case _Phase.loading:
         return AskodoxStepScaffold(
-            title: askodoxWords(te, 'గైడ్', 'Guide'), body: const Center(child: CircularProgressIndicator()), more: more);
+            title: askodoxWords(te, 'గైడ్', 'Guide'), body: const AskodoxPageLoading(), more: more);
       case _Phase.time:
         return AskodoxStepScaffold(
           title: askodoxWords(te, 'గైడ్', 'Guide'),

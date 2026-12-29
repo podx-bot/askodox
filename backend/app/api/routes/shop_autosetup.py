@@ -6,7 +6,6 @@ import base64
 from typing import Any, Dict
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _call, _store, _user
@@ -50,7 +49,7 @@ def guess(body: GuessIn, request: Request) -> Dict[str, Any]:
 
 
 @router.post("/board")
-async def board(body: BoardIn, request: Request) -> Dict[str, Any]:
+def board(body: BoardIn, request: Request) -> Dict[str, Any]:
     """A photo of the shop's name board -> the name it shows (one small vision call; the photo is not kept)."""
     _user(request, "auto-setup-board", 20)
     if len(body.data) > 6_000_000:
@@ -63,7 +62,7 @@ async def board(body: BoardIn, request: Request) -> Dict[str, Any]:
     if mime not in ("image/jpeg", "image/png", "image/webp") or not data:
         raise HTTPException(status_code=400, detail="Send a JPEG or PNG photo.")
     container: Any = request.app.state.container
-    return await run_in_threadpool(shop_autosetup.read_board, getattr(container, "universal_image_service", None),
+    return shop_autosetup.read_board(getattr(container, "universal_image_service", None),
                                    (data, mime))
 
 

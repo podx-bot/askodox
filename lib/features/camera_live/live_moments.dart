@@ -26,7 +26,7 @@ class AskodoxLiveMoment {
   /// The order it belongs to, in his words.
   final String order;
 
-  /// False = only likely: shown lighter, never said, never counted.
+  /// False = only likely: apps before 2026-12-28 wrote such rows, and his list was full of things that never were. Not shown.
   final bool sure;
   final int count;
 
@@ -53,14 +53,14 @@ class AskodoxLiveMoment {
   }
 }
 
-/// The moments of one shop out of the stored text, a week old at most.
+/// The moments of one shop out of the stored text, a week old at most, only what was surely seen.
 List<AskodoxLiveMoment> askodoxLiveMomentsOf(String? raw, String shop, DateTime now) {
   try {
     final all = jsonDecode(raw ?? '{}');
     if (all is! Map || all[shop] is! List) return [];
     return [
       for (final m in all[shop] as List)
-        if (AskodoxLiveMoment.from(m) case final x? when now.difference(x.at) < askodoxLiveMomentsDays) x
+        if (AskodoxLiveMoment.from(m) case final x? when x.sure && now.difference(x.at) < askodoxLiveMomentsDays) x
     ];
   } catch (_) {
     return [];
@@ -124,13 +124,13 @@ class AskodoxLiveMomentStore {
     return kept;
   }
 
-  /// The weighing written down at [at] goes again, with its picture.
-  Future<void> remove(String shop, DateTime at) async {
+  /// The weighing written down at [at] goes again, with its picture; with [te] the happening of that name ("this was not so").
+  Future<void> remove(String shop, DateTime at, {String te = ''}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final all = Map<String, Object?>.from(jsonDecode(prefs.getString(askodoxLiveMomentsPrefs) ?? '{}') as Map);
       final rows = [if (all[shop] is List) for (final r in all[shop] as List) if (AskodoxLiveMoment.from(r) case final m?) m];
-      bool it(AskodoxLiveMoment m) => m.grams > 0 && m.at == at;
+      bool it(AskodoxLiveMoment m) => m.at == at && (te.isEmpty ? m.grams > 0 : m.te == te);
       all[shop] = [for (final r in rows) if (!it(r)) r.toJson()];
       await prefs.setString(askodoxLiveMomentsPrefs, jsonEncode(all));
       for (final r in rows.where(it)) {

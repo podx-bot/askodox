@@ -8,6 +8,7 @@ import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/net/while_in_front.dart';
 import '../../../services/media_picker.dart';
 import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
@@ -34,7 +35,9 @@ class AskodoxTripStrip extends ConsumerStatefulWidget {
 class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   Map<String, Object?> _me = const {};
   DateTime _at = DateTime.now();
-  Timer? _poll, _tick, _gps;
+  Timer? _tick, _gps;
+  bool? _seen;
+  late final _again = AskodoxWhileInFront(askodoxTripPollIdle, _load, page: this);
   bool _stopped = false, _busy = false, _asked = false;
   final Map<String, TextEditingController> _rates = {};
   final Map<String, TextEditingController> _otps = {};
@@ -44,12 +47,23 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _again.start(now: true);
+    askodoxTripBegan.addListener(_again.now);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final seen = TickerMode.valuesOf(context).enabled;
+    // Home is in front again: a ride may have been booked on the page that lay over it.
+    if (seen && _seen == false) _again.now();
+    _seen = seen;
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    askodoxTripBegan.removeListener(_again.now);
+    _again.stop();
     _tick?.cancel();
     _gps?.cancel();
     for (final c in [..._rates.values, ..._otps.values]) {
@@ -77,11 +91,11 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   }
 
   void _plan() {
-    _poll?.cancel();
+    if (_stopped) _again.stop();
     if (_stopped || !mounted) return;
     final live = _list('offers').isNotEmpty || _list('driving').isNotEmpty ||
         ((_me['trip'] as Map?)?['live'] == true) || ((_me['trip'] as Map?)?['step'] == 0 && _me['trip'] != null);
-    _poll = Timer(live ? askodoxTripPollLive : askodoxTripPollIdle, () => unawaited(_load()));
+    _again.every = live ? askodoxTripPollLive : askodoxTripAgain(_me['again_s']);
     _tick?.cancel();
     if (_list('offers').isNotEmpty) {
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -94,7 +108,11 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       _gps = null;
     } else if (_gps == null) {
       unawaited(_sendLocation());
-      _gps = Timer.periodic(askodoxTripLocationEvery, (_) => unawaited(_sendLocation()));
+      _gps = Timer.periodic(askodoxTripLocationEvery, (_) {
+        unawaited(_sendLocation());
+        // The driver looks at the map of another app: the sharing must still end the moment the trip does.
+        if (!_again.inFront) unawaited(_load());
+      });
     }
   }
 

@@ -15,8 +15,8 @@ import json
 from datetime import date as Date, datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services.pos_store import IST, PERMISSIONS, PosError, PosStore
 from app.services.how_many import how_many
+from app.services.pos_store import IST, PERMISSIONS, PosError, PosStore
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_report_settings (business_id TEXT PRIMARY KEY, night_push INTEGER NOT NULL DEFAULT 1,"
@@ -165,7 +165,12 @@ class PosReports:
                 spent[r["category"] or "other"] = spent.get(r["category"] or "other", 0) + r["amount_paise"]
             else:
                 other_in += r["amount_paise"]
-        new_dues = sum(int(r["balance_paise"] or 0) for r in bills)
+        from app.services.pos_bills import PosBills
+
+        # What this day's bills left unpaid at the END of the day: money that came the same evening is off, a payment next week does
+        # not change an old report (full audit 2026-12-28).
+        owed = PosBills.open_dues(conn, business_id, until=d)
+        new_dues = sum(owed.get(r["id"], 0) for r in bills)
         expense = sum(spent.values())
         money = {"cash_paise": cash, "online_paise": online, "refund_paise": refunds, "other_in_paise": other_in,
                  "expense_paise": expense, "expense_by_category": spent, "new_dues_paise": new_dues,
@@ -280,7 +285,8 @@ class PosReports:
                  "tasks": len(tasks), "tasks_done": sum(1 for t in tasks if t["status"] == "done"),
                  "tasks_late": len(late_tasks), "by_person": [{"name": labels.get(k, "—"), **v} for k, v in made.items()]}
 
-        reviews = self._rows(conn, "SELECT stars, text FROM pos_reviews WHERE business_id = ? AND substr(created_at, 1, 10) = ?",
+        reviews = self._rows(conn, "SELECT stars, text FROM pos_reviews WHERE business_id = ? AND status = 'shown'"
+                             " AND substr(created_at, 1, 10) = ?",
                              (business_id, d))
         review_block = {"count": len(reviews), "low": sum(1 for r in reviews if (r["stars"] or 0) <= 2),
                         "average": round(sum(r["stars"] or 0 for r in reviews) / len(reviews), 1) if reviews else None}
@@ -537,7 +543,7 @@ class PosReports:
                 users = [shop["owner_user_id"]]
                 for r in self._rows(conn, "SELECT role, app_user_id FROM pos_members WHERE business_id = ? AND active = 1"
                                           " AND app_user_id IS NOT NULL AND app_user_id != ''", (shop["id"],)):
-                    if "reports" in PERMISSIONS.get(r["role"], frozenset()):
+                    if "reports" in self.store.permissions_of(conn, shop["id"], r["app_user_id"], r["role"]):  # who may open it, by the ticks too
                         users.append(r["app_user_id"])
                 pushed = 0
                 if report["sales"]["bills"] or report["orders"]["count"] or report["staff"]["present"]:

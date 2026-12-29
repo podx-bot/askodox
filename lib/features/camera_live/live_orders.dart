@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../core/i18n/app_words.dart';
+import 'live_sum.dart';
 import 'live_talk.dart' show AskodoxLiveScale, askodoxLiveNumber;
 
 // ONE SCREEN, what he told the camera to do (owner 2026-12-28, one_screen.md 8.4-8.6). Pure rules: the weighing book, a display's
@@ -8,7 +9,8 @@ import 'live_talk.dart' show AskodoxLiveScale, askodoxLiveNumber;
 
 /// One thing the camera does until he ends it.
 class AskodoxLiveOrder {
-  AskodoxLiveOrder(this.id, {required this.kind, required this.te, required this.en, this.what = '', this.marks = const [], this.auto = false, DateTime? since})
+  AskodoxLiveOrder(this.id,
+      {required this.kind, required this.te, required this.en, this.what = '', this.marks = const [], this.auto = false, this.calc, this.was = '', DateTime? since})
       : since = since ?? DateTime(2000);
 
   /// 'a', 'b' ...: never used twice in an opening.
@@ -19,9 +21,19 @@ class AskodoxLiveOrder {
   final String te, en, what;
   List<int> marks;
 
+  /// The running work this one is a change of ('' = a new one).
+  String was;
+
   /// Started because he did not say anything: his first own order takes its place.
   final bool auto;
-  final DateTime since;
+  DateTime since;
+
+  /// What he wants worked out from the number, and when he wants to hear it: a price, a discount, "only above two kilos". The brain
+  /// wrote it, this phone does it (owner 2026-12-28: no fixed card, nobody knows who will ask what).
+  final AskodoxLiveCalc? calc;
+
+  /// "When it is fifty kilos in all" came true and was told; told again only after it was no longer so.
+  bool reached = false;
 
   /// How often it was SEEN to happen.
   int count = 0;
@@ -33,12 +45,36 @@ class AskodoxLiveOrder {
   List<AskodoxLiveReading> readings = [];
   AskodoxLiveDigits digits = AskodoxLiveDigits();
 
-  /// The same display goes on being read under his new words.
-  void takeBook(AskodoxLiveOrder was) {
-    weighs = was.weighs;
-    readings = was.readings;
-    digits = was.digits;
+  /// The same work under his new words: "14 teas so far" stays 14 when he adds a price.
+  void takeBook(AskodoxLiveOrder old) {
+    weighs = old.weighs;
+    readings = old.readings;
+    digits = old.digits;
+    count = old.count;
+    last = old.last;
+    told = old.told;
+    if (!number) since = old.since;
   }
+
+  /// The names in his sum: x = [shown] (the number on the display), total and n = all that was read or seen so far.
+  Map<String, double> names([String shown = '']) {
+    if (!number) return {'n': count.toDouble()};
+    final x = double.tryParse(shown);
+    if (weighs.rows.isNotEmpty || readings.isEmpty) return {if (x != null) 'x': x, 'total': weighs.total / 1000, 'n': weighs.rows.length.toDouble()};
+    final read = [for (final r in readings) double.tryParse(r.value) ?? 0];
+    return {if (x != null) 'x': x, 'total': read.fold(0.0, (s, v) => s + v), 'n': read.length.toDouble()};
+  }
+
+  /// The result for the number that stands on the display now (or, for a counted thing, for the count).
+  double? result([String shown = '']) => calc?.of(names(shown));
+
+  /// His sum goes on what lies on the scale now, else on the weighing just finished; the older ones keep the one they had.
+  void work() {
+    if (calc case final c?) weighs.work(c);
+  }
+
+  /// One result for all of it: his weighings' money together, or a sum over the total itself.
+  double? get sum => calc == null ? null : (calc!.each ? weighs.sum : (weighs.rows.isEmpty && readings.isEmpty ? null : calc!.of(names())));
 
   bool get number => kind == 'number';
   String line(bool t) => t ? te : en;
@@ -59,6 +95,9 @@ class AskodoxLiveWeigh {
   bool said = false;
   final int _from; // the value it opened with
   bool _fell = false; // opened by a drop from a bigger one: the tray, perhaps
+
+  /// How it was worked out when it was weighed (null = he wanted the weight only).
+  AskodoxLiveCalc? calc;
 
   /// Put away on the phone; [frame] = the camera's picture of the moment it stood, until then.
   bool kept = false;
@@ -82,6 +121,45 @@ class AskodoxLiveWeighs {
   bool get open => _open != null;
   AskodoxLiveWeigh? get last => rows.lastOrNull;
   int get total => rows.fold(0, (s, r) => s + r.grams);
+
+  Map<String, double> names(AskodoxLiveWeigh r) {
+    final i = rows.indexOf(r);
+    return {'x': r.grams / 1000, 'n': i + 1.0, 'total': rows.take(i + 1).fold(0, (s, r) => s + r.grams) / 1000};
+  }
+
+  /// This weighing's own result (its money, its weight without the bowl).
+  double? result(AskodoxLiveWeigh r) => r.calc?.each == true ? r.calc!.of(names(r)) : null;
+
+  /// The way of the newest results that make one total (money does).
+  AskodoxLiveCalc? get adding => rows.map((r) => r.calc).where((c) => c?.adds == true).lastOrNull;
+
+  /// The results together, where they make one: rupees never with kilos.
+  double? get sum {
+    final way = adding;
+    final all = [for (final r in rows) if (r.calc?.adds == true && r.calc!.show == way!.show) result(r)].whereType<double>();
+    return all.isEmpty ? null : all.fold<double>(0, (s, v) => s + v);
+  }
+
+  void work(AskodoxLiveCalc calc) {
+    final row = _open ?? (rows.isNotEmpty && rows.last.calc == null ? rows.last : null);
+    if (row == null || calc.same(row.calc)) return;
+    row
+      ..calc = calc
+      ..kept = false // put away without its result, or with the old one
+      ..said = false;
+  }
+
+  /// "1.850 కిలో = ₹444".
+  String line(AskodoxLiveWeigh r, bool te) {
+    final v = result(r);
+    return '${askodoxLiveKg(r.grams)} ${te ? 'కిలో' : askodoxWordsFor('kg')}${v == null ? '' : ' = ${r.calc!.shown(v)}'}';
+  }
+
+  /// One weighing for the voice: the weight, and what he wanted worked out.
+  String said(AskodoxLiveWeigh r, bool te) {
+    final v = result(r);
+    return '${askodoxLiveKgSaid(r.grams, te)}${v == null ? '' : ', ${r.calc!.said(v, te)}'}';
+  }
 
   static int? grams(String shown) {
     final v = double.tryParse(shown);
@@ -304,8 +382,24 @@ class AskodoxLiveWatch<T> {
     _quiet = _most = null;
     _change = 0;
     _began = _moved = null;
+    _again = 0;
     fresh = true;
   }
+
+  int _again = 0;
+
+  /// Neither yes nor no came for the last look: its first picture stays the "before", and it is looked at again soon (twice, no more).
+  void unsettled((T, DateTime) before, DateTime now) {
+    if (fresh || ++_again > 2) {
+      _again = 0;
+      return;
+    }
+    _quiet = before;
+    _began ??= now;
+    _moved ??= now;
+  }
+
+  void settled() => _again = 0;
 
   bool get moving => _began != null;
 
@@ -361,6 +455,13 @@ class AskodoxLiveWatch<T> {
     return out;
   }
 }
+
+/// How many people the phone's own finder saw at the time of each picture (-1 = it had not looked): the server tells no coming and
+/// going of people nobody saw. [log] = (when, how many), oldest first.
+List<int> askodoxLiveCrowd(List<(DateTime, int)> log, List<DateTime> pictures) => [
+      for (final at in pictures)
+        log.where((l) => !l.$1.isAfter(at.add(const Duration(milliseconds: 1500)))).lastOrNull?.$2 ?? -1,
+    ];
 
 /// How long between two looks: quick while he tries it out, then slower, so that a day is enough.
 Duration askodoxLiveGap(DateTime now, DateTime touched, int looks) => looks >= 1200

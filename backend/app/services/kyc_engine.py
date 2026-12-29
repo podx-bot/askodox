@@ -43,6 +43,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database import look_first
+
 CONSENT_VERSION = "kyc-consent-v1"
 CONSENT_TEXT = ("I allow ASKODOX to read the documents I choose, extract the details needed for verification, and "
                 "send them to an authorised verification provider. ASKODOX keeps only masked values, and I can "
@@ -97,8 +99,9 @@ def _now() -> datetime:
 
 
 def phone_key(user_id: str) -> str:
-    digits = "".join(ch for ch in str(user_id or "") if ch.isdigit())
-    return digits[-10:] if len(digits) >= 10 else ""
+    from app.services.account_identity import indian_key
+
+    return indian_key(user_id)
 
 
 def mask(value: str, keep: int = 4) -> str:
@@ -314,8 +317,8 @@ class KycStore:
     def expire_due(self) -> int:
         now = _now().isoformat()
         with self._connect() as conn:
-            return conn.execute("UPDATE kyc_checks SET status='EXPIRED', updated_at=? WHERE status='VERIFIED' "
-                                "AND expires_at IS NOT NULL AND expires_at<?", (now, now)).rowcount
+            return look_first.update(conn, "kyc_checks", "status='EXPIRED', updated_at=?", (now,),
+                                     "status='VERIFIED' AND expires_at IS NOT NULL AND expires_at<?", (now,))
 
 
 def store(container: Any) -> KycStore:

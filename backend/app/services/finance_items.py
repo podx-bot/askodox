@@ -108,9 +108,11 @@ def _json(text: str) -> Any:
 
 
 def phone_of(user_id: str) -> str:
-    """The customer's own sign-in number (``app-phone-<10 digits>``); '' for any other kind of account."""
-    match = re.fullmatch(r"app-phone-(\d{10})", user_id or "")
-    return match.group(1) if match else ""
+    """The customer's own sign-in number (``app-phone-<number>``); '' for any other kind of account."""
+    from app.services.account_identity import indian_key
+
+    # Whoever signed in by Firebase is app-phone-91<number>: "exactly ten digits" refused everybody (2026-12-28).
+    return indian_key(user_id) if str(user_id or "").startswith("app-phone-") else ""
 
 
 def mask(phone: str) -> str:
@@ -532,13 +534,11 @@ def _clean_page(text: Any) -> str:
 
 
 def pdf_pages(data: bytes) -> List[str]:
-    """Text of each page of a PDF (pypdf); a scanned PDF gives empty pages -- the caller says so."""
-    import io
+    """Text of each page of a PDF, read in the small limited process (universal_document_service.py); a scanned PDF gives
+    empty pages -- the caller says so."""
+    from app.services import universal_document_service
 
-    from pypdf import PdfReader
-
-    reader = PdfReader(io.BytesIO(data))
-    return [(page.extract_text() or "") for page in list(reader.pages)[:MAX_PAGES]]
+    return universal_document_service.pdf_pages(data, MAX_PAGES)
 
 
 IMAGE_PROMPT = (

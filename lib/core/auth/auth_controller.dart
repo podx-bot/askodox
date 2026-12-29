@@ -22,10 +22,15 @@ class AuthController extends StateNotifier<AuthSession> {
   // old 'OTP_VERIFIED' placeholder, which the backend will now correctly
   // reject with 401 on every order endpoint -- see orders.py's
   // _authenticated_app_user.
+  //
+  // [atOnce] (an ordinary start, main.dart): the session is there NOW and written down after. Writing can take long on a
+  // slow phone, and push and the person's cards waited for it (audit 2026-12-28). Never at sign-up: there the state
+  // replaces the router, and the sign-up page still has work to do after this returns.
   Future<void> completeOnboarding({
     required String mobile,
     required String displayName,
     String? token,
+    bool atOnce = false,
   }) async {
     final digits = mobile.replaceAll(RegExp(r'\D'), '');
     final stableId = digits.isEmpty ? 'onboarding-user' : 'phone-$digits';
@@ -40,8 +45,9 @@ class AuthController extends StateNotifier<AuthSession> {
       tokenPlaceholder: (realToken != null && realToken.isNotEmpty) ? realToken : 'OTP_VERIFIED',
       expiresAt: DateTime.now().add(const Duration(days: 30)),
     );
+    if (atOnce) state = session;
     await manager.save(session);
-    state = session;
+    if (!atOnce) state = session;
   }
 
   /// A renewed session token for the SAME signed-in person (session_renew.dart): nothing else changes.
@@ -49,8 +55,8 @@ class AuthController extends StateNotifier<AuthSession> {
     final clean = token.trim();
     if (state.user == null || clean.isEmpty) return;
     final session = state.copyWith(tokenPlaceholder: clean, expiresAt: DateTime.now().add(const Duration(days: 30)));
-    await manager.save(session);
     state = session;
+    await manager.save(session);
   }
 
   Future<void> setDemoRole(UserRole role) async {

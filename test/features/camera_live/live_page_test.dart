@@ -21,6 +21,8 @@ import 'package:podx/features/camera_live/live_pictures.dart';
 import 'package:podx/features/camera_live/live_panel.dart' show askodoxLiveConsentLine;
 import 'package:podx/features/fast_bill/fast_bill_widgets.dart' show AskodoxHoldMic;
 import 'package:podx/features/guide/eye_bar.dart';
+import 'package:podx/features/guide/page_brain.dart';
+import 'package:podx/services/in_app_assistant_service.dart' show AskodoxAppAction;
 import 'package:podx/features/guide/in_app_guide.dart';
 import 'package:podx/features/home/application/conversation_archive.dart' show askodoxChatRequestProvider;
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -139,6 +141,11 @@ AskodoxJson _order(String te, String en, {String kind = 'happens', List<int> n =
       'orders': [{'kind': kind, 'te': te, 'en': en, 'what': 'TOLD WHEN $en', 'n': n}],
       'say_te': say, 'say_en': say, //
     };
+/// A number work with what the brain wrote for it.
+AskodoxJson _worked(Map<String, Object?> calc, {String say = ''}) => {
+      ..._order('x', 'x', say: say),
+      'orders': [{'kind': 'number', 'te': 'బరువు లెక్క', 'en': 'Weight worked out', 'what': 'the weight', 'n': const [1], 'calc': calc}], //
+    };
 const _said = {'read': true, 'yes': false, 'names': <Object?>[], 'orders': <Object?>[], 'mode': 'add', 'stop': <Object?>[], 'look': false, 'not_camera': false, 'say_te': '', 'say_en': ''};
 
 class _Repo extends AskodoxPosRepository {
@@ -150,7 +157,8 @@ class _Repo extends AskodoxPosRepository {
   Completer<void>? wait, waitWords;
 
   /// What the next words and the next looks bring (the last one stays).
-  final words = <AskodoxJson>[], seen = <AskodoxJson>[];
+  List<AskodoxJson> words = []; // the last one answers whatever comes after it
+  final seen = <AskodoxJson>[];
   String shown = '';
   int looks = 0, reads = 0;
   final marks = <List<Object?>>[];
@@ -216,7 +224,7 @@ class _Moments extends AskodoxLiveMomentStore {
   }
 
   @override
-  Future<void> remove(String shop, DateTime at) async => kept.removeLast(); // the one put away last
+  Future<void> remove(String shop, DateTime at, {String te = ''}) async => kept.removeLast(); // the one put away last
   @override
   Future<File?> picture(AskodoxLiveMoment m) async => null;
   @override
@@ -228,6 +236,11 @@ class _World {
   final WidgetTester tester;
   final camera = _Camera();
   final repo = _Repo();
+  String? Function(String words, List<(String, String)> before) brain = (_, __) => null;
+
+  /// The one brain's whole answer (its page, its chips), instead of [brain]; noAnswer = it gave none.
+  AskodoxPageAnswer? told;
+  bool noAnswer = false;
   final spoken = <String>[], native = <String>[], kept = <String>[];
 
   bool look = true;
@@ -280,6 +293,12 @@ class _World {
         askodoxAnswerSpeakerProvider.overrideWithValue((text, lang) async => spoken.add(text)),
         askodoxLiveMomentStoreProvider.overrideWithValue(_Moments(kept)),
         askodoxLiveClockProvider.overrideWithValue(() => now),
+        askodoxPageBrainProvider.overrideWithValue((ask) async {
+          if (noAnswer) return null;
+          if (told case final t?) return t;
+          final said = brain(ask.words, [for (var i = 0; i + 1 < ask.history.length; i += 2) (ask.history[i].$2, ask.history[i + 1].$2)]);
+          return said == null ? const AskodoxPageAnswer('', toChat: true) : AskodoxPageAnswer(said);
+        }),
         askodoxLiveSensesProvider.overrideWithValue(AskodoxLiveSenses(
           see: (f) async => finder ? AskodoxAiLook(things, 5) : null,
           picture: (f, visible) async {
@@ -463,6 +482,147 @@ void main() {
     await w.run(20);
     expect(w.words('askodoxLiveValue-a'), '1.850');
     expect(w.words('askodoxLiveSum-a'), '1 weighing · 1.850 kg in all');
+  });
+
+  testWidgets('"look at the scale, rate 240, tell me the total": what he asked for is the biggest on the page, said, and goes along', (tester) async {
+    final w = _World(tester);
+    w.repo.words.add(_worked(const {'f': 'x*240', 'show': '₹{v}', 'te': '{v} రూపాయలు', 'en': '{v} rupees', 'adds': true}, say: 'Fine, I will work it out.'));
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('కాటాను చూసి రేటు 240 దాని ప్రకారం టోటల్ చెప్పండి');
+    expect((w.repo.asked.single['sums'], w.repo.asked.single['data'] is String), (true, true), reason: 'what the camera sees goes with his words');
+    expect(w.words('askodoxLiveHow-a'), 'weight × 240');
+    w.digits = '1.850';
+    await w.run(8);
+    expect((w.words('askodoxLiveValue-a'), w.words('askodoxLiveResult-a').trim()), ('1.850', '₹444'));
+    expect(w.spoken.last, '1 kilo 850 grams, 444 rupees');
+    w.digits = '0.000';
+    await w.run(4);
+    w.digits = '1.365';
+    await w.run(8);
+    expect(w.words('askodoxLiveSum-a'), '2 weighings · 3.215 kg in all · ₹771.60');
+    expect(w.kept.last, contains('₹444'));
+    await w.talk('how much so far');
+    expect((w.repo.asked.last['facts'] as List).first, contains('together 3.215 kg = ₹771.60'));
+    expect(((w.repo.asked.last['orders'] as List).single as Map)['calc'], containsPair('f', 'x*240'));
+    expect((w.repo.asked.last['talk'] as List).single, {'he': 'కాటాను చూసి రేటు 240 దాని ప్రకారం టోటల్ చెప్పండి', 'you': 'Fine, I will work it out.', 'books': false});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the weight lies there already when he asks: the result comes at once', (tester) async {
+    final w = _World(tester);
+    w.repo.words.add(_order('ప్రతి బరువు రాయి', 'Write every weight', kind: 'number', n: [1]));
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('ప్రతి బరువు రాయి');
+    w.digits = '1.850';
+    await w.run(8);
+    expect(w.spoken.last, '1 kilo 850 grams');
+    w.repo.words = [{..._worked(const {'f': 'x*240', 'show': '₹{v}', 'te': '{v} రూపాయలు', 'en': '{v} rupees', 'adds': true}, say: 'Fine.'), 'mode': 'replace'}];
+    await w.talk('రేటు 240');
+    expect((w.spoken.last, w.words('askodoxLiveAnswer')), ('1 kilo 850 grams, 444 rupees', '1.850 kg = ₹444'));
+    expect(w.words('askodoxLiveSum-b'), '1 weighing · 1.850 kg in all · ₹444', reason: 'the same weighing, not a second one');
+  });
+
+  testWidgets('"tell me only above two kilos" and "10 rupees a glass": any sum the brain wrote, no page of its own for it', (tester) async {
+    final w = _World(tester);
+    w.repo.words.add(_worked(const {'f': '', 'only_if': 'x>2'}));
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('రెండు కిలోలు దాటితేనే చెప్పు');
+    expect(w.words('askodoxLiveHow-a'), 'told only when weight > 2');
+    final said = w.spoken.length;
+    w.digits = '1.850';
+    await w.run(8);
+    expect(w.spoken.length, said);
+    w.digits = '0.000';
+    await w.run(4);
+    w.digits = '2.100';
+    await w.run(8);
+    expect((w.spoken.length, w.spoken.last), (said + 1, '2 kilos 100 grams'));
+    expect(w.words('askodoxLiveSum-a'), '2 weighings · 3.950 kg in all', reason: 'written all the same');
+    // a counted thing
+    w.repo.words = [{..._order('టీ లెక్క', 'Count the teas'), 'mode': 'replace', 'orders': [{'kind': 'happens', 'te': 'టీ లెక్క', 'en': 'Count the teas', 'what': 'a tea is given', 'n': const <int>[], 'calc': const {'f': 'n*10', 'show': '₹{v}', 'en': '{v} rupees'}}]}];
+    await w.talk('ఒక్కో టీ 10');
+    w.repo.seen.add(const {
+      'read': true, 'now_te': 'x', 'now_en': 'x', 'events': [{'id': 'b', 'sure': true, 'at': 1, 'count': 2, 'te': 'రెండు టీలు ఇచ్చారు', 'en': 'Two teas were given'}], //
+    });
+    for (var i = 0; i < 90 && w.spoken.last != 'Two teas were given, 20 rupees'; i++) {
+      await w.run(1);
+    }
+    expect(w.words('askodoxLiveCount-b'), 'Seen: 2 · ₹20');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('whatever he asks: seen on the picture, or known to the one brain, answered right here; what only the chat can show opens it', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    w.repo.words = [{..._said, 'say_te': 'మూడు ట్రేలు', 'say_en': 'Three trays of shrimp.'}];
+    await w.talk('ఇవి ఏంటి');
+    expect((w.words('askodoxLiveAnswer'), w.spoken.last), ('Three trays of shrimp.', 'Three trays of shrimp.'));
+    expect(((w.repo.asked.last['orders'] as List).length, w.there('askodoxLiveToChat')), (0, false));
+    // his books
+    w.repo.words = [{..._said, 'not_camera': true, 'say_en': 'I do not know that.'}];
+    w.brain = (words, before) => before.last.$2 == 'Three trays of shrimp.' ? 'Today 12 bills, 4,300 rupees. Shall I send it to you?' : null;
+    await w.talk('ఈ రోజు అమ్మకం ఎంత');
+    expect((w.words('askodoxLiveAnswer'), w.spoken.last, w.there('askodoxLiveToChat')), ('Today 12 bills, 4,300 rupees. Shall I send it to you?', 'Today 12 bills, 4,300 rupees. Shall I send it to you?', false));
+    // his yes is for that question
+    w.repo.words = [{..._said, 'not_camera': true}];
+    w.brain = (words, before) => words == 'అవును' ? 'Sent.' : null;
+    await w.talk('అవును');
+    expect((w.repo.asked.last['talk'] as List).last['books'], isTrue);
+    expect(w.words('askodoxLiveAnswer'), 'Sent.');
+    // a page, results: the chat
+    w.repo.words = [{..._said, 'not_camera': true}];
+    w.brain = (words, before) => null;
+    await w.talk('స్టాక్ పేజీ తెరువు');
+    expect(w.there('askodoxLiveToChat'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('"maybe" is not told; what he says was not so goes, and the next look hears of it', (tester) async {
+    final w = _World(tester);
+    w.repo.words.add(_order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes'));
+    w.things = const [];
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveNamesYes');
+    await w.talk('ఎవరైనా వస్తే చెప్పు');
+    final said = w.spoken.length;
+    Map<String, Object?> came(bool sure) => {
+          'read': true, 'now_te': 'x', 'now_en': 'x', //
+          'events': [{'id': 'a', 'sure': sure, 'at': 1, 'count': 1, 'te': 'ఒకరు వచ్చారు', 'en': 'One person came'}],
+        };
+    w.repo.seen.add(came(false));
+    for (var i = 0; i < 60 && w.repo.watched.isEmpty; i++) {
+      await w.run(1);
+    }
+    await w.run(1);
+    expect((w.spoken.length, w.kept.length, w.there('askodoxLiveMoment-0')), (said, 0, false));
+    expect((w.repo.watched.first['people'] as List).last, 0);
+    expect(w.repo.watched.first['hand'], isFalse);
+    w.repo.seen.add(came(true));
+    w.camera.walker = 1;
+    for (var i = 0; i < 90 && w.kept.isEmpty; i++) {
+      await w.run(1);
+    }
+    expect((w.spoken.last, w.words('askodoxLiveCount-a')), ('One person came', 'Seen: 1'));
+    await w.tap('askodoxLiveMoment-0');
+    await w.tap('askodoxLiveNotSo');
+    expect((w.there('askodoxLiveMoment-0'), w.there('askodoxLiveCount-a'), w.kept.length), (false, false, 0));
+    final looks = w.repo.watched.length;
+    w.camera.walker = 2;
+    for (var i = 0; i < 90 && w.repo.watched.length == looks; i++) {
+      await w.run(1);
+    }
+    expect(w.repo.watched.last['wrong'], ['One person came']);
+    expect(w.repo.watched.last['told'], isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('he says nothing: the names stand, and it watches by itself; his own order takes its place', (tester) async {
@@ -1708,5 +1868,183 @@ void main() {
     await w.run(300);
     expect((w.lit, w.dimmed), (true, false));
     expect(tester.widgetList<AbsorbPointer>(find.ancestor(of: find.byKey(const Key('askodoxUnloadTotal'), skipOffstage: false), matching: find.byType(AbsorbPointer))).any((a) => a.absorbing), isFalse);
+  });
+
+  // Found by a second fresh reader on 2026-12-28, after the owner's phone test (one_screen.md 9.3).
+
+  const rupees = {'f': 'x*240', 'show': '₹{v}', 'te': '{v} రూపాయలు', 'en': '{v} rupees', 'adds': true};
+
+  testWidgets('"now: a customer stands there" goes when nobody is there, and when nothing is watched any more', (tester) async {
+    final w = await working(tester, [weights, _order('ఎవరైనా వస్తే చెప్పు', 'Tell when somebody comes')]);
+    for (var i = 0; i < 60 && !w.there('askodoxLiveNow'); i++) {
+      await w.run(1);
+    }
+    expect(w.words('askodoxLiveNow'), contains('One person is here'));
+    w.repo.seen.add(const {'read': true, 'now_te': '', 'now_en': '', 'events': <Object?>[]});
+    final looks = w.repo.watched.length;
+    w.camera.walker = 1;
+    for (var i = 0; i < 90 && w.repo.watched.length == looks; i++) {
+      await w.run(1);
+    }
+    expect(w.there('askodoxLiveNow'), isFalse);
+    w.camera.walker = 0;
+    for (var i = 0; i < 90 && !w.there('askodoxLiveNow'); i++) {
+      await w.run(1);
+    }
+    await w.tap('askodoxLiveOrderNo-b');
+    expect((w.there('askodoxLiveNow'), w.watches('Write every weight')), (false, true));
+  });
+
+  testWidgets('a price for what it counts already: the count goes on', (tester) async {
+    final w = await working(tester, [_order('టీ లెక్క', 'Count the teas')]);
+    w.repo.seen.add(const {'read': true, 'now_te': '', 'now_en': '', 'events': [{'id': 'a', 'sure': true, 'at': 1, 'count': 2, 'te': 'రెండు టీలు', 'en': 'Two teas'}]});
+    for (var i = 0; i < 60 && !w.there('askodoxLiveCount-a'); i++) {
+      await w.run(1);
+    }
+    w.repo.words = [
+      {..._said, 'stop': const ['a'], 'orders': [{'kind': 'happens', 'te': 'టీ లెక్క', 'en': 'Count the teas', 'what': 'a tea is given', 'n': const <int>[], 'was': 'a', 'calc': const {'f': 'n*10', 'show': '₹{v}', 'en': '{v} rupees'}}]}
+    ];
+    await w.talk('ఒక్కో టీ 10, మొత్తం ఎంత');
+    expect(w.words('askodoxLiveCount-b'), 'Seen: 2 · ₹20');
+  });
+
+  testWidgets('a change that names no number on the picture: the weight on the scale is not written twice', (tester) async {
+    final w = await working(tester, [weights]);
+    w.digits = '1.850';
+    await w.run(6);
+    w.repo.words = [
+      {..._said, 'stop': const ['a'], 'orders': [{'kind': 'number', 'te': 'బరువు', 'en': 'Weights', 'what': 'the weight', 'n': const <int>[], 'was': 'a', 'calc': rupees}]}
+    ];
+    await w.talk('రేటు 240');
+    await w.run(6);
+    expect(w.words('askodoxLiveSum-b'), '1 weighing · 1.850 kg in all · ₹444');
+    expect(w.kept, isEmpty);
+  });
+
+  testWidgets('the picture that goes with his words is of the moment he let the button go; words sent again keep it', (tester) async {
+    final w = await working(tester, [weights]);
+    final mic = tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic));
+    mic.onListening!(true);
+    await w.run(1);
+    final made = w.made, looks = w.repo.looks;
+    mic.onLetGo!();
+    await w.run(0.4);
+    expect(w.made, made + 1);
+    await w.run(6); // his words are being written down
+    mic.onListening!(false);
+    w.repo.refuseWords = const AskodoxPosException('network');
+    mic.onWords('ఇది ఏంటి', true);
+    await w.run(0.5);
+    expect((w.repo.asked.last['data'] is String, w.made), (true, made + 1));
+    expect(w.there('askodoxLiveUnsent'), isTrue);
+    w.repo.refuseWords = null;
+    await w.run(12);
+    expect((w.repo.asked.last['words'], w.repo.asked.last['data'] is String), ('ఇది ఏంటి', true));
+    expect(w.made - w.repo.looks, made + 1 - looks, reason: 'no new picture for the words (a look for the names makes its own)');
+  });
+
+  testWidgets('a total he asked for is said: also untouched for long, after a payment, and once more when he asks once more', (tester) async {
+    final w = await working(tester, [_worked(rupees, say: 'Fine.')]);
+    await w.run(180); // his hands are in the work
+    w.digits = '1.850';
+    await w.run(8);
+    expect(w.spoken.last, '1 kilo 850 grams, 444 rupees');
+    w.repo.words = [{..._worked(rupees, say: 'Fine.'), 'stop': const ['a']}];
+    await w.talk('ఎంత, మళ్ళీ చెప్పు');
+    expect([for (final s in w.spoken) if (s == '1 kilo 850 grams, 444 rupees') s].length, 2);
+    // a plain list stays quiet when nobody is there
+    w.repo.words = [{...weights, 'mode': 'replace'}];
+    await w.talk('బరువులు రాయి చాలు');
+    w.digits = '0.000';
+    await w.run(180);
+    final said = w.spoken.length;
+    w.digits = '0.750';
+    await w.run(8);
+    expect(w.spoken.length, said);
+  });
+
+  testWidgets('two questions one after the other: each answer under its own, and a third is not lost', (tester) async {
+    final w = await working(tester, [weights]);
+    final wait = w.repo.waitWords = Completer<void>();
+    w.repo.words = [for (final a in ['First answer', 'Both answers']) {..._said, 'say_te': a, 'say_en': a}];
+    await w.talk('నా బాకీ ఎంత');
+    await w.talk('ఈ మటన్ ఎంత');
+    await w.talk('ఆ ట్రే ఏంటి');
+    w.repo.waitWords = Completer<void>();
+    wait.complete();
+    await w.run(0.5);
+    expect((w.words('askodoxLiveHeard'), w.words('askodoxLiveAnswer')), ('You said: నా బాకీ ఎంత', 'First answer'));
+    w.repo.waitWords!.complete();
+    w.repo.waitWords = null;
+    await w.run(1);
+    expect(w.repo.asked.last['words'], 'ఈ మటన్ ఎంత. ఆ ట్రే ఏంటి');
+    expect((w.words('askodoxLiveHeard'), w.words('askodoxLiveAnswer')), ('You said: ఈ మటన్ ఎంత. ఆ ట్రే ఏంటి', 'Both answers'));
+  });
+
+  testWidgets('the one brain answers with a page: the answer stays here, the page is one button; no answer is said as it is', (tester) async {
+    final w = await working(tester, [weights]);
+    w.repo.words = [{..._said, 'not_camera': true}];
+    w.told = const AskodoxPageAnswer('I made a reminder for 6 tomorrow. Right?', chips: ['Yes', 'No'], action: AskodoxAppAction(key: 'my_skills', route: '/other', label: 'Open'));
+    await w.talk('రేపు 6కి గుర్తు చెయ్యి');
+    expect((w.words('askodoxLiveAnswer'), w.there('askodoxLiveToChat'), w.there('askodoxLiveChip-1')), ('I made a reminder for 6 tomorrow. Right?', false, true));
+    await w.tap('askodoxLiveOpens');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
+    expect(find.text('OTHER'), findsOneWidget);
+    w.router.pop();
+    await w.run(1);
+    w
+      ..told = null
+      ..noAnswer = true;
+    await w.talk('ఈ రోజు అమ్మకం ఎంత');
+    expect(w.words('askodoxLiveAnswer'), contains('No answer came'));
+    expect(w.spoken.last, contains('No answer came'));
+  });
+
+  testWidgets('a long answer stays until it has been said and read, in sight above the works', (tester) async {
+    final w = await working(tester, [weights]);
+    final long = 'This is what I know about it. ' * 9;
+    w.repo.words = [{..._said, 'say_te': long, 'say_en': long}];
+    await w.talk('దీని గురించి చెప్పు');
+    await w.run(25);
+    expect(w.there('askodoxLiveAnswer'), isTrue);
+    await w.run(20);
+    expect(w.there('askodoxLiveAnswer'), isFalse);
+  });
+
+  testWidgets('neither yes nor no: it looks once more soon, with the same picture from before; what was seen before a turn is no "before"', (tester) async {
+    final w = await working(tester, [_order('మాంసం పెడితే చెప్పు', 'Tell when meat is put')]);
+    for (var i = 0; i < 60 && w.repo.watched.isEmpty; i++) {
+      await w.run(1);
+    }
+    await w.run(2);
+    w.repo.seen.addAll([for (var i = 0; i < 9; i++) const {'read': true, 'settled': false, 'now_te': '', 'now_en': '', 'events': <Object?>[]}]);
+    final looks = w.repo.watched.length;
+    w.camera.walker = 1;
+    for (var i = 0; i < 90 && w.repo.watched.length == looks; i++) {
+      await w.run(1);
+    }
+    double oldest(Map<String, Object?> look) => ((look['ago'] as List).first as num).toDouble();
+    final first = oldest(w.repo.watched.last);
+    await w.run(20);
+    expect(w.repo.watched.length, looks + 3, reason: 'twice more, not for ever');
+    expect(oldest(w.repo.watched[looks + 1]), greaterThan(first));
+    await w.run(2, turning: 0.6);
+    final at = w.now, seen = w.repo.watched.length;
+    for (var i = 0; i < 90 && w.repo.watched.length == seen; i++) {
+      await w.run(1);
+    }
+    expect(oldest(w.repo.watched.last), lessThanOrEqualTo(w.now.difference(at).inMilliseconds / 1000 + 0.2));
+  });
+
+  testWidgets('"the same as last time?" says the price it would take', (tester) async {
+    final w = _World(tester);
+    await w.open({
+      ..._yes,
+      askodoxLiveKnownPrefs: '{"b1":{"scale":"కాటా","cashbox":"గల్లా పెట్టె"}}',
+      askodoxLiveOrdersPrefs: '{"b1":{"kind":"number","te":"బరువు లెక్క","en":"Weight worked out","what":"w","calc":{"f":"x*240","show":"₹{v}","te":"{v} రూపాయలు","en":"{v} rupees","adds":true}}}',
+    });
+    await w.run(3);
+    expect(w.words('askodoxLiveRecall'), 'Shall I do the same as last time? Weight worked out (weight × 240)');
+    expect(w.spoken.last, endsWith('Weight worked out, weight times 240'));
   });
 }

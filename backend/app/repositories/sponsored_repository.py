@@ -28,6 +28,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.database.columns import add_column
+
 ADVERTISER_KINDS = ("brand", "seller", "provider", "influencer", "affiliate", "agency", "other")
 CAMPAIGN_KINDS = (
     "sponsored_listing", "deal", "seller_promotion", "provider_promotion", "influencer_video", "affiliate_link",
@@ -155,7 +157,7 @@ class SponsoredRepository:
             have = {r["name"] for r in conn.execute("PRAGMA table_info(sponsored_campaigns)").fetchall()}
             for column, kind in _EXTRA_COLUMNS.items():
                 if column not in have:
-                    conn.execute(f"ALTER TABLE sponsored_campaigns ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE sponsored_campaigns ADD COLUMN {column} {kind}")
 
     # ----------------------------------------------------------- advertisers --
 

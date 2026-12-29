@@ -8,6 +8,7 @@ import '../../core/flags/askodox_release_phase.dart' show askodoxPhase2;
 import '../../core/providers/backend_providers.dart' show askodoxSignedApiProvider;
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../services/in_app_assistant_service.dart';
+import '../pos/data/pos_repository.dart' show askodoxListsAfterTalk, askodoxPosRepositoryProvider;
 import '../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 
 /// One thing said on a page's bar, for the chat's own brain.
@@ -86,6 +87,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
           if (data['to_chat'] == true) return const AskodoxPageAnswer('', toChat: true);
           final said = InAppAssistantDecision.fromJson(Map<String, dynamic>.from(data));
           unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${said.entities['billed_shop'] ?? ''}')); // a bill made by talk
+          askodoxListsAfterTalk(ref.read(askodoxPosRepositoryProvider), said.action);
           if (said.reply.trim().isEmpty && '${data['open_page'] ?? ''}'.isEmpty && said.appAction == null) return null;
           return AskodoxPageAnswer(said.reply.trim(),
               chips: said.suggestions, action: said.appAction, openPage: '${data['open_page'] ?? ''}', wrote: '${said.entities['wrote'] ?? ''}'.isNotEmpty);

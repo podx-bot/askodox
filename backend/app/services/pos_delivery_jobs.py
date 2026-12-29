@@ -25,9 +25,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote_plus
 
-from app.database.columns import add_column
 from app.services import change_money, fair_deal, pay_when
-from app.services.pos_store import IST, PosError
+from app.services.pos_store import IST, PosError, tables_once
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS pos_order_numbers (business_id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)",
@@ -41,6 +40,7 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS idx_pos_dlv_jobs_user ON pos_dlv_jobs(assignee_user, status)",
     "CREATE TABLE IF NOT EXISTS pos_dlv_asks (job_id TEXT NOT NULL, user_id TEXT NOT NULL, answer TEXT NOT NULL DEFAULT"
     " 'waiting', asked_at TEXT NOT NULL, answered_at TEXT, PRIMARY KEY (job_id, user_id))",
+    "CREATE INDEX IF NOT EXISTS idx_pos_dlv_asks_user ON pos_dlv_asks(user_id)",
     "CREATE TABLE IF NOT EXISTS pos_work_status (user_id TEXT PRIMARY KEY, colour TEXT NOT NULL, reason TEXT NOT NULL"
     " DEFAULT '', set_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS pos_route_cache (pair TEXT PRIMARY KEY, km REAL, minutes INTEGER, at TEXT NOT NULL)",
@@ -238,14 +238,7 @@ class PosDeliveryJobs:
         self.maps = maps
         self.collect = collect  # PosPaymentAlerts (owner-UPI collect requests)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
-        with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
-            change_money.ensure_schema(conn)
-            for table, column, kind in MIGRATIONS:
-                have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
-                if column not in have:
-                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+        tables_once(store, "pos_delivery_jobs", [*SCHEMA, change_money.SCHEMA], MIGRATIONS)
 
     def _now(self) -> datetime:
         return self.clock()
@@ -292,6 +285,8 @@ class PosDeliveryJobs:
 
     # ------------------------------------------------------------------ people
     def _people(self, conn: sqlite3.Connection, business_id: str) -> List[Dict[str, Any]]:
+        from app.services.account_identity import account_of
+
         owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
         people: List[Dict[str, Any]] = []
         if owner:
@@ -300,7 +295,7 @@ class PosDeliveryJobs:
                               " AND active = 1 AND role != 'owner'", (business_id,)):
             phone = re.sub(r"\D", "", str(r["phone_key"] or ""))[-10:]
             # An account id is 'app-phone-<number>': staff who never opened the app yet still get the push later.
-            pid = r["app_user_id"] or (f"app-phone-{phone}" if len(phone) == 10 else "")
+            pid = r["app_user_id"] or account_of(conn, phone) or (f"app-phone-{phone}" if len(phone) == 10 else "")
             if not pid:
                 continue
             people.append({"id": pid, "role": r["role"], "phone": phone,
@@ -314,7 +309,7 @@ class PosDeliveryJobs:
             for r in conn.execute("SELECT app_user_id, label, phone_key FROM pos_members WHERE business_id = ? AND active = 1"
                                   " AND role = 'delivery'", (other,)):
                 phone = re.sub(r"\D", "", str(r["phone_key"] or ""))[-10:]
-                pid = r["app_user_id"] or (f"app-phone-{phone}" if len(phone) == 10 else "")
+                pid = r["app_user_id"] or account_of(conn, phone) or (f"app-phone-{phone}" if len(phone) == 10 else "")
                 if pid and pid not in seen:
                     seen.add(pid)
                     people.append({"id": pid, "role": "delivery", "phone": phone,
@@ -325,7 +320,7 @@ class PosDeliveryJobs:
         """The shop's people, free first: 🟢, then 🟠, then grey, then 🔴 (each with its own phone for a tel: call)."""
         order = {"free": 0, "busy": 1, "unknown": 2, "off": 3}
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
+            self.store._require(conn, business_id, user, "sell")  # who sends a delivery: every colleague's own number is in it (full audit 2026-12-28)
             people = self._people(conn, business_id)
             for p in people:
                 p.update(self.status_of(conn, p["id"]))
@@ -441,7 +436,13 @@ class PosDeliveryJobs:
             a["phone"] = names.get(a["user"], {}).get("phone", "")
         shop = self.store._business_row(conn, row["business_id"])
         role = names.get(viewer, {}).get("role", "")
-        said = (lambda words: words) if self._sees_home(row, viewer, role) else hide_point
+        if self._his_only(conn, row["business_id"], viewer):
+            role = "delivery"
+        everybody = {a["user"] for a in asks}
+        if role in ("", "delivery"):  # a person who was asked sees their own answer, not the colleagues' numbers
+            asks = [a for a in asks if a["user"] == viewer]
+        said = (lambda words: words) if self._sees_home(row, viewer, role) else \
+            hide_point if viewer in everybody or viewer == row["assignee_user"] else (lambda words: "")  # not asked: whose home it is stays unsaid
         if row.get("desk_order_id") and self._order_pin(conn, row["desk_order_id"]) is None and self._has_desk(conn):
             place = conn.execute("SELECT address FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
             row = {**row, "ask_place": place is not None and len(place["address"] or "") < 6}
@@ -454,16 +455,25 @@ class PosDeliveryJobs:
             "id": row["id"], "business_id": row["business_id"], "shop": shop["name"], "order_no": row["order_no"],
             "label": f"#{row['order_no']}", "from": said(row["from_text"]), "to": said(row["to_text"]), "item": row["item"],
             "fee_paise": row["fee_paise"], "collect_paise": self._to_collect(conn, row), "km": row["km"],
-            "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"],
+            "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"] if role not in ("", "delivery") or row["assignee_user"] == viewer else "",
             "assignee_label": names.get(row["assignee_user"], {}).get("label", ""), "auto_first": bool(row["auto_first"]),
             "money_mode": row["money_mode"], "request": request, "asks": asks, "mine": row["assignee_user"] == viewer,
             "created_at": row["created_at"], "done_at": row["done_at"],
             **self._way(conn, row, viewer, role, dict(shop)),
             "desk_order_id": row.get("desk_order_id") or "",
             "customer_phone": self._order_phone(conn, row) if row["assignee_user"] == viewer else "",
-            **self._customer_part(row, viewer, shop["name"], {a["user"] for a in asks}),
-            "change": self._change(conn, row, viewer, {a["user"] for a in asks}),
+            **self._customer_part(row, viewer, shop["name"], everybody, self._may_share(conn, row["business_id"], viewer)),
+            "change": self._change(conn, row, viewer, everybody),
         }
+
+    HIS = " AND (j.assignee_user = ? OR EXISTS (SELECT 1 FROM pos_dlv_asks a WHERE a.job_id = j.id AND a.user_id = ?))"
+
+    def _his_only(self, conn: sqlite3.Connection, business_id: str, viewer: str) -> bool:
+        """A member of the shop to whom the owner gave neither the orders nor deliveries: he sees the ones he was asked for or given,
+        as a delivery person sees them. Any helper read each customer's number, home and pin and his colleagues' numbers here (full
+        audit 2026-12-28)."""
+        role = self.store.role_of(conn, business_id, viewer)
+        return role not in (None, "delivery") and not self.store.works_desk(conn, business_id, viewer, role)
 
     @staticmethod
     def _sees_home(row: Dict[str, Any], viewer: str, role: str) -> bool:
@@ -521,12 +531,17 @@ class PosDeliveryJobs:
             return None
         return change_money.view(conn, dict(order))
 
+    def _may_share(self, conn: sqlite3.Connection, business_id: str, viewer: str) -> bool:
+        role = self.store.role_of(conn, business_id, viewer)
+        return role is not None and "sell" in self.store.permissions_of(conn, business_id, viewer, role)
+
     @staticmethod
-    def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set) -> Dict[str, Any]:
+    def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set, may: bool) -> Dict[str, Any]:
         """Tracking link + drop code for the CUSTOMER. The person carrying the parcel never sees the code: they get it
-        from the customer at the door, which proves the hand-over (owner list 2026-11-30)."""
+        from the customer at the door, which proves the hand-over (owner list 2026-11-30). ``may``: they send it to the customer; a
+        colleague could read it before he was asked, or tell it to the one who goes (full audit 2026-12-28)."""
         token = row.get("track_token") or ""
-        carries = viewer == row.get("assignee_user") or viewer in carriers  # they could answer in the customer's name
+        carries = not may or viewer == row.get("assignee_user") or viewer in carriers  # they could answer in the customer's name
         out: Dict[str, Any] = {"track_path": f"/t/{token}" if token and not carries else "", "code_needed": bool(row.get("code_shared_at")),
                                "proof": row.get("proof") or ""}
         if token and row.get("drop_code") and not carries:
@@ -563,8 +578,13 @@ class PosDeliveryJobs:
                                          "from_lng": start and start[1], "to_lat": end and end[0], "to_lng": end and end[1]})
             data = {**data, **self._pin_route(ends)}
         ask = data.get("ask") or "free"
+        from app.services import said_once
+
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
+            was = said_once.seen(conn, business_id, "delivery", "", data.get("client_txn_id"))
+            if was is not None:  # the same yes after a lost answer: nobody is asked a second time
+                return self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (was["id"],)).fetchone()), user)
             people = {p["id"]: p for p in self._people(conn, business_id)}
             auto = ask == "auto" and self.dispatcher is not None
             if ask in ("free", "auto"):
@@ -596,6 +616,7 @@ class PosDeliveryJobs:
                           1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now,
                           secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}", *(start or (None, None)),
                           *(end or (None, None))))
+            said_once.keep(conn, business_id, "delivery", "", data.get("client_txn_id"), {"id": jid}, now)
             if data.get("desk_order_id"):
                 try:
                     conn.execute("UPDATE pos_dlv_jobs SET desk_order_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM"
@@ -666,7 +687,7 @@ class PosDeliveryJobs:
         got = self.dispatcher.tick("shop", job_id)
         self._apply_dispatch(run["meta"].get("business_id", ""), job_id, got)
 
-    def tick_open(self, business_id: str = "", user: str = "") -> None:
+    def tick_open(self, business_id: str = "", user: str = "", only: str = "") -> None:
         if self.dispatcher is None:
             return
         with self.store._connect() as conn:
@@ -677,6 +698,8 @@ class PosDeliveryJobs:
                 rows = conn.execute("SELECT DISTINCT j.id FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id"
                                     " WHERE a.user_id = ? AND j.status = 'asking'", (user,)).fetchall()
         for r in rows:
+            if only and r["id"] != only:
+                continue
             try:
                 self.tick(r["id"])
             except Exception:
@@ -695,19 +718,24 @@ class PosDeliveryJobs:
         self.tick(job_id)
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "view")
-            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ? AND business_id = ?", (job_id, business_id)).fetchone()
+            only = self._his_only(conn, business_id, user)
+            row = conn.execute("SELECT j.* FROM pos_dlv_jobs j WHERE j.id = ? AND j.business_id = ?" + (self.HIS if only else ""),
+                               (job_id, business_id, *([user, user] if only else []))).fetchone()
             if row is None:
                 raise PosError(404, "job", "Job not found.")
             return self._view(conn, dict(row), user)
 
-    def jobs(self, business_id: str, user: str) -> Dict[str, Any]:
+    def jobs(self, business_id: str, user: str, job_id: str = "") -> Dict[str, Any]:
+        """``job_id`` = only that one: a page that waits for ONE delivery asked for all 60 every five seconds (full audit 2026-12-28)."""
         since = (self._now() - timedelta(days=2)).isoformat()
-        self.tick_open(business_id=business_id)
+        self.tick_open(business_id=business_id, only=job_id)
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "view")
-            rows = conn.execute("SELECT * FROM pos_dlv_jobs WHERE business_id = ? AND (status IN ('asking','given',"
-                                "'picked') OR created_at >= ?) ORDER BY created_at DESC LIMIT 60",
-                                (business_id, since)).fetchall()
+            only = self._his_only(conn, business_id, user)
+            rows = conn.execute("SELECT j.* FROM pos_dlv_jobs j WHERE j.business_id = ? AND (j.status IN ('asking','given','picked') OR"
+                                " j.created_at >= ?)" + (self.HIS if only else "") + (" AND j.id = ?" if job_id else "")
+                                + " ORDER BY j.created_at DESC LIMIT 60",
+                                (business_id, since, *([user, user] if only else []), *([job_id] if job_id else []))).fetchall()
             return {"jobs": [self._view(conn, dict(r), user) for r in rows]}
 
     def give(self, business_id: str, user: str, job_id: str, person: str, *, by_rule: bool = False) -> Dict[str, Any]:
@@ -756,8 +784,25 @@ class PosDeliveryJobs:
             raise PosError(404, "job", "Job not found.")
         return dict(row)
 
-    def mine(self, user: str) -> Dict[str, Any]:
-        """Offers waiting for my answer and my own running jobs, from every shop I work for."""
+    def _mine_one(self, user: str, job_id: str) -> Dict[str, Any]:
+        """The same answer with one job in it, wherever it stands: the change at the door asks every three seconds."""
+        self.tick_open(user=user, only=job_id)
+        out: Dict[str, Any] = {"offers": [], "running": [], "change_open": []}
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+            if row is not None and row["assignee_user"] == user and row["status"] in ("given", "picked"):
+                out["running"] = [self._view(conn, dict(row), user)]
+            elif row is not None and row["assignee_user"] == user and row["status"] == "done" and self._has_desk(conn):
+                out["change_open"] = [c for c in change_money.ChangeMoney.open_for(self, conn, user) if c["id"] == job_id]
+            elif row is not None and row["status"] == "asking" and conn.execute(
+                    "SELECT 1 FROM pos_dlv_asks WHERE job_id = ? AND user_id = ?", (job_id, user)).fetchone():
+                out["offers"] = [self._offer(conn, dict(row), user)]
+        return out
+
+    def mine(self, user: str, job_id: str = "") -> Dict[str, Any]:
+        """Offers waiting for my answer and my own running jobs, from every shop I work for (``job_id`` = only that one)."""
+        if job_id:
+            return self._mine_one(user, job_id)
         self.tick_open(user=user)
         with self.store._connect() as conn:
             offers = conn.execute("SELECT j.* FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id WHERE"
@@ -1012,15 +1057,19 @@ class PosDeliveryJobs:
             role = self.store._require(conn, business_id, user, "view")
             if not self._has_desk(conn):
                 return {"deliveries": []}
+            only = self._his_only(conn, business_id, user)
+            role = "delivery" if only else role
             rows = [dict(r) for r in conn.execute(
                 "SELECT j.*, o.notes AS o_notes, o.stage AS o_stage, o.assignee AS o_assignee, o.address AS o_address,"
                 " o.customer_phone AS o_phone, o.lat AS o_lat, o.lng AS o_lng, o.bill_paise AS o_bill FROM pos_dlv_jobs j"
                 " JOIN pos_desk_orders o ON o.id = j.desk_order_id WHERE j.business_id = ? AND ((j.status IN ('asking',"
-                " 'given', 'picked') AND j.created_at >= ?) OR (j.status = 'done' AND j.done_at >= ?))"
+                " 'given', 'picked') AND j.created_at >= ?) OR (j.status = 'done' AND j.done_at >= ?))" + (self.HIS if only else "") +
                 " ORDER BY j.created_at DESC LIMIT 12",
-                (business_id, (now - timedelta(hours=12)).isoformat(), (now - timedelta(minutes=2)).isoformat()))]
+                (business_id, (now - timedelta(hours=12)).isoformat(), (now - timedelta(minutes=2)).isoformat(),
+                 *([user, user] if only else [])))]
             people = {p["id"]: p for p in self._people(conn, business_id)}
             shop_pin = self._shop_pin(conn, business_id)
+            may = self._may_share(conn, business_id, user)
             asks: Dict[str, List[str]] = {r["id"]: [a["user_id"] for a in conn.execute(
                 "SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no' ORDER BY asked_at", (r["id"],))] for r in rows}
         out = []
@@ -1037,7 +1086,7 @@ class PosDeliveryJobs:
             until = [a["until"] for a in (run or {}).get("asked", []) if a["state"] == "waiting"] if (run or {}).get("state") == "running" else []
             left = round((datetime.fromisoformat(min(until)) - now).total_seconds()) if until else 0
             view = self._customer_part({**r, "ask_place": spot(r["o_lat"], r["o_lng"]) is None and len(r["o_address"] or "") < 6}, user,
-                                       self._shop_name(business_id), set(asks[r["id"]]))
+                                       self._shop_name(business_id), set(asks[r["id"]]), may)
             out.append({
                 "order_id": r["desk_order_id"], "job_id": r["id"], "token": int(token.group(1)) if token else 0,
                 "order_no": r["order_no"], "item": r["item"], "total_paise": r["o_bill"] or 0,
@@ -1049,7 +1098,7 @@ class PosDeliveryJobs:
                 "share_text": view.get("share_text", ""),
                 **self._where(r, state, spot(r["to_lat"], r["to_lng"]) or spot(r["o_lat"], r["o_lng"]))})
             if not self._sees_home(r, user, role):
-                out[-1]["place"] = hide_point(out[-1]["place"])
+                out[-1]["place"] = hide_point(out[-1]["place"]) if user in asks[r["id"]] or user == r["assignee_user"] else ""
                 for key in ("drop", "drop_guess", "customer_phone"):  # another person's customer
                     out[-1].pop(key, None)
         return {"deliveries": out, "shop_pin": {"lat": shop_pin[0], "lng": shop_pin[1]} if shop_pin else None}
@@ -1218,9 +1267,11 @@ class PosDeliveryJobs:
         return request
 
     def day(self, business_id: str, user: str, day: str = "") -> Dict[str, Any]:
-        """Day report per person: jobs done, cash each one is holding, UPI, paid before -- by order number."""
+        """Day report per person: jobs done, cash each one is holding, UPI, paid before -- by order number. Who may not see the
+        shop's bills sees his own line only."""
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
+            role = self.store._require(conn, business_id, user, "view")
+            everybody = self.store.may_see(conn, business_id, user, role, "bills")
             start = self._now().astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0)
             if day:
                 try:
@@ -1236,6 +1287,8 @@ class PosDeliveryJobs:
             extra = {r["id"]: change_money.extra_cash(conn, r["desk_order_id"]) for r in rows} if self._has_desk(conn) else {}
         per: Dict[str, Dict[str, Any]] = {}
         for r in rows:
+            if not everybody and r["assignee_user"] != user:
+                continue
             p = per.setdefault(r["assignee_user"], {"user": r["assignee_user"], "label": names.get(r["assignee_user"], ""),
                                                     "jobs": 0, "cash_paise": 0, "upi_paise": 0, "prepaid": 0,
                                                     "fee_paise": 0, "orders": []})

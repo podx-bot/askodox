@@ -23,6 +23,7 @@ import time
 from contextlib import closing
 from typing import Any
 
+from app.database.columns import add_column
 from app.services.pii_mask import mask_sensitive
 
 ROLES = ("buyer", "seller", "service_provider", "service_taker")
@@ -52,7 +53,7 @@ def _connect(db_path: str) -> sqlite3.Connection:
         user_id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, updated_at REAL NOT NULL)""")
     # "Clear my personalization": from this moment nothing older (memory or earlier chats) personalizes answers.
     if "cleared_at" not in {r["name"] for r in conn.execute("PRAGMA table_info(profile_memory_settings)")}:
-        conn.execute("ALTER TABLE profile_memory_settings ADD COLUMN cleared_at REAL")
+        add_column(conn, "ALTER TABLE profile_memory_settings ADD COLUMN cleared_at REAL")
     return conn
 
 

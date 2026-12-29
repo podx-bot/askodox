@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import '../../core/storage/own_files.dart' show askodoxFileName;
 
 /// Creator Camera videos kept INSIDE ASKODOX (owner 2026-12-04: "save chesthe gallery lo kaadu, ASKODOX lo ki upload
 /// avvali"). Every take is moved into the app's own folder on the phone (never the phone gallery) and copied to the
@@ -9,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 /// whether it was posted for review. The note never holds anything but these flags and the title.
 class AskodoxCreatorClip {
   const AskodoxCreatorClip({required this.file, required this.at, required this.title, this.uploaded = false,
-      this.posted = false, this.bytes = 0});
+      this.posted = false, this.bytes = 0, this.owner = ''});
 
   final File file;
   final DateTime at;
@@ -17,7 +18,16 @@ class AskodoxCreatorClip {
   final bool uploaded, posted;
   final int bytes;
 
+  /// See [AskodoxCreatorLibrary.owner].
+  final String owner;
+
   String get path => file.path;
+}
+
+/// The mark of an account in a take's note.
+String askodoxCreatorOwner(String? account) {
+  final id = (account ?? '').trim();
+  return id.isEmpty ? '' : askodoxFileName('creator:$id');
 }
 
 /// The title the copy in ASKODOX gets (the person's own videos are found again by it). Month as a word: the server
@@ -32,9 +42,15 @@ String askodoxCreatorTitle(DateTime at) {
 String askodoxMegabytes(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB';
 
 class AskodoxCreatorLibrary {
-  AskodoxCreatorLibrary({Future<Directory> Function()? base}) : _base = base ?? getApplicationDocumentsDirectory;
+  AskodoxCreatorLibrary({Future<Directory> Function()? base, String? account})
+      : _base = base ?? getApplicationDocumentsDirectory,
+        owner = askodoxCreatorOwner(account);
 
   final Future<Directory> Function() _base;
+
+  /// Whose takes these are (full audit 2026-12-28: the next number on this phone saw, and could post, the last one's
+  /// videos). Not the number itself; '' = nobody is signed in. A take kept before that has no owner and is seen by all.
+  final String owner;
 
   Future<Directory> _dir() async {
     final dir = Directory('${(await _base()).path}/askodox_creator');
@@ -60,7 +76,8 @@ class AskodoxCreatorLibrary {
         await source.delete();
       } catch (_) {}
     }
-    final clip = AskodoxCreatorClip(file: kept, at: when, title: askodoxCreatorTitle(when), bytes: kept.lengthSync());
+    final clip =
+        AskodoxCreatorClip(file: kept, at: when, title: askodoxCreatorTitle(when), bytes: kept.lengthSync(), owner: owner);
     await _write(clip);
     return clip;
   }
@@ -70,6 +87,7 @@ class AskodoxCreatorLibrary {
         'at': clip.at.millisecondsSinceEpoch,
         'uploaded': clip.uploaded,
         'posted': clip.posted,
+        if (clip.owner.isNotEmpty) 'owner': clip.owner,
       }));
 
   /// The kept takes, newest first.
@@ -83,6 +101,8 @@ class AskodoxCreatorLibrary {
         final raw = jsonDecode(await _note(entry).readAsString());
         if (raw is Map) note = Map<String, Object?>.from(raw);
       } catch (_) {}
+      final whose = '${note['owner'] ?? ''}';
+      if (whose.isNotEmpty && whose != owner) continue;
       final at = DateTime.fromMillisecondsSinceEpoch(
           (note['at'] as num?)?.toInt() ?? entry.lastModifiedSync().millisecondsSinceEpoch);
       out.add(AskodoxCreatorClip(
@@ -92,6 +112,7 @@ class AskodoxCreatorLibrary {
         uploaded: note['uploaded'] == true,
         posted: note['posted'] == true,
         bytes: entry.lengthSync(),
+        owner: whose,
       ));
     }
     out.sort((a, b) => b.at.compareTo(a.at));
@@ -101,7 +122,7 @@ class AskodoxCreatorLibrary {
   /// Remembers that the copy went up / was posted.
   Future<AskodoxCreatorClip> mark(AskodoxCreatorClip clip, {bool? uploaded, bool? posted}) async {
     final next = AskodoxCreatorClip(file: clip.file, at: clip.at, title: clip.title, bytes: clip.bytes,
-        uploaded: uploaded ?? clip.uploaded, posted: posted ?? clip.posted);
+        uploaded: uploaded ?? clip.uploaded, posted: posted ?? clip.posted, owner: clip.owner.isEmpty ? owner : clip.owner);
     await _write(next);
     return next;
   }

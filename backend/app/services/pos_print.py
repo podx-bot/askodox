@@ -58,7 +58,10 @@ MAX_PRINTED = 500
 MAX_COPIES = 50
 MAX_PIXELS = 50_000_000
 MAX_BUILT_BYTES = 200 * 1024 * 1024
-SHOP_LIVE_BYTES = 1024 * 1024 * 1024
+# The disk is 2 GB and shared with the database: the waiting files of all shops together and of one shop follow it
+# (full audit 2026-12-28; before, 3 GB had to be free on a 2 GB disk, so every customer would have read "busy").
+ALL_LIVE_BYTES = 400 * 1024 * 1024
+SHOP_LIVE_BYTES = 100 * 1024 * 1024
 JOB_SECONDS = 60
 PRINT_ORDERS_PER_DAY = 300
 UPLOADS_PER_IP_MINUTE = 30
@@ -418,9 +421,11 @@ def _count_pdf(data: bytes) -> int:
 def _check_image(data: bytes) -> int:
     from PIL import Image
 
+    from app.services import photo_safety
+
     try:
         with Image.open(io.BytesIO(data)) as img:
-            width, height = img.size
+            width, height = photo_safety.sent_size(img)
             if width * height > MAX_PIXELS:
                 raise PosError(413, "too_big_photo", "ఫోటో చాలా పెద్దది. చిన్నది చేసి పంపండి.")
             img.verify()
@@ -443,7 +448,9 @@ def _image_page(data: bytes, size: str) -> bytes:
     """One PDF page of the paper size with the photo fitted inside a 5 mm margin (upright, turned to fit best)."""
     from PIL import Image, ImageOps
 
-    Image.MAX_IMAGE_PIXELS = MAX_PIXELS
+    from app.services import photo_safety
+
+    photo_safety.install()  # this may run in its own process
     paper_w, paper_h = SIZES.get(size, SIZES["A4"])
     margin = 5 * 72 / 25.4
     with Image.open(io.BytesIO(data)) as raw:
@@ -887,15 +894,19 @@ class PosPrint:
         return business
 
     def _free_space_ok(self, conn: sqlite3.Connection, business_id: str, adding: int) -> None:
-        min_free = float(os.getenv("ASKODOX_PRINT_MIN_FREE_GB", "3")) * 1024 ** 3
-        max_total = float(os.getenv("ASKODOX_PRINT_MAX_TOTAL_GB", "20")) * 1024 ** 3
+        from app.services import volume
+
+        set_free, set_total = os.getenv("ASKODOX_PRINT_MIN_FREE_GB", ""), os.getenv("ASKODOX_PRINT_MAX_TOTAL_GB", "")
+        max_total = float(set_total) * 1024 ** 3 if set_total else ALL_LIVE_BYTES
         live = conn.execute("SELECT COALESCE(SUM(bytes), 0) FROM pos_print_files WHERE deleted_at IS NULL").fetchone()[0]
         shop = conn.execute("SELECT COALESCE(SUM(bytes), 0) FROM pos_print_files WHERE deleted_at IS NULL AND business_id = ?",
                             (business_id,)).fetchone()[0]
         os.makedirs(self.files_dir, exist_ok=True)
-        free = shutil.disk_usage(self.files_dir).free
-        if free < min_free or live + adding > max_total:
-            print(f"ASKODOX PRINT DISK busy free_gb={free / 1024 ** 3:.1f} live_gb={live / 1024 ** 3:.2f}", flush=True)
+        # A room of its own (another disk, ASKODOX_PRINT_DIR) can be given its own number; else the one rule for all.
+        ok = (shutil.disk_usage(self.files_dir).free >= float(set_free) * 1024 ** 3 if set_free
+              else volume.room_for(self.files_dir, adding))
+        if not ok or live + adding > max_total:
+            print(f"ASKODOX PRINT DISK busy room_mb={volume.room(self.files_dir) // volume.MB} live_mb={live // volume.MB}", flush=True)
             raise PosError(503, "busy", "కాసేపాగి మళ్ళీ పంపండి (busy, try again in a while).")
         if shop + adding > SHOP_LIVE_BYTES:
             raise PosError(503, "busy", "ఈ షాప్‌కి చాలా ఫైళ్ళు వచ్చాయి. కాసేపాగి పంపండి.")
@@ -1247,7 +1258,7 @@ class PosPrint:
         billed_by = actor
         with closing(self.store._connect()) as conn:
             role = self.store.role_of(conn, business_id, actor)
-            if role is None or "sell" not in PERMISSIONS[role]:
+            if role is None or "sell" not in self.store.permissions_of(conn, business_id, actor, role):
                 billed_by = owner
         out = desk.bill(business_id, billed_by, order_id, client_txn_id=txn or f"print-{order_id}"[:64],
                         pay_full={"method": method, "reference": reference})

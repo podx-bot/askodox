@@ -15,13 +15,14 @@ the job and task size; people who join take the same job.
 """
 from __future__ import annotations
 
-import hashlib
 import secrets
 import sqlite3
 import uuid
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+
+from app.services import person_ref
 
 MAX_MEMBERS = 4
 MAX_TEAMS_PER_PERSON = 1
@@ -88,7 +89,9 @@ class WorkTeams:
 
     @staticmethod
     def _member_ref(team_id: str, user_id: str) -> str:
-        return "m_" + hashlib.sha256(f"{team_id}:{user_id}".encode()).hexdigest()[:10]
+        """What the others in the team get for a person. Made anew for every answer: the ``member`` column of older teams
+        holds a plain hash, which gives the number away to whoever tries all of them (full audit 2026-12-28)."""
+        return person_ref.ref(user_id, f"team:{team_id}")
 
     def _team_of(self, db: sqlite3.Connection, user_id: str) -> Optional[sqlite3.Row]:
         return db.execute(
@@ -194,7 +197,7 @@ class WorkTeams:
             if team is None:
                 return {"team": None}
             rows = db.execute(
-                "SELECT m.user_id, m.member, m.name, m.wear, m.joined_at, s.steps, s.moved_at "
+                "SELECT m.user_id, m.name, m.wear, m.joined_at, s.steps, s.moved_at "
                 "FROM work_team_members m LEFT JOIN work_team_steps s "
                 "ON s.team_id = m.team_id AND s.user_id = m.user_id AND s.day = ? "
                 "WHERE m.team_id = ? ORDER BY m.joined_at",
@@ -206,7 +209,7 @@ class WorkTeams:
             moved = row["moved_at"]
             active = bool(moved) and datetime.fromisoformat(moved) >= cutoff
             members.append({
-                "member": row["member"],
+                "member": self._member_ref(team["id"], row["user_id"]),
                 "name": row["name"],
                 "wear": row["wear"],
                 "steps": int(row["steps"] or 0),

@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.api.ranged import ranged
 from app.api.routes.pos import _call, _online_sync, _purchases, _store, _user
 from app.services import rate_limit
 from app.services.camera_work import CameraWork, MAX_PHOTOS, REEL_MAX_CLIPS, build_reel, reel_script
@@ -264,7 +265,7 @@ def camera_reel_video(business_id: str, token: str, request: Request):
     """The made video for the in-app player / share sheet (the random 24-hour token is the key)."""
     rate_limit.check(request, "camera-reel-get", limit=120)
     video = _call(_camera(request).reel, business_id, token)
-    return Response(video, media_type="video/mp4", headers={"Cache-Control": "private, max-age=600"})
+    return ranged(request, video, "video/mp4", {"Cache-Control": "private, max-age=600"})
 
 
 @router.get("/businesses/{business_id}/camera-work/log")

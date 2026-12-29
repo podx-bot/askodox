@@ -15,6 +15,7 @@ import '../../pos/presentation/pos_records_screens.dart' show AskodoxPosItemForm
 import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 13): the shop's items `/pos/:id/items`. Top = how many items (and how many are
 /// low), middle = ONE list with a search (tap = that item's own page), bottom = ONE big button (add an item). Ready
@@ -52,14 +53,16 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
   }
 
   Future<void> _load() async {
+    void show(List<AskodoxJson> items) {
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+      });
+    }
+
     try {
-      final items = await _repo.products(widget.businessId);
-      if (mounted) {
-        setState(() {
-          _items = items;
-          _error = null;
-        });
-      }
+      show(await _repo.keptProducts(widget.businessId, meanwhile: show, again: Duration.zero)); // here the items are worked on
     } catch (e) {
       if (mounted && _items == null) setState(() => _error = e);
     }
@@ -131,7 +134,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxItemsSteps'),
           title: title,
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');

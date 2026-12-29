@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/domain/shop_forms.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../core/i18n/how_many.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 27): the shop's ready list `/pos/:id/catalogue`.
@@ -188,7 +189,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final d = _data;
-    if (d == null) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
+    if (d == null) return AskodoxStepScaffold(title: title, more: more, body: const AskodoxPageLoading());
     final cats = askodoxPosList(d['categories']);
     return switch (_step) {
       2 => _items(title, more, cats),

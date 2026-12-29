@@ -7,6 +7,9 @@ class DuplicateInboundMessageError(RuntimeError):
     """Raised when Meta retries an inbound WhatsApp message already claimed."""
 
 
+TEXT_ROOM = 4096  # letters: the longest message WhatsApp sends; a made-up 3 MB one was kept whole (full audit 2026-12-28)
+
+
 class InboundMessageRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
@@ -46,7 +49,7 @@ class InboundMessageRepository:
             (
                 provider_message_id,
                 sender_mobile,
-                message_text,
+                str(message_text or "")[:TEXT_ROOM],
             )
         )
         return int(cursor.rowcount or 0) == 1
@@ -77,7 +80,7 @@ class InboundMessageRepository:
                 (
                     provider_message_id,
                     sender_mobile,
-                    message_text,
+                    str(message_text or "")[:TEXT_ROOM],
                 )
             )
         except sqlite3.IntegrityError as error:

@@ -117,7 +117,8 @@ def renew_session(payload: RenewRequest, request: Request) -> dict:
     except Exception:
         raise HTTPException(status_code=503, detail="Sign-in could not be checked right now.") from None
     database = container.settings.database_path
-    user_id = account_identity.existing(database, claims["phone_number"])
+    user_id = None if account_identity.foreign_lookalike(claims["phone_number"]) else \
+        account_identity.existing(database, claims["phone_number"])
     if not user_id:
         raise HTTPException(status_code=401, detail=dict(SIGN_IN_AGAIN))
     from app.api.routes.account_privacy import deleted_before

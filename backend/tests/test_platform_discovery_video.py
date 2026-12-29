@@ -159,7 +159,7 @@ def test_ask_about_a_video_is_honest_and_leads_to_local_and_online_options(api):
     assert answer["analyzed"] is False and "haven't analyzed" in answer["answer"], "never invents content"
     assert answer["from_source"] == ["Tata Nexon EV review", "Owner review after one year"]
     telugu = client.post(f"/api/videos/{bare['id']}/explain", json={"question": "range?", "language": "te"}).json()
-    assert "విశ్లేషించలేదు" in telugu["answer"] and telugu["next"][0]["label"] == "దగ్గర్లో వెతకండి"
+    assert "నేను వినలేదు" in telugu["answer"] and telugu["next"][0]["label"] == "దగ్గర్లో వెతకండి"
     transcribed = video(
         client, "AC service explained", ["ac repair"], services=["AC repair"], relationship="merchant",
         transcript=("Regular cleaning keeps the cooling strong. The biggest problem is a gas leak in old pipes. "

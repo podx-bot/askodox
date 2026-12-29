@@ -554,6 +554,7 @@ class RequestBody(BaseModel):
     item: str = Field(default="", max_length=200)
     notes: str = Field(default="", max_length=300)
     te: bool = True
+    client_txn_id: str = Field(default="", max_length=64)  # one id for one yes: tapped again after a lost answer = the same trip
 
 
 @router.post("/request")
@@ -581,6 +582,9 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
     if kind not in dj.KINDS:
         raise HTTPException(status_code=422, detail={"code": "kind", "message": "Say what it is: ride, parcel, goods ..."})
     delivery = _delivery()
+    before = delivery.jobs(container).asked_before(user, body.client_txn_id)
+    if before:
+        return _same_request(container, before, kind, run)
     pickup = delivery._resolve_point(container, delivery.Point(**body.pickup.model_dump()), "pickup")
     drop = delivery._resolve_point(container, delivery.Point(**body.drop.model_dump()), "drop")
     rule = delivery._service_rule(container, kind, pickup.get("label") or "")
@@ -607,9 +611,11 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
             requester=user, kind=kind, pickup=pickup, drop=drop,
             partners=free_partners,
             matching_enabled=matching, integration_ready=lambda key: False,
-            details=details, fare_rule=rule, is_test=is_test, road_km=road_km)
+            details=details, fare_rule=rule, is_test=is_test, road_km=road_km, client_txn_id=body.client_txn_id)
     except DeliveryError as error:
         raise _error(error) from None
+    if job.pop("again", False):  # the first tap came in at the same instant: it asks the people
+        return job
     if job["status"] == dj.PARTNER_SEARCH:
         cands = _candidates(container, job)
         if cands:
@@ -623,6 +629,17 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
         demand(container).shown(kind, pickup)
     log.info("ASKODOX DISPATCH request job=%s kind=%s status=%s heat=%s test=%s", job["id"], kind, job["status"], heat.get("level"), int(is_test))
     return job
+
+
+def _same_request(container: Any, job: Dict[str, Any], kind: str, run: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """The same yes again: the trip that is already being asked, never a second set of people. Only when the first try stopped
+    before anybody was asked (the server went down in between) does the asking start now."""
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created_at"])).total_seconds()
+    if job["status"] == dj.PARTNER_SEARCH and age > 20 and dispatcher(container).get("network", job["id"]) is None:
+        cands = _candidates(container, job)
+        if cands:
+            _apply(container, job["id"], dispatcher(container).start("network", job["id"], cands, {"kind": kind, **(run or {})}))
+    return _delivery().jobs(container).get(job["id"]) or job
 
 
 def rush_near(container: Any, kind: str, pickup: Dict[str, Any], user: str, free_partners: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -826,12 +843,71 @@ def photo(job_id: str, step: str, request: Request) -> Response:
     return Response(content=got[0], media_type=got[1], headers={"Cache-Control": "private, no-store"})
 
 
+# How soon Home asks /me again: an offer waits 20 s for its answer, so whoever can get one looks every 15 s. For everybody else
+# (almost every open phone) nothing can happen that a push, a return to the app or their own tap does not bring at once.
+AGAIN_SOON, AGAIN_LATER = 15, 300
+
+
+def _carries_for_a_shop(conn: sqlite3.Connection, user: str) -> bool:
+    """A shop's own delivery people get 20-second offers too, and have no partner record: their role is delivery, or they are
+    green now (free for work; only green people are asked)."""
+    from app.services.account_identity import phone_key
+    from app.services.pos_delivery_jobs import GREY_AFTER
+
+    try:
+        if conn.execute("SELECT 1 FROM pos_members WHERE (app_user_id = ? OR phone_key = ?) AND active = 1 AND role = 'delivery'"
+                        " LIMIT 1", (user, phone_key(user) or user)).fetchone():
+            return True
+        green = conn.execute("SELECT set_at FROM pos_work_status WHERE user_id = ? AND colour = 'free'", (user,)).fetchone()
+        return bool(green) and datetime.now(timezone.utc) - datetime.fromisoformat(green[0]) < GREY_AFTER
+    except (sqlite3.Error, ValueError):
+        return False
+
+
+def _nothing_going_on(container: Any, user: str) -> Optional[Dict[str, Any]]:
+    """The answer for almost every open phone: no trip, no offer, no work, from one connection and a few short looks (full audit
+    2026-12-28: 28 ms of the one processor per question, asked by every phone every 15 seconds = 500 phones filled the
+    server). None = something of theirs may be going on: look properly."""
+    from app.api.routes.platform import user_ref
+    from app.database.reader import read_conn
+
+    _delivery().jobs(container), trips(container), safety(container)  # their tables (made once)
+    path = container.settings.database_path
+    if getattr(_delivery()._resources(container).repo, "db_path", path) != path:
+        return None
+    open_jobs = (*sorted(OPEN), dj.NEEDS_PARTNER)
+    conn = read_conn(path)
+    try:
+        if conn.execute(f"SELECT 1 FROM delivery_jobs WHERE requester = ? AND status IN ({','.join('?' * len(open_jobs))}) LIMIT 1",
+                        (user, *open_jobs)).fetchone():
+            return None
+        if conn.execute("SELECT 1 FROM pf_records WHERE resource = 'delivery_partners' AND archived = 0 AND"
+                        " json_extract(data_json, '$.user_ref') IN (?, ?) LIMIT 1", (user_ref(user), user)).fetchone():
+            return None
+        if conn.execute("SELECT 1 FROM trip_cancel_fees WHERE partner_user = ? AND state = 'due' LIMIT 1", (user,)).fetchone():
+            return None
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_dlv_asks'").fetchone():
+            if conn.execute("SELECT 1 FROM pos_dlv_jobs WHERE assignee_user = ? AND status IN ('given', 'picked') LIMIT 1",
+                            (user,)).fetchone() or \
+               conn.execute("SELECT 1 FROM pos_dlv_jobs j JOIN pos_dlv_asks a ON a.job_id = j.id AND a.user_id = ? WHERE"
+                            " j.status = 'asking' LIMIT 1", (user,)).fetchone():
+                return None
+        return {"trip": None, "offers": [], "driving": [], "partner": None, "consent": TripLive.consent_in(conn, user),
+                "fees_owed": [], "again_s": AGAIN_SOON if _carries_for_a_shop(conn, user) else AGAIN_LATER}
+    except (sqlite3.Error, ValueError):  # a database without one of the tables yet
+        log.exception("dispatch: the short look of /me failed")
+        return None
+
+
 @router.get("/me")
 def me(request: Request, te: bool = True) -> dict:
     """Everything the Home strip shows: my live trip (pill + card), offers waiting for me (both engines, with the
-    seconds left) and the trips I am driving. Every read advances the open loops."""
+    seconds left) and the trips I am driving. Every read advances the open loops. ``again_s`` = when to ask again."""
     user = _authenticated_app_user(request)
     container = request.app.state.container
+    quiet = _nothing_going_on(container, user)
+    if quiet is not None:
+        return quiet
     delivery = _delivery()
     js = delivery.jobs(container)
     out: Dict[str, Any] = {"trip": None, "offers": [], "driving": [], "partner": None,
@@ -878,6 +954,13 @@ def me(request: Request, te: bool = True) -> dict:
             out["driving"].append(_shop_driving(view, te))
     except Exception:
         log.exception("dispatch: shop side of /me failed")
+    going = out["trip"] and out["trip"].get("status") not in (dj.DELIVERED, dj.CONFIRMED)  # a trip that is over waits for its stars
+    waits = going or out["offers"] or out["driving"] or (out["partner"] or {}).get("status") == "ACTIVE"
+    if not waits:
+        from app.database.reader import read_conn
+
+        waits = _carries_for_a_shop(read_conn(container.settings.database_path), user)
+    out["again_s"] = AGAIN_SOON if waits else AGAIN_LATER
     return out
 
 

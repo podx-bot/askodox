@@ -4,6 +4,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../pos/data/save_once.dart';
 
 /// ASKODOX mobility (rides, parcels, local delivery, carpool) -- the ONE
 /// backend system at `/api/delivery/*`. Nothing here is "confirmed" until
@@ -252,11 +253,20 @@ final mobilityRepositoryProvider = Provider<MobilityRepository>((ref) {
       authToken: session.user == null ? null : session.tokenPlaceholder);
 });
 
+/// No answer came (no net, timed out, the server fell over): the request may be there already.
+class _NoAnswer implements Exception, AskodoxSaveFailure {
+  const _NoAnswer(this.result);
+  final MobilityResult<MobilityJob> result;
+  @override
+  bool get retryable => true;
+}
+
 class ApiMobilityRepository implements MobilityRepository {
   ApiMobilityRepository(this._client, {this.authToken});
 
   final ApiClient _client;
   final String? authToken;
+  final _asked = AskodoxSaveOnce();
 
   ApiRequestOptions get _auth => ApiRequestOptions(timeout: const Duration(seconds: 30), authToken: authToken);
 
@@ -284,19 +294,28 @@ class ApiMobilityRepository implements MobilityRepository {
           required Map<String, Object?> drop,
           Map<String, Object?> details = const {},
           String scheduleAt = '',
-          List<Map<String, Object?>> stops = const []}) async =>
-      _map(
-          await _client.post<Map<String, Object?>>('$_base/jobs',
-              body: {
-                'kind': kind,
-                'pickup': pickup,
-                'drop': drop,
-                'details': details,
-                if (scheduleAt.isNotEmpty) 'schedule_at': scheduleAt,
-                if (stops.isNotEmpty) 'stops': stops,
-              },
-              options: _auth),
-          MobilityJob.fromJson);
+          List<Map<String, Object?>> stops = const []}) async {
+    final body = {
+      'kind': kind,
+      'pickup': pickup,
+      'drop': drop,
+      'details': details,
+      if (scheduleAt.isNotEmpty) 'schedule_at': scheduleAt,
+      if (stops.isNotEmpty) 'stops': stops,
+    };
+    // One id for one yes: asked again after a lost answer, the server gives the same request, never a second one.
+    try {
+      return await _asked.save(body, (id) async {
+        final out = _map(
+            await _client.post<Map<String, Object?>>('$_base/jobs', body: {...body, 'client_txn_id': id}, options: _auth),
+            MobilityJob.fromJson);
+        if (!out.ok && (out.code == null || out.code! >= 500)) throw _NoAnswer(out);
+        return out;
+      });
+    } on _NoAnswer catch (e) {
+      return e.result;
+    }
+  }
 
   @override
   Future<MobilityResult<MobilityJob>> bid(String id, double amount, {required String partnerId, String note = ''}) async =>

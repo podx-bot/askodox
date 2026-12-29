@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_crm_screens.dart'
     show askodoxCrmAddComplaintDialog, askodoxCrmAddLeadDialog, askodoxCrmComplaintLabel, askodoxCrmPickWhen, askodoxCrmStageLabel, askodoxCrmWhen;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 11): one complaint `/pos/:id/crm/complaint/:cid` and one customer's history
 /// `/pos/:id/crm/customer/:cid`. The complaint's old page was removed 2026-12-11; the customer's stays at `?full=1`. Money is only recorded.
@@ -103,7 +104,7 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxComplaintSteps'),
           title: askodoxWords(te, 'ఫిర్యాదు', 'Complaint'),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final status = '${c['status']}';
     final customerId = '${c['customer_id'] ?? ''}';
@@ -199,7 +200,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       return AskodoxStepScaffold(
           key: const Key('askodoxCrmCustomerSteps'),
           title: askodoxWords(te, 'కస్టమర్ హిస్టరీ', 'Customer history'),
-          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
+          body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const AskodoxPageLoading());
     }
     final c = askodoxPosMap(d['customer']);
     final s = askodoxPosMap(d['summary']);

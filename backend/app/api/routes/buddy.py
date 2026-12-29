@@ -11,7 +11,6 @@ import os
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.routes.app_files import APP_FILES_DIR
@@ -74,23 +73,23 @@ class VideoIn(VoiceIn):
 
 
 @router.post("/api/buddy/voice")
-async def voice(request: Request, body: VoiceIn) -> dict:
+def voice(request: Request, body: VoiceIn) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "buddy-voice", limit=30)
     data = _audio(body.audio_b64)
-    if not await run_in_threadpool(buddy.take_use, _db(request), user, "voice"):
+    if not buddy.take_use(_db(request), user, "voice"):
         raise HTTPException(status_code=429, detail={"code": "DAY_DONE", "message": "enough for today"})
     try:
-        made = await run_in_threadpool(buddy.funny_voice, data, body.character, body.mode)
+        made = buddy.funny_voice(data, body.character, body.mode)
     except BuddyError as error:
-        await run_in_threadpool(buddy.give_back, _db(request), user, "voice")
+        buddy.give_back(_db(request), user, "voice")
         raise _fail(error)
     return {"audio_b64": base64.b64encode(made["audio"]).decode(), "levels": made["levels"],
             "seconds": made["seconds"], "level_ms": buddy.LEVEL_MS}
 
 
 @router.post("/api/buddy/answer")
-async def answer(request: Request, body: AnswerIn) -> dict:
+def answer(request: Request, body: AnswerIn) -> dict:
     """What the friend answers, and what it does (`act`). 429 = enough answers for today (it then says the words back)."""
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "buddy-answer", limit=12)
@@ -156,7 +155,7 @@ async def answer(request: Request, body: AnswerIn) -> dict:
             raise
 
     try:
-        made = await run_in_threadpool(run)
+        made = run()
     except BuddyError as error:
         raise _fail(error)
     return {"text": made["text"], "audio_b64": base64.b64encode(made["audio"]).decode(), "levels": made["levels"],
@@ -164,7 +163,7 @@ async def answer(request: Request, body: AnswerIn) -> dict:
 
 
 @router.get("/api/buddy/line/{character}/{mode}/{line}")
-async def line(request: Request, character: Character, mode: Mode, line: str, lang: str = "te") -> dict:
+def line(request: Request, character: Character, mode: Mode, line: str, lang: str = "te") -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "buddy-line", limit=60)
 
@@ -177,7 +176,7 @@ async def line(request: Request, character: Character, mode: Mode, line: str, la
                                   model_override=KEEP_MODEL)
 
     try:
-        made = await run_in_threadpool(buddy.fixed_line, line, lang, character, mode, _cache_dir(request), speak)
+        made = buddy.fixed_line(line, lang, character, mode, _cache_dir(request), speak)
     except BuddyError as error:
         # The words still show on the phone; only the voice is missing.
         if error.code == "NO_VOICE_ENGINE":
@@ -203,19 +202,19 @@ def _shop_name(request: Request, business_id: str, user: str) -> str:
 
 
 @router.post("/api/buddy/video")
-async def video(request: Request, body: VideoIn) -> dict:
+def video(request: Request, body: VideoIn) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check_key(user, "buddy-video", limit=6, window_seconds=600)
     data = _audio(body.audio_b64)
-    if not await run_in_threadpool(buddy.take_use, _db(request), user, "video"):
+    if not buddy.take_use(_db(request), user, "video"):
         raise HTTPException(status_code=429, detail={"code": "DAY_DONE", "message": "enough for today"})
-    band = await run_in_threadpool(_shop_name, request, body.business_id, user) if body.mode == "shop" else ""
+    band = _shop_name(request, body.business_id, user) if body.mode == "shop" else ""
     name = buddy.clean_name(body.name, body.character, body.lang)
     try:
-        made = await run_in_threadpool(buddy.funny_voice, data, body.character, body.mode)
-        clip = await run_in_threadpool(buddy.make_video, made["audio"], made["levels"], made["seconds"],
-                                       body.character, name, band, APP_FILES_DIR)
+        made = buddy.funny_voice(data, body.character, body.mode)
+        clip = buddy.make_video(made["audio"], made["levels"], made["seconds"],
+                                body.character, name, band, APP_FILES_DIR)
     except BuddyError as error:
-        await run_in_threadpool(buddy.give_back, _db(request), user, "video")
+        buddy.give_back(_db(request), user, "video")
         raise _fail(error)
     return {"video_b64": base64.b64encode(clip).decode(), "seconds": made["seconds"], "name": name}

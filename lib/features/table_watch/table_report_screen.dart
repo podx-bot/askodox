@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/async/within.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/more_note.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// Owner 2026-12-09 ("123 do", after an AI restaurant camera reel): the day's table report -- how many times the tables
 /// filled, how long people sat, how fast tables were cleaned, the busiest hour, each table, the waiting list.
@@ -35,17 +37,19 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     unawaited(_load());
   }
 
+  final _latest = AskodoxLatest();
+
   Future<void> _load() async {
+    final turn = _latest.next();
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).tableReport(widget.businessId, _days);
-      if (mounted) {
-        setState(() {
-          _data = out;
-          _error = null;
-        });
-      }
+      if (!mounted || !_latest.isNow(turn)) return;
+      setState(() {
+        _data = out;
+        _error = null;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && _latest.isNow(turn)) setState(() => _error = e);
     }
   }
 
@@ -53,7 +57,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     if (days == _days) return;
     setState(() {
       _days = days;
-      _data = null;
+      _data = _error = null;
     });
     unawaited(_load());
   }
@@ -85,7 +89,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
           if (_error != null && data == null)
             AskodoxPosError(error: _error!, onRetry: _load)
           else if (data == null)
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.all(32), child: AskodoxPageLoading())
           else
             ..._body(data, te),
         ]),

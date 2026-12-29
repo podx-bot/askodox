@@ -720,7 +720,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
     if (said.isEmpty || _busy.isNotEmpty) return;
     setState(() => _busy = said);
     try {
-      final result = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/money-study/insurer',
+      final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/money-study/insurer',
           body: {'name': said, 'language': _te ? 'te' : 'en'});
       if (!mounted) return;
       if (result is ApiSuccess<Map<String, Object?>>) {

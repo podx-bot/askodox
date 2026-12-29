@@ -174,7 +174,10 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
     if s.get("about"):
         parts.append(f'<div class="about">{esc(s["about"])}</div>')
     if error:
-        parts.append(f'<div class="err">{esc(error)}</div>')
+        said, number = esc(error), str(page.get("phone") or "")
+        if number:  # "please call the shop: <number>" is one tap
+            said = said.replace(number, f'<a href="tel:+91{esc(number)}" ping="/s/{esc(page["slug"])}/c/call">{esc(number)}</a>')
+        parts.append(f'<div class="err">{said}</div>')
     if page.get("upi_id"):
         parts.append(f'<p class="note">UPI ID: <b>{esc(page["upi_id"])}</b> — మొత్తం మీ UPI యాప్‌లో రాయండి.</p>')
     if page["items"]:

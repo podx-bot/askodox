@@ -7,6 +7,8 @@ a yes only marks the proposal and gives back the page or the ready text the owne
 * OFF until the owner switches it on (setting ``company.on``); the night's AI money is capped (``company.rupees_a_night``), each call
   reserves its largest possible cost first. A role with nothing new makes no call.
 * A line or proposal with a number that is not in the facts, a link, a phone number or a promise is dropped (``clean``).
+* ASKED BY DAY (the owner's yes in the AI team meeting, company_meeting.py): ``run(asked=True)`` makes only what is missing today, also when
+  ``company.on`` is off; no week of posts, never between 00:00 and 03:30, one at a time, never beside the night's own run.
 * An answered proposal, or one still waiting, is not made again for 14 days in any other form either (``skey`` = the thing it is about).
 * SOCIAL: the first night of a week writes the week's posts (one a day, from TOPICS = true things of the app); each is a proposal of kind
   ``post``. Pictures are ideas in words. A shop's photo only while its shop's yes for THAT photo stands (``company_photo_ok``); there is
@@ -40,14 +42,16 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.services import ai_usage_meter, platform_settings
+from app.services import ai_usage_meter, platform_settings, shared_memory
 from app.services.company_facts import IST, Night, sheet
 from app.services.pii_mask import has_contact, mask_sensitive
 
-HOURS = ((3, 0), (5, 30))  # India time; before 05:30 the meter's own day is still the day we report
+HOURS = ((3, 0), (5, 30))  # India time; reported is the day that ended at midnight
 AGAIN_DAYS = 14
+AGREED_DAYS = 30  # what he said yes to stays where he finds it (the meeting shows it: "మీరు అవును అన్నవి")
 KEEP_DAYS = 180
 STUCK = timedelta(minutes=30)  # a night cut short by a restart is finished by the next look
+ASKED_S = 900  # a claim of a run asked by day, if a restart cuts it short
 MAX_LINES, MAX_PROPOSALS, MAX_CHANGES = 3, 2, 3
 MAX_TOKENS = {"report": 1400, "week": 3000, "change": 900}
 LINK = "askodox.com"
@@ -244,6 +248,21 @@ def _dicts(value: Any) -> List[Dict[str, Any]]:
 Writer = Callable[[str, int], str]
 
 
+def claude(container: Any) -> Tuple[Optional[Writer], str]:
+    """(who writes, its model). Claude alone: ``write_text`` goes on to two other companies when Claude does not answer, and then the money set
+    aside for one call would have to hold for three."""
+    ai = getattr(container, "universal_ai_assistant_service", None)
+    model = str(getattr(ai, "anthropic_model", "") or "claude-haiku-5-5")
+    if ai is None or not getattr(ai, "any_model", False):
+        return None, model
+    call = getattr(ai, "_call_claude", None)
+    if call is None:  # a stand-in
+        return (lambda prompt, top: ai.write_text(prompt, max_tokens=top)), model
+    if not getattr(ai, "anthropic_api_key", ""):
+        return None, model
+    return (lambda prompt, top: call(prompt, max_tokens=top, temperature=0.4, timeout=30.0)), model
+
+
 def _call(db: str, night: str, writer: Writer, prompt: str, max_tokens: int, model: str) -> Tuple[str, float, bool]:
     """(answer, paise, asked). The largest possible cost is set aside BEFORE the call, so two calls at once cannot pass the cap."""
     prices = ai_usage_meter.prices(db)
@@ -387,7 +406,7 @@ def _claim(db: str, key: str, now: datetime) -> bool:
     with closing(_connect(db)) as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT state, started_at FROM company_nights WHERE night = ?", (key,)).fetchone()
-        mine = row is None or row["state"] == "changes" or (row["state"] == "running" and row["started_at"] < (at - STUCK).isoformat())
+        mine = row is None or row["state"] in ("changes", "asked") or (row["state"] == "running" and row["started_at"] < (at - STUCK).isoformat())
         if mine:
             conn.execute("INSERT INTO company_nights(night, state, started_at) VALUES(?, 'running', ?) ON CONFLICT(night) DO UPDATE SET"
                          " state = 'running', started_at = excluded.started_at", (key, at.isoformat()))
@@ -395,28 +414,112 @@ def _claim(db: str, key: str, now: datetime) -> bool:
         return mine
 
 
-def run(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writer] = None, model: str = "") -> Dict[str, Any]:
-    """Tonight's reports (from the runner's thread). Safe to call again: a finished night, or the wrong hour, does nothing."""
+# ----------------------------------------------------------------------------------- asked for by the owner, by day --
+ASKED_ROLES = tuple(r["key"] for r in ROLES if r["key"] != "social")  # the week's posts belong to the night
+ANSWERED = ("ok", "same", "nothing")  # asking these again would give nothing new today
+
+
+def may_ask(now: datetime) -> bool:
+    """From midnight until the night's first half hour is over there is no day to report yet, and the night's own run has the first right."""
+    here = now.astimezone(IST)
+    return (here.hour, here.minute) >= (3, 30)
+
+
+def missing(db: str, night: str) -> List[str]:
+    """The roles without an answer today. One the money limit stopped is asked again only when there is money again (he raised the limit)."""
+    with closing(_connect(db)) as conn:
+        have = {r["role"]: r["state"] for r in conn.execute("SELECT role, state FROM company_reports WHERE night = ?", (night,))}
+        spent = conn.execute("SELECT SUM(spent_paise) FROM company_nights WHERE night = ?", (night,)).fetchone()[0] or 0
+    money = platform_settings.get("company.rupees_a_night") * 100 - spent >= 100
+    return [k for k in ASKED_ROLES if have.get(k) not in ANSWERED and (money or have.get(k) != "over_cap")]
+
+
+def _night_running(db: str, night: str, now: datetime) -> bool:
+    with closing(_connect(db)) as conn:
+        return bool(conn.execute("SELECT 1 FROM company_nights WHERE night = ? AND state = 'running' AND started_at >= ?",
+                                 (night, (now.astimezone(timezone.utc) - STUCK).isoformat())).fetchone())
+
+
+def making(db: str, now: datetime, night: str = "") -> bool:
+    """``night`` = another day than ``now``'s: a meeting that went past midnight still waits for its own day's reports."""
+    night = night or night_of(now)
+    return shared_memory.shared().get("company-asked", night) is not None or _night_running(db, night, now)
+
+
+def claim_asked(db: str, now: datetime, me: str) -> bool:
+    """One asked run at a time in all processes, and none beside the night's own. Each side first says "I am here" and then looks for the
+    other, so the two never both go on."""
+    night, store = night_of(now), shared_memory.shared()
+    if store.get("company-asked", night) not in (None, me):
+        return False
+    if store.change("company-asked", night, lambda old: old or me, ASKED_S) != me:
+        return False
+    if _night_running(db, night, now):
+        store.pop("company-asked", night)
+        return False
+    return True
+
+
+def run_asked(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writer] = None, model: str = "") -> Dict[str, Any]:
+    """The owner's yes: a thread of its own. The claim is taken here, so two taps are one run."""
     now = now or _now()
-    db = container.settings.database_path
+    db, me = container.settings.database_path, uuid.uuid4().hex
+    if not may_ask(now):
+        return {"hours": False}
+    if not missing(db, night_of(now)):
+        return {"done": True}
+    if not claim_asked(db, now, me):
+        return {"making": True}
+    threading.Thread(target=run, args=(container,), kwargs={"now": now, "writer": writer, "model": model, "asked": True, "me": me},
+                     name="company-agents-asked", daemon=True).start()
+    return {"started": True}
+
+
+def run(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writer] = None, model: str = "", asked: bool = False,
+        me: str = "") -> Dict[str, Any]:
+    """Tonight's reports (from the runner's thread). Safe to call again: a finished night, or the wrong hour, does nothing.
+    ``asked`` = the owner asked for them by day (see the top); ``me`` = the claim ``run_asked`` already holds."""
+    now = now or _now()
+    db, key = container.settings.database_path, night_of(now)
+    if asked:
+        me = me or uuid.uuid4().hex
+        if not may_ask(now):
+            return {"hours": False}
+        if not claim_asked(db, now, me):
+            return {"night": key, "making": True}
+        try:
+            return _run(container, now, key, writer, model, asked=True)
+        finally:
+            shared_memory.shared().pop("company-asked", key)
     if not platform_settings.get("company.on"):
         return {"off": True}
     if not in_hours(now):
         return {"hours": False}
-    key = night_of(now)
+    if shared_memory.shared().get("company-asked", key):
+        return {"night": key, "making": True}  # the next look goes on
     if not _claim(db, key, now):
         return {"night": key, "done": True}
+    if shared_memory.shared().get("company-asked", key):
+        with closing(_connect(db)) as conn:
+            conn.execute("UPDATE company_nights SET state = 'asked' WHERE night = ? AND state = 'running'", (key,))
+        return {"night": key, "making": True}
+    return _run(container, now, key, writer, model)
+
+
+def _run(container: Any, now: datetime, key: str, writer: Optional[Writer], model: str, *, asked: bool = False) -> Dict[str, Any]:
+    db = container.settings.database_path
     if writer is None:
-        ai = getattr(container, "universal_ai_assistant_service", None)
-        if ai is not None and getattr(ai, "any_model", False):
-            writer, model = (lambda prompt, top: ai.write_text(prompt, max_tokens=top)), str(getattr(ai, "anthropic_model", "") or "")
+        writer, model = claude(container)
     model = model or "claude-haiku-5-5"
     night, states = Night(container, now), {}
-    week = _week_missing(db, date.fromisoformat(key))
+    week = not asked and _week_missing(db, date.fromisoformat(key))
+    todo = missing(db, key) if asked else [r["key"] for r in ROLES]
     for role in ROLES:
         with closing(_connect(db)) as conn:
             old = conn.execute("SELECT state, lines FROM company_reports WHERE night = ? AND role = ?", (key, role["key"])).fetchone()
-        if old:  # written before the restart: the CEO still reads it
+        if role["key"] not in todo and (old is None or old["state"] == "no_answer"):
+            continue
+        if old and not (asked and role["key"] in todo):  # written before the restart: the CEO still reads it
             states[role["key"]] = old["state"]
             night.lines += [_TOKEN.sub(lambda m: night.shop(m.group(1)), line) for line in json.loads(old["lines"])]
             continue
@@ -425,6 +528,8 @@ def run(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writ
         except Exception as error:  # noqa: BLE001 - one role never stops the others
             print(f"ASKODOX COMPANY AGENTS: {role['key']} failed {type(error).__name__}", flush=True)
             out = {"state": "no_answer", "lines": [], "mark": "", "cost": 0.0, "made": []}
+        if role["key"] == "ceo" and out["state"] == "nothing" and {"no_answer", "over_cap"} & {v for k, v in states.items() if k != "social"}:
+            out["state"] = "no_answer"  # he had nothing to read because the others did not come: ask him again with them
         states[role["key"]] = out["state"]
         at = now.astimezone(timezone.utc).isoformat()
         with closing(_connect(db)) as conn:
@@ -435,7 +540,10 @@ def run(container: Any, *, now: Optional[datetime] = None, writer: Optional[Writ
                 _keep(conn, night=key, role=role["key"], skey=p["about"], at=at, **p)
             conn.execute("COMMIT")
     with closing(_connect(db)) as conn:
-        conn.execute("UPDATE company_nights SET state = 'done', unread = ? WHERE night = ?", (json.dumps(night.unread, ensure_ascii=False), key))
+        if asked:  # the night's own run may still come (it finds these rows); until then the reports have their night to stand under
+            conn.execute("INSERT OR IGNORE INTO company_nights(night, state, started_at) VALUES(?, 'asked', ?)", (key, _now().isoformat()))
+        conn.execute("UPDATE company_nights SET state = CASE WHEN ? = 0 THEN 'done' WHEN state = 'changes' THEN 'asked' ELSE state END, unread = ?"
+                     " WHERE night = ?", (int(asked), json.dumps(night.unread, ensure_ascii=False), key))
         spent = conn.execute("SELECT spent_paise FROM company_nights WHERE night = ?", (key,)).fetchone()[0]
     purge(db, now)
     print(f"ASKODOX COMPANY AGENTS: night={key} paise={spent:.1f} " + " ".join(f"{k}={v}" for k, v in states.items()), flush=True)
@@ -516,10 +624,13 @@ def latest(db: str, *, names: bool = False, now: Optional[datetime] = None) -> D
             "SELECT * FROM company_proposals WHERE kind = 'post' AND day BETWEEN ? AND ? ORDER BY day, time",
             (monday.isoformat(), (monday + timedelta(days=6)).isoformat()))]
         proposals = [_proposal(r, fill, photos) for r in rows]
+        agreed = [_proposal(r, fill, photos) for r in conn.execute(
+            "SELECT * FROM company_proposals WHERE day = '' AND state = 'yes' AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
+            ((now.astimezone(timezone.utc) - timedelta(days=AGREED_DAYS)).isoformat(),))]
     return {"on": bool(platform_settings.get("company.on")), "rupees_a_night": platform_settings.get("company.rupees_a_night"),
             "night": night["night"] if night else "", "spent_paise": round(spent or 0, 1), "basis": BASIS,
             "unread": json.loads(night["unread"]) if night else [],
-            "roles": [{k: r[k] for k in ("key", "name", "does")} for r in ROLES], "reports": reports, "proposals": proposals,
+            "roles": [{k: r[k] for k in ("key", "name", "does")} for r in ROLES], "reports": reports, "proposals": proposals, "agreed": agreed,
             "week": {"from": monday.isoformat(), "to": (monday + timedelta(days=6)).isoformat(), "posts": posts},
             "today": [p for p in posts if p["day"] == today.isoformat()]}
 

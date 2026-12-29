@@ -1,5 +1,9 @@
-# Server down alert (owner 2026-12-01, system-design video): every 15 minutes check the live server; when it does
-# not answer twice in a row the run fails and GitHub e-mails the repo owner. Costs nothing (public repo).
+# Server down alert (owner 2026-12-01, made real by the full audit 2026-12-28). GitHub starts a "every 15 minutes" run only
+# every 3 to 25 hours, so one run now looks every 5 minutes for five and a half hours and then starts the next one itself;
+# the clock is only the second starter. What it reads: tool/live_check.py (shop pages, bills, tracking, sign-in, website,
+# staff address with its certificate), not only /health. When something is wrong three times in two minutes ONE issue is
+# opened in this repository (the owner gets a mail), and it is closed when all is well again. Costs nothing (public repo).
+# To stop it: Actions -> Uptime check -> ... -> Disable workflow.
 name: Uptime check
 on:
   schedule:
@@ -7,20 +11,31 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: read
+  issues: write # the one issue
+  actions: write # starts the next run
+# one watch at a time; a run started by the clock meanwhile waits and takes over
+concurrency:
+  group: uptime
+  cancel-in-progress: false
 jobs:
   ping:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     steps:
-      - name: Check production /health
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: echo "BEGAN=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Look every five minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 tool/live_check.py watch --minutes 330
+      - name: Start the next watch
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for url in https://podx-ai-connect-production-3279.up.railway.app/health https://askodox.com/; do
-            ok=0
-            for i in 1 2; do
-              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || echo 000)
-              echo "$url try $i -> $code"
-              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then ok=1; break; fi
-              sleep 30
-            done
-            if [ "$ok" != 1 ]; then echo "::error::$url is DOWN"; exit 1; fi
-          done
+          # a watch that fell over at once must not start itself again and again without a pause
+          gone=$(( $(date +%s) - ${BEGAN:-0} ))
+          if [ "$gone" -lt 600 ]; then sleep $(( 600 - gone )); fi
+          gh workflow run uptime.yml --repo "$GITHUB_REPOSITORY" --ref main

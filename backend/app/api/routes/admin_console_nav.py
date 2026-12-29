@@ -38,6 +38,9 @@ NAV: List[Dict[str, Any]] = [
              _v("today", "finance:view", "ఆస్కోడాక్స్ ఈ రోజు",
                 "ఒకే పేజీలో కంపెనీ: వచ్చిన డబ్బు, ఖర్చు, ఒక ఆర్డర్ ఖర్చు, ట్రయల్స్, ఎక్కడ ఆగుతున్నారు, కేర్, ఏజెంట్ల రిపోర్ట్లు.",
                 "రోజూ ఉదయం ముందు ఇది చూడండి. ధరలు, హద్దులు కింద బాక్స్‌ల్లో మార్చి Save నొక్కండి."),
+             _v("meeting", "staff:manage", "AI టీమ్ మీటింగ్",
+                "ఆరుగురు AI టీమ్ వాళ్ళు నిన్నటి లెక్క ఒక్కొక్కరుగా మాటల్లో చెప్తారు. మధ్యలో మీరు అడగొచ్చు. చివర్లో ఒకే నిర్ణయం, అది మీదే.",
+                "'మీటింగ్ మొదలుపెట్టండి' నొక్కి వినండి. ఏదైనా అడగాలంటే మైక్ నొక్కండి, లేదా రాయండి."),
              _v("dashboard", "overview:view", "Dashboard",
                 "మొత్తం platform live లెక్కలు: కొనేవాళ్ళు, అమ్మేవాళ్ళు, requests, ఆదాయం, alerts.",
                 "ముందు Alerts card చూడండి; ప్రతి warning కి ఇచ్చిన పేజీ open చేయండి."),
@@ -482,7 +485,7 @@ NAV: List[Dict[str, Any]] = [
 _UNPLACED = "ఇంకా చోటు పెట్టనివి"
 _HEADINGS = [
     ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
-        ("ముందు ఇవి", ["today", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+        ("ముందు ఇవి", ["today", "meeting", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
         ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
@@ -563,6 +566,7 @@ SEARCH_WORDS: List[List[str]] = [
     ["key", "keys", "api", "integration", "integrations", "settings", "సెట్టింగ్స్", "flag", "flags", "health"],
     ["delivery", "డెలివరీ", "ride", "rides", "cab", "క్యాబ్", "parcel", "పార్సెల్", "driver", "partner"],
     ["wrong", "తప్పు", "correction", "corrections", "answer", "జవాబు", "chat", "చాట్", "brain", "quality"],
+    ["meeting", "మీటింగ్", "మీటింగు", "ceo", "cfo", "ఏజెంట్లు", "agents"],
     ["staff", "స్టాఫ్", "team", "టీమ్", "role", "roles", "permission", "audit"],
     ["order", "orders", "ఆర్డర్", "ఆర్డర్లు", "booking", "బుకింగ్", "request", "requests"],
     ["gst", "జిఎస్టీ", "invoice", "bills", "బిల్లులు", "pdf", "tax", "ca", "ఖర్చులు"],

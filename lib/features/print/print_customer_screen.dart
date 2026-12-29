@@ -13,6 +13,7 @@ import '../privacy/domain/data_notes.dart';
 import '../steps/presentation/step_kit.dart';
 import 'print_logic.dart';
 import '../../core/i18n/app_words.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// QR print, the customer's page `/order-desk/print?code=` / `?slug=` (owner 2026-12-13, design
 /// docs/designs/qr-print section 15.10): 1 the files (any file, the paper scanner or photos; one file per upload) ->
@@ -117,7 +118,8 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
   // ------------------------------------------------------------------ step 1: the files
   Future<void> _pick(String source) async {
     final te = _te;
-    final picked = await ref.read(askodoxMediaPickerProvider).pick(source);
+    // What is printed keeps every point it has; the print shop takes files of 25 MB.
+    final picked = await ref.read(askodoxMediaPickerProvider).pickWithin(source, paper: 25 << 20, asItIs: true);
     if (picked.isEmpty || !mounted) return;
     final limit = askodoxPosInt(askodoxPosMap(_info?['limits'])['files']);
     for (final a in picked) {
@@ -365,7 +367,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         AskodoxStepMore('askodoxPrintStop', askodoxWords(te, 'కాదు · ఫైళ్ళు తీసేయి', 'No · remove my files'), Icons.close_rounded,
             () => unawaited(_stop())),
     ];
-    if (_loading) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return AskodoxStepScaffold(title: title, body: const AskodoxPageLoading());
     if (_error != null) {
       return AskodoxStepScaffold(
         title: title,

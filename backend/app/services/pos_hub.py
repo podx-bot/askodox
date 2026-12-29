@@ -144,8 +144,16 @@ def month_sales(conn, business_id: str, today: str = "") -> Dict[str, Any]:
             "days": [{"date": d, "paise": days[d]} for d in sorted(days)], "last_month_paise": last_month}
 
 
-def summary(conn, business_id: str) -> Dict[str, Any]:
-    """Today's numbers for the hub + group pages. Each number is read on its own: a missing table gives 0, never an error."""
+def money_hidden(store: Any, conn, business_id: str, user: str, role: str) -> tuple:
+    """The money numbers this member may not see, for ``summary(hide=)``."""
+    return (*(() if store.may_see(conn, business_id, user, role, "day") else ("sales", "split")),
+            *(() if store.may_see(conn, business_id, user, role, "customers") else ("dues",)))
+
+
+def summary(conn, business_id: str, hide: tuple = ()) -> Dict[str, Any]:
+    """Today's numbers for the hub + group pages. Each number is read on its own: a missing table gives 0, never an error.
+    ``hide`` = money this person may not see: a waiter's phone was sent the day's sales and the dues (full audit 2026-12-28). The keys stay
+    (an installed phone waits for them) at 0, and ``money_hidden`` names them, so that a phone can say "not for you" and not "nothing"."""
     today = _today()
     out: Dict[str, Any] = {"date": today}
 
@@ -174,9 +182,9 @@ def summary(conn, business_id: str) -> Dict[str, Any]:
         return {"cash_paise": cash, "online_paise": online}
 
     def dues() -> Dict[str, int]:
-        row = conn.execute("SELECT COALESCE(SUM(balance_paise), 0) AS d, COUNT(DISTINCT customer_id) AS n FROM pos_invoices"
-                           " WHERE business_id = ? AND status != 'cancelled' AND balance_paise > 0", (business_id,)).fetchone()
-        return {"paise": int(row["d"] or 0), "people": int(row["n"] or 0)}
+        from app.services.pos_bills import PosBills
+
+        return PosBills.dues_total(conn, business_id)  # what is owed NOW: money paid later is off (full audit 2026-12-28)
 
     def orders() -> Dict[str, int]:
         rows = conn.execute("SELECT stage, placed_at FROM pos_desk_orders WHERE business_id = ? AND placed_at >= ?",
@@ -222,9 +230,13 @@ def summary(conn, business_id: str) -> Dict[str, Any]:
         return {"count": int(row["n"] or 0), "average": round(float(row["a"]), 1) if row["a"] else None,
                 "unanswered": int(unanswered["n"] or 0)}
 
-    safe("sales", sales, {"paise": 0, "bills": 0})
-    safe("split", split, {"cash_paise": 0, "online_paise": 0})
-    safe("dues", dues, {"paise": 0, "people": 0})
+    for key, fn, nothing in (("sales", sales, {"paise": 0, "bills": 0}), ("split", split, {"cash_paise": 0, "online_paise": 0}),
+                             ("dues", dues, {"paise": 0, "people": 0})):
+        if key in hide:
+            out[key] = nothing
+        else:
+            safe(key, fn, nothing)
+    out["money_hidden"] = list(hide)
     safe("orders", orders, {"new": 0, "cooking": 0, "done": 0})
     safe("calls", calls)
     safe("sounds", sounds)
@@ -240,18 +252,32 @@ def _rupees(paise: int) -> str:
 
 
 def answer_text(numbers: Dict[str, Any], te: bool) -> str:
-    """The reply to a question about today: only the shop's own numbers, in one or two short sentences."""
+    """The reply to a question about today: only the shop's own numbers, in one or two short sentences. Money this person may not see
+    is said to be not his to see, never "0"."""
     s, d, o = numbers.get("sales", {}), numbers.get("dues", {}), numbers.get("orders", {})
-    sp = numbers.get("split", {})
+    sp, hidden = numbers.get("split", {}), numbers.get("money_hidden") or ()
+    out = []
     if te:
-        return (f"ఈ రోజు {s.get('bills', 0)} బిల్లులు, అమ్మకం {_rupees(int(s.get('paise', 0)))} "
-                f"(క్యాష్ {_rupees(int(sp.get('cash_paise', 0)))}, ఆన్‌లైన్ {_rupees(int(sp.get('online_paise', 0)))}). "
-                f"బాకీ మొత్తం {_rupees(int(d.get('paise', 0)))}, {d.get('people', 0)} మంది. "
-                f"కొత్త ఆర్డర్లు {o.get('new', 0)}, వంటలో {o.get('cooking', 0)}.")
-    return (f"Today {s.get('bills', 0)} bills, sales {_rupees(int(s.get('paise', 0)))} "
-            f"(cash {_rupees(int(sp.get('cash_paise', 0)))}, online {_rupees(int(sp.get('online_paise', 0)))}). "
-            f"Dues {_rupees(int(d.get('paise', 0)))} from {d.get('people', 0)} people. "
-            f"New orders {o.get('new', 0)}, cooking {o.get('cooking', 0)}.")
+        if "sales" not in hidden:
+            out.append(f"ఈ రోజు {s.get('bills', 0)} బిల్లులు, అమ్మకం {_rupees(int(s.get('paise', 0)))} "
+                       f"(క్యాష్ {_rupees(int(sp.get('cash_paise', 0)))}, ఆన్‌లైన్ {_rupees(int(sp.get('online_paise', 0)))}).")
+        if "dues" not in hidden:
+            out.append(f"బాకీ మొత్తం {_rupees(int(d.get('paise', 0)))}, {d.get('people', 0)} మంది.")
+        if hidden:
+            out.append(("డబ్బు లెక్కలు" if len(hidden) > 2 else "బాకీలు" if "dues" in hidden else "అమ్మకాలు")
+                       + " చూడటానికి ఓనర్ మీకు ఇవ్వలేదు. కావాలంటే ఓనర్‌ని అడగండి.")
+        out.append(f"కొత్త ఆర్డర్లు {o.get('new', 0)}, వంటలో {o.get('cooking', 0)}.")
+        return " ".join(out)
+    if "sales" not in hidden:
+        out.append(f"Today {s.get('bills', 0)} bills, sales {_rupees(int(s.get('paise', 0)))} "
+                   f"(cash {_rupees(int(sp.get('cash_paise', 0)))}, online {_rupees(int(sp.get('online_paise', 0)))}).")
+    if "dues" not in hidden:
+        out.append(f"Dues {_rupees(int(d.get('paise', 0)))} from {d.get('people', 0)} people.")
+    if hidden:
+        out.append("The owner has not given you " + ("the shop's money" if len(hidden) > 2 else "the dues" if "dues" in hidden else "the sales")
+                   + " to see. Ask the owner if you need it.")
+    out.append(f"New orders {o.get('new', 0)}, cooking {o.get('cooking', 0)}.")
+    return " ".join(out)
 
 
 def _parse(raw: str) -> Dict[str, Any]:

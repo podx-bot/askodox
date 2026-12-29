@@ -13,6 +13,8 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHus
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import 'paymail_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/net/while_in_front.dart';
+import 'package:podx/shared/widgets/page_loading.dart';
 
 /// ASKODOX payment mail (owner 2026-12-08, approved canvas screens 5-8), inside నా ఫోన్ పేమెంట్లు:
 ///  5. my random ASKODOX mail address + why  -> అవును / సరిచెయ్యి (pick the banks first) / కాదు (not now)
@@ -49,7 +51,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
   bool _failed = false;
   bool _showAllBanks = false;
   String _filter = '';
-  Timer? _poll;
+  AskodoxWhileInFront? _poll;
   final Set<String> _blocked = {};
   final Set<String> _kept = {};
 
@@ -68,7 +70,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _poll?.stop();
     super.dispose();
   }
 
@@ -123,12 +125,12 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
   }
 
   void _startPoll() {
-    _poll?.cancel();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) async {
+    _poll?.stop();
+    _poll = AskodoxWhileInFront(const Duration(seconds: 4), () async {
       if (!mounted || _screen != 'guide' || _guideStep != 3) return;
       final out = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('/api/me/paymail');
       if (out is ApiSuccess<Map<String, Object?>> && mounted) setState(() => _status = out.data);
-    });
+    }, page: this)..start();
   }
 
   Future<void> _say(String text) async {
@@ -613,7 +615,7 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
     if (_failed) {
       body = Center(child: TextButton(onPressed: _load, child: Text(w('loadFail'))));
     } else if (_status == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const AskodoxPageLoading();
     } else {
       body = switch (_screen) {
         'banks' => _banksScreen(),

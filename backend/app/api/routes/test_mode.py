@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.command_center import _require, command_center
+from app.services import person_ref
 from app.services import test_diagnostics as td
 
 router = APIRouter(tags=["test-mode"])
@@ -69,7 +70,7 @@ def set_my_test_mode(body: TestModeBody, request: Request) -> dict:
     try:
         command_center(request.app.state.container).audit(
             f"staff-{staff['id']}" if staff else "app", "test_mode_on" if body.enabled else "test_mode_off",
-            "test_mode", td.user_ref(user), None, {"expires_at": result.get("expires_at")},
+            "test_mode", person_ref.cover(td.user_ref(user)), None, {"expires_at": result.get("expires_at")},
             role=(staff or {}).get("role", ""))
     except Exception:
         pass

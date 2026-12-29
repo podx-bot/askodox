@@ -27,6 +27,11 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
   final sales = _map(hub['sales']);
   final split = _map(hub['split']);
   final dues = _map(hub['dues']);
+  final hidden = hub['money_hidden'];
+  // The owner did not allow this money for this person: said so, never "nothing sold" (full audit 2026-12-28).
+  if (hidden is List && hidden.contains(switch (tile) { 'sales' => 'sales', 'payments' => 'split', _ => 'dues' })) {
+    return askodoxWords(te, 'ఈ లెక్క చూడటానికి ఓనర్ అనుమతి కావాలి.', 'The owner has to allow you to see this.');
+  }
   switch (tile) {
     case 'sales':
       final bills = _int(sales['bills']);
