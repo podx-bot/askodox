@@ -45,4 +45,24 @@ Service `join_report.py`. People = `auth_accounts` (no shop), shops = `pos_busin
 Nobody's name or number is on either page; a shop is only counted.
 
 ## 4. Not done here
-No new collecting from the app, no paid analytics. Town of ordinary people and the way of installing wait for the owner.
+No paid analytics. Cost by the town of a person is not known and not asked for: it would tie a person to a town.
+
+## 5. Town of the people who use the app, and how it was installed (owner 2026-12-29: "అవును, లెక్కపెట్టు"; counts only, no names, privacy line first)
+**Nobody is in it, by construction.** `GET /api/app-counts` gives the phone the list of town and state names we know. The phone looks for one in
+the place set in the app (name only) and sends back that ONE word, or "other", with `POST /api/app-counts` and no sign-in. Never sent: the point,
+the address, the words the person typed, an id of the phone or the account. The phone itself remembers that it told: once a calendar month the
+town (the first place of the month), once an install the way. So the server needs no key per person, nothing to export, nothing to erase.
+- `app_count_days(day, what, which, n)`: town (kept under the first day of its month: a town beside the exact day could be laid beside that day's one
+  sign-up; for the same reason no "new here" is asked), way (by day). 400 days.
+- Way = the phone reads Play's install referrer (the channel the shop link already uses) and sends one of seven words: play, ad, shop_link,
+  product_page, partner_invite, other, unknown. The raw text stays on the phone. Three starts without an answer = unknown.
+  A phone that had the app before the counting (Android's own first install time) tells no way: its day would be wrong. Not the shop link's
+  mark: the first start after an install runs without the Shorebird patch and sets it.
+- No place set = nothing sent. Web app: no way of installing.
+- Page "చేరినవాళ్ళు": ways over the period; towns by calendar month (a rolling 30 days would count a phone twice). A town below 3 phones, and
+  "other", stand together as "the rest". Shop people and testers are in it (nobody can tell), said on the page.
+- Known limits, accepted: a phone installed again counts again; a stranger can post made-up counts (rate limit per address), so these are for
+  a picture, never for money.
+- Order: (1) privacy line on the website and in the data notice, endpoint and page; (2) when the website shows the line, the app change (Dart
+  only) and its patch. An app that finds no endpoint, or `on` not true, sends nothing.
+- The Play page of the driver invite pointed to an app id that does not exist (`com.askodox.app`): put right, or that way could never be counted.

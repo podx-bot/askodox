@@ -150,6 +150,7 @@ GET /onboarding/methods
 POST /onboarding/otp/send
 
 ## a tap or a result is counted, no person and no words are kept, counted by address
+POST /api/app-counts
 POST /api/diagnostics/client-error
 POST /api/dispatch/outside/tap
 POST /api/partners/event
@@ -165,6 +166,7 @@ GET /l/{slug}
 
 ## a sum or a fixed list worked out here, the same for everybody, nothing is kept
 POST /api/advisor/next
+GET /api/app-counts
 GET /api/app-files/{name}
 GET /api/app-words/{lang}
 GET /api/catalog/filters/{key}
