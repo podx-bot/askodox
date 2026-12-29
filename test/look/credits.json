@@ -1,0 +1,101 @@
+{
+ "balance_paise": {
+  "live": 0,
+  "test": 0
+ },
+ "credits_per_rupee": 10,
+ "charging": false,
+ "rates_paise": {
+  "chat": 0,
+  "reasoning": 750,
+  "voice": 200,
+  "web_search": 0,
+  "image": 1000,
+  "radio": 0,
+  "video_study": 0,
+  "shop_message": 0,
+  "auto_dub": 0,
+  "skill_run": 0,
+  "photo_read": 0,
+  "pet_video": 0
+ },
+ "free_per_day": {
+  "chat": 0,
+  "reasoning": 0,
+  "voice": 0,
+  "web_search": 0,
+  "image": 0,
+  "radio": 0,
+  "video_study": 0,
+  "shop_message": 0,
+  "auto_dub": 0,
+  "skill_run": 0,
+  "photo_read": 0,
+  "pet_video": 0
+ },
+ "used_today": {
+  "chat": 0,
+  "reasoning": 0,
+  "voice": 0,
+  "web_search": 0,
+  "image": 0,
+  "radio": 0,
+  "video_study": 0,
+  "shop_message": 0,
+  "auto_dub": 0,
+  "skill_run": 0,
+  "photo_read": 0,
+  "pet_video": 0
+ },
+ "packs": [
+  {
+   "plan_code": "ai_credits_100",
+   "name": "1,000 AI Credits",
+   "price": 100.0,
+   "credits_paise": 10000,
+   "credits": 1000,
+   "payable": false,
+   "reason": "TEST_MODE_TESTERS_ONLY"
+  },
+  {
+   "plan_code": "ai_credits_250",
+   "name": "2,500 AI Credits",
+   "price": 250.0,
+   "credits_paise": 25000,
+   "credits": 2500,
+   "payable": false,
+   "reason": "TEST_MODE_TESTERS_ONLY"
+  },
+  {
+   "plan_code": "ai_credits_500",
+   "name": "5,000 AI Credits",
+   "price": 500.0,
+   "credits_paise": 50000,
+   "credits": 5000,
+   "payable": false,
+   "reason": "TEST_MODE_TESTERS_ONLY"
+  }
+ ],
+ "history": [],
+ "usage": null,
+ "status": {
+  "charging": false,
+  "free": {
+   "percent_left": 0,
+   "on": false,
+   "resets_at": "2026-12-30T00:00:00+05:30",
+   "runs_out_at": null
+  },
+  "pack": {
+   "percent_left": 0,
+   "has": false,
+   "test": false,
+   "days_left": null
+  },
+  "bonus": {
+   "percent": 50,
+   "kind": "first_recharge",
+   "left_today": true
+  }
+ }
+}
