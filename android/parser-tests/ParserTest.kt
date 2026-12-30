@@ -228,6 +228,15 @@ fun main() {
     yes("gpay due reminder", due?.amountPaise == 194100L && due.dueDate == "2026-11-21" && due.label.startsWith("Andhra"))
     val due2 = PaymentAlertParser.dueReminder("HDFC Bank", "EMI of Rs 2,500 for loan a/c XX12 is due on 05-12-2026", 2026)
     yes("emi due reminder", due2?.amountPaise == 250000L && due2.dueDate == "2026-12-05")
+    // Owner 2026-12-30: a bill due on 1 January was called "already past" on 30 December.
+    for ((text, y, m, day) in listOf(
+        listOf("Bill of Rs 499 is due on 1 Jan", "2026", "12", "2027-01-01"),
+        listOf("Bill of Rs 499 is due on Jan 1.", "2026", "12", "2027-01-01"),
+        listOf("Bill of Rs 499 is due on 29 Dec", "2027", "1", "2026-12-29"),
+        listOf("Bill of Rs 499 is due on 28 Dec", "2026", "12", "2026-12-28"),
+        listOf("Bill of Rs 499 is due on 01-Jan-26", "2026", "12", "2026-01-01"),
+    )) yes("owner 2026-12-30: year of '$text' read in month $m",
+        PaymentAlertParser.dueReminder("AD-AIRTEL-S", text, y.toInt(), m.toInt())?.dueDate == day)
     yes("a payment is not a due", PaymentAlertParser.dueReminder("HDFC", "Rs.240 credited to HDFC Bank A/c XX6911", 2026) == null)
     // Owner 2026-12-09: a coupon / late-fee amount is never the bill (made-up account number).
     val coupon = "One Airtel Bill: Your bill for 10000000000001 dated 09-Dec-2026 is ready. Good news! You have Rs. 100 coupon waiting " +
@@ -291,6 +300,22 @@ fun main() {
     yes("bank safety lines are not suspect", PaymentAlertParser.notice("AX-HDFCBK-S", "Rs 50 debited from A/c XX6911. Not you? Call 18002586161") == null)
     check("fraud credited click = not money", null, "Rs 5000 credited to your account! Click here to claim", "IGNORED")
     check("insurance claim credited still in", "AX-HDFCBK-S", "Rs.12,000.00 credited to HDFC Bank A/c XX6911 towards claim settlement", "IN 1200000")
+    // Owner 2026-12-30: a registered sender's plain KYC / balance message was called "suspicious".
+    val kyc = "Hi, we have received your updated KYC details for Airtel Payments Bank A/c from CERSAI. We will download & update our records accordingly. Thank you."
+    for (from in listOf("AX-AIRBNK-S", "VM-HDFCBK-T", "AD-CERSAI-G", "JD-SBIINB"))
+        yes("owner 2026-12-30: KYC note of $from is nothing", PaymentAlertParser.notice(from, kyc) == null)
+    yes("the same words from a person's number are warned about", PaymentAlertParser.notice("+919876543210", kyc)?.kind == "suspect")
+    yes("a registered sender with a short link is still warned about",
+        PaymentAlertParser.notice("JK-ABCDEF-S", "Your A/c is blocked. Rs 5000 received. Update KYC bit.ly/x1")?.kind == "suspect")
+    yes("a prize from a registered sender is still warned about",
+        PaymentAlertParser.notice("JK-ABCDEF-S", "You won Rs 25,000 cashback prize, claim now")?.kind == "suspect")
+    for ((from, body) in listOf(
+        "AX-AIRBNK-S" to "Dear Customer, balance in your Airtel Payments Bank A/c XX1234 is Rs 512.40. Click airtel.in/bank to update KYC.",
+        "VM-HDFCBK-S" to "Available Bal in HDFC Bank A/c XX1234 as on 30-DEC-26 is INR 512.40. Never share OTP or card details with anyone.",
+        "BZ-SBIINB-S" to "Your A/c XXXXX1234 Avl Bal is Rs.512.40. Missed call 9223700000 for loan offers.",
+    )) yes("owner 2026-12-30: balance of $from", PaymentAlertParser.balanceOnly(from, body) == PaymentAlertParser.Notice("balance", 51240L))
+    yes("balance that fell low is not only a balance", PaymentAlertParser.balanceOnly("VM-HDFCBK-S",
+        "Bal in A/c XX1234 is Rs 90.00. Maintain minimum balance to avoid charges.") == null)
     yes("promo sender", PaymentAlertParser.isPromoSender("VM-AIRTEL-P") && !PaymentAlertParser.isPromoSender("AD-AIRTEL-S"))
     yes("promo is not a bank", !PaymentAlertParser.isBankSender("VM-HDFCBK-P"))
     // A person's correction on a row teaches every message of the same kind (any name, any amount).
