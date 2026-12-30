@@ -137,7 +137,7 @@ List<(String, int)> askodoxBriefHandled(Object? raw, bool te) {
   if (raw is! Map) return const [];
   const labels = {
     'bills': ('బిల్స్ సేవ్', 'Bills saved'),
-    'reminders': ('బాకీ రిమైండర్లు', 'Due reminders'),
+    'reminders': ('బాకీ రిమైండర్లు', 'Baaki reminders'),
     'payments': ('పేమెంట్లు విన్నది', 'Payments heard'),
   };
   return [

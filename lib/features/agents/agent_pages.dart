@@ -88,6 +88,8 @@ final _sellerSections = <String, List<AskodoxAgentSection>>{
   'money': [
     AskodoxAgentSection((te) => askodoxWords(te, 'వసూలు', 'Collect'), ['s.dues', 's.collect', 's.qr', 's.advance']),
     AskodoxAgentSection((te) => askodoxWords(te, 'లెక్కలు', 'Accounts'), ['s.payments', 's.day', 's.sales', 's.cashbook', 's.reports', 's.gst']),
+    // Owner 2026-12-30: a supplier's bill he gave the chat to keep stood only on the Me side, and he works on this one.
+    AskodoxAgentSection((te) => askodoxWords(te, 'నేను కట్టాల్సినవి', 'What I have to pay'), ['s.topay']),
   ],
   'orders': [
     AskodoxAgentSection((te) => askodoxWords(te, 'ఆర్డర్లు', 'Orders'), ['s.orders', 's.send', 's.bargains', 's.returns', 's.recharge']),
@@ -162,6 +164,8 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
         if (owner)
           AskodoxLaunchPage('s.notice', 'Send an offer', 'ఆఫర్ అందరికీ పంపు', Icons.campaign_rounded, AskodoxLook.accentText,
               route: '/notices/new?shop=$shop'),
+        AskodoxLaunchPage('s.topay', 'Due reminders', 'గడువు గుర్తులు', Icons.alarm_add, AskodoxLook.warnStrong,
+            route: '/me/due-reminders'),
         ...askodoxEarnPages,
         if (rechargeWork)
           AskodoxLaunchPage('s.recharge', 'Recharge requests', 'రీఛార్జ్ రిక్వెస్ట్‌లు', Icons.phone_android_rounded,

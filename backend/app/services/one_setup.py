@@ -6,7 +6,10 @@ ASKODOX has, one at a time, only when it helps.
 """
 from __future__ import annotations
 
-from typing import Any
+import functools
+import json
+import pathlib
+from typing import Any, Optional
 
 CAPABILITY = "one_setup"
 
@@ -21,7 +24,8 @@ LAYOUT = (
     "- Set-once things are in \u2630 > Settings: own details, shop details, printer, payment voice, notifications, language, "
     "light / dark, location, help modes, AI Credits, account and privacy, ideas, tell a problem, logout.\n"
     "- So wherever a fact here says Menu > X, Me side > X, My Business > X, Money > X, press and hold, or pin: work pages "
-    "= the button beside +, set-once things = \u2630 > Settings.\n"
+    "= the button beside +, set-once things = \u2630 > Settings. NEVER tell anyone to open the menu / \u2630 for a work page, and "
+    "never name a page that is not in these instructions.\n"
 )
 
 TELL = (
@@ -41,3 +45,146 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     if not on(capabilities):
         return ""
     return LAYOUT + (TELL if tell else "")
+
+
+# ---------------------------------------------------------------------------------------------------- WHERE IS IT
+# Owner 2026-12-30: "how do I see the reminder, where did you save it?" got "open the three lines" and a wrong page. The AI only
+# says WHICH page they mean (``where``); the way to it is written here, from the app's own list of pages (tool/page_places.py).
+
+ASSET = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page_places.json"
+TO_PAY = "s.topay"
+_TWIN = {"s.topay": "b.duephoto", "s.qr": "b.qr", "s.reels": "b.reels", "s.meeting": "b.meeting", "s.mentor": "b.mentor", "s.returns": "b.returns"}
+
+# Set-once things: (te, en, address, the row of Settings it is inside). ``one_settings_screen.dart`` has the same words.
+SETTINGS: dict[str, tuple[str, str, str, str]] = {
+    "set.me": ("నా వివరాలు", "My details", "/me/setup", ""),
+    "set.shop": ("నా షాప్ సెటప్", "My shop setup", "/me/setup/shop", ""),
+    "set.printer": ("ప్రింటర్", "Printer", "/my-shop/printer", "set.shop"),
+    "set.voice": ("పేమెంట్ వాయిస్", "Payment voice", "/me/payments/phone", ""),
+    "set.notifications": ("నోటిఫికేషన్లు", "Notifications", "/settings/notifications", ""),
+    "set.language": ("భాష", "Language", "/me/setup", ""),
+    "set.location": ("లొకేషన్", "Location", "/me/setup", ""),
+    "set.credits": ("AI క్రెడిట్స్", "AI Credits", "/me/ai-credits", ""),
+    "set.account": ("ఖాతా & ప్రైవసీ", "Account & privacy", "/me/account", ""),
+    "set.help": ("సహాయం", "Help", "/me/setup/help", ""),
+    "set.phone": ("ఫోన్ ఆరోగ్యం", "Phone health", "/phone-health", "set.help"),
+    "set.learn": ("నేర్చుకోండి", "Learn ASKODOX", "/me/guide-help", "set.help"),
+    "set.ideas": ("సలహాలు & సూచనలు", "Ideas & suggestions", "/me/ideas", "set.help"),
+}
+
+# The shop's pages have the shop in their address; these have one that finds the shop by itself.
+_SHOP_TOOL = {"s.counter": "sale", "s.history": "bills", "s.orders": "orders", "s.send": "send", "s.dues": "dues", "s.day": "day", "s.gst": "gst",
+              "s.purchases": "suppliers", "s.tables": "tables", "s.kitchen": "kitchen", "s.menu": "items", "s.attendance": "attendance", "s.salary": "salary",
+              "s.people": "staff", "s.customers": "customers", "s.collect": "collect", "s.prices": "prices", "s.expiry": "expiry", "s.split": "split",
+              "s.advance": "advance", "s.deskphone": "deskphone", "s.returns": "returns", "s.bargains": "bargains", "s.camera": "camera", "s.jobs": "jobs",
+              "s.bookings": "bookings", "s.monthly": "monthly", "s.print": "print", "s.today": "today"}
+
+# {plus} = the button beside +, {a} > {b} = what is tapped after it.
+_WAY = {
+    "te": ("చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కండి, “{a}” నొక్కండి, అందులో “{b}” నొక్కండి.", "చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కి, “{a}” నొక్కండి.",
+           "పైన మూడు గీతలు (☰) నొక్కండి, సెట్టింగ్స్ నొక్కండి, “{b}” నొక్కండి.", "ముందు పైన మూడు గీతలు (☰) నొక్కి “{side}” ఎంచుకోండి. తర్వాత "),
+    "hi": ("चैट बॉक्स में + के पास वाला बटन (ऑटो) दबाइए, “{a}” दबाइए, उसमें “{b}” दबाइए।", "चैट बॉक्स में + के पास वाला बटन (ऑटो) दबाकर “{a}” दबाइए।",
+           "ऊपर तीन लाइनें (☰) दबाइए, सेटिंग दबाइए, फिर “{b}” दबाइए।", "पहले ऊपर तीन लाइनें (☰) दबाकर “{side}” चुनिए। फिर "),
+    "en": ("In the chat box tap the button beside + (Auto), tap “{a}”, then tap “{b}”.", "In the chat box tap the button beside + (Auto), then tap “{a}”.",
+           "Tap the three lines (☰) at the top, tap Settings, then tap “{b}”.", "First tap the three lines (☰) at the top and choose “{side}”. Then: "),
+}
+
+
+@functools.lru_cache(maxsize=1)
+def places() -> dict[str, dict[str, Any]]:
+    """{page id: {"side", "group": [te, en], "name": [te, en], "route"}} of every work page, as the app shows it."""
+    out: dict[str, dict[str, Any]] = {}
+    for side, groups in json.loads(ASSET.read_text(encoding="utf-8")).items():
+        for g in groups:
+            for section in g["sections"]:
+                for page, row in section["pages"].items():
+                    tool = _SHOP_TOOL.get(page)
+                    out[page] = {"side": side, "group": g["title"], "name": row[:2], "alone": page == "s.camera",
+                                 "route": f"/my-shop/{tool}" if tool else (row[2] if len(row) > 2 else "")}
+    return out
+
+
+def _side(capabilities: Any) -> str:
+    return "shop" if "seller_mode" in tuple(capabilities or ()) else "me"
+
+
+def _here(page: str, capabilities: Any) -> str:
+    """The same page on the side they stand on, when both sides have it."""
+    if page not in places():
+        return page
+    other = {**_TWIN, **{v: k for k, v in _TWIN.items()}}.get(page)
+    return other if other in places() and places()[page]["side"] != _side(capabilities) else page
+
+
+def page_name(page: str, language: str) -> str:
+    te, en = SETTINGS[page][:2] if page in SETTINGS else places()[page]["name"]
+    return _word([te, en], language)
+
+
+def _word(pair: list[str], language: str) -> str:
+    from app.services import app_words
+
+    lang = str(language or "")[:2].lower()
+    return pair[0] if lang == "te" else pair[1] if lang == "en" else app_words.checked(lang).get(pair[1], pair[1])
+
+
+def place(raw: Any, capabilities: Any) -> str:
+    """The model's ``where`` -> a page id of this layout, or ""."""
+    page = str(raw or "").strip().lower()
+    return _here(page, capabilities) if on(capabilities) and (page in SETTINGS or page in places()) else ""
+
+
+def way(page: str, language: str, capabilities: Any) -> str:
+    """What to tap, one after another; "" = an old layout, or a language whose words are not written here (the AI's own words stay)."""
+    page, lang = place(page, capabilities), str(language or "")[:2].lower()
+    if not page or lang not in _WAY:
+        return ""
+    inside, alone, setting, first = _WAY[lang]
+    if page in SETTINGS:
+        parent = SETTINGS[page][3]
+        names = "” → “".join(page_name(p, lang) for p in (parent, page) if p)
+        return setting.format(b=names)
+    row = places()[page]
+    out = (alone if row["alone"] else inside).format(a=_word(row["group"], lang), b=page_name(page, lang))
+    if row["side"] == _side(capabilities):
+        return out
+    return first.format(side=_word(["నా బిజినెస్", "My Business"] if row["side"] == "shop" else ["నేను", "Me"], lang)) + out
+
+
+def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, str]]:
+    """The page itself, one tap under the answer; ``stay`` = the app does not jump there by itself, the way was asked."""
+    page = place(page, capabilities)
+    route = "" if not page else SETTINGS[page][2] if page in SETTINGS else places()[page]["route"]
+    return {"key": "where_" + page.replace(".", "_"), "route": route, "label": page_name(page, language), "stay": "yes"} if route else None
+
+
+@functools.lru_cache(maxsize=1)
+def page_list() -> str:
+    """Every page by side and group, for the AI."""
+    lines = []
+    for side, title in (("shop", "My Business side"), ("me", "Me side")):
+        for g in json.loads(ASSET.read_text(encoding="utf-8"))[side]:
+            lines.append(f"{title}, {g['title'][1]}: " + "; ".join(f"{p} = {row[1]}" for s in g["sections"] for p, row in s["pages"].items()))
+    lines.append("\u2630 > Settings: " + "; ".join(f"{k} = {v[1]}" for k, v in SETTINGS.items()))
+    return "\n".join(lines) + "\n"
+
+
+def where_block(capabilities: Any) -> str:
+    """Routing prompt: which page they are looking for. The same every turn, so it is cached."""
+    if not on(capabilities):
+        return ""
+    return ("WHERE IS IT: when the person asks where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
+            '"where": "<page id from the list below>", action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
+            "exact way by itself. Your reply is then only a short direct answer to anything else they asked, or \"\u2026\". Not this: \"show me / open / tell me my dues\" "
+            "(they want the thing itself), and a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
+            "honestly that you are not sure where it is; never make a page up.\n" + page_list())
+
+
+def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
+    """The AI's own short answer, then the way. Taps it wrote itself go: they were the old ones."""
+    path = way(page, language, capabilities)
+    if not path:
+        return reply
+    own = " ".join(str(reply or "").split())
+    taps = ("\u2630", "menu", "మెను", "మెనూ", "గీత", "నొక్క", "మీద ట్యాప్", "मेनू", "दबा", "tap ", "button", "బటన్", "బోర్డ")
+    return path if len(own) < 4 or len(own) > 300 or any(t in own.casefold() for t in taps) else f"{own}\n\n{path}"

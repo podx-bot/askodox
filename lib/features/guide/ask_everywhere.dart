@@ -1389,7 +1389,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     for (final p in pages) {
       if (p.key == said.openPage) route = p.route;
     }
-    if (route.isEmpty && action != null && askodoxRouteShownNow(action.route)) {
+    if (route.isEmpty && action != null && !action.stay && askodoxRouteShownNow(action.route)) {
       route = _ofShop(askodoxAppActionRoute(action.route, question), shop);
     }
     if (said.reply.isEmpty && route.isEmpty) return false;

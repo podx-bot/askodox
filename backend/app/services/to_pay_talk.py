@@ -33,7 +33,7 @@ never say that ASKODOX cannot save a bill or set a reminder.
 - Words of your own go only through `say`: the day of paying is missing, you cannot tell which one of KEPT they mean, or an answer from KEPT.
 - Several things to pay in one breath = one `keep` for each, all in this turn. A photo's bill: its amount and its due date stand in the attachment facts.
 - They change something while it waits: `keep` again with everything, all that wait. They change one of KEPT (another time, day, amount): `keep` with all of it and `instead_of`. They agree in other words: `confirm`. They do not want it: `drop`.
-- They ask what they have to pay: answer from KEPT, as "what you gave me to keep"; KEPT is nothing = `leave`. They paid one: `paid`. No more reminders for one: `stop`.
+- They ask where it is kept, or how they can see it: `where`. They ask what they have to pay: answer from KEPT, as "what you gave me to keep"; KEPT is nothing = `leave`. They paid one: `paid`. No more reminders for one: `stop`.
 - Their words are not about something they have to pay or be reminded to pay = `leave` at once, without words. Also a reminder about something else, a new sum,
   and what OTHERS owe them.
 %(rules)sNOW: %(now)s
@@ -56,6 +56,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "drop", "description": "They do not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "paid", "description": "They paid one of KEPT.", "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
     {"name": "stop", "description": "No more reminders for one of KEPT.", "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
+    {"name": "where", "description": "They ask where what you keep for them is saved, on which page, or how to see it.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "leave", "description": "Their words are about something else.", "input_schema": {"type": "object", "properties": {}}},
 ]
 
@@ -69,7 +70,7 @@ def prompt_block(capabilities: Any) -> str:
     if CAPABILITY not in tuple(capabilities or ()):
         return ""
     return ("- to_pay: true when the person wants something THEY have to pay kept or remembered (a bill, a supplier's money, rent, a fee, an EMI, with a day: 'save this bill, I pay "
-            "on Monday, remind me on Sunday 9', 'ఐదో తారీఖున అద్దె కట్టాలి గుర్తు చెయ్యి'), asks what they gave ASKODOX to keep for paying, or says such a kept one is paid, changed or needs no "
+            "on Monday, remind me on Sunday 9', 'ఐదో తారీఖున అద్దె కట్టాలి గుర్తు చెయ్యి'), asks what they gave ASKODOX to keep for paying, or where such a kept bill / reminder was saved and how to see it, or says such a kept one is paid, changed or needs no "
             "reminder. It wins over skill_make and over every shop card: then reply = \"\", chat_card \"\", make \"\", no app_action. Never say ASKODOX cannot save a bill or remind. Not this: a "
             "bill for a customer, money customers owe the shop, a bill of goods bought to be entered into the shop's stock, reminders about anything else; else false.\n")
 
@@ -169,13 +170,20 @@ def question(waiting: list[dict[str, Any]], at: int) -> str:
     return listed(waiting, at) + (". ఇలా సేవ్ చేయనా?", "। ऐसे सहेज दूँ?", ". Shall I save it like this?")[at]
 
 
+def _page_hi() -> str:
+    from app.services import app_words
+
+    return app_words.checked("hi").get("Due reminders", "Due reminders")
+
+
 def _refuses(reply: str) -> bool:
     return bool(re.search(r"(?:save|remind|alarm|సేవ్|గుర్తు|రిమైండ|याद|सेव|सहेज)[^.?!]*(?:లేను|కుదరదు|సౌకర్యం లేదు|नहीं (?:कर )?सक)|(?:can'?t|cannot|not able to|unable to)[^.?!]*(?:save|remind|alarm)", reply, re.IGNORECASE))
 
 
 def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
-         before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
-    """One thing they said -> {"reply", "chips", "state", "wrote"}; None = not for this talk. ``book`` = DueReminders, ``facts`` = what their photo shows."""
+         before: Optional[list[dict[str, Any]]] = None, way: str = "") -> Optional[dict[str, Any]]:
+    """One thing they said -> {"reply", "chips", "state", "wrote"}; None = not for this talk. ``book`` = DueReminders, ``facts`` = what their photo shows, ``way`` = how
+    to reach the page of what is kept (one_setup.way)."""
     from app.services.shop_talk import _EDIT, _NO, _YES, _own_language
 
     words, at, now = str(words or "").strip()[:1500], _at(language), now.astimezone(IST)
@@ -205,7 +213,8 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
             if c.get("instead_of") in mine:
                 book.delete(user, c["instead_of"])
         return done(("సేవ్ చేశాను. ", "सहेज लिया। ", "Saved. ")[at] + listed(waiting, at) + ("." if at != 1 else "।")
-                    + (" కట్టేశాక నాకు చెప్పండి.", " चुका दें तो मुझे बताइए।", " Tell me when you have paid.")[at], wrote=1)
+                    + (" కట్టేశాక నాకు చెప్పండి.", " चुका दें तो मुझे बताइए।", " Tell me when you have paid.")[at]
+                    + (" ఇది గడువు గుర్తులు పేజీలో ఉంది.", " यह \"" + _page_hi() + "\" पेज में है।", " It is on the Due reminders page.")[at], wrote=1)
 
     if asked and said in _YES:
         return save()
@@ -255,6 +264,12 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
         names = [u.get("name") for u in uses]
         if "leave" in names:
             return None
+        if "where" in names and mine and way:
+            some = sorted(mine.values(), key=lambda r: str(r["due_on"]))[:3]
+            head = (f"మీరు దాచమన్నవి {len(mine)} ఉన్నాయి. ", f"आपकी रखवाई हुई {len(mine)} चीज़ें हैं। ", f"I am keeping {len(mine)} for you. ")[at] if len(mine) > 3 else ""
+            return {**done(head + listed(some, at) + ("। " if at == 1 else ". ") + way, waits=waiting, asks=asked), "page": True}
+        if "where" in names:
+            return None  # nothing of theirs is kept here: they mean something else
         if "confirm" in names and asked:
             return save()
         if "drop" in names:

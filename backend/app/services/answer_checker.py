@@ -182,11 +182,14 @@ def judge(container: Any) -> Tuple[Optional[Writer], str]:
 
 
 def prompt_for(rows: List[sqlite3.Row], whole: bool = False) -> str:
-    from app.services import app_facts, askodox_self
+    from app.services import app_facts, askodox_self, one_setup
 
     facts = ""
     if any(askodox_self.is_about_app(r["asked"]) for r in rows):
         facts = "\nTRUE ABOUT THE APP:\n" + app_facts.prompt_block()[:9000]
+    # Owner 2026-12-30: "open the three lines" for a page that had moved read as "unsure", for nothing here said where pages are.
+    if facts or any(w in str(r["answer"] or "").casefold() for r in rows for w in ("\u2630", "menu", "మెను", "గీత", "मेनू")):
+        facts += "\nWHERE THINGS ARE IN THE APP (an answer that sends the person elsewhere for them is wrong):\n" + one_setup.LAYOUT + one_setup.page_list()
     turns = []
     for n, r in enumerate(rows):
         talk = "\n".join(f"  {'person' if t['role'] == 'user' else 'app'}: {t['text']}" for t in json.loads(r["talk"]))

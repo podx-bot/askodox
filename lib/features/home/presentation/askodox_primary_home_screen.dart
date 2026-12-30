@@ -3240,13 +3240,13 @@ class _AskodoxPrimaryHomeScreenState
     // On both sides: the job is the same whichever side the person stands on (phone test 2026-12-24).
     final actionCard = aiUsable && askodoxSkillCardsOn && askodoxAutoOpenAppActions &&
         decision!.chatCard.isEmpty && decision.shopMenu == null && !decision.transactional &&
-        askodoxSkillCardKeys.contains(decision.appAction?.key);
+        !(decision.appAction?.stay ?? false) && askodoxSkillCardKeys.contains(decision.appAction?.key);
     if (aiUsable && decision!.appAction != null && decision.chatCard.isEmpty &&
         askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
-      if (askodoxAutoOpenAppActions && !actionCard && decision.appAction!.key != 'shop_purchase_bill' &&
+      if (askodoxAutoOpenAppActions && !actionCard && !decision.appAction!.stay && decision.appAction!.key != 'shop_purchase_bill' &&
           decision.appAction!.key != 'wrong_payment' && // its steps are the answer; the page stays one tap away
           decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {

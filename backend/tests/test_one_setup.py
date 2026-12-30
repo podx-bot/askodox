@@ -26,3 +26,81 @@ def test_the_test_sheet_points_at_the_new_layout():
     for gone in ("askodoxMoneyTile-", "askodoxMoneyFolderPage-", "askodoxMenu-money", "askodoxHomeTile-"):
         assert gone not in text, gone
     assert "askodoxAgentPill" in text
+
+
+# Owner 2026-12-30: "how do I see the reminder, where did you save it?" -> "open the three lines, choose Baaki reminders".
+SHOP, ME = ["one_setup", "seller_mode"], ["one_setup", "buyer_mode"]
+
+
+def _root():
+    import pathlib
+
+    return pathlib.Path(__file__).resolve().parents[2]
+
+
+def test_the_list_of_pages_is_the_one_in_the_app():
+    import subprocess
+    import sys
+
+    done = subprocess.run([sys.executable, str(_root() / "tool/page_places.py"), "--check"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout
+
+
+def test_the_settings_words_are_the_ones_on_the_settings_page():
+    page = (_root() / "lib/features/settings/one_settings_screen.dart").read_text("utf-8")
+    pages = (_root() / "lib/features/money_home/money_home_pages.dart").read_text("utf-8")
+    for te, en, route, inside in one_setup.SETTINGS.values():
+        assert te in page + pages and en in page + pages, te
+        assert route.startswith("/") and (not inside or inside in one_setup.SETTINGS)
+
+
+def test_the_way_to_what_i_have_to_pay():
+    for side in (SHOP, ME):
+        way = one_setup.way(one_setup.TO_PAY, "te", side)
+        assert "+ పక్కన" in way and "“డబ్బు”" in way and "“గడువు గుర్తులు”" in way
+        assert "☰" not in way and "బాకీ" not in way
+        assert one_setup.button(one_setup.TO_PAY, "te", side)["route"] == "/me/due-reminders"
+    assert one_setup.way(one_setup.TO_PAY, "te", ["seller_mode"]) == ""  # an old phone keeps its old directions
+
+
+def test_every_page_has_a_way_in_the_three_languages():
+    for page in [*one_setup.places(), *one_setup.SETTINGS]:
+        for lang in ("te", "hi", "en"):
+            way = one_setup.way(page, lang, SHOP)
+            assert way and "{" not in way, page
+            same_side = page not in one_setup.SETTINGS and one_setup.places()[one_setup.place(page, SHOP)]["side"] == "shop"
+            assert ("☰" in way) != same_side, (page, way)  # the three lines only for settings and for changing the side
+
+
+def test_a_button_waits_and_every_address_is_a_real_page():
+    router = "".join(p.read_text("utf-8") for p in (_root() / "lib").rglob("*route*.dart"))
+    for page in [*one_setup.places(), *one_setup.SETTINGS]:
+        button = one_setup.button(page, "te", SHOP)
+        if button:
+            assert button["stay"] == "yes"
+            assert f"'{button['route'].split('?')[0]}'" in router, button
+
+
+def test_its_own_old_taps_go_and_a_short_answer_stays():
+    way = one_setup.way("s.dues", "te", SHOP)
+    assert one_setup.answered("1. మెనూ (☰) తెరవండి 2. పేజీని ఎంచుకోండి", "s.dues", "te", SHOP) == way
+    assert one_setup.answered("…", "s.dues", "te", SHOP) == way
+    assert one_setup.answered("మీ బాకీలు మొత్తం 12.", "s.dues", "te", SHOP) == "మీ బాకీలు మొత్తం 12.\n\n" + way
+    assert one_setup.place("s.nothing", SHOP) == "" and one_setup.place(None, SHOP) == ""
+
+
+def test_the_answer_of_the_chat_carries_the_way_and_the_button():
+    from tests.test_decision_brain import _svc
+    import json
+
+    caps = ["one_setup", "seller_mode", "app_actions", "auto_open", "phase1_only"]
+    said = {"reply": "1. మెనూ (☰) తెరవండి 2. బాకీ గుర్తులు పేజీ", "domain": "GENERAL", "transactional": False, "action": "answer_app_question",
+            "confidence": 0.9, "entities": {}, "where": "s.dues", "app_action": {"key": "shop_dues"}}
+    svc, client = _svc(json.dumps(said))
+    out = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=caps)
+    assert out["reply"] == one_setup.way("s.dues", "te", caps) and out["transactional"] is False
+    assert out["app_action"] == {"key": "where_s_dues", "route": "/my-shop/dues", "label": "బాకీలు", "stay": "yes"}
+    assert any("s.topay = Due reminders" in str(c) for c in client.models.calls)
+    svc, _ = _svc(json.dumps(said))
+    old = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=[c for c in caps if c != "one_setup"])
+    assert "stay" not in (old.get("app_action") or {})
