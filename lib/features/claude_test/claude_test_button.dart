@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -147,7 +148,7 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
         body,
         Positioned(
           right: 0,
-          top: top.clamp(40, size.height - 160),
+          top: askodoxClaudeTestTop(top, size.height),
           child: GestureDetector(
             onVerticalDragUpdate: (d) => setState(() => _top = (_top ?? top) + d.delta.dy),
             child: Material(
@@ -172,6 +173,11 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
     });
   }
 }
+
+/// Where the tab stands. The very first frame of an app start has no height yet: the lower end of the range was then
+/// below the upper one, the clamp threw and the whole app was drawn as "could not be shown" for that frame, then built
+/// again from nothing (server log `client.build_error ... 40.0`, 2026-12-29).
+double askodoxClaudeTestTop(double wanted, double height) => wanted.clamp(40.0, math.max(40.0, height - 160)).toDouble();
 
 /// The sheet: picture of the screen, already listening, words box, send.
 class AskodoxClaudeTestSheet extends ConsumerStatefulWidget {

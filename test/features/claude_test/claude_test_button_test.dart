@@ -31,6 +31,13 @@ void main() {
         startsWith('(no words)'));
   });
 
+  test('the first frame of an app start has no height yet: the tab still has a place', () {
+    expect(askodoxClaudeTestTop(0, 0), 40);
+    expect(askodoxClaudeTestTop(80, 190), 40);
+    expect(askodoxClaudeTestTop(330, 780), 330);
+    expect(askodoxClaudeTestTop(900, 780), 620);
+  });
+
   // Owner's phone 2026-12-28: a sixth demo button pushed "Send" under the edge of the screen, and nothing scrolled.
   for (final size in const [Size(360, 780), Size(360, 640)]) {
     testWidgets('Send is always on the screen (${size.width.toInt()} x ${size.height.toInt()})', (tester) async {
