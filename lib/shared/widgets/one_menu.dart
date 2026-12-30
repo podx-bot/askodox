@@ -19,6 +19,7 @@ import '../../features/pos/data/pos_repository.dart' show askodoxHubShows, askod
 import '../../features/pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'header_menu.dart' show askodoxNewChatMenuValue, askodoxRestoreChatPrefix;
+import 'side_tag.dart';
 import 'page_use.dart' show askodoxChatStarsProvider;
 
 /// Settings = one page (`lib/features/settings/one_settings_screen.dart`).
@@ -387,6 +388,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       required List<AskodoxConversationSnapshot> chats}) {
     final docked = widget.docked;
     final shown = chats.take(_freshChats).toList();
+    final shopHere = signedIn && (seller || (ref.watch(askodoxMyShopsProvider).valueOrNull ?? const []).isNotEmpty);
     final first = name.trim().isEmpty ? '' : name.trim().characters.first;
     final box = Material(
       key: Key(docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
@@ -395,20 +397,11 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(28)),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Row(children: [_side(false, !seller), _side(true, seller)]),
-              ),
-            ),
-          ),
+          // No Me / My Business here (owner 2026-12-30): the side follows the words, and is chosen on the chat box's button.
           Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 12), children: [
-              if (seller) _shopPart(te, signedIn),
-              if (seller && signedIn) Divider(color: AskodoxLook.line, height: 17) else const SizedBox(height: 8),
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 12), children: [
+              if (shopHere) _shopPart(te, signedIn),
+              if (shopHere) Divider(color: AskodoxLook.line, height: 17) else const SizedBox(height: 8),
               Text(askodoxWords(te, 'ఇటీవలి చాట్లు', 'Recent chats'),
                   key: const Key('askodoxMenuRecent'), style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
               if (chats.isEmpty)
@@ -426,10 +419,15 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                     constraints: const BoxConstraints(minHeight: 50),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(c.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(c.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
+                        ),
+                        if (c.seller case final ofShop?) AskodoxSideTag(seller: ofShop, te: te),
+                      ]),
                     ),
                   ),
                 ),

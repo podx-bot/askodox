@@ -25,6 +25,9 @@ bool askodoxShoppingMode = false;
 /// The buy / sell switch (owner 2026-11-21): true while the person is on the Seller side of the app.
 bool askodoxSellerMode = false;
 
+/// The side follows the words (owner 2026-12-30): the brain says when they belong to the other side.
+bool askodoxAutoSide = false;
+
 /// Where the person stands (owner phone test 2026-12-28): the work chosen on the chat box's button, the shop in view and
 /// the job the app itself has just asked about in one line. It goes with their words as context for the AI, which still
 /// chooses every action (rule ai-decides-actions). Set by the chat before each question.
@@ -487,7 +490,7 @@ class InAppAssistantService {
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
         // 'suggestions' = this build draws tap chips under the reply.
-        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (askodoxOneSetupOn) 'one_setup', if (askodoxLanguageLocked) 'lang_lock'],
+        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxAutoSide) 'auto_side', 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (askodoxOneSetupOn) 'one_setup', if (askodoxLanguageLocked) 'lang_lock'],
       };
 
   /// The same decision as [decide], but a long answer (how-to guide / advice) is shown

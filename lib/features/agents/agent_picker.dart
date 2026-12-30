@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/navigation/open_route.dart';
+import '../../core/ui/mode_names.dart';
 import '../../core/ui/ui_switches.dart' show askodoxSkillCardsOn;
 import '../home/presentation/skill_cards.dart' show askodoxSkillOfPage, askodoxSkillCardRequestProvider, AskodoxSkillCardRequest;
 import '../../core/providers/backend_providers.dart';
@@ -71,6 +72,11 @@ final askodoxSidePagesProvider = Provider.autoDispose<AsyncValue<AskodoxSidePage
   if (!ref.watch(askodoxSellerModeProvider)) {
     return AsyncValue.data(AskodoxSidePages([...askodoxBuyerPages, ...askodoxAgentExtraPages()]));
   }
+  return ref.watch(askodoxShopPagesProvider);
+});
+
+/// The shop's pages whatever side is in view (the history shows both sides at once).
+final askodoxShopPagesProvider = Provider.autoDispose<AsyncValue<AskodoxSidePages>>((ref) {
   if (ref.watch(authSessionProvider).user == null) {
     return const AsyncValue.data(AskodoxSidePages([], signedOut: true));
   }
@@ -98,12 +104,17 @@ class AskodoxAgentPill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final seller = ref.watch(askodoxSellerModeProvider);
     final agent = askodoxAgentById(ref.watch(askodoxAgentProvider), seller: seller);
+    // A side or a work the person chose stays until Auto is chosen: the button is gold then (owner 2026-12-30).
+    final fresh = AskodoxLook.fresh;
+    final side = fresh && agent.id == askodoxAutoAgent && ref.watch(askodoxSideFixedProvider);
+    final kept = side || (fresh && agent.id != askodoxAutoAgent);
+    final name = side ? askodoxSideLabel(seller: seller, te: te) : agent.name(te);
     return Semantics(
       button: true,
-      label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: ${agent.name(te)}',
+      label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: $name',
       excludeSemantics: true,
       child: Material(
-        color: AskodoxLook.fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
+        color: kept ? AskodoxLook.accent : fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -117,19 +128,19 @@ class AskodoxAgentPill extends ConsumerWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 // A small phone: the name matters more than its picture.
                 if (room.maxWidth >= 120) ...[
-                  Icon(agent.icon, size: 20, color: AskodoxLook.fresh ? AskodoxLook.accent : askodoxSideColor(seller)),
+                  Icon(agent.icon, size: 20, color: kept ? AskodoxLook.onAccent : fresh ? AskodoxLook.accent : askodoxSideColor(seller)),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
-                  child: Text(agent.name(te),
+                  child: Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: AskodoxLook.fresh ? 16 : 14,
                           fontWeight: FontWeight.w700,
-                          color: AskodoxLook.fresh ? AskodoxLook.dockInk : AskodoxLook.text)),
+                          color: kept ? AskodoxLook.onAccent : fresh ? AskodoxLook.dockInk : AskodoxLook.text)),
                 ),
-                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.muted),
+                Icon(Icons.expand_more_rounded, size: 20, color: kept ? AskodoxLook.onAccent : fresh ? AskodoxLook.dockSoft : AskodoxLook.muted),
               ]),
             )),
           ),
@@ -179,11 +190,19 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
       }
     }
     ref.read(askodoxAgentProvider.notifier).state = id;
+    if (id == askodoxAutoAgent && AskodoxLook.fresh) unawaited(askodoxSetSideFixed(ref, false));
     if (id == askodoxAutoAgent || !widget.chatOpen) {
       Navigator.of(context).pop();
     } else {
       setState(() => _open = id);
     }
+  }
+
+  /// Me / My Business chosen by hand: it stays, and the list shows that side's work.
+  void _pickSide(bool seller) {
+    ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
+    unawaited(askodoxSetSideFixed(ref, true));
+    unawaited(askodoxSetSellerMode(ref, seller));
   }
 
   @override
@@ -213,6 +232,8 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
                 te: te,
                 now: askodoxAgentById(now, seller: seller).id,
                 agents: [for (final a in askodoxAgentsFor(seller: seller)) if (shown(a.id)) a],
+                side: ref.watch(askodoxSideFixedProvider) ? seller : null,
+                onSide: _pickSide,
                 onPick: _pick,
               )
             else if (open == null) ...[
@@ -280,14 +301,50 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
 
 /// The new look (docs/designs/new-look part 2): Auto wide on top, the other work two in a row as white cards.
 class _FreshAgents extends StatelessWidget {
-  const _FreshAgents({required this.te, required this.now, required this.agents, required this.onPick});
+  const _FreshAgents({required this.te, required this.now, required this.agents, required this.onPick, required this.side, required this.onSide});
+
+  /// The side the person keeps by hand; null = Auto.
+  final bool? side;
+  final ValueChanged<bool> onSide;
   final bool te;
   final String now;
   final List<AskodoxAgent> agents;
   final ValueChanged<String> onPick;
 
+  Widget _sideCard(bool seller) {
+    final on = side == seller && now == askodoxAutoAgent;
+    final ink = on ? AskodoxLook.onAccent : AskodoxLook.text;
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: on ? AskodoxLook.accent : AskodoxLook.sheet,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: on ? AskodoxLook.accent : AskodoxLook.line, width: 1.2)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key(seller ? 'askodoxMenuSide-sell' : 'askodoxMenuSide-buy'),
+          onTap: () => onSide(seller),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(askodoxSideLabel(seller: seller, te: te),
+                  style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
+              Text(
+                  seller
+                      ? askodoxWords(te, 'అమ్మేవి, షాప్ పనులు', 'Selling, shop work')
+                      : askodoxWords(te, 'కొనేవి, ఇంటి పనులు', 'Buying, home things'),
+                  style: TextStyle(fontSize: 14.5, height: 1.35, color: on ? AskodoxLook.onAccent : AskodoxLook.muted)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _card(AskodoxAgent a, {bool wide = false}) {
-    final on = a.id == now;
+    final on = a.id == now && !(a.id == askodoxAutoAgent && side != null);
     final ink = on ? AskodoxLook.onAccent : AskodoxLook.text;
     final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Text(a.name(te), style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
@@ -355,6 +412,19 @@ class _FreshAgents extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         for (final a in auto) _card(a, wide: true),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _sideCard(false)),
+            const SizedBox(width: 12),
+            Expanded(child: _sideCard(true)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 6, top: 18),
+          child: Text(askodoxWords(te, 'ఒకే పని మీద ఉండాలంటే', 'To stay on one kind of work'),
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+        ),
         for (var i = 0; i < rest.length; i += 2) ...[
           const SizedBox(height: 12),
           if (i + 1 == rest.length)
@@ -480,8 +550,11 @@ class AskodoxOneShopSetup extends ConsumerWidget {
 /// The middle of an empty Home chat: the chosen agent's pages; on Auto [auto] (what one can ask). Bills waiting for the
 /// net and a missing shop show on the business side whatever is chosen.
 class AskodoxAgentHome extends ConsumerWidget {
-  const AskodoxAgentHome({super.key, required this.te, required this.auto});
+  const AskodoxAgentHome({super.key, required this.te, required this.auto, this.bare = false});
   final bool te;
+
+  /// New look: the chosen work's pages stand at the side of the chat, not here.
+  final bool bare;
   final Widget auto;
 
   @override
@@ -495,7 +568,7 @@ class AskodoxAgentHome extends ConsumerWidget {
       if (seller && shop != null)
         AskodoxPosQueueCard(
             key: ValueKey('askodoxPosQueue-$shop'), businessId: shop, padding: const EdgeInsets.only(bottom: 10)),
-      if (askodoxAgentById(agent, seller: seller).id == askodoxAutoAgent) auto else AskodoxAgentPanel(te: te, agent: agent),
+      if (bare || askodoxAgentById(agent, seller: seller).id == askodoxAutoAgent) auto else AskodoxAgentPanel(te: te, agent: agent),
     ]);
   }
 }

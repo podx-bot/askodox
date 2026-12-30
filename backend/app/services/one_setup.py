@@ -29,6 +29,13 @@ LAYOUT = (
     "never name a page that is not in these instructions.\n"
 )
 
+# Owner 2026-12-30 (docs/designs/side-chips/): the side is chosen on the same button as the work; the three lines hold no side.
+AUTO_SIDE = "auto_side"
+LAYOUT_AUTO = LAYOUT.replace("hold ONLY: the Me (నేను) / My Business (నా బిజినెస్) switch, the shop to work on, ", "hold ONLY: the shop to work on, ").replace(
+    "Tap it, tap the group, tap the page.\n",
+    "Tap it, tap the group, tap the page. The same list has Auto, Me (నేను) and My Business (నా బిజినెస్): on Auto the app moves to the "
+    "side of the person's words by itself.\n- The gold tab at the right edge of the chat holds the next choices of this talk; it is no list of pages.\n")
+
 TELL = (
     "TELL WHAT ASKODOX CAN DO: people know a feature only when someone tells them. When this person's own words show a "
     "job that one ASKODOX page does for them, answer first, then add ONE short sentence that ASKODOX can do it and offer "
@@ -45,7 +52,7 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return LAYOUT + (TELL if tell else "")
+    return (LAYOUT_AUTO if AUTO_SIDE in capabilities else LAYOUT) + (TELL if tell else "")
 
 
 # ---------------------------------------------------------------------------------------------------- WHERE IS IT
@@ -90,6 +97,16 @@ _WAY = {
            "ऊपर तीन लाइनें (☰) दबाइए, सेटिंग दबाइए, फिर “{b}” दबाइए।", "पहले ऊपर तीन लाइनें (☰) दबाकर “{side}” चुनिए। फिर "),
     "en": ("In the chat box tap the button beside + (Auto), tap “{a}”, then tap “{b}”.", "In the chat box tap the button beside + (Auto), then tap “{a}”.",
            "Tap the three lines (☰) at the top, tap Settings, then tap “{b}”.", "First tap the three lines (☰) at the top and choose “{side}”. Then: "),
+}
+
+# The same button also holds the side (AUTO_SIDE): one go, {side} > {a} > {b}.
+_ACROSS = {
+    "te": ("చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కండి, “{side}” నొక్కండి, “{a}” నొక్కండి, అందులో “{b}” నొక్కండి.",
+           "చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కండి, “{side}” నొక్కండి, “{a}” నొక్కండి."),
+    "hi": ("चैट बॉक्स में + के पास वाला बटन (ऑटो) दबाइए, “{side}” दबाइए, “{a}” दबाइए, उसमें “{b}” दबाइए।",
+           "चैट बॉक्स में + के पास वाला बटन (ऑटो) दबाइए, “{side}” दबाइए, “{a}” दबाइए।"),
+    "en": ("In the chat box tap the button beside + (Auto), tap “{side}”, tap “{a}”, then tap “{b}”.",
+           "In the chat box tap the button beside + (Auto), tap “{side}”, then tap “{a}”."),
 }
 
 
@@ -152,7 +169,10 @@ def way(page: str, language: str, capabilities: Any) -> str:
     out = (alone if row["alone"] else inside).format(a=_word(row["group"], lang), b=page_name(page, lang))
     if row["side"] == _side(capabilities):
         return out
-    return first.format(side=_word(["నా బిజినెస్", "My Business"] if row["side"] == "shop" else ["నేను", "Me"], lang)) + out
+    side = _word(["నా బిజినెస్", "My Business"] if row["side"] == "shop" else ["నేను", "Me"], lang)
+    if AUTO_SIDE in tuple(capabilities or ()):
+        return _ACROSS[lang][1 if row["alone"] else 0].format(side=side, a=_word(row["group"], lang), b=page_name(page, lang))
+    return first.format(side=side) + out
 
 
 def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, str]]:

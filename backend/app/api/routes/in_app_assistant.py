@@ -71,7 +71,7 @@ class AssistantRequest(BaseModel):
     advice_given: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
     # What this app build can render (e.g. "meaning_tags"); older builds send
     # nothing and get replies without the new markers.
-    capabilities: list[str] = Field(default_factory=list, max_length=20)
+    capabilities: list[str] = Field(default_factory=list, max_length=40)
     # Set when the words came from a page's bottom bar, not from the chat room.
     page: PageInFront | None = None
     # Sent by apps that know the chosen work (nothing sent = nothing known).

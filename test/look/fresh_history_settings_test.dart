@@ -47,6 +47,12 @@ class _Repo extends AskodoxPosRepository {
   final older = <(String, int)>[]; // asked for the bills before this one; how many the page has
 
   @override
+  Future<List<AskodoxJson>> myBills() async => const [
+        {'token': 'mine', 'shop': 'Kirana', 'number': '7', 'issued_at': '2026-12-28T09:00:00', 'total_paise': 3300, 'status': 'issued'}
+      ];
+  @override
+  Future<List<AskodoxJson>> deskMine() async => const [];
+  @override
   Future<AskodoxJson> business(String id) async => {'id': id, 'role': role, 'permissions': const ['view']};
   @override
   Future<AskodoxJson> hub(String biz) async => {
@@ -257,6 +263,30 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Me and My Business in one list, each row says which; one tap leaves one side (owner 2026-12-30)', (tester) async {
+      final box = await _pump(tester, _Repo(), _history());
+      await tester.runAsync(() => box.read(askodoxConversationArchiveProvider.notifier).save(AskodoxConversationSnapshot(
+          id: 'shopchat', title: 'dues', updatedAt: DateTime(2026, 12, 28, 18), status: AskodoxConversationStatus.active, side: 'seller', data: const {})));
+      await _chat(tester, box, 'before', 'an old one', DateTime(2026, 12, 28, 17));
+      await tester.pump(const Duration(milliseconds: 300));
+      Finder row(String id) => find.byKey(ValueKey('askodoxHistoryRow-$id'), skipOffstage: false);
+      expect(row('bill:i48'), findsOneWidget);
+      expect(row('bill:mine'), findsOneWidget);
+      expect(find.descendant(of: row('shopchat'), matching: find.text('My Business')), findsOneWidget);
+      expect(find.descendant(of: row('before'), matching: find.text('My Business')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('askodoxHistorySide-me')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(row('bill:mine'), findsOneWidget);
+      expect(row('bill:i48'), findsNothing);
+      expect(row('shopchat'), findsNothing);
+      expect(row('before'), findsOneWidget, reason: 'nobody knows its side: it is never lost');
+      await tester.tap(find.byKey(const ValueKey('askodoxHistorySide-shop')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(row('bill:i48'), findsOneWidget);
+      expect(row('bill:mine'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('chats: every chat, a star brings it to the top, a tap brings it back', (tester) async {
       final box = await _pump(tester, _Repo(), _history());
       await _chat(tester, box, 'new', 'new chat', DateTime(2026, 12, 28, 10));
@@ -374,6 +404,8 @@ void main() {
     Rect at(String id) => tester.getRect(find.byKey(ValueKey('askodoxAgent-$id')));
     expect(at('auto').width, greaterThan(at('me').width * 1.8));
     expect(at('me').top, at('money').top);
+    expect(find.byKey(const Key('askodoxMenuSide-buy')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMenuSide-sell')), findsOneWidget);
     expect(at('me').height, at('money').height);
     await tester.tap(find.byKey(const ValueKey('askodoxAgent-money')));
     await tester.pumpAndSettle();
@@ -384,6 +416,25 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxAgentsClose')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAgentsSheet')), findsNothing);
+  });
+
+  testWidgets('a side chosen by hand stays and the button says it; Auto lets go (owner 2026-12-30)', (tester) async {
+    final box = await _pump(tester, _Repo(), const Scaffold(body: Center(child: AskodoxAgentPill(te: true))), seller: false);
+    await tester.tap(find.byKey(const Key('askodoxAgentPill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMenuSide-buy')));
+    await tester.pumpAndSettle();
+    expect(box.read(askodoxSideFixedProvider), isTrue);
+    expect(box.read(askodoxSellerModeProvider), isFalse);
+    await tester.tap(find.byKey(const Key('askodoxAgentsClose')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('askodoxAgentPill')), matching: find.text('నేను')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxAgentPill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxAgent-auto')));
+    await tester.pumpAndSettle();
+    expect(box.read(askodoxSideFixedProvider), isFalse);
+    expect(find.descendant(of: find.byKey(const Key('askodoxAgentPill')), matching: find.text('ఆటో')), findsOneWidget);
   });
 
   test('letters on the chosen card and pill can be read, light and dark', () {

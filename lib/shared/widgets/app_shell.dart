@@ -92,6 +92,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       if (mounted && (prefs.getBool(askodoxSellerModePrefsKey) ?? false)) {
         ref.read(askodoxSellerModeProvider.notifier).state = true;
       }
+      if (mounted && (prefs.getBool(askodoxSideFixedPrefsKey) ?? false)) {
+        ref.read(askodoxSideFixedProvider.notifier).state = true;
+      }
     } catch (_) {
       // No stored side: the app stays on the Buyer side.
     }
@@ -305,6 +308,14 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: AskodoxBuddyCorner(lang: Localizations.localeOf(context).languageCode),
+            ),
+          // Whose work the talk is on now (owner 2026-12-30): it follows the words, so it is always in sight.
+          if (AskodoxLook.fresh && shell.currentIndex == 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Text(askodoxSideLabel(seller: seller, te: isTe),
+                  key: const Key('askodoxHeaderSide'),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
             ),
           if (AskodoxLook.fresh)
             AskodoxMarkButton(

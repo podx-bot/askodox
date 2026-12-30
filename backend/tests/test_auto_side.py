@@ -1,0 +1,35 @@
+"""The side follows the words (owner 2026-12-30, docs/designs/side-chips/)."""
+from app.services import one_setup
+from app.services import universal_ai_assistant_service as svc
+
+ME = ["buyer_mode", "one_setup", "auto_side"]
+SHOP = ["seller_mode", "one_setup", "auto_side"]
+
+
+def test_the_brain_moves_the_side_by_itself_only_for_apps_that_follow():
+    assert 'switch_mode = "seller"' in svc.app_mode_rules(ME).split("THE SIDE FOLLOWS")[1]
+    assert 'switch_mode = "buyer"' in svc.app_mode_rules(SHOP).split("THE SIDE FOLLOWS")[1]
+    assert "THE SIDE FOLLOWS" not in svc.app_mode_rules(["buyer_mode"]) + svc.app_mode_rules(["seller_mode"])
+    assert svc.app_mode_rules(["auto_side"]) == ""
+    assert svc.switch_mode_offer("seller", ME) == "seller" and svc.switch_mode_offer("seller", SHOP) is None
+
+
+def test_no_way_goes_through_the_three_lines_for_a_side():
+    for lang in ("te", "hi", "en"):
+        way = one_setup.way("s.dues", lang, ME)
+        assert "☰" not in way and "“" in way and one_setup._word(["నా బిజినెస్", "My Business"], lang) in way
+        assert one_setup.way("s.dues", lang, SHOP) == one_setup.way("s.dues", lang, SHOP[:2])
+        assert "☰" in one_setup.way("s.dues", lang, ME[:2])  # an older phone keeps its way
+        assert "☰" in one_setup.way("set.language", lang, ME)  # settings stay under the three lines
+
+
+def test_the_layout_told_to_the_brain():
+    new, old = one_setup.prompt_block(ME), one_setup.prompt_block(ME[:2])
+    assert "My Business (నా బిజినెస్) switch" in old and "My Business (నా బిజినెస్) switch" not in new
+    assert "gold tab" in new and "gold tab" not in old
+
+
+def test_more_abilities_than_twenty_are_taken():
+    from app.api.routes.in_app_assistant import AssistantRequest
+
+    AssistantRequest(message="hi", capabilities=[f"c{i}" for i in range(24)])
