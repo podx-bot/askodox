@@ -105,3 +105,16 @@ def test_the_answer_of_the_chat_carries_the_way_and_the_button():
     svc, _ = _svc(json.dumps(said))
     old = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=[c for c in caps if c != "one_setup"])
     assert "stay" not in (old.get("app_action") or {})
+
+
+def test_no_fact_given_to_the_chat_still_says_the_old_way():
+    """Owner 2026-12-30: "everything has to change like this, Me and My Business alike"."""
+    import re
+
+    from app.services import app_facts, business_kit, kit_pages
+
+    old = re.compile(r"Menu \(?|Me side >|My Business side >|Profile >|[Pp]ress and hold|top of the \u2630 menu to|three lines")
+    for fid, _words, fact in app_facts.FACTS:
+        assert not old.search(fact), (fid, fact[:120])
+    block = kit_pages.prompt_block("I have a chicken shop, how do I make a bill in this app?", [])
+    assert block and "three lines" not in block and "button beside +" in block and "[Shop / షాప్]" in block

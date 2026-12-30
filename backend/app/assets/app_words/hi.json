@@ -11785,7 +11785,7 @@
 "{0} is already present today ✓": "{0} की आज हाज़िरी लगी है ✓",
 "{0} is closed: camera {1} kg, bills {2} kg. {3} weighings ({4} kg) without a bill. (Camera estimate)": "{0} का दिन बंद: कैमरा {1} kg, बिल {2} kg। बिना बिल {3} तौल ({4} kg)। (कैमरे का अंदाज़ा)",
 "{0} is low": "{0} कम है",
-"{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.": "{0} अभी ASKODOX में नहीं है, और मैं झूठ नहीं कहूँगी कि यह चलता है। जो टूल चलते हैं, वे प्रोफ़ाइल > स्मार्ट टूल्स में हैं।",
+"{0} is not in ASKODOX yet. Tell me what you want to do: if a tool that works fits it, I open it.": "{0} अभी ASKODOX में नहीं है। बताइए क्या करना है: उसके लिए चलने वाला टूल हो तो खोल दूँगी।",
 "{0} is on the way{1}": "{0} रास्ते में{1}",
 "{0} is taking it{1}": "डिलीवरी {0} के पास है{1}",
 "{0} is watching ✓ This phone works as a camera.": "{0} की नज़र चालू ✓ यह फ़ोन कैमरे का काम कर रहा है।",

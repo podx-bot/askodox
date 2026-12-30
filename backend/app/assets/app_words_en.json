@@ -12675,7 +12675,7 @@
 "{0} is closed: camera {1} kg, bills {2} kg. {3} weighings ({4} kg) without a bill. (Camera estimate)",
 "{0} is due to you. Shall I send a reminder?",
 "{0} is low",
-"{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.",
+"{0} is not in ASKODOX yet. Tell me what you want to do: if a tool that works fits it, I open it.",
 "{0} is on the way{1}",
 "{0} is taking it{1}",
 "{0} is watching ✓ This phone works as a camera.",

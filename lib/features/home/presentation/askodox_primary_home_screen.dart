@@ -4740,8 +4740,8 @@ class _AskodoxPrimaryHomeScreenState
     final reply = route != null
         ? (te ? '$name తెరుస్తున్నాను.' : askodoxSaid('Opening {0}.', [name]))
         : (te
-            ? '$name ఇంకా ASKODOX లో లేదు. పని చేసే స్మార్ట్ టూల్స్ ప్రొఫైల్ > స్మార్ట్ టూల్స్‌లో ఉన్నాయి.'
-            : askodoxSaid('{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.', [name]));
+            ? '$name ఇంకా ASKODOX లో లేదు. మీకు ఏం చేయాలో చెప్పండి, పని చేసే టూల్ ఉంటే తెరుస్తాను.'
+            : askodoxSaid('{0} is not in ASKODOX yet. Tell me what you want to do: if a tool that works fits it, I open it.', [name]));
     _addCardTurns(null, reply);
     if (route != null) unawaited(context.push(route));
     return reply;

@@ -12476,7 +12476,7 @@
 "{0} is closed: camera {1} kg, bills {2} kg. {3} weighings ({4} kg) without a bill. (Camera estimate)": "{0} நாள் கணக்கு முடிந்தது: கேமரா {1} kg, பில்கள் {2} kg. பில் இல்லாமல் {3} முறை எடை ({4} kg). (கேமராவின் தோராயக் கணக்கு)",
 "{0} is due to you. Shall I send a reminder?": "{0} பாக்கி வர வேண்டும். நினைவூட்டல் அனுப்பட்டுமா?",
 "{0} is low": "{0} குறைவாக உள்ளது",
-"{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.": "{0} இன்னும் ASKODOX-இல் இல்லை, அது வேலை செய்யும் என்று நான் பொய் சொல்ல மாட்டேன். வேலை செய்யும் கருவிகள் புரொஃபைல் > ஸ்மார்ட் டூல்ஸ் என்பதில் இருக்கின்றன.",
+"{0} is not in ASKODOX yet. Tell me what you want to do: if a tool that works fits it, I open it.": "{0} இன்னும் ASKODOX இல் இல்லை. என்ன செய்ய வேண்டும் என்று சொல்லுங்கள்: அதற்கு ஏற்ற கருவி இருந்தால் திறக்கிறேன்.",
 "{0} is on the way{1}": "{0} வழியில் இருக்கிறது{1}",
 "{0} is taking it{1}": "{0} எடுத்துச் செல்கிறார்{1}",
 "{0} is watching ✓ This phone works as a camera.": "{0} கவனிக்கிறது ✓ இந்த ஃபோன் கேமராவாக வேலை செய்கிறது.",

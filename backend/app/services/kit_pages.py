@@ -87,6 +87,16 @@ def pages_for(kind: dict[str, Any]) -> list[tuple[str, str, str]]:
     return rows
 
 
+def _group(en: str) -> str:
+    """The group of the chat box's button this page is under (the app's own list, one_setup.places)."""
+    from app.services import one_setup
+
+    for row in one_setup.places().values():
+        if row["side"] == "shop" and row["name"][1].casefold() == en.casefold():
+            return f" [{row['group'][1]} / {row['group'][0]}]"
+    return ""
+
+
 def prompt_block(text: Any, history: Any = None) -> str:
     """Facts for the brain when the person's words name a kind of business; "" otherwise."""
     earlier = [str(t.get("text") or t.get("content") or "") for t in reversed(list(history or []))
@@ -99,12 +109,13 @@ def prompt_block(text: Any, history: Any = None) -> str:
         return ""
     lines = []
     for kind in kinds:
-        pages = "".join(f"  * {en} ({te}): {what}.\n" for en, te, what in pages_for(kind))
+        pages = "".join(f"  * {en} ({te}){_group(en)}: {what}.\n" for en, te, what in pages_for(kind))
         lines.append(f"- {kind.get('en', '')} ({kind.get('te', '')}):\n{pages}")
     return (
         "THIS KIND OF BUSINESS IN ASKODOX (only when the person RUNS or starts such a business and asks what ASKODOX does "
         "for it, or how to do its work; ignore it when they only want to buy or eat). Name what is SPECIAL to this kind "
         "first, in its own everyday words, then in one line what every shop gets (bills, baaki, payment voice, posters). "
         "How-to = exactly these taps, nothing added: no other menu path, button or automatic message. The way there: the "
-        "three lines at the top left > My Business (నా బిజినెస్) > the page's name; no shop added yet = add the shop there first:\n" + "".join(lines)
+        "button beside + in the chat box (Auto, ఆటో) > the group in [ ] > the page's name, on the My Business side; or they just say the page's name in the "
+        "chat and it opens. No shop added yet = add the shop first (\u2630 > the shop on top):\n" + "".join(lines)
     )

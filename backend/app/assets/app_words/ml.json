@@ -12476,7 +12476,7 @@
 "{0} is closed: camera {1} kg, bills {2} kg. {3} weighings ({4} kg) without a bill. (Camera estimate)": "{0} ക്ലോസ് ചെയ്തു: ക്യാമറ {1} kg, ബില്ലുകൾ {2} kg. ബില്ലില്ലാത്ത തൂക്കങ്ങൾ {3} ({4} kg). (ക്യാമറയുടെ ഏകദേശ കണക്ക്)",
 "{0} is due to you. Shall I send a reminder?": "{0} കുടിശ്ശിക കിട്ടാനുണ്ട്. ഓർമ്മിപ്പിക്കട്ടേ?",
 "{0} is low": "{0} കുറവാണ്",
-"{0} is not available in ASKODOX yet, and I will not pretend it works. The tools that do work are under Profile > Smart Tools.": "{0} ഇതുവരെ ASKODOX-ൽ ഇല്ല, ഉണ്ടെന്ന് ഞാൻ വെറുതെ പറയില്ല. പ്രവർത്തിക്കുന്ന ടൂളുകൾ പ്രൊഫൈൽ > സ്മാർട്ട് ടൂളുകൾ എന്നതിലുണ്ട്.",
+"{0} is not in ASKODOX yet. Tell me what you want to do: if a tool that works fits it, I open it.": "{0} ഇതുവരെ ASKODOX-ൽ ഇല്ല. എന്താണ് ചെയ്യേണ്ടതെന്ന് പറയൂ: അതിന് പറ്റിയ ടൂൾ ഉണ്ടെങ്കിൽ തുറക്കാം.",
 "{0} is on the way{1}": "{0} വഴിയിലാണ്{1}",
 "{0} is taking it{1}": "{0} കൊണ്ടുപോകുന്നു{1}",
 "{0} is watching ✓ This phone works as a camera.": "{0} നോക്കുന്നുണ്ട് ✓ ഈ ഫോൺ ക്യാമറയായി പ്രവർത്തിക്കുന്നു.",
