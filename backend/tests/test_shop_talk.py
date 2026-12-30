@@ -716,8 +716,8 @@ def test_a_new_item_sold_just_now_gets_its_bill_too(shop):
 def test_price_and_bill_of_an_item_without_a_price_go_together(shop):
     made = shop.store.add_product(shop.id, OWNER, {"name": "Broiler", "name_te": "బ్రాయిలర్", "unit": "kg", "price_paise": 0, "ask_price": True, "rate_bp": 0, "track_stock": False})
     item, ref = st._id("i", shop.id, made["id"]), st._id("h", shop.id)
-    asked = st.turn({}, "కిలో 200", shop.desk(), ask=Brain([use("propose", changes=[
-        {"kind": "price", "id": item, "rupees": 200}, {"kind": "bill", "id": ref, "goods": [{"id": item, "qty": 1, "rupees": 200}]}])]))
+    asked = st.turn({}, "కిలో 200", shop.desk(), ask=Brain([use("propose", changes=[  # the rate is kept without being told apart
+        {"kind": "bill", "id": ref, "goods": [{"id": item, "qty": 1, "rupees": 200}]}])]))
     done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
-    assert done["wrote"] == 2 and done["bills"]
+    assert "₹200" in asked["reply"] and done["wrote"] == 2 and done["bills"]
     assert next(p for p in shop.store.products(shop.id, OWNER) if p["id"] == made["id"])["price_paise"] == 20000

@@ -160,6 +160,17 @@ def main() -> int:
     store = pos_frontdesk._store(_Req)
     bills, work = PosBills(store), PosAttendance(store)
 
+    plain = shop_talk.Desk.check
+
+    def told(self: Any, change: dict, language: str = "te") -> dict:  # what the books refused, for the person who reads this
+        try:
+            return plain(self, change, language)
+        except Exception as error:
+            print(f"REFUSED {change} -> {error}", flush=True)
+            raise
+
+    shop_talk.Desk.check = told
+
     def one(index: int) -> tuple[list[str], list[str]]:
         """One talk in its own shop -> (its lines, what was wrong)."""
         (said, change, who), out = TALKS[index], []

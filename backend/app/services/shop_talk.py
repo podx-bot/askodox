@@ -101,8 +101,8 @@ DOING THINGS
 - A NEW BILL: goods named to be billed or sold ("2 kg rice", "bill for 2 rice 1 milk") = bill with the shop's id, ALL the goods in `goods`, at once.
   No way of paying said = cash, never ask. "On credit" / "baaki" = how due with the customer's name (`rupees` = the part paid now, if any).
   "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. An item with "no price set": ask its price in a few words
-  ("what is the rate of broiler today?"), never that something is wrong or missing; when they say it, `propose` BOTH in one call: price of that item and the
-  WHOLE bill with it. Goods that are not in the shop's items: ask the price, then `propose` the item_new ALONE with then_bill true; the bill comes by itself after their yes. While a bill waits, "one more milk" / "milk too" (= ONE more
+  ("what is the rate of broiler today?"), never that something is wrong or missing; their next words with a number ("200", "కిలో 200") ARE that
+  price: `propose` the WHOLE bill at once with it as that good's `rupees` (the item's rate is kept by itself). Goods that are not in the shop's items: ask the price, then `propose` the item_new ALONE with then_bill true; the bill comes by itself after their yes. While a bill waits, "one more milk" / "milk too" (= ONE more
   of it, never ask how many) / "UPI" / "make it 3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
 - A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by: a bottle, a pen, a shirt = pcs, never ask it. Name and price said = `propose` at once ("steel bottle 510 na shop lo pettu"). A NEW WORKER = worker_new;
   the name and the 10-digit phone number are needed. Removing a worker or an item cannot be done in this talk yet: say so.
@@ -1015,6 +1015,17 @@ class Desk:
                 "short": [{"name": x["item"]["name"], "unit": x["item"]["unit"], "stock": x["item"]["stock"]} for x in lines.values()
                           if x["item"]["tracked"] and merged[x["item"]["product"]] > x["item"]["stock"]]}
 
+    def with_rates(self, changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """A good without a price that is billed now at a said price keeps that price: the next bill does not ask again."""
+        named = {c.get("product") for c in changes if c["kind"] == "price"}
+        found: dict[str, dict[str, Any]] = {}
+        for c in changes:
+            for row in c["lines"] if c["kind"] == "bill" else ():
+                i = next((x for x in self.items.values() if x["product"] == row["product_id"]), None)
+                if i and not i["price"] and row.get("unit_price_paise") and i["product"] not in {*named, *found} and self._may(i["shop"], "products"):
+                    found[i["product"]] = self.check({"kind": "price", "id": i["id"], "rupees": row["unit_price_paise"] / 100})
+        return [*found.values(), *changes]
+
     def _check_cancel(self, shop: dict[str, Any], change: dict[str, Any], today: Any) -> dict[str, Any]:
         if not self._may(shop, "cancel"):
             raise ToolError("This person's role may not cancel bills.")
@@ -1696,7 +1707,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 if name == "leave":
                     return None
                 if name == "propose":
-                    changes = [desk.check(c, language) for c in given.get("changes") or [] if isinstance(c, dict)]
+                    changes = desk.with_rates([desk.check(c, language) for c in given.get("changes") or [] if isinstance(c, dict)])
                     if not changes:
                         raise ToolError("Give the changes.")
                     if len({c["kind"] == "day_close" for c in changes}) > 1:

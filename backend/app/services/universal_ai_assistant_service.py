@@ -644,7 +644,8 @@ _AUTO_SIDE_RULES = (
     "shop sells (then no shop card); sold, make the bill, came to the shop, my rate = their SHOP. "
     "ONE item with or without a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a "
     "person who has a shop: never guess and never search; ask only \"to buy or to sell?\" in their language, action \"ask_side\", no chat_card, with exactly two "
-    "suggestions (to buy, to sell). Two or more goods with counts on the shop's side are a sale. Someone with no shop is buying. "
+    "suggestions (to buy, to sell). Their answer (\"to buy\") is about the item they named BEFORE it: go on with that item and its quantity, "
+    "never ask which item it is. Two or more goods with counts on the shop's side are a sale. Someone with no shop is buying. "
 )
 _AUTO_SIDE_TO = {
     BUYER_MODE_CAPABILITY: ("seller", "work of THEIR OWN shop or business (what they sold, a bill for a customer, dues to collect, "
