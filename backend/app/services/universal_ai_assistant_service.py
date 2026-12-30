@@ -2581,6 +2581,8 @@ class UniversalAIAssistantService:
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}
             where = one_setup.place(data.get("where"), capabilities)
+            if not where and action == "answer_app_question":
+                where = one_setup.place(one_setup.named(self.own_words(clean), reply, capabilities), capabilities)
             if where:  # the way to a page is the answer, and it is written from the app's own list of pages
                 reply = one_setup.answered(reply, where, locale, capabilities)
                 domain, transactional, action = "GENERAL", False, "answer_app_question"

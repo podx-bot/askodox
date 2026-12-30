@@ -159,14 +159,15 @@ def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, st
     return {"key": "where_" + page.replace(".", "_"), "route": route, "label": page_name(page, language), "stay": "yes"} if route else None
 
 
-@functools.lru_cache(maxsize=1)
-def page_list() -> str:
-    """Every page by side and group, for the AI."""
-    lines = []
-    for side, title in (("shop", "My Business side"), ("me", "Me side")):
-        for g in json.loads(ASSET.read_text(encoding="utf-8"))[side]:
-            lines.append(f"{title}, {g['title'][1]}: " + "; ".join(f"{p} = {row[1]}" for s in g["sections"] for p, row in s["pages"].items()))
-    lines.append("\u2630 > Settings: " + "; ".join(f"{k} = {v[1]}" for k, v in SETTINGS.items()))
+@functools.lru_cache(maxsize=4)
+def page_list(side: str = "shop") -> str:
+    """Every page by side and group, for the AI; the side the person stands on comes first."""
+    lines, titles = [], {"shop": "My Business side (నా బిజినెస్)", "me": "Me side (నేను)"}
+    for one in (side, "me" if side == "shop" else "shop"):
+        for g in json.loads(ASSET.read_text(encoding="utf-8"))[one]:
+            lines.append(f"{titles[one]}, {g['title'][1]} ({g['title'][0]}): "
+                         + "; ".join(f"{p} = {row[1]} ({row[0]})" for s in g["sections"] for p, row in s["pages"].items()))
+    lines.append("\u2630 > Settings (సెట్టింగ్స్): " + "; ".join(f"{k} = {v[1]} ({v[0]})" for k, v in SETTINGS.items()))
     return "\n".join(lines) + "\n"
 
 
@@ -176,10 +177,11 @@ def where_block(capabilities: Any) -> str:
         return ""
     return ("WHERE IS IT: when the person asks where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
             '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
-            "exact way by itself. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
+            "exact way by itself, so an answer that says where to tap without \"where\" is always wrong. A page's name in their words = exactly that page, never a "
+            "similar one. The person stands on the %s side now: a page both sides have = the one of this side. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
             "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: \"show / open / tell "
             "me my dues\", \"my dues\", \"today's sales\" without a word like where or how: they want the thing itself, leave where out and do as the other rules say; and a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
-            "honestly that you are not sure where it is; never make a page up.\n" + page_list())
+            "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + page_list(_side(capabilities))
 
 
 def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
@@ -195,3 +197,17 @@ def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
     names = [n.casefold() for p in {place(page, capabilities)} for pair in ([SETTINGS[p][:2]] if p in SETTINGS else [places()[p]["name"], places()[p]["group"]]) for n in pair]
     names += [page_name(page, language).casefold()]
     return path if len(own) < 4 or len(own) > 300 or any(t in said for t in (*taps, *names)) else f"{own}\n\n{path}"
+
+
+def named(words: str, reply: str, capabilities: Any) -> str:
+    """The AI answered about the app and wrote the taps in its own words, but left ``where`` out: the page whose whole name the person said
+    ("" = none, or its answer is no way at all). Only an answer the AI already chose is put right, nothing is started here."""
+    if not on(capabilities):
+        return ""
+    told = str(reply or "").casefold()
+    if not ("\u2630" in told or "+" in told) or not any(t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "tap", "press", "దబా", "दबा", "చూడ")):
+        return ""
+    said = " " + " ".join(str(words or "").casefold().split()) + " "
+    hits = [(len(name), row["side"] == _side(capabilities), page) for page, row in places().items() for name in row["name"]
+            if len(name) > 3 and f" {name.casefold()} " in said]
+    return max(hits)[2] if hits else ""

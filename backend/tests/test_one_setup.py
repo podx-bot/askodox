@@ -118,3 +118,11 @@ def test_no_fact_given_to_the_chat_still_says_the_old_way():
         assert not old.search(fact), (fid, fact[:120])
     block = kit_pages.prompt_block("I have a chicken shop, how do I make a bill in this app?", [])
     assert block and "three lines" not in block and "button beside +" in block and "[Shop / షాప్]" in block
+
+
+def test_taps_the_ai_wrote_itself_are_put_right_by_the_page_the_person_named():
+    wrote = "ఎడమ వైపు ☰ మెనూ కాదు, చాట్ బాక్స్ పక్కన ఉన్న + బటన్ నొక్కండి > Money > Dues"
+    assert one_setup.named("యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, SHOP) == "s.topay"
+    assert one_setup.named("యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, ME) == "b.duephoto"
+    assert one_setup.named("యాప్‌లో కెమెరా AI ఎక్కడ ఉంది?", wrote, ME) == "b.cameraai", "the longer name wins"
+    assert one_setup.named("గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", SHOP) == ""
