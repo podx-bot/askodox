@@ -25,6 +25,7 @@ class AskodoxConversationSnapshot {
     required this.updatedAt,
     required this.status,
     required this.data,
+    this.side = '',
   });
 
   final String id;
@@ -35,11 +36,16 @@ class AskodoxConversationSnapshot {
   /// Opaque screen state (see AskodoxPrimaryHomeScreen._snapshotData).
   final Map<String, Object?> data;
 
+  /// The side the talk was last on ('seller' / 'buyer'; '' = a chat from before this was kept).
+  final String side;
+  bool? get seller => switch (side) { 'seller' => true, 'buyer' => false, _ => null };
+
   Map<String, Object?> toJson() => {
         'id': id,
         'title': title,
         'updatedAt': updatedAt.toIso8601String(),
         'status': status.name,
+        if (side.isNotEmpty) 'side': side,
         'data': data,
       };
 
@@ -57,6 +63,7 @@ class AskodoxConversationSnapshot {
       title: json['title']?.toString() ?? '',
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? DateTime.now(),
       status: status,
+      side: json['side']?.toString() ?? '',
       data: json['data'] is Map ? (json['data'] as Map).cast<String, Object?>() : const {},
     );
   }
@@ -241,7 +248,7 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
   }
 
   static AskodoxConversationSnapshot _line(AskodoxConversationSnapshot chat) => AskodoxConversationSnapshot(
-      id: chat.id, title: chat.title, updatedAt: chat.updatedAt, status: chat.status, data: const {});
+      id: chat.id, title: chat.title, updatedAt: chat.updatedAt, status: chat.status, side: chat.side, data: const {});
 
   Future<void> save(AskodoxConversationSnapshot snapshot) async {
     await ready();

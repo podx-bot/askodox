@@ -15,15 +15,15 @@ import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
-import '../../agents/agent_pages.dart' show askodoxAgentById, askodoxAutoAgent;
+import '../../agents/agent_pages.dart' show askodoxAgentById, askodoxAgentView, askodoxAutoAgent;
 import '../../agents/agent_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
-import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
+import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrderWords, askodoxLiveOrdersProvider, askodoxOpenLiveOrder, askodoxWaitingPills;
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport, ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -91,6 +91,7 @@ import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTake
 import '../domain/shopping_mode.dart';
 import '../domain/reply_links.dart';
 import 'reply_link_chips.dart';
+import 'side_chips.dart';
 import '../../../services/self_heal_reporter.dart';
 import '../data/greeting_repository.dart';
 import '../domain/attachment_intent.dart';
@@ -1690,6 +1691,7 @@ class _AskodoxPrimaryHomeScreenState
             title: _conversationTitle,
             updatedAt: DateTime.now(),
             status: _conversationStatus,
+            side: _talkSide ?? (ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer'),
             data: _snapshotData(),
           ),
         );
@@ -1721,6 +1723,158 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxAppAction> _appActionByTurn = {};
   // Buy / sell switch offered by a reply ('seller' / 'buyer'), by the user turn it answers.
   final Map<int, String> _switchModeByTurn = {};
+
+  // The chips at the side of the chat and the side by itself (owner 2026-12-30, docs/designs/side-chips/); new look only.
+  final Map<int, bool> _sideLineByTurn = {}; // before that USER turn the talk moved to the shop's side (true) / their own (false)
+  final _sideAway = ValueNotifier<bool>(false);
+  late final _sideFoot = ValueNotifier<double>(AskodoxSideChips.tabHeight)..addListener(_sideFootChanged);
+
+  /// Auto: the side follows the words. Never while the person chose a side or a work themselves.
+  bool get _autoSide =>
+      AskodoxLook.fresh &&
+      askodoxOneSetupOn &&
+      !ref.read(askodoxSideFixedProvider) &&
+      ref.read(askodoxAgentProvider) == askodoxAutoAgent;
+
+  /// The side this talk is on, kept with it in the history; null = the side in view, '' = nobody knows (an old chat).
+  String? _talkSide;
+
+  void _followSide(bool? seller, int userTurn) {
+    if (seller == null || !_autoSide || seller == ref.read(askodoxSellerModeProvider)) return;
+    _talkSide = seller ? 'seller' : 'buyer';
+    _sideLineByTurn[userTurn] = seller;
+    unawaited(askodoxSetSellerMode(ref, seller));
+  }
+
+  /// The empty room under the last words grew with the chips: the end of the talk is shown again.
+  void _sideFootChanged() {
+    if (!_active || _cardTopTurn != null || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    // On its way to the end already: the end is lower now.
+    if (position.hasContentDimensions && (_autoScrolls > 0 || position.extentAfter < 40)) _scrollBottom();
+  }
+
+  /// The app itself is moving the talk to its end: the chips wait for where it stops.
+  int _autoScrolls = 0;
+
+  void _autoScrollDone() {
+    _autoScrolls--;
+    if (mounted && _autoScrolls == 0 && AskodoxLook.fresh && _scrollController.hasClients && _scrollController.position.hasContentDimensions) {
+      _sideAway.value = _scrollController.position.extentAfter > 60;
+    }
+  }
+
+  bool _sideScrolled(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.depth != 0 || _autoScrolls > 0) return false;
+    // Not at the end of the talk (older words, or cards still to be read): the chips step aside.
+    if (n is ScrollUpdateNotification || (n is UserScrollNotification && n.direction != ScrollDirection.idle)) {
+      _sideAway.value = n.metrics.extentAfter > 60;
+    }
+    return false;
+  }
+
+  /// What stands at the tab now: the last answer's own choices, else what one can always ask / the chosen work's pages.
+  AskodoxSideChips _sideChips(bool te) {
+    final last = _turns.length - 1;
+    final mine = _active && !_sending && last >= 0 && !_turns[last].isUser ? _answerChips(last) : const <AskodoxSideChip>[];
+    final agent = ref.watch(askodoxAgentProvider);
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final asksYes = mine.isNotEmpty && _confirmByTurn[last] != null; // a yes / no stands alone
+    final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
+    return AskodoxSideChips(
+      key: const Key('askodoxSide'),
+      token: mine.isEmpty ? 'ask-$_active-$seller-$agent' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
+      te: te,
+      opens: mine.isNotEmpty,
+      away: _sideAway,
+      foot: _sideFoot,
+      dot: live.isNotEmpty,
+      chips: [
+        ...mine,
+        if (!asksYes) for (final o in live)
+          AskodoxSideChip(askodoxLiveOrderWords(o, te), () => unawaited(askodoxOpenLiveOrder(context, ref, o, te)),
+              key: ValueKey('askodoxLiveOrder-${o['id']}')),
+        if (mine.isEmpty) ..._standingChips(te, seller: seller, agent: agent),
+        // Every page of this person, by kind of work.
+        if (mine.isEmpty && askodoxOneSetupOn)
+          AskodoxSideChip(askodoxWords(te, 'అన్నీ', 'All'), () => unawaited(askodoxShowAgents(context, te: te)),
+              key: const Key('askodoxSideAll')),
+        if (!_active && ref.watch(askodoxIsStaffProvider).valueOrNull == true)
+          AskodoxSideChip(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace'), () => unawaited(_openStaffWork(te)),
+              key: const ValueKey('askodoxHomeStaffShortcut')),
+      ],
+      more: mine.isNotEmpty || _active ? const [] : askodoxWaitingPills,
+    );
+  }
+
+  List<AskodoxSideChip> _answerChips(int index) {
+    final te = _answerLang(index) == 'te';
+    if (_confirmByTurn[index] case final confirm?) {
+      final words = askodoxConfirmWords(_answerLang(index));
+      AskodoxSideChip one(String id, String label, AskodoxConfirmAnswer answer) => AskodoxSideChip(
+          label, () => unawaited(_answerConfirmAt(index, answer, label, false)),
+          key: ValueKey('askodoxChatConfirm-${confirm.kind}-$id'), strong: id == 'yes');
+      return [
+        one('yes', words.yes, AskodoxConfirmAnswer.yes),
+        one('edit', words.edit, AskodoxConfirmAnswer.edit),
+        one('no', words.no, AskodoxConfirmAnswer.no),
+      ];
+    }
+    if (_clarificationByTurn[index] case final asked? when identical(asked, _pendingClarification)) {
+      return [
+        for (final option in asked.options)
+          AskodoxSideChip(te ? option.teluguLabel : askodoxInWords(option.label),
+              () => unawaited(_send(te ? option.teluguLabel : askodoxInWords(option.label)))),
+      ];
+    }
+    return [
+      if (_relayByTurn[index] case final relay?)
+        AskodoxSideChip(
+            relay.shop.isEmpty
+                ? (te ? 'షాప్‌కి పంపు' : askodoxSaid('Send to the shop'))
+                : (te ? '${relay.shop} కి పంపు' : askodoxSaid('Send to {0}', [relay.shop])),
+            () => unawaited(_relayNow(index, relay)),
+            key: const Key('askodoxRelayToShop'),
+            strong: true),
+      if (_suggestionsByTurn[index - 1] case final chips? when _cardByTurn[index]?.replies.isEmpty ?? true)
+        for (final (i, chip) in chips.indexed)
+          AskodoxSideChip(chip, () => unawaited(_send(chip)), key: ValueKey('askodoxSuggestionChip-$i')),
+      // The side is kept by hand and these words belong to the other one.
+      if (_switchModeByTurn[index - 1] case final side? when (side == 'seller') != ref.watch(askodoxSellerModeProvider))
+        AskodoxSideChip(askodoxSwitchToLabel(seller: side == 'seller', te: te), () => askodoxSetSellerMode(ref, side == 'seller'),
+            key: ValueKey('askodoxSwitchMode-$side')),
+    ];
+  }
+
+  /// Nothing of an answer to choose from: the chosen work's pages, or the side's ready questions.
+  List<AskodoxSideChip> _standingChips(bool te, {required bool seller, required String agent}) {
+    final work = askodoxAgentById(agent, seller: seller).id;
+    final side = work == askodoxAutoAgent ? null : ref.watch(askodoxSidePagesProvider).valueOrNull;
+    if (side != null && !side.signedOut && !side.noShop) {
+      return [
+        for (final (_, pages) in askodoxAgentView(work, side.pages, seller: seller))
+          for (final p in pages)
+            AskodoxSideChip(askodoxWords(te, p.te, p.en), () => askodoxOpenAgentPage(context, p, side.shop),
+                key: ValueKey('askodoxAgentPage-${p.id}')),
+      ];
+    }
+    return [
+      for (final (i, q) in _homeAsks(te).indexed)
+        AskodoxSideChip(q, _sending ? null : () => unawaited(_send(q)), key: Key('askodoxHomeAsk-$i')),
+    ];
+  }
+
+  Future<void> _relayNow(int index, ({String orderId, String text, String shop}) relay) async {
+    if (_sending) return;
+    setState(() {
+      _relayByTurn.remove(index);
+      _sending = true;
+    });
+    final reply = await _cardRelay(relay.orderId, relay.text);
+    if (!mounted) return;
+    await _finishCardTurn(reply, relay.text, false);
+  }
+
   // Shopping mode (owner 2026-11-19) = askodoxShoppingModeProvider, switched by the bottom-bar Shopping button.
   // The short "Shopping mode on / off" banner in the chat box: ~2 s, blinks, never saved in the history.
   String? _modeBanner;
@@ -1781,6 +1935,9 @@ class _AskodoxPrimaryHomeScreenState
     _intelByTurn.clear();
     _appActionByTurn.clear();
     _switchModeByTurn.clear();
+    _sideLineByTurn.clear();
+    _talkSide = null;
+    _sideAway.value = false;
     _chatBillByTurn.clear();
     _calcByTurn.clear();
     _calcAskTurn = null;
@@ -1926,6 +2083,7 @@ class _AskodoxPrimaryHomeScreenState
 
     setState(() {
       _clearConversationState();
+      _talkSide = snapshot.side;
       _conversationId = snapshot.id;
       _turns.addAll((data['turns'] as List? ?? const [])
           .map(ConversationTurnRecord.fromJson)
@@ -2831,6 +2989,7 @@ class _AskodoxPrimaryHomeScreenState
       if (spec != null) {
         final line = askodoxSkillCardLine('shop_new_bill', te: _te);
         if (preset == null) _controller.clear();
+        _followSide(true, _turns.length);
         _addCardTurns(typed, line, (i) => _skillCardByTurn[i] = spec);
         await _finishCardTurn(line, typed, false);
         return;
@@ -3190,6 +3349,8 @@ class _AskodoxPrimaryHomeScreenState
     askodoxWorkNow
       ..agent = ref.read(askodoxAgentProvider)
       ..shop = _workShop();
+    askodoxAutoSide = _autoSide;
+    _talkSide = ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer';
     final decision = await ref.read(askodoxAssistantServiceProvider).decideStreaming(
       message: aiMessage,
       locale: _lang,
@@ -3233,7 +3394,16 @@ class _AskodoxPrimaryHomeScreenState
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;
-    if (aiUsable && decision!.switchMode != null) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
+    if (aiUsable && decision!.switchMode != null && !_autoSide) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
+    if (aiUsable) {
+      _followSide(
+          askodoxSideOfAnswer(
+              seller: ref.read(askodoxSellerModeProvider),
+              switchMode: decision!.switchMode,
+              chatCard: decision.chatCard,
+              skill: '${decision.entities['skill'] ?? ''}'),
+          userTurnIndex);
+    }
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     // A card the AI chose wins over a page on the same turn (design §2.3).
     // The AI named a shop page whose work has a card: the seller gets the card in the chat, not the old page.
@@ -6305,16 +6475,19 @@ class _AskodoxPrimaryHomeScreenState
 
   void _scrollBottom({bool answered = false}) {
     _cardTopTurn = null;
+    _autoScrolls++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
+      if (!_scrollController.hasClients) return _autoScrollDone();
       final position = _scrollController.position;
       var target = position.maxScrollExtent;
       if (askodoxResultsInAnswer && _turns.isNotEmpty && _resultsByTurn[_turns.length - 1] != null) {
         final top = _exchangeTop.currentContext?.findRenderObject();
-        if (top == null && answered) return;
+        if (top == null && answered) return _autoScrollDone();
         if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
       }
-      _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      unawaited(_scrollController
+          .animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut)
+          .whenComplete(_autoScrollDone));
     });
   }
 
@@ -6324,7 +6497,7 @@ class _AskodoxPrimaryHomeScreenState
     // An old link to a page grid came while a chat is open: show that agent's pages over the chat.
     if (askodoxOneSetupOn) {
       ref.listen<int>(askodoxAgentAskProvider, (previous, next) {
-        if (!_active) return;
+        if (!_active && !AskodoxLook.fresh) return; // the old Home shows the pages itself
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(askodoxShowAgents(context, te: _lang == 'te', open: ref.read(askodoxAgentProvider)));
         });
@@ -6388,7 +6561,16 @@ class _AskodoxPrimaryHomeScreenState
                 AskodoxBoardState.minimized => _resultPill(te, pinned!),
                 _ => boardMax == null ? _resultPill(te, pinned!) : _resultContext(te, pinned!, maxHeight: boardMax),
               },
-              Expanded(child: _active ? _chat(te) : _home(te)),
+              Expanded(
+                child: !AskodoxLook.fresh
+                    ? (_active ? _chat(te) : _home(te))
+                    : Stack(children: [
+                        Positioned.fill(child: _active ? _chat(te) : _home(te)),
+                        Positioned.fill(
+                            child: Visibility(
+                                visible: !_sending, maintainState: true, child: _sideChips(te))),
+                      ]),
+              ),
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
@@ -6400,7 +6582,7 @@ class _AskodoxPrimaryHomeScreenState
                   child: SingleChildScrollView(
                       primary: false,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: AskodoxChatPinStrip(chatOpen: _active)),
+                      child: AskodoxChatPinStrip(chatOpen: _active, cardsOnly: AskodoxLook.fresh)),
                 ),
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
@@ -6486,6 +6668,7 @@ class _AskodoxPrimaryHomeScreenState
   void _onShoppingMode(bool seller, bool te) {
     // Buy / sell switch (owner 2026-11-21): the brain is told which side the person is on.
     askodoxSellerMode = seller;
+    if (AskodoxLook.fresh) return; // the name in the header and the line in the talk say it
     final text = seller ? (te ? 'సెల్లర్ మోడ్ ఆన్' : askodoxSaid('Seller mode on')) : (te ? 'బయ్యర్ మోడ్ ఆన్' : askodoxSaid('Buyer mode on'));
     _modeBannerTimer?.cancel();
     setState(() => _modeBanner = text);
@@ -7537,6 +7720,7 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   List<Widget> _turnHead(int index, ConversationTurnRecord turn, bool te) => [
+            if (_sideLineByTurn[index] case final side? when turn.isUser) AskodoxSideLine(seller: side, te: te),
             if (_cardByTurn[index] case final card? when !turn.isUser)
               _answerCardTurn(index, turn, card, te)
             else
@@ -7795,10 +7979,13 @@ class _AskodoxPrimaryHomeScreenState
     return false;
   }
 
+  /// New look: the last answer's choices stand at the side of the chat, not under it.
+  bool _atSide(int index) => AskodoxLook.fresh && index == _turns.length - 1;
+
   /// Follow-ups under a turn: clarification choices, map pins, support.
   List<Widget> _turnFollowUps(int index, ConversationTurnRecord turn, bool te) => [
             if (_clarificationByTurn[index] case final clarification?)
-              if (identical(clarification, _pendingClarification) &&
+              if (!_atSide(index) && identical(clarification, _pendingClarification) &&
                   index == _turns.length - 1)
                 Padding(
                   key: const Key('askodoxClarificationOptions'),
@@ -7842,7 +8029,7 @@ class _AskodoxPrimaryHomeScreenState
                 onOpen: (route) => context.push(route),
               ),
             if (_suggestionsByTurn[index - 1] case final chips?
-                when !turn.isUser && index == _turns.length - 1 && _clarificationByTurn[index] == null &&
+                when !AskodoxLook.fresh && !turn.isUser && index == _turns.length - 1 && _clarificationByTurn[index] == null &&
                     (_cardByTurn[index]?.replies.isEmpty ?? true))
               Padding(
                 key: const Key('askodoxSuggestionChips'),
@@ -7909,7 +8096,7 @@ class _AskodoxPrimaryHomeScreenState
                 )),
               ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
-            if (_confirmByTurn[index] case final confirm? when !turn.isUser)
+            if (_confirmByTurn[index] case final confirm? when !turn.isUser && !_atSide(index))
               AskodoxChatConfirmRow(
                 kind: confirm.kind,
                 lang: _answerLang(index),
@@ -7926,7 +8113,7 @@ class _AskodoxPrimaryHomeScreenState
                 onEdit: () => unawaited(_answerConfirmAt(
                     index, AskodoxConfirmAnswer.edit, askodoxConfirmWords(_answerLang(index)).edit, false)),
               ),
-            if (_relayByTurn[index] case final relay? when !turn.isUser)
+            if (_relayByTurn[index] case final relay? when !turn.isUser && !_atSide(index))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Wrap(spacing: 8, children: [
@@ -7937,15 +8124,7 @@ class _AskodoxPrimaryHomeScreenState
                         : (te ? '${relay.shop} కి పంపు' : askodoxSaid('Send to {0}', [relay.shop]))),
                     onPressed: _sending
                         ? null
-                        : () async {
-                            setState(() {
-                              _relayByTurn.remove(index);
-                              _sending = true;
-                            });
-                            final reply = await _cardRelay(relay.orderId, relay.text);
-                            if (!mounted) return;
-                            await _finishCardTurn(reply, relay.text, false);
-                          },
+                        : () => unawaited(_relayNow(index, relay)),
                   ),
                 ]),
               ),
@@ -7993,7 +8172,7 @@ class _AskodoxPrimaryHomeScreenState
               ),
             // One tap to the other side of the app, offered by the reply; gone once the app is on that side.
             if (_switchModeByTurn[index - 1] case final side?
-                when !turn.isUser && (side == 'seller') != ref.read(askodoxSellerModeProvider))
+                when !AskodoxLook.fresh && !turn.isUser && (side == 'seller') != ref.read(askodoxSellerModeProvider))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Wrap(spacing: 8, children: [
@@ -8079,6 +8258,12 @@ class _AskodoxPrimaryHomeScreenState
 
   Widget _chat(bool te) => NotificationListener<Notification>(
         onNotification: (n) {
+          if (AskodoxLook.fresh && n is ScrollNotification) return _sideScrolled(n);
+          // A card grew under the last words without a scroll.
+          if (AskodoxLook.fresh && n is ScrollMetricsNotification && n.depth == 0 && n.metrics.axis == Axis.vertical && _autoScrolls == 0) {
+            _sideAway.value = n.metrics.extentAfter > 60;
+            return false;
+          }
           if (n is SizeChangedLayoutNotification && _cardTopTurn != null) _showCardTop();
           return false;
         },
@@ -8147,6 +8332,9 @@ class _AskodoxPrimaryHomeScreenState
                 onSignIn: _listingNeedsSignIn ? () => context.push('/onboarding?signin=1') : null,
                 signInLabel: te ? 'సైన్ ఇన్' : askodoxSaid('Sign in')),
           ],
+          if (AskodoxLook.fresh)
+            ValueListenableBuilder<double>(
+                valueListenable: _sideFoot, builder: (_, foot, __) => SizedBox(height: foot)),
         ],
       );
 
@@ -8260,23 +8448,10 @@ class _AskodoxPrimaryHomeScreenState
           chosen: askodoxOneSetupOn &&
               askodoxAgentById(ref.watch(askodoxAgentProvider), seller: ref.watch(askodoxSellerModeProvider)).id !=
                   askodoxAutoAgent,
-          asks: (offered) {
-            final auto = offered ? const SizedBox.shrink() : _homeAsk(te);
-            return askodoxOneSetupOn ? AskodoxAgentHome(te: te, auto: auto) : auto;
-          },
+          // The questions, the chosen work's pages and the staff button stand at the side (owner 2026-12-30).
+          asks: (_) => askodoxOneSetupOn ? AskodoxAgentHome(te: te, bare: true, auto: const SizedBox.shrink()) : const SizedBox.shrink(),
         ),
-        if (ref.watch(askodoxIsStaffProvider).valueOrNull == true)
-          Padding(
-            padding: const EdgeInsets.only(top: 20),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const ValueKey('askodoxHomeStaffShortcut'),
-                onPressed: () => unawaited(_openStaffWork(te)),
-                child: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace')),
-              ),
-            ),
-          ),
+        ValueListenableBuilder<double>(valueListenable: _sideFoot, builder: (_, foot, __) => SizedBox(height: foot)),
       ];
 
   Future<void> _openStaffWork(bool te) async {
@@ -8299,15 +8474,17 @@ class _AskodoxPrimaryHomeScreenState
       ]);
 
   /// Example questions as white pills; a tap asks it.
-  Widget _homeAskChips(bool te) {
-    // One set per side (owner 2026-12-04): shop questions on the business side, the person's own on the personal side.
-    final asks = ref.watch(askodoxSellerModeProvider)
+  /// One set per side (owner 2026-12-04): shop questions on the business side, the person's own on the personal side.
+  List<String> _homeAsks(bool te) => ref.watch(askodoxSellerModeProvider)
         ? (te
             ? const ['నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'ఒక బిల్ చేయి', 'బాకీ గుర్తులు పంపు', 'స్టాక్ తక్కువ ఉన్నవి ఏవి?']
             : [askodoxSaid('What happened in my shop today?'), askodoxSaid('Make a bill'), askodoxSaid('Send dues reminders'), askodoxSaid('What is low in stock?')])
         : (te
             ? const ['దగ్గరలో మంచి షాప్ చూపించు', 'ఈ నెల ఖర్చు ఎంత?', 'కరెంట్ బిల్ ఎప్పుడు కట్టాలి?', 'ఈ రోజు ఏం వండాలి?']
             : [askodoxSaid('Show a good shop nearby'), askodoxSaid('How much did I spend this month?'), askodoxSaid('When is my power bill due?'), askodoxSaid('What should I cook today?')]);
+
+  Widget _homeAskChips(bool te) {
+    final asks = _homeAsks(te);
     return Wrap(spacing: 8, runSpacing: 8, children: [
       for (final (i, q) in asks.indexed)
         ActionChip(
@@ -8420,7 +8597,7 @@ class _AskodoxPrimaryHomeScreenState
             enabled: !_sending,
             onPick: (choice) => choice == 'picture' ? _makePicture() : unawaited(_pickAttachment(choice)),
           ),
-          agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active) : null,
+          agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active || AskodoxLook.fresh) : null,
           eyeOn: ref.watch(askodoxEyeOnProvider),
           // Owner 2026-12-25: no eye. Its place goes to the words (the camera is under +).
           onEye: askodoxEyeShown ? (on) => _eyeFromChat(on, te) : null,
@@ -8901,6 +9078,8 @@ class _AskodoxPrimaryHomeScreenState
     _controller.dispose();
     _focusNode.dispose();
     _scrollController.dispose();
+    _sideAway.dispose();
+    _sideFoot.dispose();
     super.dispose();
   }
 }

@@ -13,6 +13,30 @@ final askodoxSellerModeProvider = StateProvider<bool>((ref) => false);
 /// Phone storage key for the last side the person used.
 const askodoxSellerModePrefsKey = 'askodox.mode.seller.v1';
 
+/// THE SIDE BY ITSELF (owner 2026-12-30, docs/designs/side-chips/): false = Auto, the side follows what is said; true = the
+/// person chose Me or My Business on the chat box's button and it stays there until they choose Auto.
+final askodoxSideFixedProvider = StateProvider<bool>((ref) => false);
+
+const askodoxSideFixedPrefsKey = 'askodox.mode.fixed.v1';
+
+Future<void> askodoxSetSideFixed(WidgetRef ref, bool fixed) async {
+  ref.read(askodoxSideFixedProvider.notifier).state = fixed;
+  try {
+    await (await SharedPreferences.getInstance()).setBool(askodoxSideFixedPrefsKey, fixed);
+  } catch (_) {
+    // Not saved: the choice still works for this session.
+  }
+}
+
+/// The side an answer belongs to, when it is not the one in view: what the brain said, or a card of the person's own shop
+/// opened on the Me side. Null = the side stays.
+bool? askodoxSideOfAnswer({required bool seller, String? switchMode, String chatCard = '', String skill = ''}) {
+  if (switchMode == 'seller' && !seller) return true;
+  if (switchMode == 'buyer' && seller) return false;
+  if (!seller && (chatCard == 'shop_talk' || (chatCard == 'skill' && skill.startsWith('shop_') && skill != 'shop_purchase_bill'))) return true;
+  return null;
+}
+
 /// Flips the app to [seller] (or back to the Buyer side) and keeps the choice on the phone.
 Future<void> askodoxSetSellerMode(WidgetRef ref, bool seller) async {
   ref.read(askodoxSellerModeProvider.notifier).state = seller;

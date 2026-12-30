@@ -95,6 +95,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   // ---- The bar on every page (askodoxEyeBarOn, owner 2026-12-07) ----
   final _barFocus = FocusNode(debugLabel: 'askodoxEyeBar');
+
+  /// The page's side tab: put aside while the page is touched, standing above the answer box.
+  final _saysAway = ValueNotifier<bool>(false), _saysFoot = ValueNotifier<double>(0);
+  final _lineBox = GlobalKey();
+  double _lineTall = 0;
+
+  void _measureLine() {
+    if (!mounted) return;
+    final tall = _eyeLine == null ? 0.0 : (_lineBox.currentContext?.size?.height ?? 0.0);
+    if ((tall - _lineTall).abs() > 1) setState(() => _lineTall = tall);
+  }
   late final List<OverlayEntry> _barEntries = [OverlayEntry(builder: (_) => const _EyeOverlayContent())];
   String _lastPattern = '';
   Timer? _pageTimer;
@@ -188,6 +199,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   @override
   void dispose() {
+    _saysAway.dispose();
+    _saysFoot.dispose();
     widget.router?.routerDelegate.removeListener(_changed);
     _back?.cancel();
     _pageTimer?.cancel();
@@ -847,6 +860,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     _lineTimer?.cancel();
     setState(() {
       _eyeLine = line;
+      if (chips.isNotEmpty) _saysAway.value = false;
       _eyeAction = action;
       _eyeChips = chips;
       _eyeChip = onChip;
@@ -1722,12 +1736,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
     final lift = show && typingHere ? keyboard : 0.0;
     final te = _lang() == 'te';
-    // The chips of the page: their room stays while an answer lies over them, so the page's own buttons never jump.
+    // The small jobs of the page, at the gold tab on its side.
     final fits = show && askodoxPageSaysOn && AskodoxLook.fresh && askodoxPageSaysFits(pattern, path, mq.size.height);
     final have = fits ? ref.watch(askodoxPageSaysHaveProvider(askodoxShopOfPath(path))).valueOrNull : null;
     final says = fits && keyboard == 0
         ? askodoxPageChips(pattern, path, te: te, have: have)
         : const <AskodoxPageChip>[];
+    // The answer's own choices stand at the side too, never in its box (while typing they stay in the box).
+    final atSide = fits && keyboard == 0 && _barAsks && _eyeLine != null && _eyeChips.isNotEmpty && _eyeChip != null;
+    if (fits) WidgetsBinding.instance.addPostFrameCallback((_) => _measureLine());
     final reserved = show ? askodoxEyeBarHeight + mq.padding.bottom + lift : 0.0;
     final page = MediaQuery(
       data: show
@@ -1736,7 +1753,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               viewPadding: mq.viewPadding.copyWith(bottom: 0),
               viewInsets: typingHere ? mq.viewInsets.copyWith(bottom: 0) : mq.viewInsets)
           : mq,
-      child: widget.child,
+      child: Listener(onPointerDown: (_) => _saysAway.value = true, child: widget.child),
     );
     bool pageFirst(String words) {
       if (!(AskodoxEyeBarWords.quickFor(pattern)?.call(words) ?? false)) return false;
@@ -1752,8 +1769,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       bottomSafe: mq.padding.bottom,
       lineBottom: (show ? reserved : keyboard) + 8,
       line: _eyeLine,
+      lineBox: _lineBox,
       action: _eyeAction,
-      chips: _eyeChips,
+      chips: atSide ? const [] : _eyeChips,
       onChip: _eyeChip == null
           ? null
           : (word) {
@@ -1798,27 +1816,45 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       child: Stack(fit: StackFit.expand, children: [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: page),
-          if (says.isNotEmpty)
-            AskodoxPageSaysRow(
-                chips: says,
-                onTap: (chip) {
-                  askodoxHushGuide();
-                  _clearLine();
-                  switch (chip) {
-                    case AskodoxAskChip(:final label):
-                      unawaited(_lineAsk(label, chip: true));
-                    case AskodoxSampleChip(:final words):
-                      AskodoxEyeBar.draft.value = words;
-                      _barFocus.requestFocus();
-                    case AskodoxOpenChip(:final route):
-                      _openPage(route);
-                    case AskodoxQuestionChip(:final question):
-                      unawaited(_pageHelp(question));
-                  }
-                }),
           SizedBox(height: reserved),
         ]),
         Positioned.fill(child: Overlay(clipBehavior: Clip.none, initialEntries: _barEntries)),
+        if ((says.isNotEmpty || atSide) && !_open && _walk == null && _mistake == null)
+          Positioned(
+            key: const ValueKey('askodoxPageSaysSlot'),
+            left: 0,
+            right: 0,
+            top: mq.padding.top + 56,
+            // Above the page's own button at its foot, or above the answer box.
+            bottom: reserved + (_eyeLine != null ? _lineTall + 8 : 76),
+            child: AskodoxPageSaysRow(
+              chips: says,
+              te: te,
+              away: _saysAway,
+              foot: _saysFoot,
+              token: atSide ? 'answer-$_eyeLine' : path,
+              answers: atSide ? _eyeChips : const [],
+              onAnswer: (word) {
+                askodoxHushGuide();
+                _eyeChip?.call(word);
+              },
+              onTap: (chip) {
+                askodoxHushGuide();
+                _clearLine();
+                switch (chip) {
+                  case AskodoxAskChip(:final label):
+                    unawaited(_lineAsk(label, chip: true));
+                  case AskodoxSampleChip(:final words):
+                    AskodoxEyeBar.draft.value = words;
+                    _barFocus.requestFocus();
+                  case AskodoxOpenChip(:final route):
+                    _openPage(route);
+                  case AskodoxQuestionChip(:final question):
+                    unawaited(_pageHelp(question));
+                }
+              },
+            ),
+          ),
         if (_mistake != null && !_open && _walk == null)
           Positioned.fill(
             child: AskodoxMistakeLayer(
@@ -1912,6 +1948,7 @@ class _EyeScope extends InheritedWidget {
     required this.bottomSafe,
     required this.lineBottom,
     required this.line,
+    this.lineBox,
     this.action,
     this.chips = const [],
     this.onChip,
@@ -1934,6 +1971,7 @@ class _EyeScope extends InheritedWidget {
   final double lift;
   final double bottomSafe;
   final double lineBottom;
+  final Key? lineBox;
   final String? line;
   final VoidCallback? action;
   final List<String> chips;
@@ -1987,6 +2025,7 @@ class _EyeOverlayContent extends StatelessWidget {
           right: 12,
           bottom: scope.lineBottom,
           child: AskodoxEyeLine(
+              key: scope.lineBox,
               text: line,
               te: scope.te,
               onHear: scope.onHear,

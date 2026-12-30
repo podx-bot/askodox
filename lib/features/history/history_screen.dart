@@ -11,7 +11,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../../shared/widgets/back_arrow.dart';
 import '../../shared/widgets/header_menu.dart' show askodoxRestoreChatPrefix, askodoxRunMenuChoice;
 import '../../shared/widgets/page_use.dart' show askodoxChatStarsProvider;
-import '../agents/agent_picker.dart' show askodoxSidePagesProvider;
+import '../agents/agent_picker.dart' show askodoxShopPagesProvider, askodoxSidePagesProvider;
 import '../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../home/application/conversation_archive.dart' show askodoxConversationArchiveProvider;
 import '../home/application/saved_options.dart' show askodoxSavedOptionsProvider;
@@ -26,6 +26,8 @@ import '../pos/presentation/pos_common.dart' show askodoxPosSnack;
 import '../steps/presentation/step_kit.dart' show AskodoxStepOlder;
 import 'history_data.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
+import '../../core/ui/mode_names.dart';
+import '../../shared/widgets/side_tag.dart';
 
 /// `/me/history`: "చరిత్ర అంతా" of the menu. Chats, bills, payments, orders of the side in view, by day.
 class AskodoxHistoryScreen extends ConsumerStatefulWidget {
@@ -40,12 +42,16 @@ class AskodoxHistoryScreen extends ConsumerStatefulWidget {
 enum _Source { shop, bills, payments, orders }
 
 /// Whose list this is, and the parts the owner's ticks let this person see (the same pages the work button offers).
-typedef _For = ({bool seller, String? shop, bool signedIn, bool noAnswer, bool bills, bool payments, bool orders});
+typedef _For = ({bool mine, bool seller, String? shop, bool signedIn, bool noAnswer, bool bills, bool payments, bool orders});
 
 class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   static const _firstDays = 7, _moreDays = 30, _mostDays = 370;
 
   AskodoxHistoryKind? _kind; // null = everything
+
+  /// Whose rows (owner 2026-12-30): null = Me and My Business together, else that side alone.
+  bool? _view;
+  late final bool _both = AskodoxLook.fresh;
   int _days = _firstDays;
   bool _finding = false, _loading = true;
   final _find = TextEditingController();
@@ -86,7 +92,9 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final now = widget.clock();
     final from = DateTime(now.year, now.month, now.day - _days + 1);
-    final failed = <_Source>{};
+    // Each side's own misses: the other side's rows come all the same.
+    final missedShop = <_Source>{}, missedMine = <_Source>{};
+    var failed = missedShop;
     // A person the owner did not let see something is not an error: that part is just not there.
     Future<T?> part<T>(_Source? source, Future<T> Function() read) async {
       try {
@@ -104,24 +112,25 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     var cutBills = false, cutRest = false;
     if (who.noAnswer) {
       failed.add(_Source.shop);
-    } else if (who.seller && shop != null) {
+    }
+    if (!who.noAnswer && who.seller && shop != null) {
       await Future.wait<void>([
         if (who.bills) part(_Source.bills, () async {
           final d = await repo.billHistory(shop, from: askodoxDay(from), to: askodoxDay(now));
           cutBills = d['more'] == true;
-          bills = askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, te);
+          bills = [...bills, ...askodoxHistoryShopBills(askodoxPosList(d['bills']), shop, te)];
         }),
         if (who.payments) part(_Source.payments, () async {
           final d = await repo.paymentEvents(shop, since: from.toUtc().toIso8601String(), limit: 500);
           if (_days > _paymentDays || askodoxPosList(d['events']).length >= 500) cutRest = true;
-          payments = askodoxHistoryPayments(
-              askodoxItemsFromShopAlerts(askodoxPosList(d['events'])), '/me/payment-alerts/$shop/history', te);
+          payments = [...payments, ...askodoxHistoryPayments(
+              askodoxItemsFromShopAlerts(askodoxPosList(d['events'])), '/me/payment-alerts/$shop/history', te, shop: true)];
         }),
         if (who.orders) part(_Source.orders, () async {
           final lanes = await Future.wait([repo.deskOrders(shop), repo.deskOrders(shop, lane: 'done')]);
           final all = [for (final l in lanes) ...askodoxPosList(l['orders'])];
           if (all.length >= 300) cutRest = true; // the server reads the newest 300
-          orders = askodoxHistoryOrders(all, te, shop: shop);
+          orders = [...orders, ...askodoxHistoryOrders(all, te, shop: shop)];
         }),
         part(null, () async {
           if (!askodoxBizAllowed('reports', await repo.business(shop))) return;
@@ -132,44 +141,59 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
           sales = askodoxHistorySales(both[0], both[1]);
         }),
       ]);
-    } else if (!who.seller) {
+    }
+    void show({required bool all}) {
+      setState(() {
+        // A part that failed now keeps what was read before.
+        List<AskodoxHistoryItem> sided(_Source s, List<AskodoxHistoryItem> now, List<AskodoxHistoryItem> before) => [
+              ...now,
+              if (missedShop.contains(s)) ...before.where((i) => i.seller),
+              if (missedMine.contains(s)) ...before.where((i) => !i.seller),
+            ];
+        _bills = sided(_Source.bills, bills, _bills);
+        _payments = sided(_Source.payments, payments, _payments);
+        _orders = sided(_Source.orders, orders, _orders);
+        _sales = sales;
+        _failed = {...missedShop, ...missedMine};
+        _cutBills = cutBills;
+        _cutRest = cutRest;
+        if (all) _loading = false;
+      });
+    }
+
+    if (who.mine && who.seller && _loading) {
+      if (!mounted || turn != _turn) return;
+      show(all: false); // the shop's rows do not wait for the person's own
+    }
+    failed = missedMine;
+    if (who.mine) {
       await Future.wait<void>([
         part(_Source.payments, () async {
           final mine = await AskodoxMyPhoneAlerts.load();
           final events = await ref.read(askodoxPaymentAlertsBridgeProvider).localEvents();
-          payments = askodoxHistoryPayments(
+          payments = [...payments, ...askodoxHistoryPayments(
               // A row with no direction = heard for a shop: not this person's own money.
               askodoxItemsFromPhone(events.where((e) => e['direction'] != null), mine.places, mine.assigned, mine.links,
                   labelToPackage: {for (final e in mine.apps.entries) e.value: e.key}),
               '/money?owner=me&lock=1',
-              te);
+              te)];
         }),
         if (who.signedIn) ...[
           part(_Source.bills, () async {
             final all = await repo.myBills();
             if (all.length >= 60) cutRest = true;
-            bills = askodoxHistoryMyBills(all, te);
+            bills = [...bills, ...askodoxHistoryMyBills(all, te)];
           }),
           part(_Source.orders, () async {
             final all = await repo.deskMine();
             if (all.length >= 20) cutRest = true;
-            orders = askodoxHistoryOrders(all, te);
+            orders = [...orders, ...askodoxHistoryOrders(all, te)];
           }),
         ],
       ]);
     }
     if (!mounted || turn != _turn) return;
-    setState(() {
-      // A part that failed now keeps what was read before.
-      if (!failed.contains(_Source.bills)) _bills = bills;
-      if (!failed.contains(_Source.payments)) _payments = payments;
-      if (!failed.contains(_Source.orders)) _orders = orders;
-      _sales = sales;
-      _failed = failed;
-      _cutBills = cutBills;
-      _cutRest = cutRest;
-      _loading = false;
-    });
+    show(all: true);
   }
 
   bool _askingBills = false;
@@ -177,13 +201,14 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   /// One answer holds 300 bills: a tap brings the ones before them, from the last one here on.
   Future<void> _moreBills() async {
     final shop = _for?.shop;
-    if (shop == null || _bills.isEmpty || _askingBills) return;
+    final last = _bills.where((b) => b.seller).lastOrNull;
+    if (shop == null || last == null || _askingBills) return;
     final turn = _turn;
     final now = widget.clock();
     setState(() => _askingBills = true);
     try {
       final d = await ref.read(askodoxPosRepositoryProvider).olderBills(shop,
-          skip: _bills.length, before: _bills.last.id.substring('bill:'.length), from: askodoxDay(DateTime(now.year, now.month, now.day - _days + 1)), to: askodoxDay(now));
+          skip: _bills.where((b) => b.seller).length, before: last.id.substring('bill:'.length), from: askodoxDay(DateTime(now.year, now.month, now.day - _days + 1)), to: askodoxDay(now));
       if (!mounted || turn != _turn) return;
       final have = {for (final b in _bills) b.id};
       setState(() {
@@ -204,6 +229,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
 
   /// Which shop it is may be what did not come: that is asked first, and a new answer reads everything by itself.
   Future<void> _again() async {
+    if (_both && ref.read(askodoxMyShopsProvider).hasError) ref.invalidate(askodoxMyShopsProvider);
     if (_for?.noAnswer ?? false) {
       setState(() => _for = null);
       ref.invalidate(askodoxMyShopsProvider);
@@ -269,12 +295,16 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final seller = ref.watch(askodoxSellerModeProvider);
+    final stands = ref.watch(askodoxSellerModeProvider);
     final signedIn = ref.watch(authSessionProvider).user != null;
-    final side = ref.watch(askodoxSidePagesProvider);
+    final view = _both ? _view : stands;
+    final side = ref.watch(stands || view == false ? askodoxSidePagesProvider : askodoxShopPagesProvider);
+    // Both sides asked for and no shop there: only the person's own rows, and nothing is missing.
+    final seller = view ?? (stands || (signedIn && !side.hasError && !(side.valueOrNull?.noShop ?? false)));
     final waiting = seller && signedIn && side.isLoading;
     final pages = {for (final p in side.valueOrNull?.pages ?? const <AskodoxLaunchPage>[]) p.id};
     final _For who = (
+      mine: view != true,
       seller: seller,
       shop: seller ? side.valueOrNull?.shop : null,
       signedIn: signedIn,
@@ -305,13 +335,15 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     final onlyChats = _kind == AskodoxHistoryKind.chat;
     bool shows(AskodoxHistoryItem i) =>
         (_kind == null || i.kind == _kind) &&
+        // A chat from before its side was kept stands on both.
+        (!_both || view == null || i.seller == view || (i.kind == AskodoxHistoryKind.chat && i.unknownSide)) &&
         // Chats are all on the phone: their own list has no window. A word looked for is looked for everywhere.
         (onlyChats || words.isNotEmpty || !i.at.isBefore(from)) &&
         (words.isEmpty || i.has(words));
     final ids = <String>{};
     final items = [
       // The server's own answer to the word: a phone number it matched is not written on the row.
-      if (words.isNotEmpty && (_kind == null || _kind == AskodoxHistoryKind.bill)) ..._found.where((i) => ids.add(i.id)),
+      if (words.isNotEmpty && (_kind == null || _kind == AskodoxHistoryKind.bill)) ..._found.where((i) => (view == null || i.seller == view) && ids.add(i.id)),
       ...[...chats, ..._bills, ..._payments, ..._orders].where((i) => shows(i) && ids.add(i.id)),
     ]
       ..sort((a, b) => b.at.compareTo(a.at));
@@ -372,6 +404,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                   ),
                 ),
               ),
+            if (_both && signedIn) _sides(te),
             _pills(te),
             Expanded(
               child: RefreshIndicator(
@@ -489,6 +522,53 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
         ]),
       );
 
+  /// Me and My Business in one list (owner 2026-12-30), or one of them.
+  Widget _sides(bool te) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(26)),
+          child: Row(children: [
+            for (final (v, text) in [
+              (null, askodoxWords(te, 'అన్నీ', 'All')),
+              (false, askodoxSideLabel(seller: false, te: te)),
+              (true, askodoxSideLabel(seller: true, te: te)),
+            ])
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: _view == v,
+                  child: Material(
+                    color: _view == v ? AskodoxLook.dock : AskodoxLook.raised,
+                    borderRadius: BorderRadius.circular(26),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: ValueKey('askodoxHistorySide-${v == null ? 'all' : v ? 'shop' : 'me'}'),
+                      onTap: () {
+                        setState(() => _view = v);
+                        // A word being looked for is looked for on this side too.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && _words.isNotEmpty) _onType('');
+                        });
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        alignment: Alignment.center,
+                        child: Text(text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: _view == v ? AskodoxLook.dockInk : AskodoxLook.text)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+
   Widget _pills(bool te) {
     Widget pill(Key key, String text, bool on, VoidCallback tap) => Padding(
           padding: const EdgeInsets.only(right: 10),
@@ -563,10 +643,14 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(i.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                // The tag goes under a long name or on a small phone.
+                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(i.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                  if (_both && _view == null && !i.unknownSide) AskodoxSideTag(seller: i.seller, te: te),
+                ]),
                 const SizedBox(height: 1),
                 Text(i.sub,
                     maxLines: 2,

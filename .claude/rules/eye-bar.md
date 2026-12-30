@@ -6,11 +6,12 @@
   opens pages when ASKED; a place box shows its map and a time box its day buttons, written, never spoken; sign-up is spoken.
 - THE ONE PAGE THAT SPEAKS BY ITSELF (owner 2026-12-27, his own ask): the live camera `/pos/:id/unload-live?look=1` ("this is the scale, right?",
   "come a little closer"). It obeys `askodoxGuideHelpProvider.voice`, has its own speaker button, is silent while recording and for 6 s after a payment. No other page may copy this.
-- WHAT CAN BE SAID HERE (owner 2026-12-28, `docs/designs/page-says/`): one row of chips above the bar on every page, drawn ONLY by
+- WHAT CAN BE SAID HERE (owner 2026-12-28, `docs/designs/page-says/`): the page's small jobs as chips at the gold SIDE TAB
+  over the page (owner 2026-12-30, the Home chat's own `AskodoxSideChips`; before: a row above the bar), an answer's choices there too; drawn ONLY by
   `AskodoxAskLayer` from `page_says.dart` (data: route pattern -> a sample to say, questions the shop talk answers, pages to open; a page
   without a line shows its ready questions). A tap never writes: a sample only fills the box, a question only asks, and nothing leaves
   the page by itself. A new page = its line there (guard `test/features/guide/page_says_test.dart`). Never on phones that stand before
-  customers, never under 640 high (bill pages 720). New look only until he says everyone.
+  customers. New look only until he says everyone.
 - ONE BRAIN (owner 2026-12-25, `docs/designs/one-brain-bar/`): the bar's words go to the Home chat's brain
   (`page_brain.dart`, `/api/in-app/assistant` with `page`), never to a new helper with its own prompt. What a bar cannot draw
   (results, a card, a file) comes back `to_chat`. Anything else that answers on the bar clears `_barTalk`, or a later అవును

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -333,10 +334,49 @@ Future<void> _showReservation(BuildContext context, WidgetRef ref, AskodoxJson r
   }
 }
 
+/// A running order's short words on a chip.
+String askodoxLiveOrderWords(AskodoxJson o, bool te) => o['shop_orders'] == true
+    ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : askodoxFill('Running orders ({0})', [o['count']]))
+    : o['reservation'] == true
+        ? '${o['table_name']} · ${askodoxWords(te, 'రిజర్వ్', 'Reserved')}'
+        : '${o['table_name'] ?? o['business_name'] ?? ''} · ${'${o['kind']}' == 'dine_in' ? (askodoxWords(te, 'అడగండి', 'Ask')) : (askodoxWords(te, 'ఆర్డర్', 'Order'))}';
+
+Future<void> askodoxOpenLiveOrder(BuildContext context, WidgetRef ref, AskodoxJson o, bool te) async {
+  if (o['shop_orders'] == true) {
+    await context.push('/desk/${o['business_id']}');
+  } else if (o['reservation'] == true) {
+    await _showReservation(context, ref, o, te);
+  } else {
+    await context.push('/order-desk/track/${o['id']}');
+  }
+  if (context.mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh();
+}
+
+/// Cards above the chat box that ask the person something.
+const _askCards = <Widget>[
+  AskodoxPlaceMovedCard(),
+  AskodoxOfferHomeCard(),
+  AskodoxFlowAskCard(),
+  AskodoxFlowChecklistCard(),
+  AskodoxReadyForYouCard(),
+];
+
+/// The small pills of the empty Home; in the new look they stand at the side of the chat.
+const askodoxWaitingPills = <Widget>[
+  AskodoxAboutYouChipStrip(),
+  AskodoxMorningBriefChipStrip(),
+  AskodoxVaultChipStrip(),
+  AskodoxClosingChipStrip(),
+  AskodoxGuideReminderChips(),
+];
+
 /// The strip above the chat box: the person's pins (a tap opens the page; long-press offers removal) and an arrow
 /// that folds it to a thin handle. Nothing is drawn when nothing is pinned.
 class AskodoxChatPinStrip extends ConsumerWidget {
-  const AskodoxChatPinStrip({super.key, this.chatOpen = false});
+  const AskodoxChatPinStrip({super.key, this.chatOpen = false, this.cardsOnly = false});
+
+  /// New look: the running orders and the small pills stand at the side of the chat; only cards that ask something are here.
+  final bool cardsOnly;
 
   /// Words are on screen: only the running orders stay above the chat box (owner phone 2026-12-22: three rows of chips
   /// covered the answer). The other chips wait on the empty Home.
@@ -355,9 +395,10 @@ class AskodoxChatPinStrip extends ConsumerWidget {
   Widget _strip(BuildContext context, WidgetRef ref) {
     // Owner 2026-11-28 (chat-first): pins live only in the ☰ menu (top 3); above the chat only live orders + chips.
     const state = AskodoxChatPinsState();
-    final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
+    final live = askodoxLiveOrderChip && !cardsOnly ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
     final quiet = chatOpen && askodoxOneSetupOn;
     if (quiet && live.isEmpty) return const SizedBox.shrink();
+    if (cardsOnly) return const Column(mainAxisSize: MainAxisSize.min, children: _askCards);
     if (state.pins.isEmpty && live.isEmpty) {
       return const Column(
           mainAxisSize: MainAxisSize.min,
@@ -420,23 +461,8 @@ class AskodoxChatPinStrip extends ConsumerWidget {
                     backgroundColor: AskodoxLook.adapt(const Color(0xFFE2EFE7)),
                     avatar: Icon('${o['kind']}' == 'dine_in' ? Icons.table_restaurant_outlined : Icons.receipt_long_outlined,
                         size: 16, color: AskodoxLook.adapt(const Color(0xFF2B8251))),
-                    label: Text(
-                        o['shop_orders'] == true
-                            ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : askodoxFill('Running orders ({0})', [o['count']]))
-                            : o['reservation'] == true
-                            ? '${o['table_name']} · ${askodoxWords(te, 'రిజర్వ్', 'Reserved')}'
-                            : '${o['table_name'] ?? o['business_name'] ?? ''} · ${'${o['kind']}' == 'dine_in' ? (askodoxWords(te, 'అడగండి', 'Ask')) : (askodoxWords(te, 'ఆర్డర్', 'Order'))}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    onPressed: () async {
-                      if (o['shop_orders'] == true) {
-                        await context.push('/desk/${o['business_id']}');
-                      } else if (o['reservation'] == true) {
-                        await _showReservation(context, ref, o, te);
-                      } else {
-                        await context.push('/order-desk/track/${o['id']}');
-                      }
-                      await ref.read(askodoxLiveOrdersProvider.notifier).refresh();
-                    },
+                    label: Text(askodoxLiveOrderWords(o, te), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    onPressed: () => unawaited(askodoxOpenLiveOrder(context, ref, o, te)),
                   ),
                 ),
               for (final p in state.folded ? const <AskodoxChatPin>[] : state.pins)

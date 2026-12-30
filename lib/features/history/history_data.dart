@@ -20,6 +20,8 @@ class AskodoxHistoryItem {
     this.amount = '',
     this.cameIn = false,
     this.gone = false,
+    this.seller = false,
+    this.unknownSide = false,
   });
 
   final AskodoxHistoryKind kind;
@@ -40,6 +42,9 @@ class AskodoxHistoryItem {
 
   /// Cancelled / not taken: the amount is struck through.
   final bool gone;
+
+  /// The shop's row (true) or the person's own; [unknownSide] = an old chat that never said which.
+  final bool seller, unknownSide;
 
   bool has(String words) =>
       '$title $sub $amount'.toLowerCase().contains(words) ||
@@ -85,13 +90,15 @@ List<AskodoxHistoryItem> askodoxHistoryChats(Iterable<AskodoxConversationSnapsho
               at: c.updatedAt.toLocal(),
               title: c.title.trim(),
               sub: _line([askodoxWords(te, 'చాట్', 'Chat'), askodoxHistoryClock(c.updatedAt.toLocal(), te)]),
+              seller: c.seller ?? false,
+              unknownSide: c.seller == null,
               open: '$askodoxRestoreChatPrefix${c.id}'),
     ];
 
 /// The shop's own bills (`GET .../bills`).
 List<AskodoxHistoryItem> askodoxHistoryShopBills(Iterable<AskodoxJson> bills, String shop, bool te) => [
       for (final b in bills)
-        if (_at(b['issued_at']) case final at?) _bill(b, at, '/pos/$shop/invoice/${b['id']}', '${b['customer_name'] ?? ''}'.trim(), te),
+        if (_at(b['issued_at']) case final at?) _bill(b, at, '/pos/$shop/invoice/${b['id']}', '${b['customer_name'] ?? ''}'.trim(), te, seller: true),
     ];
 
 /// Bills shops sent to this person (`GET /me/bills`).
@@ -100,7 +107,7 @@ List<AskodoxHistoryItem> askodoxHistoryMyBills(Iterable<AskodoxJson> bills, bool
         if (_at(b['issued_at']) case final at?) _bill(b, at, '/me/bills', '${b['shop'] ?? ''}'.trim(), te),
     ];
 
-AskodoxHistoryItem _bill(AskodoxJson b, DateTime at, String open, String who, bool te) {
+AskodoxHistoryItem _bill(AskodoxJson b, DateTime at, String open, String who, bool te, {bool seller = false}) {
   final number = '${askodoxWords(te, 'బిల్లు', 'Bill')} ${b['number'] ?? ''}'.trim();
   final gone = '${b['status']}' == 'cancelled';
   final due = gone ? 0 : askodoxPosInt(b['due_paise']);
@@ -117,11 +124,12 @@ AskodoxHistoryItem _bill(AskodoxJson b, DateTime at, String open, String who, bo
       ]),
       amount: askodoxShortPaise(askodoxPosInt(b['total_paise'])),
       gone: gone,
+      seller: seller,
       open: open);
 }
 
 /// Payments: what the shop's phones heard, or this phone's own list ([askodoxItemsFromShopAlerts] / [askodoxItemsFromPhone]).
-List<AskodoxHistoryItem> askodoxHistoryPayments(Iterable<AskodoxMoneyItem> rows, String open, bool te) => [
+List<AskodoxHistoryItem> askodoxHistoryPayments(Iterable<AskodoxMoneyItem> rows, String open, bool te, {bool shop = false}) => [
       for (final r in rows)
         if (r.kind == 'payment' && r.at.year > 2000)
           AskodoxHistoryItem(
@@ -135,6 +143,7 @@ List<AskodoxHistoryItem> askodoxHistoryPayments(Iterable<AskodoxMoneyItem> rows,
               ]),
               amount: '${r.direction == 'out' ? '−' : '+'}${askodoxShortPaise(r.amountPaise)}',
               cameIn: r.direction != 'out',
+              seller: shop,
               open: open),
     ];
 
@@ -175,6 +184,7 @@ List<AskodoxHistoryItem> askodoxHistoryOrders(Iterable<AskodoxJson> orders, bool
               ]),
               amount: _orderAmount(o),
               gone: const {'rejected', 'cancelled'}.contains('${o['stage']}'),
+              seller: shop != null,
               open: shop == null
                   ? '/order-desk/track/${o['id']}'
                   : askodoxPosMap(o['invoice'])['id'] == null

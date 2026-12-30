@@ -633,6 +633,24 @@ _ME_SCOPE_RULES = (
     "stock, cameras, reports), give a short useful answer and say the full tool is on the My Business side. "
 )
 
+# Owner 2026-12-30: nobody chooses a side any more, the app follows the words (docs/designs/side-chips/).
+AUTO_SIDE_CAPABILITY = "auto_side"
+_AUTO_SIDE_RULES = (
+    "THE SIDE FOLLOWS THE WORDS: this person never chooses a side; the app moves by itself to where their words belong. This "
+    "wins over every line above about the other side: never write that something opens or is easier on another side, never ask "
+    "them to switch. Do the work in this same answer, and return switch_mode = \"%s\" when THIS message is plainly %s. "
+    "A greeting, a general question, a short answer to your own question, or words that fit both = switch_mode null, the side stays. "
+    "An item with a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a "
+    "person who has a shop: never guess and never search; ask only \"to buy or to sell?\" in their language, with exactly two "
+    "suggestions (to buy, to sell). Someone with no shop is buying. "
+)
+_AUTO_SIDE_TO = {
+    BUYER_MODE_CAPABILITY: ("seller", "work of THEIR OWN shop or business (what they sold, a bill for a customer, dues to collect, "
+                                      "their stock, staff, orders that came to them)"),
+    SELLER_MODE_CAPABILITY: ("buyer", "for themselves or their home (buying something to use, their own order, own bills to pay, "
+                                      "own health, cooking, family, a ride)"),
+}
+
 
 def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
     """The side the brain may offer a one-tap switch TO: only the other side of the one the app is on."""
@@ -658,9 +676,11 @@ RESULT_CARD_RULES = (
 def app_mode_rules(capabilities: Any) -> str:
     """The brain's line for the app's buy / sell switch ('' for builds without the switch)."""
     caps = capabilities or ()
-    if SELLER_MODE_CAPABILITY in caps:
-        return _MODE_RULES[SELLER_MODE_CAPABILITY]
-    return _MODE_RULES[BUYER_MODE_CAPABILITY] + _ME_SCOPE_RULES if BUYER_MODE_CAPABILITY in caps else ""
+    side = SELLER_MODE_CAPABILITY if SELLER_MODE_CAPABILITY in caps else BUYER_MODE_CAPABILITY if BUYER_MODE_CAPABILITY in caps else ""
+    if not side:
+        return ""
+    rules = _MODE_RULES[side] + (_ME_SCOPE_RULES if side == BUYER_MODE_CAPABILITY else "")
+    return rules + (_AUTO_SIDE_RULES % _AUTO_SIDE_TO[side] if AUTO_SIDE_CAPABILITY in caps else "")
 
 
 # Only for app builds that render them (they send capabilities=["meaning_tags"]);
