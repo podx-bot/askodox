@@ -271,7 +271,7 @@ void main() {
     });
 
     testWidgets('Me and My Business in one list, each row says which; one tap leaves one side (owner 2026-12-30)', (tester) async {
-      final box = await _pump(tester, _Repo(), _history());
+      final box = await _pump(tester, _Repo(), _history(), height: 1700);
       await tester.runAsync(() => box.read(askodoxConversationArchiveProvider.notifier).save(AskodoxConversationSnapshot(
           id: 'shopchat', title: 'dues', updatedAt: DateTime(2026, 12, 28, 18), status: AskodoxConversationStatus.active, side: 'seller', data: const {})));
       await _chat(tester, box, 'before', 'an old one', DateTime(2026, 12, 28, 17));
@@ -327,7 +327,7 @@ void main() {
 
     testWidgets('a word is asked of the server too, older days on one tap', (tester) async {
       final repo = _Repo(more: true);
-      await _pump(tester, repo, _history());
+      await _pump(tester, repo, _history(), height: 1700);
       expect(find.textContaining('There are many bills'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('askodoxHistoryOlder')));
       await tester.tap(find.byKey(const Key('askodoxHistoryOlder')));

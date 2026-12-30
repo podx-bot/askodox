@@ -1838,6 +1838,10 @@ class _AskodoxPrimaryHomeScreenState
       if (_suggestionsByTurn[index - 1] case final chips? when _cardByTurn[index]?.replies.isEmpty ?? true)
         for (final (i, chip) in chips.indexed)
           AskodoxSideChip(chip, () => unawaited(_send(chip)), key: ValueKey('askodoxSuggestionChip-$i')),
+      // The side is kept by hand and these words belong to the other one.
+      if (_switchModeByTurn[index - 1] case final side? when (side == 'seller') != ref.watch(askodoxSellerModeProvider))
+        AskodoxSideChip(askodoxSwitchToLabel(seller: side == 'seller', te: te), () => askodoxSetSellerMode(ref, side == 'seller'),
+            key: ValueKey('askodoxSwitchMode-$side')),
     ];
   }
 
@@ -8167,7 +8171,7 @@ class _AskodoxPrimaryHomeScreenState
               ),
             // One tap to the other side of the app, offered by the reply; gone once the app is on that side.
             if (_switchModeByTurn[index - 1] case final side?
-                when !turn.isUser && (side == 'seller') != ref.read(askodoxSellerModeProvider))
+                when !AskodoxLook.fresh && !turn.isUser && (side == 'seller') != ref.read(askodoxSellerModeProvider))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Wrap(spacing: 8, children: [

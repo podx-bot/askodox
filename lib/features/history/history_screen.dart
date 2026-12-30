@@ -643,13 +643,12 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(i.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-                  ),
+                // The tag goes under a long name or on a small phone.
+                Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(i.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                   if (_both && _view == null && !i.unknownSide) AskodoxSideTag(seller: i.seller, te: te),
                 ]),
                 const SizedBox(height: 1),

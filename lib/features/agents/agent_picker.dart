@@ -223,7 +223,8 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .82),
-        child: SingleChildScrollView(
+        // A new list starts at its top, never where the one before it was left.
+        child: KeyedSubtree(key: ValueKey('askodoxAgentsList-${open ?? ''}'), child: SingleChildScrollView(
           key: const Key('askodoxAgentsSheet'),
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -293,7 +294,7 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
               ),
             ],
           ]),
-        ),
+        )),
       ),
     );
   }

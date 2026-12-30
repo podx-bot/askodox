@@ -426,7 +426,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
                         ),
-                        if (c.seller case final ofShop?) AskodoxSideTag(seller: ofShop, te: te),
+                        if (c.seller case final ofShop?) Padding(padding: const EdgeInsets.only(left: 8), child: AskodoxSideTag(seller: ofShop, te: te)),
                       ]),
                     ),
                   ),

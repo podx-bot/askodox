@@ -10,12 +10,12 @@ class AskodoxSideTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
         decoration: BoxDecoration(
             color: seller ? AskodoxLook.raised : AskodoxLook.saidTint, borderRadius: BorderRadius.circular(10)),
         child: Text(askodoxSideLabel(seller: seller, te: te),
             maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
