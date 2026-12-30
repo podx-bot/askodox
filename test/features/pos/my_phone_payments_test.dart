@@ -405,6 +405,18 @@ void main() {
     expect(askodoxNoticeNote({'info': 'ordinary'})!.$2, contains('మామూలు'));
   });
 
+  test('owner 2026-12-30: a bill due on 1 January that came in December is not past', () {
+    Object? day(String due, String came, [String text = 'Your bill of Rs 499 is due on 1 Jan']) =>
+        askodoxRightYear({'due_date': due, 'detected_at': came, 'raw_text': text})['due_date'];
+    expect(day('2026-01-01', '2026-12-30T09:20:00Z'), '2027-01-01');
+    expect(day('2026-01-01', '2026-12-30T09:20:00Z', ''), '2027-01-01');
+    expect(day('2027-12-29', '2027-01-02T09:20:00Z', 'due on 29 Dec'), '2026-12-29');
+    expect(day('2026-12-28', '2026-12-30T09:20:00Z', 'due on 28 Dec'), '2026-12-28');
+    expect(day('2026-01-01', '2026-12-30T09:20:00Z', 'overdue since 01-01-2026'), '2026-01-01');
+    expect(day('2026-01-01', '2026-12-30T09:20:00Z', 'overdue since 01-Jan-26'), '2026-01-01');
+    expect(askodoxRightYear({'direction': 'in', 'detected_at': '2026-12-30T09:20:00Z'})['due_date'], isNull);
+  });
+
   test('owner 2026-12-14: an app switched OFF is never read -- not for me, not for the shop', () async {
     SharedPreferences.setMockInitialValues({});
     final m = AskodoxMyPhoneAlerts(true, {'com.phonepe.app': 'PhonePe', 'com.google.android.apps.messaging': 'Messages'}, 'te',

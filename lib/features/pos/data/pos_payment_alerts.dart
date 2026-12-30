@@ -362,9 +362,9 @@ class AskodoxPaymentAlertsBridge {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('askodox.payalert.away.v1') == true) return const [];
-      return [for (final e in askodoxMergePayRows(rows, _keptRows(prefs))) askodoxNotSuspect(e)];
+      return [for (final e in askodoxMergePayRows(rows, _keptRows(prefs))) askodoxRightYear(askodoxNotSuspect(e))];
     } catch (_) {
-      return [for (final e in rows) askodoxNotSuspect(e)];
+      return [for (final e in rows) askodoxRightYear(askodoxNotSuspect(e))];
     }
   }
 
@@ -1074,6 +1074,22 @@ AskodoxJson askodoxNotSuspect(AskodoxJson e) {
   if (amounts.any((m) => !_goodCommas.hasMatch(m.group(1)!.split('.').first.replaceAll(RegExp(r',+$'), '')))) return e;
   final balance = amounts.length == 1 && _balanceSaid.hasMatch(text.substring(0, amounts.first.start)) && !_moneyMoved.hasMatch(text);
   return {...e, 'info': balance ? 'balance' : 'ordinary'};
+}
+
+/// Owner 2026-12-30 (a bill due on 1 January was called "already past"): the message said no year and the phone wrote this
+/// year. A last date more than half a year before the message came belongs to the next year (and the other way round in
+/// January). A year written in the message is kept. Same rule as `PaymentAlertParser.dateIn`.
+AskodoxJson askodoxRightYear(AskodoxJson e) {
+  final due = DateTime.tryParse('${e['due_date'] ?? ''}'), came = DateTime.tryParse('${e['detected_at'] ?? ''}');
+  if (due == null || came == null) return e;
+  if (RegExp('\\b(?:${due.year}|${due.day.toString().padLeft(2, '0')}[-/.][0-9a-z]{2,3}[-/.]${due.year % 100})\\b', caseSensitive: false)
+      .hasMatch('${e['raw_text'] ?? ''}')) {
+    return e;
+  }
+  final apart = due.difference(came).inDays;
+  if (apart.abs() < 183) return e;
+  String two(int n) => n.toString().padLeft(2, '0');
+  return {...e, 'due_date': '${due.year + (apart < 0 ? 1 : -1)}-${two(due.month)}-${two(due.day)}'};
 }
 
 /// Owner 2026-11-22: a bill that CAME (not paid yet) says its last date when the message gave one ("2026-12-05" ->
