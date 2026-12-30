@@ -99,8 +99,9 @@ def places() -> dict[str, dict[str, Any]]:
             for section in g["sections"]:
                 for page, row in section["pages"].items():
                     tool = _SHOP_TOOL.get(page)
+                    address = f"/my-shop/{tool}" if tool else (row[2] if len(row) > 2 else "")
                     out[page] = {"side": side, "group": g["title"], "name": row[:2], "alone": page == "s.camera",
-                                 "route": f"/my-shop/{tool}" if tool else (row[2] if len(row) > 2 else "")}
+                                 "route": address}
     return out
 
 
