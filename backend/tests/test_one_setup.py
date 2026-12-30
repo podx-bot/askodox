@@ -120,9 +120,14 @@ def test_no_fact_given_to_the_chat_still_says_the_old_way():
     assert block and "three lines" not in block and "button beside +" in block and "[Shop / షాప్]" in block
 
 
-def test_taps_the_ai_wrote_itself_are_put_right_by_the_page_the_person_named():
-    wrote = "ఎడమ వైపు ☰ మెనూ కాదు, చాట్ బాక్స్ పక్కన ఉన్న + బటన్ నొక్కండి > Money > Dues"
-    assert one_setup.named("యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, SHOP) == "s.topay"
-    assert one_setup.named("యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, ME) == "b.duephoto"
-    assert one_setup.named("యాప్‌లో కెమెరా AI ఎక్కడ ఉంది?", wrote, ME) == "b.cameraai", "the longer name wins"
-    assert one_setup.named("గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", SHOP) == ""
+def test_the_page_they_named_in_full_is_the_page():
+    wrote, act = "ఎడమ వైపు ☰ మెనూ కాదు, చాట్ బాక్స్ పక్కన ఉన్న + బటన్ నొక్కండి > Money > Dues", "answer_app_question"
+    which = one_setup.which
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, SHOP) == "s.topay"
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, ME) == "b.duephoto"
+    assert which(None, "యాప్‌లో కెమెరా AI ఎక్కడ ఉంది?", wrote, act, ME) == "b.cameraai", "the longer name wins"
+    assert which("b.bookings", "నా టికెట్లు పేజీకి ఎలా వెళ్ళాలి", "…", act, ME) == "b.tickets"
+    assert which("s.bookings", "where can I see my bookings in the app", "…", act, ME) == "b.bookings"
+    assert which("s.bookings", "where can I see my bookings in the app", "…", act, SHOP) == "s.bookings", "the shop's own, on the shop's side"
+    assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
