@@ -193,7 +193,8 @@ void main() {
       expect(sent.length, before + 1, reason: '$words went to the server');
       expect('${sent.last['message']}', contains(words));
       expect((sent.last['work']! as Map)['agent'], 'marketing');
-      expect(find.widgetWithText(ActionChip, yes), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('askodoxSideChips')), matching: find.text(yes)), findsOneWidget,
+          reason: 'an answer\'s choices stand at the side (owner 2026-12-30)');
       if (words.startsWith('AI')) await _save(tester, 'photo_price');
     }
 

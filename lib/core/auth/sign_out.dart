@@ -145,6 +145,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.aboutyou.v1',
   'askodox.profile.recent.v1',
   'askodox.mode.seller.v1',
+  'askodox.mode.fixed.v1', // the side kept by hand instead of Auto (owner 2026-12-30)
   'askodox.payments.source.v1',
   'askodox.pos.payalert.setup.confirmed.v1',
   'askodox.mine.payalert.setup.v1',
