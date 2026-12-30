@@ -1599,16 +1599,50 @@ def _share_view(container: Any, job: Dict[str, Any], mine: bool = True) -> Optio
             "sos": safety(container).sos_of(job["id"])}
 
 
+def _shared(container: Any, token: str) -> Optional[Dict[str, Any]]:
+    job_id = safety(container).shared_job(token)
+    job = _delivery().jobs(container).get(job_id) if job_id else None
+    return _share_view(container, job, safety(container).share_owner(token) == job["requester"]) if job else None
+
+
 @page_router.get("/r/{token}", include_in_schema=False)
 def share_page(token: str, request: Request):
     from fastapi.responses import HTMLResponse
 
     from app.services.trip_share_page import render
 
-    container = request.app.state.container
-    job_id = safety(container).shared_job(token)
-    job = _delivery().jobs(container).get(job_id) if job_id else None
-    data = _share_view(container, job, safety(container).share_owner(token) == job["requester"]) if job else None
-    return HTMLResponse(render(data), status_code=200 if data else 404, headers={
+    data = _shared(request.app.state.container, token)
+    return HTMLResponse(render(data, token), status_code=200 if data else 404, headers={
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'",
         "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
+
+
+@page_router.get("/r/{token}/live", include_in_schema=False)
+def share_live(token: str, request: Request):
+    """Where the ride is now, for its map page."""
+    from fastapi.responses import JSONResponse
+
+    from app.services import live_map, rate_limit
+    from app.services.trip_share_page import _clock
+
+    rate_limit.check(request, "ride-live", limit=600)  # many phones share one address at a phone company
+    data = _shared(request.app.state.container, token)
+    if not data or data["how"] or not live_map.on():
+        raise HTTPException(status_code=404, detail="Not found")
+    point = data.get("point")
+    return JSONResponse(live_map.answer(data, point, data.get("minutes"), bool(point) and _clock(point.get("at"))[1]),
+                        headers={"Cache-Control": "no-store"})
+
+
+@page_router.get("/r/{token}/map", include_in_schema=False)
+def share_map(token: str, request: Request):
+    from fastapi.responses import HTMLResponse, RedirectResponse
+
+    from app.services import live_map
+    from app.services.trip_share_page import _has_place, render_map
+
+    data = _shared(request.app.state.container, token)
+    if not data or data["how"] or not _has_place(data) or not live_map.on():
+        return RedirectResponse(f"/r/{token}", status_code=303)
+    return HTMLResponse(render_map(data, token), headers={"Content-Security-Policy": live_map.CSP, "Cache-Control": "no-store",
+                                                          "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})

@@ -65,6 +65,7 @@ POST /print/api/jobs/{order_id}/stop
 POST /print/api/me/answer
 POST /print/api/start
 GET /r/{token}
+GET /r/{token}/map
 GET /s/{slug}/o/{token}
 POST /s/{slug}/o/{token}/cancel
 POST /s/{slug}/o/{token}/pack
@@ -218,6 +219,7 @@ GET /c/static/ask.js
 GET /downloads/{filename}
 GET /p/{item_id}
 GET /p/{item_id}/buy
+GET /t/static/map/{version}/{name}
 GET /t/static/where.js
 GET /v/{video_id}
 

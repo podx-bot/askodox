@@ -1,6 +1,6 @@
 """Share my ride (owner 2026-12-22): askodox.com/r/<token> = the live ride a customer sent to family.
 
-Plain HTML, no script, refreshes every 20 s. Shows ONLY: where the ride is in its steps, the driver's first name,
+Plain HTML, no script, refreshes every 20 s: it must work when nothing else does. The live map is a page of its own (/map). Shows ONLY: where the ride is in its steps, the driver's first name,
 the vehicle number, the last point as a Google Maps link and the minutes left. No phone numbers, no OTP, no fare.
 After the end the passenger's own link says for an hour how it ended (``trip_safety.SHARE_AFTER_END``); the last place is
 shown with its time, never as "now".
@@ -10,6 +10,8 @@ from __future__ import annotations
 import html
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+
+from app.services import live_map
 
 _STYLE = ("body{margin:0;font-family:system-ui,'Noto Sans Telugu',sans-serif;background:#FFF6E8;color:#2B1A0B}"
           ".w{max-width:440px;margin:0 auto;padding:20px}.c{background:#fff;border:1px solid #EBD9BF;border-radius:20px;"
@@ -49,7 +51,22 @@ def _clock(at: Any) -> tuple:
             (datetime.now(timezone.utc) - when).total_seconds() > OLD_POINT_SECONDS)
 
 
-def render(data: Optional[Dict[str, Any]]) -> str:
+def _has_place(data: Dict[str, Any]) -> bool:
+    point = data.get("point") or {}
+    return point.get("lat") is not None and point.get("lng") is not None
+
+
+def render_map(data: Dict[str, Any], token: str) -> str:
+    """The ride on a live map. It goes back to the page itself the moment that has something to say (SOS, a step, the end)."""
+    old = _clock(data["point"].get("at"))[1]
+    return ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta http-equiv="refresh" content="300;url=/r/{token}"><title>ASKODOX</title><style>{_STYLE}</style></head><body><div class="w">'
+            '<div class="b">ASKODOX</div>' + (SOS if data.get("sos") else "")
+            + live_map.box(data, data["point"], url=f"/r/{token}/live", home=f"/r/{token}", sign="🚕", old=old, whole=True)
+            + f'<a class="g" href="/r/{token}">రైడ్ వివరాలు · Ride details</a></div></body></html>')
+
+
+def render(data: Optional[Dict[str, Any]], token: str = "") -> str:
     head = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
             'initial-scale=1"><meta http-equiv="refresh" content="20"><title>ASKODOX</title>'
             f'<style>{_STYLE}</style></head><body><div class="w"><div class="b">ASKODOX</div>')
@@ -73,9 +90,11 @@ def render(data: Optional[Dict[str, Any]]) -> str:
         if data.get("minutes") is not None and at < 3 and not how:
             out.append(f'<p class="m">సుమారు · About {max(1, int(data["minutes"]))} ని. / min</p>')
         point = data.get("point") or {}
-        if point.get("lat") is not None and point.get("lng") is not None:
+        if _has_place(data):
             url = f"https://www.google.com/maps?q={float(point['lat']):.6f},{float(point['lng']):.6f}"
             clock, old = _clock(point.get("at"))
+            if token and not how and live_map.on():
+                out.append(f'<a class="g" href="/r/{token}/map">🗺️ లైవ్ మ్యాప్ చూడండి · See the live map</a>')
             out.append(f'<a class="g" href="{e(url)}" rel="noopener noreferrer">{clock} కి ఎక్కడుందో మ్యాప్‌లో చూడండి · '
                        f'See where it was at {clock}</a>')
             if old and not how:
