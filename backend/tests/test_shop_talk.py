@@ -689,3 +689,35 @@ def _two_shops(monkeypatch, tmp_path):
         "reply": "…", "domain": "GENERAL", "transactional": False, "action": "x", "confidence": 1.0, "entities": {},
         "chat_card": "shop_talk" if "shop_talk" in (chat_cards or ()) else ""})
     return client, head, shops
+
+
+def test_a_new_item_sold_just_now_gets_its_bill_too(shop):
+    """Real model 2026-12-30: "sold 1 kg broiler, make the bill" -> "200" -> "added", and the bill was forgotten."""
+    ref = st._id("h", shop.id)
+    asked = st.turn({}, "కిలో 200", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "item_new", "id": ref, "name": "బ్రాయిలర్", "name_en": "Broiler",
+                                                                                      "rupees": 200, "unit": "kg", "then_bill": True}])]))
+
+    def goes_on(*, system, tools, messages):
+        assert "Make the bill I asked for before" in messages[-1]["content"]
+        made = next(p for p in shop.store.products(shop.id, OWNER) if p["name"] == "Broiler")
+        return {"content": [use("propose", changes=[{"kind": "bill", "id": ref, "goods": [{"id": st._id("i", shop.id, made["id"]), "qty": 1}]}])]}
+
+    then = st.turn(asked["state"], "అవును", shop.desk(), ask=goes_on)
+    assert then["reply"].startswith("చేర్చాను.") and "₹200" in then["reply"].split("\n")[1] and then["wrote"] == 1 and then["state"]["waiting"]
+    assert "Make the bill" not in json.dumps(then["state"]["talk"])
+    done = st.turn(then["state"], "అవును", shop.desk(), ask=Brain())
+    assert done["reply"].startswith("బిల్లు వేశాను.") and done["bills"]
+    # The next call failing or answering in words only: what was written stands, nothing more is asked.
+    again = st.turn(st.turn({}, "x", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "item_new", "id": ref, "name": "Quail", "rupees": 90, "unit": "pcs",
+                                                                                    "then_bill": True}])]))["state"], "అవును", shop.desk(), ask=Brain())
+    assert again["reply"].startswith("చేర్చాను.") and not again["state"]["waiting"]
+
+
+def test_price_and_bill_of_an_item_without_a_price_go_together(shop):
+    made = shop.store.add_product(shop.id, OWNER, {"name": "Broiler", "name_te": "బ్రాయిలర్", "unit": "kg", "price_paise": 0, "ask_price": True, "rate_bp": 0, "track_stock": False})
+    item, ref = st._id("i", shop.id, made["id"]), st._id("h", shop.id)
+    asked = st.turn({}, "కిలో 200", shop.desk(), ask=Brain([use("propose", changes=[
+        {"kind": "price", "id": item, "rupees": 200}, {"kind": "bill", "id": ref, "goods": [{"id": item, "qty": 1, "rupees": 200}]}])]))
+    done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert done["wrote"] == 2 and done["bills"]
+    assert next(p for p in shop.store.products(shop.id, OWNER) if p["id"] == made["id"])["price_paise"] == 20000

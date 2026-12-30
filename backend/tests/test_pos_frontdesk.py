@@ -837,6 +837,7 @@ def test_find_items_keeps_to_the_town_the_person_named(env):
     assert [h["id"] for h in desk.find_items("biryani in Vuyyuru", place="Vuyyuru")] == [biz]
     assert [h["id"] for h in desk.find_items("ఉయ్యూరు biryani", place="ఉయ్యూరు")] == [biz]
     assert [h["id"] for h in desk.find_items("good biryani")] == [biz]
+    assert desk.find_items("good biryani", but=OWNER) == []  # nobody is sent to buy in their own shop (owner 2026-12-30)
     assert desk.in_place("Uyyuru, Andhra Pradesh", "Uyyuru")
     assert not desk.in_place("", "Vijayawada")
 

@@ -640,9 +640,11 @@ _AUTO_SIDE_RULES = (
     "wins over every line above about the other side: never write that something opens or is easier on another side, never ask "
     "them to switch. Do the work in this same answer, and return switch_mode = \"%s\" when THIS message is plainly %s. "
     "A greeting, a general question, a short answer to your own question, or words that fit both = switch_mode null, the side stays. "
-    "An item with a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a "
-    "person who has a shop: never guess and never search; ask only \"to buy or to sell?\" in their language, with exactly two "
-    "suggestions (to buy, to sell). Someone with no shop is buying. "
+    "The same person sells in their shop and buys for their home: wanting, needing, looking for something = BUYING, whatever their own "
+    "shop sells (then no shop card); sold, make the bill, came to the shop, my rate = their SHOP. "
+    "ONE item with or without a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a "
+    "person who has a shop: never guess and never search; ask only \"to buy or to sell?\" in their language, action \"ask_side\", no chat_card, with exactly two "
+    "suggestions (to buy, to sell). Two or more goods with counts on the shop's side are a sale. Someone with no shop is buying. "
 )
 _AUTO_SIDE_TO = {
     BUYER_MODE_CAPABILITY: ("seller", "work of THEIR OWN shop or business (what they sold, a bill for a customer, dues to collect, "
@@ -2619,13 +2621,19 @@ class UniversalAIAssistantService:
                 reply = one_setup.answered(reply, where, locale, capabilities)
                 domain, transactional, action = "GENERAL", False, "answer_app_question"
                 data = {**data, "chat_card": "", "make": "", "app_action": None, "sums": False}
+            # "To buy or to sell?" is a question of its own: no card of the shop beside it. Buying for themselves + a shop card = the
+            # route asks once more without the shop's cards (owner 2026-12-30).
+            if action == ai_choice.ASK_SIDE and reply:
+                data = {**data, "chat_card": "", "skill": "", "make": ""}
+                entities.pop("skill", None)
+            buying = {"switch_mode": "buyer"} if switch_mode_offer(data.get("switch_mode"), capabilities) == "buyer" else {}
             if "shop_talk" in tuple(chat_cards or ()):
                 # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
                 picked = ai_choice.read(data, chat_cards)
                 ai_choice.settle_skill(picked, data, entities, chat_cards)
                 if picked["chat_card"] == "shop_talk":
                     return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
-                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk"}
+                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk", **buying}
             if exact_sums.chosen(data, capabilities, self.attachment_facts_of(clean)):  # the calculator answers (exact_sums.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "exact_sums", "confidence": confidence,
                         "entities": entities, "sums": True}

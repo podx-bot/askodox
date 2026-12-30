@@ -585,6 +585,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             if needed:
                 _release_credits(request, metered) if metered else None
                 return needed
+        if decision and decision.get("switch_mode") == "buyer" and decision.get("chat_card") in ("shop_talk", "skill"):
+            # Buying for themselves AND a card of their own shop: the buyer wins (owner 2026-12-30: "I want chicken" was told that
+            # the shop has no broiler rate).
+            extra["chat_cards"] = tuple(c for c in cards if c not in ("shop_talk", "skill"))
+            decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
             talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
@@ -2077,7 +2082,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         # Shopping mode switch ON in the chat (owner 2026-11-19): every turn looks in ASKODOX-registered shops first;
         # nothing there -> the normal answer, clearly labelled as from outside ASKODOX.
         shopping = "shopping_mode" in (payload.capabilities or [])
-        if not shops and "seller_mode" in (payload.capabilities or []):
+        if not shops and "seller_mode" in (payload.capabilities or []) and decision.get("switch_mode") != "buyer":
             # Seller side of the app (owner 2026-11-21): an item + quantity is the person's OWN shop work, so other
             # shops' menus are not offered unless a shop was named.
             return decision
@@ -2094,7 +2099,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
                 # Only a town the person really NAMED filters: the model writes "nearby" for "దగ్గర్లో" (probe
                 # 2026-11-26: every shop vanished) or copies the known location -- those keep every shop as before.
                 place = ""
-            found = _desk(request).find_items(user_words, 3, place=place)
+            found = _desk(request).find_items(user_words, 3, place=place, but=_signed_user(request))
             if not found:
                 if shopping and wants:
                     # Never promise "these are outside results" unless a search really runs this turn (a reply that only
@@ -2112,7 +2117,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
             def rupees(paise: int) -> str:
                 return f"₹{paise // 100}" if paise % 100 == 0 else f"₹{paise / 100:.2f}"
 
-            lines = [f"{s['name']}: " + ", ".join(f"{i['name']} {rupees(i['price_paise'])}" for i in s["items"]) for s in found]
+            lines = [f"{s['name']}: " + ", ".join(f"{i['name']} {rupees(i['price_paise']) if i['price_paise'] > 0 else ('ధర షాప్‌ని అడగండి' if te else 'ask the shop for the price')}" for i in s["items"]) for s in found]
             head = "ASKODOX లో ఉన్నాయి (మెనూ ధరలు):" if te else "On ASKODOX (menu prices):"
             tail = "కింద బటన్‌తో ఇక్కడే ఆర్డర్ చేయండి." if te else "Tap below to order here."
             reply = head + "\n" + "\n".join(lines) + "\n" + tail

@@ -100,8 +100,9 @@ DOING THINGS
   order fits what they say = that one, never ask which. The customer is told by ASKODOX after the yes.
 - A NEW BILL: goods named to be billed or sold ("2 kg rice", "bill for 2 rice 1 milk") = bill with the shop's id, ALL the goods in `goods`, at once.
   No way of paying said = cash, never ask. "On credit" / "baaki" = how due with the customer's name (`rupees` = the part paid now, if any).
-  "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. Goods that are not in the shop's
-  items: say which one is missing and ask its price, then item_new comes first. While a bill waits, "one more milk" / "milk too" (= ONE more
+  "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. An item with "no price set": ask its price in a few words
+  ("what is the rate of broiler today?"), never that something is wrong or missing; when they say it, `propose` BOTH in one call: price of that item and the
+  WHOLE bill with it. Goods that are not in the shop's items: ask the price, then `propose` the item_new ALONE with then_bill true; the bill comes by itself after their yes. While a bill waits, "one more milk" / "milk too" (= ONE more
   of it, never ask how many) / "UPI" / "make it 3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
 - A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by: a bottle, a pen, a shirt = pcs, never ask it. Name and price said = `propose` at once ("steel bottle 510 na shop lo pettu"). A NEW WORKER = worker_new;
   the name and the 10-digit phone number are needed. Removing a worker or an item cannot be done in this talk yet: say so.
@@ -143,6 +144,10 @@ WHAT IS TRUE
   them as a person speaks in their language.
 - What the shop keeper himself has to PAY on a day, kept or remembered ("save this bill, I pay Monday, remind me Sunday 9"), or a reminder for himself = `leave`: another part of
   ASKODOX does it. Never say it cannot be saved or remembered.
+- THE SAME PERSON ALSO BUYS FOR THEMSELVES. They want, need or look for something for their home or for themselves ("I want a kilo of chicken", "where can I
+  get it", "to buy", "ఇంటికి చికెన్ కావాలి", "కొనాలి", "కొనడానికి"), also when their own shop sells that very thing = `leave` at once: another part of ASKODOX finds it for them.
+  Never tell a buyer that their own shop has no rate for it or does not have it, never ask such a person for a price. When you only
+  spoke with them about something they buy for home, every word that follows it is `leave` too. Goods bought FOR THE SHOP stay yours.
 - Their words are about something else (a picture post or poster, setting up a camera, a general question) = call `leave` at once,
   without any words. Short words that lean on what YOU said last ("take it", "yes", "that shop", a name, a number) are never `leave`. A thing they only want to understand about these you answer yourself, shortly.
 
@@ -184,6 +189,7 @@ TOOLS: list[dict[str, Any]] = [
              "number": {"type": "string", "description": "bill_cancel, purchase_cancel: the bill number; purchase: the supplier's bill number, if any"},
              "rupees": {"type": "number", "description": "purchase: the total of the whole bill, only when they said it; due_paid: the money that came (left out = the whole due); price: the new price; item_new: its price; bill on credit: the part paid now; advance, bonus, "
                                                          "salary_set: the money; salary_given: only when they said an amount; day_close: the cash counted in the drawer, only when they said it"},
+             "then_bill": {"type": "boolean", "description": "item_new: true when they were selling or billing it just now, so the bill follows"},
              "opening_rupees": {"type": "number", "description": "day_close: cash that was in the drawer in the morning, only when they said it"},
              "add_rupees": {"type": "number", "description": "price, price_all: so much more (minus = less)"},
              "percent": {"type": "number", "description": "price, price_all: so many percent more (minus = less)"},
@@ -855,7 +861,8 @@ class Desk:
                 raise ToolError("Give the id beside the shop's name.")
             return {"kind": kind, "business": shop["id"], "shop": shop["name"] if len(self.shops) > 1 else "",
                     **{"bill": self._check_bill, "bill_cancel": self._check_cancel, "item_new": self._check_item, "worker_new": self._check_worker,
-                       "purchase": self._check_purchase, "purchase_cancel": self._check_unbuy}[kind](shop, change, today)}
+                       "purchase": self._check_purchase, "purchase_cancel": self._check_unbuy}[kind](shop, change, today),
+                    **({"then_bill": True} if kind == "item_new" and change.get("then_bill") and self._may(shop, "sell") else {})}
         if kind == "day_close":
             return self._check_day(ref, change, today)
         if kind.startswith("order_"):
@@ -1549,6 +1556,23 @@ def _foreign(reply: str, language: str) -> bool:
     return language in _SCRIPT and len(re.findall(r"[A-Za-z]", reply)) > own
 
 
+def _then_bill(wrote: dict[str, Any], changes: list[dict[str, Any]], desk: Desk, ask: Callable[..., dict[str, Any]], language: str) -> dict[str, Any]:
+    """The new item is in the list; the bill they wanted it for is asked at once (real model 2026-12-30: "sold 1 kg broiler, make
+    the bill" ended at "added", the bill was forgotten). Only a bill that waits for their yes is taken; anything else = as before."""
+    if not wrote["wrote"] or not any(c.get("then_bill") for c in changes):
+        return wrote
+    try:
+        more = turn(wrote["state"], "The item is in the shop now. Make the bill I asked for before, with ALL its goods as I said them.", desk, ask=ask, language=language)
+    except Exception:  # what was written stands, whatever happens to the rest
+        return wrote
+    waits = (more or {}).get("state", {}).get("waiting") or {}
+    if not waits or any(c["kind"] != "bill" for c in waits["changes"]):
+        return wrote
+    reply = wrote["reply"] + "\n" + more["reply"]
+    talk = [*wrote["state"]["talk"][:-1], {"role": "assistant", "text": reply}]
+    return {**more, "reply": reply, "wrote": wrote["wrote"], "state": {**more["state"], "talk": talk, "last": reply}}
+
+
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          before: Optional[list[dict[str, Any]]] = None, facts: str = "") -> Optional[dict[str, Any]]:
     """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for,
@@ -1615,7 +1639,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     bills=tuple({"business": c["business"], "invoice": c["invoice"]} for c in good if c["kind"] == "bill")[:3])
 
     if asked and (said in _YES or said in _SAVE and all(c["kind"] == "purchase" for c in waiting["changes"])):
-        return write()
+        return _then_bill(write(), waiting["changes"], desk, ask, language)
     if waiting and said in _YES:  # a yes after other words in between: the exact figures once more, never a guess
         return done(question(waiting["changes"], language, today), waits=waiting, asks=True)
     if waiting and said in _NO:

@@ -121,10 +121,6 @@ WORK: list[tuple[list[str], tuple[str, str] | None]] = [
 def work_talks(client: Any, app: Any, issue_token: Any) -> int:
     bad = 0
     for index, (said, want) in enumerate(WORK):
-        if said[0] == "broiler":
-            said = said[1:]
-            goods["broiler"] = store.add_product(shop, owner, {"name": "Broiler chicken", "name_te": "బ్రాయిలర్ చికెన్", "unit": "kg", "price_paise": 0, "ask_price": True,
-                                                               "rate_bp": 0, "track_stock": False})["id"]
         head = {"Authorization": f"Bearer {issue_token(f'app-phone-91000001{index:02d}', app.state.container.settings.session_token_secret)}"}
         print(f"\n===== work {index + 1}")
         history: list[dict] = []
@@ -194,6 +190,10 @@ def main() -> int:
             follower = f"app-phone-93{index:03d}{n:05d}"
             ShopFollows(store.db_path).follow(shop, follower)
             push_service(app.state.container).register(follower, f"token-{index}-{n}")
+        if said[0] == "broiler":
+            said = said[1:]
+            goods["broiler"] = store.add_product(shop, owner, {"name": "Broiler chicken", "name_te": "బ్రాయిలర్ చికెన్", "unit": "kg", "price_paise": 0, "ask_price": True,
+                                                               "rate_bp": 0, "track_stock": False})["id"]
         head = {"Authorization": f"Bearer {issue_token(owner, app.state.container.settings.session_token_secret)}"}
         out.append(f"\n===== {index + 1}")
         history, last, problems = [], {}, []
