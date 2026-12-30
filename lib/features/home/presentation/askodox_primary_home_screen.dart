@@ -1750,7 +1750,8 @@ class _AskodoxPrimaryHomeScreenState
   void _sideFootChanged() {
     if (!_active || _cardTopTurn != null || !_scrollController.hasClients) return;
     final position = _scrollController.position;
-    if (position.hasContentDimensions && position.extentAfter < 40) _scrollBottom();
+    // On its way to the end already: the end is lower now.
+    if (position.hasContentDimensions && (_autoScrolls > 0 || position.extentAfter < 40)) _scrollBottom();
   }
 
   /// The app itself is moving the talk to its end: the chips wait for where it stops.

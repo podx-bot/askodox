@@ -283,12 +283,14 @@ void main() {
       expect(find.descendant(of: row('before'), matching: find.text('My Business')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('askodoxHistorySide-me')));
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(row('bill:mine'), findsOneWidget);
       expect(row('bill:i48'), findsNothing);
       expect(row('shopchat'), findsNothing);
       expect(row('before'), findsOneWidget, reason: 'nobody knows its side: it is never lost');
       await tester.tap(find.byKey(const ValueKey('askodoxHistorySide-shop')));
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(row('bill:i48'), findsOneWidget);
       expect(row('bill:mine'), findsNothing);
       expect(tester.takeException(), isNull);
