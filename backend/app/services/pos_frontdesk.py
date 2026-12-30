@@ -1227,19 +1227,22 @@ class PosFrontDesk:
         have = forms(address)
         return any(same(w, h) or same(h, w) for w in wanted for h in have)
 
-    def find_items(self, text: str, limit: int = 3, place: str = "") -> List[Dict[str, Any]]:
+    def find_items(self, text: str, limit: int = 3, place: str = "", but: str = "") -> List[Dict[str, Any]]:
         """Shops on ASKODOX (open) whose MENU has what the person asked for -- matched on the item's own words
         ("biryani" finds "Chicken Dum Biryani"), never on a category list. Only items on sale today. Each shop carries
         its matching items with the menu prices; best match first (owner 2026-11-16: our shops are shown first).
         ``place`` = the town / area the person named ("biryani in Hyderabad"): only shops whose address is there
-        (production probe 2026-11-26: a Vuyyuru shop was offered for Vijayawada and Hyderabad)."""
+        (production probe 2026-11-26: a Vuyyuru shop was offered for Vijayawada and Hyderabad).
+        ``but`` = the person who asks: nobody is sent to buy in their OWN shop (owner 2026-12-30)."""
         said = self._words(text) - self._GENERIC - self._words(place)
         if not said:
             return []
         found: List[Dict[str, Any]] = []
         with self.store._connect() as conn:
-            for b in conn.execute("SELECT id, name, status, address FROM pos_businesses WHERE " + order_care.SHOWN):
+            for b in conn.execute("SELECT id, name, status, address, owner_user_id FROM pos_businesses WHERE " + order_care.SHOWN):
                 if ((b["status"] if "status" in b.keys() else "open") or "open") != "open":
+                    continue
+                if but and b["owner_user_id"] == but:
                     continue
                 if place and not self.in_place(b["address"] or "", place):
                     continue
