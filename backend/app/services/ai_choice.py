@@ -188,7 +188,7 @@ def _talk_name(action: Any) -> bool:
     return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
 
 
-_SHOWS = re.compile(r"(?:చూపిస్తున్నా|తెరుస్తున్నా|ఓపెన్ చేస్తున్నా|సేవ్ చేస్తా|నమోదు చేస్తా)|\b(?:opening|showing|i will save|i'll save)\b|(?:दिखा|खोल) रह", re.IGNORECASE)
+_SHOWS = re.compile(r"(?:చూపిస్తున్నా|తెరుస్తున్నా|ఓపెన్ చేస్తున్నా|సేవ్ చేస్తా|సేవ్ చేస్తున్నా|నమోదు చేస్తా)|\b(?:opening|showing|i will save|i'll save)\b|(?:दिखा|खोल) रह", re.IGNORECASE)
 
 
 def unsure_of_shop(decision: dict[str, Any]) -> bool:

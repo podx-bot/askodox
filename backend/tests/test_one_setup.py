@@ -129,6 +129,7 @@ def test_the_page_they_named_in_full_is_the_page():
     assert which("b.bookings", "నా టికెట్లు పేజీకి ఎలా వెళ్ళాలి", "…", act, ME) == "b.tickets"
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, ME) == "b.bookings"
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, SHOP) == "s.bookings", "the shop's own, on the shop's side"
+    assert which("b.cameraai", "యాప్‌లో కెమెరా ఎక్కడ ఉంది?", "…", act, SHOP) == "s.camera"
     assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
     assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
 

@@ -229,7 +229,8 @@ def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> s
     page, name = place(raw, capabilities), _said_name(words, capabilities)
     full = name and places()[name]["side"] == _side(capabilities) and any(" " in n and f" {n.casefold()} " in f" {' '.join(str(words).casefold().split())} " for n in places()[name]["name"])
     if page:
-        return name if full else page
+        away = page in places() and places()[page]["side"] != _side(capabilities)  # "where is the camera" on the shop's side = its own Camera
+        return name if full or (away and name and places()[name]["side"] == _side(capabilities)) else page
     told = str(reply or "").casefold()
     way_of_its_own = ("\u2630" in told or "+" in told or (name and any(n.casefold() in told for n in places()[name]["name"]))) and any(
         t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
