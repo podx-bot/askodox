@@ -183,7 +183,8 @@ def where_block(capabilities: Any) -> str:
             '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
             "exact way by itself, so an answer that says where to tap without \"where\" is always wrong. A page's name in their words = exactly that page, never a "
             "similar one. The person stands on the %s side now: a page both sides have = the one of this side. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
-            "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: "
+            "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: where goods, a rack or a person of the shop are (\"5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?\"), "
+            "sending or making something (\"send my shop link\"), and "
             "a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
             "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + page_list(_side(capabilities))
 
