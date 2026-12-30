@@ -150,6 +150,11 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     counted, never ❓; a shop phone stays silent. Any money / limit / low-balance word or a second amount = not only a
     balance. Older apps: the server sends its shapes as "none" (`payment_shapes.BALANCE_SHAPES`), so they do not ask.
 
+27. A REGISTERED sender (-S / -T / -G) is called suspicious only for a real fake sign (`fakeSigns`) or a prize, never for the
+    word KYC / blocked / click alone (owner 2026-12-30, AX-AIRBNK-S KYC note and a balance message). The bank's closing line
+    after the balance ("Click ... to update KYC", "Never share OTP") does not stop `balanceOnly`. The app's rows follow the
+    same rule (`askodoxNotSuspect`): change both together.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.

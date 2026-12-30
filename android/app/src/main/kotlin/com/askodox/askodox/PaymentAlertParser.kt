@@ -364,6 +364,8 @@ object PaymentAlertParser {
         """(?i)https?://|\bbit\.ly|\bclick\b|\bkyc\b|\bblocked\b|\bsuspend|\bupdate\s+(?:your\s+)?(?:pan|aadhaar|kyc)|""" +
             """\bclaim\b|\bwon\b|\blottery|\bprize\b|\bverify\s+(?:your\s+)?account""")
 
+    private val prizeWords = Regex("""(?i)\bwon\b|\blottery|\bprize\b|\blucky\s+draw""")
+
     private val fraudHint = Regex(
         """(?i)\bclick\b|\bbit\.ly|\bkyc\b|\blottery|\bprize\b|\bverify\s+(?:your\s+)?account|\bupdate\s+(?:your\s+)?(?:pan|aadhaar|kyc)""")
 
@@ -416,7 +418,10 @@ object PaymentAlertParser {
         val moneyWords = listOf("credited", "received", "refund", "cashback", "debited", "payment", "transfer", "bill", "₹", " rs", "inr")
         if (moneyWords.none { lower.contains(it) }) return null
         // A link / "click" / KYC / "blocked" in a money message (the bank's own safety lines are cut off first).
-        if (suspectWords.containsMatchIn(clean) && listOf("credited", "received", "refund", "cashback", "won", "prize", "debited",
+        // Owner 2026-12-30 (AX-AIRBNK-S "we have received your updated KYC details" was called suspicious): a REGISTERED sender
+        // (-S / -T / -G) is warned about only for a real fake sign or a prize, never for the word KYC / blocked / click alone.
+        val official = isBankSender(title) && fakeSigns(joined).isEmpty() && !prizeWords.containsMatchIn(clean)
+        if (!official && suspectWords.containsMatchIn(clean) && listOf("credited", "received", "refund", "cashback", "won", "prize", "debited",
                 "blocked", "kyc").any { cleanLower.contains(it) }) return Notice("suspect", amount)
         if (looksFakeCredit(clean)) return Notice("suspect", if ("bad_amount" in fakeSigns(clean)) null else amount)
         // Someone asking the person to PAY (UPI collect / money request): money goes only if they approve.
@@ -472,8 +477,11 @@ object PaymentAlertParser {
     fun balanceOnly(title: String?, text: String?): Notice? {
         if (!isBankSender(title) || isPromoSender(title)) return null
         val body = text?.replace('\n', ' ')?.replace(spaces, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        if (fakeSigns(body).isNotEmpty() || !ownAccountHint.containsMatchIn(body) || notBalanceOnly.containsMatchIn(body)) return null
+        if (fakeSigns(body).isNotEmpty() || !ownAccountHint.containsMatchIn(body)) return null
         val amount = amountRegex.findAll(body).toList().singleOrNull() ?: return null
+        // The bank's own closing line ("... is Rs 5,120. Click hdfcbk.io/x to update KYC", owner 2026-12-30) tells no money.
+        val tail = Regex("""[.;!]\s+""").find(body, amount.range.last + 1)?.range?.first ?: body.length
+        if (notBalanceOnly.containsMatchIn(body.substring(0, tail)) || moneyAfterBalance.containsMatchIn(body.substring(tail))) return null
         if (!balanceWord.containsMatchIn(body.substring(0, amount.range.first))) return null
         return toPaise(amount.groupValues[1])?.let { Notice("balance", it) }
     }
@@ -488,6 +496,10 @@ object PaymentAlertParser {
             """transfer(?:red)?|trf|txn|transaction|refund(?:ed)?|purchase|cashback|reward|charges?|fee|penalty|limit|due|overdue|""" +
             """outstanding|minimum|min|mab|amb|low|below|maintain|insufficient|failed|declined|otp|offer|loan|emi|mandate|""" +
             """lien|hold|blocked|kyc|card|wallet|fastag|click)\b|\b(?:dr|cr)\b\.?\s*(?:by|for|with|of)?\s*(?:₹|rs|inr)""")
+
+    private val moneyAfterBalance = Regex(
+        """(?i)\b(?:credited|debited|received|sent|withdrawn|spent|deposited|transferred|refund(?:ed)?|penalty|due|overdue|minimum|min|""" +
+            """mab|amb|low|below|maintain|insufficient|failed|declined|lien|hold|blocked)\b""")
 
     private val askNever = Regex(
         """(?i)\botp\b|one[\s-]?time|password|\bpin\b|do\s+not\s+share|never\s+share|log(?:ged)?\s*in|\blimit\b|statement|""" +
