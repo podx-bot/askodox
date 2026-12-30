@@ -131,3 +131,18 @@ def test_the_page_they_named_in_full_is_the_page():
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, SHOP) == "s.bookings", "the shop's own, on the shop's side"
     assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
     assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
+
+
+def test_a_question_about_the_books_never_gets_a_way():
+    for words in ("కృష్ణ బాకీ ఎంత?", "రమేష్ ఎప్పుడు ఇస్తానన్నాడు?", "aaj kaun aaya?", "ఈ నెల జీతాలు ఎంత ఇవ్వాలి?", "రమేష్ నంబర్ ఎంత?", "show my dues"):
+        assert one_setup.which("s.dues", words, "…", "answer_app_question", SHOP) == "", words
+    for words in ("బాకీలు ఎక్కడ చూడాలి", "dues ela chudali", "how do I see my dues", "बकाया कहाँ है", "బాకీలు ఏ పేజీలో ఉంటాయి"):
+        assert one_setup.which("s.dues", words, "…", "answer_app_question", SHOP) == "s.dues", words
+
+
+def test_a_promise_to_show_with_nothing_behind_it_goes_to_the_books():
+    from app.services import ai_choice
+
+    assert ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "నిన్నటి బిల్లులను చూపిస్తున్నాను."})
+    assert not ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "బిల్లులు తెరుస్తున్నాను.", "app_action": {"key": "shop_bills"}})
+    assert ai_choice.unsure_of_shop({"action": "x", "reply": "బాకీ గుర్తులు పేజీని తెరుస్తున్నాను.", "app_action": {"key": "shop_dues", "promised": "yes"}})

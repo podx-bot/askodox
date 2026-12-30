@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import json
 import pathlib
+import re
 from typing import Any, Optional
 
 CAPABILITY = "one_setup"
@@ -178,7 +179,7 @@ def where_block(capabilities: Any) -> str:
     if not on(capabilities):
         return ""
     return ("WHERE IS IT: only when their words ask for the PLACE or the taps (where, which page, how do I get to / see it, ఎక్కడ, ఎలా చూడాలి, ఎక్కడ నొక్కాలి, कहाँ). \"Show / open / tell me "
-            "my dues\", \"my dues\", \"today's sales\" ask for the thing itself: no \"where\" then, the other rules answer it (a shop's books = its own card). When the person does ask where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
+            "my dues\", \"my dues\", \"today's sales\" and every how much / who / when / which question (\"how much does Krishna owe?\", \"who came today?\", \"what is Ramesh's number?\") ask for the thing itself: no \"where\" then, and the other rules decide exactly as if this block were not here (the shop's own books = its chat_card). When the person does ask where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
             '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
             "exact way by itself, so an answer that says where to tap without \"where\" is always wrong. A page's name in their words = exactly that page, never a "
             "similar one. The person stands on the %s side now: a page both sides have = the one of this side. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
@@ -210,10 +211,20 @@ def _said_name(words: str, capabilities: Any) -> str:
     return max(hits)[2] if hits else ""
 
 
+# Asking for the place or the taps, in the languages of the app. It only STOPS a way nobody asked for ("how much does Krishna owe?" got
+# "tap the button beside +", real model 2026-12-30); it starts nothing.
+_PLACE = re.compile(r"ఎక్కడ|ఎలా|ఏ పేజీ|ఎటు|ekkada|\bela\b|yela|\bwhere|\bhow (?:do|can|to|will|should|would)\b|which (?:page|screen|menu)|कहाँ|कहां|कैसे|किधर|\bkah(?:a|an|aan)\b|\bkaise|kidhar"
+                    r"|எங்க|எப்படி|\benge\b|eppadi|ಎಲ್ಲಿ|ಹೇಗೆ|\belli\b|hege|എവിടെ|എങ്ങനെ|evide|engane|कुठे|कसे|कसं|kuthe|kase|কোথায়|কিভাবে|কীভাবে|ક્યાં|કેવી રીતે|ਕਿੱਥੇ|ਕਿਵੇਂ|କେଉଁଠ|କିପରି|کہاں|کیسے", re.IGNORECASE)
+
+
+def asks_place(words: Any) -> bool:
+    return bool(_PLACE.search(str(words or "")))
+
+
 def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> str:
     """The page they look for. The AI chose to tell a place (``where``, or an answer about the app that is a way in its own words); the page
     they named in full on this side is that page, not one with a name like it (real model 2026-12-30: 17 of 53 wrong before)."""
-    if not on(capabilities):
+    if not on(capabilities) or not asks_place(words):
         return ""
     page, name = place(raw, capabilities), _said_name(words, capabilities)
     full = name and places()[name]["side"] == _side(capabilities) and any(" " in n and f" {n.casefold()} " in f" {' '.join(str(words).casefold().split())} " for n in places()[name]["name"])
@@ -222,5 +233,4 @@ def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> s
     told = str(reply or "").casefold()
     way_of_its_own = ("\u2630" in told or "+" in told or (name and any(n.casefold() in told for n in places()[name]["name"]))) and any(
         t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
-    asks = any(w in str(words or "").casefold() for w in ("ఎక్కడ", "ఎలా వెళ్ళ", "ekkada", "where", "कहाँ", "कहां", "kahan"))
-    return name if action == "answer_app_question" and name and asks and way_of_its_own else ""
+    return name if action == "answer_app_question" and name and way_of_its_own else ""

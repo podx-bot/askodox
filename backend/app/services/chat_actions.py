@@ -598,4 +598,5 @@ def promised(reply: Any, capabilities: Any, telugu: bool = False) -> Optional[di
     hits = [(max(len(n) for n in (row[2], row[3]) if n.casefold() in low), row[0]) for row in CATALOG
             if (not keys or row[0] in keys) and any(len(n) > 3 and n.casefold() in low for n in (row[2], row[3]))]
     best = [k for size, k in hits if size == max(h[0] for h in hits)]
-    return resolve(best[0], telugu, keys or False) if len({_BY_KEY[k][1] for k in best}) == 1 else None
+    got = resolve(best[0], telugu, keys or False) if len({_BY_KEY[k][1] for k in best}) == 1 else None
+    return {**got, "promised": "yes"} if got else None

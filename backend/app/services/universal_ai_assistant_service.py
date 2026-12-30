@@ -2581,6 +2581,18 @@ class UniversalAIAssistantService:
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}
             where = one_setup.which(data.get("where"), self.own_words(clean), reply, action, capabilities)
+            if not where and data.get("where") and len(reply.strip(" .…")) < 4:
+                # It took a question for "where is it" and left the answer out: the shop's books answer, else it answers once more.
+                if "shop_talk" in tuple(chat_cards or ()) and "seller_mode" in (capabilities or ()):
+                    return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk", "confidence": confidence,
+                            "entities": entities, "chat_card": "shop_talk"}
+                again = self._decision_json(prompt + "\nThey did NOT ask where a page is: answer the question itself in reply, without \"where\".", clean, clean_location,
+                                            cache_upto=cache_upto)
+                if isinstance(again, dict) and str(again.get("reply") or "").strip(" .…"):
+                    data = {**again, "where": ""}
+                    reply, action = str(data["reply"]).strip(), str(data.get("action") or "").strip().lower()[:80]
+                    transactional, entities = bool(data.get("transactional")), self._clean_entities(data.get("entities"))
+                    domain = str(data.get("domain") or "").upper().strip() if str(data.get("domain") or "").upper().strip() in self.ALLOWED_DOMAINS else "UNKNOWN"
             if where:  # the way to a page is the answer, and it is written from the app's own list of pages
                 reply = one_setup.answered(reply, where, locale, capabilities)
                 domain, transactional, action = "GENERAL", False, "answer_app_question"

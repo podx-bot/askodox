@@ -188,6 +188,9 @@ def _talk_name(action: Any) -> bool:
     return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
 
 
+_SHOWS = re.compile(r"(?:చూపిస్తున్నా|తెరుస్తున్నా|ఓపెన్ చేస్తున్నా|సేవ్ చేస్తా|నమోదు చేస్తా)|\b(?:opening|showing|i will save|i'll save)\b|(?:दिखा|खोल) रह", re.IGNORECASE)
+
+
 def unsure_of_shop(decision: dict[str, Any]) -> bool:
     """On the seller side the AI chose no job at all: it only asks back, or opens the workers' / items' page (real-model check
     2026-12-25: "100 rupees of rice given" was asked back once in a few runs). The books are looked at first."""
@@ -196,8 +199,11 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
     own_sum = action.startswith(("advise", "answer", "calc")) and re.search(r"(?:₹|Rs\.?|రూ\.?)\s*\d|\d\s*(?:రూపాయ|rupa|rupee|रुपय)", str(decision.get("reply") or ""), re.IGNORECASE)
     if own_sum and decision.get("chat_card") == "seller_catalogue" and not decision.get("make"):  # asked what an item brings, not to list it
         return True
+    # "I am showing yesterday's bills" with nothing behind it (real model 2026-12-30): the helper really has them.
+    page = decision.get("app_action") or {}
+    empty = bool(_SHOWS.search(str(decision.get("reply") or ""))) and (not page or page.get("promised"))
     return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
-        bool(own_sum) or action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
+        bool(own_sum) or empty or action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
 
 
 def _job_of(action: Any) -> str:
