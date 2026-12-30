@@ -30,7 +30,7 @@ TALK, OTHER = "shop_talk", "other"
 TALKS: list[tuple[list[str], dict, str]] = [
     (["broiler", "auto: నాకు ఒక కిలో చికెన్ కావాలి, ఎక్కడ దొరుకుతుంది?"], {"items": 5}, OTHER),
     (["broiler", "auto: ఇంటికి చికెన్ కొనాలి", "auto: కొనడానికే", "auto: ఒక కిలో బ్రాయిలర్"], {"items": 5}, OTHER),
-    (["broiler", "auto: ఒక కిలో బ్రాయిలర్ చికెన్", "auto: కొనడానికి"], {"items": 5}, OTHER),
+    (["broiler", "auto: ఒక కిలో చికెన్", "auto: కొనడానికి"], {"items": 5}, OTHER),
     (["broiler", "me auto: చికెన్ కావాలి", "me auto: ఒక కిలో బ్రాయిలర్"], {"items": 5}, OTHER),
     (["broiler", "auto: ఈ రోజు ఎంత అమ్మాం?", "auto: నాకు ఇంటికి చికెన్ కావాలి, కొనాలి"], {"items": 5}, OTHER),
     (["broiler", "auto: ఒక కిలో బ్రాయిలర్ అమ్మాను, బిల్లు వెయ్యి", "auto: 200", "auto: అవును"], {"items": 5, "bill": 200, "price broiler": 200}, TALK),

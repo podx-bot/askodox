@@ -1866,8 +1866,10 @@ class UniversalAIAssistantService:
         said = self.own_words(clean)
         asked = open_question.last_questions(history)
         carried = False
-        if asked and held(data) and act(data).startswith("clarify") and len(said.split()) <= 6:
-            need = next((t["text"] for t in reversed(history) if t["role"] == "user" and len(t["text"].split()) > 3), "")
+        if asked and held(data) and act(data).startswith(("clarify", "ask_")) and len(said.split()) <= 6:
+            # "ఇంటికి చికెన్ కొనాలి" is three words and still the whole need (real model 2026-12-30: "to buy" got "which item?").
+            need = next((t["text"] for t in reversed(history) if t["role"] == "user" and len(t["text"].split()) > 3), "") or \
+                " / ".join(t["text"] for t in history[-6:] if t["role"] == "user" and len(t["text"].split()) > 1)
             if need:
                 again = self._decision_json(
                     prompt.replace("Current user message:", (
