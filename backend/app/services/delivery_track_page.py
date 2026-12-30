@@ -6,6 +6,8 @@ import html
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services import live_map
+
 STEPS = [("asking", "ఆర్డర్ తీసుకున్నాం", "Order received"),
          ("given", "డెలివరీ వ్యక్తి సిద్ధం", "Delivery person ready"),
          ("picked", "దారిలో ఉంది", "On the way"),
@@ -138,8 +140,9 @@ def _fair_part(token: str, f: Optional[Dict[str, Any]], again: bool) -> str:
 
 def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False, cash_again: bool = False, fair_again: bool = False) -> str:
     asks = bool(token and data and data.get("ask_place"))  # being filled in: never refreshed away
+    live = (data or {}).get("map") if token and not asks and live_map.on() else None  # its own script asks every 12 s
     head = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
-            'initial-scale=1">' + ("" if asks else '<meta http-equiv="refresh" content="' + ("10" if data and (data.get("change") or {}).get("door") in ("asked", "owed_ask", "not_yet") else "30") + '">') + '<title>ASKODOX</title>'
+            'initial-scale=1">' + ("" if asks else '<meta http-equiv="refresh" content="' + ("300" if live else "10" if data and (data.get("change") or {}).get("door") in ("asked", "owed_ask", "not_yet") else "30") + '">') + '<title>ASKODOX</title>'
             f'<style>{_STYLE}</style></head><body><div class="w"><div class="b">ASKODOX</div>')
     if not data:
         return head + ('<div class="c"><h1>ఈ లింక్ పాతది · This link has expired</h1>'
@@ -163,8 +166,11 @@ def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False,
         person = e(str(data.get("person") or ""))
         if status in ("given", "picked") and person:
             out.append(f'<p class="m">తెచ్చేవారు · Bringing it: {person}</p>')
-        if status == "picked" and data.get("minutes"):
-            out.append(f'<p class="m">సుమారు · About {int(data["minutes"])} ని. / min</p>')
+        minutes = (live or {}).get("minutes") or data.get("minutes")
+        if status == "picked" and minutes:
+            out.append(f'<p class="m">సుమారు · About <span id="mins">{int(minutes)}</span> ని. / min</p>')
+        if live:
+            out.append(live_map.box(data, live["at"], url=f"/t/{token}/live", home=f"/t/{token}", sign="🛵", shop=live.get("shop"), ask_me=True))
         if data.get("collect_paise") and status != "done":
             out.append(f'<p class="m">ఇవ్వాల్సింది · To pay: ₹{int(data["collect_paise"]) // 100}</p>')
         if status != "done":

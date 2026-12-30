@@ -1526,6 +1526,47 @@
       ]
     },
     {
+      "id": "link_pages_live_map",
+      "name": "Live map on the delivery and shared-ride link pages",
+      "purpose": "A customer without the app sees where the parcel or the ride is, on a map that costs nothing.",
+      "expected_behavior": "/t/<token> shows the delivery person (only while on the way) and the shop on an OpenFreeMap map and asks /t/<token>/live every 12 s; the page itself comes again only when a step changed. The customer's home is never in the page; 'show where I am' stays on their phone. /r/<token> stays without any script and links to /r/<token>/map. Map site down or ASKODOX_FREE_MAP=off = the page as before with a map link.",
+      "roles": [
+        "customer"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/t/{token}/live"
+        },
+        {
+          "method": "GET",
+          "path": "/r/{token}/map"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_live_map.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "pr": null,
+          "change": "first version (branch claude/free-map-too)"
+        }
+      ]
+    },
+    {
       "id": "partner_document_check_and_test_delivery",
       "name": "Delivery partner document check + staff test delivery",
       "purpose": "No independent partner takes jobs before staff have seen the required documents; staff can rehearse a delivery with one real approved partner.",

@@ -221,18 +221,47 @@ def track_place(token: str, request: Request, form: FormData = Depends(whole_for
     return RedirectResponse(f"/t/{token}{save()}", status_code=303)
 
 
+@router.get("/t/static/map/{version}/{name}", include_in_schema=False)
+def map_file(version: str, name: str):
+    """The map's own program files (delivery and ride pages). Another version than ours = not found, never an old file."""
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse
+    from app.services import live_map
+
+    path = live_map.file_path(version, name)
+    if not path:
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(path, media_type=live_map.FILES[name], headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get("/t/{token}/live", include_in_schema=False)
+def track_live(token: str, request: Request):
+    """Where the parcel is now, for the map of the open page."""
+    from fastapi import HTTPException
+    from fastapi.responses import JSONResponse
+    from app.services import live_map, rate_limit
+
+    rate_limit.check(request, "track-live", limit=600)
+    data = _jobs(request).public(token)
+    if not data or not live_map.on():
+        raise HTTPException(status_code=404, detail="Not found")
+    here = data.get("map") or {}
+    return JSONResponse(live_map.answer(data, here.get("at"), here.get("minutes")), headers={"Cache-Control": "no-store"})
+
+
 @router.get("/t/{token}", include_in_schema=False)
 def track_page(token: str, request: Request):
     """The customer's tracking page (no sign-in, refreshes by itself; no numbers, no code; the one small script
     only reads the phone's location after the customer's tap)."""
     from fastapi.responses import HTMLResponse
+    from app.services import live_map
     from app.services.delivery_track_page import render
 
     data = _jobs(request).public(token)
     page = render(data, token, again=request.query_params.get("again") == "1",
                   cash_again=request.query_params.get("cash") == "1", fair_again=request.query_params.get("fair") == "1")
     return HTMLResponse(page, status_code=200 if data else 404,
-                        headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'",
+                        headers={"Content-Security-Policy": live_map.CSP,
                                  "Permissions-Policy": "geolocation=(self)",
                                  "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                                  "X-Robots-Tag": "noindex"})

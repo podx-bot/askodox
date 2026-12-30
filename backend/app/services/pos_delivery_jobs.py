@@ -1198,6 +1198,14 @@ class PosDeliveryJobs:
                 conn.execute("UPDATE pos_dlv_jobs SET code_shared_at = ? WHERE id = ?", (self._now().isoformat(), job_id))
         return self.job(business_id, user, job_id)
 
+    def _on_the_way(self, row: Dict[str, Any], order: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """The map of the public page: where the person is and the shop. Never the customer's own place: a link can be
+        forwarded. Only while the parcel is on the way: before that they may be anywhere."""
+        where = self._where(row, "picked", spot(order.get("lat"), order.get("lng")) if order else None, for_customer=True)
+        if not where.get("rider_at"):
+            return None
+        return {"at": where["rider_at"], "shop": where.get("shop"), "minutes": where.get("minutes")}
+
     def public(self, token: str) -> Optional[Dict[str, Any]]:
         """What the customer's tracking page shows: no phone numbers, no code, no money of the person."""
         if not re.fullmatch(r"[A-Za-z0-9_-]{12,40}", str(token or "")):
@@ -1237,7 +1245,8 @@ class PosDeliveryJobs:
         person = str(names.get(row["assignee_user"], {}).get("label", "")).split(" ")[0]
         if sum(c.isdigit() for c in row["to_text"]) >= 10:  # never a phone number on a public page
             row["to_text"] = ""
-        return {**extra, "shop": shop, "order_no": row["order_no"], "item": row["item"], "to": row["to_text"],
+        live = self._on_the_way(row, order) if row["status"] == "picked" else None
+        return {**extra, **({"map": live} if live else {}), "shop": shop, "order_no": row["order_no"], "item": row["item"], "to": row["to_text"],
                 "status": row["status"], "person": person, "minutes": row["minutes"],
                 "collect_paise": row["collect_paise"], "done_at": row["done_at"], "created_at": row["created_at"]}
 

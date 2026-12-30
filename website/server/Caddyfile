@@ -139,7 +139,7 @@
 	# script: "I am here" reads the phone's location after the customer's own tap (owner 2026-12-16).
 	@askodox_track path /t/*
 	handle @askodox_track {
-		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob: https://tiles.openfreemap.org; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 		header >Permissions-Policy "geolocation=(self)" # `>` = over the same line of the server, one is enough
 		import askodox_reverse_proxy
 	}
@@ -153,6 +153,13 @@
 			max_size 16MB
 		}
 		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		import askodox_reverse_proxy
+	}
+
+	# The live map of a shared ride (owner 2026-12-30): a page of its own, so the ride page below stays without any script.
+	@askodox_ride_map path_regexp ^/r/[^/]+/map$
+	handle @askodox_ride_map {
+		header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob: https://tiles.openfreemap.org; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 		import askodox_reverse_proxy
 	}
 

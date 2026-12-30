@@ -1,0 +1,32 @@
+name: Track map check (real map pictures)
+
+# Owner 2026-12-30: the live map on the delivery / ride link pages (backend/app/services/live_map.py), drawn with the REAL
+# OpenFreeMap streets in a phone-size browser. Pretend delivery, no server, no keys. Pictures: branch look-track-map.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["backend/app/assets/web_map/**", "backend/app/services/live_map.py", "tool/web_map/**", ".github/workflows/track-map-check.yml"]
+
+permissions:
+  contents: write # pictures of made-up names go to the branch look-track-map
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji
+          pip install -q -r backend/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - run: python tool/web_map/look.py --real 2>&1 | tee look.log; exit ${PIPESTATUS[0]}
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/web_map || exit 0
+          mkdir /tmp/out && cp -r build/web_map/. look.log /tmp/out/ && cd /tmp/out && git init -q -b look-track-map
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look-track-map
